@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "name": "g01-missing-glyph-negative-probe",
+  "width": 640,
+  "height": 360,
+  "fps": 30,
+  "duration_seconds": 0.03333333333333333,
+  "frame_count": 1,
+  "background": "#102030",
+  "font": {
+    "family": "Noto Sans SC",
+    "path": "C:/Windows/Fonts/NotoSansSC-VF.ttf",
+    "fallbacks": [
+      "C:/Windows/Fonts/seguisym.ttf",
+      "C:/Windows/Fonts/seguiemj.ttf"
+    ],
+    "size": 36
+  },
+  "elements": [
+    {
+      "id": "missing",
+      "kind": "text",
+      "lines": ["缺字测试 \uFDD0"],
+      "x": 40,
+      "y": 50,
+      "font_size": 36,
+      "color": "#FFFFFF"
+    }
+  ],
+  "seek_times_seconds": [0.0],
+  "notes": [
+    "Negative fixture: the Unicode noncharacter U+FDD0 is absent from the configured fonts and must be reported, not silently rendered as tofu."
+  ]
+}

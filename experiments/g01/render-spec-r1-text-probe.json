@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "name": "g01-r1-text-probe",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration_seconds": 10.0,
+  "frame_count": 300,
+  "background": "#102030",
+  "font": {
+    "family": "Noto Sans SC",
+    "path": "C:/Windows/Fonts/NotoSansSC-VF.ttf",
+    "fallbacks": [
+      "C:/Windows/Fonts/seguisym.ttf",
+      "C:/Windows/Fonts/seguiemj.ttf"
+    ],
+    "size": 72,
+    "note": "Noto Sans SC is used as the license-compatible OFL CJK font; Segoe UI Symbol/Emoji are system fallbacks for symbols/emoji."
+  },
+  "elements": [
+    {
+      "id": "wrap",
+      "kind": "text",
+      "lines": [
+        "自动视频工具需要准确的中文排版、字体回退、换行和标点，以及 English words、数字 12345 与符号 ★。"
+      ],
+      "x": 120,
+      "y": 150,
+      "font_size": 72,
+      "color": "#FFFFFF",
+      "max_width": 1300
+    },
+    {
+      "id": "emoji",
+      "kind": "text",
+      "lines": ["自动 Emoji 回退: 😀 🎬 ✅"],
+      "x": 120,
+      "y": 620,
+      "font_size": 72,
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "mover",
+      "kind": "rect",
+      "x": { "from": 180, "to": 1500, "start": 0.0, "end": 10.0, "easing": "linear" },
+      "y": 800,
+      "width": 240,
+      "height": 120,
+      "color": "#E04040",
+      "opacity": 1.0
+    },
+    {
+      "id": "overlay",
+      "kind": "rect",
+      "x": 1410,
+      "y": 560,
+      "width": 390,
+      "height": 330,
+      "color": "#000000",
+      "opacity": 0.5
+    }
+  ],
+  "seek_times_seconds": [0.0, 5.0, 9.966666666666667],
+  "notes": [
+    "Text-feature probe for G01 Chinese correctness: wrapping, fallback fonts, emoji/symbols and glyph reporting.",
+    "It is still not full R1: no transparent background/keyframe text transform, and no complete performance/security gate."
+  ]
+}

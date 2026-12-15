@@ -24,13 +24,15 @@
 
 `render-spec-1080p10s.json` 是 1920x1080、30fps、10s（300 帧）的分辨率/时长切片，元素按 3 倍尺寸映射，seek 时间为 0/2.5/5/9.9667s；它仍不是完整 R1 文本矩阵。
 
-测试字体使用本机 `C:/Windows/Fonts/simhei.ttf`（SimHei）作为可替换 spike 字体。该字体的许可与再分发限制必须记录；正式 G01 需改用许可可接受的 CJK 字体或明确记录替代。
+早期 640x360/1080p10s 样本使用本机 `C:/Windows/Fonts/simhei.ttf`（SimHei），属于专有系统字体，仅作本机 spike 用，正式 G01 不得依赖或再分发。
+
+R1 文本探针改用本机 `C:/Windows/Fonts/NotoSansSC-VF.ttf`（Noto Sans SC，SIL OFL 1.1，hash `763146584CF0710223441356B4395E279021B0806C196614377A7A0174AE074A`），并以 Segoe UI Symbol/Emoji 作为本机 fallback。许可记录见 `experiments/g01/licenses/`。
 
 ## Spike 结果（640x360 子集，不等于 G01 通过）
 
 | 候选 | 已验证 | 失败/缺口 |
 |---|---|---|
-| rust-skia | CPU raster 60 帧；21 个非空白字形 0 缺字；Alpha 误差 0；4 个随机 seek 帧与连续帧逐字节一致 | 无自动换行/shaping/缺字回退，无 GPU；未测性能与 1080p |
+| rust-skia | CPU raster 60 帧；21 个非空白字形 0 缺字；Alpha 误差 0；4 个随机 seek 帧与连续帧逐字节一致 | 该 640 切片未覆盖换行/shaping/缺字回退；后续 R1 文本探针已增加基础换行与回退，但仍无完整 shaping/彩色 emoji 与 GPU |
 | HyperFrames | Chrome 158 + 本地 GSAP/SimHei；60 帧 MP4/PNG；中文无 tofu；同配置 seek 与顺序帧像素一致；同配置两次 PNG 序列一致 | 硬件 GPU 与软件 GPU 差异 1.86%（>0.1%）；GSAP 为 GreenSock Standard License；遥测默认开启；需锁定 Chrome/GPU 路径 |
 | Lumina | Skia CPU 60 帧；中文与 Alpha 通过；4 个 seek 帧与顺序帧逐字节一致；两次序列一致 | Vello/wgpu 在 Microsoft Basic Render Driver 上 0xC0000005 崩溃；缺字（emoji/U+E000）显示 tofu 但无报错；G02 锁定 FFmpeg 无 libx264，MP4 依赖补充 GPL FFmpeg |
 
@@ -57,6 +59,15 @@
 注意：三者的 PNG 写出/编码路径不同，不能只用 PNG 序列 wall 比较渲染器性能；HyperFrames 的 working set 为 node + Chrome 多进程 WorkingSet 求和，包含共享页重复计数。以上均为粗略观察，不是 P95 或完整性能门槛。
 
 1080p 切片也没有覆盖完整 R1 的换行、缺字回退、emoji/彩色字形、透明背景/透明输出、文本关键帧变换；不能据此冻结 Renderer。
+
+## R1 文本探针（2026-12-15）
+
+- 新规格：`experiments/g01/render-spec-r1-text-probe.json`（Noto Sans SC 主字体、Segoe UI Symbol/Emoji fallback、1920x1080、72px、自动换行、emoji/符号）。
+- rust-skia 已实现主/fallback 字体查找、缺字显式报错、贪心换行与行首禁则标点；300 帧顺序渲染与 3 个 seek 检查通过，67 个非空白字符全部有可用字形。
+- 负向规格 `render-spec-missing-glyph.json` 使用 U+FDD0，退出码 1 并打印缺失字符；无静默 tofu。
+- 代表帧：`skia_spike/samples-r1-text/frame_0000.png`。
+- 限制：手写断行不是完整 Unicode 断行；emoji 为单色回退；未覆盖透明背景/文本关键帧变换；其他候选尚未用该文本规格复测；完整 R1 仍未完成。
+- 证据：`experiments/reports/G01-2026-12-15-skia-r1-text-probe.md`。
 
 ## 版本与工具链风险
 

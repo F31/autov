@@ -1,8 +1,8 @@
 use serde::Deserialize;
 use skia_safe::surfaces;
 use skia_safe::{
-    AlphaType, Color, ColorSpace, ColorType, EncodedImageFormat, Font, FontMgr, ImageInfo, Paint,
-    Rect, Surface, Typeface,
+    AlphaType, Canvas, Color, ColorSpace, ColorType, EncodedImageFormat, Font, FontMgr, ImageInfo,
+    Paint, Rect, Surface, Typeface,
 };
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
@@ -25,6 +25,8 @@ struct Spec {
 #[derive(Deserialize)]
 struct FontSpec {
     path: String,
+    #[serde(default)]
+    fallbacks: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -37,6 +39,8 @@ enum Element {
         y: f32,
         font_size: f32,
         color: String,
+        #[serde(default)]
+        max_width: Option<f32>,
     },
     Rect {
         id: String,
@@ -89,7 +93,7 @@ impl AnimatedX {
 
 struct Renderer {
     spec: Spec,
-    typeface: Typeface,
+    typefaces: Vec<Typeface>,
     background: Color,
 }
 
@@ -104,12 +108,42 @@ fn parse_color(hex: &str) -> Result<Color, Box<dyn Error>> {
     Ok(Color::from_rgb(red, green, blue))
 }
 
+fn text_atoms(line: &str) -> Vec<String> {
+    let mut atoms = Vec::new();
+    let mut word = String::new();
+    for ch in line.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' || ch == '\'' {
+            word.push(ch);
+        } else {
+            if !word.is_empty() {
+                atoms.push(std::mem::take(&mut word));
+            }
+            atoms.push(ch.to_string());
+        }
+    }
+    if !word.is_empty() {
+        atoms.push(word);
+    }
+    atoms
+}
+
+fn may_not_start_line(ch: char) -> bool {
+    "、。，．・：；！？）］｝〕〉》」』】〙〛…—ー".contains(ch)
+}
+
 impl Renderer {
     fn load(spec: Spec) -> Result<Self, Box<dyn Error>> {
-        let font_bytes = fs::read(&spec.font.path)?;
-        let typeface = FontMgr::new()
-            .new_from_bytes(&font_bytes, None)
-            .ok_or("Skia could not load the configured font")?;
+        let mut font_paths = Vec::with_capacity(1 + spec.font.fallbacks.len());
+        font_paths.push(spec.font.path.clone());
+        font_paths.extend(spec.font.fallbacks.iter().cloned());
+        let mut typefaces = Vec::with_capacity(font_paths.len());
+        for path in font_paths {
+            let font_bytes = fs::read(&path)?;
+            let typeface = FontMgr::new()
+                .new_from_bytes(&font_bytes, None)
+                .ok_or_else(|| format!("Skia could not load the configured font {path}"))?;
+            typefaces.push(typeface);
+        }
         let background = parse_color(&spec.background)?;
         let mut ids = HashSet::new();
         for element in &spec.elements {
@@ -123,9 +157,15 @@ impl Renderer {
         }
         Ok(Self {
             spec,
-            typeface,
+            typefaces,
             background,
         })
+    }
+
+    fn glyph_font_index(&self, ch: char) -> Option<usize> {
+        self.typefaces
+            .iter()
+            .position(|typeface| typeface.unichar_to_glyph(ch as i32) != 0)
     }
 
     fn glyph_checks(&self) -> (usize, Vec<char>) {
@@ -139,7 +179,7 @@ impl Renderer {
                             continue;
                         }
                         checked += 1;
-                        if self.typeface.unichar_to_glyph(ch as i32) == 0 {
+                        if self.glyph_font_index(ch).is_none() {
                             missing.push(ch);
                         }
                     }
@@ -147,6 +187,114 @@ impl Renderer {
             }
         }
         (checked, missing)
+    }
+
+    fn draw_text(
+        &self,
+        canvas: &Canvas,
+        lines: &[String],
+        origin: (f32, f32),
+        font_size: f32,
+        color: &str,
+        max_width: Option<f32>,
+    ) -> Result<(), Box<dyn Error>> {
+        let (x, y) = origin;
+        let fonts = self
+            .typefaces
+            .iter()
+            .map(|typeface| Font::from_typeface(typeface.clone(), font_size))
+            .collect::<Vec<_>>();
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
+        paint.set_color(parse_color(color)?);
+        let line_height = font_size * 1.25;
+        let mut baseline = y + font_size;
+
+        for line in lines {
+            let primary_has_all_glyphs = line
+                .chars()
+                .all(|ch| self.typefaces[0].unichar_to_glyph(ch as i32) != 0);
+            if max_width.is_none() && primary_has_all_glyphs {
+                canvas.draw_str(line, (x, baseline), &fonts[0], &paint);
+                baseline += line_height;
+                continue;
+            }
+
+            let wrapped = self.wrap_line(line, &fonts, &paint, max_width);
+            for wrapped_line in wrapped {
+                self.draw_fallback_line(canvas, &wrapped_line, x, baseline, &fonts, &paint);
+                baseline += line_height;
+            }
+        }
+        Ok(())
+    }
+
+    fn wrap_line(
+        &self,
+        line: &str,
+        fonts: &[Font],
+        paint: &Paint,
+        max_width: Option<f32>,
+    ) -> Vec<String> {
+        let Some(max_width) = max_width else {
+            return vec![line.to_owned()];
+        };
+        let mut wrapped = Vec::new();
+        let mut current = String::new();
+        let mut current_width = 0.0_f32;
+
+        for atom in text_atoms(line) {
+            let atom_width = self.atom_width(&atom, fonts, paint);
+            let atom_starts_with_forbidden_punctuation =
+                atom.chars().next().is_some_and(may_not_start_line);
+            if !current.is_empty()
+                && current_width + atom_width > max_width
+                && !atom_starts_with_forbidden_punctuation
+            {
+                wrapped.push(current.trim_end().to_owned());
+                current.clear();
+                current_width = 0.0;
+                if atom.chars().all(char::is_whitespace) {
+                    continue;
+                }
+            }
+            if current.is_empty() && atom.chars().all(char::is_whitespace) {
+                continue;
+            }
+            current.push_str(&atom);
+            current_width += atom_width;
+        }
+        if !current.is_empty() || wrapped.is_empty() {
+            wrapped.push(current.trim_end().to_owned());
+        }
+        wrapped
+    }
+
+    fn atom_width(&self, atom: &str, fonts: &[Font], paint: &Paint) -> f32 {
+        atom.chars()
+            .map(|ch| {
+                let index = self.glyph_font_index(ch).unwrap_or(0);
+                fonts[index].measure_str(ch.to_string(), Some(paint)).0
+            })
+            .sum()
+    }
+
+    fn draw_fallback_line(
+        &self,
+        canvas: &Canvas,
+        line: &str,
+        x: f32,
+        baseline: f32,
+        fonts: &[Font],
+        paint: &Paint,
+    ) {
+        let mut pen = x;
+        for ch in line.chars() {
+            let index = self.glyph_font_index(ch).unwrap_or(0);
+            let font = &fonts[index];
+            canvas.draw_str(ch.to_string(), (pen, baseline), font, paint);
+            pen += font.measure_str(ch.to_string(), Some(paint)).0;
+        }
     }
 
     fn surface(&self, time: f64) -> Result<Surface, Box<dyn Error>> {
@@ -164,16 +312,9 @@ impl Renderer {
                     y,
                     font_size,
                     color,
+                    max_width,
                 } => {
-                    let font = Font::from_typeface(self.typeface.clone(), *font_size);
-                    let mut paint = Paint::default();
-                    paint.set_anti_alias(true);
-                    paint.set_color(parse_color(color)?);
-                    for (line_index, line) in lines.iter().enumerate() {
-                        let line_height = *font_size * 1.25;
-                        let baseline = *y + *font_size + line_index as f32 * line_height;
-                        canvas.draw_str(line, (*x, baseline), &font, &paint);
-                    }
+                    self.draw_text(canvas, lines, (*x, *y), *font_size, color, *max_width)?;
                 }
                 Element::Rect {
                     id: _,
@@ -317,8 +458,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (glyph_checked, missing) = renderer.glyph_checks();
     if !missing.is_empty() {
         return Err(format!(
-            "font {} is missing glyphs for: {missing:?}",
-            renderer.spec.font.path
+            "configured fonts (primary {} + {} fallbacks) are missing glyphs for: {missing:?}",
+            renderer.spec.font.path,
+            renderer.spec.font.fallbacks.len()
         )
         .into());
     }
