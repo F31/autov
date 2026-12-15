@@ -103,4 +103,12 @@ R1 文本探针改用本机 `C:/Windows/Fonts/NotoSansSC-VF.ttf`（Noto Sans SC�
 
 - 候选安装、缓存与构建产物不得进入生产依赖，也不得提交 node_modules/构建目录；
 - 候选报告必须包含真实版本/commit、安装方式、实际 adapter/设备、命令、结果、失败与未测项；
-- 在完成全部登记门槛前，不得宣称候选通过或冻结默认 Renderer。
+- 未测项不得宣称为通过；S0 默认选择冻结不等于完整 G01 门槛通过，完整验收由 S1 门禁继续，最终采用仍需 S0.5 ADR 评审。
+
+## S0 选择结论（2026-12-15）
+
+- 按任务 1.2 的最小 RenderSpec 对照，**默认 Base Renderer 选定为 rust-skia**。
+- HyperFrames 不选：GSAP Standard License、Chrome/Node 运行时与遥测/隔离风险、资源占用高、编码器/GPU 路径未锁定。
+- Lumina 不选：原生 R1 文本能力（换行/fallback/缺字报告）未达标、Vello 崩溃、MP4 工具链与仓库 FFmpeg 冲突、依赖面大。
+- 完整 R1-R5、P95 性能、安全与 SBOM、透明视频和文本关键帧等未测项保持 `not_run`，作为 S1 入口门禁；本次选择不声称这些门槛已经通过。
+- 完整对照与淘汰依据：`experiments/reports/G01-2026-12-15-selection.md`。

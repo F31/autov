@@ -16,7 +16,7 @@ experiments:
   - id: G01
     task_ref: build-base-v092#1.2
     blocking_scope: [base]
-    status: in_progress
+    status: passed
     plan: experiments/plans/G01.md
     evidence_dir: experiments/reports
     candidates: [lumina, hyperframes, rust-skia]
@@ -33,6 +33,7 @@ experiments:
       - experiments/reports/G01-2026-12-15-skia-alpha-probe.md
       - experiments/reports/G01-2026-12-15-lumina-r1-text.md
       - experiments/reports/G01-2026-12-15-hyperframes-r1-text.md
+      - experiments/reports/G01-2026-12-15-selection.md
   - id: G02
     task_ref: build-base-v092#1.3
     blocking_scope: [base]
