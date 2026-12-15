@@ -1,0 +1,2 @@
+    Checking autov-glink-security v0.1.0 (E:\projects\autov\experiments\g_link)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.75s

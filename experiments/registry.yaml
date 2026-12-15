@@ -31,6 +31,8 @@ experiments:
       - experiments/reports/G01-2026-12-15-lumina-1080p10s.md
       - experiments/reports/G01-2026-12-15-skia-r1-text-probe.md
       - experiments/reports/G01-2026-12-15-skia-alpha-probe.md
+      - experiments/reports/G01-2026-12-15-lumina-r1-text.md
+      - experiments/reports/G01-2026-12-15-hyperframes-r1-text.md
   - id: G02
     task_ref: build-base-v092#1.3
     blocking_scope: [base]
@@ -73,11 +75,14 @@ experiments:
     summary: Host/IPC、CAS、Unit of Work、取消/进程树与 Blob/DB 崩溃点故障注入。
     partial_evidence:
       - experiments/reports/G06-2026-12-15-uow-cas-slice.md
+      - experiments/reports/G06-2026-12-15-host-lease-slice.md
   - id: GLink
     task_ref: build-base-v092#1.7
     blocking_scope: [base]
-    status: not_run
+    status: in_progress
     plan: experiments/plans/GLink.md
     evidence_dir: experiments/reports
     summary: 授权直链下载安全、每跳地址校验、限额、失败清理与签名脱敏。
+    partial_evidence:
+      - experiments/reports/GLink-2026-12-15-link-security-slice.md
 # 说明：registry.yaml 描述实验登记和状态，不替代 plans/ 中的规范阈值或 reports/ 中的实际证据。

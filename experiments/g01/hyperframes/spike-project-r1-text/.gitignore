@@ -1,0 +1,6 @@
+# Spike-only local font copies (Noto Sans SC OFL, Segoe UI Symbol/Emoji from Windows; do not redistribute)
+assets/fonts/
+# Local outputs/state (shared render/snapshot outputs live in ../renders/ and ../snapshots/)
+.hyperframes/
+renders/
+snapshots/

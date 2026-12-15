@@ -1,0 +1,11 @@
+[package]
+name = "g01-r1-text-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone probe: keep it out of the experiments/ workspace.
+[workspace]
+
+[dependencies]
+fontdue = "=0.9.4"

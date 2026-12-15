@@ -3,7 +3,7 @@ name = "autov-g06-reliability"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "S0 G06 reliability harness for Unit of Work, CAS and idempotency semantics"
+description = "S0 G06 reliability harness for Unit of Work, CAS, idempotency, host lock, epoch and lease fencing"
 
 [dependencies]
 rusqlite = { version = "0.44.0", features = ["bundled"] }

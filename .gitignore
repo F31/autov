@@ -35,3 +35,5 @@ experiments/g01/_external/
 experiments/g01/**/out/
 experiments/g01/**/renders/
 experiments/g01/skia_spike/out-*/
+experiments/g01/hyperframes/**/assets/gsap.min.js
+experiments/g01/hyperframes/**/assets/fonts/

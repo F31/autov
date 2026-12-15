@@ -1,0 +1,6 @@
+# Spike-only local font copies (do not redistribute)
+assets/fonts/
+# Local outputs/state
+.hyperframes/
+renders/
+snapshots/

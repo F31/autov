@@ -69,6 +69,21 @@ R1 文本探针改用本机 `C:/Windows/Fonts/NotoSansSC-VF.ttf`（Noto Sans SC�
 - 限制：手写断行不是完整 Unicode 断行；emoji 为单色回退；未覆盖透明背景/文本关键帧变换；其他候选尚未用该文本规格复测；完整 R1 仍未完成。
 - 证据：`experiments/reports/G01-2026-12-15-skia-r1-text-probe.md`。
 
+### 跨候选 R1 文本对照结果（2026-12-15）
+
+| 候选 | 自动换行 | fallback / emoji | 缺字报告 |
+|---|---|---|---|
+| rust-skia | 探针内实现贪心换行与部分行首禁则；长文本折成 3 行 | Noto 主字体 + Segoe fallback 生效；emoji 为单色，★ 可见 | 缺字在渲染前显式报错（U+FDD0 负向 fixture 验证） |
+| Lumina 0.5.0 | 原生不支持；`max_width` 被静默忽略；adapter 预先测量并拆行可绕过 | fallback 字体因 `.notdef` 正 advance 实际不生效；显式 `font_id` 可让 emoji 显示为单色 | 缺字只画 tofu，validate/render 无警告 |
+| HyperFrames 0.10.46 | CSS 原生换行，3 行均在 max-width 内 | Chrome 字体 fallback 可用；fallback 顺序会影响 emoji 单色/彩色；Noto-only 探针显示 Chrome 会使用声明外的系统字体 | U+FFFF/U+10FFFF/U+0378 显示 tofu，CLI 无缺字警告 |
+
+对应报告：
+
+- `experiments/reports/G01-2026-12-15-lumina-r1-text.md`
+- `experiments/reports/G01-2026-12-15-hyperframes-r1-text.md`
+
+结论：三者都可做 adapter 级预检来弥补缺字报告；Lumina 原生文本能力缺口最大（换行与 fallback 逻辑），HyperFrames 最容易通过换行/fallback，但带来浏览器/许可/安全成本；rust-skia 需要自持布局与回退实现。三种均在完整 R1 前有未测项，仍不足以冻结默认 Renderer。
+
 ## 透明背景与文字 Alpha 探针（2026-12-15）
 
 - 新规格：`experiments/g01/render-spec-alpha-probe.json`，使用 `#00000000` 透明背景、`#RRGGBBAA` 文字/矩形颜色，保留 Noto Sans SC 与 fallback。

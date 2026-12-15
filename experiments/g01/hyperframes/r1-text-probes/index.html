@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>G01 R1 text — fallback and missing-glyph probes</title>
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Noto Sans SC";
+        src: url("assets/fonts/NotoSansSC-VF.ttf") format("truetype");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Segoe UI Symbol";
+        src: url("assets/fonts/seguisym.ttf") format("truetype");
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Segoe UI Emoji";
+        src: url("assets/fonts/seguiemj.ttf") format("truetype");
+        font-display: block;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #102030; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #102030; }
+      .row {
+        position: absolute;
+        left: 120px;
+        font-size: 72px;
+        font-weight: 400;
+        line-height: 1.2;
+        color: #ffffff;
+        white-space: nowrap;
+      }
+      #noto-only { top: 80px; font-family: "Noto Sans SC"; }
+      #symbol-first { top: 240px; font-family: "Noto Sans SC", "Segoe UI Symbol", "Segoe UI Emoji", sans-serif; }
+      #emoji-first { top: 400px; font-family: "Noto Sans SC", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif; }
+      #normal { top: 600px; font-family: "Noto Sans SC", "Segoe UI Symbol", "Segoe UI Emoji", sans-serif; }
+      #missing { top: 760px; font-family: "Noto Sans SC", "Segoe UI Symbol", "Segoe UI Emoji", sans-serif; }
+      #symbols { top: 920px; font-family: "Noto Sans SC", "Segoe UI Symbol", "Segoe UI Emoji", sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="10" data-fps="30">
+      <div id="noto-only" class="row clip" data-start="0" data-duration="10" data-track-index="0">Noto only: 自动 Emoji 回退: 😀 🎬 ✅</div>
+      <div id="symbol-first" class="row clip" data-start="0" data-duration="10" data-track-index="1">Symbol first: 自动 Emoji 回退: 😀 🎬 ✅</div>
+      <div id="emoji-first" class="row clip" data-start="0" data-duration="10" data-track-index="2">Emoji first: 自动 Emoji 回退: 😀 🎬 ✅</div>
+      <div id="normal" class="row clip" data-start="0" data-duration="10" data-track-index="3">正常: 自动视频 ABC 123 ★</div>
+      <div id="missing" class="row clip" data-start="0" data-duration="10" data-track-index="4"></div>
+      <div id="symbols" class="row clip" data-start="0" data-duration="10" data-track-index="5">符号: ☺ ✔ ✉</div>
+    </div>
+    <script>
+      // U+FFFF, U+10FFFF and U+0378 are not covered by any of the three configured fonts (fontkit check).
+      document.getElementById("missing").textContent = "缺字: \uFFFF \u{10FFFF} \u0378";
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines = window.__timelines || {};
+      window.__timelines["root"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

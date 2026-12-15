@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "G01 Lumina R1 missing glyph probe",
+    "author": "autov G01 spike",
+    "created_at": "2026-12-15T00:00:00Z"
+  },
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "duration": 0.0333333,
+    "background": "#102030"
+  },
+  "assets": {
+    "fonts": [
+      { "id": "noto", "path": "C:/Windows/Fonts/NotoSansSC-VF.ttf" },
+      { "id": "seguisym", "path": "C:/Windows/Fonts/seguisym.ttf" },
+      { "id": "seguiemj", "path": "C:/Windows/Fonts/seguiemj.ttf" }
+    ]
+  },
+  "objects": {
+    "missing": {
+      "type": "Text",
+      "properties": {
+        "content": "缺字测试 \uFDD0",
+        "x": 40,
+        "y": 86,
+        "font_id": "noto",
+        "font_size": 36,
+        "color": "#FFFFFF",
+        "opacity": 1.0
+      }
+    }
+  },
+  "timeline": [],
+  "events": []
+}

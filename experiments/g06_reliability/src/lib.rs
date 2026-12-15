@@ -4,8 +4,31 @@
 //! CAS and idempotency semantics; it is not the production storage layer and
 //! must never be referenced by production crates.
 
+pub mod lease;
+pub mod workspace;
+
+pub use lease::{
+    cancel_job, claim_node_attempt, create_job_with_node, heartbeat, initialize_lease_schema,
+    submit_attempt_result, AttemptState, CancelOutcome, ClaimedLease, JobState, LeaseError,
+    LeaseRenewal, LeaseToken, NodeState, SubmitOutcome,
+};
+pub use workspace::{
+    initialize_host_schema, open_workspace_connection, workspace_database_path, HostError,
+    WorkspaceHost,
+};
+
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::fmt;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Wall-clock milliseconds since the Unix epoch, saturating instead of panicking.
+pub fn unix_time_ms() -> u64 {
+    let millis = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0);
+    u64::try_from(millis).unwrap_or(u64::MAX)
+}
 
 /// Request to append one revision through a single database transaction.
 #[derive(Debug, Clone, Copy)]

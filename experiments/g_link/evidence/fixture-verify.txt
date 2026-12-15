@@ -1,0 +1,15 @@
+ok samples/pixel.png bytes=70 sha256=c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77
+ok samples/photo.jpg bytes=14 sha256=0936618c04c6c867c2b88b42599f873be1586da262bb2afaf127849fd5f873fe
+ok samples/clip.mp4 bytes=28 sha256=eca37c7c34a073810c6a56f60a5c2f441296baeec0c500ed6c05e3b67e4c3a70
+ok samples/tone.wav bytes=52 sha256=125f39eda3fea4265c129447c18ea5a89ed7302255c7a33ef104393c1f716873
+ok samples/tone.mp3 bytes=18 sha256=4d6cf255f5f1cdc0fff699a1cc9aa4ac81d44776d7fb35d5aa38e83c6ce64725
+ok samples/subs.vtt bytes=44 sha256=f593e68d8f2573f99094949aff28f1e4c18e61b261a5d7b044767dd9dbdc3d9c
+ok samples/subs.srt bytes=38 sha256=3e37ae378cee33ee8fd621a903e0f57f6b03e6282065e3785cb5740268a33bc4
+ok samples/login.html bytes=106 sha256=bf8b075d34468e657b9bd31b49b8f4af619c474146df45c8de7c2ca9d9e52097
+ok samples/playlist.m3u8 bytes=85 sha256=76f2a0accaee927fb5586466a2136f1c7c8b628f2063d738f992286dceb14945
+ok samples/archive.zip bytes=12 sha256=0d764bdad74e3f2f0a0a08feb7cc072d38ea024a7cd9e6a8a7928b877c33f5f8
+ok samples/unknown.bin bytes=10 sha256=1f825aa2f0020ef7cf91dfa30da4668d791c5d4824fc8e41354b89ec05795ab3
+tls ca.sha256=f3b452725beab66d9e6683e00333a3f88aabe712124b33e47a960252e9a6b7d3 server.sha256=1821bbe6fd1e524182c22bfd4b216783f7d9df820e7c64de73fac70e5ecfe2ac
+tls chainValid=true coversFilesTest=true coversOtherTest=false
+tls server subject=CN=autov-glink-test san=DNS:files.test, DNS:localhost, IP Address:127.0.0.1 validTo=Jan  1 00:00:00 2036 GMT
+fixture verification passed (11 samples + TLS chain)

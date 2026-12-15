@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "generated_by": "experiments/g_link/tools/generate_samples.mjs",
+  "note": "Synthetic GLink content fixtures. Type checks are byte-signature based only; media decoding and full B02 format probing are out of scope for this slice.",
+  "fixtures": [
+    {
+      "file": "samples/pixel.png",
+      "sha256": "c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77",
+      "bytes": 70,
+      "declared_content_type": "image/png",
+      "sniffed_kind": "png",
+      "expected_outcome": "allowed",
+      "note": "real 1x1 PNG"
+    },
+    {
+      "file": "samples/photo.jpg",
+      "sha256": "0936618c04c6c867c2b88b42599f873be1586da262bb2afaf127849fd5f873fe",
+      "bytes": 14,
+      "declared_content_type": "image/jpeg",
+      "sniffed_kind": "jpeg",
+      "expected_outcome": "allowed",
+      "note": "JPEG SOI/EOI signature stub; not a decodable image"
+    },
+    {
+      "file": "samples/clip.mp4",
+      "sha256": "eca37c7c34a073810c6a56f60a5c2f441296baeec0c500ed6c05e3b67e4c3a70",
+      "bytes": 28,
+      "declared_content_type": "video/mp4",
+      "sniffed_kind": "mp4",
+      "expected_outcome": "allowed",
+      "note": "ftyp box stub; not a decodable movie"
+    },
+    {
+      "file": "samples/tone.wav",
+      "sha256": "125f39eda3fea4265c129447c18ea5a89ed7302255c7a33ef104393c1f716873",
+      "bytes": 52,
+      "declared_content_type": "audio/wav",
+      "sniffed_kind": "wav",
+      "expected_outcome": "allowed",
+      "note": "minimal RIFF/WAVE container with 4 silent samples"
+    },
+    {
+      "file": "samples/tone.mp3",
+      "sha256": "4d6cf255f5f1cdc0fff699a1cc9aa4ac81d44776d7fb35d5aa38e83c6ce64725",
+      "bytes": 18,
+      "declared_content_type": "audio/mpeg",
+      "sniffed_kind": "mp3",
+      "expected_outcome": "allowed",
+      "note": "ID3 header + frame sync stub; not a decodable stream"
+    },
+    {
+      "file": "samples/subs.vtt",
+      "sha256": "f593e68d8f2573f99094949aff28f1e4c18e61b261a5d7b044767dd9dbdc3d9c",
+      "bytes": 44,
+      "declared_content_type": "text/vtt",
+      "sniffed_kind": "vtt",
+      "expected_outcome": "allowed",
+      "note": "valid WebVTT text"
+    },
+    {
+      "file": "samples/subs.srt",
+      "sha256": "3e37ae378cee33ee8fd621a903e0f57f6b03e6282065e3785cb5740268a33bc4",
+      "bytes": 38,
+      "declared_content_type": "application/x-subrip",
+      "sniffed_kind": "srt",
+      "expected_outcome": "allowed",
+      "note": "valid SubRip text"
+    },
+    {
+      "file": "samples/login.html",
+      "sha256": "bf8b075d34468e657b9bd31b49b8f4af619c474146df45c8de7c2ca9d9e52097",
+      "bytes": 106,
+      "declared_content_type": "text/html",
+      "sniffed_kind": "html",
+      "expected_outcome": "unsupported_source",
+      "note": "login page, not a direct media file"
+    },
+    {
+      "file": "samples/playlist.m3u8",
+      "sha256": "76f2a0accaee927fb5586466a2136f1c7c8b628f2063d738f992286dceb14945",
+      "bytes": 85,
+      "declared_content_type": "application/vnd.apple.mpegurl",
+      "sniffed_kind": "hls",
+      "expected_outcome": "unsupported_source",
+      "note": "HLS playlist, not a direct media file"
+    },
+    {
+      "file": "samples/archive.zip",
+      "sha256": "0d764bdad74e3f2f0a0a08feb7cc072d38ea024a7cd9e6a8a7928b877c33f5f8",
+      "bytes": 12,
+      "declared_content_type": "application/zip",
+      "sniffed_kind": "unknown",
+      "expected_outcome": "unsupported_content_type",
+      "note": "ZIP header stub"
+    },
+    {
+      "file": "samples/unknown.bin",
+      "sha256": "1f825aa2f0020ef7cf91dfa30da4668d791c5d4824fc8e41354b89ec05795ab3",
+      "bytes": 10,
+      "declared_content_type": "application/octet-stream",
+      "sniffed_kind": "unknown",
+      "expected_outcome": "unsupported_content_type",
+      "note": "unrecognized binary"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+   Compiling autov-glink-security v0.1.0 (E:\projects\autov\experiments\g_link)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.17s
+     Running unittests src\lib.rs (experiments\g_link\target\debug\build\autov-glink-security/963cea2efcccc6ef\out\autov_glink_security-963cea2efcccc6ef.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fetch_http_content.rs (experiments\g_link\target\debug\build\autov-glink-security/22c0f4e8b34f5a8d\out\fetch_http_content-22c0f4e8b34f5a8d.exe)
+
+running 8 tests
+test http_error_statuses_fail_without_registering_assets ... ok
+test html_body_with_image_content_type_is_still_unsupported_source ... ok
+test missing_content_type_and_compressed_body_are_rejected ... ok
+test html_login_page_and_hls_playlist_are_unsupported_sources ... ok
+test chunked_and_close_delimited_downloads_succeed ... ok
+test wrong_declared_type_and_unsupported_archives_are_rejected ... ok
+test all_allowed_media_fixture_types_succeed_with_matching_hashes ... ok
+test success_png_over_http_registers_ready_asset_with_hash_and_rights ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+     Running tests\fetch_http_limits.rs (experiments\g_link\target\debug\build\autov-glink-security/0bb0b80fde91131a\out\fetch_http_limits-0bb0b80fde91131a.exe)
+
+running 7 tests
+test cancelling_before_start_performs_no_network_work ... ok
+test declared_content_length_over_limit_fails_closed ... ok
+test chunked_and_close_delimited_bodies_over_limit_are_rejected_while_streaming ... ok
+test byte_limit_is_inclusive_and_one_byte_over_fails ... ok
+test cancellation_interrupts_a_slow_download_and_cleans_staging ... ok
+test stalled_body_times_out_without_registering_an_asset ... ok
+test slow_drip_times_out_at_the_total_deadline ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.37s
+
+     Running tests\fetch_http_security.rs (experiments\g_link\target\debug\build\autov-glink-security/4c9f24cb03c214de\out\fetch_http_security-4c9f24cb03c214de.exe)
+
+running 11 tests
+test unsupported_schemes_and_userinfo_are_rejected_before_network ... ok
+test missing_dns_answers_fail_before_connect ... ok
+test oversized_response_headers_are_rejected_without_ready_asset ... ok
+test initial_private_loopback_metadata_mapped_and_mixed_addresses_are_rejected ... ok
+test redirect_loops_stop_at_the_redirect_limit ... ok
+test authorization_confirmation_and_origin_approval_are_required_before_network ... ok
+test same_origin_redirect_drops_the_signed_query_and_keeps_logs_redacted ... ok
+test cross_origin_redirect_requires_authorization_and_never_forwards_query_or_credentials ... ok
+test signed_url_secret_is_absent_from_error_and_event_output ... ok
+test dns_rebinding_uses_one_resolution_and_pins_the_validated_ip ... ok
+test redirects_to_private_metadata_or_missing_location_are_rejected ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+
+     Running tests\fetch_https.rs (experiments\g_link\target\debug\build\autov-glink-security/131e45356a8efafe\out\fetch_https-131e45356a8efafe.exe)
+
+running 4 tests
+test https_without_explicit_trust_store_fails_closed_before_network ... ok
+test https_hostname_mismatch_is_rejected_even_though_the_ip_was_pinned ... ok
+test https_chain_not_anchored_in_configured_roots_is_rejected ... ok
+test https_success_with_explicit_test_root_pins_ip_and_verifies_hostname ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\unit_link.rs (experiments\g_link\target\debug\build\autov-glink-security/b144887ccfbc3e4b\out\unit_link-b144887ccfbc3e4b.exe)
+
+running 10 tests
+test ip_classification_covers_ssrf_ranges ... ok
+test destination_policy_is_public_only_by_default_and_loopback_only_for_fixture_hosts ... ok
+test content_validation_rejects_spoofed_and_missing_types ... ok
+test rights_preserve_unknown_commercial_distribution_and_attribution ... ok
+test origins_and_redirect_resolution_preserve_security_rules ... ok
+test url_parsing_handles_ports_ip_literals_and_https ... ok
+test url_parsing_rejects_ambiguous_or_dangerous_inputs ... ok
+test url_parsing_normalizes_host_and_redacts_query ... ok
+test fixture_samples_sniff_and_validate_as_registered ... ok
+test sha256_known_vectors_and_streaming_match ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+   Doc-tests autov_glink_security
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

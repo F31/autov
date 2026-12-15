@@ -1,0 +1,14 @@
+[package]
+name = "autov-glink-security"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Isolated S0 GLink fixture for authorized direct-link import safety and failure semantics"
+
+# Deliberately a standalone workspace: the experiment must not modify the
+# shared experiments/Cargo.toml or its lock file. Build and test with
+# `cargo test --manifest-path experiments/g_link/Cargo.toml --offline`.
+[workspace]
+
+[dependencies]
+rustls = { version = "=0.23.46", default-features = false, features = ["std", "ring", "tls12"] }
