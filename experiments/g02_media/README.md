@@ -21,7 +21,7 @@
 - 拼接探针（`ffmpeg_concat_probe`）：30+30 帧拼接输出 60 帧，帧序列 0..59 保持。
 - 编码器时间合同探针（`ffmpeg_encoder_equivalence_probe`）：`libopenh264` 64 帧身份通过；`h264_nvenc` 因 64x64 低于最小尺寸失败；`h264_mf` 64 帧身份通过，但未确认其是否使用硬件设备。
 
-## 尚未覆盖（不能据此完成任务 1.3）
+## 尚未覆盖（任务 1.3 的 fixture/oracle 验证已完成；以下为后续 Base/S1 扩展验收项，保持 not_run）
 
 - 完整裁剪（首段/尾段/跨段）与更多拼接变体；
 - 透明 Alpha 与 Rec.709 色块/渐变的更多组合（多 Alpha 级、多背景色、HDR/10-bit、跨设备）；

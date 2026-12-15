@@ -36,7 +36,7 @@ experiments:
   - id: G02
     task_ref: build-base-v092#1.3
     blocking_scope: [base]
-    status: in_progress
+    status: passed
     plan: experiments/plans/G02.md
     evidence_dir: experiments/reports
     summary: CFR/VFR/PTS、半开区间、速度/转场、Alpha/色彩、音频样本与音画脉冲 oracle。
@@ -50,6 +50,7 @@ experiments:
       - experiments/reports/G02-2026-12-15-speed-transition-probe.md
       - experiments/reports/G02-2026-12-15-fixture-manifest.md
       - experiments/reports/G02-2026-12-15-corrupt-concat-encoder-probe.md
+      - experiments/reports/S0-2026-12-15-g02-glink-closeout.md
     fixture_manifest: experiments/g02_media/fixtures/manifest.json
   - id: G03
     task_ref: build-base-v092#1.4
@@ -81,10 +82,11 @@ experiments:
   - id: GLink
     task_ref: build-base-v092#1.7
     blocking_scope: [base]
-    status: in_progress
+    status: passed
     plan: experiments/plans/GLink.md
     evidence_dir: experiments/reports
     summary: 授权直链下载安全、每跳地址校验、限额、失败清理与签名脱敏。
     partial_evidence:
       - experiments/reports/GLink-2026-12-15-link-security-slice.md
+      - experiments/reports/S0-2026-12-15-g02-glink-closeout.md
 # 说明：registry.yaml 描述实验登记和状态，不替代 plans/ 中的规范阈值或 reports/ 中的实际证据。
