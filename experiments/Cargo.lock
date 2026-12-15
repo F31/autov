@@ -40,6 +40,8 @@ name = "autov-g06-reliability"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "sha2",
+ "windows-sys",
 ]
 
 [[package]]

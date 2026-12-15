@@ -16,7 +16,7 @@ use std::time::Duration;
 
 const HOST_LOCK_FILE_NAME: &str = "host.lock";
 const WORKSPACE_DATABASE_FILE_NAME: &str = "workspace.sqlite";
-const WORKSPACE_STATE_DIR_NAME: &str = ".autov";
+pub(crate) const WORKSPACE_STATE_DIR_NAME: &str = ".autov";
 const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
@@ -176,6 +176,7 @@ impl WorkspaceHost {
         configure_connection(&connection)?;
         initialize_host_schema(&connection)?;
         crate::lease::initialize_lease_schema(&connection)?;
+        crate::blob::initialize_blob_schema(&connection)?;
 
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let previous_epoch: Option<i64> = transaction

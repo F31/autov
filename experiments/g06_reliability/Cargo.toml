@@ -3,7 +3,17 @@ name = "autov-g06-reliability"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "S0 G06 reliability harness for Unit of Work, CAS, idempotency, host lock, epoch and lease fencing"
+description = "S0 G06 reliability harness for UoW/CAS, host lock/epoch/lease, process-tree cancel and blob recovery"
 
 [dependencies]
 rusqlite = { version = "0.44.0", features = ["bundled"] }
+sha2 = "0.10.9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }

@@ -4,14 +4,25 @@
 //! CAS and idempotency semantics; it is not the production storage layer and
 //! must never be referenced by production crates.
 
+pub mod blob;
 pub mod lease;
+#[cfg(windows)]
+pub mod process;
 pub mod workspace;
 
+pub use blob::{
+    blob_hash, blob_quarantine_dir, blob_staging_dir, blob_store_dir, commit_blob_artifact,
+    initialize_blob_schema, install_staged_blob, installed_blob_path, record_blob_intent,
+    recover_blob_store, stage_blob, staged_blob_path, ArtifactDamage, BlobError, DamagedArtifact,
+    RecoveryReport, StagedBlob,
+};
 pub use lease::{
     cancel_job, claim_node_attempt, create_job_with_node, heartbeat, initialize_lease_schema,
     submit_attempt_result, AttemptState, CancelOutcome, ClaimedLease, JobState, LeaseError,
     LeaseRenewal, LeaseToken, NodeState, SubmitOutcome,
 };
+#[cfg(windows)]
+pub use process::{process_is_running, wait_for_process_exit, JobObject, ProcessError};
 pub use workspace::{
     initialize_host_schema, open_workspace_connection, workspace_database_path, HostError,
     WorkspaceHost,

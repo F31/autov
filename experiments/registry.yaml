@@ -80,6 +80,7 @@ experiments:
     partial_evidence:
       - experiments/reports/G06-2026-12-15-uow-cas-slice.md
       - experiments/reports/G06-2026-12-15-host-lease-slice.md
+      - experiments/reports/G06-2026-12-15-process-tree-blob-recovery.md
   - id: GLink
     task_ref: build-base-v092#1.7
     blocking_scope: [base]
