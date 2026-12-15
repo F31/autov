@@ -1,0 +1,61 @@
+schema_version: 1
+release_unit: base
+design_source: docs/多场景动画视频工具_V0.9.2完整技术设计方案.md
+plan_state: planning-baseline
+status_legend:
+  - not_run
+  - in_progress
+  - passed
+  - failed
+  - blocked
+rules:
+  - 先登记样本、检查、阈值与淘汰条件，后运行实验。
+  - 通过必须有真实运行证据；未运行保持 not_run。
+  - 实验代码与生产应用隔离，生产不得引用 experiments/。
+experiments:
+  - id: G01
+    task_ref: build-base-v092#1.2
+    blocking_scope: [base]
+    status: not_run
+    plan: experiments/plans/G01.md
+    evidence_dir: experiments/reports
+    candidates: [lumina, hyperframes, rust-skia]
+    summary: 主 2D Renderer 同规格对照；中文、随机 seek、Alpha、固定环境视觉与资源/许可门槛。
+  - id: G02
+    task_ref: build-base-v092#1.3
+    blocking_scope: [base]
+    status: not_run
+    plan: experiments/plans/G02.md
+    evidence_dir: experiments/reports
+    summary: CFR/VFR/PTS、半开区间、速度/转场、Alpha/色彩、音频样本与音画脉冲 oracle。
+  - id: G03
+    task_ref: build-base-v092#1.4
+    blocking_scope: [base]
+    status: not_run
+    plan: experiments/plans/G03.md
+    evidence_dir: experiments/reports
+    summary: PPTX/PDF/扫描页等文档的混合导入、损失报告与安全拒绝。
+  - id: G05
+    task_ref: build-base-v092#1.5
+    blocking_scope: [base]
+    status: not_run
+    plan: experiments/plans/G05.md
+    evidence_dir: experiments/reports
+    summary: 一次性 AI 价值 Harness；A/B/C/D 对照、Token/人工修订/错误与失败记录。
+    external_prerequisites: LLM 服务端点、预算与数据范围授权。
+  - id: G06
+    task_ref: build-base-v092#1.6
+    blocking_scope: [base]
+    status: in_progress
+    plan: experiments/plans/G06.md
+    evidence_dir: experiments/reports
+    summary: Host/IPC、CAS、Unit of Work、取消/进程树与 Blob/DB 崩溃点故障注入。
+    partial_evidence: experiments/reports/G06-2026-12-15-uow-cas-slice.md
+  - id: GLink
+    task_ref: build-base-v092#1.7
+    blocking_scope: [base]
+    status: not_run
+    plan: experiments/plans/GLink.md
+    evidence_dir: experiments/reports
+    summary: 授权直链下载安全、每跳地址校验、限额、失败清理与签名脱敏。
+# 说明：registry.yaml 描述实验登记和状态，不替代 plans/ 中的规范阈值或 reports/ 中的实际证据。
