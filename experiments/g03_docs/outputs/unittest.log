@@ -1,0 +1,26 @@
+test_all_declared_fixtures_analyzed_with_expected_decisions (test_analysis.G03AnalysisTests.test_all_declared_fixtures_analyzed_with_expected_decisions) ... ok
+test_analyzer_does_not_use_network_for_external_link_fixtures (test_analysis.G03AnalysisTests.test_analyzer_does_not_use_network_for_external_link_fixtures) ... ok
+test_helper_security_functions (test_analysis.G03AnalysisTests.test_helper_security_functions) ... ok
+test_malicious_xml_is_rejected_before_parse (test_analysis.G03AnalysisTests.test_malicious_xml_is_rejected_before_parse) ... ok
+test_manifest_hashes_match_files (test_analysis.G03AnalysisTests.test_manifest_hashes_match_files) ... ok
+test_manifest_limits_and_fixture_contents (test_analysis.G03AnalysisTests.test_manifest_limits_and_fixture_contents) ... ok
+test_pdf_corrupt_is_rejected (test_analysis.G03AnalysisTests.test_pdf_corrupt_is_rejected) ... ok
+test_pdf_encrypted_and_over_limit_are_rejected (test_analysis.G03AnalysisTests.test_pdf_encrypted_and_over_limit_are_rejected) ... ok
+test_pdf_external_links_are_redacted_and_not_fetched (test_analysis.G03AnalysisTests.test_pdf_external_links_are_redacted_and_not_fetched) ... ok
+test_pdf_missing_font_reported (test_analysis.G03AnalysisTests.test_pdf_missing_font_reported) ... ok
+test_pdf_scanned_page_requires_ocr (test_analysis.G03AnalysisTests.test_pdf_scanned_page_requires_ocr) ... ok
+test_pdf_text_layer_and_vector_graphics (test_analysis.G03AnalysisTests.test_pdf_text_layer_and_vector_graphics) ... ok
+test_pptx_content_slide_structure_and_losses (test_analysis.G03AnalysisTests.test_pptx_content_slide_structure_and_losses) ... ok
+test_pptx_corrupt_is_rejected (test_analysis.G03AnalysisTests.test_pptx_corrupt_is_rejected) ... ok
+test_pptx_embedded_ole_and_macro_are_rejected (test_analysis.G03AnalysisTests.test_pptx_embedded_ole_and_macro_are_rejected) ... ok
+test_pptx_external_links_are_redacted_and_not_fetched (test_analysis.G03AnalysisTests.test_pptx_external_links_are_redacted_and_not_fetched) ... ok
+test_pptx_missing_font_reported (test_analysis.G03AnalysisTests.test_pptx_missing_font_reported) ... ok
+test_regeneration_is_deterministic (test_analysis.G03AnalysisTests.test_regeneration_is_deterministic) ... ok
+test_render_policy_blocks_untrusted_fixtures (test_analysis.G03AnalysisTests.test_render_policy_blocks_untrusted_fixtures) ... ok
+test_render_probe_evidence_if_present (test_analysis.G03AnalysisTests.test_render_probe_evidence_if_present) ... ok
+test_zip_bomb_and_path_traversal_are_rejected_without_extraction (test_analysis.G03AnalysisTests.test_zip_bomb_and_path_traversal_are_rejected_without_extraction) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.831s
+
+OK

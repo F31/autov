@@ -1,0 +1,16 @@
+﻿{
+    "status":  "rendered",
+    "input":  "E:\\projects\\autov\\experiments\\g03_docs\\fixtures\\pptx_missing_font.pptx",
+    "output_dir":  "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font",
+    "powerpoint_version":  "16.0",
+    "automation_security":  "msoAutomationSecurityForceDisable (3)",
+    "opened_read_only":  true,
+    "with_window":  false,
+    "slide_count":  1,
+    "hidden_slides":  [
+
+                      ],
+    "pdf_path":  "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font\\powerpoint-export.pdf",
+    "png_dir":  "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font\\png",
+    "error":  null
+}

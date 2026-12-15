@@ -43,7 +43,9 @@ experiments/
 ├── reports/                # 实际实验报告与证据
 ├── g01/                    # G01 Renderer 候选 spike 与样本规格
 ├── g02_media/              # G02 时间/音频 oracle 初始切片
-└── g06_reliability/        # G06 UoW/CAS/幂等初始切片
+├── g03_docs/               # G03 合成文档样例与安全/损失分析
+├── g06_reliability/        # G06 UoW/CAS、Host 锁与 lease 围栏切片
+└── g_link/                 # GLink 隔离直链安全夹具
 ```
 
 ## 检查命令

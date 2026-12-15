@@ -1,0 +1,23 @@
+# G03 experiment-only dependency set (pinned). Not production dependencies.
+# The virtualenv (.venv/) is local and gitignored; do not ship these packages or
+# the generated fixtures as product dependencies/runtime assets.
+#
+# Licenses (from package metadata at install time):
+#   python-pptx 1.0.2        MIT
+#   pypdf 6.1.1              BSD-3-Clause
+#   reportlab 4.4.4          BSD (see package license.txt)
+#   pypdfium2 5.0.0          BSD-3-Clause / Apache-2.0 / bundled PDFium (BSD-3-Clause)
+#   pillow 13.0.0            MIT-CMU
+#   lxml 6.2.1               BSD-3-Clause
+#   xlsxwriter 3.3.6         BSD-2-Clause
+#   charset-normalizer 3.5.3 MIT
+#   typing_extensions 4.16.0 PSF-2.0
+charset-normalizer==3.5.3
+lxml==6.2.1
+pillow==13.0.0
+pypdf==6.1.1
+pypdfium2==5.0.0
+python-pptx==1.0.2
+reportlab==4.4.4
+typing_extensions==4.16.0
+xlsxwriter==3.3.6

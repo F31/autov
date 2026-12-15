@@ -1,0 +1,18 @@
+pptx-content: decision=accepted pages={'mixed': 2, 'editable': 1} issues=-
+pptx-missing-font: decision=accepted_with_warnings pages={'editable': 1} issues=missing_font
+pptx-external-link: decision=accepted_with_warnings pages={'mixed': 1} issues=external_links
+pptx-embedded-ole: decision=rejected pages=- issues=embedded_ole
+pptm-macro-indicator: decision=rejected pages=- issues=macro
+pptx-corrupt: decision=rejected pages=- issues=corrupt
+pptx-zip-bomb: decision=rejected pages=- issues=zip_bomb
+pptx-path-traversal: decision=rejected pages=- issues=path_traversal
+pptx-malicious-xml: decision=rejected pages=- issues=xml_dtd_entity
+pdf-text: decision=accepted pages={'visual_only': 2} issues=-
+pdf-scanned-image: decision=accepted_with_warnings pages={'visual_only': 1} issues=no_text_layer,ocr_required
+pdf-missing-font: decision=accepted_with_warnings pages={'visual_only': 1} issues=missing_font
+pdf-external-links: decision=accepted_with_warnings pages={'visual_only': 1} issues=external_links
+pdf-encrypted: decision=rejected pages=- issues=encrypted
+pdf-corrupt: decision=rejected pages=- issues=corrupt
+pdf-over-limit: decision=rejected pages=- issues=over_limit_pages
+fixtures=16 accepted=7 rejected=9
+analysis written to outputs\analysis.json

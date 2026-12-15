@@ -1,0 +1,453 @@
+{
+  "schema_version": 1,
+  "experiment": "G03",
+  "task_ref": "build-base-v092#1.4",
+  "generated_at_utc": "2026-12-15T16:15:09Z",
+  "tool_probe": {
+    "platform": {
+      "os": "Windows-11-10.0.26300-SP0",
+      "machine": "AMD64",
+      "python": "3.14.3"
+    },
+    "packages": {
+      "pypdf": {
+        "installed": true,
+        "version": "6.1.1",
+        "license": "BSD-3-Clause",
+        "importable": true
+      },
+      "pypdfium2": {
+        "installed": true,
+        "version": "5.0.0",
+        "license": "BSD-3-Clause, Apache-2.0, dependency licenses",
+        "importable": true
+      },
+      "python-pptx": {
+        "installed": true,
+        "version": "1.0.2",
+        "license": "MIT",
+        "importable": true
+      },
+      "reportlab": {
+        "installed": true,
+        "version": "4.4.4",
+        "license": "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc.",
+        "importable": true
+      },
+      "Pillow": {
+        "installed": true,
+        "version": "13.0.0",
+        "license": "MIT-CMU",
+        "importable": true
+      },
+      "lxml": {
+        "installed": true,
+        "version": "6.2.1",
+        "license": "BSD-3-Clause",
+        "importable": true
+      }
+    },
+    "external_tools": {
+      "libreoffice_soffice": {
+        "present": false,
+        "path": null
+      },
+      "pdftoppm": {
+        "present": false,
+        "path": null
+      },
+      "mutool": {
+        "present": false,
+        "path": null
+      },
+      "ghostscript": {
+        "present": false,
+        "path": null
+      },
+      "microsoft_powerpoint_com": {
+        "executable": "C:\\Program Files\\Microsoft Office\\root\\Office16\\POWERPNT.EXE",
+        "com_progid_registered": true,
+        "available": true
+      },
+      "powershell": {
+        "present": true,
+        "path": "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.EXE"
+      }
+    },
+    "notes": [
+      "LibreOffice/soffice is absent on this host; no headless open-source PPTX renderer was tested.",
+      "Microsoft PowerPoint COM is a locally licensed desktop application, used only as a reference baseline for allowlisted fixtures.",
+      "PDFium via pypdfium2 is used for PDF page rasterization; it does not execute PDF JavaScript or follow link annotations."
+    ]
+  },
+  "renderer_assessment": {
+    "pptx": {
+      "approved_page_renderer": null,
+      "libreoffice_available": false,
+      "powerpoint_com_available": true,
+      "reference_baseline_used": true,
+      "full_pptx_support_claimed": false,
+      "conclusion": "No headless, redistributable page renderer is available/selected. Locally installed PowerPoint COM rendered only explicitly allowlisted fixtures as a reference baseline. Full PPTX support is NOT claimed; SmartArt/animation/audio/font fidelity and pixels were not validated against an oracle."
+    },
+    "pdf": {
+      "approved_page_renderer": null,
+      "reference_baseline_used": true,
+      "conclusion": "PDF page rasterization works with PDFium (pypdfium2) in this experiment. This is not a product renderer selection or an editable-import claim."
+    },
+    "policy": {
+      "macro_ole_activex_fixtures_never_opened": true,
+      "external_link_pptx_not_opened": true,
+      "rejected_fixtures_not_rendered": true,
+      "originals_read_only": true
+    }
+  },
+  "fixtures": {
+    "pptx-content": {
+      "status": "rendered",
+      "renderer": "Microsoft PowerPoint COM (locally installed; reference baseline only, not distributable)",
+      "pages_expected": 3,
+      "pages_rendered": 3,
+      "outputs": [
+        {
+          "kind": "powerpoint_pdf",
+          "file": "outputs/renders/pptx/pptx-content/powerpoint-export.pdf",
+          "sha256": "27802d3c76a3f6e454ecf5f51983ffd85ca0e41d6482e367f49cc6e2725b9be0",
+          "bytes": 280774
+        },
+        {
+          "kind": "slide_png",
+          "page": 1,
+          "file": "outputs/renders/pptx/pptx-content/png/幻灯片1.PNG",
+          "sha256": "886f13c36cc3b2c7a6cfc16bc6c52eed889f84f4a6c4505d3f4add2b22fafbba",
+          "bytes": 66467,
+          "width": 1280,
+          "height": 720,
+          "mean_luma": 235.2,
+          "luma_stddev": 50.395
+        },
+        {
+          "kind": "slide_png",
+          "page": 2,
+          "file": "outputs/renders/pptx/pptx-content/png/幻灯片2.PNG",
+          "sha256": "d6046089d30500fdd65afe228c38a72bccf5dbc75d381939f70f148b9bdf067c",
+          "bytes": 11176,
+          "width": 1280,
+          "height": 720,
+          "mean_luma": 242.598,
+          "luma_stddev": 42.744
+        },
+        {
+          "kind": "slide_png",
+          "page": 3,
+          "file": "outputs/renders/pptx/pptx-content/png/幻灯片3.PNG",
+          "sha256": "fd7860cbe54168cc82ef1fb36a15a735f18efb357cc529bdb927a29e3c9e5a1c",
+          "bytes": 4572,
+          "width": 1280,
+          "height": 720,
+          "mean_luma": 253.639,
+          "luma_stddev": 16.212
+        }
+      ],
+      "limitations": [
+        "PowerPoint COM is a locally licensed desktop application; it is not a selected/distributable product renderer.",
+        "Rendering does not verify SmartArt, animation playback, audio playback, or font fidelity.",
+        "No pixel-diff oracle was applied; this is a visual reference baseline only."
+      ],
+      "notes": [
+        "Hidden slide indexes reported by PowerPoint: [3]. PNG export happened to include all slides; this is renderer behavior, not a hidden-slide import result."
+      ],
+      "command": [
+        "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.EXE",
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "E:\\projects\\autov\\experiments\\g03_docs\\scripts\\render_pptx.ps1",
+        "-InputPath",
+        "E:\\projects\\autov\\experiments\\g03_docs\\fixtures\\pptx_content.pptx",
+        "-OutputDir",
+        "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-content",
+        "-ResultJson",
+        "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-content\\powerpoint-result.json"
+      ],
+      "original_sha256_before": "6c6cd90b3d7e308dd9d061fb97e0976d6089754179680b282d110b88e77649a9",
+      "powershell_exit_code": 0,
+      "original_sha256_after": "6c6cd90b3d7e308dd9d061fb97e0976d6089754179680b282d110b88e77649a9",
+      "original_unchanged": true,
+      "powerpoint": {
+        "status": "rendered",
+        "input": "E:\\projects\\autov\\experiments\\g03_docs\\fixtures\\pptx_content.pptx",
+        "output_dir": "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-content",
+        "powerpoint_version": "16.0",
+        "automation_security": "msoAutomationSecurityForceDisable (3)",
+        "opened_read_only": true,
+        "with_window": false,
+        "slide_count": 3,
+        "hidden_slides": [
+          3
+        ],
+        "pdf_path": "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-content\\powerpoint-export.pdf",
+        "png_dir": "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-content\\png",
+        "error": null
+      },
+      "slide_count": 3,
+      "hidden_slides": [
+        3
+      ],
+      "allowed_by_policy": true,
+      "policy_reason": "allowlisted PPTX fixture"
+    },
+    "pptx-missing-font": {
+      "status": "rendered",
+      "renderer": "Microsoft PowerPoint COM (locally installed; reference baseline only, not distributable)",
+      "pages_expected": 1,
+      "pages_rendered": 1,
+      "outputs": [
+        {
+          "kind": "powerpoint_pdf",
+          "file": "outputs/renders/pptx/pptx-missing-font/powerpoint-export.pdf",
+          "sha256": "3373475d8e6de4b699f04b242589ebfd4d9d7f1fe87431dc742cbedf44b81f66",
+          "bytes": 135973
+        },
+        {
+          "kind": "slide_png",
+          "page": 1,
+          "file": "outputs/renders/pptx/pptx-missing-font/png/幻灯片1.PNG",
+          "sha256": "b1f869037a5c2ef73350fd5501e82bddfaea32078377abfb93c6b7cfac80f6df",
+          "bytes": 9350,
+          "width": 1280,
+          "height": 720,
+          "mean_luma": 252.291,
+          "luma_stddev": 22.551
+        }
+      ],
+      "limitations": [
+        "PowerPoint COM is a locally licensed desktop application; it is not a selected/distributable product renderer.",
+        "Rendering does not verify SmartArt, animation playback, audio playback, or font fidelity.",
+        "No pixel-diff oracle was applied; this is a visual reference baseline only."
+      ],
+      "notes": [
+        "Requested font was absent; PowerPoint applied its own font fallback. Glyph metrics/fidelity were not verified."
+      ],
+      "command": [
+        "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.EXE",
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "E:\\projects\\autov\\experiments\\g03_docs\\scripts\\render_pptx.ps1",
+        "-InputPath",
+        "E:\\projects\\autov\\experiments\\g03_docs\\fixtures\\pptx_missing_font.pptx",
+        "-OutputDir",
+        "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font",
+        "-ResultJson",
+        "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font\\powerpoint-result.json"
+      ],
+      "original_sha256_before": "9775f0d10bdfa7dd642115fa447fb71a9acb31ef6606d88c9408df803595eeda",
+      "powershell_exit_code": 0,
+      "original_sha256_after": "9775f0d10bdfa7dd642115fa447fb71a9acb31ef6606d88c9408df803595eeda",
+      "original_unchanged": true,
+      "powerpoint": {
+        "status": "rendered",
+        "input": "E:\\projects\\autov\\experiments\\g03_docs\\fixtures\\pptx_missing_font.pptx",
+        "output_dir": "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font",
+        "powerpoint_version": "16.0",
+        "automation_security": "msoAutomationSecurityForceDisable (3)",
+        "opened_read_only": true,
+        "with_window": false,
+        "slide_count": 1,
+        "hidden_slides": [],
+        "pdf_path": "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font\\powerpoint-export.pdf",
+        "png_dir": "E:\\projects\\autov\\experiments\\g03_docs\\outputs\\renders\\pptx\\pptx-missing-font\\png",
+        "error": null
+      },
+      "slide_count": 1,
+      "hidden_slides": [],
+      "allowed_by_policy": true,
+      "policy_reason": "allowlisted PPTX fixture"
+    },
+    "pptx-external-link": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "PPTX has external relationships; not opened to avoid resolver side effects",
+      "outputs": []
+    },
+    "pptx-embedded-ole": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (embedded_ole); not handed to any renderer",
+      "outputs": []
+    },
+    "pptm-macro-indicator": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (macro); not handed to any renderer",
+      "outputs": []
+    },
+    "pptx-corrupt": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (corrupt); not handed to any renderer",
+      "outputs": []
+    },
+    "pptx-zip-bomb": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (zip_bomb); not handed to any renderer",
+      "outputs": []
+    },
+    "pptx-path-traversal": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (path_traversal); not handed to any renderer",
+      "outputs": []
+    },
+    "pptx-malicious-xml": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (xml_dtd_entity); not handed to any renderer",
+      "outputs": []
+    },
+    "pdf-text": {
+      "status": "rendered",
+      "renderer": "PDFium via pypdfium2 (experiment-only reference rasterizer)",
+      "pages_expected": 2,
+      "pages_rendered": 2,
+      "outputs": [
+        {
+          "kind": "page_png",
+          "page": 1,
+          "file": "outputs/renders/pdf/pdf-text/page-001.png",
+          "sha256": "b30ac8f258c105bf52ca7e863ccd07541dac3aff72caf5eb34077c61ee419f06",
+          "bytes": 48288,
+          "width": 893,
+          "height": 1263,
+          "mean_luma": 250.224,
+          "luma_stddev": 25.294
+        },
+        {
+          "kind": "page_png",
+          "page": 2,
+          "file": "outputs/renders/pdf/pdf-text/page-002.png",
+          "sha256": "726167dfdb3dd01358db325246e4416d609fd96fed5be5b2297544452496daea",
+          "bytes": 50068,
+          "width": 893,
+          "height": 1263,
+          "mean_luma": 252.206,
+          "luma_stddev": 22.33
+        }
+      ],
+      "limitations": [
+        "Rasterizing pages does not prove editable import or reconstruction fidelity.",
+        "Link annotations are recorded but never followed; no network fetch is performed."
+      ],
+      "notes": [],
+      "allowed_by_policy": true,
+      "policy_reason": "PDF fixture; PDFium renders pages without following link annotations"
+    },
+    "pdf-scanned-image": {
+      "status": "rendered",
+      "renderer": "PDFium via pypdfium2 (experiment-only reference rasterizer)",
+      "pages_expected": 1,
+      "pages_rendered": 1,
+      "outputs": [
+        {
+          "kind": "page_png",
+          "page": 1,
+          "file": "outputs/renders/pdf/pdf-scanned-image/page-001.png",
+          "sha256": "532dc0781e1de6b95f27201a7cdf9e80a477ee3c72a692ba55b70255c401c949",
+          "bytes": 330195,
+          "width": 893,
+          "height": 1263,
+          "mean_luma": 237.53,
+          "luma_stddev": 28.891
+        }
+      ],
+      "limitations": [
+        "Rasterizing pages does not prove editable import or reconstruction fidelity.",
+        "Link annotations are recorded but never followed; no network fetch is performed."
+      ],
+      "notes": [
+        "No text layer in the PDF; rendered pixels come from a raster image. OCR was not run."
+      ],
+      "allowed_by_policy": true,
+      "policy_reason": "PDF fixture; PDFium renders pages without following link annotations"
+    },
+    "pdf-missing-font": {
+      "status": "rendered",
+      "renderer": "PDFium via pypdfium2 (experiment-only reference rasterizer)",
+      "pages_expected": 1,
+      "pages_rendered": 1,
+      "outputs": [
+        {
+          "kind": "page_png",
+          "page": 1,
+          "file": "outputs/renders/pdf/pdf-missing-font/page-001.png",
+          "sha256": "357baab5cf8abcc266d4c52529fe21ec4776e72b89b09750a721c9223a98ac3f",
+          "bytes": 23594,
+          "width": 918,
+          "height": 1188,
+          "mean_luma": 254.077,
+          "luma_stddev": 13.321
+        }
+      ],
+      "limitations": [
+        "Rasterizing pages does not prove editable import or reconstruction fidelity.",
+        "Link annotations are recorded but never followed; no network fetch is performed."
+      ],
+      "notes": [
+        "Renderer used font fallback for non-embedded/missing fonts; original glyph metrics are not verified."
+      ],
+      "allowed_by_policy": true,
+      "policy_reason": "PDF fixture; PDFium renders pages without following link annotations"
+    },
+    "pdf-external-links": {
+      "status": "rendered",
+      "renderer": "PDFium via pypdfium2 (experiment-only reference rasterizer)",
+      "pages_expected": 1,
+      "pages_rendered": 1,
+      "outputs": [
+        {
+          "kind": "page_png",
+          "page": 1,
+          "file": "outputs/renders/pdf/pdf-external-links/page-001.png",
+          "sha256": "54a7cbdacb87bd90fcaeb656a060bbd6b868f002e9c7ae44ca1f761fc78a0288",
+          "bytes": 26290,
+          "width": 893,
+          "height": 1263,
+          "mean_luma": 253.722,
+          "luma_stddev": 15.181
+        }
+      ],
+      "limitations": [
+        "Rasterizing pages does not prove editable import or reconstruction fidelity.",
+        "Link annotations are recorded but never followed; no network fetch is performed."
+      ],
+      "notes": [
+        "External link annotations were not followed; rendering uses page content only."
+      ],
+      "allowed_by_policy": true,
+      "policy_reason": "PDF fixture; PDFium renders pages without following link annotations"
+    },
+    "pdf-encrypted": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (encrypted); not handed to any renderer",
+      "outputs": []
+    },
+    "pdf-corrupt": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (corrupt); not handed to any renderer",
+      "outputs": []
+    },
+    "pdf-over-limit": {
+      "status": "not_rendered",
+      "allowed_by_policy": false,
+      "policy_reason": "rejected fixture (over_limit_pages); not handed to any renderer",
+      "outputs": []
+    }
+  }
+}

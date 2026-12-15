@@ -54,10 +54,12 @@ experiments:
   - id: G03
     task_ref: build-base-v092#1.4
     blocking_scope: [base]
-    status: not_run
+    status: in_progress
     plan: experiments/plans/G03.md
     evidence_dir: experiments/reports
     summary: PPTX/PDF/扫描页等文档的混合导入、损失报告与安全拒绝。
+    partial_evidence:
+      - experiments/reports/G03-2026-12-15-document-slice.md
   - id: G05
     task_ref: build-base-v092#1.5
     blocking_scope: [base]

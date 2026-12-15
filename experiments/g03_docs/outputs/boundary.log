@@ -1,0 +1,4 @@
+Production manifests checked: 0
+Experiment packages: g01-lumina-adapter-probe, g01-r1-text-probe, autov-g01-skia-spike, autov-g02-media, autov-g06-reliability, autov-glink-security
+No production manifests exist yet; boundary check passes vacuously.
+Experiment isolation check passed.

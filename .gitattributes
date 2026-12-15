@@ -20,3 +20,11 @@
 *.sqlite binary
 *.rgb binary
 *.rgba binary
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.pptm binary
+*.xlsx binary
+*.zip binary
+*.der binary
+*.bin binary

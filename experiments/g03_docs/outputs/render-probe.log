@@ -1,0 +1,17 @@
+pptx-content: status=rendered pages=3 reason=allowlisted PPTX fixture
+pptx-missing-font: status=rendered pages=1 reason=allowlisted PPTX fixture
+pptx-external-link: status=not_rendered pages=0 reason=PPTX has external relationships; not opened to avoid resolver side effects
+pptx-embedded-ole: status=not_rendered pages=0 reason=rejected fixture (embedded_ole); not handed to any renderer
+pptm-macro-indicator: status=not_rendered pages=0 reason=rejected fixture (macro); not handed to any renderer
+pptx-corrupt: status=not_rendered pages=0 reason=rejected fixture (corrupt); not handed to any renderer
+pptx-zip-bomb: status=not_rendered pages=0 reason=rejected fixture (zip_bomb); not handed to any renderer
+pptx-path-traversal: status=not_rendered pages=0 reason=rejected fixture (path_traversal); not handed to any renderer
+pptx-malicious-xml: status=not_rendered pages=0 reason=rejected fixture (xml_dtd_entity); not handed to any renderer
+pdf-text: status=rendered pages=2 reason=PDF fixture; PDFium renders pages without following link annotations
+pdf-scanned-image: status=rendered pages=1 reason=PDF fixture; PDFium renders pages without following link annotations
+pdf-missing-font: status=rendered pages=1 reason=PDF fixture; PDFium renders pages without following link annotations
+pdf-external-links: status=rendered pages=1 reason=PDF fixture; PDFium renders pages without following link annotations
+pdf-encrypted: status=not_rendered pages=0 reason=rejected fixture (encrypted); not handed to any renderer
+pdf-corrupt: status=not_rendered pages=0 reason=rejected fixture (corrupt); not handed to any renderer
+pdf-over-limit: status=not_rendered pages=0 reason=rejected fixture (over_limit_pages); not handed to any renderer
+render probe written to outputs\render-probe.json

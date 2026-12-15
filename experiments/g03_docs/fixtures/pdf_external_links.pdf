@@ -1,0 +1,90 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://example.invalid/g03/pdf-target?session_id=g03-synthetic-demo&view=full)
+>> /Border [ 0 0 1 ] /Rect [ 50 717.8898 330 735.8898 ] /Subtype /Link /Type /Annot
+>>
+endobj
+5 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://example.invalid/g03/second-target?ref=g03-synthetic-demo)
+>> /Border [ 0 0 1 ] /Rect [ 50 677.8898 330 695.8898 ] /Subtype /Link /Type /Annot
+>>
+endobj
+6 0 obj
+<<
+/Annots [ 4 0 R 5 0 R ] /Contents 10 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 9 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+7 0 obj
+<<
+/PageMode /UseNone /Pages 9 0 R /Type /Catalog
+>>
+endobj
+8 0 obj
+<<
+/Author (G03 experiment \(self-authored synthetic data\)) /CreationDate (D:20000101000000+00'00') /Creator (G03 fixture generator \(reportlab\)) /Keywords (G03; synthetic; document import) /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+  /Subject (Synthetic fixture for G03 document import analysis) /Title (G03 synthetic PDF with external links) /Trapped /False
+>>
+endobj
+9 0 obj
+<<
+/Count 1 /Kids [ 6 0 R ] /Type /Pages
+>>
+endobj
+10 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 282
+>>
+stream
+Gas2B]hZI!'Lqg\`Ab46`n)K8X)=3FKZ&D]/lB,m!f8/g)jJ'"8h5J9hr<V$mQ$&qTg@kNl@GMDm6-"/>RehT#5<Y]>F]m>ZL_s)'jpk"R#l*b/LbHo(9Y\u57%R%G3E-0MRo?h%(q1=J\1_Grh<;$-ndJTG<34a5\974-\UN(R7Upb-SGp%>CiubKYu703sX7d<Q!.<eTF1[/COC0JEC4sbgJ^SM_t+SGGbhLoR;m"g;-;Ke4/+X)FdX0cS;.9UVICl^i(GfR6Q%`fWb,N60WTs~>endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000073 00000 n 
+0000000114 00000 n 
+0000000221 00000 n 
+0000000333 00000 n 
+0000000552 00000 n 
+0000000757 00000 n 
+0000000985 00000 n 
+0000001053 00000 n 
+0000001480 00000 n 
+0000001539 00000 n 
+trailer
+<<
+/ID 
+[<3377e12e94550117764d6fa23224d055><3377e12e94550117764d6fa23224d055>]
+% ReportLab generated PDF document -- digest (http://www.reportlab.com)
+
+/Info 8 0 R
+/Root 7 0 R
+/Size 11
+>>
+startxref
+1912
+%%EOF
