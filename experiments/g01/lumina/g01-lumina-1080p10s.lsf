@@ -1,0 +1,77 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "G01 Lumina 1080p10s spike - Chinese motion alpha",
+    "author": "autov G01 spike",
+    "created_at": "2026-12-15T00:00:00Z"
+  },
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "duration": 10.0,
+    "background": "#102030"
+  },
+  "assets": {
+    "fonts": [
+      { "id": "simhei", "path": "C:/Windows/Fonts/simhei.ttf" }
+    ]
+  },
+  "objects": {
+    "title": {
+      "type": "Text",
+      "properties": {
+        "content": "自动视频 · 精确时间",
+        "x": 120,
+        "y": 258,
+        "font_id": "simhei",
+        "font_size": 108,
+        "color": "#FFFFFF",
+        "z_index": 2,
+        "opacity": 1.0
+      }
+    },
+    "subtitle": {
+      "type": "Text",
+      "properties": {
+        "content": "Frame 30fps 测试",
+        "x": 120,
+        "y": 390,
+        "font_id": "simhei",
+        "font_size": 108,
+        "color": "#FFFFFF",
+        "z_index": 2,
+        "opacity": 1.0
+      }
+    },
+    "mover": {
+      "type": "Rectangle",
+      "properties": {
+        "x": 180,
+        "y": 660,
+        "width": 240,
+        "height": 120,
+        "fill": "#E04040",
+        "z_index": 1,
+        "opacity": 1.0
+      }
+    },
+    "overlay": {
+      "type": "Rectangle",
+      "properties": {
+        "x": 1410,
+        "y": 60,
+        "width": 390,
+        "height": 330,
+        "fill": "#000000",
+        "z_index": 3,
+        "opacity": 0.5
+      }
+    }
+  },
+  "timeline": [
+    { "time": 0.0, "object": "mover", "state": { "x": 180 }, "easing": "linear" },
+    { "time": 10.0, "object": "mover", "state": { "x": 1500 }, "easing": "linear" }
+  ],
+  "events": []
+}

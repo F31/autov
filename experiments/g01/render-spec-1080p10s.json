@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "name": "g01-chinese-motion-alpha-1080p10s",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration_seconds": 10.0,
+  "frame_count": 300,
+  "background": "#102030",
+  "font": {
+    "family": "SimHei",
+    "path": "C:/Windows/Fonts/simhei.ttf",
+    "size": 108,
+    "note": "Spike font only; replace with a license-compatible CJK font for final G01."
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "lines": ["自动视频 · 精确时间", "Frame 30fps 测试"],
+      "x": 120,
+      "y": 150,
+      "font_size": 108,
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "mover",
+      "kind": "rect",
+      "x": { "from": 180, "to": 1500, "start": 0.0, "end": 10.0, "easing": "linear" },
+      "y": 660,
+      "width": 240,
+      "height": 120,
+      "color": "#E04040",
+      "opacity": 1.0
+    },
+    {
+      "id": "overlay",
+      "kind": "rect",
+      "x": 1410,
+      "y": 60,
+      "width": 390,
+      "height": 330,
+      "color": "#000000",
+      "opacity": 0.5
+    }
+  ],
+  "seek_times_seconds": [0.0, 2.5, 5.0, 9.966666666666667],
+  "notes": [
+    "1080p30 10s resolution/duration slice for G01; it is not the complete R1 text/shaping/fallback matrix.",
+    "No emoji, external image/video inputs or network-dependent assets are part of this slice."
+  ]
+}

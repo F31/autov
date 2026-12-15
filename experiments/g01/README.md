@@ -22,6 +22,8 @@
 - 50% 不透明度覆盖层（Alpha 合成）；
 - 固定 seek 时间。
 
+`render-spec-1080p10s.json` 是 1920x1080、30fps、10s（300 帧）的分辨率/时长切片，元素按 3 倍尺寸映射，seek 时间为 0/2.5/5/9.9667s；它仍不是完整 R1 文本矩阵。
+
 测试字体使用本机 `C:/Windows/Fonts/simhei.ttf`（SimHei）作为可替换 spike 字体。该字体的许可与再分发限制必须记录；正式 G01 需改用许可可接受的 CJK 字体或明确记录替代。
 
 ## Spike 结果（640x360 子集，不等于 G01 通过）
@@ -37,6 +39,24 @@
 - `experiments/reports/G01-2026-12-15-skia-spike.md`
 - `experiments/reports/G01-2026-12-15-hyperframes-spike.md`
 - `experiments/reports/G01-2026-12-15-lumina-spike.md`
+
+## 1080p30 10s 切片（2026-12-15）
+
+| 候选 | 300 帧结果 | 粗略耗时/资源（非 P95，环境共享） |
+|---|---|---|
+| rust-skia | 300 帧顺序渲染通过；4 个 seek 帧与顺序帧逐字节一致；Alpha/背景/移动矩形采样正确 | 顺序帧渲染 release 5.42s（约 18ms/帧）；直接进程 wall 约 5.95–6.27s；working set 约 69–72MiB；PNG 写出 300 帧整包 12.64MB、整体 wall 约 52.2s（含 PNG 编码） |
+| Lumina 0.5.0 Skia CPU | 300 帧通过；4 次独立 PNG 序列聚合哈希完全一致；4 个 seek 预览与顺序帧一致；中文/Alpha 通过 | 完整 PNG 序列 wall 4.19–5.21s（CLI 自报 3.44–4.39s）；峰值 working set 约 170–180MiB；G02 锁定 FFmpeg 仍因缺 libx264 失败 |
+| HyperFrames 0.10.46 | 300 帧 PNG 序列/MP4 通过；重复 PNG 300 帧全同；4 个 seek 帧与顺序帧像素一致；中文/Alpha 通过 | PNG 序列 wall 50.44s/55.28s；MP4 wall 51.78s；采样 working set 峰值合计约 712.7MB；MP4 编码器 tag 本轮 h264_nvenc（前轮 h264_qsv） |
+
+本切片新证据：
+
+- `experiments/reports/G01-2026-12-15-skia-1080p10s.md`
+- `experiments/reports/G01-2026-12-15-lumina-1080p10s.md`
+- `experiments/reports/G01-2026-12-15-hyperframes-1080p10s.md`
+
+注意：三者的 PNG 写出/编码路径不同，不能只用 PNG 序列 wall 比较渲染器性能；HyperFrames 的 working set 为 node + Chrome 多进程 WorkingSet 求和，包含共享页重复计数。以上均为粗略观察，不是 P95 或完整性能门槛。
+
+1080p 切片也没有覆盖完整 R1 的换行、缺字回退、emoji/彩色字形、透明背景/透明输出、文本关键帧变换；不能据此冻结 Renderer。
 
 ## 版本与工具链风险
 

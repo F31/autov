@@ -1,0 +1,8 @@
+# Spike-only input copied from the host (proprietary SimHei; do not redistribute)
+assets/fonts/
+# Vendored GSAP copy carries the GreenSock Standard License; do not redistribute here
+assets/gsap.min.js
+# Local outputs/state (main outputs live in ../renders/ and ../snapshots/)
+.hyperframes/
+renders/
+snapshots/

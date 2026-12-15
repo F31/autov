@@ -33,3 +33,4 @@ experiments/**/tmp/
 experiments/g01/_external/
 experiments/g01/**/out/
 experiments/g01/**/renders/
+experiments/g01/skia_spike/out-*/

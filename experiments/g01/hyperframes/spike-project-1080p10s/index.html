@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>G01 HyperFrames Spike 1080p10s — 自动视频</title>
+    <!-- Local asset only: vendored from hyperframes@0.10.46 dist/vendor/npm/gsap@3.15.0/dist/gsap.min.js -->
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "SimHei";
+        src: url("assets/fonts/simhei.ttf") format("truetype");
+        font-display: block;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #102030;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #102030;
+      }
+      #title {
+        position: absolute;
+        left: 120px;
+        top: 150px;
+        font-family: "SimHei", sans-serif;
+        font-size: 108px;
+        font-weight: 400;
+        line-height: 1.2;
+        color: #ffffff;
+        white-space: nowrap;
+      }
+      #mover {
+        position: absolute;
+        left: 0;
+        top: 660px;
+        width: 240px;
+        height: 120px;
+        background: #e04040;
+        opacity: 1;
+        transform: translateX(180px);
+      }
+      #overlay {
+        position: absolute;
+        left: 1410px;
+        top: 60px;
+        width: 390px;
+        height: 330px;
+        background: #000000;
+        opacity: 0.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="root"
+      data-width="1920"
+      data-height="1080"
+      data-start="0"
+      data-duration="10"
+      data-fps="30"
+    >
+      <div id="title" class="clip" data-start="0" data-duration="10" data-track-index="0">自动视频 · 精确时间<br />Frame 30fps 测试</div>
+      <div id="mover" class="clip" data-start="0" data-duration="10" data-track-index="1"></div>
+      <div id="overlay" class="clip" data-start="0" data-duration="10" data-track-index="2"></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#mover", { x: 180 }, { x: 1500, duration: 10, ease: "none" }, 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["root"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
