@@ -7,6 +7,5 @@ description = "S0 G02 timing, frame and audio sample oracle"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
-
-[dev-dependencies]
 serde_json = "1"
+sha2 = "0.10"

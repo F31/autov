@@ -5,22 +5,15 @@
 //! production media worker.
 
 use autov_g02_media::ffmpeg_support::{decode_video_rgb, ffmpeg_program, os, run, TempDir};
-use autov_g02_media::frame_pattern::{decode_indexed_rgb_frame, render_indexed_rgb_frames};
-use std::fs;
+use autov_g02_media::fixtures::{self, HEIGHT, WIDTH};
+use autov_g02_media::frame_pattern::decode_indexed_rgb_frame;
 
-const WIDTH: u32 = 64;
-const HEIGHT: u32 = 64;
 const FPS: u64 = 30;
-const CLIP_FRAMES: u32 = 30;
 const FADE_DURATION_SECONDS: &str = "0.1";
 const FADE_OFFSET_SECONDS: &str = "0.9";
 const EXPECTED_OUTPUT_FRAMES: usize = 57;
 const EXPECTED_A_PREFIX_FRAMES: usize = 27;
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
-
-fn frame_byte_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 3
-}
 
 fn encode_transition(
     ffmpeg: &std::ffi::OsStr,
@@ -97,17 +90,13 @@ fn verify_frame_identity(
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
     let temp = TempDir::new("transition-probe")?;
-    let first_path = temp.path().join("first.rgb");
-    let second_path = temp.path().join("second.rgb");
     let output_path = temp.path().join("transition.mp4");
+    let clip_path = fixtures::fixture_path(fixtures::TRANSITION_CLIP_FILE);
 
-    let frames = render_indexed_rgb_frames(CLIP_FRAMES, WIDTH, HEIGHT)?;
-    fs::write(&first_path, &frames)?;
-    fs::write(&second_path, &frames)?;
-    encode_transition(&ffmpeg, &first_path, &second_path, &output_path)?;
+    encode_transition(&ffmpeg, &clip_path, &clip_path, &output_path)?;
     let decoded = decode_video_rgb(&ffmpeg, &output_path)?;
 
-    let frame_len = frame_byte_len();
+    let frame_len = fixtures::frame_rgb_len();
     if !decoded.len().is_multiple_of(frame_len) {
         return Err("decoded transition output is not a whole number of frames".into());
     }

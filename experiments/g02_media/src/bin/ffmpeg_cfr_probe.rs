@@ -7,23 +7,16 @@
 //! media worker.
 
 use autov_g02_media::ffmpeg_support::{decode_video_rgb, ffmpeg_program, os, run, TempDir};
-use autov_g02_media::frame_pattern::{decode_indexed_rgb_frame, render_indexed_rgb_frames};
+use autov_g02_media::fixtures::{self, CFR_FRAME_COUNT, HEIGHT, WIDTH};
+use autov_g02_media::frame_pattern::decode_indexed_rgb_frame;
 use autov_g02_media::{frame_range, Fps, RationalTime, TimeInterval};
 use std::ffi::OsStr;
-use std::fs;
 use std::path::Path;
 
-const WIDTH: u32 = 64;
-const HEIGHT: u32 = 64;
 const FPS: u64 = 30;
-const FRAME_COUNT: u32 = 64;
 const TRIM_START_FRAME: i64 = 10;
 const TRIM_END_FRAME: i64 = 20;
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
-
-fn frame_byte_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 3
-}
 
 fn encode_source(
     ffmpeg: &OsStr,
@@ -107,7 +100,7 @@ fn verify_frames(
     expected_start: u8,
     expected_count: usize,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let frame_len = frame_byte_len();
+    let frame_len = fixtures::frame_rgb_len();
     if !raw.len().is_multiple_of(frame_len) {
         return Err(format!("decoded byte length {} is not a whole frame", raw.len()).into());
     }
@@ -136,16 +129,13 @@ fn verify_frames(
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
     let temp = TempDir::new("cfr-probe")?;
-    let raw_path = temp.path().join("indexed.rgb");
     let source_path = temp.path().join("source.h264.mp4");
     let trimmed_path = temp.path().join("trimmed.h264.mp4");
+    let input_path = fixtures::fixture_path(fixtures::CFR_INDEXED_FILE);
 
-    let frames = render_indexed_rgb_frames(FRAME_COUNT, WIDTH, HEIGHT)?;
-    fs::write(&raw_path, &frames)?;
-
-    encode_source(&ffmpeg, &raw_path, &source_path)?;
+    encode_source(&ffmpeg, &input_path, &source_path)?;
     let decoded_source = decode_video_rgb(&ffmpeg, &source_path)?;
-    verify_frames(&decoded_source, 0, usize::try_from(FRAME_COUNT)?)?;
+    verify_frames(&decoded_source, 0, usize::try_from(CFR_FRAME_COUNT)?)?;
 
     let fps = Fps::new(FPS, 1)?;
     let interval = TimeInterval {
@@ -167,11 +157,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         usize::try_from(range.frame_count)?,
     )?;
 
-    let source_decoded_frames = decoded_source.len() / frame_byte_len();
+    let source_decoded_frames = decoded_source.len() / fixtures::frame_rgb_len();
     println!("ffmpeg: {}", ffmpeg.to_string_lossy());
     println!(
-        "source: expected_frames={FRAME_COUNT}, decoded_frames={source_decoded_frames}, indices=0..={}, identity=ok",
-        FRAME_COUNT - 1
+        "source: expected_frames={CFR_FRAME_COUNT}, decoded_frames={source_decoded_frames}, indices=0..={}, identity=ok",
+        CFR_FRAME_COUNT - 1
     );
     println!(
         "trim: interval={}/{}..{}/{} s, first_frame={}, end_frame_exclusive={}, frame_count={}",

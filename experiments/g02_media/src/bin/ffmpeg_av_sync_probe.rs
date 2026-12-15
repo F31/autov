@@ -7,40 +7,15 @@
 use autov_g02_media::ffmpeg_support::{
     decode_video_rgb, ffmpeg_program, ffprobe_program, os, run, TempDir,
 };
-use autov_g02_media::{render_pulse_audio, AudioPulse, PULSE_AMPLITUDE};
-use std::fs;
-use std::path::PathBuf;
+use autov_g02_media::fixtures::{
+    self, AV_FLASH_FRAMES, AV_FRAME_COUNT, AV_PULSE_STARTS, HEIGHT, SAMPLE_RATE, WIDTH,
+};
+use autov_g02_media::PULSE_AMPLITUDE;
 
-const WIDTH: u32 = 64;
-const HEIGHT: u32 = 64;
 const FPS: u32 = 30;
-const FRAME_COUNT: u32 = 60;
-const SAMPLE_RATE: u32 = 48_000;
-const TOTAL_SAMPLES: usize = 96_000;
-const FLASH_FRAMES: [usize; 2] = [15, 45];
-const PULSE_STARTS: [u64; 2] = [24_000, 72_000];
-const PULSE_LENGTH: u32 = 96;
 const PULSE_THRESHOLD: i16 = 8_000;
 const MAX_SYNC_OFFSET_MS: f64 = 50.0;
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
-
-fn frame_byte_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 3
-}
-
-fn render_sync_video() -> Vec<u8> {
-    let frame_len = frame_byte_len();
-    let mut output = Vec::with_capacity(frame_len * FRAME_COUNT as usize);
-    for frame in 0..FRAME_COUNT {
-        let value = if FLASH_FRAMES.contains(&(frame as usize)) {
-            240_u8
-        } else {
-            16_u8
-        };
-        output.extend(std::iter::repeat_n(value, frame_len));
-    }
-    output
-}
 
 fn encode_and_mux(
     ffmpeg: &std::ffi::OsStr,
@@ -117,13 +92,15 @@ fn decode_audio_pcm(
 }
 
 fn verify_video_frames(raw: &[u8]) -> Result<Vec<usize>, Box<dyn std::error::Error>> {
-    let frame_len = frame_byte_len();
+    let frame_len = fixtures::frame_rgb_len();
     if !raw.len().is_multiple_of(frame_len) {
         return Err(format!("decoded video length {} is not a whole frame", raw.len()).into());
     }
     let frame_count = raw.len() / frame_len;
-    if frame_count != FRAME_COUNT as usize {
-        return Err(format!("expected {FRAME_COUNT} video frames, decoded {frame_count}").into());
+    if frame_count != AV_FRAME_COUNT as usize {
+        return Err(
+            format!("expected {AV_FRAME_COUNT} video frames, decoded {frame_count}").into(),
+        );
     }
 
     let mut flashes = Vec::new();
@@ -134,8 +111,8 @@ fn verify_video_frames(raw: &[u8]) -> Result<Vec<usize>, Box<dyn std::error::Err
             flashes.push(index);
         }
     }
-    if flashes != FLASH_FRAMES {
-        return Err(format!("expected flash frames {FLASH_FRAMES:?}, got {flashes:?}").into());
+    if flashes != AV_FLASH_FRAMES {
+        return Err(format!("expected flash frames {AV_FLASH_FRAMES:?}, got {flashes:?}").into());
     }
     Ok(flashes)
 }
@@ -203,24 +180,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
     let ffprobe = ffprobe_program();
     let temp = TempDir::new("av-sync")?;
-    let raw_video_path: PathBuf = temp.path().join("sync.rgb");
-    let audio_path = temp.path().join("pulses.wav");
     let output_path = temp.path().join("sync.mp4");
+    let video_path = fixtures::fixture_path(fixtures::AV_SYNC_VIDEO_FILE);
+    let audio_path = fixtures::fixture_path(fixtures::AV_SYNC_WAV_FILE);
 
-    let video = render_sync_video();
-    fs::write(&raw_video_path, video)?;
-
-    let pulses = PULSE_STARTS
-        .iter()
-        .map(|start| AudioPulse {
-            start_sample: *start,
-            length_samples: PULSE_LENGTH,
-        })
-        .collect::<Vec<_>>();
-    let wav = render_pulse_audio(TOTAL_SAMPLES as u64, SAMPLE_RATE, &pulses)?;
-    fs::write(&audio_path, wav)?;
-
-    encode_and_mux(&ffmpeg, &raw_video_path, &audio_path, &output_path)?;
+    encode_and_mux(&ffmpeg, &video_path, &audio_path, &output_path)?;
     let metadata = verify_stream_metadata(&ffprobe, &output_path)?;
 
     let decoded_video = decode_video_rgb(&ffmpeg, &output_path)?;
@@ -229,10 +193,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let decoded_audio = decode_audio_pcm(&ffmpeg, &output_path)?;
     let samples = decode_pcm_samples(&decoded_audio)?;
     let pulse_starts = find_pulse_starts(&samples);
-    if pulse_starts.len() != PULSE_STARTS.len() {
+    if pulse_starts.len() != AV_PULSE_STARTS.len() {
         return Err(format!(
             "expected {} audio pulses, detected {} at {pulse_starts:?}",
-            PULSE_STARTS.len(),
+            AV_PULSE_STARTS.len(),
             pulse_starts.len()
         )
         .into());
@@ -260,7 +224,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!(
         "video: decoded_frames={}, flash_frames={flashes:?}",
-        decoded_video.len() / frame_byte_len()
+        decoded_video.len() / fixtures::frame_rgb_len()
     );
     println!(
         "audio: decoded_samples={}, pulse_starts={pulse_starts:?}, pulse_amplitude={PULSE_AMPLITUDE}",

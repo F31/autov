@@ -8,22 +8,15 @@
 use autov_g02_media::ffmpeg_support::{
     decode_video_rgb, ffmpeg_program, ffprobe_program, os, run, TempDir,
 };
-use autov_g02_media::frame_pattern::{decode_indexed_rgb_frame, render_indexed_rgb_frames};
+use autov_g02_media::fixtures::{self, HEIGHT, VFR_FRAME_COUNT, WIDTH};
+use autov_g02_media::frame_pattern::decode_indexed_rgb_frame;
 use autov_g02_media::{map_sample_time_to_vfr_frame, DisplayFrame, RationalTime};
-use std::fs;
 use std::path::Path;
 
-const WIDTH: u32 = 64;
-const HEIGHT: u32 = 64;
 const FPS: u64 = 30;
-const VFR_FRAME_COUNT: u32 = 13;
 const TARGET_FRAME_COUNT: usize = 16;
 const VIDEO_TIMESCALE: u64 = 30_000;
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
-
-fn frame_byte_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 3
-}
 
 /// Frame n is timestamped at `(n + floor(n/3)) / 30` seconds.
 fn vfr_pts_units(frame_index: u64) -> u64 {
@@ -169,7 +162,7 @@ fn encode_cfr_from_vfr(
 }
 
 fn verify_cfr_identity(raw: &[u8], expected: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
-    let frame_len = frame_byte_len();
+    let frame_len = fixtures::frame_rgb_len();
     if !raw.len().is_multiple_of(frame_len) {
         return Err("decoded CFR video is not a whole number of frames".into());
     }
@@ -198,24 +191,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
     let ffprobe = ffprobe_program();
     let temp = TempDir::new("vfr-probe")?;
-    let raw_path = temp.path().join("vfr-source.rgb");
     let vfr_path = temp.path().join("vfr.mp4");
     let cfr_path = temp.path().join("cfr-from-vfr.mp4");
+    let input_path = fixtures::fixture_path(fixtures::VFR_INDEXED_FILE);
 
-    let frames = render_indexed_rgb_frames(VFR_FRAME_COUNT, WIDTH, HEIGHT)?;
-    fs::write(&raw_path, frames)?;
-    encode_vfr(&ffmpeg, &raw_path, &vfr_path)?;
+    encode_vfr(&ffmpeg, &input_path, &vfr_path)?;
     let decoded_vfr = decode_video_rgb(&ffmpeg, &vfr_path)?;
-    let decoded_vfr_frames = decoded_vfr.len() / frame_byte_len();
+    let decoded_vfr_frames = decoded_vfr.len() / fixtures::frame_rgb_len();
     if decoded_vfr_frames != VFR_FRAME_COUNT as usize
-        || !decoded_vfr.len().is_multiple_of(frame_byte_len())
+        || !decoded_vfr.len().is_multiple_of(fixtures::frame_rgb_len())
     {
         return Err(format!(
             "expected {VFR_FRAME_COUNT} VFR source frames, decoded {decoded_vfr_frames}"
         )
         .into());
     }
-    for (position, frame) in decoded_vfr.chunks_exact(frame_byte_len()).enumerate() {
+    for (position, frame) in decoded_vfr
+        .chunks_exact(fixtures::frame_rgb_len())
+        .enumerate()
+    {
         let expected_index = u8::try_from(position)?;
         let actual_index = decode_indexed_rgb_frame(frame, WIDTH, HEIGHT)?;
         if actual_index != expected_index {
@@ -295,7 +289,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("mapping: target_frames={TARGET_FRAME_COUNT}, source_indices={expected_targets:?}");
     println!(
         "cfr: decoded_frames={}, result=pass (fps=30,round=down)",
-        decoded_cfr.len() / frame_byte_len()
+        decoded_cfr.len() / fixtures::frame_rgb_len()
     );
     Ok(())
 }

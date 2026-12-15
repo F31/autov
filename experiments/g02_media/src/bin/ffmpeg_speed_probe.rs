@@ -5,21 +5,14 @@
 //! production media worker.
 
 use autov_g02_media::ffmpeg_support::{decode_video_rgb, ffmpeg_program, os, run, TempDir};
-use autov_g02_media::frame_pattern::{decode_indexed_rgb_frame, render_indexed_rgb_frames};
-use std::fs;
-use std::path::{Path, PathBuf};
+use autov_g02_media::fixtures::{self, HEIGHT, SPEED_SOURCE_FRAMES, WIDTH};
+use autov_g02_media::frame_pattern::decode_indexed_rgb_frame;
+use std::path::Path;
 
-const WIDTH: u32 = 64;
-const HEIGHT: u32 = 64;
 const FPS: u64 = 30;
-const SOURCE_FRAMES: u32 = 60;
 const VIDEO_TIMESCALE: u64 = 30_000;
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
 const SPEED_CASES: [(u64, u64); 2] = [(2, 1), (1, 2)];
-
-fn frame_byte_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 3
-}
 
 fn encode_source(
     ffmpeg: &std::ffi::OsStr,
@@ -69,7 +62,7 @@ fn expected_speed_indices(speed_num: u64, speed_den: u64) -> Vec<u8> {
     let mut output_index = 0_u64;
     loop {
         let source_index = (output_index * speed_num) / speed_den;
-        if source_index >= u64::from(SOURCE_FRAMES) {
+        if source_index >= u64::from(SPEED_SOURCE_FRAMES) {
             break;
         }
         indices.push(source_index as u8);
@@ -120,7 +113,7 @@ fn encode_speed(
 }
 
 fn verify_identity(raw: &[u8], expected: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
-    let frame_len = frame_byte_len();
+    let frame_len = fixtures::frame_rgb_len();
     if !raw.len().is_multiple_of(frame_len) {
         return Err("decoded speed output is not a whole number of frames".into());
     }
@@ -153,12 +146,10 @@ fn verify_identity(raw: &[u8], expected: &[u8]) -> Result<(), Box<dyn std::error
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
     let temp = TempDir::new("speed-probe")?;
-    let raw_path: PathBuf = temp.path().join("source.rgb");
     let source_path = temp.path().join("source.mp4");
+    let input_path = fixtures::fixture_path(fixtures::SPEED_SOURCE_FILE);
 
-    let frames = render_indexed_rgb_frames(SOURCE_FRAMES, WIDTH, HEIGHT)?;
-    fs::write(&raw_path, frames)?;
-    encode_source(&ffmpeg, &raw_path, &source_path)?;
+    encode_source(&ffmpeg, &input_path, &source_path)?;
 
     println!("ffmpeg: {}", ffmpeg.to_string_lossy());
     for (speed_num, speed_den) in SPEED_CASES {

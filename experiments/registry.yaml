@@ -36,6 +36,8 @@ experiments:
       - experiments/reports/G02-2026-12-15-vfr-probe.md
       - experiments/reports/G02-2026-12-15-alpha-color-probe.md
       - experiments/reports/G02-2026-12-15-speed-transition-probe.md
+      - experiments/reports/G02-2026-12-15-fixture-manifest.md
+    fixture_manifest: experiments/g02_media/fixtures/manifest.json
   - id: G03
     task_ref: build-base-v092#1.4
     blocking_scope: [base]

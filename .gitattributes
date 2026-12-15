@@ -18,3 +18,5 @@
 *.woff2 binary
 *.db binary
 *.sqlite binary
+*.rgb binary
+*.rgba binary

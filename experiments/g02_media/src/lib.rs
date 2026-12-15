@@ -10,6 +10,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 pub mod ffmpeg_support;
+pub mod fixtures;
 pub mod frame_pattern;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

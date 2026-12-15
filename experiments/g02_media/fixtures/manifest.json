@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "fixtures": [
+    {
+      "id": "cfr-indexed",
+      "file": "cfr-indexed-64f-30fps.rgb",
+      "bytes": 786432,
+      "sha256": "b26eb5ff7e0373e389a5803bddf61642133c9aa074cf0ab8da4a05b6d14ebfcf",
+      "description": "64 indexed RGB24 frames, 64x64, for CFR trim probes"
+    },
+    {
+      "id": "vfr-indexed",
+      "file": "vfr-indexed-13f.rgb",
+      "bytes": 159744,
+      "sha256": "499077a973ea57d6de6b879bd53ff915f365b72f5597615eba6aa9f8d04b65ab",
+      "description": "13 indexed RGB24 frames for VFR PTS probes"
+    },
+    {
+      "id": "speed-source",
+      "file": "speed-source-60f.rgb",
+      "bytes": 737280,
+      "sha256": "70698cb244aadf88653405af22e26aff1282c91f6311b27bcd072e026e6cbeb6",
+      "description": "60 indexed RGB24 frames for speed probes"
+    },
+    {
+      "id": "transition-clip",
+      "file": "transition-clip-30f.rgb",
+      "bytes": 368640,
+      "sha256": "605e9fb73dbbebb672610e991d4854ff874916246aaa2912c976a6ba8edf4b2e",
+      "description": "30 indexed RGB24 frames for transition probes"
+    },
+    {
+      "id": "av-sync-video",
+      "file": "av-sync-60f.rgb",
+      "bytes": 737280,
+      "sha256": "1aacea99c628dba42155521d94bae2766a9d15b59a0a1c7703ee7435d7445980",
+      "description": "60 RGB24 frames with flash frames 15 and 45"
+    },
+    {
+      "id": "av-sync-audio",
+      "file": "pulses-48k-2s.wav",
+      "bytes": 192044,
+      "sha256": "eda8fd2359cfaf2dd4f9e66fcc8e781ed9498f78e1f79c478d154b8d94bb5b43",
+      "description": "48kHz mono 16-bit WAV with pulses at samples 24000 and 72000"
+    },
+    {
+      "id": "alpha",
+      "file": "alpha-64.rgba",
+      "bytes": 16384,
+      "sha256": "5ecdc7085629d6e3d16aa179f2ffe19e0366699b5aa28ba1dc50fe187730afd2",
+      "description": "64x64 RGBA with a 32x32 50% red block"
+    },
+    {
+      "id": "colors",
+      "file": "colors-64.rgb",
+      "bytes": 12288,
+      "sha256": "fa1725f471b2ebd5ccf58e90cc1859285f2ad2791c0b4ab64b7d0a7e88b97a33",
+      "description": "64x64 RGB color bars and grayscale gradient"
+    }
+  ]
+}

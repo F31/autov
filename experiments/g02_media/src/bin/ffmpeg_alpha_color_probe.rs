@@ -8,90 +8,17 @@
 use autov_g02_media::ffmpeg_support::{
     decode_video_rgb, ffmpeg_program, ffprobe_program, os, run, TempDir,
 };
+use autov_g02_media::fixtures::{
+    self, frame_rgb_len, frame_rgba_len, rgb_offset, ALPHA_LEVEL, BAR_CENTERS, GRADIENT_SAMPLES,
+    HEIGHT, SOLID_BARS, WIDTH,
+};
 use std::fs;
 use std::path::Path;
 
-const WIDTH: u32 = 64;
-const HEIGHT: u32 = 64;
-const ALPHA_BLOCK_START: u32 = 16;
-const ALPHA_BLOCK_END: u32 = 48;
-const ALPHA_LEVEL: u8 = 128;
 const COLOR_TOLERANCE: i16 = 12;
 const ALPHA_TOLERANCE: i16 = 2;
 const OUTER_TOLERANCE: i16 = 1;
-const SOLID_BARS: [[u8; 3]; 4] = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [128, 128, 128]];
-const BAR_CENTERS: [u32; 4] = [8, 24, 40, 56];
-const GRADIENT_SAMPLES: [u32; 5] = [0, 16, 32, 48, 63];
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
-
-fn frame_rgba_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 4
-}
-
-fn frame_rgb_len() -> usize {
-    (WIDTH as usize) * (HEIGHT as usize) * 3
-}
-
-fn rgba_offset(x: u32, y: u32) -> usize {
-    (y as usize * WIDTH as usize + x as usize) * 4
-}
-
-fn rgb_offset(x: u32, y: u32) -> usize {
-    (y as usize * WIDTH as usize + x as usize) * 3
-}
-
-fn render_alpha_fixture() -> Vec<u8> {
-    let mut output = vec![0_u8; frame_rgba_len()];
-    for y in ALPHA_BLOCK_START..ALPHA_BLOCK_END {
-        for x in ALPHA_BLOCK_START..ALPHA_BLOCK_END {
-            let offset = rgba_offset(x, y);
-            output[offset] = 255;
-            output[offset + 1] = 0;
-            output[offset + 2] = 0;
-            output[offset + 3] = ALPHA_LEVEL;
-        }
-    }
-    output
-}
-
-fn render_background(color: [u8; 3]) -> Vec<u8> {
-    solid_image(color)
-}
-
-fn solid_image(color: [u8; 3]) -> Vec<u8> {
-    let mut output = Vec::with_capacity(frame_rgb_len());
-    for _ in 0..(WIDTH * HEIGHT) {
-        output.extend_from_slice(&color);
-    }
-    output
-}
-
-fn render_color_fixture() -> (Vec<u8>, Vec<[u8; 3]>, Vec<[u8; 3]>) {
-    let mut output = vec![0_u8; frame_rgb_len()];
-    let mut gradient_expected = Vec::with_capacity(GRADIENT_SAMPLES.len());
-
-    for y in 0..HEIGHT {
-        for x in 0..WIDTH {
-            let color = if y < HEIGHT / 2 {
-                SOLID_BARS[(x / (WIDTH / 4)) as usize]
-            } else {
-                let value = ((x * 255) / (WIDTH - 1)) as u8;
-                [value, value, value]
-            };
-            let offset = rgb_offset(x, y);
-            output[offset] = color[0];
-            output[offset + 1] = color[1];
-            output[offset + 2] = color[2];
-        }
-    }
-
-    for x in GRADIENT_SAMPLES {
-        let value = ((x * 255) / (WIDTH - 1)) as u8;
-        gradient_expected.push([value, value, value]);
-    }
-
-    (output, SOLID_BARS.to_vec(), gradient_expected)
-}
 
 fn to_png(
     ffmpeg: &std::ffi::OsStr,
@@ -278,16 +205,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
     let ffprobe = ffprobe_program();
     let temp = TempDir::new("alpha-color-probe")?;
-    let alpha_raw = temp.path().join("alpha.rgba");
     let alpha_png = temp.path().join("alpha.png");
     let black_raw = temp.path().join("black.rgb");
     let white_raw = temp.path().join("white.rgb");
-    let colors_raw = temp.path().join("colors.rgb");
     let colors_mp4 = temp.path().join("colors.mp4");
+    let alpha_fixture = fixtures::fixture_path(fixtures::ALPHA_FILE);
+    let color_fixture = fixtures::fixture_path(fixtures::COLOR_FILE);
 
-    let alpha_source = render_alpha_fixture();
-    fs::write(&alpha_raw, &alpha_source)?;
-    to_png(&ffmpeg, &alpha_raw, &alpha_png)?;
+    let alpha_source = fs::read(&alpha_fixture)?;
+    to_png(&ffmpeg, &alpha_fixture, &alpha_png)?;
     let alpha_roundtrip = decode_rgba(&ffmpeg, &alpha_png)?;
     if alpha_roundtrip.len() != frame_rgba_len() || alpha_roundtrip != alpha_source {
         return Err("PNG RGBA round-trip did not preserve the alpha fixture bytes".into());
@@ -295,8 +221,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let black = [0_u8, 0, 0];
     let white = [255_u8, 255, 255];
-    fs::write(&black_raw, render_background(black))?;
-    fs::write(&white_raw, render_background(white))?;
+    fs::write(&black_raw, fixtures::solid_rgb(black))?;
+    fs::write(&white_raw, fixtures::solid_rgb(white))?;
 
     let mut alpha_results = Vec::new();
     for (name, background_path, background_color) in
@@ -334,9 +260,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ));
     }
 
-    let (color_source, bars_source, gradient_source) = render_color_fixture();
-    fs::write(&colors_raw, &color_source)?;
-    encode_color_fixture(&ffmpeg, &colors_raw, &colors_mp4)?;
+    let bars_source = SOLID_BARS;
+    let gradient_source = fixtures::gradient_expected();
+    encode_color_fixture(&ffmpeg, &color_fixture, &colors_mp4)?;
     let metadata = probe_stream_color(&ffprobe, &colors_mp4)?;
     let decoded_colors = decode_video_rgb(&ffmpeg, &colors_mp4)?;
     if decoded_colors.len() != frame_rgb_len() {
