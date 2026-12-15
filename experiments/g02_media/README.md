@@ -11,16 +11,17 @@
 - VFR 展示帧映射：按展示区间覆盖目标采样时刻；重复 PTS、空时长、重叠帧被拒绝，未被覆盖的 gap 返回错误；
 - 16-bit PCM mono WAV 编码与固定幅度音频脉冲生成；
 - 时间/区间/fixture 类型支持 JSON 序列化往返。
+- 真实 FFmpeg 探针（`ffmpeg_cfr_probe`）：用 `libopenh264` 对 64 帧位编码帧号 fixture 做 H.264 编码、裁剪、重新编码和解码，验证 `[10/30,20/30)` 秒得到帧 10..19（10 帧）。
 
 ## 尚未覆盖（不能据此完成任务 1.3）
 
-- FFmpeg 编解码与真实媒体 fixture（当前环境尚无 FFmpeg/ffprobe）；
 - 速度映射、转场重叠、裁剪/拼接的完整媒体 fixture；
 - 透明 Alpha 与 Rec.709 色块/渐变 fixture 和元数据验证；
 - VFR PTS 的异常全矩阵（缺帧、负 PTS、重复展示区间等完整规范化策略）；
 - 长时间片首尾时钟漂移、编码 delay/padding、mux 时间戳的实际验证；
 - 标准 fixture 文件生成、哈希 manifest 与 oracle 结果文件落盘；
 - 真实设备解码后的音画同步测量。
+- ffprobe 流元数据（timebase、avg_frame_rate 等）的自动断言。
 
 ## 检查命令
 
@@ -30,7 +31,16 @@ cargo clippy --manifest-path experiments/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path experiments/Cargo.toml
 ```
 
-当前测试：G02 14 项全部通过；G06 7 项全部通过（workspace 测试）。
+当前测试：G02 16 项全部通过；G06 7 项全部通过（workspace 测试）。
+
+真实 FFmpeg 探针（需要先设置 `AUTOV_FFMPEG`）：
+
+```powershell
+$env:AUTOV_FFMPEG = '<path-to-ffmpeg.exe>'
+cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_cfr_probe
+```
+
+开发工具链的版本、二进制哈希和许可记录见 `experiments/tools/ffmpeg.lock.yaml`；FFmpeg 二进制不提交到仓库。
 
 ## 依赖与许可
 

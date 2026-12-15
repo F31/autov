@@ -28,7 +28,10 @@ experiments:
     plan: experiments/plans/G02.md
     evidence_dir: experiments/reports
     summary: CFR/VFR/PTS、半开区间、速度/转场、Alpha/色彩、音频样本与音画脉冲 oracle。
-    partial_evidence: experiments/reports/G02-2026-12-15-timing-oracle-slice.md
+    toolchain_lock: experiments/tools/ffmpeg.lock.yaml
+    partial_evidence:
+      - experiments/reports/G02-2026-12-15-timing-oracle-slice.md
+      - experiments/reports/G02-2026-12-15-ffmpeg-cfr-probe.md
   - id: G03
     task_ref: build-base-v092#1.4
     blocking_scope: [base]
@@ -51,7 +54,8 @@ experiments:
     plan: experiments/plans/G06.md
     evidence_dir: experiments/reports
     summary: Host/IPC、CAS、Unit of Work、取消/进程树与 Blob/DB 崩溃点故障注入。
-    partial_evidence: experiments/reports/G06-2026-12-15-uow-cas-slice.md
+    partial_evidence:
+      - experiments/reports/G06-2026-12-15-uow-cas-slice.md
   - id: GLink
     task_ref: build-base-v092#1.7
     blocking_scope: [base]
