@@ -1,0 +1,42 @@
+# Proposal
+
+## Why
+
+V0.9.2 是一份完整的目标设计，但仓库目前只有设计文档，尚无任何可执行规格或实现基线。Base 是首个可独立发布的单元，必须先把 B01–B10 的行为契约拆成可验收的规格与任务，并以 S0 证伪和 S0.5 契约冻结降低后续返工风险。
+
+Base 的产品价值不是“能导出视频”，而是用户能用自然语言或普通向导，在不理解 Provider、Job、IR 的情况下得到可编辑、可局部修改、可追溯的真实成片。黄金 A（文档培训）与黄金 B（长转短）是这条路径的必要证据；同时无 LLM 路径必须与 Agent 路径使用同一 IR 与命令语义，M1 必须真实完成受控自动组合。详见 [V0.9.2 设计方案](../../../docs/多场景动画视频工具_V0.9.2完整技术设计方案.md) §27、§30.1、§31、§39。
+
+## What Changes
+
+- 新建 10 个 Base 能力规格：单写宿主与可靠存储、内容与导入、创作 IR 与 Revision、创作包与 2.5D、编译渲染与媒体、双计划与 Job 执行、授权与安全、Agent 与最小知识/记忆、分析长转短、交付与质量、统一交互与分发。
+- 建立 Base 的阶段任务：S0 证伪实验、S0.5 六契约冻结、S1 M0 共用创作、S2 黄金 A 与 M1、S3 黄金 B 与 Base 发布验收。
+- 固化不可协商的边界：单一可写 Core Host、唯一 Composition Revision、Plan 唯一图定义、准备结果经命令采用、同一 SQLite Unit of Work、精确有理时间、副作用先授权、故障可恢复且可检测。
+- 明确不属于本变更：Speech S（S01–S02）、Technical 3D Pack D（D301–D304）、生成式 G01、自适应 A01、知识增强 K01、高级三维 DA01、三维生成 DG01。它们分别由独立 change 规划，不得阻塞 Base，也不得在 Base 发布中替代或冒充。
+- 交付可运行的 Base 垂直切片与对应证据：黄金 A、黄金 B、M1 同素材不同目标、无 LLM 向导、H0 设备、安装安全、许可与 §39.3 中 Base 适用的 blocking 证据。
+
+## Capabilities
+
+### New Capabilities
+
+- `platform-runtime`: 单工作区单写 Core Host、最小微内核生命周期、SQLite Unit of Work、崩溃恢复、备份恢复与事件审计契约。
+- `content-management`: 不可变内容与表示、血缘/权利/保留、本地与授权直链导入、文档转换报告、视觉页覆盖及最小知识条目。
+- `composition-authoring`: Project/Goal/Revision、唯一 Composition IR、字段级权威与互斥模式、精确时间、命令/预演/撤销、可编辑性合同，以及模板/组件/数据/2.5D 与受限 DSL。
+- `rendering-media`: 纯编译器与 MediaGraph、精确帧与音频合同、主 2D Renderer、FFmpeg 媒体、预览同源和保守段缓存。
+- `planning-execution`: Operation/Preparation/Production 计划、canonical plan hash、采用与审批、Job/Attempt/Lease、取消恢复、提交一致性与远程对账。
+- `policy-security`: 副作用授权与预算账本、可信签发与撤销、网络/文件/模型输入安全、包与工具信任边界。
+- `agent-knowledge`: 单内置 Agent、向导/辅助/自动模式、ContextBuilder、M1 受控组合、最小知识检索、用户偏好、记忆边界与经验统计。
+- `analysis-repurpose`: 转录/大纲/候选/取景分析产物、作者字幕优先、长视频分段检查点、候选 stale 与复用边界。
+- `delivery-quality`: DeliveryProfile/Revision、PublishKit 版本、AcceptanceReport、Q0/Q1 质量检查与来源/示意审阅。
+- `interfaces-distribution`: Tauri/CLI/MCP 统一入口与错误契约、普通/专家界面、高层工具与 Job 轮询、宿主插件/Skill 与能力包管理。
+
+### Modified Capabilities
+
+- 无。当前没有已归档的主规格；本变更建立 Base 的能力基线。
+
+## Impact
+
+- 新增 OpenSpec 能力规格与任务清单，不改变现有文档。当前没有代码可被破坏，但后续实现必须遵守 `openspec/config.yaml` 中的范围与架构不变量。
+- 影响未来的 apps（`core-host`、`desktop-tauri`、`cli`、`mcp-server`）、kernel、contracts、components、providers、storage、packs 与测试目录，对应关系见 `design.md`。
+- Base 发布受独立门禁约束：必须在 H0 环境通过适用 blocking 项、形成 B01–B10 证据并验证无 Speech/3D/生成依赖的离线路径；S0 证伪失败或 S0.5 冻结不通过时不得进入受影响的实现阶段。
+- 预期外部依赖包括 FFmpeg 构建及许可、一个经 PoC 选定的主 2D Renderer、一个经 PoC 选定的内置 Agent Runtime、字体与示例素材许可。未取得证据与许可的候选不得进入发布包。
+- 任务未执行前，所有验收状态均为 not_run；本文与任务的勾选不代表能力已交付。

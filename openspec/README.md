@@ -1,0 +1,102 @@
+# 多场景动画视频工具 OpenSpec 功能规划
+
+本目录把 [V0.9.2 完整技术设计方案](../docs/多场景动画视频工具_V0.9.2完整技术设计方案.md) 转换为可执行的 OpenSpec 规格与任务。当前状态是**规划基线**：所有 change 均未实现、所有验收项均为 `not_run`，任务复选框全部未勾选。
+
+范围与验收只认原方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档。
+
+当前规划规模：8 个独立 change、17 个能力规格、83 条 Requirement、153 个 Scenario、180 个可执行任务；全部处于未实现状态，所有发布门禁均为 `not_run`。规划结构已通过 OpenSpec 2.4.1 `validate --all --strict` 校验，但格式通过不代表功能或验收通过。
+
+## 工程规范
+
+- [技术架构约束](../docs/architecture/constraints.md)：1+3+2+N、分层与依赖方向、状态单主、Plan/Job/Policy/Agent/Worker 边界、技术路线与能力扩展、发布纪律、强制实施方式。
+- [开发规范](../docs/development/standards.md)：OpenSpec 工作流程、代码与契约规则、测试与证据、ADR、评审、完成定义与每个任务的架构漂移自查。
+- [编码质量标准（Coding Standards）](../docs/development/coding-standards.md)：SOLID/KISS/DRY/YAGNI、Rust 与 Vue 3/TypeScript 规范、数据/接口/可靠性、安全与性能、测试与交付纪律、任务结束报告模板。
+- [AGENTS.md](../AGENTS.md)：工程代理与开发者的统一入口。规范层级、优先级与冲突处理见各规范正文；它们不扩大 §30 范围或 §39 门禁。
+
+任何实现任务必须按开发规范第 13 节闭环推进并以其第 11 节检查架构偏移、职责越界、状态双写、循环依赖、重复实现、过度设计、未经批准的技术路线变化与范围/证据边界；按编码质量标准执行质量检查并提交任务结束报告。代码完成/编译通过不等于功能完成，未实际运行、契约测试或验收证据不得标记通过；普通实现细节在已批准范围内自主推进，核心架构、破坏性数据、权限扩大、外部费用或重大范围调整按第 14 节取得明确批准，真实外部阻塞保留成果并记录而不伪造完成。发现的问题在本次任务内修复。架构约束必须由代码依赖检查、接口契约、权限校验与自动化测试落实，不能只依赖文档、注释或提示词。
+
+## 变更与发布单元
+
+| 发布单元 | OpenSpec change | 能力规格 | 源文档范围 |
+|---|---|---|---|
+| Base | `changes/build-base-v092` | `platform-runtime`、`content-management`、`composition-authoring`、`rendering-media`、`planning-execution`、`policy-security`、`agent-knowledge`、`analysis-repurpose`、`delivery-quality`、`interfaces-distribution` | §30.1 B01–B10、§31.1–31.2/31.5、§39.3 B |
+| Speech 语音增强 S | `changes/add-speech-v092` | `speech-enhanced` | §30.1.1 S01–S02、§33.2、§38.2 |
+| Technical 3D Pack D | `changes/add-technical-3d-v092` | `technical-3d` | §30.2 D301–D304、§31.3、§37 |
+| GenAI 图像生成 G01 | `changes/add-generative-image-v092` | `generative-image` | §30.3 G01、§38.1 |
+| 高级三维 DA01 | `changes/add-advanced-3d-v092` | `advanced-3d` | §30.3 DA01、§37 |
+| AI 三维资产 DG01 | `changes/add-generative-3d-v092` | `generative-3d-assets` | §30.3 DG01、§37.3.3、§38.1.1 |
+| Adaptive Composition A01 | `changes/add-adaptive-composition-v092` | `adaptive-composition` | §30.3 A01、§31.4、§39.4 |
+| 知识与经验 K01 | `changes/add-knowledge-experience-v092` | `knowledge-experience` | §30.3 K01、§14.9–14.10、§24.9 |
+
+## Base B01–B10 范围映射
+
+| 源范围 | 覆盖能力 | 主要任务组 |
+|---|---|---|
+| B01 本地桌面、单写 Host、微内核、SQLite/Blob、历史/备份、权限/租约/双计划 | `platform-runtime`、`planning-execution`、`policy-security`、`interfaces-distribution` | 3、7、8 |
+| B02 PPTX/PDF、图片、视频、音频、SRT/VTT、CSV/JSON 与最小授权直链导入 | `content-management` | 4 |
+| B03 图文动画、画布/故事板/时间轴、关键帧/转场、截剪/拼装、音量/字幕/旁白/BGM/手工取景、IR/撤销/锁/覆盖/预演 | `composition-authoring`、`rendering-media`、`analysis-repurpose` | 5、6、9 |
+| B04 主 2D Renderer、FFmpeg、导入旁白/作者字幕/Cue、精确音频与同步、无模型路径 | `rendering-media`、`content-management` | 6、4 |
+| B05 黄金 A/B、主题/脚本转二维、16:9/9:16、PublishKit | `analysis-repurpose`、`delivery-quality`、`interfaces-distribution` | 9、11、12 |
+| B06 有限 L2 组件、数据组件、2.5D 等距/叠层/拆解示意 | `composition-authoring`、`content-management` | 4、5、6 |
+| B07 单 Agent、M1 受控组合、缺口与批准等价编码替代 | `agent-knowledge`、`planning-execution`、`rendering-media` | 6、7、10 |
+| B08 ContextBuilder、来源、最小知识、显式偏好、工作记忆与基础统计 | `agent-knowledge`、`content-management` | 4、10 |
+| B09 Tauri/CLI/MCP、宿主 Plugin/Skill、Job 轮询、普通/专家交互、包管理 | `interfaces-distribution` | 8 |
+| B10 保守段缓存、Q0/Q1、来源/示意审阅、等价备用、恢复/安全/许可/资源隔离 | `rendering-media`、`planning-execution`、`policy-security`、`delivery-quality` | 6、7、11、12 |
+
+## 依赖与推进顺序
+
+```mermaid
+flowchart LR
+  S0["S0 证伪"] --> S05["S0.5 六契约冻结"]
+  S05 --> BASE["Base B01–B10"]
+  S05 --> SP["Speech S"]
+  S05 --> TD["Technical 3D D"]
+  S0 --> TD
+  BASE --> GI["Generative Image G01"]
+  TD --> GI
+  GI --> ADP["Adaptive Composition A01"]
+  TD --> ADP
+  BASE --> ADP
+  BASE --> KE["Knowledge/Experience K01"]
+  TD --> DA["Advanced 3D DA01"]
+  TD --> DG["Generative 3D DG01"]
+  GI --> DG
+```
+
+必须遵守的推进纪律：
+
+1. 先做 Base 的 S0 证伪与 S0.5 契约冻结；选型、阈值与失败证据未登记前，不进入对应实现。
+2. Base 的 S1（M0）、S2（黄金 A + M1）、S3（黄金 B + Base 验收）可先内部预览；只有 B01–B10、M1、§39 blocking 与 H0 安装/安全/许可证据齐备才发布 Base。
+3. Speech S、D 与各 P1 单元可以先做独立尖刺，但不能互相或反向阻塞 Base；任何独立单元门禁未过不得宣称已交付。
+4. 禁止以 2.5D 或预录结果冒充真实 3D；禁止以手工截剪冒充黄金 B 的智能候选；禁止把未采用的准备结果藏进生产计划。
+5. 所有 change 在完成并满足对应发布清单后才归档；未实现前不把它们当作已部署能力。
+
+## 能力边界摘要
+
+- **唯一事实**：Project/Revision 是创作事实，Plan 是唯一执行图定义，Job/Attempt 是运行状态，Content 是资产事实，Delivery 是交付与验收事实。
+- **唯一宿主**：工作区只有一个可写 Core Host；桌面、CLI、MCP 通过 ToolGateway 与应用服务共享业务校验。
+- **采用与授权**：影响创作的准备结果经 `adopt_prepared_artifacts` 进入新 Revision；外发、收费、覆盖与发布在动作前授权；Agent/MCP/Skill/知识不能自授权。
+- **时间**：整数 Tick + 有理 Timebase、半开区间、整数帧号；精确模式零非预期帧偏差；音频按样本格对齐。
+- **AI 边界**：Base 只有单内置 Agent 与 M1 受控 recipe 组合；不建设任意 DAG、通用搜索、自动改策略或在线训练。
+- **独立性**：Base 无 Speech/3D/生成包也必须可生产；D 的真实黄金 C 独立；G/DA/DG/A/K 各自按门槛独立验收。
+
+## 当前工作目录
+
+- 项目上下文与写作规则：`config.yaml`
+- 各 change 的正式规划文件：
+  - `changes/<change>/proposal.md`：为什么与范围；
+  - `changes/<change>/design.md`：架构决策、备选方案、门禁与风险；
+  - `changes/<change>/specs/<capability>/spec.md`：可验收的 ADDED Requirements/Scenarios；
+  - `changes/<change>/tasks.md`：带验证方式的实施与证据清单。
+- 当前没有主规格；实现完成并经评审后，由 `openspec archive` 合并到 `specs/`。
+
+## 常用校验
+
+```bash
+npx -y @fission-ai/openspec@2.4.1 list
+npx -y @fission-ai/openspec@2.4.1 list --specs
+npx -y @fission-ai/openspec@2.4.1 validate --all --strict
+npx -y @fission-ai/openspec@2.4.1 status --change build-base-v092
+```
+
+上述命令只检查规划结构与格式，不证明任何功能或验收已经通过。真实证据必须按各任务要求的 fixture、设备、输入输出哈希、实际轨迹与审阅记录产生。

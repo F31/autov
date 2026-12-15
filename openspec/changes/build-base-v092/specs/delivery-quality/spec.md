@@ -1,0 +1,76 @@
+# Spec Delta
+
+## Purpose
+
+定义 Base 的交付配置/版本、PublishKit、AcceptanceReport、Q0/Q1 质量闭环与来源审阅，确保技术成功、内容审阅和最终交付判定彼此分离。
+
+## ADDED Requirements
+
+### Requirement: 交付版本与独立变体
+DeliveryProfile SHALL 版本化描述画幅、分辨率、帧率、编码、音频、字幕与封面约束；DeliveryRevision MUST 绑定 Composition Revision、profile 版本、变体覆盖、计划与最终 Artifact，且 MUST NOT 复制或改写创作事实。需要改变内容或镜头结构时 MUST 创建新的 Composition Revision 或显式分支；不同变体必须独立执行与重试。
+
+#### Scenario: 交付变体不改变创作
+- **GIVEN** 一个 Composition Revision 已确定，用户要生成横版与竖版交付
+- **WHEN** 两个 DeliveryProfile 变体执行
+- **THEN** 两个 DeliveryRevision 引用同一 Composition Revision
+- **AND** 任一变体失败或重试不影响另一变体与原 Composition
+
+#### Scenario: 需要改字幕内容
+- **GIVEN** 用户希望在交付中改变字幕文本
+- **WHEN** 系统校验该修改
+- **THEN** 内容修改要求新的 Composition Revision，而非只改 Delivery 覆盖
+- **AND** 旧的成品与交付记录保持不变
+
+### Requirement: 完整且可追溯的 PublishKit
+PublishKit SHALL 以版本化完整目录输出，包含 video.mp4、字幕文件（有字幕时必需；无字幕须显式 not_applicable）、封面、metadata.json、provenance.json、acceptance.json 与含哈希/版本/生成时间的 manifest.json；文案更新 MUST 复用已有视频 Blob并生成 changes.json，旧版保留；外部导出必须是可独立校验的完整目录。
+
+#### Scenario: 修改文案不重渲视频
+- **GIVEN** 一个已打包成片及其 metadata
+- **WHEN** 用户只修改标题与说明并生成新版
+- **THEN** 新版本目录包含完整文件与 changes.json，旧版保留
+- **AND** 视频文件哈希与上一版相同，未重新编码
+
+#### Scenario: 无字幕任务不得伪造空文件
+- **GIVEN** 一个 Goal 不需要字幕产物
+- **WHEN** PublishKit 生成
+- **THEN** manifest 与验收信息将该必需项标为 not_applicable
+- **AND** 不创建空字幕文件并标记为成功
+
+### Requirement: 验收状态彼此分离
+AcceptanceReport SHALL 记录 goal、Revision、Plan、Job、必需产物、技术检查、政策检查、转换损失、警告与证据，并分别给出 technical_status、review_status 与 delivery_status；Job 技术成功 MUST NOT 等于交付 accepted，Revision 修改后的旧报告 MUST NOT 继承到新产物，必需人工审阅不得由 Agent 文字声明或自动通过替代。
+
+#### Scenario: 技术成功等待审阅
+- **GIVEN** 所有技术检查通过但内容来源尚待审核
+- **WHEN** Job 结束
+- **THEN** Job 可为 succeeded，而 AcceptanceReport 的 review_status 为 pending、delivery_status 为 ready_for_review
+- **AND** 在可信审阅记录前不得标记为 accepted
+
+#### Scenario: 修改后需重新验收
+- **GIVEN** Revision r1 的成片已有 accepted 报告
+- **WHEN** 用户创建 r2 并重新生产
+- **THEN** r2 需要独立的验收报告
+- **AND** r1 的报告仍只适用于 r1 的产物
+
+### Requirement: Q0 与 Q1 质量闭环
+Q0 SHALL 执行确定性技术、合同、许可与授权检查，严重失败 MUST 阻止技术成功；Q1 MUST 在 Base 提供缺字、文本溢出、遮挡风险、缺失素材/部件与参数错误的定位与结构化 IssueRecord。修正 MUST 通过同 Plan 安全重试、新 Plan 或新 Revision 完成，Agent 与用户审阅都不能关闭已知严重问题或修改验收规则。
+
+#### Scenario: 缺字被定位
+- **GIVEN** 一段中文文本使用缺失字形的字体
+- **WHEN** 技术检查运行
+- **THEN** 系统生成带 scene/对象、期望/实际与证据的 IssueRecord
+- **AND** 严重项阻止交付，界面给出字体替代或修改入口
+
+#### Scenario: Agent 不得豁免严重问题
+- **GIVEN** 一个成片存在严重字幕溢出
+- **WHEN** Agent 提议把该问题标记为通过以完成交付
+- **THEN** 系统拒绝修改验收规则与关闭严重项
+- **AND** 只有修改、符合政策的确认或重验后才能继续
+
+### Requirement: 来源与示意审阅
+创作中的知识主张 SHALL 通过 SourceEvidenceRef/claim_id 追溯来源并区分 measured、sourced 与 illustrative；无依据声称“真实内部结构”的内容 MUST NOT 通过知识审阅，审阅界面 MUST 能定位页/段/时码，审查标记是否烧录必须由交付规则决定；用户接受成片不构成事实正确性的证明。
+
+#### Scenario: 真实结构缺少证据
+- **GIVEN** 成片声称展示真实芯片内部结构但只有生成图片或示意模型
+- **WHEN** 内容审阅执行
+- **THEN** 该主张被标为未核实或 illustrative 并阻止“已核实”结论
+- **AND** 用户可将其改为明确示意或补充来源后重新审阅
