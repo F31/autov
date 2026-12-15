@@ -15,15 +15,15 @@
 - 真实 FFmpeg 音画探针（`ffmpeg_av_sync_probe`）：将 60 帧 H.264 视频（闪光帧 15/45）与 48kHz AAC 音频（脉冲样本 24000/72000）封装为 MP4，使用 ffprobe 验证流元数据，并解码测量音画偏移（当前 0.0ms，阈值 50ms）。
 - 真实 FFmpeg VFR 探针（`ffmpeg_vfr_probe`）：构造带精确 PTS 的 13 帧 VFR 源，验证时基/帧身份与 oracle 的目标帧映射，并用 `fps=30:round=down` 输出 16 帧 CFR 结果逐帧比对。
 - 真实 FFmpeg Alpha/色彩探针（`ffmpeg_alpha_color_probe`）：验证 PNG RGBA 无损往返、50% Alpha 叠加黑/白背景、Rec.709 元数据（通过 `h264_metadata` 写入）、实心色块与灰度渐变。
+- 真实 FFmpeg 速度/转场探针：`ffmpeg_speed_probe` 验证 2x/0.5x 播放速度下的源帧序列；`ffmpeg_transition_probe` 验证 3 帧重叠的 57 帧转场输出与非转场帧身份。
 
 ## 尚未覆盖（不能据此完成任务 1.3）
 
-- 速度映射、转场重叠、裁剪/拼接的完整媒体 fixture；
+- 裁剪/拼接的完整媒体 fixture（已有 CFR 精确裁剪；拼接未覆盖）；
 - 透明 Alpha 与 Rec.709 色块/渐变的更多组合（多 Alpha 级、多背景色、HDR/10-bit、跨设备）；
 - VFR PTS 的异常全矩阵（缺帧、负 PTS、重复展示区间等完整规范化策略）；
 - 长时间片首尾时钟漂移、编码 delay/padding、mux 时间戳的实际验证；
 - 标准 fixture 文件生成、哈希 manifest 与 oracle 结果文件落盘；
-- 真实设备解码后的音画同步测量。
 
 ## 检查命令
 
@@ -43,6 +43,8 @@ cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg
 cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_av_sync_probe
 cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_vfr_probe
 cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_alpha_color_probe
+cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_speed_probe
+cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_transition_probe
 ```
 
 开发工具链的版本、二进制哈希和许可记录见 `experiments/tools/ffmpeg.lock.yaml`；FFmpeg 二进制不提交到仓库。
