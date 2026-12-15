@@ -1,0 +1,42 @@
+# G02 时间与音频样本 Oracle 初始切片
+
+本 crate 是 S0 G02 的隔离实验代码，只实现精确时间、帧/样本边界、VFR 展示帧映射和确定性音频脉冲 WAV 的 oracle。它不属于生产 Composition 时钟，也不会被生产 crate 引用。
+
+## 已覆盖
+
+- 整数 Tick + 有理 Timebase 的 **精确帧索引计算**：`frame_index_ceil(t, fps) = ceil(t * fps)`；
+- 半开区间 `[start,end)` 的帧范围：`first_frame`、排他 `end_frame_exclusive`、`frame_count`；
+- 24fps、30fps、30000/1001 等有理帧率，不依赖浮点累计；
+- 音频样本范围：按目标采样率的绝对时刻计算起止样本；
+- VFR 展示帧映射：按展示区间覆盖目标采样时刻；重复 PTS、空时长、重叠帧被拒绝，未被覆盖的 gap 返回错误；
+- 16-bit PCM mono WAV 编码与固定幅度音频脉冲生成；
+- 时间/区间/fixture 类型支持 JSON 序列化往返。
+
+## 尚未覆盖（不能据此完成任务 1.3）
+
+- FFmpeg 编解码与真实媒体 fixture（当前环境尚无 FFmpeg/ffprobe）；
+- 速度映射、转场重叠、裁剪/拼接的完整媒体 fixture；
+- 透明 Alpha 与 Rec.709 色块/渐变 fixture 和元数据验证；
+- VFR PTS 的异常全矩阵（缺帧、负 PTS、重复展示区间等完整规范化策略）；
+- 长时间片首尾时钟漂移、编码 delay/padding、mux 时间戳的实际验证；
+- 标准 fixture 文件生成、哈希 manifest 与 oracle 结果文件落盘；
+- 真实设备解码后的音画同步测量。
+
+## 检查命令
+
+```powershell
+cargo fmt --manifest-path experiments/Cargo.toml --all -- --check
+cargo clippy --manifest-path experiments/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path experiments/Cargo.toml
+```
+
+当前测试：G02 14 项全部通过；G06 7 项全部通过（workspace 测试）。
+
+## 依赖与许可
+
+- `serde` 1.0.230、`serde_json` 1.0.157（均为 MIT OR Apache-2.0），仅用于类型序列化/测试 fixture 往返；锁文件见 `experiments/Cargo.lock`。
+- 其余锁定的传递依赖许可为 MIT/Apache-2.0/Unlicense/Unicode-3.0 兼容组合。
+
+## 设计模式与边界
+
+当前使用**类型化值对象/错误**和纯函数；未引入时钟服务、trait 抽象或通用调度器。没有真实变化点时不提前建立接口。后续生产 C01/C05 在 S0.5 冻结后再设计正式 Ports/Adapters。

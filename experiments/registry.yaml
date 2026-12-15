@@ -24,10 +24,11 @@ experiments:
   - id: G02
     task_ref: build-base-v092#1.3
     blocking_scope: [base]
-    status: not_run
+    status: in_progress
     plan: experiments/plans/G02.md
     evidence_dir: experiments/reports
     summary: CFR/VFR/PTS、半开区间、速度/转场、Alpha/色彩、音频样本与音画脉冲 oracle。
+    partial_evidence: experiments/reports/G02-2026-12-15-timing-oracle-slice.md
   - id: G03
     task_ref: build-base-v092#1.4
     blocking_scope: [base]

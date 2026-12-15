@@ -41,7 +41,8 @@ experiments/
 ├── templates/              # 实验报告模板
 ├── tools/                  # 实验隔离等自动化检查
 ├── reports/                # 实际实验报告与证据
-└── g06_reliability/        # 首个实验代码切片（G06）
+├── g02_media/              # G02 时间/音频 oracle 初始切片
+└── g06_reliability/        # G06 UoW/CAS/幂等初始切片
 ```
 
 ## 检查命令
