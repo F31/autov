@@ -33,6 +33,7 @@ experiments:
       - experiments/reports/G02-2026-12-15-timing-oracle-slice.md
       - experiments/reports/G02-2026-12-15-ffmpeg-cfr-probe.md
       - experiments/reports/G02-2026-12-15-av-sync-probe.md
+      - experiments/reports/G02-2026-12-15-vfr-probe.md
   - id: G03
     task_ref: build-base-v092#1.4
     blocking_scope: [base]

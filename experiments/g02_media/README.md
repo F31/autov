@@ -13,6 +13,7 @@
 - 时间/区间/fixture 类型支持 JSON 序列化往返。
 - 真实 FFmpeg 探针（`ffmpeg_cfr_probe`）：用 `libopenh264` 对 64 帧位编码帧号 fixture 做 H.264 编码、裁剪、重新编码和解码，验证 `[10/30,20/30)` 秒得到帧 10..19（10 帧）。
 - 真实 FFmpeg 音画探针（`ffmpeg_av_sync_probe`）：将 60 帧 H.264 视频（闪光帧 15/45）与 48kHz AAC 音频（脉冲样本 24000/72000）封装为 MP4，使用 ffprobe 验证流元数据，并解码测量音画偏移（当前 0.0ms，阈值 50ms）。
+- 真实 FFmpeg VFR 探针（`ffmpeg_vfr_probe`）：构造带精确 PTS 的 13 帧 VFR 源，验证时基/帧身份与 oracle 的目标帧映射，并用 `fps=30:round=down` 输出 16 帧 CFR 结果逐帧比对。
 
 ## 尚未覆盖（不能据此完成任务 1.3）
 
@@ -39,6 +40,7 @@ cargo test --manifest-path experiments/Cargo.toml
 $env:AUTOV_FFMPEG = '<path-to-ffmpeg.exe>'
 cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_cfr_probe
 cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_av_sync_probe
+cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_vfr_probe
 ```
 
 开发工具链的版本、二进制哈希和许可记录见 `experiments/tools/ffmpeg.lock.yaml`；FFmpeg 二进制不提交到仓库。

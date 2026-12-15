@@ -4,7 +4,9 @@
 //! Run with `AUTOV_FFMPEG` (required) and optionally `AUTOV_FFPROBE`. The probe
 //! is an isolated S0 experiment, not a production media worker.
 
-use autov_g02_media::ffmpeg_support::{ffmpeg_program, ffprobe_program, os, run, TempDir};
+use autov_g02_media::ffmpeg_support::{
+    decode_video_rgb, ffmpeg_program, ffprobe_program, os, run, TempDir,
+};
 use autov_g02_media::{render_pulse_audio, AudioPulse, PULSE_AMPLITUDE};
 use std::fs;
 use std::path::PathBuf;
@@ -88,28 +90,6 @@ fn encode_and_mux(
     ];
     run(ffmpeg, &args)?;
     Ok(())
-}
-
-fn decode_video_rgb(
-    ffmpeg: &std::ffi::OsStr,
-    input: &std::path::Path,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-    let args = vec![
-        os("-hide_banner"),
-        os("-loglevel"),
-        os("error"),
-        os("-i"),
-        os(input),
-        os("-an"),
-        os("-fps_mode"),
-        os("passthrough"),
-        os("-f"),
-        os("rawvideo"),
-        os("-pix_fmt"),
-        os("rgb24"),
-        os("pipe:1"),
-    ];
-    Ok(run(ffmpeg, &args)?.stdout)
 }
 
 fn decode_audio_pcm(

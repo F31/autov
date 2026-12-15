@@ -6,7 +6,7 @@
 //! `ffmpeg` on PATH. The probe is an isolated S0 experiment, not a production
 //! media worker.
 
-use autov_g02_media::ffmpeg_support::{ffmpeg_program, os, run, TempDir};
+use autov_g02_media::ffmpeg_support::{decode_video_rgb, ffmpeg_program, os, run, TempDir};
 use autov_g02_media::frame_pattern::{decode_indexed_rgb_frame, render_indexed_rgb_frames};
 use autov_g02_media::{frame_range, Fps, RationalTime, TimeInterval};
 use std::ffi::OsStr;
@@ -62,25 +62,6 @@ fn encode_source(
     ];
     run(ffmpeg, &args)?;
     Ok(())
-}
-
-fn decode_rgb(ffmpeg: &OsStr, input: &Path) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-    let args = vec![
-        os("-hide_banner"),
-        os("-loglevel"),
-        os("error"),
-        os("-i"),
-        os(input.as_os_str()),
-        os("-an"),
-        os("-fps_mode"),
-        os("passthrough"),
-        os("-f"),
-        os("rawvideo"),
-        os("-pix_fmt"),
-        os("rgb24"),
-        os("pipe:1"),
-    ];
-    Ok(run(ffmpeg, &args)?.stdout)
 }
 
 fn trim_and_encode(
@@ -163,7 +144,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::write(&raw_path, &frames)?;
 
     encode_source(&ffmpeg, &raw_path, &source_path)?;
-    let decoded_source = decode_rgb(&ffmpeg, &source_path)?;
+    let decoded_source = decode_video_rgb(&ffmpeg, &source_path)?;
     verify_frames(&decoded_source, 0, usize::try_from(FRAME_COUNT)?)?;
 
     let fps = Fps::new(FPS, 1)?;
@@ -179,7 +160,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         range.first_frame,
         range.end_frame_exclusive,
     )?;
-    let decoded_trimmed = decode_rgb(&ffmpeg, &trimmed_path)?;
+    let decoded_trimmed = decode_video_rgb(&ffmpeg, &trimmed_path)?;
     verify_frames(
         &decoded_trimmed,
         u8::try_from(range.first_frame)?,

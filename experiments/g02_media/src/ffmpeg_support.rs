@@ -51,6 +51,28 @@ pub fn run(program: &OsStr, args: &[OsString]) -> Result<Output, Box<dyn std::er
     Ok(output)
 }
 
+pub fn decode_video_rgb(
+    ffmpeg: &OsStr,
+    input: &Path,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let args = vec![
+        os("-hide_banner"),
+        os("-loglevel"),
+        os("error"),
+        os("-i"),
+        os(input),
+        os("-an"),
+        os("-fps_mode"),
+        os("passthrough"),
+        os("-f"),
+        os("rawvideo"),
+        os("-pix_fmt"),
+        os("rgb24"),
+        os("pipe:1"),
+    ];
+    Ok(run(ffmpeg, &args)?.stdout)
+}
+
 pub struct TempDir {
     path: PathBuf,
 }
