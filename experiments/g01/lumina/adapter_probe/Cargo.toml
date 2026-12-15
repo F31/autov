@@ -1,0 +1,12 @@
+[package]
+name = "g01-lumina-adapter-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone probe: keep it out of the experiments/ workspace.
+[workspace]
+
+[dependencies]
+wgpu = "=0.20.1"
+pollster = "=0.3.0"

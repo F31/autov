@@ -28,3 +28,8 @@ Thumbs.db
 
 # Experiment temporary files
 experiments/**/tmp/
+
+# G01 candidate installations and generated artifacts
+experiments/g01/_external/
+experiments/g01/**/out/
+experiments/g01/**/renders/

@@ -1,0 +1,7 @@
+# Spike-only candidate sources, Cargo registry cache, install root and build artifacts.
+_external/
+# Generated render evidence (paths and hashes are recorded in the G01 report).
+renders/
+# Generic build outputs if this directory grows a crate of its own.
+target/
+node_modules/

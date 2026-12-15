@@ -9,7 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const experimentsRoot = path.join(repoRoot, 'experiments');
-const skipDirectories = new Set(['.git', 'target', 'node_modules', 'dist', 'coverage']);
+const skipDirectories = new Set([
+  '.git',
+  'target',
+  'node_modules',
+  'dist',
+  'coverage',
+  '_external',
+]);
 
 function walk(directory) {
   if (!fs.existsSync(directory)) return [];
@@ -23,11 +30,8 @@ function walk(directory) {
 
 function experimentPackageNames() {
   if (!fs.existsSync(experimentsRoot)) return [];
-  return fs
-    .readdirSync(experimentsRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(experimentsRoot, entry.name, 'Cargo.toml'))
-    .filter((cargoFile) => fs.existsSync(cargoFile))
+  return walk(experimentsRoot)
+    .filter((cargoFile) => path.basename(cargoFile) === 'Cargo.toml')
     .map((cargoFile) => {
       const text = fs.readFileSync(cargoFile, 'utf8');
       const match = text.match(/^\s*name\s*=\s*"([^"]+)"/m);

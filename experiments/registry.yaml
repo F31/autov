@@ -16,11 +16,16 @@ experiments:
   - id: G01
     task_ref: build-base-v092#1.2
     blocking_scope: [base]
-    status: not_run
+    status: in_progress
     plan: experiments/plans/G01.md
     evidence_dir: experiments/reports
     candidates: [lumina, hyperframes, rust-skia]
     summary: 主 2D Renderer 同规格对照；中文、随机 seek、Alpha、固定环境视觉与资源/许可门槛。
+    spike_spec: experiments/g01/render-spec-spike.json
+    partial_evidence:
+      - experiments/reports/G01-2026-12-15-skia-spike.md
+      - experiments/reports/G01-2026-12-15-hyperframes-spike.md
+      - experiments/reports/G01-2026-12-15-lumina-spike.md
   - id: G02
     task_ref: build-base-v092#1.3
     blocking_scope: [base]

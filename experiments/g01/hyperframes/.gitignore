@@ -1,0 +1,17 @@
+# HyperFrames candidate install (S0 G01 spike only; never committed)
+node_modules/
+renders/
+.hyperframes/
+*.log
+# Downloaded/local browser binaries or caches
+.browser/
+# Spike inputs copied from the host (proprietary font, do not redistribute)
+spike-project/assets/fonts/
+# Vendored GSAP copy carries the GreenSock Standard License; do not redistribute here
+spike-project/assets/gsap.min.js
+# Generated render outputs and snapshots
+renders/
+snapshots/
+spike-project/renders/
+spike-project/snapshots/
+spike-project/.hyperframes/

@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "meta": {
+    "title": "G01 Lumina missing-glyph probe",
+    "author": "autov G01 spike",
+    "created_at": "2026-12-15T00:00:00Z"
+  },
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "duration": 2.0,
+    "background": "#102030"
+  },
+  "assets": {
+    "fonts": [
+      { "id": "simhei", "path": "C:/Windows/Fonts/simhei.ttf" }
+    ]
+  },
+  "objects": {
+    "present": {
+      "type": "Text",
+      "properties": {
+        "content": "自动视频",
+        "x": 40,
+        "y": 86,
+        "font_id": "simhei",
+        "font_size": 36,
+        "color": "#FFFFFF",
+        "opacity": 1.0
+      }
+    },
+    "missing": {
+      "type": "Text",
+      "properties": {
+        "content": "😀\ue000",
+        "x": 40,
+        "y": 130,
+        "font_id": "simhei",
+        "font_size": 36,
+        "color": "#FFFFFF",
+        "opacity": 1.0
+      }
+    }
+  },
+  "timeline": [],
+  "events": []
+}

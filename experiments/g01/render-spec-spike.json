@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "name": "g01-chinese-motion-alpha-spike",
+  "width": 640,
+  "height": 360,
+  "fps": 30,
+  "duration_seconds": 2.0,
+  "frame_count": 60,
+  "background": "#102030",
+  "font": {
+    "family": "SimHei",
+    "path": "C:/Windows/Fonts/simhei.ttf",
+    "size": 36,
+    "note": "Spike font only; replace with a license-compatible CJK font for final G01."
+  },
+  "elements": [
+    {
+      "id": "title",
+      "kind": "text",
+      "lines": ["自动视频 · 精确时间", "Frame 30fps 测试"],
+      "x": 40,
+      "y": 50,
+      "font_size": 36,
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "mover",
+      "kind": "rect",
+      "x": { "from": 60, "to": 500, "start": 0.0, "end": 2.0, "easing": "linear" },
+      "y": 220,
+      "width": 80,
+      "height": 40,
+      "color": "#E04040",
+      "opacity": 1.0
+    },
+    {
+      "id": "overlay",
+      "kind": "rect",
+      "x": 470,
+      "y": 20,
+      "width": 130,
+      "height": 110,
+      "color": "#000000",
+      "opacity": 0.5
+    }
+  ],
+  "seek_times_seconds": [0.0, 0.5, 1.0, 1.9666666666666666],
+  "notes": [
+    "This is the G01 spike spec; final R1 at 1080p30 and full R1-R5 thresholds remain pending.",
+    "No emoji, external image/video inputs or network-dependent assets are part of this spike."
+  ]
+}
