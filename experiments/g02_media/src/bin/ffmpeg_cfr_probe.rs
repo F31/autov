@@ -6,16 +6,12 @@
 //! `ffmpeg` on PATH. The probe is an isolated S0 experiment, not a production
 //! media worker.
 
+use autov_g02_media::ffmpeg_support::{ffmpeg_program, os, run, TempDir};
 use autov_g02_media::frame_pattern::{decode_indexed_rgb_frame, render_indexed_rgb_frames};
 use autov_g02_media::{frame_range, Fps, RationalTime, TimeInterval};
-use std::env;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::Path;
 
 const WIDTH: u32 = 64;
 const HEIGHT: u32 = 64;
@@ -25,56 +21,8 @@ const TRIM_START_FRAME: i64 = 10;
 const TRIM_END_FRAME: i64 = 20;
 const SOFTWARE_H264_ENCODER: &str = "libopenh264";
 
-static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
-
 fn frame_byte_len() -> usize {
     (WIDTH as usize) * (HEIGHT as usize) * 3
-}
-
-struct TempDir {
-    path: PathBuf,
-}
-
-impl TempDir {
-    fn new() -> io::Result<Self> {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
-        let path = env::temp_dir().join(format!(
-            "autov-g02-ffmpeg-probe-{}-{id}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(&path)?;
-        Ok(Self { path })
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.path);
-    }
-}
-
-fn ffmpeg_program() -> OsString {
-    env::var_os("AUTOV_FFMPEG").unwrap_or_else(|| OsString::from("ffmpeg"))
-}
-
-fn os(value: impl AsRef<OsStr>) -> OsString {
-    value.as_ref().to_os_string()
-}
-
-fn run(program: &OsStr, args: &[OsString]) -> Result<Output, Box<dyn std::error::Error>> {
-    let output = Command::new(program).args(args).output()?;
-    if !output.status.success() {
-        return Err(format!(
-            "command failed ({program:?}): {}",
-            String::from_utf8_lossy(&output.stderr)
-        )
-        .into());
-    }
-    Ok(output)
 }
 
 fn encode_source(
@@ -206,10 +154,10 @@ fn verify_frames(
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = ffmpeg_program();
-    let temp = TempDir::new()?;
-    let raw_path = temp.path.join("indexed.rgb");
-    let source_path = temp.path.join("source.h264.mp4");
-    let trimmed_path = temp.path.join("trimmed.h264.mp4");
+    let temp = TempDir::new("cfr-probe")?;
+    let raw_path = temp.path().join("indexed.rgb");
+    let source_path = temp.path().join("source.h264.mp4");
+    let trimmed_path = temp.path().join("trimmed.h264.mp4");
 
     let frames = render_indexed_rgb_frames(FRAME_COUNT, WIDTH, HEIGHT)?;
     fs::write(&raw_path, &frames)?;

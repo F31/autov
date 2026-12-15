@@ -12,6 +12,7 @@
 - 16-bit PCM mono WAV 编码与固定幅度音频脉冲生成；
 - 时间/区间/fixture 类型支持 JSON 序列化往返。
 - 真实 FFmpeg 探针（`ffmpeg_cfr_probe`）：用 `libopenh264` 对 64 帧位编码帧号 fixture 做 H.264 编码、裁剪、重新编码和解码，验证 `[10/30,20/30)` 秒得到帧 10..19（10 帧）。
+- 真实 FFmpeg 音画探针（`ffmpeg_av_sync_probe`）：将 60 帧 H.264 视频（闪光帧 15/45）与 48kHz AAC 音频（脉冲样本 24000/72000）封装为 MP4，使用 ffprobe 验证流元数据，并解码测量音画偏移（当前 0.0ms，阈值 50ms）。
 
 ## 尚未覆盖（不能据此完成任务 1.3）
 
@@ -21,7 +22,6 @@
 - 长时间片首尾时钟漂移、编码 delay/padding、mux 时间戳的实际验证；
 - 标准 fixture 文件生成、哈希 manifest 与 oracle 结果文件落盘；
 - 真实设备解码后的音画同步测量。
-- ffprobe 流元数据（timebase、avg_frame_rate 等）的自动断言。
 
 ## 检查命令
 
@@ -38,6 +38,7 @@ cargo test --manifest-path experiments/Cargo.toml
 ```powershell
 $env:AUTOV_FFMPEG = '<path-to-ffmpeg.exe>'
 cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_cfr_probe
+cargo run --manifest-path experiments/Cargo.toml -p autov-g02-media --bin ffmpeg_av_sync_probe
 ```
 
 开发工具链的版本、二进制哈希和许可记录见 `experiments/tools/ffmpeg.lock.yaml`；FFmpeg 二进制不提交到仓库。
