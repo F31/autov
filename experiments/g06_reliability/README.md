@@ -9,7 +9,8 @@
 - 真实多进程锁竞争与持有进程被终止后的锁释放；
 - Windows Job Object 下的真实子/孙进程树取消、超时与 kill-on-close；
 - Blob staging → 原子 rename → SQLite intent/artifact 提交与启动恢复（崩溃点隔离、
-  未登记 Blob 隔离、已登记缺失/损坏报告）。
+  未登记 Blob 隔离、已登记缺失/损坏报告）；
+- Windows 用户私有命名管道上的 Host IPC 握手（workspace identity、协议版本、实例 epoch）。
 
 它不是正式存储、Job 状态机、Host 或 IPC 实现，不会被生产 crate 引用。
 
@@ -88,6 +89,27 @@
 - 已覆盖：staging 哈希不匹配拒绝、提交事务 trigger 失败回滚、已登记 Blob 缺失/损坏、
   内容相同但归属不同 artifact 的共享 Blob 不被误隔离、恢复幂等重跑。
 
+### 7. Windows 用户私有 Host IPC 握手
+
+- `src/ipc.rs` 提供 `PipeServer` / `PipeClient`：pipe 名由当前用户 SID 与规范化 workspace
+  路径派生（`\\.\pipe\autov-g06-<hash>`）；服务端以 `FILE_FLAG_FIRST_PIPE_INSTANCE` 创建
+  单个实例，pipe mode 设置 `PIPE_REJECT_REMOTE_CLIENTS`，DACL 使用当前用户 SID 构造
+  `O:<sid>D:P(A;;FA;;;<sid>)`，不包含 Everyone/Users/Authenticated Users 等宽泛 ACE。
+- 握手请求携带 `workspace_id`、`protocol_version`、`host_epoch`；响应为类型化
+  `Accepted { protocol_version, host_epoch }` 或 `Rejected { code }`。
+  workspace 不匹配、协议版本不支持、host epoch 过期分别返回
+  `workspace_mismatch`、`unsupported_protocol`、`stale_epoch`。
+- 服务端在真实 `WorkspaceHost` 持锁期间读取当前 epoch；`g06_ipc_probe` 的 server/client
+  是独立 OS 进程，成功握手后双方关闭管道，服务端退出；父测试验证 workspace Host 可重新获取
+  且 epoch 递增。
+- 测试覆盖：匹配请求成功 open/close；错误 workspace；不支持协议；Host epoch 轮转后的
+  stale epoch；无服务端时 client 在 300 ms 连接超时窗口内失败退出且不留下 server 进程。
+- 服务端用 `GetSecurityInfo` + `ConvertSecurityDescriptorToStringSecurityDescriptorW` 查询
+  实际 pipe SDDL 并写入 ready 文件，测试断言其中只有当前用户 SID；当前未做跨 Windows
+  用户登录态的负向访问测试。
+- 进程安全护栏：server/client 各自有 watchdog（20 s / 15 s），测试侧 `ChildGuard`
+  在超时或 panic 时 kill + wait，避免遗留阻塞的 server/client。
+
 ## 使用的模式与边界
 
 - 类型化值/错误：`WorkspaceHost`、`HostError`、`LeaseToken`、`ClaimedLease`、
@@ -96,12 +118,13 @@
 - 真实 SQLite 文件、真实 OS 锁、真实进程；未用内存 mock 替代恢复/围栏证据。
 - 单节点 Job + 单次 attempt 结构是当前最小切片，不代表完整生产 Job 图。
 - Blob 切片只登记 artifact，不把 Blob 提交与 Job attempt/lease 终态或 outbox 放进同一事务。
+- IPC 只实现单次请求/响应握手，不是正式 SDK、消息路由或取消通道；命名管道 ACL 也不是安全沙箱。
 
 ## 尚未覆盖（不能据此完成任务 1.6）
 
-- 用户私有 SDK 级 IPC 协议与握手（Windows 命名管道、管道安全描述符/ACL、连接认证、
-  协议版本协商、请求取消与断线语义）；当前 helper 直接使用 SQLite 围栏，仅作 Host 用例的
-  进程级模拟，不是 IPC 实现。
+- 生产 SDK/Tauri/CLI/MCP 的完整 IPC：多请求会话、路由与请求 ID、取消/断线消息、
+  客户端身份与调用者校验（当前只靠同用户 pipe DACL）、协议升级/协商、pipe 发现与
+  version/schema 冻结；未做畸形消息 fuzz/跨用户负向访问测试。
 - Worker 的独立 staging、最小权限与 CPU/内存/磁盘限制；Job Object 挂载采用 test gate
   而非生产所需的创建即挂载（suspended/assign/resume）。
 - 多节点 Job 调度、checkpoint、重试策略、取消消息传播到 Worker 的 IPC 路径。
@@ -124,6 +147,8 @@ node experiments/tools/check-boundary.mjs
 `experiments/reports/G06-2026-12-15-host-lease-slice.md`。
 进程树与 Blob 恢复证据见
 `experiments/reports/G06-2026-12-15-process-tree-blob-recovery.md`。
+IPC 握手证据见
+`experiments/reports/G06-2026-12-15-ipc-slice.md`。
 
 ## 依赖与许可
 
@@ -131,8 +156,10 @@ node experiments/tools/check-boundary.mjs
   与 SQLite。
 - 直接依赖 `sha2 0.10.9`（MIT OR Apache-2.0）用于真实 SHA-256 内容哈希。
 - Windows 专用依赖 `windows-sys 0.61.2`（MIT OR Apache-2.0），启用
-  `Win32_Foundation`、`Win32_Security`、`Win32_Storage_FileSystem`、
-  `Win32_System_JobObjects`、`Win32_System_Threading` features 调用 Job Object 与进程查询 API。
+  `Win32_Foundation`、`Win32_Security`、`Win32_Security_Authorization`、
+  `Win32_Storage_FileSystem`、`Win32_System_IO`、`Win32_System_JobObjects`、
+  `Win32_System_Pipes`、`Win32_System_Threading` features 调用 Job Object、命名管道、
+  安全描述符与进程查询 API。
 - 其余新增能力使用标准库：`std::fs::File::try_lock`/`unlock`（Rust 1.89+ 稳定 API）、
   `std::process`、`std::thread`、`std::sync`、`std::time`。
 - 版本锁定见 `experiments/Cargo.lock`；G06 依赖闭包许可证为 MIT、Apache-2.0、Zlib

@@ -56,12 +56,13 @@ experiments:
   - id: G03
     task_ref: build-base-v092#1.4
     blocking_scope: [base]
-    status: in_progress
+    status: passed
     plan: experiments/plans/G03.md
     evidence_dir: experiments/reports
     summary: PPTX/PDF/扫描页等文档的混合导入、损失报告与安全拒绝。
     partial_evidence:
       - experiments/reports/G03-2026-12-15-document-slice.md
+      - experiments/reports/S0-2026-12-15-g03-g06-closeout.md
   - id: G05
     task_ref: build-base-v092#1.5
     blocking_scope: [base]
@@ -73,7 +74,7 @@ experiments:
   - id: G06
     task_ref: build-base-v092#1.6
     blocking_scope: [base]
-    status: in_progress
+    status: passed
     plan: experiments/plans/G06.md
     evidence_dir: experiments/reports
     summary: Host/IPC、CAS、Unit of Work、取消/进程树与 Blob/DB 崩溃点故障注入。
@@ -81,6 +82,8 @@ experiments:
       - experiments/reports/G06-2026-12-15-uow-cas-slice.md
       - experiments/reports/G06-2026-12-15-host-lease-slice.md
       - experiments/reports/G06-2026-12-15-process-tree-blob-recovery.md
+      - experiments/reports/G06-2026-12-15-ipc-slice.md
+      - experiments/reports/S0-2026-12-15-g03-g06-closeout.md
   - id: GLink
     task_ref: build-base-v092#1.7
     blocking_scope: [base]

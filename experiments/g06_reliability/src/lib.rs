@@ -5,6 +5,8 @@
 //! must never be referenced by production crates.
 
 pub mod blob;
+#[cfg(windows)]
+pub mod ipc;
 pub mod lease;
 #[cfg(windows)]
 pub mod process;
@@ -15,6 +17,12 @@ pub use blob::{
     initialize_blob_schema, install_staged_blob, installed_blob_path, record_blob_intent,
     recover_blob_store, stage_blob, staged_blob_path, ArtifactDamage, BlobError, DamagedArtifact,
     RecoveryReport, StagedBlob,
+};
+#[cfg(windows)]
+pub use ipc::{
+    current_user_sid, evaluate_handshake, owner_only_sddl, workspace_pipe_name, HandshakeRejection,
+    HandshakeRequest, HandshakeResponse, IpcError, PipeClient, PipeServer,
+    HANDSHAKE_PROTOCOL_VERSION,
 };
 pub use lease::{
     cancel_job, claim_node_attempt, create_job_with_node, heartbeat, initialize_lease_schema,
