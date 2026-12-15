@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "name": "g01-transparent-alpha-probe",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "duration_seconds": 1.0,
+  "frame_count": 30,
+  "background": "#00000000",
+  "font": {
+    "family": "Noto Sans SC",
+    "path": "C:/Windows/Fonts/NotoSansSC-VF.ttf",
+    "fallbacks": [
+      "C:/Windows/Fonts/seguisym.ttf",
+      "C:/Windows/Fonts/seguiemj.ttf"
+    ],
+    "size": 72
+  },
+  "elements": [
+    {
+      "id": "wrap",
+      "kind": "text",
+      "lines": [
+        "透明背景文本：中文、English words、数字 12345、标点与符号 ★，以及回退 😀。"
+      ],
+      "x": 120,
+      "y": 150,
+      "font_size": 72,
+      "color": "#FFFFFFB0",
+      "max_width": 1300
+    },
+    {
+      "id": "emoji",
+      "kind": "text",
+      "lines": ["Emoji fallback: 😀 🎬 ✅"],
+      "x": 120,
+      "y": 620,
+      "font_size": 72,
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "mover",
+      "kind": "rect",
+      "x": { "from": 180, "to": 1500, "start": 0.0, "end": 1.0, "easing": "linear" },
+      "y": 800,
+      "width": 240,
+      "height": 120,
+      "color": "#E04040",
+      "opacity": 1.0
+    },
+    {
+      "id": "overlay",
+      "kind": "rect",
+      "x": 1410,
+      "y": 560,
+      "width": 390,
+      "height": 330,
+      "color": "#000000",
+      "opacity": 0.5
+    }
+  ],
+  "seek_times_seconds": [0.0, 0.5, 0.9666666666666667],
+  "notes": [
+    "Transparent background and text-alpha probe for G01; keyframe transform of text itself is still not included."
+  ]
+}

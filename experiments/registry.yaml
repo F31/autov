@@ -30,6 +30,7 @@ experiments:
       - experiments/reports/G01-2026-12-15-hyperframes-1080p10s.md
       - experiments/reports/G01-2026-12-15-lumina-1080p10s.md
       - experiments/reports/G01-2026-12-15-skia-r1-text-probe.md
+      - experiments/reports/G01-2026-12-15-skia-alpha-probe.md
   - id: G02
     task_ref: build-base-v092#1.3
     blocking_scope: [base]

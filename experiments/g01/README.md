@@ -69,6 +69,14 @@ R1 文本探针改用本机 `C:/Windows/Fonts/NotoSansSC-VF.ttf`（Noto Sans SC�
 - 限制：手写断行不是完整 Unicode 断行；emoji 为单色回退；未覆盖透明背景/文本关键帧变换；其他候选尚未用该文本规格复测；完整 R1 仍未完成。
 - 证据：`experiments/reports/G01-2026-12-15-skia-r1-text-probe.md`。
 
+## 透明背景与文字 Alpha 探针（2026-12-15）
+
+- 新规格：`experiments/g01/render-spec-alpha-probe.json`，使用 `#00000000` 透明背景、`#RRGGBBAA` 文字/矩形颜色，保留 Noto Sans SC 与 fallback。
+- rust-skia 新增 8 位颜色支持并能输出带 alpha 的 PNG；像素采样显示背景 `[0,0,0,0]`、50% 覆盖层 `[0,0,0,128]`，说明透明 PNG 路径未被压平。
+- 代表帧：`skia_spike/samples-alpha/frame_0000.png`。
+- 限制：未做透明视频/Alpha 封装、文本关键帧变换、完整色彩/预乘矩阵和其他候选复测；完整 R1 仍未完成。
+- 证据：`experiments/reports/G01-2026-12-15-skia-alpha-probe.md`。
+
 ## 版本与工具链风险
 
 - Lumina 0.5.0 的 MP4 导出硬编码 `x264-params`，G02 锁定的 LGPL FFmpeg 没有 libx264；补充 GPL FFmpeg 仅作为本地取证，不在 G02 锁文件内，不能据此冻结生产工具链。

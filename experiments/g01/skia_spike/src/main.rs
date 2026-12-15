@@ -99,13 +99,18 @@ struct Renderer {
 
 fn parse_color(hex: &str) -> Result<Color, Box<dyn Error>> {
     let hex = hex.strip_prefix('#').ok_or("color must start with '#'")?;
-    if hex.len() != 6 {
-        return Err(format!("expected 6 hex digits, got {hex:?}").into());
+    if hex.len() != 6 && hex.len() != 8 {
+        return Err(format!("expected 6 or 8 hex digits, got {hex:?}").into());
     }
     let red = u8::from_str_radix(&hex[0..2], 16)?;
     let green = u8::from_str_radix(&hex[2..4], 16)?;
     let blue = u8::from_str_radix(&hex[4..6], 16)?;
-    Ok(Color::from_rgb(red, green, blue))
+    let alpha = if hex.len() == 8 {
+        u8::from_str_radix(&hex[6..8], 16)?
+    } else {
+        255
+    };
+    Ok(Color::from_argb(alpha, red, green, blue))
 }
 
 fn text_atoms(line: &str) -> Vec<String> {
@@ -326,7 +331,7 @@ impl Renderer {
                     opacity,
                 } => {
                     let color = parse_color(color)?;
-                    let alpha = (opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
+                    let alpha = (f32::from(color.a()) * opacity.clamp(0.0, 1.0)).round() as u8;
                     let mut paint = Paint::default();
                     paint.set_anti_alias(true);
                     paint.set_color(Color::from_argb(alpha, color.r(), color.g(), color.b()));
@@ -434,6 +439,16 @@ fn pixel_at(pixels: &[u8], width: usize, x: usize, y: usize) -> [u8; 3] {
     [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
 }
 
+fn rgba_at(pixels: &[u8], width: usize, x: usize, y: usize) -> [u8; 4] {
+    let offset = (y * width + x) * 4;
+    [
+        pixels[offset],
+        pixels[offset + 1],
+        pixels[offset + 2],
+        pixels[offset + 3],
+    ]
+}
+
 fn max_channel_difference(actual: [u8; 3], expected: [u8; 3]) -> i16 {
     (0..3)
         .map(|channel| (i16::from(actual[channel]) - i16::from(expected[channel])).abs())
@@ -497,10 +512,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         .get(&0)
         .ok_or("sequential render did not capture frame 0")?;
     let background_pixel = pixel_at(frame_zero, width, 0, 0);
+    let background_rgba = rgba_at(frame_zero, width, 0, 0);
     let overlay_center = renderer
         .rect_center("overlay", 0.0)?
         .ok_or("overlay element not found for sampling")?;
     let overlay_pixel = pixel_at(frame_zero, width, overlay_center.0, overlay_center.1);
+    let overlay_rgba = rgba_at(frame_zero, width, overlay_center.0, overlay_center.1);
     let overlay_expected = renderer.overlay_expectation()?;
     let overlay_error = max_channel_difference(overlay_pixel, overlay_expected);
     let mover_frame = selected_sequential
@@ -556,6 +573,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "background_pixel={background_pixel:?}, overlay_pixel={overlay_pixel:?}, overlay_expected={:?}, overlay_channel_error={overlay_error}",
         overlay_expected
     );
+    println!("background_rgba={background_rgba:?}, overlay_rgba={overlay_rgba:?}");
     println!(
         "overlay_sample={overlay_center:?}, mover_sample={mover_center:?}, mover_pixel_at_0.5s={mover_pixel:?}, mover_frame={mover_index}"
     );

@@ -1,6 +1,7 @@
 # Build outputs
 /target/
 **/target/
+*.pdb
 node_modules/
 dist/
 coverage/
