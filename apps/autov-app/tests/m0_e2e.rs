@@ -127,6 +127,7 @@ fn m0_slice_runs_through_real_host_ipc_sqlite_blob_skia_and_ffmpeg() {
     let workspace = unique_workspace().expect("temporary workspace");
     let host_exe = env!("CARGO_BIN_EXE_autov-core-host");
     let mut command = Command::new(host_exe);
+    command.env("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
     if let Some(ffprobe) = std::env::var_os("AUTOV_FFPROBE") {
         command.env("AUTOV_FFPROBE", ffprobe);
     }

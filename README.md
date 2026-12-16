@@ -11,7 +11,7 @@
 - `components/autov-core`：Project/Revision 用例、纯命令、编译器、Plan/Job、任务执行。
 - `storage/autov-infra`：SQLite UoW/仓储、受管 Blob、恢复与隔离。
 - `providers/autov-providers`：rust-skia 二维渲染器、FFmpeg 探测/编码 Provider。
-- `apps/autov-app`：Core Host 与 CLI。
+- `apps/autov-app`：Core Host、CLI、独立 `autov-worker` 进程与测试 fixture。
 - `tests/architecture`：生产工作区依赖边界检查。
 
 ## 构建与检查
@@ -33,6 +33,7 @@ npx -y @fission-ai/openspec@2.4.1 validate --all --strict
 # 1. 启动单写 Core Host（不监听 TCP）
 $env:AUTOV_FFMPEG = "C:\path\to\ffmpeg.exe"
 $env:AUTOV_FFPROBE = "C:\path\to\ffprobe.exe"
+$env:AUTOV_WORKER = "C:\path\to\autov-worker.exe" # 或放在 autov-core-host 同目录
 .\target\debug\autov-core-host.exe --workspace C:\path\to\workspace
 
 # 2. 另一个终端创建项目、应用命令、渲染
@@ -43,3 +44,5 @@ $env:AUTOV_NO_AUTOSTART = "1"
 ```
 
 `render` 输出的 `artifact.path` 是工作区 `.autov/blobs/` 中的内容寻址 MP4 文件；当前版本尚未提供带授权的对外导出命令。
+
+Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。

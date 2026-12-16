@@ -1,10 +1,7 @@
 use autov_app::service::HostService;
+use autov_app::worker_proxy::worker_providers_from_env;
 use autov_contracts::ids::WorkspaceId;
-use autov_contracts::ports::{
-    MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
-};
 use autov_kernel::{HostServer, HostSession, ServerConfig};
-use autov_providers::{FfmpegMediaProvider, SkiaSceneRenderer};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -47,15 +44,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let workspace_root = session.workspace_dir().to_path_buf();
     let instance_epoch = session.epoch();
 
-    let renderer: Arc<dyn Scene2DRenderer> = Arc::new(SkiaSceneRenderer::new());
-    let probe: Arc<dyn MediaProbeProvider> = Arc::new(FfmpegMediaProvider::from_env()?);
-    let compose: Arc<dyn MediaComposeProvider> = Arc::new(FfmpegMediaProvider::from_env()?);
-    let providers = Arc::new(Providers {
-        renderer,
-        media_probe: probe,
-        media_compose: compose,
-        source_fetch: None,
-    });
+    let providers = Arc::new(worker_providers_from_env()?);
     let service = HostService::new(
         workspace_root,
         workspace_id.clone(),

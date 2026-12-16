@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：S1 可靠执行下一步中的 Outbox 投递段。  
-> 结论：`job.queued` 事件现在由 HostService 实际投递并启动 Worker；重复投递按 `(event_id, consumer)` 去重；Schema 升级到 v3。Lease 心跳与 Worker 独立进程隔离仍待后续。
+> 结论：`job.queued` 事件现在由 HostService 实际投递并启动 Worker；重复投递按 `(event_id, consumer)` 去重；Schema 升级到 v3。Lease 心跳与 Worker 隔离已由后续记录补齐。
 
 ## 实现
 
@@ -36,4 +36,4 @@
 - 目前只为 `job.queued` 注册了消费者；其他事件类型会留在 pending，等待后续消费者。
 - Outbox 尚无 attempt/backoff/错误列与 cursor/快照回退；后台轮询线程是 host 进程生命周期内的重试机制。
 - `event_deliveries` 的去重按 consumer 维度，不等同于通用事件流消费协议。
-- Lease 心跳续租已在后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 中实现；Worker 独立进程隔离仍未实现，S1 任务 3.5/7.5/7.6 仍未整体勾选。
+- Lease 心跳续租已在后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 中实现；Worker 独立进程隔离已在 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 中实现。S1 任务 3.5/7.5/7.6/7.7 仍未整体勾选。

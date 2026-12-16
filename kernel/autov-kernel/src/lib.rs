@@ -6,6 +6,9 @@
 pub mod host;
 #[cfg(windows)]
 pub mod ipc;
+pub mod process;
+
+pub use process::{process_is_running, wait_for_process_exit, ProcessJob};
 
 pub use host::{
     host_lock_path, HostError, HostSession, HOST_LOCK_FILE_NAME, HOST_STATE_DIR_NAME,

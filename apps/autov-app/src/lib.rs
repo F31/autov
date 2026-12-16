@@ -3,3 +3,4 @@
 pub mod clock;
 pub mod files;
 pub mod service;
+pub mod worker_proxy;

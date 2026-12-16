@@ -17,3 +17,4 @@ pub mod ports;
 pub mod project;
 pub mod speech;
 pub mod time;
+pub mod worker;
