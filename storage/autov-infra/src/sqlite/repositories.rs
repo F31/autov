@@ -16,6 +16,7 @@ use autov_contracts::content::{
     RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::events::EventEnvelope;
 use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
     WorkspaceId,
@@ -26,8 +27,8 @@ use autov_contracts::job::{
 use autov_contracts::plan::PlanEnvelope;
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry};
 use autov_contracts::ports::{
-    ContentRepository, IdempotencyRepository, JobRepository, PlanRepository, PolicyRepository,
-    ProjectRepository, Repositories, RevisionRepository, StoredIdempotency,
+    ContentRepository, IdempotencyRepository, JobRepository, OutboxRepository, PlanRepository,
+    PolicyRepository, ProjectRepository, Repositories, RevisionRepository, StoredIdempotency,
 };
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use rusqlite::{params, OptionalExtension, Transaction};
@@ -69,6 +70,10 @@ impl Repositories for SqliteRepositories<'_, '_> {
     }
 
     fn policy(&mut self) -> &mut dyn PolicyRepository {
+        self
+    }
+
+    fn outbox(&mut self) -> &mut dyn OutboxRepository {
         self
     }
 }
@@ -930,4 +935,90 @@ fn lease_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Lease> {
         lease_epoch,
         expires_at_ms,
     })
+}
+
+impl OutboxRepository for SqliteRepositories<'_, '_> {
+    fn insert_event(&mut self, event: &EventEnvelope) -> CoreResult<()> {
+        event.validate()?;
+        let event_json = encode_json(event, "event envelope")?;
+        self.transaction
+            .execute(
+                "INSERT INTO event_outbox
+                    (event_id, event_type, occurred_at_ms, event_json, dispatched_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, NULL)",
+                params![
+                    event.event_id.as_str(),
+                    event.event_type.as_str(),
+                    event.occurred_at_ms,
+                    event_json.as_str()
+                ],
+            )
+            .map_err(|error| sqlite_error("insert outbox event", error))?;
+        Ok(())
+    }
+
+    fn get_event(&mut self, event_id: &str) -> CoreResult<Option<EventEnvelope>> {
+        let event = self
+            .transaction
+            .query_row(
+                "SELECT event_json FROM event_outbox WHERE event_id = ?1",
+                params![event_id],
+                |row| parse_stored_json::<EventEnvelope>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read outbox event", error))?;
+        if let Some(event) = &event {
+            event.validate()?;
+            if event.event_id != event_id {
+                return Err(corrupt(format!(
+                    "outbox row {event_id} contains event {}",
+                    event.event_id
+                )));
+            }
+        }
+        Ok(event)
+    }
+
+    fn list_pending_events(&mut self, limit: usize) -> CoreResult<Vec<EventEnvelope>> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+        let limit = i64::try_from(limit).map_err(|_| {
+            CoreError::validation("outbox pending limit exceeds the SQLite row limit")
+        })?;
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT event_json FROM event_outbox
+                 WHERE dispatched_at_ms IS NULL
+                 ORDER BY occurred_at_ms, event_id
+                 LIMIT ?1",
+            )
+            .map_err(|error| sqlite_error("prepare pending outbox query", error))?;
+        let rows = statement
+            .query_map(params![limit], |row| {
+                parse_stored_json::<EventEnvelope>(row.get(0)?, 0)
+            })
+            .map_err(|error| sqlite_error("query pending outbox events", error))?;
+        let mut events = Vec::new();
+        for row in rows {
+            let event = row.map_err(|error| sqlite_error("read pending outbox event", error))?;
+            event.validate()?;
+            events.push(event);
+        }
+        Ok(events)
+    }
+
+    fn mark_event_dispatched(&mut self, event_id: &str, dispatched_at_ms: i64) -> CoreResult<bool> {
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE event_outbox
+                 SET dispatched_at_ms = ?1
+                 WHERE event_id = ?2 AND dispatched_at_ms IS NULL",
+                params![dispatched_at_ms, event_id],
+            )
+            .map_err(|error| sqlite_error("mark outbox event dispatched", error))?;
+        Ok(updated == 1)
+    }
 }

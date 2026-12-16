@@ -6,13 +6,15 @@ use autov_contracts::api::{
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, WorkspaceId};
-use autov_contracts::ports::{BlobStore, Providers};
+use autov_contracts::job::CancelOutcome;
+use autov_contracts::ports::{BlobStore, CancelToken, Providers};
 use autov_core::clock::Clock;
 use autov_core::project;
 use autov_core::{job, plan};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 const HOST_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -22,6 +24,7 @@ pub struct HostService {
     workspace_id: WorkspaceId,
     instance_epoch: u64,
     providers: Arc<Providers>,
+    job_cancellations: Arc<Mutex<HashMap<JobId, CancelToken>>>,
 }
 
 impl HostService {
@@ -36,6 +39,7 @@ impl HostService {
             workspace_id,
             instance_epoch,
             providers,
+            job_cancellations: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
@@ -151,6 +155,7 @@ impl HostService {
                     &request.plan_id,
                     &request.actor,
                     &request.idempotency_key,
+                    &request.grant_ids,
                     SystemClock.now_ms(),
                 )?;
                 if started.created {
@@ -171,11 +176,15 @@ impl HostService {
             }
             HostRequest::CancelJob { job_id } => {
                 let mut uow = self.open_uow()?;
-                Ok(HostResponse::Cancel(job::cancel_job(
-                    &mut uow,
-                    &job_id,
-                    SystemClock.now_ms(),
-                )?))
+                let outcome = job::cancel_job(&mut uow, &job_id, SystemClock.now_ms())?;
+                if outcome == CancelOutcome::Requested {
+                    if let Ok(cancellations) = self.job_cancellations.lock() {
+                        if let Some(token) = cancellations.get(&job_id) {
+                            token.cancel();
+                        }
+                    }
+                }
+                Ok(HostResponse::Cancel(outcome))
             }
             HostRequest::GetJobResult { job_id } => {
                 let result = self.job_result(&job_id)?;
@@ -203,33 +212,36 @@ impl HostService {
     fn spawn_job(&self, job_id: JobId) -> CoreResult<()> {
         let workspace_root = self.workspace_root.clone();
         let providers = self.providers.clone();
+        let cancel = CancelToken::new();
+        {
+            let mut cancellations = self.job_cancellations.lock().map_err(|_| {
+                CoreError::new(
+                    ErrorCode::Internal,
+                    "job cancellation registry lock is poisoned",
+                )
+            })?;
+            cancellations.insert(job_id.clone(), cancel.clone());
+        }
+        let cancellations = Arc::clone(&self.job_cancellations);
+        let job_id_for_thread = job_id.clone();
+        let job_id_for_error = job_id.clone();
         std::thread::Builder::new()
             .name(format!("autov-job-{}", job_id.as_str()))
             .spawn(move || {
-                let clock = SystemClock;
-                let mut uow =
-                    match SqliteUnitOfWork::open(workspace_root.join(".autov").join("autov.db")) {
-                        Ok(uow) => uow,
-                        Err(error) => {
-                            eprintln!("job {job_id}: could not open storage: {error}");
-                            return;
-                        }
-                    };
-                let mut blobs = match FileBlobStore::open(workspace_root.join(".autov")) {
-                    Ok(blobs) => blobs,
-                    Err(error) => {
-                        eprintln!("job {job_id}: could not open blob store: {error}");
-                        return;
-                    }
-                };
                 if let Err(error) =
-                    job::run_job(&mut uow, providers.as_ref(), &mut blobs, &clock, &job_id)
+                    execute_job_thread(workspace_root, providers, job_id_for_thread.clone(), cancel)
                 {
-                    eprintln!("job {job_id}: execution failed: {error}");
+                    eprintln!("job {job_id_for_thread}: execution failed: {error}");
+                }
+                if let Ok(mut registry) = cancellations.lock() {
+                    registry.remove(&job_id_for_thread);
                 }
             })
             .map(|_| ())
             .map_err(|error| {
+                if let Ok(mut registry) = self.job_cancellations.lock() {
+                    registry.remove(&job_id_for_error);
+                }
                 CoreError::new(
                     ErrorCode::WorkerFailed,
                     format!("could not start job worker: {error}"),
@@ -281,4 +293,24 @@ impl HostService {
 
 pub fn database_path(workspace_root: &Path) -> PathBuf {
     workspace_root.join(".autov").join("autov.db")
+}
+
+fn execute_job_thread(
+    workspace_root: PathBuf,
+    providers: Arc<Providers>,
+    job_id: JobId,
+    cancel: CancelToken,
+) -> CoreResult<()> {
+    let clock = SystemClock;
+    let mut uow = SqliteUnitOfWork::open(workspace_root.join(".autov").join("autov.db"))?;
+    let mut blobs = FileBlobStore::open(workspace_root.join(".autov"))?;
+    job::run_job(
+        &mut uow,
+        providers.as_ref(),
+        &mut blobs,
+        &clock,
+        &job_id,
+        &cancel,
+    )?;
+    Ok(())
 }

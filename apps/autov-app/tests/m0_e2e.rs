@@ -92,6 +92,7 @@ fn start_and_wait(
         plan_id,
         actor: "e2e".to_owned(),
         idempotency_key: key.to_owned(),
+        grant_ids: Vec::new(),
     }))?;
     let started = match response {
         HostResponse::JobStarted(started) => started,

@@ -1,13 +1,17 @@
 use crate::compiler::{compile_probe, compile_production, ProductionCompileInput};
 use crate::ids::{job_id_for, plan_id_for_hash};
+use crate::policy::{consume_grant_use, AuthorizationCheck, CURRENT_POLICY_EPOCH};
 use crate::transaction::within_transaction;
 use autov_contracts::capability::FileSource;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{PlanId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
+use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
 use autov_contracts::plan::{EffectKind, PlanBody, PlanContract, PlanEnvelope, PlanScope};
+use autov_contracts::policy::{AuthorizationAction, BudgetEntry, BudgetState};
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::project::validate_idempotency_key;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct StartJobResult {
@@ -80,6 +84,7 @@ pub fn start_job(
     plan_id: &PlanId,
     actor: &str,
     idempotency_key: &str,
+    grant_ids: &[GrantId],
     now_ms: i64,
 ) -> CoreResult<StartJobResult> {
     if actor.trim().is_empty() {
@@ -110,7 +115,7 @@ pub fn start_job(
                 "job idempotency key was reused for a different plan",
             ));
         }
-        ensure_local_m0_authorized(&plan.contract)?;
+        authorize_start_grants(repositories, &plan, actor, grant_ids, &job_id, now_ms)?;
         let kind = match &plan.contract.body {
             PlanBody::Operation(_) => JobKind::Operation,
             PlanBody::Preparation(_) => JobKind::Preparation,
@@ -139,8 +144,138 @@ pub fn start_job(
         };
         job.validate()?;
         repositories.jobs().insert_job(&job)?;
+        let event = EventEnvelope {
+            event_id: format!("job-{}-queued-{}", job.job_id, job.aggregate_version),
+            event_type: JOB_QUEUED_EVENT.to_owned(),
+            schema_version: EVENT_SCHEMA_VERSION,
+            aggregate_type: "job".to_owned(),
+            aggregate_id: job.job_id.as_str().to_owned(),
+            aggregate_version: job.aggregate_version,
+            occurred_at_ms: now_ms,
+            actor: actor.to_owned(),
+            run_context: None,
+            causation_id: None,
+            correlation_id: None,
+            payload_ref: None,
+        };
+        event.validate()?;
+        repositories.outbox().insert_event(&event)?;
         Ok(StartJobResult { job, created: true })
     })
+}
+
+fn required_authorization_actions(contract: &PlanContract) -> BTreeSet<AuthorizationAction> {
+    let mut actions = BTreeSet::new();
+    for effect in &contract.effects {
+        match effect {
+            EffectKind::LocalCompute | EffectKind::LocalFileWrite => {}
+            EffectKind::Export => {
+                actions.insert(AuthorizationAction::Export);
+            }
+            EffectKind::Network => {
+                actions.insert(AuthorizationAction::Network);
+            }
+            EffectKind::Paid => {
+                actions.insert(AuthorizationAction::Paid);
+            }
+        }
+    }
+    if !contract.approved_data_destinations.is_empty() {
+        actions.insert(AuthorizationAction::Network);
+    }
+    if contract.cost_upper_bound > 0 {
+        actions.insert(AuthorizationAction::Paid);
+    }
+    actions
+}
+
+fn authorize_start_grants(
+    repositories: &mut dyn autov_contracts::ports::Repositories,
+    plan: &PlanEnvelope,
+    actor: &str,
+    grant_ids: &[GrantId],
+    job_id: &autov_contracts::ids::JobId,
+    now_ms: i64,
+) -> CoreResult<()> {
+    let required_actions = required_authorization_actions(&plan.contract);
+    if required_actions.is_empty() {
+        if !grant_ids.is_empty() {
+            return Err(CoreError::validation(
+                "plan requires no approval grant; unexpected grant_ids were supplied",
+            ));
+        }
+        return Ok(());
+    }
+    if grant_ids.is_empty() {
+        return Err(CoreError::authorization_required(
+            "non-local or charged plans require an ApprovalGrant",
+        ));
+    }
+    let mut grants_by_action: BTreeMap<AuthorizationAction, GrantId> = BTreeMap::new();
+    for grant_id in grant_ids {
+        let grant = repositories
+            .policy()
+            .get_grant(grant_id)?
+            .ok_or_else(|| CoreError::not_found(format!("grant {grant_id} not found")))?;
+        if !required_actions.contains(&grant.action) {
+            return Err(CoreError::validation(
+                "requirement grant action is not required by this plan",
+            ));
+        }
+        if grants_by_action
+            .insert(grant.action, grant_id.clone())
+            .is_some()
+        {
+            return Err(CoreError::validation(
+                "only one grant per required action may be supplied",
+            ));
+        }
+    }
+    let mut budget_grant_id: Option<GrantId> = None;
+    for action in &required_actions {
+        let grant_id = grants_by_action.get(action).ok_or_else(|| {
+            CoreError::authorization_required(format!(
+                "missing ApprovalGrant for required action {action:?}"
+            ))
+        })?;
+        let check = AuthorizationCheck {
+            workspace_id: plan.contract.scope.workspace_id().clone(),
+            project_id: plan.contract.scope.project_id().cloned(),
+            actor: actor.to_owned(),
+            action: *action,
+            plan_hash: plan.canonical_plan_hash.clone(),
+            agent_run_id: None,
+            cost: plan.contract.cost_upper_bound,
+            destinations: plan.contract.approved_data_destinations.clone(),
+            data_classes: BTreeSet::new(),
+            now_ms,
+            policy_epoch: CURRENT_POLICY_EPOCH,
+        };
+        consume_grant_use(repositories, grant_id, &check)?;
+        if budget_grant_id.is_none() || *action == AuthorizationAction::Paid {
+            budget_grant_id = Some(grant_id.clone());
+        }
+    }
+    let Some(budget_grant_id) = budget_grant_id else {
+        return Err(CoreError::new(
+            ErrorCode::Internal,
+            "required authorization actions were not consumed",
+        ));
+    };
+    let entry = BudgetEntry {
+        entry_id: format!(
+            "budget-{}-{}",
+            job_id,
+            &plan.canonical_plan_hash.as_str()[..16]
+        ),
+        grant_id: budget_grant_id,
+        plan_hash: plan.canonical_plan_hash.clone(),
+        amount: plan.contract.cost_upper_bound,
+        state: BudgetState::Reserved,
+        created_at_ms: now_ms,
+    };
+    repositories.policy().insert_budget_entry(&entry)?;
+    Ok(())
 }
 
 fn validate_plan_scope(
@@ -225,25 +360,6 @@ fn validate_plan_scope(
                 PlanBody::Operation(_) => {}
             }
         }
-    }
-    Ok(())
-}
-
-fn ensure_local_m0_authorized(contract: &PlanContract) -> CoreResult<()> {
-    let only_local_effects = contract.effects.iter().all(|effect| {
-        matches!(
-            effect,
-            EffectKind::LocalCompute | EffectKind::LocalFileWrite
-        )
-    });
-    if !only_local_effects
-        || !contract.approved_data_destinations.is_empty()
-        || contract.cost_upper_bound != 0
-    {
-        return Err(CoreError::authorization_required(
-            "M0 job start currently permits only local compute/local file write plans \
-             with zero external cost and no external destinations",
-        ));
     }
     Ok(())
 }

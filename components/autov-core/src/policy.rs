@@ -5,8 +5,10 @@ use autov_contracts::ids::{GrantId, ProjectId, WorkspaceId};
 use autov_contracts::policy::{
     ApprovalGrant, AuthorizationAction, BudgetEntry, BudgetState, GrantIssueRequest, PolicyDecision,
 };
-use autov_contracts::ports::UnitOfWork;
+use autov_contracts::ports::{Repositories, UnitOfWork};
 use std::collections::BTreeSet;
+
+pub const CURRENT_POLICY_EPOCH: u64 = 1;
 
 #[derive(Debug, Clone)]
 pub struct AuthorizationCheck {
@@ -140,25 +142,8 @@ pub fn consume_grant(
     grant_id: &GrantId,
     check: &AuthorizationCheck,
 ) -> CoreResult<BudgetEntry> {
-    if check.cost < 0 {
-        return Err(CoreError::validation(
-            "authorization cost must not be negative",
-        ));
-    }
     within_transaction(uow, |repositories| {
-        let mut grant = repositories
-            .policy()
-            .get_grant(grant_id)?
-            .ok_or_else(|| CoreError::not_found(format!("grant {grant_id} not found")))?;
-        let decision = authorize_grant(&grant, check);
-        if !decision.allowed {
-            return Err(decision.error.unwrap_or_else(|| {
-                CoreError::authorization_required("grant authorization failed")
-            }));
-        }
-        let remaining_before = grant.remaining_uses;
-        grant.remaining_uses = grant.remaining_uses.saturating_sub(1);
-        repositories.policy().update_grant(&grant)?;
+        let (grant, remaining_before) = consume_grant_use(repositories, grant_id, check)?;
         let entry = BudgetEntry {
             entry_id: format!(
                 "budget-{}-{}-{remaining_before}",
@@ -174,6 +159,34 @@ pub fn consume_grant(
         repositories.policy().insert_budget_entry(&entry)?;
         Ok(entry)
     })
+}
+
+/// Consumes one grant use inside an existing Unit of Work transaction and
+/// returns the updated grant plus its pre-consumption remaining-use count.
+pub(crate) fn consume_grant_use(
+    repositories: &mut dyn Repositories,
+    grant_id: &GrantId,
+    check: &AuthorizationCheck,
+) -> CoreResult<(ApprovalGrant, u32)> {
+    if check.cost < 0 {
+        return Err(CoreError::validation(
+            "authorization cost must not be negative",
+        ));
+    }
+    let mut grant = repositories
+        .policy()
+        .get_grant(grant_id)?
+        .ok_or_else(|| CoreError::not_found(format!("grant {grant_id} not found")))?;
+    let decision = authorize_grant(&grant, check);
+    if !decision.allowed {
+        return Err(decision
+            .error
+            .unwrap_or_else(|| CoreError::authorization_required("grant authorization failed")));
+    }
+    let remaining_before = grant.remaining_uses;
+    grant.remaining_uses = remaining_before.saturating_sub(1);
+    repositories.policy().update_grant(&grant)?;
+    Ok((grant, remaining_before))
 }
 
 pub fn revoke_grant(

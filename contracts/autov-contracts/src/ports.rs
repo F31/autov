@@ -4,6 +4,7 @@ use crate::capability::{
 };
 use crate::content::{Artifact, ArtifactRef, Asset, ContentHash};
 use crate::error::CoreResult;
+use crate::events::EventEnvelope;
 use crate::ids::{
     ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
     WorkspaceId,
@@ -58,6 +59,7 @@ pub trait Repositories {
     fn plans(&mut self) -> &mut dyn PlanRepository;
     fn jobs(&mut self) -> &mut dyn JobRepository;
     fn policy(&mut self) -> &mut dyn PolicyRepository;
+    fn outbox(&mut self) -> &mut dyn OutboxRepository;
 }
 
 pub trait UnitOfWork {
@@ -141,6 +143,15 @@ pub trait PolicyRepository {
     fn insert_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()>;
     fn get_budget_entry(&mut self, entry_id: &str) -> CoreResult<Option<BudgetEntry>>;
     fn update_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()>;
+}
+
+/// Transactional event outbox. `insert_event` shares the caller's UoW
+/// transaction; delivery happens after commit and is at-least-once.
+pub trait OutboxRepository {
+    fn insert_event(&mut self, event: &EventEnvelope) -> CoreResult<()>;
+    fn get_event(&mut self, event_id: &str) -> CoreResult<Option<EventEnvelope>>;
+    fn list_pending_events(&mut self, limit: usize) -> CoreResult<Vec<EventEnvelope>>;
+    fn mark_event_dispatched(&mut self, event_id: &str, dispatched_at_ms: i64) -> CoreResult<bool>;
 }
 
 /// A content-addressed managed blob store. `put_file` stages/copies a file,

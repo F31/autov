@@ -1,0 +1,253 @@
+use autov_contracts::capability::FileSource;
+use autov_contracts::content::ContentHash;
+use autov_contracts::error::ErrorCode;
+use autov_contracts::events::JOB_QUEUED_EVENT;
+use autov_contracts::ids::{GrantId, WorkspaceId};
+use autov_contracts::plan::EffectKind;
+use autov_contracts::policy::{
+    ApprovalOrigin, AuthorizationAction, BudgetState, GrantIssueRequest,
+};
+use autov_core::compiler::compile_probe;
+use autov_core::ids::job_id_for;
+use autov_core::plan::{create_plan, start_job};
+use autov_core::policy::issue_grant;
+use autov_core::transaction::within_transaction;
+use autov_infra::SqliteUnitOfWork;
+use rusqlite::Connection;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+struct TestDir {
+    path: PathBuf,
+}
+
+impl TestDir {
+    fn new(label: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("autov-{label}-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&path)?;
+        Ok(Self { path })
+    }
+
+    fn database(&self) -> PathBuf {
+        self.path.join("autov.db")
+    }
+}
+
+impl Drop for TestDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+fn workspace_id() -> WorkspaceId {
+    WorkspaceId::new("default").expect("workspace id")
+}
+
+fn source() -> FileSource {
+    FileSource {
+        path: "source.mp4".to_owned(),
+        content_hash: ContentHash::from_bytes(b"source"),
+        byte_len: 6,
+    }
+}
+
+fn paid_plan(
+    uow: &mut SqliteUnitOfWork,
+) -> Result<autov_contracts::plan::PlanEnvelope, Box<dyn std::error::Error>> {
+    let mut contract = compile_probe(&workspace_id(), &source())?;
+    contract.effects.insert(EffectKind::Paid);
+    contract.cost_upper_bound = 100;
+    Ok(create_plan(uow, contract)?)
+}
+
+fn paid_grant_request(
+    grant_id: &str,
+    plan: &autov_contracts::plan::PlanEnvelope,
+) -> GrantIssueRequest {
+    GrantIssueRequest {
+        grant_id: GrantId::new(grant_id).expect("grant id"),
+        workspace_id: workspace_id(),
+        project_id: None,
+        actor: "test".to_owned(),
+        action: AuthorizationAction::Paid,
+        origin: ApprovalOrigin::PreconfiguredLocalPolicy,
+        plan_id: Some(plan.plan_id.clone()),
+        plan_hash: Some(plan.canonical_plan_hash.clone()),
+        agent_run_id: None,
+        data_classes: Default::default(),
+        destinations: Default::default(),
+        cost_upper_bound: 100,
+        resource_limits: None,
+        issued_at_ms: 100,
+        expires_at_ms: Some(5_000),
+        policy_epoch: 1,
+        remaining_uses: 1,
+    }
+}
+
+fn grant_id(value: &str) -> GrantId {
+    GrantId::new(value).expect("grant id")
+}
+
+#[test]
+fn local_job_start_writes_job_and_outbox_event() {
+    let dir = TestDir::new("start-local").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+    let contract = compile_probe(&workspace_id(), &source()).expect("probe contract");
+    let plan = create_plan(&mut uow, contract).expect("plan");
+    let started =
+        start_job(&mut uow, &plan.plan_id, "test", "local-key", &[], 1_000).expect("local start");
+    assert!(started.created);
+    assert_eq!(started.job.state, autov_contracts::job::JobState::Queued);
+    let events = within_transaction(&mut uow, |repositories| {
+        repositories.outbox().list_pending_events(10)
+    })
+    .expect("outbox");
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].event_type, JOB_QUEUED_EVENT);
+    assert_eq!(events[0].aggregate_id, started.job.job_id.as_str());
+    assert_eq!(events[0].aggregate_version, 1);
+    let replay = start_job(&mut uow, &plan.plan_id, "test", "local-key", &[], 1_100)
+        .expect("idempotent local start");
+    assert!(!replay.created);
+    assert_eq!(replay.job.job_id, started.job.job_id);
+    let events_after = within_transaction(&mut uow, |repositories| {
+        repositories.outbox().list_pending_events(10)
+    })
+    .expect("outbox");
+    assert_eq!(events_after.len(), 1);
+}
+
+#[test]
+fn non_local_start_requires_grants_and_replay_does_not_consume_again() {
+    let dir = TestDir::new("start-paid").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+    let plan = paid_plan(&mut uow).expect("paid plan");
+    let job_id = job_id_for(workspace_id().as_str(), None, "test", "paid-key").expect("job id");
+    let denied = start_job(&mut uow, &plan.plan_id, "test", "paid-key", &[], 1_000)
+        .expect_err("paid plan without grant must fail");
+    assert_eq!(denied.code, ErrorCode::AuthorizationRequired);
+    assert!(within_transaction(&mut uow, |repositories| {
+        repositories.jobs().get_job(&job_id)
+    })
+    .expect("job read")
+    .is_none());
+    assert!(within_transaction(&mut uow, |repositories| {
+        repositories.outbox().list_pending_events(10)
+    })
+    .expect("outbox")
+    .is_empty());
+
+    issue_grant(&mut uow, paid_grant_request("grant-paid", &plan)).expect("issue grant");
+    let started = start_job(
+        &mut uow,
+        &plan.plan_id,
+        "test",
+        "paid-key",
+        &[grant_id("grant-paid")],
+        1_200,
+    )
+    .expect("paid start with grant");
+    assert!(started.created);
+    assert_eq!(started.job.job_id, job_id);
+    let grant = within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_grant(&grant_id("grant-paid"))
+    })
+    .expect("grant read")
+    .expect("grant");
+    assert_eq!(grant.remaining_uses, 0);
+    let entry_id = format!(
+        "budget-{}-{}",
+        started.job.job_id,
+        &plan.canonical_plan_hash.as_str()[..16]
+    );
+    let entry = within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_budget_entry(&entry_id)
+    })
+    .expect("budget read")
+    .expect("budget");
+    assert_eq!(entry.amount, 100);
+    assert_eq!(entry.state, BudgetState::Reserved);
+    assert_eq!(entry.grant_id, grant_id("grant-paid"));
+    let events = within_transaction(&mut uow, |repositories| {
+        repositories.outbox().list_pending_events(10)
+    })
+    .expect("outbox");
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].aggregate_id, started.job.job_id.as_str());
+
+    let replay = start_job(&mut uow, &plan.plan_id, "test", "paid-key", &[], 1_300)
+        .expect("idempotent replay");
+    assert!(!replay.created);
+    assert_eq!(replay.job.job_id, started.job.job_id);
+    let grant_after = within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_grant(&grant_id("grant-paid"))
+    })
+    .expect("grant read")
+    .expect("grant");
+    assert_eq!(grant_after.remaining_uses, 0);
+    let entries_after = within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_budget_entry(&entry_id)
+    })
+    .expect("budget read")
+    .expect("budget");
+    assert_eq!(entries_after, entry);
+}
+
+#[test]
+fn outbox_insert_failure_rolls_back_grant_budget_and_job() {
+    let dir = TestDir::new("start-rollback").expect("temp dir");
+    let db = dir.database();
+    let mut uow = SqliteUnitOfWork::open(&db).expect("sqlite");
+    let plan = paid_plan(&mut uow).expect("paid plan");
+    issue_grant(&mut uow, paid_grant_request("grant-rollback", &plan)).expect("grant");
+    let raw = Connection::open(&db).expect("raw sqlite");
+    raw.execute_batch(
+        "CREATE TRIGGER inject_outbox_failure
+         BEFORE INSERT ON event_outbox
+         BEGIN
+           SELECT RAISE(ABORT, 'injected outbox failure');
+         END;",
+    )
+    .expect("trigger");
+    drop(raw);
+    let error = start_job(
+        &mut uow,
+        &plan.plan_id,
+        "test",
+        "rollback-key",
+        &[grant_id("grant-rollback")],
+        1_500,
+    )
+    .expect_err("outbox failure must abort start");
+    assert_eq!(error.code, ErrorCode::Database);
+    let job_id = job_id_for(workspace_id().as_str(), None, "test", "rollback-key").expect("job id");
+    assert!(within_transaction(&mut uow, |repositories| {
+        repositories.jobs().get_job(&job_id)
+    })
+    .expect("job read")
+    .is_none());
+    let grant = within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_grant(&grant_id("grant-rollback"))
+    })
+    .expect("grant read")
+    .expect("grant");
+    assert_eq!(grant.remaining_uses, 1);
+    let entry_id = format!(
+        "budget-{}-{}",
+        job_id,
+        &plan.canonical_plan_hash.as_str()[..16]
+    );
+    assert!(within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_budget_entry(&entry_id)
+    })
+    .expect("budget read")
+    .is_none());
+    assert!(within_transaction(&mut uow, |repositories| {
+        repositories.outbox().list_pending_events(10)
+    })
+    .expect("outbox")
+    .is_empty());
+}

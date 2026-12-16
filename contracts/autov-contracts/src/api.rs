@@ -1,7 +1,7 @@
 use crate::capability::FontResource;
 use crate::content::{Artifact, ArtifactKind};
 use crate::error::CoreError;
-use crate::ids::{ArtifactId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use crate::ids::{ArtifactId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use crate::job::{CancelOutcome, Job};
 use crate::plan::PlanEnvelope;
 use crate::project::{
@@ -62,6 +62,8 @@ pub struct StartJobRequest {
     pub plan_id: PlanId,
     pub actor: String,
     pub idempotency_key: String,
+    #[serde(default)]
+    pub grant_ids: Vec<GrantId>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

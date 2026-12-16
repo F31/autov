@@ -327,10 +327,16 @@ fn start_and_finish(
     key: String,
 ) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    let grant_ids = parsed
+        .values("--grant-id")
+        .iter()
+        .map(autov_contracts::ids::GrantId::new)
+        .collect::<Result<Vec<_>, _>>()?;
     let response = client.request(&HostRequest::StartJob(StartJobRequest {
         plan_id,
         actor: actor.to_owned(),
         idempotency_key: key,
+        grant_ids,
     }))?;
     let started = match response {
         HostResponse::JobStarted(started) => started,

@@ -8,7 +8,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
 use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope};
-use autov_contracts::ports::{BlobStore, Providers, UnitOfWork};
+use autov_contracts::ports::{BlobStore, CancelToken, Providers, UnitOfWork};
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -31,10 +31,14 @@ pub fn run_job(
     blobs: &mut dyn BlobStore,
     clock: &dyn Clock,
     job_id: &JobId,
+    cancel: &CancelToken,
 ) -> CoreResult<Job> {
     let (job, plan) = load_job_and_plan(uow, job_id)?;
     if job.state.is_terminal() {
         return Ok(job);
+    }
+    if job.cancel_requested || job.state == JobState::Cancelling || cancel.is_cancelled() {
+        return finish_cancelled(uow, job_id, None, clock.now_ms());
     }
     if job.state != JobState::Queued {
         return Err(CoreError::new(
@@ -47,6 +51,11 @@ pub fn run_job(
     let mut stage_dirs: Vec<PathBuf> = Vec::new();
 
     for (index, node_id) in order.iter().enumerate() {
+        if cancel.is_cancelled() {
+            let job = finish_cancelled(uow, job_id, None, clock.now_ms())?;
+            cleanup_dirs(&stage_dirs);
+            return Ok(job);
+        }
         let node = plan
             .contract
             .graph
@@ -60,7 +69,15 @@ pub fn run_job(
                 )
             })?;
         let is_final = index + 1 == order.len();
-        let claim = claim_attempt(uow, job_id, node_id, clock.now_ms(), 600_000)?;
+        let claim = match claim_attempt(uow, job_id, node_id, clock.now_ms(), 600_000) {
+            Ok(claim) => claim,
+            Err(error) if error.code == ErrorCode::Cancelled => {
+                let job = finish_cancelled(uow, job_id, None, clock.now_ms())?;
+                cleanup_dirs(&stage_dirs);
+                return Ok(job);
+            }
+            Err(error) => return Err(error),
+        };
         let stage_dir = attempt_staging_dir(blobs, &claim)?;
         fs::create_dir_all(&stage_dir).map_err(io_error)?;
         stage_dirs.push(stage_dir.clone());
@@ -71,16 +88,44 @@ pub fn run_job(
             stage_dir: &stage_dir,
             is_final,
         };
-        let outcome = execute_node(providers, blobs, clock, &task, &mut rendered);
+        let outcome = execute_node(providers, blobs, clock, &task, &mut rendered, cancel);
         match outcome {
             Ok(NodeExecution::Intermediate) => {
-                complete_attempt(uow, &claim, clock.now_ms())?;
+                match complete_attempt(uow, &claim, clock.now_ms()) {
+                    Ok(()) => {}
+                    Err(error) if error.code == ErrorCode::Cancelled => {
+                        let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
+                        cleanup_dirs(&stage_dirs);
+                        return Ok(job);
+                    }
+                    Err(error) => return Err(error),
+                }
             }
             Ok(NodeExecution::Final { artifact }) => {
-                finalize_attempt(uow, &claim, artifact, clock.now_ms())?;
+                match finalize_attempt(uow, &claim, artifact, clock.now_ms()) {
+                    Ok(()) => {}
+                    Err(error) if error.code == ErrorCode::Cancelled => {
+                        let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
+                        cleanup_dirs(&stage_dirs);
+                        return Ok(job);
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            Err(error) if error.code == ErrorCode::Cancelled || cancel.is_cancelled() => {
+                let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
+                cleanup_dirs(&stage_dirs);
+                return Ok(job);
             }
             Err(error) => {
-                fail_attempt(uow, &claim, &error, clock.now_ms())?;
+                if let Err(commit_error) = fail_attempt(uow, &claim, &error, clock.now_ms()) {
+                    if commit_error.code == ErrorCode::Cancelled {
+                        let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
+                        cleanup_dirs(&stage_dirs);
+                        return Ok(job);
+                    }
+                    return Err(commit_error);
+                }
                 cleanup_dirs(&stage_dirs);
                 return load_job(uow, job_id);
             }
@@ -108,6 +153,7 @@ fn execute_node(
     clock: &dyn Clock,
     task: &NodeTask<'_>,
     rendered: &mut Option<RenderedFrames>,
+    cancel: &CancelToken,
 ) -> CoreResult<NodeExecution> {
     let node = task.node;
     let claim = task.claim;
@@ -121,11 +167,7 @@ fn execute_node(
                     "a render node cannot be the final M0 node",
                 ));
             }
-            let frames = providers.renderer.render_frames(
-                spec,
-                stage_dir,
-                &autov_contracts::ports::CancelToken::new(),
-            )?;
+            let frames = providers.renderer.render_frames(spec, stage_dir, cancel)?;
             if frames.first_frame != spec.frame_range.first_frame
                 || frames.frame_count != spec.frame_range.frame_count
                 || frames.width != spec.width
@@ -174,9 +216,7 @@ fn execute_node(
                 output_path: output_path.to_string_lossy().into_owned(),
                 video_codec: spec.video_codec.clone(),
             };
-            let result = providers
-                .media_compose
-                .compose_frames(&request, &autov_contracts::ports::CancelToken::new())?;
+            let result = providers.media_compose.compose_frames(&request, cancel)?;
             if result.frame_count != spec.frame_count
                 || result.width != spec.width
                 || result.height != spec.height
@@ -206,9 +246,7 @@ fn execute_node(
                     "a probe node must be final",
                 ));
             }
-            let result = providers
-                .media_probe
-                .probe(request, &autov_contracts::ports::CancelToken::new())?;
+            let result = providers.media_probe.probe(request, cancel)?;
             let report_path = stage_dir.join("probe.json");
             let bytes = serde_json::to_vec_pretty(&result).map_err(|error| {
                 CoreError::new(
@@ -352,6 +390,12 @@ fn complete_attempt(
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
         let mut job = verify_claim(repositories, claim, now_ms)?;
+        if job.cancel_requested {
+            return Err(CoreError::new(
+                ErrorCode::Cancelled,
+                "job cancellation was requested before committing node progress",
+            ));
+        }
         let mut attempt = repositories
             .jobs()
             .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
@@ -394,6 +438,12 @@ fn finalize_attempt(
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
         let mut job = verify_claim(repositories, claim, now_ms)?;
+        if job.cancel_requested {
+            return Err(CoreError::new(
+                ErrorCode::Cancelled,
+                "job cancellation was requested before committing node result",
+            ));
+        }
         let mut attempt = repositories
             .jobs()
             .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
@@ -469,6 +519,12 @@ fn fail_attempt(
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
         let mut job = verify_claim(repositories, claim, now_ms)?;
+        if job.cancel_requested {
+            return Err(CoreError::new(
+                ErrorCode::Cancelled,
+                "job cancellation was requested before failing the attempt",
+            ));
+        }
         let mut attempt = repositories
             .jobs()
             .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
@@ -546,6 +602,79 @@ fn verify_claim(
         ));
     }
     Ok(job)
+}
+
+fn finish_cancelled(
+    uow: &mut dyn UnitOfWork,
+    job_id: &JobId,
+    claim: Option<&ClaimedAttempt>,
+    now_ms: i64,
+) -> CoreResult<Job> {
+    within_transaction(uow, |repositories| {
+        let mut job = repositories
+            .jobs()
+            .get_job(job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+        if job.state.is_terminal() {
+            return Ok(job);
+        }
+        job.cancel_requested = true;
+        if let Some(claim) = claim {
+            if let Some(mut attempt) =
+                repositories
+                    .jobs()
+                    .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+            {
+                if matches!(attempt.state, AttemptState::Claimed | AttemptState::Running)
+                    && attempt.lease_epoch == claim.lease_epoch
+                {
+                    attempt.state = AttemptState::Cancelled;
+                    attempt.ended_at_ms = Some(now_ms);
+                    attempt.error = Some(CoreError::new(
+                        ErrorCode::Cancelled,
+                        "job cancellation completed before node commit",
+                    ));
+                    attempt.validate()?;
+                    repositories.jobs().update_attempt(&attempt)?;
+                }
+            }
+        }
+        if matches!(job.state, JobState::Running | JobState::Verifying) {
+            let expected = job.aggregate_version;
+            job.transition(JobState::Cancelling)?;
+            job.updated_at_ms = now_ms;
+            if !repositories.jobs().update_job_cas(&job, expected)? {
+                return Err(CoreError::new(
+                    ErrorCode::LeaseFenced,
+                    "job version changed while entering cancelling",
+                ));
+            }
+        }
+        let expected = job.aggregate_version;
+        if !matches!(
+            job.state,
+            JobState::Queued
+                | JobState::Cancelling
+                | JobState::InputRequired
+                | JobState::Reconciling
+                | JobState::RetryWait
+        ) {
+            return Err(CoreError::new(
+                ErrorCode::JobTerminal,
+                format!("job cannot be cancelled from state {:?}", job.state),
+            ));
+        }
+        job.transition(JobState::Cancelled)?;
+        job.terminal_reason = Some("cancelled".to_owned());
+        job.updated_at_ms = now_ms;
+        if !repositories.jobs().update_job_cas(&job, expected)? {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while finalizing cancellation",
+            ));
+        }
+        Ok(job)
+    })
 }
 
 pub fn cancel_job(

@@ -8,6 +8,7 @@ pub mod capability;
 pub mod composition;
 pub mod content;
 pub mod error;
+pub mod events;
 pub mod ids;
 pub mod job;
 pub mod plan;

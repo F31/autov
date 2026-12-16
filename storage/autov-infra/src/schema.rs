@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -22,10 +22,16 @@ pub(crate) struct Migration {
     pub(crate) sql: &'static str,
 }
 
-pub(crate) const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: SCHEMA_V1,
-}];
+pub(crate) const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: SCHEMA_V1,
+    },
+    Migration {
+        version: 2,
+        sql: SCHEMA_V2,
+    },
+];
 
 const SCHEMA_V1: &str = r#"
 CREATE TABLE project_projects (
@@ -144,4 +150,16 @@ CREATE TABLE policy_budget_entries (
     entry_id TEXT PRIMARY KEY NOT NULL,
     entry_json TEXT NOT NULL
 );
+"#;
+
+const SCHEMA_V2: &str = r#"
+CREATE TABLE event_outbox (
+    event_id TEXT PRIMARY KEY NOT NULL,
+    event_type TEXT NOT NULL,
+    occurred_at_ms INTEGER NOT NULL,
+    event_json TEXT NOT NULL,
+    dispatched_at_ms INTEGER
+);
+CREATE INDEX event_outbox_pending_idx
+    ON event_outbox (dispatched_at_ms, occurred_at_ms, event_id);
 "#;
