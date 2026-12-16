@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：S1 任务 4.2 的 ImportSession/ImportReport、本地文件 Import OperationPlan/Job、流式哈希、类型探测、必要 Proxy/Thumbnail、安全检查与格式支持报告。  
-> 结论：本地文件可通过受控 `autov-approve import-file` 创建 workspace OperationPlan，并由同一 Import Job 执行器完成导入；导入登记 SourceAsset、Original/必要预览、RightsRecord、ImportReport 与 ImportSession，不创建项目、Revision、分析或生产 Job。任务 4.2 已按现有验证项勾选；4.3/4.5/4.6/4.7 不因此视为完成。
+> 结论：本地文件可通过受控 `autov-approve import-file` 创建 workspace OperationPlan，并由同一 Import Job 执行器完成导入；导入登记 SourceAsset、Original/必要预览、RightsRecord、ImportReport 与 ImportSession，不创建项目、Revision、分析或生产 Job。任务 4.2 已按现有验证项勾选；后续任务 4.5 补齐 CSV/JSON 数据导入；4.3/4.6/4.7 不因此视为完成。
 
 ## 实现
 
@@ -57,7 +57,7 @@
 
 ## 未完成 / 边界
 
-- 当前本地导入支持 Base 媒体子集：PNG/JPEG、MP4/H.264、WAV/MP3、SRT/VTT；PPTX/PDF（4.3）与 CSV/JSON 数据快照（4.5）仍属后续任务。
+- 当前本地导入支持 Base 媒体子集：PNG/JPEG、MP4/H.264、WAV/MP3、SRT/VTT；CSV/JSON 类型化数据导入已由任务 4.5 补充，见 [数据导入证据](S1-2026-12-16-data-import.md)；PPTX/PDF（4.3）仍属后续任务。
 - Proxy/Thumbnail 生成当前在 Host 侧 Provider 中运行，尚未接入独立 Worker 进程隔离/提交协议（7.7/7.8）；恢复覆盖与 Worker 崩溃矩阵不在本任务验证范围。
 - 格式支持报告只在成功导入时写入 ImportReport；损坏、超限或不支持格式以失败 ImportSession 与 Job 错误记录，不生成成功报告。
 - 当前只生成图像 Thumbnail、视频 Proxy/Thumbnail；音频/字幕没有预览表示。视频/音频校验需要 FFprobe，视频 Proxy 需要 FFmpeg 与 libopenh264；工具不可用时明确失败，不伪造表示。

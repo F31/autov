@@ -1,7 +1,7 @@
 use crate::capability::{FontResource, SourceFetchPurpose};
 use crate::content::{
-    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ImportReport, ImportSession,
-    Representation,
+    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, DatasetImportSpec, ImportReport,
+    ImportSession, Representation,
 };
 use crate::error::CoreError;
 use crate::ids::{ArtifactId, AssetId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
@@ -83,6 +83,8 @@ pub struct CreateLocalImportPlanRequest {
     pub declarant: String,
     pub max_bytes: u64,
     pub acquired_at_ms: i64,
+    #[serde(default)]
+    pub dataset: Option<DatasetImportSpec>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

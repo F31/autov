@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: 不可变内容与表示
-Content SHALL 以 SourceAsset、MediaAsset、Artifact、Representation 与 AssetUsage 表达内容事实，Blob 一旦提交即不可变并以哈希标识；替换素材 MUST 显式 rebind，转码、Proxy 或生成结果 MUST NOT 覆盖原件，血缘记录 MUST 支持失效、追溯、许可审计与安全清理。
+Content SHALL 以 SourceAsset、MediaAsset、DatasetAsset、Artifact、Representation 与 AssetUsage 表达内容事实，Blob 一旦提交即不可变并以哈希标识；替换素材 MUST 显式 rebind，转码、Proxy 或生成结果 MUST NOT 覆盖原件，血缘记录 MUST 支持失效、追溯、许可审计与安全清理。
 
 #### Scenario: 替换素材不改变历史
 - **GIVEN** 一个 Revision 引用了某视频的原始 Blob
@@ -41,6 +41,18 @@ Content SHALL 以 SourceAsset、MediaAsset、Artifact、Representation 与 Asset
 - **WHEN** 本地导入执行
 - **THEN** ImportSession 记录失败，系统不登记 SourceAsset、表示或 ImportReport
 - **AND** staging 临时内容被清理，且不创建项目或 Revision
+
+#### Scenario: 类型化 CSV/JSON 数据快照登记
+- **GIVEN** 用户选择带稳定键与列 Schema 的合法本地 CSV 或 JSON 数据
+- **WHEN** 数据导入完成
+- **THEN** 系统登记 DatasetAsset、数据快照与包含行数/列 Schema/来源的 ImportReport
+- **AND** 导入不创建项目、Revision、AgentRun 或生产 Job
+
+#### Scenario: CSV/JSON 异常行进入诊断而不静默丢弃
+- **GIVEN** 数据包含缺失或重复稳定键、单位不一致或 NaN 值
+- **WHEN** 数据导入校验
+- **THEN** 导入以包含行号/列名的结构化诊断失败，不登记 DatasetAsset 或 ImportReport
+- **AND** 不静默删除异常行或把异常行当作成功快照
 
 #### Scenario: 复杂幻灯片降级可见
 - **GIVEN** 一份 PPTX 包含 SmartArt、缺失字体和不支持的动画

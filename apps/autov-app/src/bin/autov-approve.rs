@@ -10,6 +10,7 @@ use autov_contracts::api::{
     IssueApprovalGrantRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
+use autov_contracts::content::DatasetImportSpec;
 use autov_contracts::ids::{GrantId, PlanId};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
@@ -218,6 +219,22 @@ fn import_file(
     if max_bytes == 0 {
         return Err("--max-bytes must be positive".into());
     }
+    let dataset = match parsed.values.get("--dataset-spec") {
+        Some(path) => {
+            let bytes = std::fs::read(path)?;
+            let spec: DatasetImportSpec = serde_json::from_slice(&bytes)?;
+            spec.validate()?;
+            println!(
+                "Dataset schema: source={} key={} columns={} expected_rows={:?}",
+                spec.source,
+                spec.key,
+                spec.columns.len(),
+                spec.expected_rows
+            );
+            Some(spec)
+        }
+        None => None,
+    };
     let canonical = std::fs::canonicalize(path)?;
     println!("Local file: {}", canonical.display());
     println!("Purpose: {purpose:?}");
@@ -236,6 +253,7 @@ fn import_file(
             declarant,
             max_bytes,
             acquired_at_ms,
+            dataset,
         },
     ))?;
     match response {
@@ -351,6 +369,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--expires-at-ms",
                 "--url",
                 "--path",
+                "--dataset-spec",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -395,6 +414,7 @@ fn print_help() {
                  --max-bytes <n> --declarant <name> [--acquired-at-ms <ms>]\n\
            import-file --path <file> --purpose <import_for_editing|archive> \\\n\
                  --max-bytes <n> --declarant <name> [--acquired-at-ms <ms>]\n\
+                 [--dataset-spec <json>]\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

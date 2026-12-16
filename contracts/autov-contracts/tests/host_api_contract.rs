@@ -54,6 +54,7 @@ fn local_import_plan_request_round_trips() {
         declarant: "test-user".to_owned(),
         max_bytes: 1024,
         acquired_at_ms: 1,
+        dataset: None,
     });
     let json = serde_json::to_string(&request).expect("request serializes");
     let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");

@@ -102,6 +102,7 @@ pub enum AssetKind {
     #[default]
     SourceAsset,
     MediaAsset,
+    DatasetAsset,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -143,6 +144,8 @@ pub struct ImportReport {
     pub source_name: String,
     #[serde(default)]
     pub format_report: Option<ImportFormatReport>,
+    #[serde(default)]
+    pub dataset_report: Option<DatasetReport>,
 }
 
 impl ImportReport {
@@ -180,6 +183,9 @@ impl ImportReport {
                 ));
             }
         }
+        if let Some(dataset) = &self.dataset_report {
+            dataset.validate()?;
+        }
         Ok(())
     }
 }
@@ -201,6 +207,157 @@ pub struct ImportFormatReport {
     pub thumbnail_generated: bool,
     #[serde(default)]
     pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DatasetValueKind {
+    String,
+    Number,
+    Boolean,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatasetColumnSpec {
+    pub name: String,
+    pub kind: DatasetValueKind,
+    #[serde(default)]
+    pub unit: Option<String>,
+    #[serde(default = "default_true")]
+    pub required: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatasetImportSpec {
+    pub source: String,
+    pub key: String,
+    #[serde(default)]
+    pub expected_rows: Option<u64>,
+    pub columns: Vec<DatasetColumnSpec>,
+}
+
+impl DatasetImportSpec {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.source.trim().is_empty() {
+            return Err(CoreError::validation(
+                "dataset import source label must not be empty",
+            ));
+        }
+        if self.key.trim().is_empty() {
+            return Err(CoreError::validation(
+                "dataset import key field must not be empty",
+            ));
+        }
+        validate_dataset_columns(&self.columns, &self.key)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DatasetDiagnosticCode {
+    InvalidFormat,
+    MissingColumn,
+    ExtraColumn,
+    RowMismatch,
+    MissingValue,
+    InvalidType,
+    NonFiniteNumber,
+    UnitMismatch,
+    MissingKey,
+    DuplicateKey,
+    RowCountMismatch,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatasetDiagnostic {
+    pub code: DatasetDiagnosticCode,
+    #[serde(default)]
+    pub row: Option<u64>,
+    #[serde(default)]
+    pub column: Option<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatasetReport {
+    pub source: String,
+    pub source_hash: ContentHash,
+    pub key: String,
+    pub row_count: u64,
+    pub columns: Vec<DatasetColumnSpec>,
+    #[serde(default)]
+    pub diagnostics: Vec<DatasetDiagnostic>,
+}
+
+impl DatasetReport {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.source.trim().is_empty() {
+            return Err(CoreError::validation(
+                "dataset report source must not be empty",
+            ));
+        }
+        validate_dataset_columns(&self.columns, &self.key)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DatasetSnapshot {
+    pub schema_version: u32,
+    pub report: DatasetReport,
+    pub rows: Vec<serde_json::Value>,
+}
+
+fn validate_dataset_columns(columns: &[DatasetColumnSpec], key: &str) -> CoreResult<()> {
+    if columns.is_empty() {
+        return Err(CoreError::validation(
+            "dataset schema must contain at least one column",
+        ));
+    }
+    let mut names = std::collections::BTreeSet::new();
+    let mut key_kind = None;
+    for column in columns {
+        if column.name.trim().is_empty() {
+            return Err(CoreError::validation(
+                "dataset column name must not be empty",
+            ));
+        }
+        if !names.insert(column.name.as_str()) {
+            return Err(CoreError::validation(format!(
+                "dataset schema contains duplicate column {:?}",
+                column.name
+            )));
+        }
+        if let Some(unit) = &column.unit {
+            if unit.trim().is_empty() {
+                return Err(CoreError::validation(format!(
+                    "dataset column {:?} has an empty unit",
+                    column.name
+                )));
+            }
+            if column.kind != DatasetValueKind::Number {
+                return Err(CoreError::validation(format!(
+                    "dataset column {:?} has a unit but is not numeric",
+                    column.name
+                )));
+            }
+        }
+        if column.name == key {
+            key_kind = Some(column.kind);
+        }
+    }
+    match key_kind {
+        Some(DatasetValueKind::String) => Ok(()),
+        Some(_) => Err(CoreError::validation(
+            "dataset stable key column must use string type",
+        )),
+        None => Err(CoreError::validation(format!(
+            "dataset stable key column {key:?} is not declared in the schema"
+        ))),
+    }
+}
+
+const fn default_true() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

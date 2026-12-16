@@ -452,6 +452,7 @@ fn execute_node(
                 source_kind: ImportSourceKind::DirectUrl,
                 source_name: fetched.requested_url,
                 format_report: None,
+                dataset_report: None,
             };
             report.validate()?;
             let representation = Representation {
@@ -494,8 +495,9 @@ fn execute_node(
             let mut execution_request = request.clone();
             execution_request.destination_dir = stage_dir.to_string_lossy().into_owned();
             let imported = provider.import_local(&execution_request, cancel)?;
-            if imported.content_hash != request.source.content_hash
-                || imported.byte_len != request.source.byte_len
+            if imported.asset_kind != AssetKind::DatasetAsset
+                && (imported.content_hash != request.source.content_hash
+                    || imported.byte_len != request.source.byte_len)
             {
                 return Err(CoreError::new(
                     ErrorCode::WorkerFailed,
@@ -545,10 +547,14 @@ fn execute_node(
                 content_hash: imported.content_hash.clone(),
                 media_type: imported.media_type.clone(),
                 byte_len: imported.byte_len,
-                original_name: Some(file_name.clone()),
+                original_name: Some(if imported.asset_kind == AssetKind::DatasetAsset {
+                    format!("{file_name}.snapshot.json")
+                } else {
+                    file_name.clone()
+                }),
                 rights: rights.clone(),
                 created_at_ms: now_ms,
-                kind: AssetKind::SourceAsset,
+                kind: imported.asset_kind,
             };
             let mut representations = vec![Representation {
                 representation_id: format!("{}-original", asset.asset_id.as_str()),
@@ -622,6 +628,7 @@ fn execute_node(
                 source_kind: ImportSourceKind::LocalFile,
                 source_name: file_name,
                 format_report: Some(imported.format_report),
+                dataset_report: imported.dataset_report,
             };
             report.validate()?;
             Ok(NodeExecution::FinalImport(ImportCommit {

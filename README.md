@@ -57,9 +57,9 @@ Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独�
 
 Core Host 装配生产直链 `source.fetch` Provider，并支持授权直链导入的工作区 OperationPlan、Job 执行与 SourceAsset/Original Representation/RightsRecord/ImportReport 登记：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消/超限不登记 ready 资产。目的和访问/使用权确认只由同目录受控 `autov-approve` 的交互终端入口提交；普通 IPC/MCP 路径不能创建导入计划或签发 Network grant。真实公网链路已使用 `httpbin.org` 公共测试文件完成一次验收，长期回归仍以隔离夹具为主。
 
-Content Hub 核心模型以 `AssetKind` 区分 SourceAsset/MediaAsset，Representation 区分 Original、Mezzanine、Proxy、Thumbnail、Delivery，并持久登记 AssetUsage 与血缘关系。`autov asset list` / `autov asset get <asset-id>` 可读取资产、表示、使用与血缘；`apply` 支持 `set_layer_asset` 显式 rebind，旧 Revision 保持原资产，新 Revision 记录使用与替换关系。生产计划要求图像素材具有匹配的 Original 或 Mezzanine 表示；Proxy/Thumbnail 不能冒充正式生产输入。
+Content Hub 核心模型以 `AssetKind` 区分 SourceAsset/MediaAsset/DatasetAsset，Representation 区分 Original、Mezzanine、Proxy、Thumbnail、Delivery，并持久登记 AssetUsage 与血缘关系。`autov asset list` / `autov asset get <asset-id>` 可读取资产、表示、使用与血缘；`apply` 支持 `set_layer_asset` 显式 rebind，旧 Revision 保持原资产，新 Revision 记录使用与替换关系。生产计划要求图像素材具有匹配的 Original 或 Mezzanine 表示；Proxy/Thumbnail 不能冒充正式生产输入。
 
-本地文件导入通过受控 `autov-approve import-file` 创建 workspace OperationPlan，并使用与直链导入相同的 Import Job 执行器；它不创建项目、Revision、分析或生产 Job。当前支持 PNG/JPEG、MP4/H.264、WAV/MP3、SRT/VTT；图片生成 Thumbnail，H.264 MP4 生成 Proxy 与 Thumbnail，音频/字幕只登记 Original。ImportSession 记录 Running/Ready/Failed/Cancelled，损坏、超限或无法探测的文件不登记 ready 资产、表示或 ImportReport。
+本地文件导入通过受控 `autov-approve import-file` 创建 workspace OperationPlan，并使用与直链导入相同的 Import Job 执行器；它不创建项目、Revision、分析或生产 Job。当前支持 PNG/JPEG、MP4/H.264、WAV/MP3、SRT/VTT；图片生成 Thumbnail，H.264 MP4 生成 Proxy 与 Thumbnail，音频/字幕只登记 Original。CSV/JSON 可通过 `--dataset-spec <schema.json>` 进行带列类型、稳定键、单位、预期行数校验的类型化数据导入，成功时登记 DatasetAsset（规范 JSON 快照）；缺失/重复键、单位不一致或 NaN 等以结构化诊断失败，不静默丢弃异常行。ImportSession 记录 Running/Ready/Failed/Cancelled，损坏、超限或无法探测的文件不登记 ready 资产、表示或 ImportReport。
 
 授权直链导入的基本流程（Base CLI）：
 
@@ -79,4 +79,25 @@ Content Hub 核心模型以 `AssetKind` 区分 SourceAsset/MediaAsset，Represen
 .\target\debug\autov.exe --workspace C:\path\to\workspace start --plan <plan-id> --actor cli --key local-import
 .\target\debug\autov.exe --workspace C:\path\to\workspace import session <job-id>
 .\target\debug\autov.exe --workspace C:\path\to\workspace import report <job-id>
+```
+
+CSV/JSON 数据导入示例：
+
+```powershell
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace import-file --path C:\media\inventory.csv --dataset-spec C:\media\inventory.schema.json --purpose import_for_editing --max-bytes 104857600 --declarant "local-user"
+```
+
+`inventory.schema.json` 示例：
+
+```json
+{
+  "source": "warehouse-export",
+  "key": "product_id",
+  "expected_rows": 2,
+  "columns": [
+    { "name": "product_id", "kind": "string" },
+    { "name": "price", "kind": "number", "unit": "CNY" },
+    { "name": "active", "kind": "boolean" }
+  ]
+}
 ```

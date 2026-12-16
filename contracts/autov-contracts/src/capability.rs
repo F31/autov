@@ -1,6 +1,9 @@
 use crate::canonical::canonical_hash;
 use crate::composition::{Composition, ResolvedTimeline};
-use crate::content::{ContentHash, ImportFormatReport, RepresentationKind};
+use crate::content::{
+    AssetKind, ContentHash, DatasetImportSpec, DatasetReport, ImportFormatReport,
+    RepresentationKind,
+};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
 use crate::time::{Fps, FrameRange};
@@ -206,6 +209,8 @@ pub struct LocalImportRequest {
     pub declarant: String,
     #[serde(default)]
     pub acquired_at_ms: Option<i64>,
+    #[serde(default)]
+    pub dataset: Option<DatasetImportSpec>,
 }
 
 impl LocalImportRequest {
@@ -236,6 +241,9 @@ impl LocalImportRequest {
                 "local import source exceeds max_bytes",
             ));
         }
+        if let Some(dataset) = &self.dataset {
+            dataset.validate()?;
+        }
         Ok(())
     }
 }
@@ -256,6 +264,10 @@ pub struct LocalImportResult {
     pub media_type: String,
     pub byte_len: u64,
     pub format_report: ImportFormatReport,
+    #[serde(default)]
+    pub asset_kind: AssetKind,
+    #[serde(default)]
+    pub dataset_report: Option<DatasetReport>,
     #[serde(default)]
     pub derivatives: Vec<ImportDerivative>,
 }

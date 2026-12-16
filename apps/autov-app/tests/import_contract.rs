@@ -8,8 +8,8 @@ use autov_contracts::capability::{
     RenderSpec, RenderedFrames, SourceFetchPurpose, SourceFetchRequest, SourceFetchResult,
 };
 use autov_contracts::content::{
-    ArtifactKind, AssetKind, ContentHash, ImportSessionState, ImportSourceKind, RepresentationKind,
-    RightsStatus,
+    ArtifactKind, AssetKind, ContentHash, DatasetColumnSpec, DatasetImportSpec, DatasetSnapshot,
+    DatasetValueKind, ImportSessionState, ImportSourceKind, RepresentationKind, RightsStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
@@ -295,6 +295,41 @@ fn local_import_request(path: &str, max_bytes: u64) -> CreateLocalImportPlanRequ
         declarant: "local-user".to_owned(),
         max_bytes,
         acquired_at_ms: now_ms(),
+        dataset: None,
+    }
+}
+
+fn dataset_spec(expected_rows: u64) -> DatasetImportSpec {
+    DatasetImportSpec {
+        source: "inventory".to_owned(),
+        key: "product_id".to_owned(),
+        expected_rows: Some(expected_rows),
+        columns: vec![
+            DatasetColumnSpec {
+                name: "product_id".to_owned(),
+                kind: DatasetValueKind::String,
+                unit: None,
+                required: true,
+            },
+            DatasetColumnSpec {
+                name: "price".to_owned(),
+                kind: DatasetValueKind::Number,
+                unit: Some("ms".to_owned()),
+                required: true,
+            },
+            DatasetColumnSpec {
+                name: "stock".to_owned(),
+                kind: DatasetValueKind::Number,
+                unit: None,
+                required: true,
+            },
+            DatasetColumnSpec {
+                name: "active".to_owned(),
+                kind: DatasetValueKind::Boolean,
+                unit: None,
+                required: true,
+            },
+        ],
     }
 }
 
@@ -800,5 +835,132 @@ fn oversized_local_import_is_rejected_before_plan_creation(
     let error = create_local_plan(&service, &trusted, local_import_request(&source_path, 1))
         .expect_err("oversized local import must be rejected");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
+    Ok(())
+}
+
+#[test]
+fn local_dataset_import_registers_dataset_asset_and_snapshot(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("dataset-import-success")?;
+    let service = service_with_providers(&directory, local_providers());
+    let trusted = trusted_path();
+    let csv_path = directory.path.join("inventory.csv");
+    std::fs::write(
+        &csv_path,
+        "product_id,price,stock,active\np1,12.5ms,10,true\np2,7ms,3,false\n",
+    )?;
+    let expected_source_hash = ContentHash::from_bytes(&std::fs::read(&csv_path)?);
+    let mut request = local_import_request(&csv_path.to_string_lossy(), 1024 * 1024);
+    request.dataset = Some(dataset_spec(2));
+    let plan = create_local_plan(&service, &trusted, request)?;
+    let started = start_without_grants(&service, &plan.plan_id, "dataset-import");
+    let job = wait_for_terminal(&service, &started.job_id);
+    assert_eq!(job.state, JobState::Succeeded, "{job:?}");
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        other => panic!("unexpected job result response: {other:?}"),
+    };
+    assert!(result.artifacts.is_empty());
+    let report = result
+        .import_report
+        .as_ref()
+        .expect("dataset import must register an ImportReport");
+    assert_eq!(report.media_type, "application/json");
+    assert_eq!(report.source_kind, ImportSourceKind::LocalFile);
+    assert_eq!(report.source_name, "inventory.csv");
+    let format = report.format_report.as_ref().expect("format report");
+    assert_eq!(format.detected_format, "csv");
+    assert_eq!(format.media_type, "application/json");
+    let dataset = report.dataset_report.as_ref().expect("dataset report");
+    assert_eq!(dataset.row_count, 2);
+    assert_eq!(dataset.source, "inventory");
+    assert_eq!(dataset.key, "product_id");
+    assert_eq!(dataset.source_hash, expected_source_hash);
+    assert!(dataset.diagnostics.is_empty());
+
+    let detail = match service.handle(HostRequest::GetAsset {
+        asset_id: report.asset_id.clone(),
+    }) {
+        HostResponse::Asset(Some(detail)) => detail,
+        other => panic!("unexpected asset response: {other:?}"),
+    };
+    assert_eq!(detail.asset.kind, AssetKind::DatasetAsset);
+    assert_eq!(detail.asset.media_type, "application/json");
+    assert_eq!(
+        detail.asset.original_name.as_deref(),
+        Some("inventory.csv.snapshot.json")
+    );
+    assert_eq!(detail.representations.len(), 1);
+    assert_eq!(
+        detail.representations[0].representation_kind,
+        RepresentationKind::Original
+    );
+    assert_eq!(detail.representations[0].content_hash, report.content_hash);
+    let blobs = FileBlobStore::open(directory.path.join(".autov"))?;
+    let snapshot_bytes = std::fs::read(blobs.blobs_dir().join(report.content_hash.as_str()))?;
+    let snapshot: DatasetSnapshot = serde_json::from_slice(&snapshot_bytes)?;
+    assert_eq!(snapshot.report.row_count, 2);
+    assert_eq!(snapshot.rows[0]["product_id"], serde_json::json!("p1"));
+    assert_eq!(snapshot.rows[0]["price"], serde_json::json!(12.5));
+    assert_eq!(snapshot.rows[1]["active"], serde_json::json!(false));
+
+    let session = match service.handle(HostRequest::GetImportSession {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportSession(Some(session)) => session,
+        other => panic!("unexpected session response: {other:?}"),
+    };
+    assert_eq!(session.state, ImportSessionState::Ready);
+    assert_eq!(session.source_name, "inventory.csv");
+    assert_eq!(session.asset_id.as_ref(), Some(&report.asset_id));
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let projects = within_transaction(&mut uow, |repositories| {
+        repositories.projects().list_projects(&workspace_id())
+    })?;
+    assert!(projects.is_empty());
+    Ok(())
+}
+
+#[test]
+fn invalid_dataset_rows_fail_import_session_without_asset_or_report(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("dataset-import-invalid")?;
+    let service = service_with_providers(&directory, local_providers());
+    let trusted = trusted_path();
+    let csv_path = directory.path.join("inventory.csv");
+    std::fs::write(&csv_path, "product_id,price,stock,active\np1,NaN,10,true\n")?;
+    let mut request = local_import_request(&csv_path.to_string_lossy(), 1024 * 1024);
+    request.dataset = Some(dataset_spec(1));
+    let plan = create_local_plan(&service, &trusted, request)?;
+    let started = start_without_grants(&service, &plan.plan_id, "dataset-invalid");
+    let job = wait_for_terminal(&service, &started.job_id);
+    assert_eq!(job.state, JobState::Failed, "{job:?}");
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        other => panic!("unexpected job result response: {other:?}"),
+    };
+    assert!(result.import_report.is_none());
+    assert!(result.artifacts.is_empty());
+    let session = match service.handle(HostRequest::GetImportSession {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportSession(Some(session)) => session,
+        other => panic!("unexpected session response: {other:?}"),
+    };
+    assert_eq!(session.state, ImportSessionState::Failed);
+    assert!(session.asset_id.is_none());
+    assert!(session
+        .error
+        .as_deref()
+        .is_some_and(|error| error.contains("dataset import failed")));
+    let listed = match service.handle(HostRequest::ListAssets) {
+        HostResponse::Assets(assets) => assets,
+        other => panic!("unexpected asset list response: {other:?}"),
+    };
+    assert!(listed.is_empty());
     Ok(())
 }

@@ -3,7 +3,10 @@
 
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{FileSource, LocalImportRequest, MediaComposeRequest};
-use autov_contracts::content::{ContentHash, RepresentationKind};
+use autov_contracts::content::{
+    AssetKind, ContentHash, DatasetColumnSpec, DatasetImportSpec, DatasetSnapshot,
+    DatasetValueKind, RepresentationKind,
+};
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ports::{CancelToken, LocalImportProvider, MediaComposeProvider};
 use autov_contracts::time::Fps;
@@ -101,6 +104,55 @@ fn request(source: FileSource, destination: &Path) -> LocalImportRequest {
         use_right_confirmed: true,
         declarant: "test-user".to_owned(),
         acquired_at_ms: Some(1),
+        dataset: None,
+    }
+}
+
+fn dataset_request(
+    source: FileSource,
+    destination: &Path,
+    spec: DatasetImportSpec,
+) -> LocalImportRequest {
+    let mut request = request(source, destination);
+    request.dataset = Some(spec);
+    request
+}
+
+fn dataset_columns() -> Vec<DatasetColumnSpec> {
+    vec![
+        DatasetColumnSpec {
+            name: "product_id".to_owned(),
+            kind: DatasetValueKind::String,
+            unit: None,
+            required: true,
+        },
+        DatasetColumnSpec {
+            name: "price".to_owned(),
+            kind: DatasetValueKind::Number,
+            unit: Some("ms".to_owned()),
+            required: true,
+        },
+        DatasetColumnSpec {
+            name: "stock".to_owned(),
+            kind: DatasetValueKind::Number,
+            unit: None,
+            required: true,
+        },
+        DatasetColumnSpec {
+            name: "active".to_owned(),
+            kind: DatasetValueKind::Boolean,
+            unit: None,
+            required: true,
+        },
+    ]
+}
+
+fn dataset_spec(expected_rows: Option<u64>) -> DatasetImportSpec {
+    DatasetImportSpec {
+        source: "inventory".to_owned(),
+        key: "product_id".to_owned(),
+        expected_rows,
+        columns: dataset_columns(),
     }
 }
 
@@ -136,6 +188,175 @@ fn local_image_import_registers_checked_thumbnail() {
     assert!(Path::new(&result.derivatives[0].output_path)
         .to_string_lossy()
         .contains("thumbnail.png"));
+}
+
+#[test]
+fn local_csv_import_registers_typed_dataset_snapshot() {
+    let dir = TempDir::new("dataset-csv");
+    let source_path = dir.path().join("inventory.csv");
+    let csv = "product_id,price,stock,active\np1,12.5ms,10,true\np2,7ms,3,false\n";
+    fs::write(&source_path, csv).expect("write CSV fixture");
+    let source = file_source(&source_path);
+    let provider = LocalFileImportProvider::new(None, None);
+    let result = provider
+        .import_local(
+            &dataset_request(source.clone(), dir.path(), dataset_spec(Some(2))),
+            &CancelToken::new(),
+        )
+        .expect("valid dataset import");
+    assert_eq!(result.asset_kind, AssetKind::DatasetAsset);
+    assert_eq!(result.media_type, "application/json");
+    assert!(result.derivatives.is_empty());
+    assert_eq!(result.format_report.detected_format, "csv");
+    assert!(result.format_report.supported);
+    let report = result.dataset_report.as_ref().expect("dataset report");
+    assert_eq!(report.row_count, 2);
+    assert_eq!(report.source, "inventory");
+    assert_eq!(report.source_hash, source.content_hash);
+    assert!(report.diagnostics.is_empty());
+    let snapshot: DatasetSnapshot =
+        serde_json::from_slice(&fs::read(&result.output_path).expect("read dataset snapshot"))
+            .expect("parse dataset snapshot");
+    assert_eq!(snapshot.schema_version, 1);
+    assert_eq!(snapshot.report.row_count, 2);
+    assert_eq!(snapshot.rows[0]["product_id"], serde_json::json!("p1"));
+    assert_eq!(snapshot.rows[0]["price"], serde_json::json!(12.5));
+    assert_eq!(snapshot.rows[0]["stock"], serde_json::json!(10.0));
+    assert_eq!(snapshot.rows[0]["active"], serde_json::json!(true));
+}
+
+#[test]
+fn local_json_import_registers_typed_dataset_snapshot() {
+    let dir = TempDir::new("dataset-json");
+    let source_path = dir.path().join("inventory.json");
+    let json = r#"{"rows":[
+        {"product_id":"p1","price":"12.5ms","stock":10,"active":true},
+        {"product_id":"p2","price":7,"stock":3,"active":false}
+    ]}"#;
+    fs::write(&source_path, json).expect("write JSON fixture");
+    let source = file_source(&source_path);
+    let provider = LocalFileImportProvider::new(None, None);
+    let result = provider
+        .import_local(
+            &dataset_request(source, dir.path(), dataset_spec(Some(2))),
+            &CancelToken::new(),
+        )
+        .expect("valid JSON dataset import");
+    assert_eq!(result.asset_kind, AssetKind::DatasetAsset);
+    assert_eq!(result.format_report.detected_format, "json");
+    let report = result.dataset_report.as_ref().expect("dataset report");
+    assert_eq!(report.row_count, 2);
+    assert!(report.diagnostics.is_empty());
+    let snapshot: DatasetSnapshot =
+        serde_json::from_slice(&fs::read(&result.output_path).expect("read dataset snapshot"))
+            .expect("parse dataset snapshot");
+    assert_eq!(snapshot.rows[1]["price"], serde_json::json!(7));
+    assert_eq!(snapshot.rows[1]["active"], serde_json::json!(false));
+}
+
+#[test]
+fn local_dataset_import_reports_row_diagnostics_without_dropping_rows() {
+    let dir = TempDir::new("dataset-diagnostics");
+    let source_path = dir.path().join("inventory.csv");
+    let csv = "product_id,price,stock,active\np1,12.5ms,10,true\np1,NaN,3,false\n,3s,5,maybe\n";
+    fs::write(&source_path, csv).expect("write malformed CSV fixture");
+    let provider = LocalFileImportProvider::new(None, None);
+    let error = provider
+        .import_local(
+            &dataset_request(file_source(&source_path), dir.path(), dataset_spec(Some(3))),
+            &CancelToken::new(),
+        )
+        .expect_err("invalid dataset rows must be rejected with diagnostics");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let diagnostics = error
+        .details
+        .as_ref()
+        .and_then(|details| details.get("diagnostics"))
+        .and_then(|diagnostics| diagnostics.as_array())
+        .expect("structured diagnostics");
+    let codes = diagnostics
+        .iter()
+        .filter_map(|diagnostic| diagnostic.get("code").and_then(|code| code.as_str()))
+        .collect::<Vec<_>>();
+    assert!(codes.contains(&"duplicate_key"));
+    assert!(codes.contains(&"non_finite_number"));
+    assert!(codes.contains(&"missing_key"));
+    assert!(codes.contains(&"unit_mismatch"));
+    assert!(codes.contains(&"invalid_type"));
+    assert!(!dir.path().join("data-snapshot.json").exists());
+}
+
+#[test]
+fn local_dataset_import_checks_expected_row_count() {
+    let dir = TempDir::new("dataset-row-count");
+    let source_path = dir.path().join("inventory.csv");
+    fs::write(
+        &source_path,
+        "product_id,price,stock,active\np1,1ms,2,true\n",
+    )
+    .expect("write CSV fixture");
+    let provider = LocalFileImportProvider::new(None, None);
+    let error = provider
+        .import_local(
+            &dataset_request(file_source(&source_path), dir.path(), dataset_spec(Some(2))),
+            &CancelToken::new(),
+        )
+        .expect_err("row count mismatch must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let diagnostics = error
+        .details
+        .as_ref()
+        .and_then(|details| details.get("diagnostics"))
+        .and_then(|diagnostics| diagnostics.as_array())
+        .expect("structured diagnostics");
+    assert!(diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic["code"] == "row_count_mismatch"));
+}
+
+#[test]
+fn local_csv_import_handles_quoted_fields_and_newlines() {
+    let dir = TempDir::new("dataset-csv-quotes");
+    let source_path = dir.path().join("inventory.csv");
+    fs::write(
+        &source_path,
+        "product_id,label\np1,\"Widget, Pro\"\np2,\"line one\nline two \"\"quoted\"\"\"\n",
+    )
+    .expect("write quoted CSV fixture");
+    let spec = DatasetImportSpec {
+        source: "inventory".to_owned(),
+        key: "product_id".to_owned(),
+        expected_rows: Some(2),
+        columns: vec![
+            DatasetColumnSpec {
+                name: "product_id".to_owned(),
+                kind: DatasetValueKind::String,
+                unit: None,
+                required: true,
+            },
+            DatasetColumnSpec {
+                name: "label".to_owned(),
+                kind: DatasetValueKind::String,
+                unit: None,
+                required: true,
+            },
+        ],
+    };
+    let provider = LocalFileImportProvider::new(None, None);
+    let result = provider
+        .import_local(
+            &dataset_request(file_source(&source_path), dir.path(), spec),
+            &CancelToken::new(),
+        )
+        .expect("quoted CSV import");
+    let snapshot: DatasetSnapshot =
+        serde_json::from_slice(&fs::read(&result.output_path).expect("read dataset snapshot"))
+            .expect("parse dataset snapshot");
+    assert_eq!(snapshot.rows[0]["label"], serde_json::json!("Widget, Pro"));
+    assert_eq!(
+        snapshot.rows[1]["label"],
+        serde_json::json!("line one\nline two \"quoted\"")
+    );
 }
 
 #[test]

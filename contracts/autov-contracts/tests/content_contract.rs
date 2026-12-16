@@ -1,6 +1,7 @@
 use autov_contracts::content::{
     ArtifactKind, ArtifactRef, AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage,
-    ContentHash, Representation, RepresentationKind, RightsRecord, RightsStatus,
+    ContentHash, DatasetColumnSpec, DatasetImportSpec, DatasetValueKind, Representation,
+    RepresentationKind, RightsRecord, RightsStatus,
 };
 use autov_contracts::ids::{ArtifactId, AssetId};
 
@@ -83,6 +84,10 @@ fn content_hub_asset_kinds_usage_lineage_and_proxy_rules_round_trip() {
         serde_json::to_string(&AssetKind::MediaAsset).expect("asset kind"),
         "\"media_asset\""
     );
+    assert_eq!(
+        serde_json::to_string(&AssetKind::DatasetAsset).expect("asset kind"),
+        "\"dataset_asset\""
+    );
     assert!(RepresentationKind::Original.production_input_allowed());
     assert!(RepresentationKind::Mezzanine.production_input_allowed());
     assert!(!RepresentationKind::Proxy.production_input_allowed());
@@ -120,4 +125,37 @@ fn content_hub_asset_kinds_usage_lineage_and_proxy_rules_round_trip() {
     self_relation.to_asset_id = self_relation.from_asset_id.clone();
     self_relation.to_content_hash = self_relation.from_content_hash.clone();
     assert!(self_relation.validate().is_err());
+}
+
+#[test]
+fn dataset_schema_requires_a_declared_string_stable_key() {
+    let spec = DatasetImportSpec {
+        source: "inventory".to_owned(),
+        key: "product_id".to_owned(),
+        expected_rows: Some(2),
+        columns: vec![
+            DatasetColumnSpec {
+                name: "product_id".to_owned(),
+                kind: DatasetValueKind::String,
+                unit: None,
+                required: true,
+            },
+            DatasetColumnSpec {
+                name: "price".to_owned(),
+                kind: DatasetValueKind::Number,
+                unit: Some("CNY".to_owned()),
+                required: true,
+            },
+        ],
+    };
+    spec.validate().expect("valid dataset schema");
+    let mut empty_source = spec.clone();
+    empty_source.source = " ".to_owned();
+    assert!(empty_source.validate().is_err());
+    let mut missing_key = spec.clone();
+    missing_key.key = "unknown".to_owned();
+    assert!(missing_key.validate().is_err());
+    let mut numeric_key = spec;
+    numeric_key.key = "price".to_owned();
+    assert!(numeric_key.validate().is_err());
 }

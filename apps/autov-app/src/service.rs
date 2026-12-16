@@ -435,6 +435,7 @@ impl HostService {
                     use_right_confirmed: request.use_right_confirmed,
                     declarant: request.declarant,
                     acquired_at_ms: Some(request.acquired_at_ms),
+                    dataset: request.dataset,
                 };
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::Plan(plan::create_local_import_plan(

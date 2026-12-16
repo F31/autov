@@ -11,11 +11,15 @@ use crate::source_fetch::content::{self, Detected, MediaKind};
 use autov_contracts::capability::{
     FileSource, ImportDerivative, LocalImportRequest, LocalImportResult,
 };
-use autov_contracts::content::{ContentHash, ImportFormatReport, RepresentationKind};
+use autov_contracts::content::{
+    AssetKind, ContentHash, DatasetDiagnostic, DatasetDiagnosticCode, DatasetImportSpec,
+    DatasetReport, DatasetSnapshot, DatasetValueKind, ImportFormatReport, RepresentationKind,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ports::{CancelToken, LocalImportProvider};
 use sha2::{Digest, Sha256};
 use skia_safe::{surfaces, Color as SkiaColor, Data, EncodedImageFormat, Image, Paint, Rect};
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::{BufWriter, Read, Write};
@@ -34,6 +38,7 @@ const MAX_DERIVATIVE_BYTES: u64 = 1024 * 1024 * 1024;
 const FFMPEG_TIMEOUT: Duration = Duration::from_secs(300);
 const STDERR_LIMIT: usize = 64 * 1024;
 const ERROR_TAIL_CHARS: usize = 4096;
+const MAX_DATASET_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
 
 pub struct LocalFileImportProvider {
     ffmpeg: Option<PathBuf>,
@@ -104,6 +109,16 @@ impl LocalImportProvider for LocalFileImportProvider {
                 "local source changed after the import plan was created",
             )
             .with_stage(STAGE));
+        }
+        if let Some(spec) = &request.dataset {
+            return import_dataset(
+                &original_path,
+                destination,
+                &content_hash,
+                byte_len,
+                spec,
+                cancel,
+            );
         }
         let detected = content::sniff(&prefix);
         let kind = match detected {
@@ -245,8 +260,684 @@ impl LocalImportProvider for LocalFileImportProvider {
                 thumbnail_generated,
                 warnings,
             },
+            asset_kind: AssetKind::SourceAsset,
+            dataset_report: None,
             derivatives,
         })
+    }
+}
+
+fn import_dataset(
+    raw_path: &Path,
+    destination: &Path,
+    source_hash: &ContentHash,
+    source_byte_len: u64,
+    spec: &DatasetImportSpec,
+    cancel: &CancelToken,
+) -> CoreResult<LocalImportResult> {
+    if cancel.is_cancelled() {
+        return Err(
+            CoreError::new(ErrorCode::Cancelled, "dataset import was cancelled").with_stage(STAGE),
+        );
+    }
+    spec.validate()?;
+    if source_byte_len > MAX_DATASET_SOURCE_BYTES {
+        return Err(
+            CoreError::validation("dataset source exceeds the local import data limit")
+                .with_stage(STAGE),
+        );
+    }
+    let raw = fs::read(raw_path).map_err(|error| {
+        CoreError::new(
+            ErrorCode::Io,
+            format!("could not read staged dataset source: {error}"),
+        )
+        .with_stage(STAGE)
+    })?;
+    if raw.len() as u64 != source_byte_len {
+        return Err(
+            CoreError::validation("staged dataset source length changed during import")
+                .with_stage(STAGE),
+        );
+    }
+    let extension = raw_path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase);
+    let trimmed = raw.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&raw);
+    let first_non_whitespace = trimmed
+        .iter()
+        .copied()
+        .find(|byte| !byte.is_ascii_whitespace());
+    let is_json =
+        matches!(first_non_whitespace, Some(b'[' | b'{')) || extension.as_deref() == Some("json");
+    let (rows, diagnostics) = if is_json {
+        validate_json_dataset(&raw, spec)?
+    } else {
+        validate_csv_dataset(&raw, spec)?
+    };
+    if !diagnostics.is_empty() {
+        return Err(dataset_failure(diagnostics));
+    }
+    let row_count = u64::try_from(rows.len())
+        .map_err(|_| CoreError::validation("dataset row count exceeds u64").with_stage(STAGE))?;
+    let report = DatasetReport {
+        source: spec.source.clone(),
+        source_hash: source_hash.clone(),
+        key: spec.key.clone(),
+        row_count,
+        columns: spec.columns.clone(),
+        diagnostics: Vec::new(),
+    };
+    let snapshot = DatasetSnapshot {
+        schema_version: 1,
+        report: report.clone(),
+        rows,
+    };
+    let snapshot_bytes = serde_json::to_vec(&snapshot).map_err(|error| {
+        CoreError::new(
+            ErrorCode::Internal,
+            format!("could not serialize dataset snapshot: {error}"),
+        )
+        .with_stage(STAGE)
+    })?;
+    if snapshot_bytes.len() as u64 > MAX_DATASET_SOURCE_BYTES {
+        return Err(
+            CoreError::validation("dataset snapshot exceeds the local import data limit")
+                .with_stage(STAGE),
+        );
+    }
+    let snapshot_path = destination.join("data-snapshot.json");
+    fs::write(&snapshot_path, &snapshot_bytes).map_err(|error| {
+        CoreError::new(
+            ErrorCode::Io,
+            format!(
+                "could not write dataset snapshot {:?}: {error}",
+                snapshot_path
+            ),
+        )
+        .with_stage(STAGE)
+    })?;
+    let content_hash = ContentHash::from_bytes(&snapshot_bytes);
+    Ok(LocalImportResult {
+        output_path: snapshot_path.to_string_lossy().into_owned(),
+        content_hash,
+        media_type: "application/json".to_owned(),
+        byte_len: snapshot_bytes.len() as u64,
+        format_report: ImportFormatReport {
+            detected_format: if is_json { "json" } else { "csv" }.to_owned(),
+            media_type: "application/json".to_owned(),
+            supported: true,
+            proxy_generated: false,
+            thumbnail_generated: false,
+            warnings: Vec::new(),
+        },
+        asset_kind: AssetKind::DatasetAsset,
+        dataset_report: Some(report),
+        derivatives: Vec::new(),
+    })
+}
+
+fn validate_csv_dataset(
+    raw: &[u8],
+    spec: &DatasetImportSpec,
+) -> CoreResult<(Vec<serde_json::Value>, Vec<DatasetDiagnostic>)> {
+    let text = std::str::from_utf8(raw).map_err(|_| {
+        dataset_failure(vec![invalid_format_diagnostic(
+            "CSV source must be valid UTF-8",
+        )])
+    })?;
+    let table = parse_csv_table(text)?;
+    let header = table
+        .header
+        .iter()
+        .map(|name| name.trim().to_owned())
+        .collect::<Vec<_>>();
+    let mut diagnostics = Vec::new();
+    let mut header_positions = BTreeMap::new();
+    for (index, name) in header.iter().enumerate() {
+        if name.is_empty() {
+            diagnostics.push(invalid_format_diagnostic(
+                "CSV header contains an empty column",
+            ));
+            continue;
+        }
+        if header_positions.insert(name.clone(), index).is_some() {
+            diagnostics.push(DatasetDiagnostic {
+                code: DatasetDiagnosticCode::InvalidFormat,
+                row: None,
+                column: Some(name.clone()),
+                message: format!("CSV header contains duplicate column {name:?}"),
+            });
+        }
+    }
+    let schema_names = spec
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect::<BTreeSet<_>>();
+    for name in header_positions.keys() {
+        if !schema_names.contains(name.as_str()) {
+            diagnostics.push(DatasetDiagnostic {
+                code: DatasetDiagnosticCode::ExtraColumn,
+                row: None,
+                column: Some(name.clone()),
+                message: format!("CSV column {name:?} is not declared by the dataset schema"),
+            });
+        }
+    }
+    for column in &spec.columns {
+        if !header_positions.contains_key(&column.name) {
+            diagnostics.push(DatasetDiagnostic {
+                code: DatasetDiagnosticCode::MissingColumn,
+                row: None,
+                column: Some(column.name.clone()),
+                message: format!(
+                    "CSV column {:?} is required by the dataset schema",
+                    column.name
+                ),
+            });
+        }
+    }
+    if !diagnostics.is_empty() {
+        if spec
+            .expected_rows
+            .is_some_and(|expected| expected != table.rows.len() as u64)
+        {
+            diagnostics.push(row_count_diagnostic(spec, table.rows.len() as u64));
+        }
+        return Ok((Vec::new(), diagnostics));
+    }
+    let mut keys = BTreeSet::new();
+    let mut rows = Vec::new();
+    for (index, fields) in table.rows.iter().enumerate() {
+        let row_number = u64::try_from(index + 1).unwrap_or(u64::MAX);
+        if fields.len() != header.len() {
+            diagnostics.push(DatasetDiagnostic {
+                code: DatasetDiagnosticCode::RowMismatch,
+                row: Some(row_number),
+                column: None,
+                message: format!(
+                    "CSV row has {} fields; expected {}",
+                    fields.len(),
+                    header.len()
+                ),
+            });
+            continue;
+        }
+        let mut object = serde_json::Map::new();
+        let mut key_value = None;
+        for column in &spec.columns {
+            let position = header_positions[column.name.as_str()];
+            let raw_value = fields[position].trim();
+            if raw_value.is_empty() {
+                if column.name == spec.key {
+                    diagnostics.push(missing_key_diagnostic(row_number, &column.name));
+                } else if column.required {
+                    diagnostics.push(missing_value_diagnostic(row_number, &column.name));
+                } else {
+                    object.insert(column.name.clone(), serde_json::Value::Null);
+                }
+                continue;
+            }
+            match column.kind {
+                DatasetValueKind::String => {
+                    if column.name == spec.key {
+                        key_value = Some(raw_value.to_owned());
+                    }
+                    object.insert(
+                        column.name.clone(),
+                        serde_json::Value::String(raw_value.to_owned()),
+                    );
+                }
+                DatasetValueKind::Number => match parse_number(raw_value, column.unit.as_deref()) {
+                    Ok(value) => {
+                        object.insert(column.name.clone(), value);
+                    }
+                    Err((code, message)) => diagnostics.push(DatasetDiagnostic {
+                        code,
+                        row: Some(row_number),
+                        column: Some(column.name.clone()),
+                        message,
+                    }),
+                },
+                DatasetValueKind::Boolean => match parse_boolean(raw_value) {
+                    Some(value) => {
+                        object.insert(column.name.clone(), serde_json::Value::Bool(value));
+                    }
+                    None => diagnostics.push(DatasetDiagnostic {
+                        code: DatasetDiagnosticCode::InvalidType,
+                        row: Some(row_number),
+                        column: Some(column.name.clone()),
+                        message: format!("column {:?} expects true or false", column.name),
+                    }),
+                },
+            }
+        }
+        if let Some(key) = key_value {
+            if !keys.insert(key.clone()) {
+                diagnostics.push(duplicate_key_diagnostic(row_number, &spec.key, &key));
+            }
+        }
+        rows.push(serde_json::Value::Object(object));
+    }
+    if spec
+        .expected_rows
+        .is_some_and(|expected| expected != rows.len() as u64)
+    {
+        diagnostics.push(row_count_diagnostic(spec, rows.len() as u64));
+    }
+    Ok((rows, diagnostics))
+}
+
+fn validate_json_dataset(
+    raw: &[u8],
+    spec: &DatasetImportSpec,
+) -> CoreResult<(Vec<serde_json::Value>, Vec<DatasetDiagnostic>)> {
+    let trimmed = raw.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(raw);
+    let document: serde_json::Value = serde_json::from_slice(trimmed).map_err(|error| {
+        dataset_failure(vec![invalid_format_diagnostic(format!(
+            "JSON source could not be parsed: {error}"
+        ))])
+    })?;
+    let input_rows = match document {
+        serde_json::Value::Array(rows) => rows,
+        serde_json::Value::Object(mut object) => match object.remove("rows") {
+            Some(serde_json::Value::Array(rows)) => rows,
+            _ => {
+                return Err(dataset_failure(vec![invalid_format_diagnostic(
+                    "JSON dataset must be an array of objects or an object with a rows array",
+                )]))
+            }
+        },
+        _ => {
+            return Err(dataset_failure(vec![invalid_format_diagnostic(
+                "JSON dataset must be an array of objects or an object with a rows array",
+            )]))
+        }
+    };
+    let schema_names = spec
+        .columns
+        .iter()
+        .map(|column| column.name.as_str())
+        .collect::<BTreeSet<_>>();
+    let mut diagnostics = Vec::new();
+    let mut keys = BTreeSet::new();
+    let mut rows = Vec::new();
+    for (index, row) in input_rows.iter().enumerate() {
+        let row_number = u64::try_from(index + 1).unwrap_or(u64::MAX);
+        let Some(source_object) = row.as_object() else {
+            diagnostics.push(DatasetDiagnostic {
+                code: DatasetDiagnosticCode::InvalidFormat,
+                row: Some(row_number),
+                column: None,
+                message: "JSON dataset row must be an object".to_owned(),
+            });
+            continue;
+        };
+        for extra in source_object
+            .keys()
+            .filter(|name| !schema_names.contains(name.as_str()))
+        {
+            diagnostics.push(DatasetDiagnostic {
+                code: DatasetDiagnosticCode::ExtraColumn,
+                row: Some(row_number),
+                column: Some(extra.clone()),
+                message: format!("JSON field {extra:?} is not declared by the dataset schema"),
+            });
+        }
+        let mut object = serde_json::Map::new();
+        let mut key_value = None;
+        for column in &spec.columns {
+            let value = source_object.get(&column.name);
+            match value {
+                None | Some(serde_json::Value::Null) => {
+                    if column.name == spec.key {
+                        diagnostics.push(missing_key_diagnostic(row_number, &column.name));
+                    } else if column.required {
+                        diagnostics.push(missing_value_diagnostic(row_number, &column.name));
+                    } else {
+                        object.insert(column.name.clone(), serde_json::Value::Null);
+                    }
+                }
+                Some(serde_json::Value::String(text)) => match column.kind {
+                    DatasetValueKind::String => {
+                        if column.name == spec.key {
+                            key_value = Some(text.clone());
+                        }
+                        object.insert(column.name.clone(), serde_json::Value::String(text.clone()));
+                    }
+                    DatasetValueKind::Number => match parse_number(text, column.unit.as_deref()) {
+                        Ok(value) => {
+                            object.insert(column.name.clone(), value);
+                        }
+                        Err((code, message)) => diagnostics.push(DatasetDiagnostic {
+                            code,
+                            row: Some(row_number),
+                            column: Some(column.name.clone()),
+                            message,
+                        }),
+                    },
+                    DatasetValueKind::Boolean => match parse_boolean(text) {
+                        Some(value) => {
+                            object.insert(column.name.clone(), serde_json::Value::Bool(value));
+                        }
+                        None => diagnostics.push(DatasetDiagnostic {
+                            code: DatasetDiagnosticCode::InvalidType,
+                            row: Some(row_number),
+                            column: Some(column.name.clone()),
+                            message: format!("column {:?} expects a boolean", column.name),
+                        }),
+                    },
+                },
+                Some(serde_json::Value::Number(number)) => match column.kind {
+                    DatasetValueKind::Number => {
+                        if number.as_f64().is_none_or(|value| !value.is_finite()) {
+                            diagnostics.push(DatasetDiagnostic {
+                                code: DatasetDiagnosticCode::NonFiniteNumber,
+                                row: Some(row_number),
+                                column: Some(column.name.clone()),
+                                message: format!(
+                                    "column {:?} contains a non-finite number",
+                                    column.name
+                                ),
+                            });
+                        } else {
+                            object.insert(
+                                column.name.clone(),
+                                serde_json::Value::Number(number.clone()),
+                            );
+                        }
+                    }
+                    _ => diagnostics.push(invalid_type_diagnostic(
+                        row_number,
+                        &column.name,
+                        column.kind,
+                    )),
+                },
+                Some(serde_json::Value::Bool(boolean)) => match column.kind {
+                    DatasetValueKind::Boolean => {
+                        object.insert(column.name.clone(), serde_json::Value::Bool(*boolean));
+                    }
+                    _ => diagnostics.push(invalid_type_diagnostic(
+                        row_number,
+                        &column.name,
+                        column.kind,
+                    )),
+                },
+                Some(_) => diagnostics.push(invalid_type_diagnostic(
+                    row_number,
+                    &column.name,
+                    column.kind,
+                )),
+            }
+        }
+        if let Some(key) = key_value {
+            if !keys.insert(key.clone()) {
+                diagnostics.push(duplicate_key_diagnostic(row_number, &spec.key, &key));
+            }
+        }
+        rows.push(serde_json::Value::Object(object));
+    }
+    if spec
+        .expected_rows
+        .is_some_and(|expected| expected != rows.len() as u64)
+    {
+        diagnostics.push(row_count_diagnostic(spec, rows.len() as u64));
+    }
+    Ok((rows, diagnostics))
+}
+
+struct CsvTable {
+    header: Vec<String>,
+    rows: Vec<Vec<String>>,
+}
+
+fn parse_csv_table(text: &str) -> CoreResult<CsvTable> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut records: Vec<Vec<String>> = Vec::new();
+    let mut record: Vec<String> = Vec::new();
+    let mut field = String::new();
+    let mut in_quotes = false;
+    let mut quote_closed = false;
+    let mut field_started = false;
+    let mut characters = text.chars().peekable();
+    while let Some(character) = characters.next() {
+        if in_quotes {
+            if character == '"' {
+                if characters.peek() == Some(&'"') {
+                    characters.next();
+                    field.push('"');
+                } else {
+                    in_quotes = false;
+                    quote_closed = true;
+                }
+            } else {
+                field.push(character);
+            }
+            continue;
+        }
+        if quote_closed && !matches!(character, ',' | '\r' | '\n') {
+            return Err(dataset_failure(vec![invalid_format_diagnostic(
+                "CSV quoted field contains characters after the closing quote",
+            )]));
+        }
+        match character {
+            '"' => {
+                if !field.is_empty() || field_started {
+                    return Err(dataset_failure(vec![invalid_format_diagnostic(
+                        "CSV quote appeared inside an unquoted field",
+                    )]));
+                }
+                in_quotes = true;
+                field_started = true;
+            }
+            ',' => {
+                record.push(std::mem::take(&mut field));
+                field_started = false;
+                quote_closed = false;
+            }
+            '\r' => {
+                if characters.peek() == Some(&'\n') {
+                    characters.next();
+                }
+                record.push(std::mem::take(&mut field));
+                records.push(std::mem::take(&mut record));
+                field_started = false;
+                quote_closed = false;
+            }
+            '\n' => {
+                record.push(std::mem::take(&mut field));
+                records.push(std::mem::take(&mut record));
+                field_started = false;
+                quote_closed = false;
+            }
+            _ => {
+                field.push(character);
+                field_started = true;
+            }
+        }
+    }
+    if in_quotes {
+        return Err(dataset_failure(vec![invalid_format_diagnostic(
+            "CSV quoted field is not terminated",
+        )]));
+    }
+    if field_started || !field.is_empty() || !record.is_empty() {
+        record.push(field);
+        records.push(record);
+    }
+    let mut records = records.into_iter();
+    let header = records.next().ok_or_else(|| {
+        dataset_failure(vec![invalid_format_diagnostic(
+            "CSV source contains no header row",
+        )])
+    })?;
+    Ok(CsvTable {
+        header,
+        rows: records.collect(),
+    })
+}
+
+fn parse_number(
+    raw: &str,
+    expected_unit: Option<&str>,
+) -> Result<serde_json::Value, (DatasetDiagnosticCode, String)> {
+    let raw = raw.trim();
+    if let Ok(value) = raw.parse::<f64>() {
+        if !value.is_finite() {
+            return Err((
+                DatasetDiagnosticCode::NonFiniteNumber,
+                format!("value {raw:?} is not finite"),
+            ));
+        }
+        return serde_json::Number::from_f64(value)
+            .map(serde_json::Value::Number)
+            .ok_or_else(|| {
+                (
+                    DatasetDiagnosticCode::NonFiniteNumber,
+                    format!("value {raw:?} is not finite"),
+                )
+            });
+    }
+    for (index, _) in raw.char_indices().rev() {
+        if index == 0 {
+            continue;
+        }
+        let prefix = raw[..index].trim_end();
+        let suffix = raw[index..].trim();
+        if prefix.is_empty() || suffix.is_empty() {
+            continue;
+        }
+        let Ok(value) = prefix.parse::<f64>() else {
+            continue;
+        };
+        if !value.is_finite() {
+            return Err((
+                DatasetDiagnosticCode::NonFiniteNumber,
+                format!("value {raw:?} is not finite"),
+            ));
+        }
+        match expected_unit {
+            None => {
+                return Err((
+                    DatasetDiagnosticCode::UnitMismatch,
+                    format!("value {raw:?} has an undeclared unit {suffix:?}"),
+                ))
+            }
+            Some(unit) if suffix != unit => {
+                return Err((
+                    DatasetDiagnosticCode::UnitMismatch,
+                    format!("value {raw:?} uses unit {suffix:?}; expected {unit:?}"),
+                ))
+            }
+            Some(_) => {}
+        }
+        return serde_json::Number::from_f64(value)
+            .map(serde_json::Value::Number)
+            .ok_or_else(|| {
+                (
+                    DatasetDiagnosticCode::NonFiniteNumber,
+                    format!("value {raw:?} is not finite"),
+                )
+            });
+    }
+    Err((
+        DatasetDiagnosticCode::InvalidType,
+        format!("value {raw:?} is not a number"),
+    ))
+}
+
+fn parse_boolean(raw: &str) -> Option<bool> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+fn dataset_failure(diagnostics: Vec<DatasetDiagnostic>) -> CoreError {
+    let count = diagnostics.len();
+    let mut summary = diagnostics
+        .iter()
+        .take(8)
+        .map(|diagnostic| diagnostic.message.as_str())
+        .collect::<Vec<_>>()
+        .join("; ");
+    if count > 8 {
+        summary.push_str(&format!("; ... {} more", count - 8));
+    }
+    CoreError::new(
+        ErrorCode::ValidationFailed,
+        format!("dataset import failed with {count} diagnostic(s): {summary}"),
+    )
+    .with_stage("local.import.dataset")
+    .with_details(serde_json::json!({ "diagnostics": diagnostics }))
+}
+
+fn invalid_format_diagnostic(message: impl Into<String>) -> DatasetDiagnostic {
+    DatasetDiagnostic {
+        code: DatasetDiagnosticCode::InvalidFormat,
+        row: None,
+        column: None,
+        message: message.into(),
+    }
+}
+
+fn missing_key_diagnostic(row: u64, column: &str) -> DatasetDiagnostic {
+    DatasetDiagnostic {
+        code: DatasetDiagnosticCode::MissingKey,
+        row: Some(row),
+        column: Some(column.to_owned()),
+        message: format!("row {row} has no stable key in column {column:?}"),
+    }
+}
+
+fn missing_value_diagnostic(row: u64, column: &str) -> DatasetDiagnostic {
+    DatasetDiagnostic {
+        code: DatasetDiagnosticCode::MissingValue,
+        row: Some(row),
+        column: Some(column.to_owned()),
+        message: format!("row {row} is missing required column {column:?}"),
+    }
+}
+
+fn duplicate_key_diagnostic(row: u64, key_column: &str, key: &str) -> DatasetDiagnostic {
+    DatasetDiagnostic {
+        code: DatasetDiagnosticCode::DuplicateKey,
+        row: Some(row),
+        column: Some(key_column.to_owned()),
+        message: format!("row {row} repeats stable key {key:?} in column {key_column:?}"),
+    }
+}
+
+fn row_count_diagnostic(spec: &DatasetImportSpec, actual: u64) -> DatasetDiagnostic {
+    DatasetDiagnostic {
+        code: DatasetDiagnosticCode::RowCountMismatch,
+        row: None,
+        column: None,
+        message: format!(
+            "dataset has {actual} row(s); expected {}",
+            spec.expected_rows.unwrap_or_default()
+        ),
+    }
+}
+
+fn invalid_type_diagnostic(
+    row: u64,
+    column: &str,
+    expected: DatasetValueKind,
+) -> DatasetDiagnostic {
+    let kind = match expected {
+        DatasetValueKind::String => "string",
+        DatasetValueKind::Number => "number",
+        DatasetValueKind::Boolean => "boolean",
+    };
+    DatasetDiagnostic {
+        code: DatasetDiagnosticCode::InvalidType,
+        row: Some(row),
+        column: Some(column.to_owned()),
+        message: format!("row {row} column {column:?} expects a {kind}"),
     }
 }
 
