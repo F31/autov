@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 3;
+pub const SCHEMA_VERSION: u32 = 4;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -34,6 +34,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 3,
         sql: SCHEMA_V3,
+    },
+    Migration {
+        version: 4,
+        sql: SCHEMA_V4,
     },
 ];
 
@@ -177,4 +181,16 @@ CREATE TABLE event_deliveries (
 );
 CREATE INDEX event_deliveries_consumer_idx
     ON event_deliveries (consumer, consumed_at_ms);
+"#;
+
+const SCHEMA_V4: &str = r#"
+CREATE TABLE content_import_reports (
+    job_id TEXT PRIMARY KEY NOT NULL REFERENCES job_jobs (job_id),
+    import_id TEXT NOT NULL UNIQUE,
+    plan_id TEXT NOT NULL,
+    report_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX content_import_reports_plan_idx
+    ON content_import_reports (plan_id);
 "#;

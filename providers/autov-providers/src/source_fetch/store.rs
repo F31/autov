@@ -21,6 +21,7 @@ pub enum RightStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DownloadPurpose {
     ImportForEditing,
+    Archive,
 }
 
 /// User-facing authorization captured before any network access.

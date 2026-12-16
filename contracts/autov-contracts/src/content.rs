@@ -1,6 +1,7 @@
 use crate::canonical::sha256_hex;
+use crate::capability::SourceFetchPurpose;
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{ArtifactId, AssetId};
+use crate::ids::{ArtifactId, AssetId, ImportSessionId, JobId, PlanId};
 use serde::{Deserialize, Serialize};
 
 /// Immutable SHA-256 content hash rendered as 64 lowercase hex characters.
@@ -39,9 +40,10 @@ pub struct ArtifactRef {
     pub content_hash: ContentHash,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum RightsStatus {
+    #[default]
     Unknown,
     Declared,
     Verified,
@@ -56,6 +58,22 @@ pub struct RightsRecord {
     pub distribution: bool,
     pub attribution: Option<String>,
     pub note: Option<String>,
+    #[serde(default)]
+    pub access_right: RightsStatus,
+    #[serde(default)]
+    pub use_right: RightsStatus,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    pub acquired_at_ms: Option<i64>,
+    #[serde(default)]
+    pub declarant: Option<String>,
+    #[serde(default)]
+    pub commercial_right: RightsStatus,
+    #[serde(default)]
+    pub distribution_right: RightsStatus,
+    #[serde(default)]
+    pub attribution_right: RightsStatus,
 }
 
 impl Default for RightsRecord {
@@ -66,6 +84,14 @@ impl Default for RightsRecord {
             distribution: false,
             attribution: None,
             note: None,
+            access_right: RightsStatus::Unknown,
+            use_right: RightsStatus::Unknown,
+            source_url: None,
+            acquired_at_ms: None,
+            declarant: None,
+            commercial_right: RightsStatus::Unknown,
+            distribution_right: RightsStatus::Unknown,
+            attribution_right: RightsStatus::Unknown,
         }
     }
 }
@@ -79,6 +105,40 @@ pub struct Asset {
     pub original_name: Option<String>,
     pub rights: RightsRecord,
     pub created_at_ms: i64,
+}
+
+/// Result of one successful direct-link source import. Failed imports retain
+/// their attempt error on the Job and never create this report or a ready
+/// asset.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportReport {
+    pub import_id: ImportSessionId,
+    pub job_id: JobId,
+    pub plan_id: PlanId,
+    pub purpose: SourceFetchPurpose,
+    pub requested_url: String,
+    pub final_url: String,
+    pub redirect_count: u32,
+    pub asset_id: AssetId,
+    pub content_hash: ContentHash,
+    pub media_type: String,
+    pub byte_len: u64,
+    pub rights: RightsRecord,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    pub created_at_ms: i64,
+}
+
+impl ImportReport {
+    pub fn validate(&self) -> CoreResult<()> {
+        ensure_non_empty_media_type(&self.media_type)?;
+        if self.created_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "import report created_at_ms must be positive",
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -5,8 +5,12 @@
 //! asks for explicit confirmation before issuing or revoking an ApprovalGrant.
 
 use autov_app::host_connect::connect_or_start;
-use autov_contracts::api::{HostRequest, HostResponse, IssueApprovalGrantRequest};
+use autov_contracts::api::{
+    CreateImportPlanRequest, HostRequest, HostResponse, IssueApprovalGrantRequest,
+};
+use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::ids::{GrantId, PlanId};
+use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
 use autov_kernel::HostClient;
@@ -45,6 +49,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let mut client = connect_or_start(&workspace)?;
     match parsed.command.as_deref() {
         Some("grant") => issue(&mut client, &parsed),
+        Some("import-url") => import_url(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -93,6 +98,18 @@ fn issue(client: &mut HostClient, parsed: &Parsed) -> Result<ExitCode, Box<dyn s
     println!("Resource limits: {:?}", plan.contract.resource_limits);
     println!("Plan expiry: {:?}", plan.contract.expiry_ms);
     println!("Required actions: {:?}", required_actions);
+    for node in &plan.contract.graph.nodes {
+        if let NodeParameters::SourceFetch { request } = &node.parameters {
+            println!(
+                "Source fetch: purpose={:?} access_right={} use_right={} declarant={} max_bytes={}",
+                request.purpose,
+                request.access_right_confirmed,
+                request.use_right_confirmed,
+                request.declarant,
+                request.max_bytes
+            );
+        }
+    }
     println!(
         "Requested grant: id={grant_id} actor={actor} action={action:?} uses={remaining_uses} expires_at_ms={expires_at_ms}"
     );
@@ -119,6 +136,67 @@ fn revoke(
     confirm("Type REVOKE to revoke this grant: ", "REVOKE")?;
     let response = client.request(&HostRequest::RevokeApprovalGrant { grant_id })?;
     print_grant(response)
+}
+
+fn import_url(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let url = required(parsed, "--url")?.to_owned();
+    let purpose = parse_purpose(required(parsed, "--purpose")?)?;
+    let declarant = required(parsed, "--declarant")?.to_owned();
+    let max_bytes = required(parsed, "--max-bytes")?.parse::<u64>()?;
+    let acquired_at_ms = parsed
+        .values
+        .get("--acquired-at-ms")
+        .map(|value| value.parse::<i64>())
+        .transpose()?
+        .unwrap_or_else(now_ms);
+    if max_bytes == 0 {
+        return Err("--max-bytes must be positive".into());
+    }
+    let origin = source_fetch_origin(&url)?;
+    println!("Direct link origin: {origin}");
+    println!("Purpose: {purpose:?}");
+    println!("Maximum bytes: {max_bytes}");
+    println!("Declarant: {declarant}");
+    confirm(
+        "Type CONFIRM to confirm access/use rights for this URL and purpose: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::CreateImportPlan(CreateImportPlanRequest {
+        url,
+        purpose,
+        access_right_confirmed: true,
+        use_right_confirmed: true,
+        declarant,
+        max_bytes,
+        acquired_at_ms,
+    }))?;
+    match response {
+        HostResponse::Plan(plan) => {
+            println!("Import plan: {}", plan.plan_id);
+            println!("Plan hash: {}", plan.canonical_plan_hash.as_str());
+            println!(
+                "Approved destinations: {:?}",
+                plan.contract.approved_data_destinations
+            );
+            println!(
+                "Next: autov-approve grant --plan {} --grant-id <id> --actor <actor> --action network",
+                plan.plan_id
+            );
+            println!(
+                "Then: autov start --plan {} --grant-id <id> --actor <actor> --key <key>",
+                plan.plan_id
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected import plan response: {other:?}").into()),
+    }
 }
 
 fn print_grant(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
@@ -169,6 +247,14 @@ fn parse_action(value: &str) -> Result<AuthorizationAction, Box<dyn std::error::
     }
 }
 
+fn parse_purpose(value: &str) -> Result<SourceFetchPurpose, Box<dyn std::error::Error>> {
+    match value {
+        "import_for_editing" => Ok(SourceFetchPurpose::ImportForEditing),
+        "archive" => Ok(SourceFetchPurpose::Archive),
+        other => Err(format!("unsupported import purpose {other:?}").into()),
+    }
+}
+
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -205,6 +291,11 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--action",
                 "--uses",
                 "--expires-at-ms",
+                "--url",
+                "--purpose",
+                "--max-bytes",
+                "--declarant",
+                "--acquired-at-ms",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
@@ -233,7 +324,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
 
 fn print_help() {
     println!(
-        "autov-approve - trusted local ApprovalGrant CLI\n\
+        "autov-approve - trusted local approval/import CLI\n\
          \n\
          Global options:\n\
            --workspace <dir>       Workspace directory (default: AUTOV_WORKSPACE or cwd)\n\
@@ -241,9 +332,11 @@ fn print_help() {
          Commands:\n\
            grant --plan <plan-id> --grant-id <id> --actor <actor> \\\n\
                  --action <network|paid|export> [--uses <n>] [--expires-at-ms <ms>]\n\
+           import-url --url <http(s)-url> --purpose <import_for_editing|archive> \\\n\
+                 --max-bytes <n> --declarant <name> [--acquired-at-ms <ms>]\n\
            revoke --grant-id <id>\n\
          \n\
-         Approval mutations are accepted only from this executable and only\n\
+         Approval/import mutations are accepted only from this executable and only\n\
          after interactive confirmation."
     );
 }

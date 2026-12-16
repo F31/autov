@@ -10,6 +10,11 @@ pub const M0_RULE_VERSION: &str = "m0-fixed-topology-v1";
 pub const PROVIDER_VERSION: &str = "0.1.0";
 pub const SCENE2D_PROVIDER_ID: &str = "autov-providers-skia";
 pub const FFMPEG_PROVIDER_ID: &str = "autov-providers-ffmpeg";
+pub const SOURCE_FETCH_PROVIDER_ID: &str = "autov-providers-source-fetch";
+/// Logical staging label recorded in an import Plan. The Host always replaces
+/// it with a controlled per-attempt staging directory before calling a
+/// provider; the label itself is never used as a filesystem path.
+pub const SOURCE_FETCH_STAGING_LABEL: &str = "staging/source-fetch";
 
 pub fn default_provider_builds() -> BTreeMap<String, ProviderBuild> {
     let mut builds = BTreeMap::new();
@@ -62,6 +67,35 @@ pub fn capability_snapshot(
         ],
         provider_builds: provider_builds.values().cloned().collect(),
     })
+}
+
+pub fn source_fetch_provider_builds() -> BTreeMap<String, ProviderBuild> {
+    let mut builds = default_provider_builds();
+    builds.insert(
+        SOURCE_FETCH_PROVIDER_ID.to_owned(),
+        ProviderBuild {
+            provider_id: SOURCE_FETCH_PROVIDER_ID.to_owned(),
+            version: PROVIDER_VERSION.to_owned(),
+            build_hash: ContentHash::from_bytes(
+                b"autov-providers-source-fetch=0.1.0;glink=1;rustls=0.23.46",
+            ),
+        },
+    );
+    builds
+}
+
+pub fn source_fetch_capability_snapshot(
+    provider_builds: &BTreeMap<String, ProviderBuild>,
+) -> CoreResult<CapabilitySnapshot> {
+    let mut snapshot = capability_snapshot(provider_builds)?;
+    snapshot.capabilities.push(CapabilityDescriptor {
+        capability_id: CapabilityId::SourceFetch,
+        version: PROVIDER_VERSION.to_owned(),
+        input_type: "SourceFetchRequest".to_owned(),
+        output_type: "SourceFetchResult".to_owned(),
+        supports_cancel: true,
+    });
+    Ok(snapshot)
 }
 
 pub fn provider_binding(

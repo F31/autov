@@ -1,9 +1,12 @@
 use crate::clock::Clock;
-use crate::ids::{artifact_id_for, lease_id_for};
+use crate::ids::{artifact_id_for, asset_id_for, import_session_id_for, lease_id_for};
+use crate::plan_support::SOURCE_FETCH_STAGING_LABEL;
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{MediaComposeRequest, RenderedFrames};
-use autov_contracts::content::{Artifact, ArtifactRef};
+use autov_contracts::content::{
+    Artifact, ArtifactRef, Asset, ImportReport, RightsRecord, RightsStatus,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
@@ -116,6 +119,7 @@ pub fn run_job(
         let task = NodeTask {
             node,
             claim: &claim,
+            plan_id: &plan.plan_id,
             stage_dir: &stage_dir,
             is_final,
         };
@@ -141,7 +145,28 @@ pub fn run_job(
                 }
             }
             Ok(NodeExecution::Final { artifact }) => {
-                match finalize_attempt(uow, &claim, artifact, clock.now_ms()) {
+                match finalize_attempt(
+                    uow,
+                    &claim,
+                    NodeFinalization::Artifact(artifact),
+                    clock.now_ms(),
+                ) {
+                    Ok(()) => {}
+                    Err(error) if error.code == ErrorCode::Cancelled => {
+                        let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
+                        cleanup_dirs(&stage_dirs);
+                        return Ok(job);
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            Ok(NodeExecution::FinalImport { asset, report }) => {
+                match finalize_attempt(
+                    uow,
+                    &claim,
+                    NodeFinalization::Import { asset, report },
+                    clock.now_ms(),
+                ) {
                     Ok(()) => {}
                     Err(error) if error.code == ErrorCode::Cancelled => {
                         let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
@@ -176,12 +201,27 @@ pub fn run_job(
 
 enum NodeExecution {
     Intermediate,
-    Final { artifact: Artifact },
+    Final {
+        artifact: Artifact,
+    },
+    FinalImport {
+        asset: Asset,
+        report: Box<ImportReport>,
+    },
+}
+
+enum NodeFinalization {
+    Artifact(Artifact),
+    Import {
+        asset: Asset,
+        report: Box<ImportReport>,
+    },
 }
 
 struct NodeTask<'a> {
     node: &'a GraphNode,
     claim: &'a ClaimedAttempt,
+    plan_id: &'a autov_contracts::ids::PlanId,
     stage_dir: &'a Path,
     is_final: bool,
 }
@@ -315,10 +355,104 @@ fn execute_node(
             };
             Ok(NodeExecution::Final { artifact })
         }
-        NodeParameters::SourceFetch { .. } => Err(CoreError::new(
-            ErrorCode::UnsupportedCapability,
-            "source.fetch is not available in the M0 Core Host",
-        )),
+        NodeParameters::SourceFetch { request } => {
+            if !is_final {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a source.fetch import node must be final",
+                ));
+            }
+            if request.destination_dir != SOURCE_FETCH_STAGING_LABEL {
+                return Err(CoreError::validation(
+                    "source.fetch plan must use the controlled staging label",
+                )
+                .with_stage("job.source_fetch"));
+            }
+            let provider = providers.source_fetch.as_ref().ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    "source.fetch provider is not configured",
+                )
+                .with_stage("job.source_fetch")
+            })?;
+            let mut execution_request = request.clone();
+            execution_request.destination_dir = stage_dir.to_string_lossy().into_owned();
+            let fetched = provider.fetch(&execution_request, cancel)?;
+            let output_path = Path::new(&fetched.output_path);
+            if !output_path.is_file() {
+                return Err(CoreError::validation(
+                    "source.fetch did not produce a ready staging file",
+                )
+                .with_stage("job.source_fetch"));
+            }
+            let canonical_stage = fs::canonicalize(stage_dir).map_err(io_error)?;
+            let canonical_output = fs::canonicalize(output_path).map_err(io_error)?;
+            if !canonical_output.starts_with(&canonical_stage) {
+                return Err(CoreError::validation(
+                    "source.fetch output escaped the attempt staging directory",
+                )
+                .with_stage("job.source_fetch"));
+            }
+            let committed = blobs.put_file(&canonical_output)?;
+            if committed.content_hash != fetched.content_hash
+                || committed.byte_len != fetched.byte_len
+            {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "source.fetch result hash or byte length does not match the committed blob",
+                )
+                .with_stage("job.source_fetch"));
+            }
+            let now_ms = clock.now_ms();
+            let rights = RightsRecord {
+                status: RightsStatus::Declared,
+                commercial_use: false,
+                distribution: false,
+                attribution: None,
+                note: Some(
+                    "access/use confirmed for direct-link import; commercial/distribution rights not declared"
+                        .to_owned(),
+                ),
+                access_right: RightsStatus::Declared,
+                use_right: RightsStatus::Declared,
+                source_url: Some(fetched.requested_url.clone()),
+                acquired_at_ms: request.acquired_at_ms,
+                declarant: Some(request.declarant.clone()),
+                commercial_right: RightsStatus::Unknown,
+                distribution_right: RightsStatus::Unknown,
+                attribution_right: RightsStatus::Unknown,
+            };
+            let asset = Asset {
+                asset_id: asset_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "source")?,
+                content_hash: fetched.content_hash.clone(),
+                media_type: fetched.media_type.clone(),
+                byte_len: fetched.byte_len,
+                original_name: None,
+                rights: rights.clone(),
+                created_at_ms: now_ms,
+            };
+            let report = ImportReport {
+                import_id: import_session_id_for(&claim.job_id, &claim.node_id, claim.attempt_no)?,
+                job_id: claim.job_id.clone(),
+                plan_id: task.plan_id.clone(),
+                purpose: request.purpose,
+                requested_url: fetched.requested_url,
+                final_url: fetched.final_url,
+                redirect_count: fetched.redirect_count,
+                asset_id: asset.asset_id.clone(),
+                content_hash: fetched.content_hash,
+                media_type: fetched.media_type,
+                byte_len: fetched.byte_len,
+                rights,
+                warnings: Vec::new(),
+                created_at_ms: now_ms,
+            };
+            report.validate()?;
+            Ok(NodeExecution::FinalImport {
+                asset,
+                report: Box::new(report),
+            })
+        }
     }
 }
 
@@ -471,7 +605,7 @@ fn complete_attempt(
 fn finalize_attempt(
     uow: &mut dyn UnitOfWork,
     claim: &ClaimedAttempt,
-    artifact: Artifact,
+    finalization: NodeFinalization,
     now_ms: i64,
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
@@ -498,13 +632,21 @@ fn finalize_attempt(
                 "attempt epoch does not match the claimed lease",
             ));
         }
-        repositories.content().insert_artifact(&artifact)?;
+        match finalization {
+            NodeFinalization::Artifact(artifact) => {
+                repositories.content().insert_artifact(&artifact)?;
+                attempt.result_refs.push(ArtifactRef::new(
+                    artifact.artifact_id.clone(),
+                    artifact.content_hash.clone(),
+                ));
+            }
+            NodeFinalization::Import { asset, report } => {
+                repositories.content().insert_asset(&asset)?;
+                repositories.content().insert_import_report(&report)?;
+            }
+        }
         attempt.state = AttemptState::Succeeded;
         attempt.ended_at_ms = Some(now_ms);
-        attempt.result_refs.push(ArtifactRef::new(
-            artifact.artifact_id.clone(),
-            artifact.content_hash.clone(),
-        ));
         attempt.validate()?;
         repositories.jobs().update_attempt(&attempt)?;
         let expected_progress_version = job.aggregate_version;

@@ -55,4 +55,15 @@ Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独�
 
 外部副作用计划需要 `ApprovalGrant`。仅与 Core Host 同目录的受控 `autov-approve` 可在交互终端中签发/撤销计划绑定授权；普通 IPC、CLI 非交互/MCP 路径不能签发。
 
-Core Host 同时装配生产直链 `source.fetch` Provider：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消清理 staging。当前 OperationPlan、目的/权利确认与导入/Job 接线尚未完成，不能把 Provider 装配等同于已开放直链导入。
+Core Host 装配生产直链 `source.fetch` Provider，并支持授权直链导入的工作区 OperationPlan、Job 执行与 SourceAsset/RightsRecord/ImportReport 登记：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消/超限不登记 ready 资产。目的和访问/使用权确认只由同目录受控 `autov-approve` 的交互终端入口提交；普通 IPC/MCP 路径不能创建导入计划或签发 Network grant。真实公网测试源尚未授权，真实公网验收保持 `not_run`。
+
+授权直链导入的基本流程（Base CLI）：
+
+```powershell
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace import-url --url "https://example.com/file.mp4" --purpose import_for_editing --max-bytes 104857600 --declarant "local-user"
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace grant --plan <plan-id> --grant-id <grant-id> --actor cli --action network
+.\target\debug\autov.exe --workspace C:\path\to\workspace start --plan <plan-id> --grant-id <grant-id> --actor cli --key my-import
+.\target\debug\autov.exe --workspace C:\path\to\workspace import report <job-id>
+```
+
+导入计划的用途、访问/使用权利确认和 Network 授权分别保存；商用、分发与署名权利不因用户确认访问/使用而自动提升。当前 UI 入口为受控 CLI；桌面 UI 与真实公网测试源仍属后续验证。

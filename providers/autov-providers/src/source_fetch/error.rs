@@ -16,6 +16,7 @@ pub enum ErrorCode {
     UnsupportedScheme,
     InvalidHost,
     InvalidPort,
+    AuthorizationNotConfirmed,
     DestinationNotAuthorized,
     ResolveFailed,
     NoResolvedAddresses,
@@ -54,6 +55,7 @@ impl ErrorCode {
             Self::UnsupportedScheme => "unsupported_scheme",
             Self::InvalidHost => "invalid_host",
             Self::InvalidPort => "invalid_port",
+            Self::AuthorizationNotConfirmed => "authorization_not_confirmed",
             Self::DestinationNotAuthorized => "destination_not_authorized",
             Self::ResolveFailed => "resolve_failed",
             Self::NoResolvedAddresses => "no_resolved_addresses",
@@ -103,6 +105,9 @@ impl ErrorCode {
             | Self::InvalidPort => "Provide a plain ASCII http(s) URL that directly points at a file.",
             Self::UserInfoNotAllowed => "Remove credentials from the URL; signed URLs must not embed userinfo.",
             Self::UnsupportedScheme => "Use an http:// or https:// direct file link.",
+            Self::AuthorizationNotConfirmed => {
+                "Confirm the access/use rights and download purpose before fetching."
+            }
             Self::DestinationNotAuthorized => {
                 "Grant network authorization for this destination or use a previously approved origin."
             }

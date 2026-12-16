@@ -2,7 +2,7 @@ use crate::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames, SourceFetchRequest, SourceFetchResult,
 };
-use crate::content::{Artifact, ArtifactRef, Asset, ContentHash};
+use crate::content::{Artifact, ArtifactRef, Asset, ContentHash, ImportReport};
 use crate::error::CoreResult;
 use crate::events::EventEnvelope;
 use crate::ids::{
@@ -116,6 +116,8 @@ pub trait IdempotencyRepository {
 pub trait ContentRepository {
     fn get_asset(&mut self, asset_id: &AssetId) -> CoreResult<Option<Asset>>;
     fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()>;
+    fn get_import_report(&mut self, job_id: &JobId) -> CoreResult<Option<ImportReport>>;
+    fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()>;
     fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>>;
     fn insert_artifact(&mut self, artifact: &Artifact) -> CoreResult<()>;
 }

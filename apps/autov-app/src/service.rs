@@ -5,6 +5,7 @@ use autov_contracts::api::{
     ArtifactView, ArtifactViewRequest, HostInfo, HostRequest, HostResponse,
     IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
+use autov_contracts::capability::SourceFetchRequest;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
@@ -14,6 +15,7 @@ use autov_contracts::ports::{AttemptContext, BlobStore, CancelToken, Providers};
 use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
 use autov_core::clock::Clock;
 use autov_core::plan::required_authorization_actions;
+use autov_core::plan_support::SOURCE_FETCH_STAGING_LABEL;
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{job, plan, policy};
@@ -246,7 +248,7 @@ impl HostService {
         if approval_mutation(&request) && !self.is_trusted_approver(client_image_path) {
             return HostResponse::Error(
                 CoreError::authorization_required(
-                    "approval changes require the trusted local approval channel",
+                    "this change requires the trusted local approval/import channel",
                 )
                 .with_stage("host.approval"),
             );
@@ -352,6 +354,35 @@ impl HostService {
                     &input,
                 )?))
             }
+            HostRequest::CreateImportPlan(request) => {
+                if self.providers.source_fetch.is_none() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedCapability,
+                        "source.fetch provider is not configured",
+                    )
+                    .with_stage("host.import"));
+                }
+                let source_request = SourceFetchRequest {
+                    url: request.url,
+                    destination_dir: SOURCE_FETCH_STAGING_LABEL.to_owned(),
+                    max_bytes: request.max_bytes,
+                    authorization_ref: format!(
+                        "local-ui-rights-confirmation:{}",
+                        request.acquired_at_ms
+                    ),
+                    purpose: request.purpose,
+                    access_right_confirmed: request.access_right_confirmed,
+                    use_right_confirmed: request.use_right_confirmed,
+                    declarant: request.declarant,
+                    acquired_at_ms: Some(request.acquired_at_ms),
+                };
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Plan(plan::create_import_plan(
+                    &mut uow,
+                    &self.workspace_id,
+                    &source_request,
+                )?))
+            }
             HostRequest::GetPlan { plan_id } => {
                 let mut uow = self.open_uow()?;
                 let plan = within_transaction(&mut uow, |repositories| {
@@ -408,6 +439,13 @@ impl HostService {
             HostRequest::GetJobResult { job_id } => {
                 let result = self.job_result(&job_id)?;
                 Ok(HostResponse::JobResult(result))
+            }
+            HostRequest::GetImportReport { job_id } => {
+                let mut uow = self.open_uow()?;
+                let report = within_transaction(&mut uow, |repositories| {
+                    repositories.content().get_import_report(&job_id)
+                })?;
+                Ok(HostResponse::ImportReport(report))
             }
             HostRequest::GetArtifact(request) => {
                 let result = self.artifact_view(&request)?;
@@ -545,6 +583,9 @@ impl HostService {
         let job = job::get_job(&mut uow, job_id)?
             .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
         let refs = job::job_result_refs(&mut uow, job_id)?;
+        let import_report = within_transaction(&mut uow, |repositories| {
+            repositories.content().get_import_report(job_id)
+        })?;
         let blob_store = self.blob_store()?;
         let mut artifacts = Vec::with_capacity(refs.len());
         for artifact_ref in refs {
@@ -562,7 +603,11 @@ impl HostService {
                 });
             }
         }
-        Ok(JobResult { job, artifacts })
+        Ok(JobResult {
+            job,
+            artifacts,
+            import_report,
+        })
     }
 
     fn artifact_view(&self, request: &ArtifactViewRequest) -> CoreResult<Option<ArtifactView>> {
@@ -589,7 +634,9 @@ pub fn database_path(workspace_root: &Path) -> PathBuf {
 fn approval_mutation(request: &HostRequest) -> bool {
     matches!(
         request,
-        HostRequest::IssueApprovalGrant(_) | HostRequest::RevokeApprovalGrant { .. }
+        HostRequest::IssueApprovalGrant(_)
+            | HostRequest::RevokeApprovalGrant { .. }
+            | HostRequest::CreateImportPlan(_)
     )
 }
 

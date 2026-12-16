@@ -5,6 +5,7 @@ use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
 use crate::time::{Fps, FrameRange};
 use serde::{Deserialize, Serialize};
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -154,6 +155,24 @@ pub struct SourceFetchRequest {
     pub destination_dir: String,
     pub max_bytes: u64,
     pub authorization_ref: String,
+    #[serde(default)]
+    pub purpose: SourceFetchPurpose,
+    #[serde(default)]
+    pub access_right_confirmed: bool,
+    #[serde(default)]
+    pub use_right_confirmed: bool,
+    #[serde(default)]
+    pub declarant: String,
+    #[serde(default)]
+    pub acquired_at_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceFetchPurpose {
+    #[default]
+    ImportForEditing,
+    Archive,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -162,6 +181,12 @@ pub struct SourceFetchResult {
     pub content_hash: ContentHash,
     pub media_type: String,
     pub byte_len: u64,
+    #[serde(default)]
+    pub requested_url: String,
+    #[serde(default)]
+    pub final_url: String,
+    #[serde(default)]
+    pub redirect_count: u32,
 }
 
 pub const MAX_SOURCE_FETCH_URL_BYTES: usize = 2048;
@@ -222,4 +247,178 @@ impl SourceFetchRequest {
         }
         Ok(())
     }
+}
+
+/// Computes the canonical origin used as the approved network destination for
+/// a direct-link import. This parser is deliberately conservative and mirrors
+/// the GLink URL boundary for the parts that affect origin identity: ASCII
+/// only, no userinfo/backslash/control characters, explicit dotted hosts,
+/// valid ports and lower-case DNS names. The executing provider still repeats
+/// full URL, DNS, IP and redirect validation; this helper is only for binding
+/// the Plan/grant destination to the same origin.
+pub fn source_fetch_origin(url: &str) -> CoreResult<String> {
+    if url.is_empty() {
+        return Err(CoreError::invalid_input("source.fetch URL is empty"));
+    }
+    if url.len() > MAX_SOURCE_FETCH_URL_BYTES {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL exceeds the contract limit",
+        ));
+    }
+    for byte in url.bytes() {
+        if byte == b'\\' {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL contains a backslash",
+            ));
+        }
+        if byte > 0x7e {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL contains non-ASCII bytes",
+            ));
+        }
+        if !(0x21..=0x7e).contains(&byte) {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL contains whitespace or control characters",
+            ));
+        }
+    }
+    let scheme_end = url
+        .find("://")
+        .ok_or_else(|| CoreError::invalid_input("source.fetch URL has no scheme"))?;
+    let scheme = url[..scheme_end].to_ascii_lowercase();
+    let default_port = match scheme.as_str() {
+        "http" => 80,
+        "https" => 443,
+        _ => {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL must use http or https",
+            ))
+        }
+    };
+    let rest = &url[scheme_end + 3..];
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let authority = &rest[..authority_end];
+    if authority.is_empty() || authority.contains('@') {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL has an invalid authority",
+        ));
+    }
+    let (host, port) = parse_source_authority(authority, default_port)?;
+    if port == default_port {
+        Ok(format!("{scheme}://{host}"))
+    } else {
+        Ok(format!("{scheme}://{host}:{port}"))
+    }
+}
+
+fn parse_source_authority(authority: &str, default_port: u16) -> CoreResult<(String, u16)> {
+    if let Some(rest) = authority.strip_prefix('[') {
+        let close = rest
+            .find(']')
+            .ok_or_else(|| CoreError::invalid_input("source.fetch IPv6 host is malformed"))?;
+        let address_text = &rest[..close];
+        let address = address_text
+            .parse::<Ipv6Addr>()
+            .map_err(|_| CoreError::invalid_input("source.fetch IPv6 host is malformed"))?;
+        let after = &rest[close + 1..];
+        let port = if after.is_empty() {
+            default_port
+        } else {
+            let port_text = after
+                .strip_prefix(':')
+                .ok_or_else(|| CoreError::invalid_input("source.fetch IPv6 port is malformed"))?;
+            parse_source_port(port_text)?
+        };
+        return Ok((format!("[{address}]"), port));
+    }
+    if authority.bytes().filter(|byte| *byte == b':').count() > 1 {
+        return Err(CoreError::invalid_input(
+            "source.fetch host contains multiple ports",
+        ));
+    }
+    let (host_text, port) = if let Some(index) = authority.rfind(':') {
+        let port_text = &authority[index + 1..];
+        if port_text.is_empty() {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL has an invalid port",
+            ));
+        }
+        (&authority[..index], parse_source_port(port_text)?)
+    } else {
+        (authority, default_port)
+    };
+    Ok((parse_source_host(host_text)?, port))
+}
+
+fn parse_source_port(port_text: &str) -> CoreResult<u16> {
+    if port_text.is_empty() || !port_text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL has an invalid port",
+        ));
+    }
+    if port_text.len() > 1 && port_text.starts_with('0') {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL has an invalid port",
+        ));
+    }
+    let port: u16 = port_text
+        .parse()
+        .map_err(|_| CoreError::invalid_input("source.fetch URL has an invalid port"))?;
+    if port == 0 {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL has an invalid port",
+        ));
+    }
+    Ok(port)
+}
+
+fn parse_source_host(host_text: &str) -> CoreResult<String> {
+    if let Ok(address) = host_text.parse::<Ipv4Addr>() {
+        return Ok(address.to_string());
+    }
+    if host_text.is_empty() || host_text.len() > 253 {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL has an invalid host",
+        ));
+    }
+    if host_text.starts_with('.') || host_text.ends_with('.') || host_text.contains("..") {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL has an invalid host",
+        ));
+    }
+    if !host_text.contains('.') {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL host must be a qualified public host name",
+        ));
+    }
+    for label in host_text.split('.') {
+        if label.is_empty() || label.len() > 63 {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL has an invalid host label",
+            ));
+        }
+        if label.starts_with('-') || label.ends_with('-') {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL has an invalid host label",
+            ));
+        }
+        if !label
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL has an invalid host label",
+            ));
+        }
+    }
+    if host_text
+        .split('.')
+        .next_back()
+        .is_some_and(|label| label.bytes().all(|byte| byte.is_ascii_digit()))
+    {
+        return Err(CoreError::invalid_input(
+            "source.fetch URL uses a non-canonical numeric host",
+        ));
+    }
+    Ok(host_text.to_ascii_lowercase())
 }

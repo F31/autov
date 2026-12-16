@@ -24,7 +24,7 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use autov_contracts::capability::{
-    SourceFetchRequest, SourceFetchResult, MAX_SOURCE_FETCH_URL_BYTES,
+    SourceFetchPurpose, SourceFetchRequest, SourceFetchResult, MAX_SOURCE_FETCH_URL_BYTES,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode as CoreErrorCode};
@@ -80,6 +80,18 @@ impl SafeSourceFetchProvider {
         cancel: &CancelToken,
     ) -> CoreResult<SourceFetchResult> {
         request.validate()?;
+        if !request.access_right_confirmed || !request.use_right_confirmed {
+            return Err(CoreError::authorization_required(
+                "source.fetch requires access and use right confirmation",
+            )
+            .with_stage("source.fetch.authorize"));
+        }
+        if request.declarant.trim().is_empty() {
+            return Err(
+                CoreError::validation("source.fetch rights declarant must not be empty")
+                    .with_stage("source.fetch.authorize"),
+            );
+        }
         if cancel.is_cancelled() {
             return Err(
                 CoreError::new(CoreErrorCode::Cancelled, "source.fetch was cancelled")
@@ -115,11 +127,17 @@ impl SafeSourceFetchProvider {
         let import = ImportRequest {
             url: request.url.clone(),
             authorization: ImportAuthorization {
-                purpose: DownloadPurpose::ImportForEditing,
-                declarant: request.authorization_ref.clone(),
-                acquired_at: now_millis_string(),
-                confirmed_access_right: false,
-                confirmed_use_right: false,
+                purpose: match request.purpose {
+                    SourceFetchPurpose::ImportForEditing => DownloadPurpose::ImportForEditing,
+                    SourceFetchPurpose::Archive => DownloadPurpose::Archive,
+                },
+                declarant: request.declarant.clone(),
+                acquired_at: request
+                    .acquired_at_ms
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(now_millis_string),
+                confirmed_access_right: request.access_right_confirmed,
+                confirmed_use_right: request.use_right_confirmed,
             },
             authorized_origins: vec![url.origin()],
         };
@@ -159,6 +177,9 @@ impl SafeSourceFetchProvider {
             content_hash,
             media_type,
             byte_len: asset.byte_length,
+            requested_url: asset.requested_url.to_string(),
+            final_url: asset.final_url.to_string(),
+            redirect_count: asset.redirect_count,
         })
     }
 }
@@ -219,6 +240,7 @@ fn map_link_error(error: LinkError) -> CoreError {
         | LinkErrorCode::InvalidHost
         | LinkErrorCode::InvalidPort => CoreErrorCode::InvalidInput,
         LinkErrorCode::DestinationNotAuthorized
+        | LinkErrorCode::AuthorizationNotConfirmed
         | LinkErrorCode::UnauthorizedRedirectOrigin
         | LinkErrorCode::AddressNotAllowed => CoreErrorCode::AuthorizationRequired,
         LinkErrorCode::ResolveFailed
@@ -321,6 +343,11 @@ mod tests {
             destination_dir: destination.to_string_lossy().into_owned(),
             max_bytes,
             authorization_ref: "grant-test".to_owned(),
+            purpose: SourceFetchPurpose::ImportForEditing,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant: "test-user".to_owned(),
+            acquired_at_ms: Some(1_700_000_000_000),
         }
     }
 
@@ -476,7 +503,10 @@ mod tests {
         let result = provider
             .fetch(
                 &request(
-                    format!("http://source.test:{}/image.png", server.port),
+                    format!(
+                        "http://source.test:{}/image.png?token=very-secret",
+                        server.port
+                    ),
                     directory.path(),
                     1024,
                 ),
@@ -486,6 +516,9 @@ mod tests {
         assert_eq!(result.byte_len, bytes.len() as u64);
         assert_eq!(result.media_type, "image/png");
         assert_eq!(result.content_hash, ContentHash::from_bytes(&bytes));
+        assert!(result.requested_url.contains("?<redacted>"));
+        assert!(!result.requested_url.contains("very-secret"));
+        assert!(!result.final_url.contains("very-secret"));
         let output = Path::new(&result.output_path);
         assert!(output.is_file());
         assert!(output.starts_with(directory.path()));
@@ -540,6 +573,38 @@ mod tests {
             .expect_err("a mixed public/private resolution must be rejected");
         assert_eq!(error.code, CoreErrorCode::AuthorizationRequired);
         assert_eq!(provider_code(&error), Some("address_not_allowed"));
+    }
+
+    #[test]
+    fn unconfirmed_rights_are_rejected_before_network_access() {
+        let directory = TestDir::new();
+        let provider = test_provider(
+            DestinationPolicy::fixture_loopback(&["source.test"]),
+            vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
+        );
+        let mut request = request("http://source.test/file".to_owned(), directory.path(), 1024);
+        request.use_right_confirmed = false;
+        let error = provider
+            .fetch(&request, &CancelToken::new())
+            .expect_err("unconfirmed use right must be rejected");
+        assert_eq!(error.code, CoreErrorCode::AuthorizationRequired);
+    }
+
+    #[test]
+    fn contract_origin_helper_matches_the_provider_parser() {
+        for url in [
+            "HTTPS://Media.Example.INVALID:443/clip.mp4?token=secret",
+            "http://example.com:80/file",
+            "http://example.com:8080/file",
+            "http://[2001:db8::1]:8080/file",
+        ] {
+            let parsed = LinkUrl::parse(url, MAX_SOURCE_FETCH_URL_BYTES).expect("provider URL");
+            assert_eq!(
+                autov_contracts::capability::source_fetch_origin(url).expect("contract origin"),
+                parsed.origin().to_string(),
+                "{url}"
+            );
+        }
     }
 
     #[test]

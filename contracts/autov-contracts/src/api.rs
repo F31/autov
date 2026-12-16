@@ -1,5 +1,5 @@
-use crate::capability::FontResource;
-use crate::content::{Artifact, ArtifactKind};
+use crate::capability::{FontResource, SourceFetchPurpose};
+use crate::content::{Artifact, ArtifactKind, ImportReport};
 use crate::error::CoreError;
 use crate::ids::{ArtifactId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use crate::job::{CancelOutcome, Job};
@@ -59,6 +59,18 @@ pub struct CreateProductionPlanRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateImportPlanRequest {
+    pub url: String,
+    pub purpose: SourceFetchPurpose,
+    pub access_right_confirmed: bool,
+    pub use_right_confirmed: bool,
+    pub declarant: String,
+    pub max_bytes: u64,
+    pub acquired_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StartJobRequest {
     pub plan_id: PlanId,
     pub actor: String,
@@ -95,6 +107,8 @@ pub struct ArtifactView {
 pub struct JobResult {
     pub job: Job,
     pub artifacts: Vec<ArtifactView>,
+    #[serde(default)]
+    pub import_report: Option<ImportReport>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -123,6 +137,7 @@ pub enum HostRequest {
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
     CreateProbePlan(CreateProbePlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
+    CreateImportPlan(CreateImportPlanRequest),
     GetPlan { plan_id: PlanId },
     IssueApprovalGrant(IssueApprovalGrantRequest),
     RevokeApprovalGrant { grant_id: GrantId },
@@ -130,6 +145,7 @@ pub enum HostRequest {
     GetJob { job_id: JobId },
     CancelJob { job_id: JobId },
     GetJobResult { job_id: JobId },
+    GetImportReport { job_id: JobId },
     GetArtifact(ArtifactViewRequest),
 }
 
@@ -153,6 +169,7 @@ pub enum HostResponse {
     Job(Option<Job>),
     Cancel(CancelOutcome),
     JobResult(JobResult),
+    ImportReport(Option<ImportReport>),
     Artifact(Option<ArtifactView>),
     Error(CoreError),
 }

@@ -211,10 +211,16 @@ impl<'a> LinkImporter<'a> {
         let initial_target = url.redacted();
         let initial_fingerprint = url.secret_fingerprint();
 
-        // The Host/Plan authorization layer owns access/use-right and purpose
-        // confirmation. This provider enforces the URL, destination, TLS,
-        // redirect, size, content and cancellation boundary; it records
-        // unknown rights rather than promoting unconfirmed input.
+        if !request.authorization.confirmed_access_right
+            || !request.authorization.confirmed_use_right
+        {
+            return Err(LinkError::new(
+                ErrorCode::AuthorizationNotConfirmed,
+                Stage::Validate,
+                Some(initial_target),
+                "access and use right confirmation is required before download",
+            ));
+        }
         if !request
             .authorized_origins
             .iter()

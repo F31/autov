@@ -1,11 +1,11 @@
 use autov_app::service::HostService;
 use autov_contracts::api::{
-    HostHandshakeRequest, HostRequest, HostResponse, IssueApprovalGrantRequest,
-    HOST_PROTOCOL_VERSION,
+    CreateImportPlanRequest, HostHandshakeRequest, HostRequest, HostResponse,
+    IssueApprovalGrantRequest, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{
     FileSource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
-    RenderSpec, RenderedFrames,
+    RenderSpec, RenderedFrames, SourceFetchPurpose,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -316,6 +316,33 @@ fn approval_cli_requires_an_interactive_terminal() -> Result<(), Box<dyn std::er
 }
 
 #[test]
+fn import_url_cli_requires_an_interactive_terminal() -> Result<(), Box<dyn std::error::Error>> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_autov-approve"))
+        .args([
+            "import-url",
+            "--workspace",
+            "unused-workspace",
+            "--url",
+            "https://platform.example.invalid/clip.png?token=secret",
+            "--purpose",
+            "import_for_editing",
+            "--max-bytes",
+            "1024",
+            "--declarant",
+            "test-user",
+        ])
+        .stdin(Stdio::null())
+        .output()?;
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("interactive terminal"),
+        "unexpected import-url CLI error: {stderr}"
+    );
+    Ok(())
+}
+
+#[test]
 fn host_binary_denies_approval_from_an_untrusted_executable(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("approval-host-untrusted")?;
@@ -369,6 +396,19 @@ fn host_binary_denies_approval_from_an_untrusted_executable(
         "grant-host-untrusted",
         Some(now_ms() + 60_000),
     )))?;
+    assert!(matches!(
+        response,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    let response = client.request(&HostRequest::CreateImportPlan(CreateImportPlanRequest {
+        url: "https://platform.example.invalid/clip.png".to_owned(),
+        purpose: SourceFetchPurpose::ImportForEditing,
+        access_right_confirmed: true,
+        use_right_confirmed: true,
+        declarant: "untrusted-test".to_owned(),
+        max_bytes: 1024,
+        acquired_at_ms: now_ms(),
+    }))?;
     assert!(matches!(
         response,
         HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired

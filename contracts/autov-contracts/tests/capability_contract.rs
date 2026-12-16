@@ -1,6 +1,6 @@
 use autov_contracts::capability::{
-    CapabilityDescriptor, CapabilityId, CapabilitySnapshot, ProviderBuild, SourceFetchRequest,
-    MAX_SOURCE_FETCH_URL_BYTES,
+    source_fetch_origin, CapabilityDescriptor, CapabilityId, CapabilitySnapshot, ProviderBuild,
+    SourceFetchPurpose, SourceFetchRequest, MAX_SOURCE_FETCH_URL_BYTES,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::ports::{Providers, SourceFetchProvider, SpeechSynthesisProvider};
@@ -104,6 +104,42 @@ fn source_fetch_fixture_and_contract_validation_are_real() {
     invalid = request;
     invalid.destination_dir = " ".to_owned();
     assert!(invalid.validate().is_err());
+}
+
+#[test]
+fn source_fetch_origin_is_canonical_and_rejects_ambiguous_hosts() {
+    assert_eq!(
+        source_fetch_origin("HTTPS://Media.Example.INVALID:443/clip.mp4?token=secret")
+            .expect("canonical origin"),
+        "https://media.example.invalid"
+    );
+    assert_eq!(
+        source_fetch_origin("http://[2001:db8::1]:8080/clip.mp4").expect("IPv6 origin"),
+        "http://[2001:db8::1]:8080"
+    );
+    for invalid in [
+        "http://localhost/clip.mp4",
+        "http://127.1/clip.mp4",
+        "http://user:pass@example.com/clip.mp4",
+        "http://example.com\\clip.mp4",
+        "ftp://example.com/clip.mp4",
+        "http://example.com:0/clip.mp4",
+    ] {
+        assert!(
+            source_fetch_origin(invalid).is_err(),
+            "{invalid} must be rejected"
+        );
+    }
+}
+
+#[test]
+fn source_fetch_rights_fields_default_conservatively_for_old_fixtures() {
+    let request = fetch_fixture();
+    assert_eq!(request.purpose, SourceFetchPurpose::ImportForEditing);
+    assert!(!request.access_right_confirmed);
+    assert!(!request.use_right_confirmed);
+    assert!(request.declarant.is_empty());
+    assert!(request.acquired_at_ms.is_none());
 }
 
 #[test]

@@ -123,6 +123,7 @@ pub struct TargetProfile {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum InputRef {
     File(FileSource),
+    DirectUrl { url: String },
     Asset(AssetRef),
     Artifact(ArtifactRef),
     Font(FontResource),

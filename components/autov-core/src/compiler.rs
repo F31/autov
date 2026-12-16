@@ -1,9 +1,11 @@
 use crate::plan_support::{
-    capability_snapshot, default_provider_builds, provider_binding, FFMPEG_PROVIDER_ID,
-    M0_RULE_VERSION, SCENE2D_PROVIDER_ID,
+    capability_snapshot, default_provider_builds, provider_binding,
+    source_fetch_capability_snapshot, source_fetch_provider_builds, FFMPEG_PROVIDER_ID,
+    M0_RULE_VERSION, SCENE2D_PROVIDER_ID, SOURCE_FETCH_PROVIDER_ID, SOURCE_FETCH_STAGING_LABEL,
 };
 use autov_contracts::capability::{
-    CapabilityId, FileSource, FontResource, MediaEncodeSpec, MediaProbeRequest, RenderSpec,
+    source_fetch_origin, CapabilityId, FileSource, FontResource, MediaEncodeSpec,
+    MediaProbeRequest, RenderSpec, SourceFetchRequest,
 };
 use autov_contracts::content::ArtifactKind;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -276,6 +278,119 @@ pub fn compile_probe(workspace_id: &WorkspaceId, source: &FileSource) -> CoreRes
             cpu_cores: 1,
             memory_mb: 1024,
             disk_mb: 4096,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}
+
+/// Compiles a workspace-scoped direct-link import OperationPlan. The plan
+/// captures user purpose/rights confirmation and the approved origin; the
+/// planner never performs network access itself.
+pub fn compile_import(
+    workspace_id: &WorkspaceId,
+    request: &SourceFetchRequest,
+) -> CoreResult<PlanContract> {
+    request.validate()?;
+    if !request.access_right_confirmed || !request.use_right_confirmed {
+        return Err(CoreError::authorization_required(
+            "direct-link import requires access and use right confirmation",
+        )
+        .with_stage("compiler.import"));
+    }
+    if request.declarant.trim().is_empty() {
+        return Err(CoreError::validation(
+            "direct-link import requires a non-empty rights declarant",
+        )
+        .with_stage("compiler.import"));
+    }
+    if request
+        .acquired_at_ms
+        .is_none_or(|acquired_at_ms| acquired_at_ms <= 0)
+    {
+        return Err(CoreError::validation(
+            "direct-link import requires a positive rights acquisition time",
+        )
+        .with_stage("compiler.import"));
+    }
+    if request.destination_dir != SOURCE_FETCH_STAGING_LABEL {
+        return Err(CoreError::validation(
+            "direct-link import destination must use the controlled staging label",
+        )
+        .with_stage("compiler.import"));
+    }
+    let destination = source_fetch_origin(&request.url)?;
+    let node_id = NodeId::new("source-1")?;
+    let output_contract = OutputContract {
+        media_type: "application/octet-stream".to_owned(),
+        artifact_kind: ArtifactKind::Other,
+        width: None,
+        height: None,
+        fps: None,
+        frame_count: None,
+    };
+    let graph = MediaGraph {
+        nodes: vec![GraphNode {
+            node_id: node_id.clone(),
+            capability: CapabilityId::SourceFetch,
+            parameters: NodeParameters::SourceFetch {
+                request: request.clone(),
+            },
+            output_contract: output_contract.clone(),
+        }],
+        edges: Vec::new(),
+    };
+    let provider_builds = source_fetch_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node_id,
+        provider_binding(
+            CapabilityId::SourceFetch,
+            SOURCE_FETCH_PROVIDER_ID,
+            &provider_builds,
+        )?,
+    );
+    let snapshot = source_fetch_capability_snapshot(&provider_builds)?;
+    let disk_mb = request
+        .max_bytes
+        .saturating_add(1_048_575)
+        .div_euclid(1_048_576)
+        .saturating_add(256);
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Workspace {
+            workspace_id: workspace_id.clone(),
+        },
+        purpose: PlanPurpose::Import,
+        body: PlanBody::Operation(OperationSpec {
+            operation_kind: OperationKind::Import,
+            input_refs: vec![InputRef::DirectUrl {
+                url: request.url.clone(),
+            }],
+            output_contract,
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::new(),
+        input_asset_hashes: BTreeMap::new(),
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([
+            EffectKind::LocalCompute,
+            EffectKind::LocalFileWrite,
+            EffectKind::Network,
+        ]),
+        approved_data_destinations: BTreeSet::from([destination]),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 1024,
+            disk_mb,
             max_workers: 1,
         },
         expiry_ms: None,

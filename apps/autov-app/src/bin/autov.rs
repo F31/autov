@@ -5,7 +5,7 @@ use autov_contracts::api::{
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::FontResource;
-use autov_contracts::ids::{JobId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::ids::{JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
@@ -34,6 +34,8 @@ const VALUE_FLAGS: &[&str] = &[
     "--codec",
     "--source",
     "--timeout-ms",
+    "--plan",
+    "--grant-id",
 ];
 const BOOL_FLAGS: &[&str] = &["--no-wait", "--help", "-h"];
 const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
@@ -150,6 +152,8 @@ fn execute(
         "apply" => execute_apply(client, parsed),
         "render" => execute_render(client, parsed),
         "probe" => execute_probe(client, parsed),
+        "start" => execute_start(client, parsed),
+        "import" => execute_import(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
@@ -320,6 +324,18 @@ fn execute_probe(
     start_and_finish(client, plan.plan_id, parsed, key)
 }
 
+fn execute_start(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let plan_id = PlanId::new(parsed.required("--plan")?)?;
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => format!("cli-start:{plan_id}"),
+    };
+    start_and_finish(client, plan_id, parsed, key)
+}
+
 fn start_and_finish(
     client: &mut HostClient,
     plan_id: autov_contracts::ids::PlanId,
@@ -431,6 +447,24 @@ fn execute_job(
     }
 }
 
+fn execute_import(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("report") => {
+            let job_id = JobId::new(
+                parsed
+                    .positional(2)
+                    .ok_or("import report requires a job id")?,
+            )?;
+            let response = client.request(&HostRequest::GetImportReport { job_id })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov import report <job-id>".into()),
+    }
+}
+
 fn reject_unexpected(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let is_error = matches!(response, HostResponse::Error(_));
     print_json(&response)?;
@@ -490,6 +524,8 @@ fn print_help() {
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\
+           start --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
+           import report <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\

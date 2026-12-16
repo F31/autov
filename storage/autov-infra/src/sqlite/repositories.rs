@@ -13,7 +13,7 @@ use crate::error::sqlite_error;
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, ContentHash,
-    RightsRecord,
+    ImportReport, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::events::EventEnvelope;
@@ -331,6 +331,42 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("insert asset", error))?;
+        Ok(())
+    }
+
+    fn get_import_report(&mut self, job_id: &JobId) -> CoreResult<Option<ImportReport>> {
+        let report = self
+            .transaction
+            .query_row(
+                "SELECT report_json FROM content_import_reports WHERE job_id = ?1",
+                params![job_id.as_str()],
+                |row| parse_stored_json::<ImportReport>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read import report", error))?;
+        if let Some(report) = &report {
+            report.validate()?;
+        }
+        Ok(report)
+    }
+
+    fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()> {
+        report.validate()?;
+        let report_json = encode_json(report, "import report")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_import_reports (
+                    job_id, import_id, plan_id, report_json, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    report.job_id.as_str(),
+                    report.import_id.as_str(),
+                    report.plan_id.as_str(),
+                    report_json.as_str(),
+                    report.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert import report", error))?;
         Ok(())
     }
 

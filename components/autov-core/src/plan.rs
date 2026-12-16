@@ -1,8 +1,8 @@
-use crate::compiler::{compile_probe, compile_production, ProductionCompileInput};
+use crate::compiler::{compile_import, compile_probe, compile_production, ProductionCompileInput};
 use crate::ids::{job_id_for, plan_id_for_hash};
 use crate::policy::{consume_grant_use, AuthorizationCheck, CURRENT_POLICY_EPOCH};
 use crate::transaction::within_transaction;
-use autov_contracts::capability::FileSource;
+use autov_contracts::capability::{FileSource, SourceFetchRequest};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
 use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
@@ -73,6 +73,18 @@ pub fn create_probe_plan(
     source: FileSource,
 ) -> CoreResult<PlanEnvelope> {
     let contract = compile_probe(workspace_id, &source)?;
+    create_plan(uow, contract)
+}
+
+/// Compiles and stores a workspace OperationPlan for one authorized direct-link
+/// import. Selection of purpose/rights belongs to the Host's trusted local
+/// entry point; this use case validates and freezes the resulting contract.
+pub fn create_import_plan(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+    request: &SourceFetchRequest,
+) -> CoreResult<PlanEnvelope> {
+    let contract = compile_import(workspace_id, request)?;
     create_plan(uow, contract)
 }
 

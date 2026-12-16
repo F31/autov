@@ -1,6 +1,8 @@
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::error::CoreResult;
-use autov_contracts::ids::{ArtifactId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId};
+use autov_contracts::ids::{
+    ArtifactId, AssetId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
+};
 
 fn short_hash(parts: &[&str], hex_chars: usize) -> String {
     let joined = parts.join("\u{1f}");
@@ -68,5 +70,30 @@ pub fn artifact_id_for(
     ArtifactId::new(format!(
         "artifact-{}",
         short_hash(&[job_id.as_str(), node_id.as_str(), &attempt, suffix], 24)
+    ))
+}
+
+pub fn asset_id_for(
+    job_id: &JobId,
+    node_id: &NodeId,
+    attempt_no: u32,
+    suffix: &str,
+) -> CoreResult<AssetId> {
+    let attempt = attempt_no.to_string();
+    AssetId::new(format!(
+        "asset-{}",
+        short_hash(&[job_id.as_str(), node_id.as_str(), &attempt, suffix], 24)
+    ))
+}
+
+pub fn import_session_id_for(
+    job_id: &JobId,
+    node_id: &NodeId,
+    attempt_no: u32,
+) -> CoreResult<ImportSessionId> {
+    let attempt = attempt_no.to_string();
+    ImportSessionId::new(format!(
+        "import-{}",
+        short_hash(&[job_id.as_str(), node_id.as_str(), &attempt], 24)
     ))
 }

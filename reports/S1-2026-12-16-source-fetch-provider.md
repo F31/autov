@@ -1,7 +1,7 @@
 # S1 证据：生产 `source.fetch` Provider
 
 > 日期：2026-12-16（UTC+08:00）  
-> 范围：S1 任务 4.4 的生产直链 Provider 层；OperationPlan、UI 目的/权利确认、SourceAsset/RightsRecord/ImportReport、Job 执行接线与真实公网测试源仍属未完成项。  
+> 范围：S1 任务 4.4 的生产直链 Provider 层；后续的 OperationPlan、受控权限入口、SourceAsset/RightsRecord/ImportReport 与 Job 执行接线已由 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 补齐；真实公网测试源仍未授权。
 > 结论：生产 Provider 已实现并装配进 Core Host 的 Provider 容器；传输层按 GLink 安全切片实现 PublicOnly、每跳 DNS/IP 校验与连接绑定、重定向 origin 限制、TLS 系统根、大小/超时/取消与失败清理。由于没有经授权的真实公网测试源，真实公网 HTTP/HTTPS 验收保持 `not_run`，任务 4.4 不勾选。
 
 ## 实现
@@ -20,10 +20,10 @@
     - 通过轮询桥接合同 `CancelToken` 到 GLink 取消标志，支持在响应体读取过程中取消。
 - **Host 装配**
   - [autov-core-host.rs](../apps/autov-app/src/bin/autov-core-host.rs) 在启动时构造 `SafeSourceFetchProvider` 并放入 `Providers.source_fetch`；系统信任库不可用时记录警告并禁用该 Provider，不影响 Host 启动。
-  - 当前 Core 的 source.fetch 节点执行路径仍明确返回不可用；Provider 装配不等于已开放 Job/Plan/导入执行。
+- 本切片交付时 Core 的 source.fetch 节点执行路径仍返回不可用；后续已由授权直链导入证据接通受控 OperationPlan/Job 路径。Provider 装配本身仍不等于完整导入。
 - **权限边界**
-  - Provider 不验证 `ApprovalGrant`，也不把 `authorization_ref` 当作权利确认；它把 `confirmed_access_right`/`confirmed_use_right` 保持为未知，不登记“用户已确认权利”的 RightsRecord。
-  - 访问/使用权利与目的确认、Grant 与网络目的地批准、SourceAsset/RightsRecord 登记必须由后续 Host/Plan/导入接线完成；在此之前不能把该 Provider 称为完整导入功能。
+- Provider 不验证 `ApprovalGrant`，但会要求请求中的访问/使用权确认与声明者，并把它们用于下载授权和 GLink RightsRecord；后续 Host/Plan/导入接线负责可信入口、Network grant 与 SourceAsset/RightsRecord/ImportReport 登记。
+- 访问/使用权利与目的确认、Grant 与网络目的地批准在后续授权直链导入证据中实现；真实公网源与完整 4.4 验收仍未闭合。
 
 ## 依赖与许可
 
@@ -43,7 +43,7 @@
 
 ## 验证
 
-- `cargo test -p autov-providers`：**21 unit tests passed**；同 crate 的媒体/渲染测试继续通过；
+- `cargo test -p autov-providers`：**23 unit tests passed**；同 crate 的媒体/渲染测试继续通过；
 - 新增源代码级测试覆盖：
   - 真实 loopback HTTP 下载、内容类型识别、SHA-256、ready 文件与 staging 清理；
   - 系统信任库可构造生产 Provider；
@@ -52,15 +52,16 @@
   - 跨 origin 重定向拒绝且不留下 staging/ready；
   - 超过 `max_bytes` 不留下 staging/ready；
   - 预取消与响应体进行中的取消；
+  - 未确认访问/使用权时拒绝下载；结果 URL 查询串脱敏；合同 origin 辅助函数与 Provider 解析一致；
   - GLink 测试夹具的 loopback 策略只在 `cfg(test)` 中存在，生产 Provider 构造固定使用 PublicOnly。
-- `cargo test --workspace`（真实 FFmpeg/font 环境，`CARGO_BUILD_JOBS=1`）：**138 passed, 0 failed**；包含 Host E2E 真实启动与既有基础测试；
+- `cargo test --workspace`（真实 FFmpeg/font 环境，`CARGO_BUILD_JOBS=1`）：**146 passed, 0 failed**（含后续授权直链导入测试）；包含 Host E2E 真实启动与既有基础测试；
 - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`：通过；
 - OpenSpec `validate --all --strict`：8/8；架构依赖检查 6 package；实验边界检查通过；Markdown 链接检查 345 links / 0 broken；`git diff --check` 通过。
 
 ## 未闭合项 / `not_run`
 
 - **真实公网固定测试源：`not_run`**。没有经授权的公网测试源，因此没有真实公网 HTTP/HTTPS 成功、真实 DNS、真实 TLS 证书链、真实重定向与字节限额证据；不得声称生产 SSRF 安全已获真实公网验证。
-- **任务 4.4 未完成**：来源 OperationPlan、UI 目的与权利确认、SourceAsset/RightsRecord/ImportReport、Job 节点执行、导入/探测与 Blob 注册、动态授权与失败恢复尚未实现。
+- **任务 4.4 仍未勾选**：OperationPlan、受控 CLI 目的/权利确认、SourceAsset/RightsRecord/ImportReport、Job 节点执行与 Blob 注册已由后续证据实现；真实公网测试源、桌面 UI、下载进度、速率/并发限制与完整验收仍未完成。
 - GLink 隔离切片的 HTTPS/真实 loopback 测试仍只是实验证据；生产 Provider 复用了其策略与实现，但生产环境的 TLS 系统根路径未经过真实公网握手验证。
 - OS DNS 解析调用本身不可被合同取消令牌中断；请求 deadline 在解析返回后才进入 GLink 同步网络循环。慢 DNS 可能需要系统解析器自身的超时，后续应评估有界 resolver。
 - 只允许当前 origin 的重定向；跨 origin 重定向的单独批准模型尚未实现，因此当前采取更窄的拒绝行为。
