@@ -27,9 +27,9 @@
 
 ## 验证
 
-- `cargo test --workspace`（真实 FFmpeg/font 环境，`CARGO_BUILD_JOBS=1`）：**119 passed, 0 failed**；
+- `cargo test --workspace`（真实 FFmpeg/font 环境，`CARGO_BUILD_JOBS=1`）：**120 passed, 0 failed**；
 - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`：通过；
-- [worker_process_contract.rs](../apps/autov-app/tests/worker_process_contract.rs)（7 项）：取消/超时进程树、崩溃/无效 JSON/伪造路径、进程数配额、磁盘配额、内存配额、超大响应拒绝；
+- [worker_process_contract.rs](../apps/autov-app/tests/worker_process_contract.rs)（8 项）：取消/超时进程树、崩溃/无效 JSON/伪造路径、进程数配额、磁盘配额、内存配额、超大响应拒绝、2 MiB stderr 洪泛下无死锁；
 - [kernel process.rs](../kernel/autov-kernel/src/process.rs) 单元测试查询 Job Object，确认内存、CPU 速率、活跃进程与 kill-on-close 配置写入；
 - [lease_recovery_contract.rs](../apps/autov-app/tests/lease_recovery_contract.rs) 记录 Provider 实际收到的 limits 等于 Plan 的 `resource_limits`；
 - [m0_e2e.rs](../apps/autov-app/tests/m0_e2e.rs) 在默认 Plan 资源限制下继续通过真实 Host→Worker→Skia/FFmpeg 路径；
@@ -43,4 +43,3 @@
 - Worker 自报心跳、常驻 Worker 池、输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱仍未实现；S1 任务 7.7 保持未勾选。
 - 资源限制仅在 Windows 生效；非 Windows 的 `ProcessJob` 回退为无操作。测试 fixture 的运行时编译需要测试环境提供 `rustc`。
 - 既有 Outbox 重试/游标、生产 `source.fetch`、Host 审批、多 Worker 恢复矩阵等仍按原边界开放。
-

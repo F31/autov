@@ -353,3 +353,19 @@ fn worker_oversized_response_is_rejected() {
         error.message
     );
 }
+
+#[test]
+fn worker_large_stderr_is_drained_without_deadlock() {
+    let client = Arc::new(WorkerProcessClient::with_command(
+        fixture_binary().to_path_buf(),
+        vec!["stderr-flood".to_owned()],
+        Duration::from_secs(10),
+    ));
+    let providers = Arc::new(worker_providers(client));
+    let error = providers
+        .media_probe
+        .probe(&probe_request(), &CancelToken::new())
+        .expect_err("fixture returns a structured failure");
+    assert_eq!(error.code, ErrorCode::WorkerFailed);
+    assert_eq!(error.message, "stderr flood handled");
+}

@@ -89,6 +89,22 @@ fn run() -> Result<(), String> {
             stdout.flush().map_err(|error| error.to_string())?;
             Ok(())
         }
+        Some("stderr-flood") => {
+            read_request();
+            let chunk = vec![b'e'; 1024 * 1024];
+            let mut stderr = io::stderr().lock();
+            for _ in 0..2 {
+                stderr
+                    .write_all(&chunk)
+                    .map_err(|error| error.to_string())?;
+            }
+            stderr.flush().map_err(|error| error.to_string())?;
+            let response = r#"{"protocol_version":1,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"stderr flood handled","retryable":false}}}"#;
+            io::stdout()
+                .lock()
+                .write_all(response.as_bytes())
+                .map_err(|error| error.to_string())
+        }
         Some("process-limit") => {
             let marker = Path::new(argument(&arguments, 1, "marker")?);
             read_request();
@@ -116,7 +132,7 @@ fn run() -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "usage: root|child|grandchild <pid_dir> <keep_alive_ms> | sleeper <ms> | bad-json | bad-compose-path | crash | write-big <path> <mb> | process-limit <marker> | allocate <mb> <marker> | huge-output"
+            "usage: root|child|grandchild <pid_dir> <keep_alive_ms> | sleeper <ms> | bad-json | bad-compose-path | crash | write-big <path> <mb> | process-limit <marker> | allocate <mb> <marker> | huge-output | stderr-flood"
                 .to_owned(),
         ),
     }
