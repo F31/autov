@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -54,6 +54,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 8,
         sql: SCHEMA_V8,
+    },
+    Migration {
+        version: 9,
+        sql: SCHEMA_V9,
     },
 ];
 
@@ -331,6 +335,13 @@ CREATE INDEX content_retention_roots_target_idx
     ON content_retention_roots (target_kind, target_id);
 "#;
 
+const SCHEMA_V9: &str = r#"
+CREATE TABLE policy_epochs (
+    workspace_id TEXT PRIMARY KEY NOT NULL,
+    epoch INTEGER NOT NULL CHECK (epoch > 0)
+);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -437,5 +448,18 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing retention roots table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 9)
+            .expect("v9 migration");
+        connection.execute_batch(migration.sql).expect("apply v9");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'policy_epochs'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing policy epochs table");
     }
 }

@@ -71,7 +71,7 @@
 - [ ] 7.1 实现 PlanEnvelope 与 Operation/Preparation/Production 的 typed plan、scope/purpose/body 校验和计划持久化；验证：工作区 Operation 不创建项目、项目 Production 固定 Revision、非法组合与资源越权被拒绝。
 - [ ] 7.2 实现 canonical 序列化与 plan hash，解析默认预算/质量/有效期/排序规则并排除 plan_id、Job、授权凭证、估算、执行记录与自身 hash；验证：C05 固定测试向量一致，修改成本/目的地/图/期限产生新 hash。
 - [ ] 7.3 实现 PlanEstimate、RouteDecision 与审批快照关联，确保估算/观测不改变计划身份；验证：刷新估算不改变 hash，过期/不匹配快照不能启动 Job，专家诊断能解释路线与缺口。
-- [ ] 7.4 实现 Policy 决策、ApprovalGrant 签发/校验/消费/撤销、reserved/committed/released/unknown 账本与 policy epoch；验证：可信 UI 之外不能签发，Agent/MCP/Skill/知识不能扩权，撤销停止未来步骤并保留历史。
+- [x] 7.4 实现 Policy 决策、ApprovalGrant 签发/校验/消费/撤销、reserved/committed/released/unknown 账本与 policy epoch；验证：可信 UI 之外不能签发，Agent/MCP/Skill/知识不能扩权，撤销停止未来步骤并保留历史。
 - [ ] 7.5 实现 `start_preparation`/`start_production` 单事务：授权消费、预算预留、Job、Outbox、幂等与全部回滚，外部调用在提交后执行；验证：故障注入任一点回滚、重复请求返回原 Job、无重复扣费。
 - [ ] 7.6 实现 Job/JobNodeAttempt 状态机、唯一计划引用、CAS 认领、Lease/epoch、心跳、取消/提交竞争裁定、终态不可回退；验证：恢复/重试不改图，取消/提交竞争只有单终态，技术成功与人工审阅分离。
 - [ ] 7.7 实现 Worker 协议与进程管理：只写 staging、不持 DB 权限、限制长度/超时/资源/日志、取消进程树、校验输入句柄与输出格式；验证：退出/超时/迟到结果/路径越权测试通过。

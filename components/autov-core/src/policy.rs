@@ -8,8 +8,6 @@ use autov_contracts::policy::{
 use autov_contracts::ports::{Repositories, UnitOfWork};
 use std::collections::BTreeSet;
 
-pub const CURRENT_POLICY_EPOCH: u64 = 1;
-
 #[derive(Debug, Clone)]
 pub struct AuthorizationCheck {
     pub workspace_id: WorkspaceId,
@@ -33,9 +31,55 @@ pub fn issue_grant(
 ) -> CoreResult<ApprovalGrant> {
     let grant = request.into_grant()?;
     within_transaction(uow, |repositories| {
+        let current_epoch = repositories.policy().policy_epoch(&grant.workspace_id)?;
+        if grant.policy_epoch != current_epoch {
+            return Err(CoreError::new(
+                ErrorCode::PolicyEpochStale,
+                format!(
+                    "grant policy epoch {} does not match current epoch {}",
+                    grant.policy_epoch, current_epoch
+                ),
+            ));
+        }
         repositories.policy().insert_grant(&grant)
     })?;
     Ok(grant)
+}
+
+pub fn current_policy_epoch(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+) -> CoreResult<u64> {
+    within_transaction(uow, |repositories| {
+        repositories.policy().policy_epoch(workspace_id)
+    })
+}
+
+pub fn advance_policy_epoch(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+    expected_epoch: u64,
+) -> CoreResult<u64> {
+    if expected_epoch == 0 {
+        return Err(CoreError::validation(
+            "expected policy epoch must be positive",
+        ));
+    }
+    let next_epoch = expected_epoch
+        .checked_add(1)
+        .ok_or_else(|| CoreError::validation("policy epoch cannot be advanced beyond u64"))?;
+    within_transaction(uow, |repositories| {
+        if !repositories
+            .policy()
+            .advance_policy_epoch(workspace_id, expected_epoch, next_epoch)?
+        {
+            return Err(CoreError::new(
+                ErrorCode::PolicyEpochStale,
+                "policy epoch changed; reload before advancing",
+            ));
+        }
+        Ok(next_epoch)
+    })
 }
 
 /// Pure authorization decision for one action. Local compute and managed

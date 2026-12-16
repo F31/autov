@@ -29,7 +29,7 @@ use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
 };
 use autov_contracts::plan::PlanEnvelope;
-use autov_contracts::policy::{ApprovalGrant, BudgetEntry};
+use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
     ContentRepository, IdempotencyRepository, JobRepository, OutboxRepository, PlanRepository,
     PolicyRepository, ProjectRepository, Repositories, RevisionRepository, StoredIdempotency,
@@ -1724,6 +1724,56 @@ impl PolicyRepository for SqliteRepositories<'_, '_> {
             return Err(missing_record(format!("budget entry {}", entry.entry_id)));
         }
         Ok(())
+    }
+
+    fn policy_epoch(&mut self, workspace_id: &WorkspaceId) -> CoreResult<u64> {
+        let epoch: Option<i64> = self
+            .transaction
+            .query_row(
+                "SELECT epoch FROM policy_epochs WHERE workspace_id = ?1",
+                params![workspace_id.as_str()],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read policy epoch", error))?;
+        let Some(epoch) = epoch else {
+            return Ok(INITIAL_POLICY_EPOCH);
+        };
+        let epoch =
+            parse_u64(epoch, 0).map_err(|error| sqlite_error("parse policy epoch", error))?;
+        if epoch == 0 {
+            return Err(corrupt("policy epoch must be positive"));
+        }
+        Ok(epoch)
+    }
+
+    fn advance_policy_epoch(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        expected_epoch: u64,
+        next_epoch: u64,
+    ) -> CoreResult<bool> {
+        if expected_epoch == 0 || next_epoch <= expected_epoch {
+            return Err(CoreError::validation(
+                "policy epoch must advance to a larger positive value",
+            ));
+        }
+        if self.policy_epoch(workspace_id)? != expected_epoch {
+            return Ok(false);
+        }
+        let next_epoch = to_sql_unsigned(next_epoch, "policy epoch")?;
+        let expected_epoch = to_sql_unsigned(expected_epoch, "policy epoch")?;
+        let updated = self
+            .transaction
+            .execute(
+                "INSERT INTO policy_epochs (workspace_id, epoch)
+                 VALUES (?1, ?2)
+                 ON CONFLICT(workspace_id) DO UPDATE SET epoch = excluded.epoch
+                 WHERE policy_epochs.epoch = ?3",
+                params![workspace_id.as_str(), next_epoch, expected_epoch],
+            )
+            .map_err(|error| sqlite_error("advance policy epoch", error))?;
+        Ok(updated == 1)
     }
 }
 

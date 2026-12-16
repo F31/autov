@@ -162,6 +162,7 @@ fn execute(
         "asset" => execute_asset(client, parsed),
         "knowledge" => execute_knowledge(client, parsed),
         "content" => execute_content(client, parsed),
+        "policy" => execute_policy(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
@@ -240,6 +241,19 @@ fn execute_content(
             print_response(response)
         }
         _ => Err("usage: autov content <gc-preview|retention>".into()),
+    }
+}
+
+fn execute_policy(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("epoch") => {
+            let response = client.request(&HostRequest::GetPolicyEpoch)?;
+            print_response(response)
+        }
+        _ => Err("usage: autov policy epoch".into()),
     }
 }
 
@@ -626,6 +640,7 @@ fn print_help() {
            knowledge rebuild-index\n\
            content gc-preview\n\
            content retention\n\
+           policy epoch\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\

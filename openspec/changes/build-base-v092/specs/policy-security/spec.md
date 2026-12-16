@@ -36,6 +36,12 @@ ApprovalGrant MUST 由可信本地 UI 或用户预先配置的受限渠道签发
 - **THEN** 第二步及后续收费/外发被阻止
 - **AND** 第一步的费用与对账记录仍保留
 
+#### Scenario: Policy epoch 推进使旧授权失效
+- **GIVEN** 一个 Grant 在 policy epoch N 签发且尚未过期
+- **WHEN** 可信渠道将工作区 policy epoch 推进到 N+1
+- **THEN** 使用旧 epoch Grant 启动新 Job 被拒绝并返回 PolicyEpochStale
+- **AND** 已存在的 Job、预算与历史记录保留，新副作用需要当前 epoch 的新 Grant
+
 ### Requirement: 网络与不可信文件安全
 应用 MUST 默认不监听网络端口并显式配置远程 Provider；直链与网络访问 MUST 防止 SSRF、DNS rebinding、未授权重定向与无限重试，默认仅公网目标，连接必须绑定已验证 IP，签名 URL 与凭据不得进入普通日志。导入包与文件 MUST 防御路径穿越、ZIP 炸弹、恶意 XML、宏与嵌入程序，并限制递归、页数、解压比例与总字节。
 

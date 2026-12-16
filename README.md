@@ -55,6 +55,13 @@ Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独�
 
 外部副作用计划需要 `ApprovalGrant`。仅与 Core Host 同目录的受控 `autov-approve` 可在交互终端中签发/撤销计划绑定授权；普通 IPC、CLI 非交互/MCP 路径不能签发。
 
+Policy epoch 按工作区持久化并随 Grant 绑定；`autov policy epoch` 可查询当前值，受控 `autov-approve advance-epoch --expected <current>` 可在交互确认后推进 epoch。推进后旧 epoch Grant 不能启动新 Job，已有 Job、预算与历史记录保留。
+
+```powershell
+.\target\debug\autov.exe --workspace C:\path\to\workspace policy epoch
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace advance-epoch --expected 1
+```
+
 Core Host 装配生产直链 `source.fetch` Provider，并支持授权直链导入的工作区 OperationPlan、Job 执行与 SourceAsset/Original Representation/RightsRecord/ImportReport 登记：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消/超限不登记 ready 资产。目的和访问/使用权确认只由同目录受控 `autov-approve` 的交互终端入口提交；普通 IPC/MCP 路径不能创建导入计划或签发 Network grant。真实公网链路已使用 `httpbin.org` 公共测试文件完成一次验收，长期回归仍以隔离夹具为主。
 
 领域事件使用统一 EventEnvelope 与事务 outbox，投递消费按 `(event_id, consumer)` 去重。Host API `ReadEvents` 支持增量游标分页；未提供游标或游标对应事件已不可用时返回 `snapshot_required` 与最新游标，客户端须读取完整状态快照后再继续。事件信封只接受受长度限制的 `payload_ref` 引用，拒绝内联 `data:`/base64 大媒体，不把凭据或媒体本体放进事件。

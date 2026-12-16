@@ -2,7 +2,7 @@ use crate::compiler::{
     compile_import, compile_local_import, compile_probe, compile_production, ProductionCompileInput,
 };
 use crate::ids::{job_id_for, plan_id_for_hash};
-use crate::policy::{consume_grant_use, AuthorizationCheck, CURRENT_POLICY_EPOCH};
+use crate::policy::{consume_grant_use, AuthorizationCheck};
 use crate::transaction::within_transaction;
 use autov_contracts::capability::{FileSource, LocalImportRequest, SourceFetchRequest};
 use autov_contracts::composition::LayerContent;
@@ -310,6 +310,9 @@ fn authorize_start_grants(
         }
     }
     let mut budget_grant_id: Option<GrantId> = None;
+    let policy_epoch = repositories
+        .policy()
+        .policy_epoch(plan.contract.scope.workspace_id())?;
     for action in &required_actions {
         let grant_id = grants_by_action.get(action).ok_or_else(|| {
             CoreError::authorization_required(format!(
@@ -327,7 +330,7 @@ fn authorize_start_grants(
             destinations: plan.contract.approved_data_destinations.clone(),
             data_classes: BTreeSet::new(),
             now_ms,
-            policy_epoch: CURRENT_POLICY_EPOCH,
+            policy_epoch,
         };
         consume_grant_use(repositories, grant_id, &check)?;
         if budget_grant_id.is_none() || *action == AuthorizationAction::Paid {

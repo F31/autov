@@ -23,7 +23,7 @@
   - `autov-approve` 与服务共享 [host_connect.rs](../apps/autov-app/src/host_connect.rs) 的本地 Host 发现/自动启动逻辑。
 - **既有证据保持**
   - StartJob 继续按 effects/成本/目的地派生必需 action、消费 grant、预留预算并以幂等方式创建 Job/Outbox；新审批通道不改写该事务。
-  - `policy_epoch` 仍为固定常量，未引入动态 epoch。
+- `policy_epoch` 已由后续 [Policy epoch 证据](S1-2026-12-16-policy-epoch.md) 改为按工作区持久化并由可信渠道推进；旧 epoch Grant 启动新 Job 被拒绝。
 
 ## 验证
 
@@ -40,7 +40,7 @@
 ## 边界与未闭合项
 
 - 信任边界是**同一 OS 用户下的受控可执行镜像路径 + 交互 TTY 确认**，不是签名校验、Windows Hello 或进程沙箱；同用户恶意进程仍可能替换/自动化受控程序，若要更强边界需可信 UI/签名/OS 隔离。
-- 审批 CLI 只支持 Plan-bound grant；AgentRun-bound grant、预授权档位 UI、撤销入口 UI、授权查询列表和动态 policy epoch 尚未实现。
+- 审批 CLI 只支持 Plan-bound grant；AgentRun-bound grant、预授权档位 UI、撤销入口 UI、授权查询列表仍属后续增强；动态 policy epoch 已由 [Policy epoch 证据](S1-2026-12-16-policy-epoch.md) 补齐。
 - 新增 Host 协议方法是版本 1 的增量方法；Host 与 CLI/MCP 仍应作为同一套构建部署；旧客户端不会知道审批方法。
 - 生产 `source.fetch` Provider 已由 [source.fetch Provider 证据](S1-2026-12-16-source-fetch-provider.md) 实现并装配进 Host Provider 容器；授权直链的 OperationPlan、受控权限入口、SourceAsset/RightsRecord/ImportReport 与 Job 执行接线已由 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 补齐。审批通道自身仍不直接发起网络请求。
-- `httpbin.org/image/png` 真实公网正向验收与 GLink 40 项测试已通过，任务 4.4 已按现有验证项勾选；自有固定公网源与完整公网失败矩阵仍未执行。任务 1.7 已勾选；7.4/7.5/7.7/8.3 仍未整体勾选。
+- `httpbin.org/image/png` 真实公网正向验收与 GLink 40 项测试已通过，任务 4.4 已按现有验证项勾选；自有固定公网源与完整公网失败矩阵仍未执行。任务 1.7、7.4 已勾选；7.5/7.7/8.3 仍未整体勾选。

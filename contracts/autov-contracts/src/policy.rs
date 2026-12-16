@@ -5,6 +5,8 @@ use crate::plan::ResourceLimits;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+pub const INITIAL_POLICY_EPOCH: u64 = 1;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AuthorizationAction {

@@ -290,6 +290,92 @@ fn trusted_approver_issues_and_revokes_plan_bound_grants_over_ipc(
 }
 
 #[test]
+fn policy_epoch_advance_invalidates_existing_grants() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("policy-epoch")?;
+    let plan = {
+        let mut uow = SqliteUnitOfWork::open(dir.database())?;
+        paid_plan(&mut uow)?
+    };
+    let executable = std::env::current_exe()?;
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers())
+        .with_trusted_approver(Some(executable.clone()));
+
+    let initial = match service.handle(HostRequest::GetPolicyEpoch) {
+        HostResponse::PolicyEpoch(epoch) => epoch,
+        other => panic!("unexpected policy epoch response: {other:?}"),
+    };
+    assert_eq!(initial, 1);
+    let denied = service.handle(HostRequest::AdvancePolicyEpoch {
+        expected_epoch: initial,
+    });
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    let advanced = match service.handle_for_client(
+        HostRequest::AdvancePolicyEpoch {
+            expected_epoch: initial,
+        },
+        Some(executable.as_path()),
+    ) {
+        HostResponse::PolicyEpoch(epoch) => epoch,
+        other => panic!("unexpected policy epoch response: {other:?}"),
+    };
+    assert_eq!(advanced, 2);
+
+    let response = service.handle_for_client(
+        HostRequest::IssueApprovalGrant(grant_request(
+            &plan,
+            "grant-epoch-2",
+            Some(now_ms() + 60_000),
+        )),
+        Some(executable.as_path()),
+    );
+    let grant = match response {
+        HostResponse::Grant(grant) => grant,
+        other => panic!("unexpected approval response: {other:?}"),
+    };
+    assert_eq!(grant.policy_epoch, 2);
+
+    let advanced = match service.handle_for_client(
+        HostRequest::AdvancePolicyEpoch {
+            expected_epoch: advanced,
+        },
+        Some(executable.as_path()),
+    ) {
+        HostResponse::PolicyEpoch(epoch) => epoch,
+        other => panic!("unexpected policy epoch response: {other:?}"),
+    };
+    assert_eq!(advanced, 3);
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let stale = start_job(
+        &mut uow,
+        &plan.plan_id,
+        "test",
+        "stale-epoch-start",
+        &[grant.grant_id],
+        now_ms(),
+    )
+    .expect_err("an old-epoch grant must not start a job");
+    assert_eq!(stale.code, ErrorCode::PolicyEpochStale);
+
+    let stale_advance = service.handle_for_client(
+        HostRequest::AdvancePolicyEpoch { expected_epoch: 2 },
+        Some(executable.as_path()),
+    );
+    assert!(matches!(
+        stale_advance,
+        HostResponse::Error(error) if error.code == ErrorCode::PolicyEpochStale
+    ));
+    let current = match service.handle(HostRequest::GetPolicyEpoch) {
+        HostResponse::PolicyEpoch(epoch) => epoch,
+        other => panic!("unexpected policy epoch response: {other:?}"),
+    };
+    assert_eq!(current, 3);
+    Ok(())
+}
+
+#[test]
 fn approval_cli_requires_an_interactive_terminal() -> Result<(), Box<dyn std::error::Error>> {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_autov-approve"))
         .args([

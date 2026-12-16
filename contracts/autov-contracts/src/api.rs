@@ -282,6 +282,10 @@ pub enum HostRequest {
     PreviewContentGc,
     ExecuteContentGc(ExecuteContentGcRequest),
     ReadEvents(ReadEventsRequest),
+    GetPolicyEpoch,
+    AdvancePolicyEpoch {
+        expected_epoch: u64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -316,5 +320,6 @@ pub enum HostResponse {
     ContentGcPreview(ContentGcPreview),
     ContentGcExecuted(ContentGcExecution),
     EventPage(EventPage),
+    PolicyEpoch(u64),
     Error(CoreError),
 }

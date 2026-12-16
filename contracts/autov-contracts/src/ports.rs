@@ -217,6 +217,13 @@ pub trait PolicyRepository {
     fn insert_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()>;
     fn get_budget_entry(&mut self, entry_id: &str) -> CoreResult<Option<BudgetEntry>>;
     fn update_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()>;
+    fn policy_epoch(&mut self, workspace_id: &WorkspaceId) -> CoreResult<u64>;
+    fn advance_policy_epoch(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        expected_epoch: u64,
+        next_epoch: u64,
+    ) -> CoreResult<bool>;
 }
 
 /// Transactional event outbox. `insert_event` shares the caller's UoW

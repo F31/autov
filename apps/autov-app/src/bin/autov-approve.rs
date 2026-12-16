@@ -61,6 +61,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("content-protect") => content_protect(&mut client, &parsed),
         Some("content-unprotect") => content_unprotect(&mut client, &parsed),
         Some("content-gc") => content_gc(&mut client, &parsed),
+        Some("advance-epoch") => advance_epoch(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -467,6 +468,33 @@ fn content_gc(
     }
 }
 
+fn advance_epoch(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let expected_epoch = required(parsed, "--expected")?.parse::<u64>()?;
+    let next_epoch = expected_epoch
+        .checked_add(1)
+        .ok_or("policy epoch cannot advance beyond u64")?;
+    println!("Advance policy epoch from {expected_epoch} to {next_epoch}");
+    confirm(
+        "Type CONFIRM to advance the policy epoch and invalidate older grants: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::AdvancePolicyEpoch { expected_epoch })?;
+    match response {
+        HostResponse::PolicyEpoch(epoch) => {
+            println!("Policy epoch: {epoch}");
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected policy epoch response: {other:?}").into()),
+    }
+}
+
 fn print_retention_roots(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::ContentRetentionRoots(roots) => {
@@ -604,6 +632,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--kind",
                 "--reason",
                 "--preview",
+                "--expected",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -657,6 +686,7 @@ fn print_help() {
            content-unprotect --target <asset|artifact> --id <id> \\\n\
                  --kind <user-lock|delivered-artifact>\n\
            content-gc --preview <preview-hash>\n\
+           advance-epoch --expected <current-epoch>\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

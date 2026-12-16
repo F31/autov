@@ -698,6 +698,17 @@ impl HostService {
                 let page = events::read_events(&mut uow, request.cursor.as_ref(), request.limit)?;
                 Ok(HostResponse::EventPage(page))
             }
+            HostRequest::GetPolicyEpoch => {
+                let mut uow = self.open_uow()?;
+                let epoch = policy::current_policy_epoch(&mut uow, &self.workspace_id)?;
+                Ok(HostResponse::PolicyEpoch(epoch))
+            }
+            HostRequest::AdvancePolicyEpoch { expected_epoch } => {
+                let mut uow = self.open_uow()?;
+                let epoch =
+                    policy::advance_policy_epoch(&mut uow, &self.workspace_id, expected_epoch)?;
+                Ok(HostResponse::PolicyEpoch(epoch))
+            }
         }
     }
 
@@ -710,10 +721,13 @@ impl HostService {
         request: IssueApprovalGrantRequest,
     ) -> CoreResult<ApprovalGrant> {
         let mut uow = self.open_uow()?;
-        let plan = within_transaction(&mut uow, |repositories| {
-            repositories.plans().get_plan(&request.plan_id)
-        })?
-        .ok_or_else(|| CoreError::not_found(format!("plan {} not found", request.plan_id)))?;
+        let (plan, policy_epoch) = within_transaction(&mut uow, |repositories| {
+            let plan = repositories.plans().get_plan(&request.plan_id)?;
+            let policy_epoch = repositories.policy().policy_epoch(&self.workspace_id)?;
+            Ok((plan, policy_epoch))
+        })?;
+        let plan = plan
+            .ok_or_else(|| CoreError::not_found(format!("plan {} not found", request.plan_id)))?;
         plan.verify_hash()?;
         if plan.contract.scope.workspace_id() != &self.workspace_id {
             return Err(CoreError::new(
@@ -753,7 +767,7 @@ impl HostService {
             resource_limits: Some(plan.contract.resource_limits.clone()),
             issued_at_ms: now_ms,
             expires_at_ms: request.expires_at_ms,
-            policy_epoch: policy::CURRENT_POLICY_EPOCH,
+            policy_epoch,
             remaining_uses: request.remaining_uses,
         };
         policy::issue_grant(&mut uow, grant_request)
@@ -890,6 +904,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::AddContentRetentionRoot(_)
             | HostRequest::RemoveContentRetentionRoot(_)
             | HostRequest::ExecuteContentGc(_)
+            | HostRequest::AdvancePolicyEpoch { .. }
     )
 }
 
