@@ -165,6 +165,7 @@ fn execute(
         "knowledge" => execute_knowledge(client, parsed),
         "content" => execute_content(client, parsed),
         "policy" => execute_policy(client, parsed),
+        "acceptance" => execute_acceptance(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
@@ -257,6 +258,26 @@ fn execute_policy(
         }
         _ => Err("usage: autov policy epoch".into()),
     }
+}
+
+fn execute_acceptance(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let job_id = JobId::new(
+        parsed
+            .positional(2)
+            .ok_or("usage: autov acceptance get|create <job-id>")?,
+    )?;
+    let request = match parsed.positional(1) {
+        Some("get") => HostRequest::GetAcceptanceReport { job_id },
+        Some("create") => HostRequest::CreateAcceptanceReport(
+            autov_contracts::api::CreateAcceptanceReportRequest { job_id },
+        ),
+        _ => return Err("usage: autov acceptance get|create <job-id>".into()),
+    };
+    let response = client.request(&request)?;
+    print_response(response)
 }
 
 fn execute_project(
@@ -682,6 +703,7 @@ fn print_help() {
            content gc-preview\n\
            content retention\n\
            policy epoch\n\
+           acceptance get|create <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\

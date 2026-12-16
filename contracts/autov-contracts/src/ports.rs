@@ -8,6 +8,7 @@ use crate::content::{
     ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
     RetentionTarget, StoredBlob,
 };
+use crate::delivery::AcceptanceReport;
 use crate::error::CoreResult;
 use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
@@ -76,6 +77,7 @@ pub trait Repositories {
     fn jobs(&mut self) -> &mut dyn JobRepository;
     fn policy(&mut self) -> &mut dyn PolicyRepository;
     fn outbox(&mut self) -> &mut dyn OutboxRepository;
+    fn delivery(&mut self) -> &mut dyn DeliveryRepository;
 }
 
 pub trait UnitOfWork {
@@ -224,6 +226,12 @@ pub trait PolicyRepository {
         expected_epoch: u64,
         next_epoch: u64,
     ) -> CoreResult<bool>;
+}
+
+pub trait DeliveryRepository {
+    fn get_acceptance_report(&mut self, job_id: &JobId) -> CoreResult<Option<AcceptanceReport>>;
+    fn insert_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()>;
+    fn update_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()>;
 }
 
 /// Transactional event outbox. `insert_event` shares the caller's UoW

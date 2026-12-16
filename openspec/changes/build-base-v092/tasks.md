@@ -107,7 +107,7 @@
 
 ## 11. 质量、交付与 ScenarioKit
 
-- [ ] 11.1 实现 AcceptanceReport 的 Goal/Revision/Plan/Job 关联、必需产物、技术/政策/损失/警告、technical/review/delivery 状态与证据引用；验证：Job 成功而审阅 pending 时不得 accepted，Revision 修改后旧报告不继承，Agent 声明不能替代报告。
+- [x] 11.1 实现 AcceptanceReport 的 Goal/Revision/Plan/Job 关联、必需产物、技术/政策/损失/警告、technical/review/delivery 状态与证据引用；验证：Job 成功而审阅 pending 时不得 accepted，Revision 修改后旧报告不继承，Agent 声明不能替代报告。
 - [ ] 11.2 实现 Q0 确定性检查与 Q1 有限诊断：输出解码/帧数/时长/流/字幕/静音/响度/同步/色彩/合同与缺字/溢出/遮挡风险/缺件/参数定位；验证：严重失败阻止技术成功，IssueRecord 可定位，修改复验后状态正确变化。
 - [ ] 11.3 实现 DeliveryProfile、DeliveryRevision、画幅/字幕/品牌覆盖与独立变体重试，禁止在 Delivery 复制创作事实；验证：横竖变体引用同一 Composition Revision，内容/镜头结构变化必须新 Revision。
 - [ ] 11.4 实现 PublishKit 版本目录、视频/字幕/封面/metadata/provenance/acceptance/manifest、无字幕 not_applicable、changes.json 与文案修改复用 Blob；验证：旧版保留、文案变化视频哈希不变、外部导出目录可独立校验。

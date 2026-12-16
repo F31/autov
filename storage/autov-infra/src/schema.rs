@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 9;
+pub const SCHEMA_VERSION: u32 = 10;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -58,6 +58,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 9,
         sql: SCHEMA_V9,
+    },
+    Migration {
+        version: 10,
+        sql: SCHEMA_V10,
     },
 ];
 
@@ -342,6 +346,16 @@ CREATE TABLE policy_epochs (
 );
 "#;
 
+const SCHEMA_V10: &str = r#"
+CREATE TABLE delivery_acceptance_reports (
+    acceptance_id TEXT PRIMARY KEY NOT NULL,
+    job_id TEXT NOT NULL UNIQUE REFERENCES job_jobs (job_id),
+    report_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -461,5 +475,18 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing policy epochs table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 10)
+            .expect("v10 migration");
+        connection.execute_batch(migration.sql).expect("apply v10");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'delivery_acceptance_reports'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing acceptance reports table");
     }
 }

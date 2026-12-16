@@ -7,6 +7,7 @@ pub mod canonical;
 pub mod capability;
 pub mod composition;
 pub mod content;
+pub mod delivery;
 pub mod error;
 pub mod events;
 pub mod ids;

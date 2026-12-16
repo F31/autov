@@ -19,7 +19,7 @@ use autov_core::plan::required_authorization_actions;
 use autov_core::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{events, job, knowledge, plan, policy, retention};
+use autov_core::{delivery, events, job, knowledge, plan, policy, retention};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -743,6 +743,32 @@ impl HostService {
                     policy::advance_policy_epoch(&mut uow, &self.workspace_id, expected_epoch)?;
                 Ok(HostResponse::PolicyEpoch(epoch))
             }
+            HostRequest::CreateAcceptanceReport(request) => {
+                let mut uow = self.open_uow()?;
+                let report = delivery::create_acceptance_report(
+                    &mut uow,
+                    &request.job_id,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::AcceptanceReport(Some(report)))
+            }
+            HostRequest::GetAcceptanceReport { job_id } => {
+                let mut uow = self.open_uow()?;
+                let report = delivery::get_acceptance_report(&mut uow, &job_id)?;
+                Ok(HostResponse::AcceptanceReport(report))
+            }
+            HostRequest::RecordAcceptanceReview(request) => {
+                let mut uow = self.open_uow()?;
+                let report = delivery::record_acceptance_review(
+                    &mut uow,
+                    &request.job_id,
+                    request.decision,
+                    &request.actor,
+                    request.note.as_deref(),
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::AcceptanceReport(Some(report)))
+            }
         }
     }
 
@@ -939,6 +965,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::RemoveContentRetentionRoot(_)
             | HostRequest::ExecuteContentGc(_)
             | HostRequest::AdvancePolicyEpoch { .. }
+            | HostRequest::RecordAcceptanceReview(_)
     )
 }
 

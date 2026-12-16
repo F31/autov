@@ -1,0 +1,509 @@
+use autov_app::service::HostService;
+use autov_contracts::api::{
+    CreateAcceptanceReportRequest, HostRequest, HostResponse, RecordAcceptanceReviewRequest,
+};
+use autov_contracts::capability::{
+    FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
+    RenderSpec, RenderedFrames,
+};
+use autov_contracts::composition::{
+    Color, Layer, LayerContent, PlacementMode, TextLayer, Transform,
+};
+use autov_contracts::content::{Artifact, ArtifactRef, ContentHash};
+use autov_contracts::delivery::{
+    DeliveryStatus, PolicyStatus, ReviewDecision, ReviewStatus, TechnicalStatus,
+};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{ArtifactId, GrantId, JobId, ProjectId, WorkspaceId};
+use autov_contracts::job::{AttemptState, JobNodeAttempt, JobState};
+use autov_contracts::plan::{EffectKind, PlanEnvelope};
+use autov_contracts::policy::{ApprovalOrigin, AuthorizationAction, GrantIssueRequest};
+use autov_contracts::ports::{
+    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
+};
+use autov_contracts::project::{
+    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+};
+use autov_contracts::time::{Fps, RationalTime};
+use autov_core::compiler::{compile_production, ProductionCompileInput};
+use autov_core::delivery::{
+    create_acceptance_report, get_acceptance_report, record_acceptance_review,
+};
+use autov_core::plan::{create_plan, create_production_plan, start_production};
+use autov_core::policy::issue_grant;
+use autov_core::project::{apply_commands, create_project, get_project, get_revision};
+use autov_core::transaction::within_transaction;
+use autov_infra::SqliteUnitOfWork;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+struct TestDir {
+    path: PathBuf,
+}
+
+impl TestDir {
+    fn new(label: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("autov-{label}-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(path.join(".autov"))?;
+        Ok(Self { path })
+    }
+
+    fn database(&self) -> PathBuf {
+        self.path.join(".autov").join("autov.db")
+    }
+}
+
+impl Drop for TestDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+struct UnusedRenderer;
+impl Scene2DRenderer for UnusedRenderer {
+    fn render_frames(
+        &self,
+        _spec: &RenderSpec,
+        _output_dir: &Path,
+        _cancel: &CancelToken,
+    ) -> CoreResult<RenderedFrames> {
+        Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "acceptance test does not execute render nodes",
+        ))
+    }
+}
+
+struct UnusedProbe;
+impl MediaProbeProvider for UnusedProbe {
+    fn probe(
+        &self,
+        _request: &MediaProbeRequest,
+        _cancel: &CancelToken,
+    ) -> CoreResult<MediaProbeResult> {
+        Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "acceptance test does not execute probe nodes",
+        ))
+    }
+}
+
+struct UnusedComposer;
+impl MediaComposeProvider for UnusedComposer {
+    fn compose_frames(
+        &self,
+        _request: &MediaComposeRequest,
+        _cancel: &CancelToken,
+    ) -> CoreResult<MediaComposeResult> {
+        Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "acceptance test does not execute compose nodes",
+        ))
+    }
+}
+
+fn providers() -> Arc<Providers> {
+    Arc::new(Providers {
+        renderer: Arc::new(UnusedRenderer),
+        media_probe: Arc::new(UnusedProbe),
+        media_compose: Arc::new(UnusedComposer),
+        source_fetch: None,
+        local_import: None,
+    })
+}
+
+fn workspace_id() -> WorkspaceId {
+    WorkspaceId::new("default").expect("workspace id")
+}
+
+fn create_scene_project(
+    uow: &mut SqliteUnitOfWork,
+    project_id: &ProjectId,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let project = create_project(
+        uow,
+        &CreateProjectRequest {
+            workspace_id: workspace_id(),
+            project_id: Some(project_id.clone()),
+            name: "Acceptance".to_owned(),
+            goal: VideoGoalSpec::new("Acceptance"),
+            initial_composition: None,
+            actor: "test".to_owned(),
+        },
+        1_000,
+    )?;
+    let scene_id = autov_contracts::ids::SceneId::new("scene-1")?;
+    let layer_id = autov_contracts::ids::LayerId::new("text-1")?;
+    apply_commands(
+        uow,
+        &ApplyCommandsRequest {
+            project_id: project_id.clone(),
+            base_revision_id: project.initial_revision.revision_id.clone(),
+            idempotency_key: "acceptance-scene".to_owned(),
+            commands: vec![
+                CompositionCommand::AddScene {
+                    scene_id: scene_id.clone(),
+                    duration: RationalTime::new(1, 1, 1)?,
+                },
+                CompositionCommand::AddLayer {
+                    scene_id: scene_id.clone(),
+                    layer: Layer {
+                        id: layer_id,
+                        parent: None,
+                        transform: Transform::default(),
+                        opacity: 1.0,
+                        content: LayerContent::Text(TextLayer {
+                            text: "Acceptance".to_owned(),
+                            font_family: "Noto Sans SC".to_owned(),
+                            font_fallbacks: Vec::new(),
+                            font_size: 32.0,
+                            color: Color::opaque(255, 255, 255),
+                            max_width: None,
+                            line_height: None,
+                        }),
+                    },
+                },
+                CompositionCommand::SetPrimaryPlacement {
+                    placement: PlacementMode::Sequential {
+                        ordered_refs: vec![scene_id],
+                        constraints: Vec::new(),
+                    },
+                },
+            ],
+            actor: "test".to_owned(),
+        },
+        1_100,
+    )?;
+    Ok(())
+}
+
+fn compile_plan(
+    uow: &mut SqliteUnitOfWork,
+    project_id: &ProjectId,
+) -> Result<PlanEnvelope, Box<dyn std::error::Error>> {
+    let project = get_project(uow, project_id)?.ok_or("project missing")?;
+    Ok(create_production_plan(
+        uow,
+        project_id,
+        Some(&project.head_revision_id),
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )?)
+}
+
+fn compile_paid_plan(
+    uow: &mut SqliteUnitOfWork,
+    project_id: &ProjectId,
+) -> Result<PlanEnvelope, Box<dyn std::error::Error>> {
+    let project = get_project(uow, project_id)?.ok_or("project missing")?;
+    let revision = get_revision(uow, &project.head_revision_id)?.ok_or("revision missing")?;
+    let mut contract = compile_production(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )?;
+    contract.effects.insert(EffectKind::Paid);
+    contract.cost_upper_bound = 100;
+    Ok(create_plan(uow, contract)?)
+}
+
+fn issue_paid_grant(
+    uow: &mut SqliteUnitOfWork,
+    plan: &PlanEnvelope,
+) -> Result<GrantId, Box<dyn std::error::Error>> {
+    let grant_id = GrantId::new("acceptance-paid-grant")?;
+    issue_grant(
+        uow,
+        GrantIssueRequest {
+            grant_id: grant_id.clone(),
+            workspace_id: workspace_id(),
+            project_id: plan.contract.scope.project_id().cloned(),
+            actor: "test".to_owned(),
+            action: AuthorizationAction::Paid,
+            origin: ApprovalOrigin::TrustedLocalUserUi,
+            plan_id: Some(plan.plan_id.clone()),
+            plan_hash: Some(plan.canonical_plan_hash.clone()),
+            agent_run_id: None,
+            data_classes: Default::default(),
+            destinations: plan.contract.approved_data_destinations.clone(),
+            cost_upper_bound: plan.contract.cost_upper_bound,
+            resource_limits: Some(plan.contract.resource_limits.clone()),
+            issued_at_ms: 2_000,
+            expires_at_ms: Some(3_000_000),
+            policy_epoch: 1,
+            remaining_uses: 1,
+        },
+    )?;
+    Ok(grant_id)
+}
+
+fn terminal_node(plan: &PlanEnvelope) -> &autov_contracts::plan::GraphNode {
+    plan.contract
+        .graph
+        .nodes
+        .iter()
+        .find(|node| {
+            !plan
+                .contract
+                .graph
+                .edges
+                .iter()
+                .any(|edge| edge.from == node.node_id)
+        })
+        .expect("production plan has a terminal node")
+}
+
+fn seed_terminal_job(
+    uow: &mut SqliteUnitOfWork,
+    plan: &PlanEnvelope,
+    key: &str,
+    succeeded: bool,
+    grant_ids: &[GrantId],
+) -> Result<JobId, Box<dyn std::error::Error>> {
+    let started = start_production(uow, &plan.plan_id, "test", key, grant_ids, 2_000)?;
+    let job_id = started.job.job_id.clone();
+    let mut job = started.job;
+    if succeeded {
+        let node = terminal_node(plan);
+        let artifact_id = ArtifactId::new(format!("artifact-{key}"))?;
+        let content_hash = ContentHash::from_bytes(format!("artifact-{key}").as_bytes());
+        within_transaction(uow, |repositories| {
+            repositories.content().insert_artifact(&Artifact {
+                artifact_id: artifact_id.clone(),
+                content_hash: content_hash.clone(),
+                media_type: node.output_contract.media_type.clone(),
+                byte_len: 128,
+                kind: node.output_contract.artifact_kind,
+                created_at_ms: 2_001,
+            })?;
+            repositories.jobs().insert_attempt(&JobNodeAttempt {
+                job_id: job_id.clone(),
+                plan_node_id: node.node_id.clone(),
+                attempt_no: 1,
+                state: AttemptState::Succeeded,
+                lease_epoch: 1,
+                lease_ref: None,
+                checkpoint_ref: None,
+                result_refs: vec![ArtifactRef::new(artifact_id, content_hash)],
+                error: None,
+                started_at_ms: Some(2_000),
+                ended_at_ms: Some(2_001),
+            })
+        })?;
+    }
+    let total = u32::try_from(plan.contract.graph.nodes.len()).unwrap_or(u32::MAX);
+    job.progress.completed_nodes = if succeeded { total } else { 0 };
+    job.progress.total_nodes = total;
+    job.progress.indeterminate = false;
+    job.state = if succeeded {
+        JobState::Succeeded
+    } else {
+        JobState::Failed
+    };
+    job.terminal_reason = Some(if succeeded {
+        "fixture success".to_owned()
+    } else {
+        "fixture failure".to_owned()
+    });
+    job.updated_at_ms = 2_002;
+    let expected_version = job.aggregate_version;
+    job.aggregate_version = job.aggregate_version.saturating_add(1);
+    within_transaction(uow, |repositories| {
+        repositories.jobs().update_job_cas(&job, expected_version)
+    })?;
+    Ok(job_id)
+}
+
+#[test]
+fn job_success_is_ready_for_review_until_trusted_acceptance(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("acceptance-review")?;
+    let project_id = ProjectId::new("acceptance-project")?;
+    let job_id;
+    let revision_id;
+    {
+        let mut uow = SqliteUnitOfWork::open(dir.database())?;
+        create_scene_project(&mut uow, &project_id)?;
+        revision_id = get_project(&mut uow, &project_id)?
+            .expect("project")
+            .head_revision_id;
+        let plan = compile_plan(&mut uow, &project_id)?;
+        job_id = seed_terminal_job(&mut uow, &plan, "review", true, &[])?;
+    }
+    let executable = std::env::current_exe()?;
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers())
+        .with_trusted_approver(Some(executable.clone()));
+    let report = match service.handle(HostRequest::CreateAcceptanceReport(
+        CreateAcceptanceReportRequest {
+            job_id: job_id.clone(),
+        },
+    )) {
+        HostResponse::AcceptanceReport(Some(report)) => report,
+        other => panic!("unexpected acceptance response: {other:?}"),
+    };
+    assert_eq!(report.technical_status, TechnicalStatus::Passed);
+    assert_eq!(report.policy_status, PolicyStatus::NotRequired);
+    assert_eq!(report.review_status, ReviewStatus::Pending);
+    assert_eq!(report.delivery_status, DeliveryStatus::ReadyForReview);
+    assert_eq!(report.revision_id, Some(revision_id));
+    assert!(report.goal.is_some());
+    assert!(report
+        .required_outputs
+        .iter()
+        .all(|output| output.satisfied && !output.artifacts.is_empty()));
+    assert!(report.evidence_refs.contains(&report.plan_hash));
+
+    let denied = service.handle(HostRequest::RecordAcceptanceReview(
+        RecordAcceptanceReviewRequest {
+            job_id: job_id.clone(),
+            decision: ReviewDecision::Accept,
+            actor: "agent".to_owned(),
+            note: None,
+        },
+    ));
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    let accepted = service.handle_for_client(
+        HostRequest::RecordAcceptanceReview(RecordAcceptanceReviewRequest {
+            job_id: job_id.clone(),
+            decision: ReviewDecision::Accept,
+            actor: "reviewer".to_owned(),
+            note: Some("checked".to_owned()),
+        }),
+        Some(executable.as_path()),
+    );
+    let accepted = match accepted {
+        HostResponse::AcceptanceReport(Some(report)) => report,
+        other => panic!("unexpected acceptance response: {other:?}"),
+    };
+    assert_eq!(accepted.review_status, ReviewStatus::Accepted);
+    assert_eq!(accepted.delivery_status, DeliveryStatus::Accepted);
+    assert!(accepted.review.is_some());
+    let fetched = service.handle(HostRequest::GetAcceptanceReport { job_id });
+    assert!(matches!(
+        fetched,
+        HostResponse::AcceptanceReport(Some(report))
+            if report.delivery_status == DeliveryStatus::Accepted
+    ));
+    Ok(())
+}
+
+#[test]
+fn new_revision_does_not_inherit_a_previous_acceptance_report(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("acceptance-revision")?;
+    let project_id = ProjectId::new("acceptance-revision-project")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan_a = compile_plan(&mut uow, &project_id)?;
+    let job_a = seed_terminal_job(&mut uow, &plan_a, "rev-a", true, &[])?;
+    let _ = create_acceptance_report(&mut uow, &job_a, 2_100)?;
+    let report_a = record_acceptance_review(
+        &mut uow,
+        &job_a,
+        ReviewDecision::Accept,
+        "reviewer",
+        None,
+        2_101,
+    )?;
+    assert_eq!(report_a.delivery_status, DeliveryStatus::Accepted);
+
+    let project = get_project(&mut uow, &project_id)?.expect("project");
+    apply_commands(
+        &mut uow,
+        &ApplyCommandsRequest {
+            project_id: project_id.clone(),
+            base_revision_id: project.head_revision_id.clone(),
+            idempotency_key: "acceptance-rev-b".to_owned(),
+            commands: vec![CompositionCommand::SetLayerText {
+                scene_id: autov_contracts::ids::SceneId::new("scene-1")?,
+                layer_id: autov_contracts::ids::LayerId::new("text-1")?,
+                text: "Revised".to_owned(),
+            }],
+            actor: "test".to_owned(),
+        },
+        2_200,
+    )?;
+    let plan_b = compile_plan(&mut uow, &project_id)?;
+    let job_b = seed_terminal_job(&mut uow, &plan_b, "rev-b", true, &[])?;
+    let report_b = create_acceptance_report(&mut uow, &job_b, 2_300)?;
+    assert_ne!(report_a.acceptance_id, report_b.acceptance_id);
+    assert_ne!(report_a.revision_id, report_b.revision_id);
+    assert_eq!(report_b.review_status, ReviewStatus::Pending);
+    assert_eq!(report_b.delivery_status, DeliveryStatus::ReadyForReview);
+    let stored_a = get_acceptance_report(&mut uow, &job_a)?.expect("report a");
+    assert_eq!(stored_a.delivery_status, DeliveryStatus::Accepted);
+    assert_eq!(stored_a.revision_id, report_a.revision_id);
+    Ok(())
+}
+
+#[test]
+fn failed_technical_report_cannot_be_accepted() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("acceptance-failed")?;
+    let project_id = ProjectId::new("acceptance-failed-project")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = compile_plan(&mut uow, &project_id)?;
+    let job_id = seed_terminal_job(&mut uow, &plan, "failed", false, &[])?;
+    let report = create_acceptance_report(&mut uow, &job_id, 2_100)?;
+    assert_eq!(report.technical_status, TechnicalStatus::Failed);
+    assert_eq!(report.delivery_status, DeliveryStatus::Blocked);
+    assert!(!report.warnings.is_empty());
+    let error = record_acceptance_review(
+        &mut uow,
+        &job_id,
+        ReviewDecision::Accept,
+        "reviewer",
+        None,
+        2_101,
+    )
+    .expect_err("a failed technical report cannot be accepted");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let rejected = record_acceptance_review(
+        &mut uow,
+        &job_id,
+        ReviewDecision::Reject,
+        "reviewer",
+        Some("output missing"),
+        2_102,
+    )?;
+    assert_eq!(rejected.review_status, ReviewStatus::Rejected);
+    assert_eq!(rejected.delivery_status, DeliveryStatus::Blocked);
+    Ok(())
+}
+
+#[test]
+fn paid_production_report_records_policy_satisfaction() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("acceptance-paid")?;
+    let project_id = ProjectId::new("acceptance-paid-project")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = compile_paid_plan(&mut uow, &project_id)?;
+    let grant_id = issue_paid_grant(&mut uow, &plan)?;
+    let job_id = seed_terminal_job(&mut uow, &plan, "paid", true, &[grant_id])?;
+    let report = create_acceptance_report(&mut uow, &job_id, 2_100)?;
+    assert_eq!(report.technical_status, TechnicalStatus::Passed);
+    assert_eq!(report.policy_status, PolicyStatus::Satisfied);
+    assert_eq!(report.delivery_status, DeliveryStatus::ReadyForReview);
+    Ok(())
+}

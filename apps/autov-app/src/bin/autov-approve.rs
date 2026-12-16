@@ -8,13 +8,17 @@ use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
     AddContentRetentionRootRequest, CreateImportPlanRequest, CreateLocalImportPlanRequest,
     ExecuteContentGcRequest, HostRequest, HostResponse, IssueApprovalGrantRequest,
-    RegisterKnowledgePackRequest, RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
+    RecordAcceptanceReviewRequest, RegisterKnowledgePackRequest, RemoveContentRetentionRootRequest,
+    RevokeKnowledgeEntryRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::content::{
     ContentHash, DatasetImportSpec, RetentionRootKind, RetentionTarget,
 };
-use autov_contracts::ids::{ArtifactId, AssetId, GrantId, KnowledgeEntryId, PlanId, ProjectId};
+use autov_contracts::delivery::ReviewDecision;
+use autov_contracts::ids::{
+    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PlanId, ProjectId,
+};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
@@ -62,6 +66,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("content-unprotect") => content_unprotect(&mut client, &parsed),
         Some("content-gc") => content_gc(&mut client, &parsed),
         Some("advance-epoch") => advance_epoch(&mut client, &parsed),
+        Some("acceptance-review") => acceptance_review(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -495,6 +500,43 @@ fn advance_epoch(
     }
 }
 
+fn acceptance_review(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let job_id = JobId::new(required(parsed, "--job")?)?;
+    let actor = required(parsed, "--actor")?.to_owned();
+    let decision = match required(parsed, "--decision")? {
+        "accept" => ReviewDecision::Accept,
+        "reject" => ReviewDecision::Reject,
+        other => return Err(format!("unknown review decision {other:?}").into()),
+    };
+    let note = parsed.values.get("--note").cloned();
+    confirm(
+        "Type CONFIRM to record the acceptance review decision: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::RecordAcceptanceReview(
+        RecordAcceptanceReviewRequest {
+            job_id,
+            decision,
+            actor,
+            note,
+        },
+    ))?;
+    match response {
+        HostResponse::AcceptanceReport(Some(report)) => {
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected acceptance report response: {other:?}").into()),
+    }
+}
+
 fn print_retention_roots(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::ContentRetentionRoots(roots) => {
@@ -633,6 +675,9 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--reason",
                 "--preview",
                 "--expected",
+                "--job",
+                "--decision",
+                "--note",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -687,6 +732,8 @@ fn print_help() {
                  --kind <user-lock|delivered-artifact>\n\
            content-gc --preview <preview-hash>\n\
            advance-epoch --expected <current-epoch>\n\
+           acceptance-review --job <job-id> --actor <actor> \\\n\
+                 --decision <accept|reject> [--note <text>]\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

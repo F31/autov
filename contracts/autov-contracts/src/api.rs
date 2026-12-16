@@ -4,6 +4,7 @@ use crate::content::{
     ContentHash, ContentRetentionRoot, DatasetImportSpec, ImportReport, ImportSession,
     KnowledgeEntry, Representation, RetentionRootKind, RetentionTarget,
 };
+use crate::delivery::{AcceptanceReport, ReviewDecision};
 use crate::error::CoreError;
 use crate::events::{EventCursor, EventPage};
 use crate::ids::{
@@ -154,6 +155,22 @@ pub struct ReadEventsRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateAcceptanceReportRequest {
+    pub job_id: JobId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecordAcceptanceReviewRequest {
+    pub job_id: JobId,
+    pub decision: ReviewDecision,
+    pub actor: String,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StartJobRequest {
     pub plan_id: PlanId,
     pub actor: String,
@@ -288,6 +305,11 @@ pub enum HostRequest {
     AdvancePolicyEpoch {
         expected_epoch: u64,
     },
+    CreateAcceptanceReport(CreateAcceptanceReportRequest),
+    GetAcceptanceReport {
+        job_id: JobId,
+    },
+    RecordAcceptanceReview(RecordAcceptanceReviewRequest),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -323,5 +345,6 @@ pub enum HostResponse {
     ContentGcExecuted(ContentGcExecution),
     EventPage(EventPage),
     PolicyEpoch(u64),
+    AcceptanceReport(Option<AcceptanceReport>),
     Error(CoreError),
 }

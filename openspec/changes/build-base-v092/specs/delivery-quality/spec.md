@@ -51,6 +51,12 @@ AcceptanceReport SHALL 记录 goal、Revision、Plan、Job、必需产物、技�
 - **THEN** r2 需要独立的验收报告
 - **AND** r1 的报告仍只适用于 r1 的产物
 
+#### Scenario: 技术失败与未可信审阅不能 accepted
+- **GIVEN** 一个技术检查失败或尚未完成报告
+- **WHEN** Agent、普通 IPC 或非可信渠道尝试记录 accept
+- **THEN** 审阅被拒绝，报告保持原有状态
+- **AND** 严重技术失败只能进入 rejected/blocked，不能通过人工或 Agent 声明变为 accepted
+
 ### Requirement: Q0 与 Q1 质量闭环
 Q0 SHALL 执行确定性技术、合同、许可与授权检查，严重失败 MUST 阻止技术成功；Q1 MUST 在 Base 提供缺字、文本溢出、遮挡风险、缺失素材/部件与参数错误的定位与结构化 IssueRecord。修正 MUST 通过同 Plan 安全重试、新 Plan 或新 Revision 完成，Agent 与用户审阅都不能关闭已知严重问题或修改验收规则。
 

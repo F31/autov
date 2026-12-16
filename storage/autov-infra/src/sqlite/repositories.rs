@@ -19,6 +19,7 @@ use autov_contracts::content::{
     KnowledgeKind, KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind,
     RetentionRootKind, RetentionTarget, RightsRecord,
 };
+use autov_contracts::delivery::AcceptanceReport;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
@@ -31,8 +32,9 @@ use autov_contracts::job::{
 use autov_contracts::plan::PlanEnvelope;
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
-    ContentRepository, IdempotencyRepository, JobRepository, OutboxRepository, PlanRepository,
-    PolicyRepository, ProjectRepository, Repositories, RevisionRepository, StoredIdempotency,
+    ContentRepository, DeliveryRepository, IdempotencyRepository, JobRepository, OutboxRepository,
+    PlanRepository, PolicyRepository, ProjectRepository, Repositories, RevisionRepository,
+    StoredIdempotency,
 };
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use rusqlite::types::Value as SqlValue;
@@ -79,6 +81,10 @@ impl Repositories for SqliteRepositories<'_, '_> {
     }
 
     fn outbox(&mut self) -> &mut dyn OutboxRepository {
+        self
+    }
+
+    fn delivery(&mut self) -> &mut dyn DeliveryRepository {
         self
     }
 }
@@ -1774,6 +1780,72 @@ impl PolicyRepository for SqliteRepositories<'_, '_> {
             )
             .map_err(|error| sqlite_error("advance policy epoch", error))?;
         Ok(updated == 1)
+    }
+}
+
+impl DeliveryRepository for SqliteRepositories<'_, '_> {
+    fn get_acceptance_report(&mut self, job_id: &JobId) -> CoreResult<Option<AcceptanceReport>> {
+        let report = self
+            .transaction
+            .query_row(
+                "SELECT report_json
+                 FROM delivery_acceptance_reports
+                 WHERE job_id = ?1",
+                params![job_id.as_str()],
+                |row| parse_stored_json::<AcceptanceReport>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read acceptance report", error))?;
+        if let Some(report) = &report {
+            report.validate()?;
+        }
+        Ok(report)
+    }
+
+    fn insert_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()> {
+        report.validate()?;
+        let report_json = encode_json(report, "acceptance report")?;
+        self.transaction
+            .execute(
+                "INSERT INTO delivery_acceptance_reports (
+                    acceptance_id, job_id, report_json, created_at_ms, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    report.acceptance_id.as_str(),
+                    report.job_id.as_str(),
+                    report_json.as_str(),
+                    report.created_at_ms,
+                    report.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert acceptance report", error))?;
+        Ok(())
+    }
+
+    fn update_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()> {
+        report.validate()?;
+        let report_json = encode_json(report, "acceptance report")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE delivery_acceptance_reports
+                 SET report_json = ?1, updated_at_ms = ?2
+                 WHERE acceptance_id = ?3 AND job_id = ?4",
+                params![
+                    report_json.as_str(),
+                    report.updated_at_ms,
+                    report.acceptance_id.as_str(),
+                    report.job_id.as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("update acceptance report", error))?;
+        if updated != 1 {
+            return Err(missing_record(format!(
+                "acceptance report {}",
+                report.acceptance_id
+            )));
+        }
+        Ok(())
     }
 }
 
