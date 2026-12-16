@@ -8,7 +8,7 @@
 //! provider records unknown rights and leaves that policy with the Host/Plan
 //! authorization layer.
 
-mod content;
+pub(crate) mod content;
 mod error;
 mod fetch;
 mod policy;

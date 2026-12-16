@@ -10,17 +10,18 @@ use super::codec::{
     parse_u64, to_sql_unsigned,
 };
 use crate::error::sqlite_error;
+use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind,
-    AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ImportReport, Representation,
-    RepresentationKind, RightsRecord,
+    AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ImportReport, ImportSession,
+    ImportSessionState, ImportSourceKind, Representation, RepresentationKind, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::events::EventEnvelope;
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
-    WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId,
+    RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
@@ -520,6 +521,127 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("insert asset relation", error))?;
+        Ok(())
+    }
+
+    fn get_import_session(
+        &mut self,
+        import_id: &ImportSessionId,
+    ) -> CoreResult<Option<ImportSession>> {
+        let session = self
+            .transaction
+            .query_row(
+                "SELECT import_id, job_id, plan_id, source_kind, source_name, purpose, state,
+                        asset_id, content_hash, media_type, byte_len, error, created_at_ms,
+                        closed_at_ms
+                 FROM content_import_sessions
+                 WHERE import_id = ?1",
+                params![import_id.as_str()],
+                import_session_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read import session", error))?;
+        if let Some(session) = &session {
+            session.validate()?;
+        }
+        Ok(session)
+    }
+
+    fn get_latest_import_session_for_job(
+        &mut self,
+        job_id: &JobId,
+    ) -> CoreResult<Option<ImportSession>> {
+        let session = self
+            .transaction
+            .query_row(
+                "SELECT import_id, job_id, plan_id, source_kind, source_name, purpose, state,
+                        asset_id, content_hash, media_type, byte_len, error, created_at_ms,
+                        closed_at_ms
+                 FROM content_import_sessions
+                 WHERE job_id = ?1
+                 ORDER BY created_at_ms DESC, import_id DESC
+                 LIMIT 1",
+                params![job_id.as_str()],
+                import_session_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read latest import session", error))?;
+        if let Some(session) = &session {
+            session.validate()?;
+        }
+        Ok(session)
+    }
+
+    fn insert_import_session(&mut self, session: &ImportSession) -> CoreResult<()> {
+        session.validate()?;
+        let source_kind = encode_token(&session.source_kind, "import source kind")?;
+        let purpose = encode_token(&session.purpose, "import purpose")?;
+        let state = encode_token(&session.state, "import session state")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_import_sessions (
+                    import_id, job_id, plan_id, source_kind, source_name, purpose, state,
+                    asset_id, content_hash, media_type, byte_len, error, created_at_ms,
+                    closed_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                params![
+                    session.import_id.as_str(),
+                    session.job_id.as_str(),
+                    session.plan_id.as_str(),
+                    source_kind.as_str(),
+                    session.source_name.as_str(),
+                    purpose.as_str(),
+                    state.as_str(),
+                    session.asset_id.as_ref().map(AssetId::as_str),
+                    session.content_hash.as_ref().map(ContentHash::as_str),
+                    session.media_type.as_deref(),
+                    session
+                        .byte_len
+                        .map(|value| to_sql_unsigned(value, "import byte_len"))
+                        .transpose()?,
+                    session.error.as_deref(),
+                    session.created_at_ms,
+                    session.closed_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert import session", error))?;
+        Ok(())
+    }
+
+    fn update_import_session(&mut self, session: &ImportSession) -> CoreResult<()> {
+        session.validate()?;
+        let source_kind = encode_token(&session.source_kind, "import source kind")?;
+        let purpose = encode_token(&session.purpose, "import purpose")?;
+        let state = encode_token(&session.state, "import session state")?;
+        self.transaction
+            .execute(
+                "UPDATE content_import_sessions
+                 SET job_id = ?2, plan_id = ?3, source_kind = ?4, source_name = ?5,
+                     purpose = ?6, state = ?7, asset_id = ?8, content_hash = ?9,
+                     media_type = ?10, byte_len = ?11, error = ?12, created_at_ms = ?13,
+                     closed_at_ms = ?14
+                 WHERE import_id = ?1",
+                params![
+                    session.import_id.as_str(),
+                    session.job_id.as_str(),
+                    session.plan_id.as_str(),
+                    source_kind.as_str(),
+                    session.source_name.as_str(),
+                    purpose.as_str(),
+                    state.as_str(),
+                    session.asset_id.as_ref().map(AssetId::as_str),
+                    session.content_hash.as_ref().map(ContentHash::as_str),
+                    session.media_type.as_deref(),
+                    session
+                        .byte_len
+                        .map(|value| to_sql_unsigned(value, "import byte_len"))
+                        .transpose()?,
+                    session.error.as_deref(),
+                    session.created_at_ms,
+                    session.closed_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("update import session", error))?;
         Ok(())
     }
 
@@ -1305,6 +1427,42 @@ fn asset_relation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<AssetRel
         project_id,
         revision_id,
         created_at_ms,
+    })
+}
+
+fn import_session_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ImportSession> {
+    let import_id = parse_stored_id::<ImportSessionId>(row.get(0)?, 0)?;
+    let job_id = parse_stored_id::<JobId>(row.get(1)?, 1)?;
+    let plan_id = parse_stored_id::<PlanId>(row.get(2)?, 2)?;
+    let source_kind: ImportSourceKind = parse_stored_token(row.get(3)?, 3)?;
+    let source_name: String = row.get(4)?;
+    let purpose: SourceFetchPurpose = parse_stored_token(row.get(5)?, 5)?;
+    let state: ImportSessionState = parse_stored_token(row.get(6)?, 6)?;
+    let asset_id = parse_optional_stored_id::<AssetId>(row.get(7)?, 7)?;
+    let content_hash = parse_optional_stored_hash(row.get(8)?, 8)?;
+    let media_type: Option<String> = row.get(9)?;
+    let byte_len = match row.get::<_, Option<i64>>(10)? {
+        Some(value) => Some(parse_u64(value, 10)?),
+        None => None,
+    };
+    let error: Option<String> = row.get(11)?;
+    let created_at_ms: i64 = row.get(12)?;
+    let closed_at_ms: Option<i64> = row.get(13)?;
+    Ok(ImportSession {
+        import_id,
+        job_id,
+        plan_id,
+        source_kind,
+        source_name,
+        purpose,
+        state,
+        asset_id,
+        content_hash,
+        media_type,
+        byte_len,
+        error,
+        created_at_ms,
+        closed_at_ms,
     })
 }
 

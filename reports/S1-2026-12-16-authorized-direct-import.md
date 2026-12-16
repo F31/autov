@@ -68,3 +68,4 @@
 ## 后续变更
 
 - 任务 4.1 在导入成功事务中追加 Original Representation，并将内容模型推进到 Schema v5；资产种类记为 SourceAsset。实现、迁移与测试见 [Content Hub 核心证据](S1-2026-12-16-content-hub-core.md)。
+- 任务 4.2 为导入尝试增加 ImportSession 失败/成功生命周期，并把 ImportReport 扩展为 DirectUrl/LocalFile 共用报告；直链导入仍不生成 Proxy/Thumbnail。实现与测试见 [本地导入证据](S1-2026-12-16-local-import.md)。

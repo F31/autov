@@ -98,6 +98,7 @@ fn providers() -> Arc<Providers> {
         media_probe: Arc::new(UnusedProbe),
         media_compose: Arc::new(UnusedComposer),
         source_fetch: None,
+        local_import: None,
     })
 }
 
@@ -338,6 +339,33 @@ fn import_url_cli_requires_an_interactive_terminal() -> Result<(), Box<dyn std::
     assert!(
         stderr.contains("interactive terminal"),
         "unexpected import-url CLI error: {stderr}"
+    );
+    Ok(())
+}
+
+#[test]
+fn import_file_cli_requires_an_interactive_terminal() -> Result<(), Box<dyn std::error::Error>> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_autov-approve"))
+        .args([
+            "import-file",
+            "--workspace",
+            "unused-workspace",
+            "--path",
+            "unused.png",
+            "--purpose",
+            "import_for_editing",
+            "--max-bytes",
+            "1024",
+            "--declarant",
+            "test-user",
+        ])
+        .stdin(Stdio::null())
+        .output()?;
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("interactive terminal"),
+        "unexpected import-file CLI error: {stderr}"
     );
     Ok(())
 }

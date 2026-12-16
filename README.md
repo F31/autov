@@ -59,6 +59,8 @@ Core Host 装配生产直链 `source.fetch` Provider，并支持授权直链导�
 
 Content Hub 核心模型以 `AssetKind` 区分 SourceAsset/MediaAsset，Representation 区分 Original、Mezzanine、Proxy、Thumbnail、Delivery，并持久登记 AssetUsage 与血缘关系。`autov asset list` / `autov asset get <asset-id>` 可读取资产、表示、使用与血缘；`apply` 支持 `set_layer_asset` 显式 rebind，旧 Revision 保持原资产，新 Revision 记录使用与替换关系。生产计划要求图像素材具有匹配的 Original 或 Mezzanine 表示；Proxy/Thumbnail 不能冒充正式生产输入。
 
+本地文件导入通过受控 `autov-approve import-file` 创建 workspace OperationPlan，并使用与直链导入相同的 Import Job 执行器；它不创建项目、Revision、分析或生产 Job。当前支持 PNG/JPEG、MP4/H.264、WAV/MP3、SRT/VTT；图片生成 Thumbnail，H.264 MP4 生成 Proxy 与 Thumbnail，音频/字幕只登记 Original。ImportSession 记录 Running/Ready/Failed/Cancelled，损坏、超限或无法探测的文件不登记 ready 资产、表示或 ImportReport。
+
 授权直链导入的基本流程（Base CLI）：
 
 ```powershell
@@ -69,3 +71,12 @@ Content Hub 核心模型以 `AssetKind` 区分 SourceAsset/MediaAsset，Represen
 ```
 
 导入计划的用途、访问/使用权利确认和 Network 授权分别保存；商用、分发与署名权利不因用户确认访问/使用而自动提升。当前 UI 入口为受控 CLI；桌面 UI 仍属后续验证。
+
+本地文件导入的基本流程：
+
+```powershell
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace import-file --path C:\media\clip.mp4 --purpose import_for_editing --max-bytes 104857600 --declarant "local-user"
+.\target\debug\autov.exe --workspace C:\path\to\workspace start --plan <plan-id> --actor cli --key local-import
+.\target\debug\autov.exe --workspace C:\path\to\workspace import session <job-id>
+.\target\debug\autov.exe --workspace C:\path\to\workspace import report <job-id>
+```

@@ -1,4 +1,5 @@
-use autov_contracts::api::{HostRequest, HostResponse};
+use autov_contracts::api::{CreateLocalImportPlanRequest, HostRequest, HostResponse};
+use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::ids::{AssetId, WorkspaceId};
 use autov_contracts::job::CancelOutcome;
@@ -15,6 +16,7 @@ fn problematic_host_responses_round_trip_through_json() {
         HostResponse::Artifact(None),
         HostResponse::Asset(None),
         HostResponse::Assets(Vec::new()),
+        HostResponse::ImportSession(None),
         HostResponse::Cancel(CancelOutcome::Requested),
         HostResponse::Error(CoreError::new(
             ErrorCode::UnsupportedOperation,
@@ -40,6 +42,22 @@ fn content_hub_asset_requests_round_trip() {
         let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
         assert_eq!(decoded, request);
     }
+}
+
+#[test]
+fn local_import_plan_request_round_trips() {
+    let request = HostRequest::CreateLocalImportPlan(CreateLocalImportPlanRequest {
+        source_path: "C:/media/example.png".to_owned(),
+        purpose: SourceFetchPurpose::ImportForEditing,
+        access_right_confirmed: true,
+        use_right_confirmed: true,
+        declarant: "test-user".to_owned(),
+        max_bytes: 1024,
+        acquired_at_ms: 1,
+    });
+    let json = serde_json::to_string(&request).expect("request serializes");
+    let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+    assert_eq!(decoded, request);
 }
 
 #[test]

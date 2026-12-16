@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 5;
+pub const SCHEMA_VERSION: u32 = 6;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -42,6 +42,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 5,
         sql: SCHEMA_V5,
+    },
+    Migration {
+        version: 6,
+        sql: SCHEMA_V6,
     },
 ];
 
@@ -248,13 +252,34 @@ CREATE INDEX content_asset_relations_to_idx
     ON content_asset_relations (to_asset_id);
 "#;
 
+const SCHEMA_V6: &str = r#"
+CREATE TABLE content_import_sessions (
+    import_id TEXT PRIMARY KEY NOT NULL,
+    job_id TEXT NOT NULL REFERENCES job_jobs (job_id),
+    plan_id TEXT NOT NULL REFERENCES plan_plans (plan_id),
+    source_kind TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    state TEXT NOT NULL,
+    asset_id TEXT REFERENCES content_assets (asset_id),
+    content_hash TEXT CHECK (content_hash IS NULL OR length(content_hash) = 64),
+    media_type TEXT,
+    byte_len INTEGER CHECK (byte_len IS NULL OR byte_len >= 0),
+    error TEXT,
+    created_at_ms INTEGER NOT NULL,
+    closed_at_ms INTEGER
+);
+CREATE INDEX content_import_sessions_job_idx
+    ON content_import_sessions (job_id, created_at_ms);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rusqlite::Connection;
 
     #[test]
-    fn schema_v5_preserves_existing_assets_and_adds_content_hub_tables() {
+    fn schema_v6_preserves_existing_assets_and_adds_import_tables() {
         let connection = Connection::open_in_memory().expect("open in-memory sqlite");
         connection
             .execute_batch(SCHEMA_MIGRATIONS_DDL)
@@ -315,5 +340,18 @@ mod tests {
                 .expect("read sqlite_master");
             assert_eq!(count, 1, "missing table {table}");
         }
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 6)
+            .expect("v6 migration");
+        connection.execute_batch(migration.sql).expect("apply v6");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'content_import_sessions'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing import sessions table");
     }
 }

@@ -484,7 +484,16 @@ fn execute_import(
             let response = client.request(&HostRequest::GetImportReport { job_id })?;
             print_response(response)
         }
-        _ => Err("usage: autov import report <job-id>".into()),
+        Some("session") => {
+            let job_id = JobId::new(
+                parsed
+                    .positional(2)
+                    .ok_or("import session requires a job id")?,
+            )?;
+            let response = client.request(&HostRequest::GetImportSession { job_id })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov import <report|session> <job-id>".into()),
     }
 }
 
@@ -549,6 +558,7 @@ fn print_help() {
            probe --source <path> [--key <key>] [--no-wait]\n\
            start --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
            import report <job-id>\n\
+           import session <job-id>\n\
            asset list|get <asset-id>\n\
            job get|result|cancel|wait <job-id>\n\
          \n\

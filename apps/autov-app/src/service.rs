@@ -5,7 +5,7 @@ use autov_contracts::api::{
     ArtifactView, ArtifactViewRequest, AssetDetail, HostInfo, HostRequest, HostResponse,
     IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
-use autov_contracts::capability::SourceFetchRequest;
+use autov_contracts::capability::{LocalImportRequest, SourceFetchRequest};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
@@ -15,7 +15,7 @@ use autov_contracts::ports::{AttemptContext, BlobStore, CancelToken, Providers};
 use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
 use autov_core::clock::Clock;
 use autov_core::plan::required_authorization_actions;
-use autov_core::plan_support::SOURCE_FETCH_STAGING_LABEL;
+use autov_core::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{job, plan, policy};
@@ -383,6 +383,66 @@ impl HostService {
                     &source_request,
                 )?))
             }
+            HostRequest::CreateLocalImportPlan(request) => {
+                if self.providers.local_import.is_none() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedCapability,
+                        "local import provider is not configured",
+                    )
+                    .with_stage("host.import"));
+                }
+                let canonical = std::fs::canonicalize(&request.source_path).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "could not resolve local import source {:?}: {error}",
+                            request.source_path
+                        ),
+                    )
+                    .with_stage("host.import")
+                })?;
+                let metadata = std::fs::metadata(&canonical).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "could not inspect local import source {:?}: {error}",
+                            canonical
+                        ),
+                    )
+                    .with_stage("host.import")
+                })?;
+                if !metadata.is_file() {
+                    return Err(CoreError::new(
+                        ErrorCode::InvalidInput,
+                        "local import source must be a regular file",
+                    )
+                    .with_stage("host.import"));
+                }
+                if metadata.len() > request.max_bytes {
+                    return Err(
+                        CoreError::validation("local import source exceeds max_bytes")
+                            .with_stage("host.import"),
+                    );
+                }
+                let source_path = canonical.to_string_lossy().into_owned();
+                let source = file_source(&source_path)?;
+                let local_request = LocalImportRequest {
+                    source,
+                    destination_dir: LOCAL_IMPORT_STAGING_LABEL.to_owned(),
+                    max_bytes: request.max_bytes,
+                    purpose: request.purpose,
+                    access_right_confirmed: request.access_right_confirmed,
+                    use_right_confirmed: request.use_right_confirmed,
+                    declarant: request.declarant,
+                    acquired_at_ms: Some(request.acquired_at_ms),
+                };
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Plan(plan::create_local_import_plan(
+                    &mut uow,
+                    &self.workspace_id,
+                    &local_request,
+                )?))
+            }
             HostRequest::GetPlan { plan_id } => {
                 let mut uow = self.open_uow()?;
                 let plan = within_transaction(&mut uow, |repositories| {
@@ -446,6 +506,15 @@ impl HostService {
                     repositories.content().get_import_report(&job_id)
                 })?;
                 Ok(HostResponse::ImportReport(report))
+            }
+            HostRequest::GetImportSession { job_id } => {
+                let mut uow = self.open_uow()?;
+                let session = within_transaction(&mut uow, |repositories| {
+                    repositories
+                        .content()
+                        .get_latest_import_session_for_job(&job_id)
+                })?;
+                Ok(HostResponse::ImportSession(session))
             }
             HostRequest::GetArtifact(request) => {
                 let result = self.artifact_view(&request)?;
@@ -662,6 +731,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
         HostRequest::IssueApprovalGrant(_)
             | HostRequest::RevokeApprovalGrant { .. }
             | HostRequest::CreateImportPlan(_)
+            | HostRequest::CreateLocalImportPlan(_)
     )
 }
 

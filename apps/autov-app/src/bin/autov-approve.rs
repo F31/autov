@@ -6,7 +6,8 @@
 
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
-    CreateImportPlanRequest, HostRequest, HostResponse, IssueApprovalGrantRequest,
+    CreateImportPlanRequest, CreateLocalImportPlanRequest, HostRequest, HostResponse,
+    IssueApprovalGrantRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::ids::{GrantId, PlanId};
@@ -50,6 +51,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
     match parsed.command.as_deref() {
         Some("grant") => issue(&mut client, &parsed),
         Some("import-url") => import_url(&mut client, &parsed),
+        Some("import-file") => import_file(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -199,6 +201,62 @@ fn import_url(
     }
 }
 
+fn import_file(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let path = required(parsed, "--path")?;
+    let purpose = parse_purpose(required(parsed, "--purpose")?)?;
+    let declarant = required(parsed, "--declarant")?.to_owned();
+    let max_bytes = required(parsed, "--max-bytes")?.parse::<u64>()?;
+    let acquired_at_ms = parsed
+        .values
+        .get("--acquired-at-ms")
+        .map(|value| value.parse::<i64>())
+        .transpose()?
+        .unwrap_or_else(now_ms);
+    if max_bytes == 0 {
+        return Err("--max-bytes must be positive".into());
+    }
+    let canonical = std::fs::canonicalize(path)?;
+    println!("Local file: {}", canonical.display());
+    println!("Purpose: {purpose:?}");
+    println!("Maximum bytes: {max_bytes}");
+    println!("Declarant: {declarant}");
+    confirm(
+        "Type CONFIRM to confirm access/use rights for this local file and purpose: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::CreateLocalImportPlan(
+        CreateLocalImportPlanRequest {
+            source_path: canonical.to_string_lossy().into_owned(),
+            purpose,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant,
+            max_bytes,
+            acquired_at_ms,
+        },
+    ))?;
+    match response {
+        HostResponse::Plan(plan) => {
+            println!("Import plan: {}", plan.plan_id);
+            println!("Plan hash: {}", plan.canonical_plan_hash.as_str());
+            println!(
+                "Next: autov start --plan {} --actor <actor> --key <key>",
+                plan.plan_id
+            );
+            println!("Then: autov import report <job-id>");
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected local import plan response: {other:?}").into()),
+    }
+}
+
 fn print_grant(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::Grant(grant) => {
@@ -292,6 +350,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--uses",
                 "--expires-at-ms",
                 "--url",
+                "--path",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -332,7 +391,9 @@ fn print_help() {
          Commands:\n\
            grant --plan <plan-id> --grant-id <id> --actor <actor> \\\n\
                  --action <network|paid|export> [--uses <n>] [--expires-at-ms <ms>]\n\
-           import-url --url <http(s)-url> --purpose <import_for_editing|archive> \\\n\
+          import-url --url <http(s)-url> --purpose <import_for_editing|archive> \\\n\
+                 --max-bytes <n> --declarant <name> [--acquired-at-ms <ms>]\n\
+           import-file --path <file> --purpose <import_for_editing|archive> \\\n\
                  --max-bytes <n> --declarant <name> [--acquired-at-ms <ms>]\n\
            revoke --grant-id <id>\n\
          \n\

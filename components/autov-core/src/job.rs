@@ -1,12 +1,13 @@
 use crate::clock::Clock;
 use crate::ids::{artifact_id_for, asset_id_for, import_session_id_for, lease_id_for};
-use crate::plan_support::SOURCE_FETCH_STAGING_LABEL;
+use crate::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::sha256_hex;
-use autov_contracts::capability::{MediaComposeRequest, RenderedFrames};
+use autov_contracts::capability::{source_fetch_origin, MediaComposeRequest, RenderedFrames};
 use autov_contracts::content::{
-    Artifact, ArtifactRef, Asset, AssetKind, ImportReport, Representation, RepresentationKind,
-    RightsRecord, RightsStatus,
+    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, ImportReport, ImportSession,
+    ImportSessionState, ImportSourceKind, Representation, RepresentationKind, RightsRecord,
+    RightsStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
@@ -116,6 +117,7 @@ pub fn run_job(
         let stage_dir = attempt_staging_dir(blobs, &claim)?;
         fs::create_dir_all(&stage_dir).map_err(io_error)?;
         stage_dirs.push(stage_dir.clone());
+        begin_import_session_if_needed(uow, &plan, node, &claim, clock.now_ms())?;
 
         let task = NodeTask {
             node,
@@ -161,11 +163,11 @@ pub fn run_job(
                     Err(error) => return Err(error),
                 }
             }
-            Ok(NodeExecution::FinalImport { asset, report }) => {
+            Ok(NodeExecution::FinalImport(commit)) => {
                 match finalize_attempt(
                     uow,
                     &claim,
-                    NodeFinalization::Import { asset, report },
+                    NodeFinalization::Import(commit),
                     clock.now_ms(),
                 ) {
                     Ok(()) => {}
@@ -202,21 +204,20 @@ pub fn run_job(
 
 enum NodeExecution {
     Intermediate,
-    Final {
-        artifact: Artifact,
-    },
-    FinalImport {
-        asset: Asset,
-        report: Box<ImportReport>,
-    },
+    Final { artifact: Artifact },
+    FinalImport(ImportCommit),
 }
 
 enum NodeFinalization {
     Artifact(Artifact),
-    Import {
-        asset: Asset,
-        report: Box<ImportReport>,
-    },
+    Import(ImportCommit),
+}
+
+struct ImportCommit {
+    asset: Asset,
+    report: Box<ImportReport>,
+    representations: Vec<Representation>,
+    artifacts: Vec<Artifact>,
 }
 
 struct NodeTask<'a> {
@@ -438,7 +439,7 @@ fn execute_node(
                 job_id: claim.job_id.clone(),
                 plan_id: task.plan_id.clone(),
                 purpose: request.purpose,
-                requested_url: fetched.requested_url,
+                requested_url: fetched.requested_url.clone(),
                 final_url: fetched.final_url,
                 redirect_count: fetched.redirect_count,
                 asset_id: asset.asset_id.clone(),
@@ -448,14 +449,324 @@ fn execute_node(
                 rights,
                 warnings: Vec::new(),
                 created_at_ms: now_ms,
+                source_kind: ImportSourceKind::DirectUrl,
+                source_name: fetched.requested_url,
+                format_report: None,
             };
             report.validate()?;
-            Ok(NodeExecution::FinalImport {
+            let representation = Representation {
+                representation_id: format!("{}-original", asset.asset_id.as_str()),
+                asset_id: asset.asset_id.clone(),
+                artifact_id: None,
+                content_hash: asset.content_hash.clone(),
+                purpose: "original".to_owned(),
+                media_type: asset.media_type.clone(),
+                created_at_ms: now_ms,
+                representation_kind: RepresentationKind::Original,
+            };
+            Ok(NodeExecution::FinalImport(ImportCommit {
                 asset,
                 report: Box::new(report),
-            })
+                representations: vec![representation],
+                artifacts: Vec::new(),
+            }))
+        }
+        NodeParameters::LocalImport { request } => {
+            if !is_final {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a local import node must be final",
+                ));
+            }
+            if request.destination_dir != LOCAL_IMPORT_STAGING_LABEL {
+                return Err(CoreError::validation(
+                    "local import plan must use the controlled staging label",
+                )
+                .with_stage("job.local_import"));
+            }
+            let provider = providers.local_import.as_ref().ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    "local import provider is not configured",
+                )
+                .with_stage("job.local_import")
+            })?;
+            let mut execution_request = request.clone();
+            execution_request.destination_dir = stage_dir.to_string_lossy().into_owned();
+            let imported = provider.import_local(&execution_request, cancel)?;
+            if imported.content_hash != request.source.content_hash
+                || imported.byte_len != request.source.byte_len
+            {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "local import result does not match the planned source fingerprint",
+                )
+                .with_stage("job.local_import"));
+            }
+            let canonical_stage = fs::canonicalize(stage_dir).map_err(io_error)?;
+            let original_path = checked_stage_path(&canonical_stage, &imported.output_path)?;
+            let committed = blobs.put_file(&original_path)?;
+            if committed.content_hash != imported.content_hash
+                || committed.byte_len != imported.byte_len
+            {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "local import original hash or byte length does not match the committed blob",
+                )
+                .with_stage("job.local_import"));
+            }
+            let now_ms = clock.now_ms();
+            let file_name = Path::new(&request.source.path)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .filter(|name| !name.trim().is_empty())
+                .unwrap_or("local-file")
+                .to_owned();
+            let rights = RightsRecord {
+                status: RightsStatus::Declared,
+                commercial_use: false,
+                distribution: false,
+                attribution: None,
+                note: Some(
+                    "access/use confirmed for local import; commercial/distribution rights not declared"
+                        .to_owned(),
+                ),
+                access_right: RightsStatus::Declared,
+                use_right: RightsStatus::Declared,
+                source_url: None,
+                acquired_at_ms: request.acquired_at_ms,
+                declarant: Some(request.declarant.clone()),
+                commercial_right: RightsStatus::Unknown,
+                distribution_right: RightsStatus::Unknown,
+                attribution_right: RightsStatus::Unknown,
+            };
+            let asset = Asset {
+                asset_id: asset_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "source")?,
+                content_hash: imported.content_hash.clone(),
+                media_type: imported.media_type.clone(),
+                byte_len: imported.byte_len,
+                original_name: Some(file_name.clone()),
+                rights: rights.clone(),
+                created_at_ms: now_ms,
+                kind: AssetKind::SourceAsset,
+            };
+            let mut representations = vec![Representation {
+                representation_id: format!("{}-original", asset.asset_id.as_str()),
+                asset_id: asset.asset_id.clone(),
+                artifact_id: None,
+                content_hash: asset.content_hash.clone(),
+                purpose: "original".to_owned(),
+                media_type: asset.media_type.clone(),
+                created_at_ms: now_ms,
+                representation_kind: RepresentationKind::Original,
+            }];
+            let mut artifacts = Vec::new();
+            for (index, derivative) in imported.derivatives.iter().enumerate() {
+                let derivative_path =
+                    checked_stage_path(&canonical_stage, &derivative.output_path)?;
+                let committed_preview = blobs.put_file(&derivative_path)?;
+                if committed_preview.content_hash != derivative.content_hash
+                    || committed_preview.byte_len != derivative.byte_len
+                {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkerFailed,
+                        "local import preview hash or byte length does not match its committed blob",
+                    )
+                    .with_stage("job.local_import"));
+                }
+                let (artifact_kind, label) = match derivative.representation_kind {
+                    RepresentationKind::Proxy => (ArtifactKind::Proxy, "proxy"),
+                    RepresentationKind::Thumbnail => (ArtifactKind::Thumbnail, "thumbnail"),
+                    _ => (ArtifactKind::Other, "representation"),
+                };
+                let artifact = Artifact {
+                    artifact_id: artifact_id_for(
+                        &claim.job_id,
+                        &claim.node_id,
+                        claim.attempt_no,
+                        &format!("{label}-{index}"),
+                    )?,
+                    content_hash: derivative.content_hash.clone(),
+                    media_type: derivative.media_type.clone(),
+                    byte_len: derivative.byte_len,
+                    kind: artifact_kind,
+                    created_at_ms: now_ms,
+                };
+                representations.push(Representation {
+                    representation_id: format!("{}-{}-{}", asset.asset_id.as_str(), label, index),
+                    asset_id: asset.asset_id.clone(),
+                    artifact_id: Some(artifact.artifact_id.clone()),
+                    content_hash: derivative.content_hash.clone(),
+                    purpose: label.to_owned(),
+                    media_type: derivative.media_type.clone(),
+                    created_at_ms: now_ms,
+                    representation_kind: derivative.representation_kind,
+                });
+                artifacts.push(artifact);
+            }
+            let report = ImportReport {
+                import_id: import_session_id_for(&claim.job_id, &claim.node_id, claim.attempt_no)?,
+                job_id: claim.job_id.clone(),
+                plan_id: task.plan_id.clone(),
+                purpose: request.purpose,
+                requested_url: String::new(),
+                final_url: String::new(),
+                redirect_count: 0,
+                asset_id: asset.asset_id.clone(),
+                content_hash: imported.content_hash,
+                media_type: imported.media_type,
+                byte_len: imported.byte_len,
+                rights,
+                warnings: imported.format_report.warnings.clone(),
+                created_at_ms: now_ms,
+                source_kind: ImportSourceKind::LocalFile,
+                source_name: file_name,
+                format_report: Some(imported.format_report),
+            };
+            report.validate()?;
+            Ok(NodeExecution::FinalImport(ImportCommit {
+                asset,
+                report: Box::new(report),
+                representations,
+                artifacts,
+            }))
         }
     }
+}
+
+fn checked_stage_path(stage_root: &Path, path: &str) -> CoreResult<PathBuf> {
+    let path = Path::new(path);
+    if !path.is_file() {
+        return Err(
+            CoreError::validation("local import provider did not produce a staged file")
+                .with_stage("job.local_import"),
+        );
+    }
+    let canonical = fs::canonicalize(path).map_err(io_error)?;
+    if !canonical.starts_with(stage_root) {
+        return Err(CoreError::validation(
+            "local import output escaped the attempt staging directory",
+        )
+        .with_stage("job.local_import"));
+    }
+    Ok(canonical)
+}
+
+fn begin_import_session_if_needed(
+    uow: &mut dyn UnitOfWork,
+    plan: &PlanEnvelope,
+    node: &GraphNode,
+    claim: &ClaimedAttempt,
+    now_ms: i64,
+) -> CoreResult<()> {
+    let (source_kind, source_name, purpose) = match &node.parameters {
+        NodeParameters::SourceFetch { request } => (
+            ImportSourceKind::DirectUrl,
+            source_fetch_origin(&request.url)?,
+            request.purpose,
+        ),
+        NodeParameters::LocalImport { request } => (
+            ImportSourceKind::LocalFile,
+            local_source_name(&request.source.path),
+            request.purpose,
+        ),
+        _ => return Ok(()),
+    };
+    let import_id = import_session_id_for(&claim.job_id, &claim.node_id, claim.attempt_no)?;
+    within_transaction(uow, |repositories| {
+        if repositories
+            .content()
+            .get_import_session(&import_id)?
+            .is_some()
+        {
+            return Ok(());
+        }
+        repositories
+            .content()
+            .insert_import_session(&ImportSession {
+                import_id,
+                job_id: claim.job_id.clone(),
+                plan_id: plan.plan_id.clone(),
+                source_kind,
+                source_name,
+                purpose,
+                state: ImportSessionState::Running,
+                asset_id: None,
+                content_hash: None,
+                media_type: None,
+                byte_len: None,
+                error: None,
+                created_at_ms: now_ms,
+                closed_at_ms: None,
+            })
+    })
+}
+
+fn upsert_import_session_ready(
+    repositories: &mut dyn Repositories,
+    report: &ImportReport,
+    now_ms: i64,
+) -> CoreResult<()> {
+    let existing = repositories
+        .content()
+        .get_import_session(&report.import_id)?;
+    let session = ImportSession {
+        import_id: report.import_id.clone(),
+        job_id: report.job_id.clone(),
+        plan_id: report.plan_id.clone(),
+        source_kind: report.source_kind,
+        source_name: if report.source_name.trim().is_empty() {
+            report.requested_url.clone()
+        } else {
+            report.source_name.clone()
+        },
+        purpose: report.purpose,
+        state: ImportSessionState::Ready,
+        asset_id: Some(report.asset_id.clone()),
+        content_hash: Some(report.content_hash.clone()),
+        media_type: Some(report.media_type.clone()),
+        byte_len: Some(report.byte_len),
+        error: None,
+        created_at_ms: existing
+            .as_ref()
+            .map(|session| session.created_at_ms)
+            .unwrap_or(report.created_at_ms),
+        closed_at_ms: Some(now_ms),
+    };
+    if existing.is_some() {
+        repositories.content().update_import_session(&session)
+    } else {
+        repositories.content().insert_import_session(&session)
+    }
+}
+
+fn mark_import_session_terminal_if_exists(
+    repositories: &mut dyn Repositories,
+    claim: &ClaimedAttempt,
+    state: ImportSessionState,
+    error: String,
+    now_ms: i64,
+) -> CoreResult<()> {
+    let import_id = import_session_id_for(&claim.job_id, &claim.node_id, claim.attempt_no)?;
+    let Some(mut session) = repositories.content().get_import_session(&import_id)? else {
+        return Ok(());
+    };
+    if session.state != ImportSessionState::Running {
+        return Ok(());
+    }
+    session.state = state;
+    session.error = Some(error);
+    session.closed_at_ms = Some(now_ms);
+    repositories.content().update_import_session(&session)
+}
+
+fn local_source_name(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or("local-file")
+        .to_owned()
 }
 
 fn claim_attempt(
@@ -642,21 +953,24 @@ fn finalize_attempt(
                     artifact.content_hash.clone(),
                 ));
             }
-            NodeFinalization::Import { asset, report } => {
-                repositories.content().insert_asset(&asset)?;
-                repositories.content().insert_import_report(&report)?;
+            NodeFinalization::Import(commit) => {
+                repositories.content().insert_asset(&commit.asset)?;
+                for artifact in &commit.artifacts {
+                    repositories.content().insert_artifact(artifact)?;
+                    attempt.result_refs.push(ArtifactRef::new(
+                        artifact.artifact_id.clone(),
+                        artifact.content_hash.clone(),
+                    ));
+                }
+                for representation in &commit.representations {
+                    repositories
+                        .content()
+                        .insert_representation(representation)?;
+                }
                 repositories
                     .content()
-                    .insert_representation(&Representation {
-                        representation_id: format!("{}-original", asset.asset_id.as_str()),
-                        asset_id: asset.asset_id.clone(),
-                        artifact_id: None,
-                        content_hash: asset.content_hash.clone(),
-                        purpose: "original".to_owned(),
-                        media_type: asset.media_type.clone(),
-                        created_at_ms: now_ms,
-                        representation_kind: RepresentationKind::Original,
-                    })?;
+                    .insert_import_report(&commit.report)?;
+                upsert_import_session_ready(repositories, &commit.report, now_ms)?;
             }
         }
         attempt.state = AttemptState::Succeeded;
@@ -757,6 +1071,13 @@ fn fail_attempt(
                 "job version changed while failing the attempt",
             ));
         }
+        mark_import_session_terminal_if_exists(
+            repositories,
+            claim,
+            ImportSessionState::Failed,
+            error.message.clone(),
+            now_ms,
+        )?;
         Ok(())
     })
 }
@@ -876,6 +1197,15 @@ fn finish_cancelled_in(
             ErrorCode::LeaseFenced,
             "job version changed while finalizing cancellation",
         ));
+    }
+    if let Some(claim) = claim {
+        mark_import_session_terminal_if_exists(
+            repositories,
+            claim,
+            ImportSessionState::Cancelled,
+            "job cancelled".to_owned(),
+            now_ms,
+        )?;
     }
     Ok(job)
 }

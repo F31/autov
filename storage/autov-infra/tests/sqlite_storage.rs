@@ -1,15 +1,17 @@
 mod common;
 
+use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
 use autov_contracts::composition::{Canvas, Color, Composition};
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRelation, AssetRelationKind,
-    AssetUsage, ContentHash, Representation, RepresentationKind, RightsRecord,
+    AssetUsage, ContentHash, ImportSession, ImportSessionState, ImportSourceKind, Representation,
+    RepresentationKind, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
-    WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId,
+    RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
@@ -820,6 +822,71 @@ fn content_hub_representations_usage_and_lineage_round_trip() -> CoreResult<()> 
     assert!(!RepresentationKind::Thumbnail.production_input_allowed());
     assert!(RepresentationKind::Original.production_input_allowed());
     assert!(RepresentationKind::Mezzanine.production_input_allowed());
+    Ok(())
+}
+
+#[test]
+fn import_sessions_round_trip_and_choose_latest_attempt() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-import-sessions");
+    let database_path = temp.path().join("workspace.sqlite");
+    let plan = sample_plan("plan-1")?;
+    let job = sample_job(&plan)?;
+    let first = ImportSession {
+        import_id: ImportSessionId::new("session-1")?,
+        job_id: job.job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        source_kind: ImportSourceKind::LocalFile,
+        source_name: "first.png".to_owned(),
+        purpose: SourceFetchPurpose::ImportForEditing,
+        state: ImportSessionState::Running,
+        asset_id: None,
+        content_hash: None,
+        media_type: None,
+        byte_len: None,
+        error: None,
+        created_at_ms: 10,
+        closed_at_ms: None,
+    };
+    let mut second = first.clone();
+    second.import_id = ImportSessionId::new("session-2")?;
+    second.source_name = "second.png".to_owned();
+    second.created_at_ms = 20;
+    let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    unit_of_work.transaction(&mut |repositories| {
+        repositories.plans().insert_plan(&plan)?;
+        repositories.jobs().insert_job(&job)?;
+        repositories.content().insert_import_session(&first)?;
+        repositories.content().insert_import_session(&second)?;
+        Ok(())
+    })?;
+    unit_of_work.transaction(&mut |repositories| {
+        assert_eq!(
+            repositories
+                .content()
+                .get_import_session(&first.import_id)?,
+            Some(first.clone())
+        );
+        assert_eq!(
+            repositories
+                .content()
+                .get_latest_import_session_for_job(&job.job_id)?,
+            Some(second.clone())
+        );
+        Ok(())
+    })?;
+    second.state = ImportSessionState::Failed;
+    second.error = Some("corrupt source".to_owned());
+    second.closed_at_ms = Some(30);
+    unit_of_work.transaction(&mut |repositories| {
+        repositories.content().update_import_session(&second)?;
+        assert_eq!(
+            repositories
+                .content()
+                .get_import_session(&second.import_id)?,
+            Some(second.clone())
+        );
+        Ok(())
+    })?;
     Ok(())
 }
 

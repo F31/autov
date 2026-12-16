@@ -99,6 +99,7 @@ fn providers() -> Arc<Providers> {
         media_probe: Arc::new(ImmediateProbe),
         media_compose: Arc::new(UnusedComposer),
         source_fetch: None,
+        local_import: None,
     })
 }
 

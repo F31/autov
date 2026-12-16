@@ -137,6 +137,12 @@ pub struct ImportReport {
     #[serde(default)]
     pub warnings: Vec<String>,
     pub created_at_ms: i64,
+    #[serde(default)]
+    pub source_kind: ImportSourceKind,
+    #[serde(default)]
+    pub source_name: String,
+    #[serde(default)]
+    pub format_report: Option<ImportFormatReport>,
 }
 
 impl ImportReport {
@@ -146,6 +152,129 @@ impl ImportReport {
             return Err(CoreError::validation(
                 "import report created_at_ms must be positive",
             ));
+        }
+        match self.source_kind {
+            ImportSourceKind::DirectUrl => {
+                if self.requested_url.trim().is_empty() || self.final_url.trim().is_empty() {
+                    return Err(CoreError::validation(
+                        "direct-link import report requires requested and final URLs",
+                    ));
+                }
+            }
+            ImportSourceKind::LocalFile => {
+                if self.source_name.trim().is_empty()
+                    || self.source_name.contains('/')
+                    || self.source_name.contains('\\')
+                {
+                    return Err(CoreError::validation(
+                        "local import report requires a file-name-only source name",
+                    ));
+                }
+            }
+        }
+        if let Some(format) = &self.format_report {
+            ensure_non_empty_media_type(&format.media_type)?;
+            if format.detected_format.trim().is_empty() {
+                return Err(CoreError::validation(
+                    "import format report requires a detected format",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ImportSourceKind {
+    #[default]
+    DirectUrl,
+    LocalFile,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportFormatReport {
+    pub detected_format: String,
+    pub media_type: String,
+    pub supported: bool,
+    pub proxy_generated: bool,
+    pub thumbnail_generated: bool,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImportSessionState {
+    Running,
+    Ready,
+    Failed,
+    Cancelled,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportSession {
+    pub import_id: ImportSessionId,
+    pub job_id: JobId,
+    pub plan_id: PlanId,
+    pub source_kind: ImportSourceKind,
+    pub source_name: String,
+    pub purpose: SourceFetchPurpose,
+    pub state: ImportSessionState,
+    #[serde(default)]
+    pub asset_id: Option<AssetId>,
+    #[serde(default)]
+    pub content_hash: Option<ContentHash>,
+    #[serde(default)]
+    pub media_type: Option<String>,
+    #[serde(default)]
+    pub byte_len: Option<u64>,
+    #[serde(default)]
+    pub error: Option<String>,
+    pub created_at_ms: i64,
+    #[serde(default)]
+    pub closed_at_ms: Option<i64>,
+}
+
+impl ImportSession {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.source_name.trim().is_empty() {
+            return Err(CoreError::validation(
+                "import session source name must not be empty",
+            ));
+        }
+        if self.created_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "import session created_at_ms must be positive",
+            ));
+        }
+        match self.state {
+            ImportSessionState::Running => {
+                if self.closed_at_ms.is_some() {
+                    return Err(CoreError::validation(
+                        "running import session must not have closed_at_ms",
+                    ));
+                }
+            }
+            ImportSessionState::Ready => {
+                if self.asset_id.is_none()
+                    || self.content_hash.is_none()
+                    || self.media_type.is_none()
+                    || self.byte_len.is_none()
+                    || self.closed_at_ms.is_none()
+                {
+                    return Err(CoreError::validation(
+                        "ready import session must carry asset metadata and close time",
+                    ));
+                }
+            }
+            ImportSessionState::Failed | ImportSessionState::Cancelled => {
+                if self.closed_at_ms.is_none() {
+                    return Err(CoreError::validation(
+                        "terminal import session must carry closed_at_ms",
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -158,6 +287,7 @@ pub enum ArtifactKind {
     MediaProbe,
     RenderedVideo,
     Thumbnail,
+    Proxy,
     Other,
 }
 

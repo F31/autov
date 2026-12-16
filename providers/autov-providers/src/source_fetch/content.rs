@@ -16,6 +16,30 @@ pub enum MediaKind {
 }
 
 impl MediaKind {
+    pub(crate) const fn media_type(self) -> &'static str {
+        match self {
+            Self::Png => "image/png",
+            Self::Jpeg => "image/jpeg",
+            Self::Mp4 => "video/mp4",
+            Self::Wav => "audio/wav",
+            Self::Mp3 => "audio/mpeg",
+            Self::Vtt => "text/vtt",
+            Self::Srt => "application/x-subrip",
+        }
+    }
+
+    pub(crate) const fn format_name(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpeg",
+            Self::Mp4 => "mp4",
+            Self::Wav => "wav",
+            Self::Mp3 => "mp3",
+            Self::Vtt => "vtt",
+            Self::Srt => "srt",
+        }
+    }
+
     fn accepts_declared(self, declared: &str) -> bool {
         match self {
             Self::Png => matches!(declared, "image/png"),

@@ -5,8 +5,8 @@
 //! failures to structured [`CoreError`] values.
 
 mod frames;
-mod probe;
-mod process;
+pub(crate) mod probe;
+pub(crate) mod process;
 
 use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,

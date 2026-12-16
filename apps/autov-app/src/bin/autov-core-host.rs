@@ -3,7 +3,7 @@ use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::ids::WorkspaceId;
 use autov_kernel::{HostServer, HostSession, ServerConfig};
-use autov_providers::SafeSourceFetchProvider;
+use autov_providers::{LocalFileImportProvider, SafeSourceFetchProvider};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -55,6 +55,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Ok(provider) => providers.source_fetch = Some(Arc::new(provider)),
         Err(error) => eprintln!("autov-core-host: source.fetch provider disabled: {error}"),
     }
+    providers.local_import = Some(Arc::new(LocalFileImportProvider::from_env()));
     let providers = Arc::new(providers);
     let trusted_approver = {
         let current = std::env::current_exe()?;

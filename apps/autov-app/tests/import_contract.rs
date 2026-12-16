@@ -1,12 +1,16 @@
 use autov_app::service::HostService;
 use autov_contracts::api::{
-    CreateImportPlanRequest, HostRequest, HostResponse, IssueApprovalGrantRequest, StartJobRequest,
+    CreateImportPlanRequest, CreateLocalImportPlanRequest, HostRequest, HostResponse,
+    IssueApprovalGrantRequest, StartJobRequest,
 };
 use autov_contracts::capability::{
-    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
-    RenderedFrames, SourceFetchPurpose, SourceFetchRequest, SourceFetchResult,
+    FileSource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
+    RenderSpec, RenderedFrames, SourceFetchPurpose, SourceFetchRequest, SourceFetchResult,
 };
-use autov_contracts::content::{AssetKind, ContentHash, RepresentationKind, RightsStatus};
+use autov_contracts::content::{
+    ArtifactKind, AssetKind, ContentHash, ImportSessionState, ImportSourceKind, RepresentationKind,
+    RightsStatus,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
 use autov_contracts::job::{Job, JobState};
@@ -15,12 +19,13 @@ use autov_contracts::plan::{
 };
 use autov_contracts::policy::AuthorizationAction;
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
-    SourceFetchProvider,
+    CancelToken, LocalImportProvider, MediaComposeProvider, MediaProbeProvider, Providers,
+    Scene2DRenderer, SourceFetchProvider,
 };
+use autov_core::plan::required_authorization_actions;
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
-use autov_providers::SafeSourceFetchProvider;
+use autov_providers::{LocalFileImportProvider, SafeSourceFetchProvider};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -140,11 +145,19 @@ fn providers(fail: bool) -> Arc<Providers> {
 }
 
 fn providers_with(source_fetch: Arc<dyn SourceFetchProvider>) -> Arc<Providers> {
+    providers_with_parts(Some(source_fetch), None)
+}
+
+fn providers_with_parts(
+    source_fetch: Option<Arc<dyn SourceFetchProvider>>,
+    local_import: Option<Arc<dyn LocalImportProvider>>,
+) -> Arc<Providers> {
     Arc::new(Providers {
         renderer: Arc::new(UnusedRenderer),
         media_probe: Arc::new(UnusedProbe),
         media_compose: Arc::new(UnusedComposer),
-        source_fetch: Some(source_fetch),
+        source_fetch,
+        local_import,
     })
 }
 
@@ -152,6 +165,10 @@ fn real_providers() -> Arc<Providers> {
     providers_with(Arc::new(
         SafeSourceFetchProvider::from_system_roots().expect("system trust roots"),
     ))
+}
+
+fn local_providers() -> Arc<Providers> {
+    providers_with_parts(None, Some(Arc::new(LocalFileImportProvider::from_env())))
 }
 
 fn workspace_id() -> WorkspaceId {
@@ -237,6 +254,55 @@ fn start_import(
         HostResponse::Error(error) => panic!("start import failed: {error}"),
         other => panic!("unexpected start response: {other:?}"),
     }
+}
+
+fn create_local_plan(
+    service: &HostService,
+    trusted: &Path,
+    request: CreateLocalImportPlanRequest,
+) -> Result<autov_contracts::plan::PlanEnvelope, CoreError> {
+    match service.handle_for_client(HostRequest::CreateLocalImportPlan(request), Some(trusted)) {
+        HostResponse::Plan(plan) => Ok(plan),
+        HostResponse::Error(error) => Err(error),
+        other => panic!("unexpected create local import plan response: {other:?}"),
+    }
+}
+
+fn start_without_grants(
+    service: &HostService,
+    plan_id: &autov_contracts::ids::PlanId,
+    key: &str,
+) -> Job {
+    let response = service.handle(HostRequest::StartJob(StartJobRequest {
+        plan_id: plan_id.clone(),
+        actor: "cli".to_owned(),
+        idempotency_key: key.to_owned(),
+        grant_ids: Vec::new(),
+    }));
+    match response {
+        HostResponse::JobStarted(started) => started.job,
+        HostResponse::Error(error) => panic!("start local import failed: {error}"),
+        other => panic!("unexpected start response: {other:?}"),
+    }
+}
+
+fn local_import_request(path: &str, max_bytes: u64) -> CreateLocalImportPlanRequest {
+    CreateLocalImportPlanRequest {
+        source_path: path.to_owned(),
+        purpose: SourceFetchPurpose::ImportForEditing,
+        access_right_confirmed: true,
+        use_right_confirmed: true,
+        declarant: "local-user".to_owned(),
+        max_bytes,
+        acquired_at_ms: now_ms(),
+    }
+}
+
+fn fixture_png_path() -> Result<PathBuf, Box<dyn std::error::Error>> {
+    Ok(PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join("frame_720p.png"))
 }
 
 fn wait_for_terminal(service: &HostService, job_id: &JobId) -> Job {
@@ -389,6 +455,21 @@ fn authorized_import_registers_asset_rights_and_report() -> Result<(), Box<dyn s
         other => panic!("unexpected import report response: {other:?}"),
     };
     assert_eq!(fetched_report.as_ref(), Some(report));
+    let session = match service.handle(HostRequest::GetImportSession {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportSession(Some(session)) => session,
+        other => panic!("unexpected import session response: {other:?}"),
+    };
+    assert_eq!(session.state, ImportSessionState::Ready);
+    assert_eq!(session.source_kind, ImportSourceKind::DirectUrl);
+    assert_eq!(session.asset_id.as_ref(), Some(&report.asset_id));
+    assert_eq!(session.content_hash.as_ref(), Some(&report.content_hash));
+    assert_eq!(
+        session.media_type.as_deref(),
+        Some(report.media_type.as_str())
+    );
+    assert_eq!(session.byte_len, Some(report.byte_len));
     let mut uow = SqliteUnitOfWork::open(directory.database())?;
     let asset = within_transaction(&mut uow, |repositories| {
         repositories.content().get_asset(&report.asset_id)
@@ -451,11 +532,22 @@ fn failed_import_registers_no_asset_or_report() -> Result<(), Box<dyn std::error
     };
     assert!(result.artifacts.is_empty());
     assert!(result.import_report.is_none());
-    let report = match service.handle(HostRequest::GetImportReport { job_id: job.job_id }) {
+    let report = match service.handle(HostRequest::GetImportReport {
+        job_id: job.job_id.clone(),
+    }) {
         HostResponse::ImportReport(report) => report,
         other => panic!("unexpected import report response: {other:?}"),
     };
     assert!(report.is_none());
+    let session = match service.handle(HostRequest::GetImportSession {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportSession(Some(session)) => session,
+        other => panic!("unexpected import session response: {other:?}"),
+    };
+    assert_eq!(session.state, ImportSessionState::Failed);
+    assert!(session.asset_id.is_none());
+    assert!(session.closed_at_ms.is_some());
     let connection = rusqlite::Connection::open(directory.database())?;
     let assets: i64 =
         connection.query_row("SELECT COUNT(*) FROM content_assets", [], |row| row.get(0))?;
@@ -523,5 +615,190 @@ fn public_source_import_registers_asset_and_report() -> Result<(), Box<dyn std::
     assert_eq!(asset.byte_len, report.byte_len);
     let blobs = FileBlobStore::open(directory.path.join(".autov"))?;
     assert!(blobs.exists(&report.content_hash));
+    Ok(())
+}
+
+#[test]
+fn local_import_requires_trusted_plan_and_registers_asset_thumbnail_and_session(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("local-import-success")?;
+    let service = service_with_providers(&directory, local_providers());
+    let trusted = trusted_path();
+    let source_path = fixture_png_path()?.to_string_lossy().into_owned();
+    let request = local_import_request(&source_path, 4 * 1024 * 1024);
+    let denied = service.handle(HostRequest::CreateLocalImportPlan(request.clone()));
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    let plan = create_local_plan(&service, &trusted, request)?;
+    assert!(matches!(plan.contract.scope, PlanScope::Workspace { .. }));
+    assert_eq!(plan.contract.purpose, PlanPurpose::Import);
+    assert!(matches!(
+        plan.contract.body,
+        PlanBody::Operation(ref spec) if spec.operation_kind == OperationKind::Import
+    ));
+    if let PlanBody::Operation(spec) = &plan.contract.body {
+        assert!(matches!(
+            spec.input_refs.as_slice(),
+            [InputRef::File(FileSource { path, .. })] if path.ends_with("frame_720p.png")
+        ));
+    }
+    assert!(plan.contract.effects.contains(&EffectKind::LocalCompute));
+    assert!(plan.contract.effects.contains(&EffectKind::LocalFileWrite));
+    assert!(!plan.contract.effects.contains(&EffectKind::Network));
+    assert!(plan.contract.approved_data_destinations.is_empty());
+    assert!(required_authorization_actions(&plan.contract).is_empty());
+    assert!(matches!(
+        plan.contract.graph.nodes.as_slice(),
+        [node] if matches!(
+            &node.parameters,
+            autov_contracts::plan::NodeParameters::LocalImport { .. }
+        )
+    ));
+
+    let started = start_without_grants(&service, &plan.plan_id, "local-import");
+    let job = wait_for_terminal(&service, &started.job_id);
+    assert_eq!(job.state, JobState::Succeeded, "{job:?}");
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        other => panic!("unexpected job result response: {other:?}"),
+    };
+    assert_eq!(result.artifacts.len(), 1);
+    assert_eq!(result.artifacts[0].artifact.kind, ArtifactKind::Thumbnail);
+    let report = result
+        .import_report
+        .as_ref()
+        .expect("local import must register an ImportReport");
+    assert_eq!(report.source_kind, ImportSourceKind::LocalFile);
+    assert_eq!(report.source_name, "frame_720p.png");
+    assert!(report.requested_url.is_empty());
+    assert!(report.final_url.is_empty());
+    let format = report
+        .format_report
+        .as_ref()
+        .expect("local import must register a format support report");
+    assert!(format.supported);
+    assert_eq!(format.detected_format, "png");
+    assert_eq!(format.media_type, "image/png");
+    assert!(format.thumbnail_generated);
+    assert!(!format.proxy_generated);
+    assert_eq!(report.media_type, "image/png");
+    assert!(report.byte_len > 0);
+
+    let session = match service.handle(HostRequest::GetImportSession {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportSession(Some(session)) => session,
+        other => panic!("unexpected import session response: {other:?}"),
+    };
+    assert_eq!(session.state, ImportSessionState::Ready);
+    assert_eq!(session.source_kind, ImportSourceKind::LocalFile);
+    assert_eq!(session.source_name, "frame_720p.png");
+    assert_eq!(session.asset_id.as_ref(), Some(&report.asset_id));
+    assert_eq!(session.content_hash.as_ref(), Some(&report.content_hash));
+    assert_eq!(session.media_type.as_deref(), Some("image/png"));
+    assert_eq!(session.byte_len, Some(report.byte_len));
+
+    let detail = match service.handle(HostRequest::GetAsset {
+        asset_id: report.asset_id.clone(),
+    }) {
+        HostResponse::Asset(Some(detail)) => detail,
+        other => panic!("unexpected asset response: {other:?}"),
+    };
+    assert_eq!(detail.asset.kind, AssetKind::SourceAsset);
+    assert_eq!(
+        detail.asset.original_name.as_deref(),
+        Some("frame_720p.png")
+    );
+    assert_eq!(detail.representations.len(), 2);
+    let original = detail
+        .representations
+        .iter()
+        .find(|representation| representation.representation_kind == RepresentationKind::Original)
+        .expect("original representation");
+    assert!(original.artifact_id.is_none());
+    let thumbnail = detail
+        .representations
+        .iter()
+        .find(|representation| representation.representation_kind == RepresentationKind::Thumbnail)
+        .expect("thumbnail representation");
+    assert!(thumbnail.artifact_id.is_some());
+    assert!(detail.usages.is_empty());
+    assert!(detail.relations.is_empty());
+    let listed = match service.handle(HostRequest::ListAssets) {
+        HostResponse::Assets(assets) => assets,
+        other => panic!("unexpected asset list response: {other:?}"),
+    };
+    assert_eq!(listed, vec![detail.asset]);
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let projects = within_transaction(&mut uow, |repositories| {
+        repositories.projects().list_projects(&workspace_id())
+    })?;
+    assert!(projects.is_empty());
+    Ok(())
+}
+
+#[test]
+fn corrupted_local_import_fails_session_without_asset_or_report(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("local-import-corrupt")?;
+    let service = service_with_providers(&directory, local_providers());
+    let trusted = trusted_path();
+    let corrupt_path = directory.path.join("corrupt.png");
+    std::fs::write(&corrupt_path, b"\x89PNG\r\n\x1a\nnot a decodable image")?;
+    let plan = create_local_plan(
+        &service,
+        &trusted,
+        local_import_request(&corrupt_path.to_string_lossy(), 1024 * 1024),
+    )?;
+    let started = start_without_grants(&service, &plan.plan_id, "local-corrupt");
+    let job = wait_for_terminal(&service, &started.job_id);
+    assert_eq!(job.state, JobState::Failed, "{job:?}");
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        other => panic!("unexpected job result response: {other:?}"),
+    };
+    assert!(result.import_report.is_none());
+    assert!(result.artifacts.is_empty());
+    let report = match service.handle(HostRequest::GetImportReport {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportReport(report) => report,
+        other => panic!("unexpected import report response: {other:?}"),
+    };
+    assert!(report.is_none());
+    let session = match service.handle(HostRequest::GetImportSession {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::ImportSession(Some(session)) => session,
+        other => panic!("unexpected import session response: {other:?}"),
+    };
+    assert_eq!(session.state, ImportSessionState::Failed);
+    assert!(session.asset_id.is_none());
+    assert!(session.error.is_some());
+    assert!(session.closed_at_ms.is_some());
+    let listed = match service.handle(HostRequest::ListAssets) {
+        HostResponse::Assets(assets) => assets,
+        other => panic!("unexpected asset list response: {other:?}"),
+    };
+    assert!(listed.is_empty());
+    Ok(())
+}
+
+#[test]
+fn oversized_local_import_is_rejected_before_plan_creation(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("local-import-oversized")?;
+    let service = service_with_providers(&directory, local_providers());
+    let trusted = trusted_path();
+    let source_path = fixture_png_path()?.to_string_lossy().into_owned();
+    let error = create_local_plan(&service, &trusted, local_import_request(&source_path, 1))
+        .expect_err("oversized local import must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
     Ok(())
 }

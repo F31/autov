@@ -1,11 +1,13 @@
 use crate::plan_support::{
-    capability_snapshot, default_provider_builds, provider_binding,
-    source_fetch_capability_snapshot, source_fetch_provider_builds, FFMPEG_PROVIDER_ID,
-    M0_RULE_VERSION, SCENE2D_PROVIDER_ID, SOURCE_FETCH_PROVIDER_ID, SOURCE_FETCH_STAGING_LABEL,
+    capability_snapshot, default_provider_builds, local_import_capability_snapshot,
+    local_import_provider_builds, provider_binding, source_fetch_capability_snapshot,
+    source_fetch_provider_builds, FFMPEG_PROVIDER_ID, LOCAL_IMPORT_PROVIDER_ID,
+    LOCAL_IMPORT_STAGING_LABEL, M0_RULE_VERSION, SCENE2D_PROVIDER_ID, SOURCE_FETCH_PROVIDER_ID,
+    SOURCE_FETCH_STAGING_LABEL,
 };
 use autov_contracts::capability::{
-    source_fetch_origin, CapabilityId, FileSource, FontResource, MediaEncodeSpec,
-    MediaProbeRequest, RenderSpec, SourceFetchRequest,
+    source_fetch_origin, CapabilityId, FileSource, FontResource, LocalImportRequest,
+    MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
 };
 use autov_contracts::content::ArtifactKind;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -390,6 +392,115 @@ pub fn compile_import(
         resource_limits: ResourceLimits {
             cpu_cores: 1,
             memory_mb: 1024,
+            disk_mb,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}
+
+/// Compiles a workspace-scoped local-file import OperationPlan. The plan
+/// fingerprints the selected source but never opens it; execution rebinds the
+/// staging label to a controlled attempt directory and verifies the file again.
+pub fn compile_local_import(
+    workspace_id: &WorkspaceId,
+    request: &LocalImportRequest,
+) -> CoreResult<PlanContract> {
+    request.validate()?;
+    if !request.access_right_confirmed || !request.use_right_confirmed {
+        return Err(CoreError::authorization_required(
+            "local import requires access and use right confirmation",
+        )
+        .with_stage("compiler.local_import"));
+    }
+    if request.declarant.trim().is_empty() {
+        return Err(
+            CoreError::validation("local import requires a non-empty rights declarant")
+                .with_stage("compiler.local_import"),
+        );
+    }
+    if request
+        .acquired_at_ms
+        .is_none_or(|acquired_at_ms| acquired_at_ms <= 0)
+    {
+        return Err(CoreError::validation(
+            "local import requires a positive rights acquisition time",
+        )
+        .with_stage("compiler.local_import"));
+    }
+    if request.destination_dir != LOCAL_IMPORT_STAGING_LABEL {
+        return Err(CoreError::validation(
+            "local import destination must use the controlled staging label",
+        )
+        .with_stage("compiler.local_import"));
+    }
+    let node_id = NodeId::new("local-import-1")?;
+    let output_contract = OutputContract {
+        media_type: "application/octet-stream".to_owned(),
+        artifact_kind: ArtifactKind::Other,
+        width: None,
+        height: None,
+        fps: None,
+        frame_count: None,
+    };
+    let graph = MediaGraph {
+        nodes: vec![GraphNode {
+            node_id: node_id.clone(),
+            capability: CapabilityId::ContentImport,
+            parameters: NodeParameters::LocalImport {
+                request: request.clone(),
+            },
+            output_contract: output_contract.clone(),
+        }],
+        edges: Vec::new(),
+    };
+    let provider_builds = local_import_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node_id,
+        provider_binding(
+            CapabilityId::ContentImport,
+            LOCAL_IMPORT_PROVIDER_ID,
+            &provider_builds,
+        )?,
+    );
+    let snapshot = local_import_capability_snapshot(&provider_builds)?;
+    let mut input_asset_hashes = BTreeMap::new();
+    input_asset_hashes.insert("source".to_owned(), request.source.content_hash.clone());
+    let disk_mb = request
+        .max_bytes
+        .saturating_mul(2)
+        .saturating_add(1_073_741_824)
+        .div_euclid(1_048_576)
+        .saturating_add(1);
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Workspace {
+            workspace_id: workspace_id.clone(),
+        },
+        purpose: PlanPurpose::Import,
+        body: PlanBody::Operation(OperationSpec {
+            operation_kind: OperationKind::Import,
+            input_refs: vec![InputRef::File(request.source.clone())],
+            output_contract,
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::new(),
+        input_asset_hashes,
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([EffectKind::LocalCompute, EffectKind::LocalFileWrite]),
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 2048,
             disk_mb,
             max_workers: 1,
         },

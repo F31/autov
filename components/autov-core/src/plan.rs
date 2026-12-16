@@ -1,8 +1,10 @@
-use crate::compiler::{compile_import, compile_probe, compile_production, ProductionCompileInput};
+use crate::compiler::{
+    compile_import, compile_local_import, compile_probe, compile_production, ProductionCompileInput,
+};
 use crate::ids::{job_id_for, plan_id_for_hash};
 use crate::policy::{consume_grant_use, AuthorizationCheck, CURRENT_POLICY_EPOCH};
 use crate::transaction::within_transaction;
-use autov_contracts::capability::{FileSource, SourceFetchRequest};
+use autov_contracts::capability::{FileSource, LocalImportRequest, SourceFetchRequest};
 use autov_contracts::composition::LayerContent;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
@@ -137,6 +139,18 @@ pub fn create_import_plan(
     request: &SourceFetchRequest,
 ) -> CoreResult<PlanEnvelope> {
     let contract = compile_import(workspace_id, request)?;
+    create_plan(uow, contract)
+}
+
+/// Compiles and stores a workspace OperationPlan for one explicitly selected
+/// local file import. The Plan captures the source fingerprint and rights
+/// confirmation; it does not open the file or create project facts.
+pub fn create_local_import_plan(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+    request: &LocalImportRequest,
+) -> CoreResult<PlanEnvelope> {
+    let contract = compile_local_import(workspace_id, request)?;
     create_plan(uow, contract)
 }
 

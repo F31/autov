@@ -130,6 +130,7 @@ fn providers(
             context: composer_context,
         }),
         source_fetch: None,
+        local_import: None,
     })
 }
 

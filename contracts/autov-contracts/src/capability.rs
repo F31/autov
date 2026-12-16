@@ -1,6 +1,6 @@
 use crate::canonical::canonical_hash;
 use crate::composition::{Composition, ResolvedTimeline};
-use crate::content::ContentHash;
+use crate::content::{ContentHash, ImportFormatReport, RepresentationKind};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
 use crate::time::{Fps, FrameRange};
@@ -14,6 +14,7 @@ pub enum CapabilityId {
     MediaProbe,
     MediaCompose,
     SourceFetch,
+    ContentImport,
 }
 
 impl CapabilityId {
@@ -23,6 +24,7 @@ impl CapabilityId {
             Self::MediaProbe => "media.probe",
             Self::MediaCompose => "media.compose",
             Self::SourceFetch => "source.fetch",
+            Self::ContentImport => "content.import",
         }
     }
 }
@@ -187,6 +189,75 @@ pub struct SourceFetchResult {
     pub final_url: String,
     #[serde(default)]
     pub redirect_count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalImportRequest {
+    pub source: FileSource,
+    pub destination_dir: String,
+    pub max_bytes: u64,
+    #[serde(default)]
+    pub purpose: SourceFetchPurpose,
+    #[serde(default)]
+    pub access_right_confirmed: bool,
+    #[serde(default)]
+    pub use_right_confirmed: bool,
+    #[serde(default)]
+    pub declarant: String,
+    #[serde(default)]
+    pub acquired_at_ms: Option<i64>,
+}
+
+impl LocalImportRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.source.path.trim().is_empty()
+            || self
+                .source
+                .path
+                .chars()
+                .any(|character| character.is_control())
+        {
+            return Err(CoreError::invalid_input(
+                "local import source path must be non-empty text",
+            ));
+        }
+        if self.source.path.len() > 4096 {
+            return Err(CoreError::invalid_input(
+                "local import source path exceeds the contract limit",
+            ));
+        }
+        if self.max_bytes == 0 {
+            return Err(CoreError::validation(
+                "local import max_bytes must be positive",
+            ));
+        }
+        if self.source.byte_len > self.max_bytes {
+            return Err(CoreError::validation(
+                "local import source exceeds max_bytes",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportDerivative {
+    pub representation_kind: RepresentationKind,
+    pub output_path: String,
+    pub content_hash: ContentHash,
+    pub media_type: String,
+    pub byte_len: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalImportResult {
+    pub output_path: String,
+    pub content_hash: ContentHash,
+    pub media_type: String,
+    pub byte_len: u64,
+    pub format_report: ImportFormatReport,
+    #[serde(default)]
+    pub derivatives: Vec<ImportDerivative>,
 }
 
 pub const MAX_SOURCE_FETCH_URL_BYTES: usize = 2048;

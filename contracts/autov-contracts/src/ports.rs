@@ -1,16 +1,17 @@
 use crate::capability::{
-    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
-    RenderedFrames, SourceFetchRequest, SourceFetchResult,
+    LocalImportRequest, LocalImportResult, MediaComposeRequest, MediaComposeResult,
+    MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames, SourceFetchRequest,
+    SourceFetchResult,
 };
 use crate::content::{
     Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ImportReport,
-    Representation,
+    ImportSession, Representation,
 };
 use crate::error::CoreResult;
 use crate::events::EventEnvelope;
 use crate::ids::{
-    ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
-    WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId,
+    RevisionId, WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease};
 use crate::plan::{PlanEnvelope, ResourceLimits};
@@ -128,6 +129,16 @@ pub trait ContentRepository {
     fn insert_asset_usage(&mut self, usage: &AssetUsage) -> CoreResult<()>;
     fn list_asset_relations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<AssetRelation>>;
     fn insert_asset_relation(&mut self, relation: &AssetRelation) -> CoreResult<()>;
+    fn get_import_session(
+        &mut self,
+        import_id: &ImportSessionId,
+    ) -> CoreResult<Option<ImportSession>>;
+    fn get_latest_import_session_for_job(
+        &mut self,
+        job_id: &JobId,
+    ) -> CoreResult<Option<ImportSession>>;
+    fn insert_import_session(&mut self, session: &ImportSession) -> CoreResult<()>;
+    fn update_import_session(&mut self, session: &ImportSession) -> CoreResult<()>;
     fn get_import_report(&mut self, job_id: &JobId) -> CoreResult<Option<ImportReport>>;
     fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()>;
     fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>>;
@@ -278,6 +289,14 @@ pub trait SourceFetchProvider: Send + Sync {
     ) -> CoreResult<SourceFetchResult>;
 }
 
+pub trait LocalImportProvider: Send + Sync {
+    fn import_local(
+        &self,
+        request: &LocalImportRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<LocalImportResult>;
+}
+
 /// Optional Speech S interface, excluded from the Base provider container and
 /// Base gates.
 pub trait SpeechSynthesisProvider: Send + Sync {
@@ -294,6 +313,7 @@ pub struct Providers {
     pub media_probe: Arc<dyn MediaProbeProvider>,
     pub media_compose: Arc<dyn MediaComposeProvider>,
     pub source_fetch: Option<Arc<dyn SourceFetchProvider>>,
+    pub local_import: Option<Arc<dyn LocalImportProvider>>,
 }
 
 pub fn artifact_ref(artifact_id: ArtifactId, content_hash: ContentHash) -> ArtifactRef {

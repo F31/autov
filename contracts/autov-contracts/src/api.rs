@@ -1,6 +1,7 @@
 use crate::capability::{FontResource, SourceFetchPurpose};
 use crate::content::{
-    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ImportReport, Representation,
+    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ImportReport, ImportSession,
+    Representation,
 };
 use crate::error::CoreError;
 use crate::ids::{ArtifactId, AssetId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
@@ -64,6 +65,18 @@ pub struct CreateProductionPlanRequest {
 #[serde(deny_unknown_fields)]
 pub struct CreateImportPlanRequest {
     pub url: String,
+    pub purpose: SourceFetchPurpose,
+    pub access_right_confirmed: bool,
+    pub use_right_confirmed: bool,
+    pub declarant: String,
+    pub max_bytes: u64,
+    pub acquired_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateLocalImportPlanRequest {
+    pub source_path: String,
     pub purpose: SourceFetchPurpose,
     pub access_right_confirmed: bool,
     pub use_right_confirmed: bool,
@@ -151,6 +164,7 @@ pub enum HostRequest {
     CreateProbePlan(CreateProbePlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
     CreateImportPlan(CreateImportPlanRequest),
+    CreateLocalImportPlan(CreateLocalImportPlanRequest),
     GetPlan { plan_id: PlanId },
     IssueApprovalGrant(IssueApprovalGrantRequest),
     RevokeApprovalGrant { grant_id: GrantId },
@@ -159,6 +173,7 @@ pub enum HostRequest {
     CancelJob { job_id: JobId },
     GetJobResult { job_id: JobId },
     GetImportReport { job_id: JobId },
+    GetImportSession { job_id: JobId },
     GetArtifact(ArtifactViewRequest),
     GetAsset { asset_id: AssetId },
     ListAssets,
@@ -185,6 +200,7 @@ pub enum HostResponse {
     Cancel(CancelOutcome),
     JobResult(JobResult),
     ImportReport(Option<ImportReport>),
+    ImportSession(Option<ImportSession>),
     Artifact(Option<ArtifactView>),
     Asset(Option<AssetDetail>),
     Assets(Vec<Asset>),

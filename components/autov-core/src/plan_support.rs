@@ -11,10 +11,12 @@ pub const PROVIDER_VERSION: &str = "0.1.0";
 pub const SCENE2D_PROVIDER_ID: &str = "autov-providers-skia";
 pub const FFMPEG_PROVIDER_ID: &str = "autov-providers-ffmpeg";
 pub const SOURCE_FETCH_PROVIDER_ID: &str = "autov-providers-source-fetch";
+pub const LOCAL_IMPORT_PROVIDER_ID: &str = "autov-providers-local-import";
 /// Logical staging label recorded in an import Plan. The Host always replaces
 /// it with a controlled per-attempt staging directory before calling a
 /// provider; the label itself is never used as a filesystem path.
 pub const SOURCE_FETCH_STAGING_LABEL: &str = "staging/source-fetch";
+pub const LOCAL_IMPORT_STAGING_LABEL: &str = "staging/local-import";
 
 pub fn default_provider_builds() -> BTreeMap<String, ProviderBuild> {
     let mut builds = BTreeMap::new();
@@ -93,6 +95,35 @@ pub fn source_fetch_capability_snapshot(
         version: PROVIDER_VERSION.to_owned(),
         input_type: "SourceFetchRequest".to_owned(),
         output_type: "SourceFetchResult".to_owned(),
+        supports_cancel: true,
+    });
+    Ok(snapshot)
+}
+
+pub fn local_import_provider_builds() -> BTreeMap<String, ProviderBuild> {
+    let mut builds = default_provider_builds();
+    builds.insert(
+        LOCAL_IMPORT_PROVIDER_ID.to_owned(),
+        ProviderBuild {
+            provider_id: LOCAL_IMPORT_PROVIDER_ID.to_owned(),
+            version: PROVIDER_VERSION.to_owned(),
+            build_hash: ContentHash::from_bytes(
+                b"autov-providers-local-import=0.1.0;skia-safe=0.159.0;ffmpeg=approved",
+            ),
+        },
+    );
+    builds
+}
+
+pub fn local_import_capability_snapshot(
+    provider_builds: &BTreeMap<String, ProviderBuild>,
+) -> CoreResult<CapabilitySnapshot> {
+    let mut snapshot = capability_snapshot(provider_builds)?;
+    snapshot.capabilities.push(CapabilityDescriptor {
+        capability_id: CapabilityId::ContentImport,
+        version: PROVIDER_VERSION.to_owned(),
+        input_type: "LocalImportRequest".to_owned(),
+        output_type: "LocalImportResult".to_owned(),
         supports_cancel: true,
     });
     Ok(snapshot)

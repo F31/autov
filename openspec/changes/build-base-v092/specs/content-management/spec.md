@@ -30,6 +30,18 @@ Content SHALL 以 SourceAsset、MediaAsset、Artifact、Representation 与 Asset
 - **THEN** 系统登记 SourceAsset、必要表示与 ImportReport
 - **AND** 不创建项目、Revision、AgentRun 或生产 Job
 
+#### Scenario: 本地媒体导入登记必要预览与格式报告
+- **GIVEN** 用户选择一个大小在上限内且可解码的本地 PNG/JPEG 或 H.264 MP4 文件
+- **WHEN** 本地导入完成
+- **THEN** 系统登记 SourceAsset、Original 表示、必要的 Thumbnail 或 Proxy 与 ImportReport
+- **AND** ImportSession 进入 ready，导入不创建项目或 Revision
+
+#### Scenario: 本地损坏或超大文件不登记 ready 资产
+- **GIVEN** 用户选择一个超过大小上限或内容损坏的本地文件
+- **WHEN** 本地导入执行
+- **THEN** ImportSession 记录失败，系统不登记 SourceAsset、表示或 ImportReport
+- **AND** staging 临时内容被清理，且不创建项目或 Revision
+
 #### Scenario: 复杂幻灯片降级可见
 - **GIVEN** 一份 PPTX 包含 SmartArt、缺失字体和不支持的动画
 - **WHEN** 用户导入并查看报告

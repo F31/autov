@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：S1 任务 4.1 的 Content Hub 领域/持久模型、资产读 API、Representation 用途约束、AssetUsage、血缘与显式 rebind。  
-> 结论：SourceAsset/MediaAsset、Artifact、Representation、AssetUsage、血缘与 RightsRecord 已进入契约和 Schema v5；显式 rebind 不改变旧 Revision，生产计划拒绝仅带 Proxy/Thumbnail 表示的图像输入。任务 4.1 已按现有验证项勾选；本地导入/文档导入/GC 等 4.2/4.3/4.5/4.6/4.7 不因此视为完成。
+> 结论：SourceAsset/MediaAsset、Artifact、Representation、AssetUsage、血缘与 RightsRecord 已进入契约和 Schema v5；显式 rebind 不改变旧 Revision，生产计划拒绝仅带 Proxy/Thumbnail 表示的图像输入。任务 4.1 已按现有验证项勾选；后续任务 4.2 已补齐本地导入、ImportSession/ImportReport 与必要预览；文档导入/数据快照/GC 等 4.3/4.5/4.6/4.7 不因此视为完成。
 
 ## 实现
 
@@ -43,7 +43,7 @@
 
 ## 未完成 / 边界
 
-- 本地 ImportSession、类型探测、Proxy/Thumbnail 生成与文档损失报告属于任务 4.2/4.3/4.5，本次只登记已存在的表示，不生成 Proxy/Thumbnail。
+- 本地 ImportSession、类型探测与 Proxy/Thumbnail 生成已由任务 4.2 补齐，见 [本地导入证据](S1-2026-12-16-local-import.md)；文档损失报告/数据快照/GC 仍属于任务 4.3/4.5/4.6。
 - `MediaAsset` 已作为持久化和查询模型存在；直接导入当前登记 SourceAsset，独立的媒体资产派生/采用路径仍由后续媒体任务实现。
 - AssetUsage 当前记录图像层使用，AssetRelation 当前由图像层显式 rebind 写入；更广的媒体/模型/数据使用与完整 GC 根集由任务 4.6 继续。
 - Host 资产 API 当前是只读；资产写入仍通过导入和项目命令的受控用例完成。

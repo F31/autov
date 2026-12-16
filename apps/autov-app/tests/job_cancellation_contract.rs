@@ -157,6 +157,7 @@ fn providers(started: Arc<(Mutex<bool>, Condvar)>, after_cancel: ProbeAfterCance
         }),
         media_compose: Arc::new(UnusedComposer),
         source_fetch: None,
+        local_import: None,
     }
 }
 
@@ -344,6 +345,7 @@ fn committed_job_is_terminal_and_late_cancel_is_already_terminal() {
         media_probe: Arc::new(ImmediateProbe),
         media_compose: Arc::new(UnusedComposer),
         source_fetch: None,
+        local_import: None,
     };
     let cancel = CancelToken::new();
     let mut blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");

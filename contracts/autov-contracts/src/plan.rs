@@ -1,7 +1,7 @@
 use crate::canonical::canonical_hash;
 use crate::capability::{
-    CapabilityId, FileSource, FontResource, MediaEncodeSpec, MediaProbeRequest, ProviderBuild,
-    RenderSpec, SourceFetchRequest,
+    CapabilityId, FileSource, FontResource, LocalImportRequest, MediaEncodeSpec, MediaProbeRequest,
+    ProviderBuild, RenderSpec, SourceFetchRequest,
 };
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult, ErrorCode};
@@ -167,6 +167,7 @@ pub enum NodeParameters {
     MediaProbe { request: MediaProbeRequest },
     MediaCompose { spec: MediaEncodeSpec },
     SourceFetch { request: SourceFetchRequest },
+    LocalImport { request: LocalImportRequest },
 }
 
 impl NodeParameters {
@@ -176,6 +177,7 @@ impl NodeParameters {
             Self::MediaProbe { .. } => CapabilityId::MediaProbe,
             Self::MediaCompose { .. } => CapabilityId::MediaCompose,
             Self::SourceFetch { .. } => CapabilityId::SourceFetch,
+            Self::LocalImport { .. } => CapabilityId::ContentImport,
         }
     }
 }
