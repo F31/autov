@@ -1,5 +1,6 @@
 use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
 use autov_contracts::content::{ArtifactKind, ContentHash};
+use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{JobId, NodeId, PlanId, WorkspaceId};
 use autov_contracts::job::ExecutionRecord;
 use autov_contracts::plan::{
@@ -100,6 +101,37 @@ fn plan_identity_excludes_plan_id_but_includes_scope_and_limits() {
     assert_ne!(
         first.contract.canonical_hash().expect("hash"),
         changed.canonical_hash().expect("hash")
+    );
+}
+
+#[test]
+fn resource_limits_reject_zero_or_unbounded_cpu_and_worker_values() {
+    let mut contract = probe_contract();
+    contract.resource_limits.cpu_cores = 0;
+    assert_eq!(
+        contract
+            .validate()
+            .expect_err("cpu cores must be bounded")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+    let mut contract = probe_contract();
+    contract.resource_limits.cpu_cores = 257;
+    assert_eq!(
+        contract
+            .validate()
+            .expect_err("cpu cores must be bounded")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+    let mut contract = probe_contract();
+    contract.resource_limits.max_workers = 0;
+    assert_eq!(
+        contract
+            .validate()
+            .expect_err("max workers must be bounded")
+            .code,
+        ErrorCode::ValidationFailed
     );
 }
 

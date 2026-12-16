@@ -150,6 +150,27 @@ fn local_job_start_writes_job_and_outbox_event() {
 }
 
 #[test]
+fn workspace_operation_plan_does_not_create_a_project() {
+    let dir = TestDir::new("start-operation-plan").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+    let plan = create_plan(
+        &mut uow,
+        compile_probe(&workspace_id(), &source()).expect("probe"),
+    )
+    .expect("plan");
+    assert!(within_transaction(&mut uow, |repositories| {
+        repositories.plans().get_plan(&plan.plan_id)
+    })
+    .expect("plan read")
+    .is_some());
+    let projects = within_transaction(&mut uow, |repositories| {
+        repositories.projects().list_projects(&workspace_id())
+    })
+    .expect("projects");
+    assert!(projects.is_empty());
+}
+
+#[test]
 fn non_local_start_requires_grants_and_replay_does_not_consume_again() {
     let dir = TestDir::new("start-paid").expect("temp dir");
     let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");

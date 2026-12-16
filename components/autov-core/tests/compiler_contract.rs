@@ -6,7 +6,7 @@ use autov_contracts::composition::{
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::ids::{LayerId, PlanId, ProjectId, RevisionId, SceneId, WorkspaceId};
-use autov_contracts::plan::{NodeParameters, PlanEnvelope, PlanScope};
+use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use autov_contracts::time::{Fps, RationalTime};
 use autov_core::compiler::{compile_probe, compile_production, ProductionCompileInput};
@@ -107,6 +107,21 @@ fn production_compilation_is_pure_and_has_two_typed_nodes() {
     let envelope =
         PlanEnvelope::new(PlanId::new("plan-test").expect("plan id"), contract).expect("envelope");
     envelope.verify_hash().expect("hash");
+    assert_eq!(envelope.contract.cost_upper_bound, 0);
+    assert_eq!(
+        envelope.contract.resource_limits,
+        ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 2048,
+            disk_mb: 4096,
+            max_workers: 1,
+        }
+    );
+    assert_eq!(envelope.contract.expiry_ms, None);
+    let PlanBody::Production(spec) = &envelope.contract.body else {
+        panic!("expected production body");
+    };
+    assert!(spec.acceptance_rule_set.contains("m0.basic"));
 }
 
 #[test]

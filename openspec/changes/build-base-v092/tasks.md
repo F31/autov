@@ -26,7 +26,7 @@
 
 - [ ] 3.1 建立 Rust 工作区与目录边界（apps、kernel、contracts、components、providers、adapters、storage、packs、tests）与静态组件登记；实现分层依赖、循环依赖、禁止反向依赖的自动化检查矩阵并接入 CI，为每类规则保留违规 fixture；验证：Domain 不依赖 Tauri/MCP/SQLite/Provider SDK，Provider 不依赖 UI，违规 fixture 使 CI 失败，规则与《技术架构约束》逐条对应。
 - [ ] 3.2 实现 Core Host 的 OS 独占锁、工作区目录隔离、用户私有 IPC 与握手（workspace、协议版本、实例 epoch），并让桌面/CLI/MCP 只代理连接；验证：并发启动只存在一个 writer，协议不兼容与残留锁场景均有测试。
-- [ ] 3.3 实现 SQLite Schema、迁移、存储无关的 Unit of Work 与类型化 Repository 端口，组件共享实际事务且不能私自提交；验证：真实 SQLite 故障注入覆盖跨仓储回滚与提交一致性，Domain 单元测试不链接数据库。
+- [x] 3.3 实现 SQLite Schema、迁移、存储无关的 Unit of Work 与类型化 Repository 端口，组件共享实际事务且不能私自提交；验证：真实 SQLite 故障注入覆盖跨仓储回滚与提交一致性，Domain 单元测试不链接数据库。
 - [ ] 3.4 实现受管 Blob 存储、哈希去重边界、staging、原子移动、intent/commit journal、启动恢复与一致性备份/恢复；验证：崩溃点、磁盘不足、损坏与恢复测试通过，GC 不删除活动或保留对象。
 - [x] 3.5 实现统一事件信封、事务 outbox、至少一次投递、event_id 去重与读取游标/快照回退；验证：重复投递不改变业务状态，过期游标返回完整快照提示，大媒体与凭据不进入 Payload。
 - [ ] 3.6 将《技术架构约束》中其余可机检条款落实为结构与自动化检查：禁止访问他者私有表、状态单主/禁止双写、Revision/Job/Policy 唯一写入、禁止第二事实来源、API/SPI/Schema 版本与迁移、OpenSpec 严格校验与文档链接；验证：每项规则有对应检查或架构测试，注入状态双写/越权表访问/破坏契约的 fixture 必须失败，无法自动化的条款登记人工检查点与负责人。
@@ -68,8 +68,8 @@
 
 ## 7. 双计划、授权与可靠执行
 
-- [ ] 7.1 实现 PlanEnvelope 与 Operation/Preparation/Production 的 typed plan、scope/purpose/body 校验和计划持久化；验证：工作区 Operation 不创建项目、项目 Production 固定 Revision、非法组合与资源越权被拒绝。
-- [ ] 7.2 实现 canonical 序列化与 plan hash，解析默认预算/质量/有效期/排序规则并排除 plan_id、Job、授权凭证、估算、执行记录与自身 hash；验证：C05 固定测试向量一致，修改成本/目的地/图/期限产生新 hash。
+- [x] 7.1 实现 PlanEnvelope 与 Operation/Preparation/Production 的 typed plan、scope/purpose/body 校验和计划持久化；验证：工作区 Operation 不创建项目、项目 Production 固定 Revision、非法组合与资源越权被拒绝。
+- [x] 7.2 实现 canonical 序列化与 plan hash，解析默认预算/质量/有效期/排序规则并排除 plan_id、Job、授权凭证、估算、执行记录与自身 hash；验证：C05 固定测试向量一致，修改成本/目的地/图/期限产生新 hash。
 - [x] 7.3 实现 PlanEstimate、RouteDecision 与审批快照关联，确保估算/观测不改变计划身份；验证：刷新估算不改变 hash，过期/不匹配快照不能启动 Job，专家诊断能解释路线与缺口。
 - [x] 7.4 实现 Policy 决策、ApprovalGrant 签发/校验/消费/撤销、reserved/committed/released/unknown 账本与 policy epoch；验证：可信 UI 之外不能签发，Agent/MCP/Skill/知识不能扩权，撤销停止未来步骤并保留历史。
 - [x] 7.5 实现 `start_preparation`/`start_production` 单事务：授权消费、预算预留、Job、Outbox、幂等与全部回滚，外部调用在提交后执行；验证：故障注入任一点回滚、重复请求返回原 Job、无重复扣费。
