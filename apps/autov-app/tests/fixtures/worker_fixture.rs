@@ -4,7 +4,7 @@
 //! references this source or binary.
 
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Stdio};
 use std::thread;
@@ -37,7 +37,7 @@ fn run() -> Result<(), String> {
         }
         Some("bad-compose-path") => {
             read_request();
-            let response = r#"{"protocol_version":2,"result":{"result_type":"composed","result":{"output_path":"C:/outside-of-staging/output.mp4","media_type":"video/mp4","frame_count":1,"width":1,"height":1}}}"#;
+            let response = r#"{"protocol_version":3,"result":{"result_type":"composed","result":{"output_path":"C:/outside-of-staging/output.mp4","media_type":"video/mp4","frame_count":1,"width":1,"height":1}}}"#;
             io::stdout()
                 .lock()
                 .write_all(response.as_bytes())
@@ -99,7 +99,7 @@ fn run() -> Result<(), String> {
                     .map_err(|error| error.to_string())?;
             }
             stderr.flush().map_err(|error| error.to_string())?;
-            let response = r#"{"protocol_version":2,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"stderr flood handled","retryable":false}}}"#;
+            let response = r#"{"protocol_version":3,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"stderr flood handled","retryable":false}}}"#;
             io::stdout()
                 .lock()
                 .write_all(response.as_bytes())
@@ -107,8 +107,8 @@ fn run() -> Result<(), String> {
         }
         Some("heartbeat-delayed") => {
             read_request();
-            let heartbeat = r#"{"protocol_version":2,"heartbeat":true}"#;
-            let response = r#"{"protocol_version":2,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"heartbeat fixture complete","retryable":false}}}"#;
+            let heartbeat = r#"{"protocol_version":3,"heartbeat":true}"#;
+            let response = r#"{"protocol_version":3,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"heartbeat fixture complete","retryable":false}}}"#;
             let mut stdout = io::stdout().lock();
             stdout
                 .write_all(heartbeat.as_bytes())
@@ -200,8 +200,8 @@ fn tree_grandchild(arguments: &[String]) -> Result<(), String> {
 }
 
 fn read_request() {
-    let mut ignored = Vec::new();
-    let _ = io::stdin().lock().read_to_end(&mut ignored);
+    let mut ignored = String::new();
+    let _ = io::stdin().lock().read_line(&mut ignored);
 }
 
 fn current_executable() -> Result<PathBuf, String> {

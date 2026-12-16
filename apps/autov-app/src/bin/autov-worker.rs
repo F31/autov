@@ -1,9 +1,10 @@
-//! Single-request Worker process for M0 node execution.
+//! Persistent Worker process for M0 node execution.
 //!
-//! The worker receives one protocol request on stdin, uses only the providers
-//! named by that request, emits periodic heartbeat lines while the provider
-//! runs, and writes one final bounded JSON response to stdout. It never opens
-//! the workspace database or any other storage authority.
+//! The worker reads newline-delimited protocol requests on stdin until EOF,
+//! uses only the providers named by each request, emits periodic heartbeat
+//! lines while a provider runs, and writes one final bounded JSON response per
+//! request. It never opens the workspace database or any other storage
+//! authority.
 
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::ports::{
@@ -14,7 +15,7 @@ use autov_contracts::worker::{
     MAX_WORKER_REQUEST_BYTES, WORKER_HEARTBEAT_INTERVAL_MS, WORKER_PROTOCOL_VERSION,
 };
 use autov_providers::{FfmpegMediaProvider, SkiaSceneRenderer};
-use std::io::{Read, Write};
+use std::io::{BufRead, Write};
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -32,20 +33,13 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-    let mut input = Vec::new();
-    std::io::stdin()
-        .lock()
-        .take((MAX_WORKER_REQUEST_BYTES + 1) as u64)
-        .read_to_end(&mut input)?;
-    let result = if input.len() > MAX_WORKER_REQUEST_BYTES {
-        WorkerResult::Failed {
-            error: CoreError::new(
-                ErrorCode::InvalidInput,
-                "worker request exceeded the protocol size limit",
-            ),
+    let stdin = std::io::stdin();
+    let mut reader = std::io::BufReader::new(stdin.lock());
+    while let Some(input) = read_request_line(&mut reader, MAX_WORKER_REQUEST_BYTES)? {
+        if input.is_empty() {
+            continue;
         }
-    } else {
-        match serde_json::from_slice::<WorkerRequest>(&input) {
+        let result = match serde_json::from_slice::<WorkerRequest>(&input) {
             Ok(request) if request.protocol_version == WORKER_PROTOCOL_VERSION => {
                 execute_with_heartbeat(request.task)
             }
@@ -61,18 +55,43 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     format!("worker request is not valid protocol JSON: {error}"),
                 ),
             },
-        }
-    };
-    let response = WorkerResponse {
-        protocol_version: WORKER_PROTOCOL_VERSION,
-        result,
-    };
-    let bytes = serde_json::to_vec(&response)?;
-    let mut stdout = std::io::stdout().lock();
-    stdout.write_all(&bytes)?;
-    stdout.write_all(b"\n")?;
-    stdout.flush()?;
+        };
+        let response = WorkerResponse {
+            protocol_version: WORKER_PROTOCOL_VERSION,
+            result,
+        };
+        let bytes = serde_json::to_vec(&response)?;
+        let mut stdout = std::io::stdout().lock();
+        stdout.write_all(&bytes)?;
+        stdout.write_all(b"\n")?;
+        stdout.flush()?;
+    }
     Ok(())
+}
+
+fn read_request_line<R: BufRead>(reader: &mut R, limit: usize) -> std::io::Result<Option<Vec<u8>>> {
+    let mut line = Vec::new();
+    loop {
+        let buffer = reader.fill_buf()?;
+        if buffer.is_empty() {
+            return Ok(if line.is_empty() { None } else { Some(line) });
+        }
+        let newline = buffer.iter().position(|byte| *byte == b'\n');
+        let chunk_end = newline.unwrap_or(buffer.len());
+        if line.len().saturating_add(chunk_end) > limit {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "worker request exceeded the protocol size limit",
+            ));
+        }
+        line.extend_from_slice(&buffer[..chunk_end]);
+        if let Some(position) = newline {
+            reader.consume(position + 1);
+            return Ok(Some(line));
+        }
+        let consumed = buffer.len();
+        reader.consume(consumed);
+    }
 }
 
 fn execute_with_heartbeat(task: WorkerTask) -> WorkerResult {

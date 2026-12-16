@@ -40,6 +40,6 @@
 - 磁盘配额是轮询巡检，存在快速写入的检测窗口；不是 OS 文件系统配额或沙箱。
 - CPU 配额是 CPU rate 硬上限，不是 CPU 时间总量；`cpu_cores` 到逻辑 CPU 的映射在不同硬件上结果不同。
 - `max_workers` 到 `ActiveProcessLimit` 的映射是保守 M0 近似；未来一个 Worker 需要多个子进程或常驻 Worker 池时应重新设计。
-- Worker 自报心跳已由 [Worker 心跳证据](S1-2026-12-16-worker-heartbeat.md) 实现；常驻 Worker 池、输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱仍未实现；S1 任务 7.7 保持未勾选。
+- Worker 自报心跳已由 [Worker 心跳证据](S1-2026-12-16-worker-heartbeat.md) 实现，常驻/复用 Worker 会话池已由 [Worker 会话池证据](S1-2026-12-16-worker-session-pool.md) 实现；输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱仍未实现；S1 任务 7.7 保持未勾选。
 - 资源限制仅在 Windows 生效；非 Windows 的 `ProcessJob` 回退为无操作。测试 fixture 的运行时编译需要测试环境提供 `rustc`。
 - 既有 Outbox 重试/游标、生产 `source.fetch`、Host 审批、多 Worker 恢复矩阵等仍按原边界开放。

@@ -50,3 +50,5 @@ Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部
 Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。
 
 Worker 在节点执行期间向 Host 发送心跳；Host 仅在最近 Worker 心跳新鲜时续租，陈旧心跳停止续租但仍由现有超时/取消/恢复路径处理。
+
+Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独立心跳、超时/取消与结果校验，进程退出、协议错误或池关闭时销毁相应会话。

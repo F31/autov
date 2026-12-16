@@ -59,6 +59,49 @@ fn compose_request() -> MediaComposeRequest {
     }
 }
 
+fn ffmpeg_configured() -> bool {
+    std::env::var_os("AUTOV_FFMPEG").is_some() && std::env::var_os("AUTOV_FFPROBE").is_some()
+}
+
+fn prepare_frames(frames_dir: &Path, frame_count: u64) -> PathBuf {
+    std::fs::create_dir_all(frames_dir).expect("frames dir");
+    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/frame_720p.png");
+    for index in 0..frame_count {
+        std::fs::copy(&template, frames_dir.join(format!("frame_{index:06}.png")))
+            .expect("copy frame");
+    }
+    frames_dir.to_path_buf()
+}
+
+fn compose_720p_request(
+    frames_dir: &Path,
+    staging_dir: &Path,
+    frame_count: u64,
+) -> MediaComposeRequest {
+    std::fs::create_dir_all(staging_dir).expect("staging dir");
+    MediaComposeRequest {
+        frames_dir: frames_dir.to_string_lossy().into_owned(),
+        frame_pattern: "frame_%06d.png".to_owned(),
+        first_frame: 0,
+        frame_count,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: 1280,
+        height: 720,
+        output_path: staging_dir
+            .join("output.mp4")
+            .to_string_lossy()
+            .into_owned(),
+        video_codec: "libopenh264".to_owned(),
+    }
+}
+
+fn tree_test_limits() -> ResourceLimits {
+    ResourceLimits {
+        max_workers: 8,
+        ..ResourceLimits::default()
+    }
+}
+
 fn attempt_context() -> AttemptContext {
     AttemptContext {
         job_id: JobId::new("job-worker-test").expect("job id"),
@@ -155,14 +198,18 @@ fn assert_terminated(pids: [u32; 3]) {
 fn worker_cancel_terminates_real_child_and_grandchild_tree() {
     let dir = TestDir::new("worker-cancel-tree").expect("temp dir");
     let pid_dir = dir.path.join("pids");
-    let client = Arc::new(tree_client(&pid_dir, Duration::from_secs(30)));
-    let providers = Arc::new(worker_providers(client));
+    let client = tree_client(&pid_dir, Duration::from_secs(30));
+    let client_probe = client.clone();
+    let providers = Arc::new(worker_providers(Arc::new(client)));
     let cancel = CancelToken::new();
     let cancel_thread = cancel.clone();
     let handle = thread::spawn(move || {
-        providers
-            .media_probe
-            .probe(&probe_request(), &cancel_thread)
+        providers.media_probe.probe_with_limits(
+            &probe_request(),
+            &cancel_thread,
+            &tree_test_limits(),
+            &attempt_context(),
+        )
     });
     let pids = wait_for_pid_dir(&pid_dir);
     cancel.cancel();
@@ -171,6 +218,8 @@ fn worker_cancel_terminates_real_child_and_grandchild_tree() {
         .expect("worker thread")
         .expect_err("cancelled worker must fail");
     assert_eq!(error.code, ErrorCode::Cancelled);
+    assert_eq!(client_probe.idle_worker_count(), 0);
+    assert_eq!(client_probe.worker_spawn_count(), 1);
     assert_terminated(pids);
 }
 
@@ -178,10 +227,18 @@ fn worker_cancel_terminates_real_child_and_grandchild_tree() {
 fn worker_timeout_terminates_real_child_and_grandchild_tree() {
     let dir = TestDir::new("worker-timeout-tree").expect("temp dir");
     let pid_dir = dir.path.join("pids");
-    let client = Arc::new(tree_client(&pid_dir, Duration::from_secs(2)));
-    let providers = Arc::new(worker_providers(client));
+    let client = tree_client(&pid_dir, Duration::from_secs(2));
+    let client_probe = client.clone();
+    let providers = Arc::new(worker_providers(Arc::new(client)));
     let cancel = CancelToken::new();
-    let handle = thread::spawn(move || providers.media_probe.probe(&probe_request(), &cancel));
+    let handle = thread::spawn(move || {
+        providers.media_probe.probe_with_limits(
+            &probe_request(),
+            &cancel,
+            &tree_test_limits(),
+            &attempt_context(),
+        )
+    });
     let pids = wait_for_pid_dir(&pid_dir);
     let error = handle
         .join()
@@ -189,6 +246,8 @@ fn worker_timeout_terminates_real_child_and_grandchild_tree() {
         .expect_err("timed-out worker must fail");
     assert_eq!(error.code, ErrorCode::WorkerFailed);
     assert!(error.message.contains("timed out"));
+    assert_eq!(client_probe.idle_worker_count(), 0);
+    assert_eq!(client_probe.worker_spawn_count(), 1);
     assert_terminated(pids);
 }
 
@@ -433,30 +492,13 @@ fn worker_heartbeat_lines_reach_host_registry_and_are_cleared() {
 
 #[test]
 fn real_worker_emits_heartbeat_while_ffmpeg_composes() {
-    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+    if !ffmpeg_configured() {
         eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
         return;
     }
     let dir = TestDir::new("worker-real-heartbeat").expect("temp dir");
-    let frames = dir.path.join("frames");
-    let staging = dir.path.join("staging");
-    std::fs::create_dir_all(&frames).expect("frames dir");
-    std::fs::create_dir_all(&staging).expect("staging dir");
-    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/frame_720p.png");
-    for index in 0..300_u64 {
-        std::fs::copy(&template, frames.join(format!("frame_{index:06}.png"))).expect("copy frame");
-    }
-    let request = MediaComposeRequest {
-        frames_dir: frames.to_string_lossy().into_owned(),
-        frame_pattern: "frame_%06d.png".to_owned(),
-        first_frame: 0,
-        frame_count: 300,
-        fps: Fps::new(30, 1).expect("fps"),
-        width: 1280,
-        height: 720,
-        output_path: staging.join("output.mp4").to_string_lossy().into_owned(),
-        video_codec: "libopenh264".to_owned(),
-    };
+    let frames = prepare_frames(&dir.path.join("frames"), 300);
+    let request = compose_720p_request(&frames, &dir.path.join("staging"), 300);
     let registry = Arc::new(WorkerHeartbeatRegistry::new());
     let client = Arc::new(
         WorkerProcessClient::with_command(
@@ -498,4 +540,69 @@ fn real_worker_emits_heartbeat_while_ffmpeg_composes() {
     assert_eq!(result.width, 1280);
     assert_eq!(result.height, 720);
     assert_eq!(registry.heartbeat_count(&context), None);
+}
+
+#[test]
+fn worker_session_pool_reuses_same_limits_and_separates_other_limits() {
+    if !ffmpeg_configured() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return;
+    }
+    let dir = TestDir::new("worker-pool-reuse").expect("temp dir");
+    let frames = prepare_frames(&dir.path.join("frames"), 60);
+    let first_request = compose_720p_request(&frames, &dir.path.join("staging-1"), 60);
+    let second_request = compose_720p_request(&frames, &dir.path.join("staging-2"), 60);
+    let third_request = compose_720p_request(&frames, &dir.path.join("staging-3"), 60);
+    let context = attempt_context();
+    let client = WorkerProcessClient::with_command(
+        env!("CARGO_BIN_EXE_autov-worker"),
+        Vec::new(),
+        Duration::from_secs(60),
+    );
+    let client_probe = client.clone();
+    let providers = Arc::new(worker_providers(Arc::new(client)));
+    let limits = ResourceLimits::default();
+    providers
+        .media_compose
+        .compose_frames_with_limits(&first_request, &CancelToken::new(), &limits, &context)
+        .expect("first compose");
+    assert_eq!(client_probe.worker_spawn_count(), 1);
+    assert_eq!(client_probe.idle_worker_count(), 1);
+    let first_pids = client_probe.idle_worker_pids();
+    assert_eq!(first_pids.len(), 1);
+    let first_pid = first_pids[0];
+    providers
+        .media_compose
+        .compose_frames_with_limits(&second_request, &CancelToken::new(), &limits, &context)
+        .expect("second compose");
+    assert_eq!(client_probe.worker_spawn_count(), 1);
+    assert_eq!(client_probe.idle_worker_count(), 1);
+    assert_eq!(client_probe.idle_worker_pids(), first_pids);
+
+    let other_limits = ResourceLimits {
+        max_workers: 2,
+        ..limits
+    };
+    providers
+        .media_compose
+        .compose_frames_with_limits(&third_request, &CancelToken::new(), &other_limits, &context)
+        .expect("third compose");
+    assert_eq!(client_probe.worker_spawn_count(), 2);
+    assert_eq!(client_probe.idle_worker_count(), 2);
+    let pids = client_probe.idle_worker_pids();
+    assert_eq!(pids.len(), 2);
+    assert!(pids.contains(&first_pid));
+
+    drop(providers);
+    drop(client_probe);
+    for pid in pids {
+        assert!(
+            wait_for_process_exit(pid, Duration::from_secs(5)).expect("wait for idle worker"),
+            "idle worker {pid} did not stop with the pool"
+        );
+        assert!(
+            !process_is_running(pid).expect("idle worker liveness"),
+            "idle worker {pid} is still running"
+        );
+    }
 }

@@ -6,7 +6,7 @@
 
 ## 实现
 
-- **协议 v2：心跳事件 + 最终响应**
+- **协议 v2：心跳事件 + 最终响应（后续多请求会话升级到 v3）**
   - [worker.rs](../contracts/autov-contracts/src/worker.rs) 将协议升级为版本 2，新增 `WorkerHeartbeat { protocol_version, heartbeat }` 和 `WORKER_HEARTBEAT_INTERVAL_MS` / `WORKER_HEARTBEAT_STALE_MS`。
   - [autov-worker.rs](../apps/autov-app/src/bin/autov-worker.rs) 在 Provider 执行期间默认每约 1 秒向 stdout 写入一条心跳 JSON 行（可用 `AUTOV_WORKER_HEARTBEAT_INTERVAL_MS` 调整；测试使用 100ms），执行结束后停止心跳线程，再写最终 `WorkerResponse` 行。
   - [worker_proxy.rs](../apps/autov-app/src/worker_proxy.rs) 的 stdout reader 按行解析心跳与最终响应；响应总量仍受 16 MiB 上限约束。
@@ -40,7 +40,7 @@
 
 - 心跳是 Node 执行期间的存活性信号，不包含阶段进度/百分比；没有独立的 WorkerLease 持久化表。
 - 心跳间隔 1 秒、Host 判定陈旧 10 秒、现有 lease 时长 600 秒；陈旧只停止续租，不立即强杀 Worker，强杀仍由取消/超时/进程树路径负责。
-- Worker 仍在每个节点启动一个新进程；**常驻/复用 Worker 池尚未实现**。
+- 常驻/复用 Worker 会话池已由 [Worker 会话池证据](S1-2026-12-16-worker-session-pool.md) 实现（协议随后升级到 v3）。
 - 测试用 720p PNG 帧资产只属于测试 fixture；真实心跳测试在缺少 FFmpeg 环境时显式跳过。
 - 协议版本已升至 2；Host 与 `autov-worker` 必须成对部署，旧版本 Worker 不会被接受。
 - 输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱、多 Worker 恢复矩阵仍未实现；S1 任务 7.6/7.7 保持未勾选。

@@ -1,7 +1,8 @@
-//! Host↔Worker JSON protocol for M0 node execution. A worker process receives
-//! one request on stdin, executes only the requested provider operation, emits
-//! periodic heartbeat lines on stdout while it works, and then emits one final
-//! bounded response. Workers never open SQLite.
+//! Host↔Worker JSON protocol for M0 node execution. A persistent worker reads
+//! newline-delimited requests from stdin until EOF, executes only the requested
+//! provider operation for each request, emits periodic heartbeat lines on
+//! stdout while it works, and then emits one final bounded response per
+//! request. Workers never open SQLite.
 
 use crate::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
@@ -10,7 +11,7 @@ use crate::capability::{
 use crate::error::CoreError;
 use serde::{Deserialize, Serialize};
 
-pub const WORKER_PROTOCOL_VERSION: u32 = 2;
+pub const WORKER_PROTOCOL_VERSION: u32 = 3;
 pub const MAX_WORKER_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_WORKER_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 pub const WORKER_HEARTBEAT_INTERVAL_MS: u64 = 1_000;

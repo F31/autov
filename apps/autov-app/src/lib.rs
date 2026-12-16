@@ -5,3 +5,4 @@ pub mod files;
 pub mod service;
 pub mod worker_heartbeat;
 pub mod worker_proxy;
+pub mod worker_session;
