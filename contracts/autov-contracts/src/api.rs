@@ -5,6 +5,7 @@ use crate::content::{
     KnowledgeEntry, Representation, RetentionRootKind, RetentionTarget,
 };
 use crate::error::CoreError;
+use crate::events::{EventCursor, EventPage};
 use crate::ids::{
     ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId,
     WorkspaceId,
@@ -144,6 +145,15 @@ pub struct ExecuteContentGcRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReadEventsRequest {
+    #[serde(default)]
+    pub cursor: Option<EventCursor>,
+    #[serde(default)]
+    pub limit: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StartJobRequest {
     pub plan_id: PlanId,
     pub actor: String,
@@ -271,6 +281,7 @@ pub enum HostRequest {
     ListContentRetentionRoots,
     PreviewContentGc,
     ExecuteContentGc(ExecuteContentGcRequest),
+    ReadEvents(ReadEventsRequest),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -304,5 +315,6 @@ pub enum HostResponse {
     ContentRetentionRoots(Vec<ContentRetentionRoot>),
     ContentGcPreview(ContentGcPreview),
     ContentGcExecuted(ContentGcExecution),
+    EventPage(EventPage),
     Error(CoreError),
 }

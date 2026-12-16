@@ -4,6 +4,7 @@
 pub mod clock;
 pub mod commands;
 pub mod compiler;
+pub mod events;
 pub mod ids;
 pub mod job;
 pub mod knowledge;

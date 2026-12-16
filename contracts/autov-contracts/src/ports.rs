@@ -9,7 +9,7 @@ use crate::content::{
     RetentionTarget, StoredBlob,
 };
 use crate::error::CoreResult;
-use crate::events::EventEnvelope;
+use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
     PlanId, ProjectId, RevisionId, WorkspaceId,
@@ -233,6 +233,12 @@ pub trait OutboxRepository {
         consumer: &str,
         consumed_at_ms: i64,
     ) -> CoreResult<bool>;
+    fn latest_event_cursor(&mut self) -> CoreResult<Option<EventCursor>>;
+    fn list_events_after(
+        &mut self,
+        cursor: &EventCursor,
+        limit: usize,
+    ) -> CoreResult<Vec<EventEnvelope>>;
 }
 
 /// A content-addressed managed blob store. `put_file` stages/copies a file,

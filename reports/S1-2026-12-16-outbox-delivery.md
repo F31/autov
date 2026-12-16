@@ -34,6 +34,6 @@
 ## 边界
 
 - 目前只为 `job.queued` 注册了消费者；其他事件类型会留在 pending，等待后续消费者。
-- Outbox 尚无 attempt/backoff/错误列与 cursor/快照回退；后台轮询线程是 host 进程生命周期内的重试机制。
+- Outbox 尚无 attempt/backoff/错误列；游标分页、最新游标与失效游标快照回退已由后续 [事件游标证据](S1-2026-12-16-event-cursor.md) 补齐。后台轮询线程是 host 进程生命周期内的重试机制。
 - `event_deliveries` 的去重按 consumer 维度，不等同于通用事件流消费协议。
-- Lease 心跳续租已在后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 中实现；Worker 独立进程隔离已在 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 中实现。S1 任务 3.5/7.5/7.6/7.7 仍未整体勾选。
+- Lease 心跳续租已在后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 中实现；Worker 独立进程隔离已在 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 中实现。S1 任务 3.5 已随事件游标补齐勾选；7.5/7.6/7.7 仍受独立 start 入口、输入句柄、迟到结果矩阵、OS ACL/网络沙箱等未完成项影响。

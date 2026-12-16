@@ -1,11 +1,12 @@
 use autov_app::service::{HostService, JOB_QUEUED_CONSUMER};
-use autov_contracts::api::{HostRequest, HostResponse};
+use autov_contracts::api::{HostRequest, HostResponse, ReadEventsRequest};
 use autov_contracts::capability::{
     FileSource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
     RenderSpec, RenderedFrames,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{JobId, WorkspaceId};
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::ports::{
@@ -126,6 +127,12 @@ fn pending_event_ids(uow: &mut SqliteUnitOfWork) -> CoreResult<Vec<String>> {
     })
 }
 
+fn pending_events(uow: &mut SqliteUnitOfWork) -> CoreResult<Vec<EventEnvelope>> {
+    within_transaction(uow, |repositories| {
+        repositories.outbox().list_pending_events(16)
+    })
+}
+
 fn wait_for_success(service: &HostService, job_id: &JobId) -> Job {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
@@ -214,4 +221,120 @@ fn outbox_delivery_spawns_once_and_skips_consumed_event_ids() {
         JobState::Queued,
         "the earlier deduplicated job must remain independent"
     );
+}
+
+#[test]
+fn event_reads_page_by_cursor_and_fall_back_to_a_full_snapshot(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("event-cursor")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let plan = create_plan(
+        &mut uow,
+        compile_probe(&workspace_id(), &source()).expect("probe plan"),
+    )?;
+    for index in 1..=3_u64 {
+        start_job(
+            &mut uow,
+            &plan.plan_id,
+            "test",
+            &format!("cursor-job-{index}"),
+            &[],
+            i64::try_from(index * 1_000)?,
+        )?;
+    }
+    let events = pending_events(&mut uow)?;
+    assert_eq!(events.len(), 3);
+    let first = EventCursor {
+        occurred_at_ms: events[0].occurred_at_ms,
+        event_id: events[0].event_id.clone(),
+    };
+    let second = EventCursor {
+        occurred_at_ms: events[1].occurred_at_ms,
+        event_id: events[1].event_id.clone(),
+    };
+    let latest = EventCursor {
+        occurred_at_ms: events[2].occurred_at_ms,
+        event_id: events[2].event_id.clone(),
+    };
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers());
+
+    let snapshot = match service.handle(HostRequest::ReadEvents(ReadEventsRequest {
+        cursor: None,
+        limit: Some(2),
+    })) {
+        HostResponse::EventPage(page) => page,
+        other => panic!("unexpected event page response: {other:?}"),
+    };
+    assert!(snapshot.snapshot_required);
+    assert!(snapshot.events.is_empty());
+    assert!(snapshot.snapshot_reason.is_some());
+    assert_eq!(snapshot.next_cursor, Some(latest.clone()));
+
+    let first_page = match service.handle(HostRequest::ReadEvents(ReadEventsRequest {
+        cursor: Some(first.clone()),
+        limit: Some(1),
+    })) {
+        HostResponse::EventPage(page) => page,
+        other => panic!("unexpected event page response: {other:?}"),
+    };
+    assert!(!first_page.snapshot_required);
+    assert_eq!(first_page.events.len(), 1);
+    assert_eq!(first_page.events[0].event_id, events[1].event_id);
+    assert_eq!(first_page.next_cursor, Some(second.clone()));
+
+    let second_page = match service.handle(HostRequest::ReadEvents(ReadEventsRequest {
+        cursor: Some(second.clone()),
+        limit: Some(2),
+    })) {
+        HostResponse::EventPage(page) => page,
+        other => panic!("unexpected event page response: {other:?}"),
+    };
+    assert!(!second_page.snapshot_required);
+    assert_eq!(second_page.events.len(), 1);
+    assert_eq!(second_page.events[0].event_id, events[2].event_id);
+    assert_eq!(second_page.next_cursor, Some(latest.clone()));
+
+    let tail = match service.handle(HostRequest::ReadEvents(ReadEventsRequest {
+        cursor: Some(latest.clone()),
+        limit: None,
+    })) {
+        HostResponse::EventPage(page) => page,
+        other => panic!("unexpected event page response: {other:?}"),
+    };
+    assert!(!tail.snapshot_required);
+    assert!(tail.events.is_empty());
+    assert_eq!(tail.next_cursor, Some(latest.clone()));
+
+    let mismatched = EventCursor {
+        occurred_at_ms: first.occurred_at_ms + 1,
+        event_id: first.event_id.clone(),
+    };
+    let mismatch = match service.handle(HostRequest::ReadEvents(ReadEventsRequest {
+        cursor: Some(mismatched),
+        limit: None,
+    })) {
+        HostResponse::EventPage(page) => page,
+        other => panic!("unexpected event page response: {other:?}"),
+    };
+    assert!(mismatch.snapshot_required);
+    assert_eq!(mismatch.next_cursor, Some(latest.clone()));
+
+    drop(uow);
+    let connection = rusqlite::Connection::open(dir.database())?;
+    connection.execute(
+        "DELETE FROM event_outbox WHERE event_id = ?1",
+        rusqlite::params![first.event_id.as_str()],
+    )?;
+    let expired = match service.handle(HostRequest::ReadEvents(ReadEventsRequest {
+        cursor: Some(first),
+        limit: None,
+    })) {
+        HostResponse::EventPage(page) => page,
+        other => panic!("unexpected event page response: {other:?}"),
+    };
+    assert!(expired.snapshot_required);
+    assert!(expired.events.is_empty());
+    assert!(expired.snapshot_reason.is_some());
+    assert_eq!(expired.next_cursor, Some(latest));
+    Ok(())
 }

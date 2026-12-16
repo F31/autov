@@ -20,7 +20,7 @@ use autov_contracts::content::{
     RetentionRootKind, RetentionTarget, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::events::EventEnvelope;
+use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
     PlanId, ProjectId, RevisionId, WorkspaceId,
@@ -2190,5 +2190,66 @@ impl OutboxRepository for SqliteRepositories<'_, '_> {
             )
             .map_err(|error| sqlite_error("record event delivery", error))?;
         Ok(inserted == 1)
+    }
+
+    fn latest_event_cursor(&mut self) -> CoreResult<Option<EventCursor>> {
+        let cursor = self
+            .transaction
+            .query_row(
+                "SELECT occurred_at_ms, event_id
+                 FROM event_outbox
+                 ORDER BY occurred_at_ms DESC, event_id DESC
+                 LIMIT 1",
+                [],
+                |row| {
+                    Ok(EventCursor {
+                        occurred_at_ms: row.get(0)?,
+                        event_id: row.get(1)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read latest event cursor", error))?;
+        if let Some(cursor) = &cursor {
+            cursor.validate()?;
+        }
+        Ok(cursor)
+    }
+
+    fn list_events_after(
+        &mut self,
+        cursor: &EventCursor,
+        limit: usize,
+    ) -> CoreResult<Vec<EventEnvelope>> {
+        cursor.validate()?;
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+        let limit = i64::try_from(limit)
+            .map_err(|_| CoreError::validation("event page limit exceeds the SQLite row limit"))?;
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT event_json
+                 FROM event_outbox
+                 WHERE occurred_at_ms > ?1
+                    OR (occurred_at_ms = ?1 AND event_id > ?2)
+                 ORDER BY occurred_at_ms, event_id
+                 LIMIT ?3",
+            )
+            .map_err(|error| sqlite_error("prepare event cursor query", error))?;
+        let rows = statement
+            .query_map(
+                params![cursor.occurred_at_ms, cursor.event_id, limit],
+                |row| parse_stored_json::<EventEnvelope>(row.get(0)?, 0),
+            )
+            .map_err(|error| sqlite_error("query events after cursor", error))?;
+        let mut events = Vec::new();
+        for row in rows {
+            let event = row.map_err(|error| sqlite_error("read event after cursor", error))?;
+            event.validate()?;
+            events.push(event);
+        }
+        Ok(events)
     }
 }

@@ -80,3 +80,9 @@ Host SHALL 通过 intent/commit journal 协调 Blob 与 SQLite，启动时核对
 - **WHEN** 读模型消费者处理第二次投递
 - **THEN** 它按 event_id 去重
 - **AND** 业务权威状态不因事件重复而改变
+
+#### Scenario: 事件信封只携带有限引用
+- **GIVEN** 一个含大型媒体或凭据来源的领域操作需要发出事件
+- **WHEN** 系统生成并校验 EventEnvelope
+- **THEN** 事件只携带受限的 payload_ref 与关联/因果 ID，内联 data/base64 引用被拒绝
+- **AND** 消费者通过受控引用读取内容，不从事件信封获得大媒体或凭据本体

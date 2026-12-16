@@ -19,7 +19,7 @@ use autov_core::plan::required_authorization_actions;
 use autov_core::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{job, knowledge, plan, policy, retention};
+use autov_core::{events, job, knowledge, plan, policy, retention};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -692,6 +692,11 @@ impl HostService {
                     SystemClock.now_ms(),
                 )?;
                 Ok(HostResponse::ContentGcExecuted(execution))
+            }
+            HostRequest::ReadEvents(request) => {
+                let mut uow = self.open_uow()?;
+                let page = events::read_events(&mut uow, request.cursor.as_ref(), request.limit)?;
+                Ok(HostResponse::EventPage(page))
             }
         }
     }
