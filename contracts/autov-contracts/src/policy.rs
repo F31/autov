@@ -19,6 +19,66 @@ pub enum AuthorizationAction {
     Irreversible,
 }
 
+impl AuthorizationAction {
+    /// Actions that may run locally without an explicit grant. Exporting to
+    /// user paths, overwriting, network access, paid calls and publication
+    /// still require a grant.
+    pub const fn is_local_default(self) -> bool {
+        matches!(self, Self::LocalCompute | Self::LocalFileWrite)
+    }
+}
+
+/// Readable pre-authorization presets. A tier is not itself an authorization:
+/// a higher tier never substitutes for a specific ApprovalGrant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AuthorizationTier {
+    LocalSafe,
+    LocalProfessional,
+    ControlledCloud,
+    ConfirmEveryStep,
+}
+
+impl AuthorizationTier {
+    pub const fn minimum_for(action: AuthorizationAction) -> Self {
+        match action {
+            AuthorizationAction::LocalCompute | AuthorizationAction::LocalFileWrite => {
+                Self::LocalSafe
+            }
+            AuthorizationAction::Export
+            | AuthorizationAction::Overwrite
+            | AuthorizationAction::ModelCall => Self::LocalProfessional,
+            AuthorizationAction::Network | AuthorizationAction::Paid => Self::ControlledCloud,
+            AuthorizationAction::Publish | AuthorizationAction::Irreversible => {
+                Self::ConfirmEveryStep
+            }
+        }
+    }
+}
+
+/// Request-side provenance. Only trusted user channels and preconfigured
+/// local policy may be converted into an ApprovalGrant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApprovalOrigin {
+    TrustedLocalUserUi,
+    PreconfiguredLocalPolicy,
+    Agent,
+    Mcp,
+    Skill,
+    Knowledge,
+    Template,
+}
+
+impl ApprovalOrigin {
+    pub const fn is_trusted(self) -> bool {
+        matches!(
+            self,
+            Self::TrustedLocalUserUi | Self::PreconfiguredLocalPolicy
+        )
+    }
+}
+
 /// Only trusted local user channels or explicitly preconfigured local policy
 /// may issue grants. The type records the provenance; application commands
 /// must reject self-issued/agent/MCP origins before reaching this type.
@@ -70,15 +130,89 @@ impl ApprovalGrant {
                 "grant cost upper bound must not be negative",
             ));
         }
-        if self.remaining_uses == 0 {
-            return Err(CoreError::validation("grant must have at least one use"));
-        }
+        // A consumed grant may legitimately reach zero uses; issuance
+        // validation rejects zero so only consumption can produce it.
         if self.revoked && self.revoked_at_ms.is_none() {
             return Err(CoreError::validation(
                 "revoked grants need a revocation timestamp",
             ));
         }
         Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GrantIssueRequest {
+    pub grant_id: GrantId,
+    pub workspace_id: WorkspaceId,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    pub actor: String,
+    pub action: AuthorizationAction,
+    pub origin: ApprovalOrigin,
+    #[serde(default)]
+    pub plan_id: Option<PlanId>,
+    #[serde(default)]
+    pub plan_hash: Option<ContentHash>,
+    #[serde(default)]
+    pub agent_run_id: Option<String>,
+    #[serde(default)]
+    pub data_classes: BTreeSet<String>,
+    #[serde(default)]
+    pub destinations: BTreeSet<String>,
+    pub cost_upper_bound: i64,
+    #[serde(default)]
+    pub resource_limits: Option<ResourceLimits>,
+    pub issued_at_ms: i64,
+    pub expires_at_ms: Option<i64>,
+    pub policy_epoch: u64,
+    pub remaining_uses: u32,
+}
+
+impl GrantIssueRequest {
+    pub fn into_grant(self) -> CoreResult<ApprovalGrant> {
+        if !self.origin.is_trusted() {
+            return Err(CoreError::authorization_required(
+                "only a trusted local user channel or preconfigured local policy may issue grants",
+            ));
+        }
+        if self.remaining_uses == 0 {
+            return Err(CoreError::validation(
+                "a newly issued grant must allow at least one use",
+            ));
+        }
+        let issuer = match self.origin {
+            ApprovalOrigin::TrustedLocalUserUi => GrantIssuer::TrustedLocalUser,
+            ApprovalOrigin::PreconfiguredLocalPolicy => GrantIssuer::PreconfiguredLocalPolicy,
+            _ => {
+                return Err(CoreError::authorization_required(
+                    "untrusted origin cannot issue a grant",
+                ))
+            }
+        };
+        let grant = ApprovalGrant {
+            grant_id: self.grant_id,
+            workspace_id: self.workspace_id,
+            project_id: self.project_id,
+            actor: self.actor,
+            action: self.action,
+            issuer,
+            plan_id: self.plan_id,
+            plan_hash: self.plan_hash,
+            agent_run_id: self.agent_run_id,
+            data_classes: self.data_classes,
+            destinations: self.destinations,
+            cost_upper_bound: self.cost_upper_bound,
+            resource_limits: self.resource_limits,
+            issued_at_ms: self.issued_at_ms,
+            expires_at_ms: self.expires_at_ms,
+            policy_epoch: self.policy_epoch,
+            remaining_uses: self.remaining_uses,
+            revoked: false,
+            revoked_at_ms: None,
+        };
+        grant.validate()?;
+        Ok(grant)
     }
 }
 

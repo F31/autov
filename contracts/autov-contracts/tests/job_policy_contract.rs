@@ -1,6 +1,8 @@
 use autov_contracts::ids::{GrantId, WorkspaceId};
 use autov_contracts::job::{AttemptState, JobState};
-use autov_contracts::policy::{ApprovalGrant, AuthorizationAction, GrantIssuer};
+use autov_contracts::policy::{
+    ApprovalGrant, ApprovalOrigin, AuthorizationAction, AuthorizationTier, GrantIssuer,
+};
 
 #[test]
 fn terminal_job_states_never_transition() {
@@ -48,4 +50,35 @@ fn approval_grant_rejects_empty_or_revoked_invalid_shapes() {
         revoked_at_ms: None,
     };
     assert!(grant.validate().is_err());
+}
+
+#[test]
+fn authorization_tiers_and_origins_are_explicit_presets_not_implicit_grants() {
+    assert!(AuthorizationAction::LocalCompute.is_local_default());
+    assert!(AuthorizationAction::LocalFileWrite.is_local_default());
+    assert!(!AuthorizationAction::Export.is_local_default());
+    assert!(!AuthorizationAction::Network.is_local_default());
+    assert_eq!(
+        AuthorizationTier::minimum_for(AuthorizationAction::LocalCompute),
+        AuthorizationTier::LocalSafe
+    );
+    assert_eq!(
+        AuthorizationTier::minimum_for(AuthorizationAction::Network),
+        AuthorizationTier::ControlledCloud
+    );
+    assert_eq!(
+        AuthorizationTier::minimum_for(AuthorizationAction::Publish),
+        AuthorizationTier::ConfirmEveryStep
+    );
+    assert!(ApprovalOrigin::TrustedLocalUserUi.is_trusted());
+    assert!(ApprovalOrigin::PreconfiguredLocalPolicy.is_trusted());
+    for origin in [
+        ApprovalOrigin::Agent,
+        ApprovalOrigin::Mcp,
+        ApprovalOrigin::Skill,
+        ApprovalOrigin::Knowledge,
+        ApprovalOrigin::Template,
+    ] {
+        assert!(!origin.is_trusted());
+    }
 }

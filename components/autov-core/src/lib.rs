@@ -8,5 +8,6 @@ pub mod ids;
 pub mod job;
 pub mod plan;
 pub mod plan_support;
+pub mod policy;
 pub mod project;
 pub mod transaction;
