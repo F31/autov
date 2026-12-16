@@ -16,7 +16,7 @@ use crate::ids::{
     PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease};
-use crate::plan::{PlanEnvelope, ResourceLimits};
+use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{Project, Revision};
 use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
@@ -182,6 +182,10 @@ pub trait PlanRepository {
     fn get_plan(&mut self, plan_id: &PlanId) -> CoreResult<Option<PlanEnvelope>>;
     fn insert_plan(&mut self, plan: &PlanEnvelope) -> CoreResult<()>;
     fn list_plans(&mut self) -> CoreResult<Vec<PlanEnvelope>>;
+    fn insert_plan_estimate(&mut self, estimate: &PlanEstimate) -> CoreResult<()>;
+    fn list_plan_estimates(&mut self, plan_id: &PlanId) -> CoreResult<Vec<PlanEstimate>>;
+    fn insert_route_decision(&mut self, decision: &RouteDecision) -> CoreResult<()>;
+    fn list_route_decisions(&mut self, plan_id: &PlanId) -> CoreResult<Vec<RouteDecision>>;
 }
 
 pub trait JobRepository {
@@ -226,6 +230,7 @@ pub trait PolicyRepository {
         expected_epoch: u64,
         next_epoch: u64,
     ) -> CoreResult<bool>;
+    fn list_grants_for_plan(&mut self, plan_id: &PlanId) -> CoreResult<Vec<ApprovalGrant>>;
 }
 
 pub trait DeliveryRepository {

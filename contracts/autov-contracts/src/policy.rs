@@ -143,6 +143,54 @@ impl ApprovalGrant {
     }
 }
 
+/// Read-only association between a Plan and the grants currently available for
+/// it. It explains approval coverage; grant validation remains authoritative
+/// on every consumption.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApprovalSnapshot {
+    pub snapshot_id: String,
+    pub plan_id: PlanId,
+    pub plan_hash: ContentHash,
+    pub policy_epoch: u64,
+    pub required_actions: BTreeSet<AuthorizationAction>,
+    #[serde(default)]
+    pub grants: Vec<ApprovalGrant>,
+    #[serde(default)]
+    pub missing_actions: BTreeSet<AuthorizationAction>,
+    pub complete: bool,
+    pub captured_at_ms: i64,
+}
+
+impl ApprovalSnapshot {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.snapshot_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "approval snapshot needs a non-empty id",
+            ));
+        }
+        if self.policy_epoch == 0 {
+            return Err(CoreError::validation(
+                "approval snapshot policy epoch must be positive",
+            ));
+        }
+        if self.captured_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "approval snapshot timestamp must be positive",
+            ));
+        }
+        for grant in &self.grants {
+            grant.validate()?;
+        }
+        if self.complete != self.missing_actions.is_empty() {
+            return Err(CoreError::validation(
+                "approval snapshot completeness does not match missing actions",
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GrantIssueRequest {
     pub grant_id: GrantId,

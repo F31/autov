@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 11;
+pub const SCHEMA_VERSION: u32 = 12;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -66,6 +66,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 11,
         sql: SCHEMA_V11,
+    },
+    Migration {
+        version: 12,
+        sql: SCHEMA_V12,
     },
 ];
 
@@ -372,6 +376,28 @@ CREATE INDEX delivery_export_receipts_job_idx
     ON delivery_export_receipts (job_id, exported_at_ms);
 "#;
 
+const SCHEMA_V12: &str = r#"
+CREATE TABLE plan_estimates (
+    estimate_id TEXT PRIMARY KEY NOT NULL,
+    plan_id TEXT NOT NULL,
+    estimate_json TEXT NOT NULL,
+    observed_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX plan_estimates_plan_idx
+    ON plan_estimates (plan_id, observed_at_ms);
+
+CREATE TABLE plan_route_decisions (
+    decision_id TEXT PRIMARY KEY NOT NULL,
+    plan_id TEXT NOT NULL,
+    decision_json TEXT NOT NULL,
+    observed_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX plan_route_decisions_plan_idx
+    ON plan_route_decisions (plan_id, observed_at_ms);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -517,5 +543,19 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing export receipts table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 12)
+            .expect("v12 migration");
+        connection.execute_batch(migration.sql).expect("apply v12");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'table' AND name IN ('plan_estimates', 'plan_route_decisions')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 2, "missing plan observation tables");
     }
 }

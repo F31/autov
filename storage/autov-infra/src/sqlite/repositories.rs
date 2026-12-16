@@ -29,7 +29,7 @@ use autov_contracts::ids::{
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
 };
-use autov_contracts::plan::PlanEnvelope;
+use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
     ContentRepository, DeliveryRepository, IdempotencyRepository, JobRepository, OutboxRepository,
@@ -1153,6 +1153,110 @@ impl PlanRepository for SqliteRepositories<'_, '_> {
         }
         Ok(plans)
     }
+
+    fn insert_plan_estimate(&mut self, estimate: &PlanEstimate) -> CoreResult<()> {
+        estimate.validate()?;
+        let estimate_json = encode_json(estimate, "plan estimate")?;
+        self.transaction
+            .execute(
+                "INSERT INTO plan_estimates (
+                    estimate_id, plan_id, estimate_json, observed_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    estimate.estimate_id.as_str(),
+                    estimate.plan_id.as_str(),
+                    estimate_json.as_str(),
+                    estimate.observed_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert plan estimate", error))?;
+        Ok(())
+    }
+
+    fn list_plan_estimates(&mut self, plan_id: &PlanId) -> CoreResult<Vec<PlanEstimate>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT plan_id, estimate_json
+                 FROM plan_estimates
+                 WHERE plan_id = ?1
+                 ORDER BY observed_at_ms, estimate_id",
+            )
+            .map_err(|error| sqlite_error("prepare plan estimate query", error))?;
+        let rows = statement
+            .query_map(params![plan_id.as_str()], |row| {
+                let stored_plan_id: String = row.get(0)?;
+                let estimate: PlanEstimate = parse_stored_json(row.get(1)?, 1)?;
+                Ok((stored_plan_id, estimate))
+            })
+            .map_err(|error| sqlite_error("query plan estimates", error))?;
+        let mut estimates = Vec::new();
+        for row in rows {
+            let (stored_plan_id, estimate) =
+                row.map_err(|error| sqlite_error("read plan estimate", error))?;
+            if estimate.plan_id.as_str() != stored_plan_id {
+                return Err(corrupt(format!(
+                    "plan estimate {} contains a different plan",
+                    estimate.estimate_id
+                )));
+            }
+            estimate.validate()?;
+            estimates.push(estimate);
+        }
+        Ok(estimates)
+    }
+
+    fn insert_route_decision(&mut self, decision: &RouteDecision) -> CoreResult<()> {
+        decision.validate()?;
+        let decision_json = encode_json(decision, "route decision")?;
+        self.transaction
+            .execute(
+                "INSERT INTO plan_route_decisions (
+                    decision_id, plan_id, decision_json, observed_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    decision.decision_id.as_str(),
+                    decision.plan_id.as_str(),
+                    decision_json.as_str(),
+                    decision.observed_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert route decision", error))?;
+        Ok(())
+    }
+
+    fn list_route_decisions(&mut self, plan_id: &PlanId) -> CoreResult<Vec<RouteDecision>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT plan_id, decision_json
+                 FROM plan_route_decisions
+                 WHERE plan_id = ?1
+                 ORDER BY observed_at_ms, decision_id",
+            )
+            .map_err(|error| sqlite_error("prepare route decision query", error))?;
+        let rows = statement
+            .query_map(params![plan_id.as_str()], |row| {
+                let stored_plan_id: String = row.get(0)?;
+                let decision: RouteDecision = parse_stored_json(row.get(1)?, 1)?;
+                Ok((stored_plan_id, decision))
+            })
+            .map_err(|error| sqlite_error("query route decisions", error))?;
+        let mut decisions = Vec::new();
+        for row in rows {
+            let (stored_plan_id, decision) =
+                row.map_err(|error| sqlite_error("read route decision", error))?;
+            if decision.plan_id.as_str() != stored_plan_id {
+                return Err(corrupt(format!(
+                    "route decision {} contains a different plan",
+                    decision.decision_id
+                )));
+            }
+            decision.validate()?;
+            decisions.push(decision);
+        }
+        Ok(decisions)
+    }
 }
 
 impl JobRepository for SqliteRepositories<'_, '_> {
@@ -1667,6 +1771,35 @@ impl PolicyRepository for SqliteRepositories<'_, '_> {
             grant.validate()?;
         }
         Ok(grant)
+    }
+
+    fn list_grants_for_plan(&mut self, plan_id: &PlanId) -> CoreResult<Vec<ApprovalGrant>> {
+        let mut statement = self
+            .transaction
+            .prepare("SELECT grant_id, grant_json FROM policy_grants ORDER BY grant_id")
+            .map_err(|error| sqlite_error("prepare plan grants query", error))?;
+        let rows = statement
+            .query_map([], |row| {
+                let stored_id: String = row.get(0)?;
+                let grant: ApprovalGrant = parse_stored_json(row.get(1)?, 1)?;
+                Ok((stored_id, grant))
+            })
+            .map_err(|error| sqlite_error("query plan grants", error))?;
+        let mut grants = Vec::new();
+        for row in rows {
+            let (stored_id, grant) = row.map_err(|error| sqlite_error("read plan grant", error))?;
+            if grant.grant_id.as_str() != stored_id {
+                return Err(corrupt(format!(
+                    "grant row {stored_id} contains a grant {}",
+                    grant.grant_id
+                )));
+            }
+            grant.validate()?;
+            if grant.plan_id.as_ref() == Some(plan_id) {
+                grants.push(grant);
+            }
+        }
+        Ok(grants)
     }
 
     fn update_grant(&mut self, grant: &ApprovalGrant) -> CoreResult<()> {

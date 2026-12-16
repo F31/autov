@@ -12,8 +12,8 @@ use crate::ids::{
     WorkspaceId,
 };
 use crate::job::{CancelOutcome, Job};
-use crate::plan::PlanEnvelope;
-use crate::policy::{ApprovalGrant, AuthorizationAction};
+use crate::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
+use crate::policy::{ApprovalGrant, ApprovalSnapshot, AuthorizationAction};
 use crate::project::{
     AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult, ApplyCommandsRequest,
     CommandResult, CreateProjectRequest, Project, ProjectCreateResult, Revision,
@@ -324,6 +324,21 @@ pub enum HostRequest {
     ListExportReceipts {
         job_id: JobId,
     },
+    RefreshPlanEstimate {
+        plan_id: PlanId,
+    },
+    ListPlanEstimates {
+        plan_id: PlanId,
+    },
+    DiagnosePlanRoute {
+        plan_id: PlanId,
+    },
+    ListRouteDecisions {
+        plan_id: PlanId,
+    },
+    GetApprovalSnapshot {
+        plan_id: PlanId,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -362,5 +377,10 @@ pub enum HostResponse {
     AcceptanceReport(Option<AcceptanceReport>),
     ExportReceipt(ExportReceipt),
     ExportReceipts(Vec<ExportReceipt>),
+    PlanEstimate(PlanEstimate),
+    PlanEstimates(Vec<PlanEstimate>),
+    RouteDecision(RouteDecision),
+    RouteDecisions(Vec<RouteDecision>),
+    ApprovalSnapshot(ApprovalSnapshot),
     Error(CoreError),
 }

@@ -335,6 +335,85 @@ impl PlanEstimate {
     }
 }
 
+/// Expert-readable explanation of the currently bound route. It is an
+/// observation, not part of Plan identity or an authority to widen it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteDecision {
+    pub decision_id: String,
+    pub plan_id: PlanId,
+    pub plan_hash: ContentHash,
+    pub observed_at_ms: i64,
+    pub routes: Vec<RouteSelection>,
+    #[serde(default)]
+    pub missing_requirements: Vec<MissingRequirement>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    #[serde(default)]
+    pub evidence_refs: Vec<ContentHash>,
+}
+
+impl RouteDecision {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.decision_id.trim().is_empty() {
+            return Err(CoreError::validation("route decision needs a non-empty id"));
+        }
+        if self.observed_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "route decision timestamp must be positive",
+            ));
+        }
+        for route in &self.routes {
+            route.validate()?;
+        }
+        for requirement in &self.missing_requirements {
+            requirement.validate()?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouteSelection {
+    pub node_id: NodeId,
+    pub capability: CapabilityId,
+    pub provider_id: String,
+    pub provider_version: String,
+    pub available: bool,
+}
+
+impl RouteSelection {
+    fn validate(&self) -> CoreResult<()> {
+        if self.provider_id.trim().is_empty() || self.provider_version.trim().is_empty() {
+            return Err(CoreError::validation(
+                "route selection needs a provider id and version",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MissingRequirement {
+    #[serde(default)]
+    pub node_id: Option<NodeId>,
+    pub code: String,
+    pub detail: String,
+}
+
+impl MissingRequirement {
+    fn validate(&self) -> CoreResult<()> {
+        if self.code.trim().is_empty() || self.detail.trim().is_empty() {
+            return Err(CoreError::validation(
+                "missing requirement needs a code and detail",
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl PlanContract {
     pub fn canonical_hash(&self) -> CoreResult<ContentHash> {
         ContentHash::new(canonical_hash(self)?)

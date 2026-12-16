@@ -165,6 +165,7 @@ fn execute(
         "knowledge" => execute_knowledge(client, parsed),
         "content" => execute_content(client, parsed),
         "policy" => execute_policy(client, parsed),
+        "plan" => execute_plan(client, parsed),
         "acceptance" => execute_acceptance(client, parsed),
         "exports" => execute_exports(client, parsed),
         "job" => execute_job(client, parsed),
@@ -259,6 +260,31 @@ fn execute_policy(
         }
         _ => Err("usage: autov policy epoch".into()),
     }
+}
+
+fn execute_plan(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let plan_id = PlanId::new(
+        parsed
+            .positional(2)
+            .ok_or("usage: autov plan estimate|estimates|route|routes|approvals <plan-id>")?,
+    )?;
+    let request = match parsed.positional(1) {
+        Some("estimate") => HostRequest::RefreshPlanEstimate { plan_id },
+        Some("estimates") => HostRequest::ListPlanEstimates { plan_id },
+        Some("route") => HostRequest::DiagnosePlanRoute { plan_id },
+        Some("routes") => HostRequest::ListRouteDecisions { plan_id },
+        Some("approvals") => HostRequest::GetApprovalSnapshot { plan_id },
+        _ => {
+            return Err(
+                "usage: autov plan estimate|estimates|route|routes|approvals <plan-id>".into(),
+            )
+        }
+    };
+    let response = client.request(&request)?;
+    print_response(response)
 }
 
 fn execute_acceptance(
@@ -717,6 +743,7 @@ fn print_help() {
            content gc-preview\n\
            content retention\n\
            policy epoch\n\
+           plan estimate|estimates|route|routes|approvals <plan-id>\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\

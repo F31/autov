@@ -18,10 +18,12 @@ use autov_contracts::ports::{AttemptContext, BlobStore, CancelToken, Providers};
 use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
 use autov_core::clock::Clock;
 use autov_core::plan::required_authorization_actions;
-use autov_core::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
+use autov_core::plan_support::{
+    available_capability_snapshot, LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL,
+};
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{delivery, events, job, knowledge, plan, policy, retention};
+use autov_core::{delivery, events, job, knowledge, plan, plan_observation, policy, retention};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -779,6 +781,45 @@ impl HostService {
                 let mut uow = self.open_uow()?;
                 let receipts = delivery::list_export_receipts(&mut uow, &job_id)?;
                 Ok(HostResponse::ExportReceipts(receipts))
+            }
+            HostRequest::RefreshPlanEstimate { plan_id } => {
+                let mut uow = self.open_uow()?;
+                let estimate = plan_observation::refresh_plan_estimate(
+                    &mut uow,
+                    &plan_id,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::PlanEstimate(estimate))
+            }
+            HostRequest::ListPlanEstimates { plan_id } => {
+                let mut uow = self.open_uow()?;
+                let estimates = plan_observation::list_plan_estimates(&mut uow, &plan_id)?;
+                Ok(HostResponse::PlanEstimates(estimates))
+            }
+            HostRequest::DiagnosePlanRoute { plan_id } => {
+                let available = available_capability_snapshot(
+                    self.providers.source_fetch.is_some(),
+                    self.providers.local_import.is_some(),
+                )?;
+                let mut uow = self.open_uow()?;
+                let decision = plan_observation::diagnose_plan_route(
+                    &mut uow,
+                    &plan_id,
+                    &available,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::RouteDecision(decision))
+            }
+            HostRequest::ListRouteDecisions { plan_id } => {
+                let mut uow = self.open_uow()?;
+                let decisions = plan_observation::list_route_decisions(&mut uow, &plan_id)?;
+                Ok(HostResponse::RouteDecisions(decisions))
+            }
+            HostRequest::GetApprovalSnapshot { plan_id } => {
+                let mut uow = self.open_uow()?;
+                let snapshot =
+                    plan_observation::approval_snapshot(&mut uow, &plan_id, SystemClock.now_ms())?;
+                Ok(HostResponse::ApprovalSnapshot(snapshot))
             }
         }
     }

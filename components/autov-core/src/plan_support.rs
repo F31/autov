@@ -115,6 +115,52 @@ pub fn local_import_provider_builds() -> BTreeMap<String, ProviderBuild> {
     builds
 }
 
+/// Current provider builds available to this Host. The M0 renderer/probe/compose
+/// providers are always present; source fetch and local import remain optional.
+pub fn available_provider_builds(
+    has_source_fetch: bool,
+    has_local_import: bool,
+) -> BTreeMap<String, ProviderBuild> {
+    let mut builds = if has_source_fetch {
+        source_fetch_provider_builds()
+    } else {
+        default_provider_builds()
+    };
+    if has_local_import {
+        if let Some(build) = local_import_provider_builds().get(LOCAL_IMPORT_PROVIDER_ID) {
+            builds.insert(LOCAL_IMPORT_PROVIDER_ID.to_owned(), build.clone());
+        }
+    }
+    builds
+}
+
+pub fn available_capability_snapshot(
+    has_source_fetch: bool,
+    has_local_import: bool,
+) -> CoreResult<CapabilitySnapshot> {
+    let builds = available_provider_builds(has_source_fetch, has_local_import);
+    let mut snapshot = capability_snapshot(&builds)?;
+    if has_source_fetch {
+        snapshot.capabilities.push(CapabilityDescriptor {
+            capability_id: CapabilityId::SourceFetch,
+            version: PROVIDER_VERSION.to_owned(),
+            input_type: "SourceFetchRequest".to_owned(),
+            output_type: "SourceFetchResult".to_owned(),
+            supports_cancel: true,
+        });
+    }
+    if has_local_import {
+        snapshot.capabilities.push(CapabilityDescriptor {
+            capability_id: CapabilityId::ContentImport,
+            version: PROVIDER_VERSION.to_owned(),
+            input_type: "LocalImportRequest".to_owned(),
+            output_type: "LocalImportResult".to_owned(),
+            supports_cancel: true,
+        });
+    }
+    Ok(snapshot)
+}
+
 pub fn local_import_capability_snapshot(
     provider_builds: &BTreeMap<String, ProviderBuild>,
 ) -> CoreResult<CapabilitySnapshot> {

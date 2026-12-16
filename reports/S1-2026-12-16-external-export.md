@@ -60,4 +60,4 @@
 - 目标覆盖需要可信渠道与显式标志，尚未实现桌面 UI 的覆盖确认对话框；当前可信入口是 `autov-approve`。
 - 导出当前要求 accepted AcceptanceReport 和可信渠道，但尚未调用 RightsRecord 的商用/分发/署名检查，也未自动登记为已交付保留根；相关 Rights 集成缺口保留在 [Rights/GC 证据](S1-2026-12-16-rights-gc.md) 的边界中。
 - 11.2 Q0/Q1 质量检查、11.3 DeliveryProfile/变体、11.4 PublishKit、11.5 ScenarioKit 与 11.6 来源审阅仍未完成。
-- 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、7.3/7.7–7.9 剩余项、8.x 桌面/MCP 与 12.x 发布验收仍未完成。
+- 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、7.7–7.9 剩余项、8.x 桌面/MCP 与 12.x 发布验收仍未完成。

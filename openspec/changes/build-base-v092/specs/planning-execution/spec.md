@@ -80,6 +80,25 @@ start_preparation 与 start_production SHALL 在同一个 SQLite 事务中检查
 - **THEN** 服务返回原 Job 与相同结果引用
 - **AND** 不新增 Job、不再次预留预算
 
+### Requirement: 计划观察、路线诊断与审批快照
+PlanEstimate、RouteDecision 与 ApprovalSnapshot SHALL 是从不可变 Plan 与其授权状态派生的观察，不参与 Plan hash，也不得扩大计划边界。刷新估算 MUST NOT 改变 Plan 身份；RouteDecision SHOULD 解释节点绑定、不可用 Provider/能力与缺口；ApprovalSnapshot SHOULD 关联必需动作、当前 Grant 与 policy epoch。StartJob MUST 继续重新校验 Grant 的 Plan hash、期限、撤销与 policy epoch，过期、撤销或不匹配的授权不得启动 Job。
+
+#### Scenario: 刷新估算不改变计划身份
+- **GIVEN** 一个已持久化且 hash 固定的 Production Plan
+- **WHEN** 用户刷新 PlanEstimate 或记录新的 RouteDecision
+- **THEN** 新观察记录关联同一 plan_id/plan_hash，但 Plan 本身与 hash 保持不变
+- **AND** 观察不得成为执行合同的第二事实源
+
+#### Scenario: 路线诊断解释缺口
+- **GIVEN** Plan 绑定的 Provider 版本/build 不在当前能力快照中
+- **WHEN** 专家请求 Plan 的 RouteDecision
+- **THEN** 诊断列出不可用路线与结构化缺失要求，并引用 Plan 与能力快照证据
+
+#### Scenario: 过期或不匹配审批快照不能启动 Job
+- **GIVEN** Grant 已过期、已撤销、属于旧 policy epoch 或绑定了另一个 Plan
+- **WHEN** 客户端尝试使用该 Grant 启动 Job
+- **THEN** 启动被拒绝且不创建 Job 或预算预留
+
 #### Scenario: 类型化启动入口拒绝错配计划
 - **GIVEN** 已持久化的 PreparationPlan 与 ProductionPlan
 - **WHEN** 客户端使用 start_preparation 或 start_production 提交与 Plan body 不匹配的计划
