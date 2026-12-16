@@ -6,6 +6,7 @@ use autov_contracts::api::{
     IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{LocalImportRequest, SourceFetchRequest};
+use autov_contracts::content::{ContentHash, KnowledgePack};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
@@ -18,7 +19,7 @@ use autov_core::plan::required_authorization_actions;
 use autov_core::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{job, plan, policy};
+use autov_core::{job, knowledge, plan, policy};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -27,6 +28,7 @@ use std::time::{Duration, Instant};
 
 const HOST_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const JOB_QUEUED_CONSUMER: &str = "job.queued.dispatcher";
+const MAX_KNOWLEDGE_PACK_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct HostService {
@@ -546,6 +548,110 @@ impl HostService {
                 })?;
                 Ok(HostResponse::Assets(assets))
             }
+            HostRequest::RegisterKnowledgePack(request) => {
+                if !request.access_right_confirmed || !request.use_right_confirmed {
+                    return Err(CoreError::authorization_required(
+                        "knowledge registration requires confirmed access and use rights",
+                    )
+                    .with_stage("host.knowledge"));
+                }
+                if request.declarant.trim().is_empty() {
+                    return Err(CoreError::validation(
+                        "knowledge registration requires a declarant",
+                    )
+                    .with_stage("host.knowledge"));
+                }
+                let canonical = std::fs::canonicalize(&request.source_path).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::Io,
+                        format!(
+                            "could not resolve knowledge pack {:?}: {error}",
+                            request.source_path
+                        ),
+                    )
+                    .with_stage("host.knowledge")
+                })?;
+                let metadata = std::fs::metadata(&canonical).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::Io,
+                        format!("could not inspect knowledge pack {:?}: {error}", canonical),
+                    )
+                    .with_stage("host.knowledge")
+                })?;
+                if !metadata.is_file() {
+                    return Err(CoreError::new(
+                        ErrorCode::InvalidInput,
+                        "knowledge pack must be a regular file",
+                    )
+                    .with_stage("host.knowledge"));
+                }
+                if metadata.len() > MAX_KNOWLEDGE_PACK_BYTES {
+                    return Err(CoreError::new(
+                        ErrorCode::InvalidInput,
+                        "knowledge pack exceeds the local registration limit",
+                    )
+                    .with_stage("host.knowledge"));
+                }
+                let bytes = std::fs::read(&canonical).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::Io,
+                        format!("could not read knowledge pack {:?}: {error}", canonical),
+                    )
+                    .with_stage("host.knowledge")
+                })?;
+                let pack: KnowledgePack = serde_json::from_slice(&bytes).map_err(|error| {
+                    CoreError::validation(format!(
+                        "knowledge pack JSON could not be parsed: {error}"
+                    ))
+                    .with_stage("host.knowledge")
+                })?;
+                pack.validate()?;
+                let source_hash = ContentHash::from_bytes(&bytes);
+                let mut uow = self.open_uow()?;
+                let entries = knowledge::register_knowledge_pack(
+                    &mut uow,
+                    &self.workspace_id,
+                    request.project_id.as_ref(),
+                    &pack,
+                    &source_hash,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::KnowledgeEntries(entries))
+            }
+            HostRequest::SearchKnowledge(request) => {
+                let mut uow = self.open_uow()?;
+                let entries = knowledge::search_knowledge(
+                    &mut uow,
+                    request.project_id.as_ref(),
+                    &request.query,
+                    request.reference.as_deref(),
+                )?;
+                Ok(HostResponse::KnowledgeEntries(entries))
+            }
+            HostRequest::GetKnowledgeEntry {
+                knowledge_id,
+                project_id,
+            } => {
+                let mut uow = self.open_uow()?;
+                let entry =
+                    knowledge::get_knowledge_entry(&mut uow, &knowledge_id, project_id.as_ref())?;
+                Ok(HostResponse::KnowledgeEntry(entry))
+            }
+            HostRequest::RevokeKnowledgeEntry(request) => {
+                let mut uow = self.open_uow()?;
+                let entry = knowledge::revoke_knowledge_entry(
+                    &mut uow,
+                    &request.knowledge_id,
+                    request.project_id.as_ref(),
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::KnowledgeEntry(Some(entry)))
+            }
+            HostRequest::RebuildKnowledgeIndex => {
+                let mut uow = self.open_uow()?;
+                let rebuilt = knowledge::rebuild_knowledge_index(&mut uow)?;
+                Ok(HostResponse::KnowledgeIndex(rebuilt))
+            }
         }
     }
 
@@ -733,6 +839,8 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::RevokeApprovalGrant { .. }
             | HostRequest::CreateImportPlan(_)
             | HostRequest::CreateLocalImportPlan(_)
+            | HostRequest::RegisterKnowledgePack(_)
+            | HostRequest::RevokeKnowledgeEntry(_)
     )
 }
 

@@ -15,13 +15,14 @@ use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind,
     AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ImportReport, ImportSession,
-    ImportSessionState, ImportSourceKind, Representation, RepresentationKind, RightsRecord,
+    ImportSessionState, ImportSourceKind, KnowledgeApplicability, KnowledgeEntry, KnowledgeKind,
+    KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::events::EventEnvelope;
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId,
-    RevisionId, WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
+    PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
@@ -33,6 +34,7 @@ use autov_contracts::ports::{
     PolicyRepository, ProjectRepository, Repositories, RevisionRepository, StoredIdempotency,
 };
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
+use rusqlite::types::Value as SqlValue;
 use rusqlite::{params, OptionalExtension, Transaction};
 
 /// Repository set bound to the single transaction owned by a unit of work.
@@ -717,6 +719,194 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("insert artifact", error))?;
+        Ok(())
+    }
+
+    fn get_knowledge_entry(
+        &mut self,
+        knowledge_id: &KnowledgeEntryId,
+    ) -> CoreResult<Option<KnowledgeEntry>> {
+        let entry = self
+            .transaction
+            .query_row(
+                "SELECT knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
+                        version, status, applicability_json, rights_ref, review_ref, title, body,
+                        tags_json, keywords_json, created_at_ms, updated_at_ms
+                 FROM content_knowledge_entries
+                 WHERE knowledge_id = ?1",
+                params![knowledge_id.as_str()],
+                knowledge_entry_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read knowledge entry", error))?;
+        if let Some(entry) = &entry {
+            entry.validate()?;
+        }
+        Ok(entry)
+    }
+
+    fn search_knowledge_entries(
+        &mut self,
+        project_id: Option<&ProjectId>,
+        query: Option<&str>,
+        reference: Option<&str>,
+    ) -> CoreResult<Vec<KnowledgeEntry>> {
+        let revoked = encode_token(&KnowledgeStatus::Revoked, "knowledge status")?;
+        let stale = encode_token(&KnowledgeStatus::Stale, "knowledge status")?;
+        let mut sql = String::from(
+            "SELECT knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
+                    version, status, applicability_json, rights_ref, review_ref, title, body,
+                    tags_json, keywords_json, created_at_ms, updated_at_ms
+             FROM content_knowledge_entries
+             WHERE status NOT IN (?, ?)",
+        );
+        let mut parameters = vec![SqlValue::Text(revoked), SqlValue::Text(stale)];
+        match project_id {
+            Some(project_id) => {
+                sql.push_str(" AND (project_id IS NULL OR project_id = ?)");
+                parameters.push(SqlValue::Text(project_id.as_str().to_owned()));
+            }
+            None => sql.push_str(" AND project_id IS NULL"),
+        }
+        if let Some(query) = query {
+            sql.push_str(" AND instr(search_text, ?) > 0");
+            parameters.push(SqlValue::Text(query.to_lowercase()));
+        }
+        if let Some(reference) = reference {
+            sql.push_str(" AND (knowledge_id = ? OR source_ref = ?)");
+            parameters.push(SqlValue::Text(reference.to_owned()));
+            parameters.push(SqlValue::Text(reference.to_owned()));
+        }
+        sql.push_str(" ORDER BY knowledge_id");
+        let mut statement = self
+            .transaction
+            .prepare(&sql)
+            .map_err(|error| sqlite_error("prepare knowledge search", error))?;
+        let rows = statement
+            .query_map(
+                rusqlite::params_from_iter(parameters.iter()),
+                knowledge_entry_from_row,
+            )
+            .map_err(|error| sqlite_error("query knowledge entries", error))?;
+        let mut entries = Vec::new();
+        for row in rows {
+            let entry = row.map_err(|error| sqlite_error("read knowledge entry row", error))?;
+            entry.validate()?;
+            entries.push(entry);
+        }
+        Ok(entries)
+    }
+
+    fn list_all_knowledge_entries(&mut self) -> CoreResult<Vec<KnowledgeEntry>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
+                        version, status, applicability_json, rights_ref, review_ref, title, body,
+                        tags_json, keywords_json, created_at_ms, updated_at_ms
+                 FROM content_knowledge_entries
+                 ORDER BY knowledge_id",
+            )
+            .map_err(|error| sqlite_error("prepare knowledge entry list", error))?;
+        let rows = statement
+            .query_map([], knowledge_entry_from_row)
+            .map_err(|error| sqlite_error("query knowledge entries", error))?;
+        let mut entries = Vec::new();
+        for row in rows {
+            let entry = row.map_err(|error| sqlite_error("read knowledge entry row", error))?;
+            entry.validate()?;
+            entries.push(entry);
+        }
+        Ok(entries)
+    }
+
+    fn insert_knowledge_entry(&mut self, entry: &KnowledgeEntry) -> CoreResult<()> {
+        entry.validate()?;
+        let (kind, scope, status) = knowledge_tokens(entry)?;
+        let applicability_json = encode_json(&entry.applicability, "knowledge applicability")?;
+        let tags_json = encode_json(&entry.tags, "knowledge tags")?;
+        let keywords_json = encode_json(&entry.keywords, "knowledge keywords")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_knowledge_entries (
+                    knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
+                    version, status, applicability_json, rights_ref, review_ref, title, body,
+                    tags_json, keywords_json, search_text, created_at_ms, updated_at_ms
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
+                    ?17, ?18, ?19
+                 )",
+                params![
+                    entry.knowledge_id.as_str(),
+                    kind.as_str(),
+                    scope.as_str(),
+                    entry.project_id.as_ref().map(ProjectId::as_str),
+                    entry.source_ref.as_str(),
+                    entry.source_hash.as_str(),
+                    entry.locator.as_str(),
+                    to_sql_unsigned(u64::from(entry.version), "knowledge version")?,
+                    status.as_str(),
+                    applicability_json.as_str(),
+                    entry.rights_ref.as_str(),
+                    entry.review_ref.as_deref(),
+                    entry.title.as_str(),
+                    entry.body.as_str(),
+                    tags_json.as_str(),
+                    keywords_json.as_str(),
+                    entry.search_text(),
+                    entry.created_at_ms,
+                    entry.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert knowledge entry", error))?;
+        Ok(())
+    }
+
+    fn update_knowledge_entry(&mut self, entry: &KnowledgeEntry) -> CoreResult<()> {
+        entry.validate()?;
+        let (kind, scope, status) = knowledge_tokens(entry)?;
+        let applicability_json = encode_json(&entry.applicability, "knowledge applicability")?;
+        let tags_json = encode_json(&entry.tags, "knowledge tags")?;
+        let keywords_json = encode_json(&entry.keywords, "knowledge keywords")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE content_knowledge_entries
+                 SET kind = ?2, scope = ?3, project_id = ?4, source_ref = ?5,
+                     source_hash = ?6, locator = ?7, version = ?8, status = ?9,
+                     applicability_json = ?10, rights_ref = ?11, review_ref = ?12,
+                     title = ?13, body = ?14, tags_json = ?15, keywords_json = ?16,
+                     search_text = ?17, created_at_ms = ?18, updated_at_ms = ?19
+                 WHERE knowledge_id = ?1",
+                params![
+                    entry.knowledge_id.as_str(),
+                    kind.as_str(),
+                    scope.as_str(),
+                    entry.project_id.as_ref().map(ProjectId::as_str),
+                    entry.source_ref.as_str(),
+                    entry.source_hash.as_str(),
+                    entry.locator.as_str(),
+                    to_sql_unsigned(u64::from(entry.version), "knowledge version")?,
+                    status.as_str(),
+                    applicability_json.as_str(),
+                    entry.rights_ref.as_str(),
+                    entry.review_ref.as_deref(),
+                    entry.title.as_str(),
+                    entry.body.as_str(),
+                    tags_json.as_str(),
+                    keywords_json.as_str(),
+                    entry.search_text(),
+                    entry.created_at_ms,
+                    entry.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("update knowledge entry", error))?;
+        if updated != 1 {
+            return Err(missing_record(format!(
+                "knowledge entry {}",
+                entry.knowledge_id
+            )));
+        }
         Ok(())
     }
 }
@@ -1480,6 +1670,54 @@ fn artifact_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Artifact> {
         byte_len,
         kind,
         created_at_ms,
+    })
+}
+
+fn knowledge_tokens(entry: &KnowledgeEntry) -> CoreResult<(String, String, String)> {
+    let kind = encode_token(&entry.kind, "knowledge kind")?;
+    let scope = encode_token(&entry.scope, "knowledge scope")?;
+    let status = encode_token(&entry.status, "knowledge status")?;
+    Ok((kind, scope, status))
+}
+
+fn knowledge_entry_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<KnowledgeEntry> {
+    let knowledge_id = parse_stored_id::<KnowledgeEntryId>(row.get(0)?, 0)?;
+    let kind: KnowledgeKind = parse_stored_token(row.get(1)?, 1)?;
+    let scope: KnowledgeScope = parse_stored_token(row.get(2)?, 2)?;
+    let project_id = parse_optional_stored_id::<ProjectId>(row.get(3)?, 3)?;
+    let source_ref: String = row.get(4)?;
+    let source_hash = parse_stored_hash(row.get(5)?, 5)?;
+    let locator: String = row.get(6)?;
+    let version = parse_u32(row.get(7)?, 7)?;
+    let status: KnowledgeStatus = parse_stored_token(row.get(8)?, 8)?;
+    let applicability: KnowledgeApplicability = parse_stored_json(row.get(9)?, 9)?;
+    let rights_ref: String = row.get(10)?;
+    let review_ref: Option<String> = row.get(11)?;
+    let title: String = row.get(12)?;
+    let body: String = row.get(13)?;
+    let tags: Vec<String> = parse_stored_json(row.get(14)?, 14)?;
+    let keywords: Vec<String> = parse_stored_json(row.get(15)?, 15)?;
+    let created_at_ms: i64 = row.get(16)?;
+    let updated_at_ms: i64 = row.get(17)?;
+    Ok(KnowledgeEntry {
+        knowledge_id,
+        kind,
+        scope,
+        project_id,
+        source_ref,
+        source_hash,
+        locator,
+        version,
+        status,
+        applicability,
+        rights_ref,
+        review_ref,
+        title,
+        body,
+        tags,
+        keywords,
+        created_at_ms,
+        updated_at_ms,
     })
 }
 

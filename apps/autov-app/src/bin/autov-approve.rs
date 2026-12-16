@@ -7,11 +7,11 @@
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
     CreateImportPlanRequest, CreateLocalImportPlanRequest, HostRequest, HostResponse,
-    IssueApprovalGrantRequest,
+    IssueApprovalGrantRequest, RegisterKnowledgePackRequest, RevokeKnowledgeEntryRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::content::DatasetImportSpec;
-use autov_contracts::ids::{GrantId, PlanId};
+use autov_contracts::ids::{GrantId, KnowledgeEntryId, PlanId, ProjectId};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
@@ -53,6 +53,8 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("grant") => issue(&mut client, &parsed),
         Some("import-url") => import_url(&mut client, &parsed),
         Some("import-file") => import_file(&mut client, &parsed),
+        Some("knowledge-register") => knowledge_register(&mut client, &parsed),
+        Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -275,6 +277,108 @@ fn import_file(
     }
 }
 
+fn knowledge_register(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let path = required(parsed, "--path")?;
+    let canonical = std::fs::canonicalize(path)?;
+    let project_id = parsed
+        .values
+        .get("--project")
+        .map(ProjectId::new)
+        .transpose()?;
+    let declarant = required(parsed, "--declarant")?.to_owned();
+    println!("Knowledge pack: {}", canonical.display());
+    println!(
+        "Project scope: {}",
+        project_id
+            .as_ref()
+            .map(|id| id.as_str())
+            .unwrap_or("workspace")
+    );
+    println!("Declarant: {declarant}");
+    confirm(
+        "Type CONFIRM to confirm access/use rights for this knowledge pack and scope: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::RegisterKnowledgePack(
+        RegisterKnowledgePackRequest {
+            source_path: canonical.to_string_lossy().into_owned(),
+            project_id,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant,
+        },
+    ))?;
+    match response {
+        HostResponse::KnowledgeEntries(entries) => {
+            for entry in entries {
+                println!(
+                    "Registered knowledge: id={} title={} source={} locator={} version={} status={:?}",
+                    entry.knowledge_id,
+                    entry.title,
+                    entry.source_ref,
+                    entry.locator,
+                    entry.version,
+                    entry.status
+                );
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected knowledge registration response: {other:?}").into()),
+    }
+}
+
+fn knowledge_revoke(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let knowledge_id = KnowledgeEntryId::new(required(parsed, "--id")?)?;
+    let project_id = parsed
+        .values
+        .get("--project")
+        .map(ProjectId::new)
+        .transpose()?;
+    println!("Requested knowledge revocation: {knowledge_id}");
+    println!(
+        "Project scope: {}",
+        project_id
+            .as_ref()
+            .map(|id| id.as_str())
+            .unwrap_or("workspace")
+    );
+    confirm("Type REVOKE to revoke this knowledge entry: ", "REVOKE")?;
+    let response = client.request(&HostRequest::RevokeKnowledgeEntry(
+        RevokeKnowledgeEntryRequest {
+            knowledge_id,
+            project_id,
+        },
+    ))?;
+    match response {
+        HostResponse::KnowledgeEntry(Some(entry)) => {
+            println!(
+                "Revoked knowledge: id={} status={:?}",
+                entry.knowledge_id, entry.status
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::KnowledgeEntry(None) => {
+            eprintln!("autov-approve: knowledge entry was not found");
+            Ok(ExitCode::FAILURE)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected knowledge revocation response: {other:?}").into()),
+    }
+}
+
 fn print_grant(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::Grant(grant) => {
@@ -370,6 +474,8 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--url",
                 "--path",
                 "--dataset-spec",
+                "--project",
+                "--id",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -415,6 +521,9 @@ fn print_help() {
            import-file --path <file> --purpose <import_for_editing|archive> \\\n\
                  --max-bytes <n> --declarant <name> [--acquired-at-ms <ms>]\n\
                  [--dataset-spec <json>]\n\
+           knowledge-register --path <knowledge-pack.json> [--project <project-id>] \\\n\
+                 --declarant <name>\n\
+           knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

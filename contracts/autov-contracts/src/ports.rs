@@ -5,13 +5,13 @@ use crate::capability::{
 };
 use crate::content::{
     Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ImportReport,
-    ImportSession, Representation,
+    ImportSession, KnowledgeEntry, Representation,
 };
 use crate::error::CoreResult;
 use crate::events::EventEnvelope;
 use crate::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId,
-    RevisionId, WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
+    PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease};
 use crate::plan::{PlanEnvelope, ResourceLimits};
@@ -143,6 +143,19 @@ pub trait ContentRepository {
     fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()>;
     fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>>;
     fn insert_artifact(&mut self, artifact: &Artifact) -> CoreResult<()>;
+    fn get_knowledge_entry(
+        &mut self,
+        knowledge_id: &KnowledgeEntryId,
+    ) -> CoreResult<Option<KnowledgeEntry>>;
+    fn search_knowledge_entries(
+        &mut self,
+        project_id: Option<&ProjectId>,
+        query: Option<&str>,
+        reference: Option<&str>,
+    ) -> CoreResult<Vec<KnowledgeEntry>>;
+    fn list_all_knowledge_entries(&mut self) -> CoreResult<Vec<KnowledgeEntry>>;
+    fn insert_knowledge_entry(&mut self, entry: &KnowledgeEntry) -> CoreResult<()>;
+    fn update_knowledge_entry(&mut self, entry: &KnowledgeEntry) -> CoreResult<()>;
 }
 
 pub trait PlanRepository {

@@ -6,6 +6,7 @@ pub mod commands;
 pub mod compiler;
 pub mod ids;
 pub mod job;
+pub mod knowledge;
 pub mod plan;
 pub mod plan_support;
 pub mod policy;

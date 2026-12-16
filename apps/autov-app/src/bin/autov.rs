@@ -1,11 +1,14 @@
 use autov_app::files::font_resource;
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
-    CreateProbePlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse, StartJobRequest,
+    CreateProbePlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse,
+    SearchKnowledgeRequest, StartJobRequest,
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::FontResource;
-use autov_contracts::ids::{AssetId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::ids::{
+    AssetId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId, WorkspaceId,
+};
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
@@ -36,6 +39,8 @@ const VALUE_FLAGS: &[&str] = &[
     "--timeout-ms",
     "--plan",
     "--grant-id",
+    "--query",
+    "--reference",
 ];
 const BOOL_FLAGS: &[&str] = &["--no-wait", "--help", "-h"];
 const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
@@ -155,6 +160,7 @@ fn execute(
         "start" => execute_start(client, parsed),
         "import" => execute_import(client, parsed),
         "asset" => execute_asset(client, parsed),
+        "knowledge" => execute_knowledge(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
@@ -179,6 +185,43 @@ fn execute_asset(
             print_response(response)
         }
         _ => Err("usage: autov asset <list|get <asset-id>>".into()),
+    }
+}
+
+fn execute_knowledge(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let project_id = parsed
+        .single("--project")?
+        .map(ProjectId::new)
+        .transpose()?;
+    match parsed.positional(1) {
+        Some("search") => {
+            let query = parsed.single("--query")?.unwrap_or_default().to_owned();
+            let reference = parsed.single("--reference")?.map(str::to_owned);
+            let response = client.request(&HostRequest::SearchKnowledge(SearchKnowledgeRequest {
+                query,
+                reference,
+                project_id,
+            }))?;
+            print_response(response)
+        }
+        Some("get") => {
+            let id = parsed
+                .positional(2)
+                .ok_or("knowledge get requires a knowledge id")?;
+            let response = client.request(&HostRequest::GetKnowledgeEntry {
+                knowledge_id: KnowledgeEntryId::new(id)?,
+                project_id,
+            })?;
+            print_response(response)
+        }
+        Some("rebuild-index") => {
+            let response = client.request(&HostRequest::RebuildKnowledgeIndex)?;
+            print_response(response)
+        }
+        _ => Err("usage: autov knowledge <search --query <text> [--reference <ref>]|get <knowledge-id>|rebuild-index> [--project <project-id>]".into()),
     }
 }
 
@@ -560,6 +603,9 @@ fn print_help() {
            import report <job-id>\n\
            import session <job-id>\n\
            asset list|get <asset-id>\n\
+           knowledge search --query <text> [--reference <ref>] [--project <project-id>]\n\
+           knowledge get <knowledge-id> [--project <project-id>]\n\
+           knowledge rebuild-index\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\

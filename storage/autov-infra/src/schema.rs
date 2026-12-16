@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 7;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -46,6 +46,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 6,
         sql: SCHEMA_V6,
+    },
+    Migration {
+        version: 7,
+        sql: SCHEMA_V7,
     },
 ];
 
@@ -273,6 +277,38 @@ CREATE INDEX content_import_sessions_job_idx
     ON content_import_sessions (job_id, created_at_ms);
 "#;
 
+const SCHEMA_V7: &str = r#"
+CREATE TABLE content_knowledge_entries (
+    knowledge_id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    project_id TEXT REFERENCES project_projects (project_id),
+    source_ref TEXT NOT NULL,
+    source_hash TEXT NOT NULL CHECK (length(source_hash) = 64),
+    locator TEXT NOT NULL,
+    version INTEGER NOT NULL CHECK (version > 0),
+    status TEXT NOT NULL,
+    applicability_json TEXT NOT NULL,
+    rights_ref TEXT NOT NULL,
+    review_ref TEXT,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    tags_json TEXT NOT NULL,
+    keywords_json TEXT NOT NULL,
+    search_text TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    CHECK (
+        (scope = 'workspace' AND project_id IS NULL)
+        OR (scope = 'project' AND project_id IS NOT NULL)
+    )
+);
+CREATE INDEX content_knowledge_entries_project_idx
+    ON content_knowledge_entries (project_id, status, knowledge_id);
+CREATE INDEX content_knowledge_entries_status_idx
+    ON content_knowledge_entries (status, knowledge_id);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -353,5 +389,18 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing import sessions table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 7)
+            .expect("v7 migration");
+        connection.execute_batch(migration.sql).expect("apply v7");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'content_knowledge_entries'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing knowledge entries table");
     }
 }

@@ -1,7 +1,9 @@
 use crate::canonical::sha256_hex;
 use crate::capability::SourceFetchPurpose;
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{ArtifactId, AssetId, ImportSessionId, JobId, PlanId, ProjectId, RevisionId};
+use crate::ids::{
+    ArtifactId, AssetId, ImportSessionId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId,
+};
 use serde::{Deserialize, Serialize};
 
 /// Immutable SHA-256 content hash rendered as 64 lowercase hex characters.
@@ -593,4 +595,280 @@ pub fn ensure_non_empty_media_type(media_type: &str) -> CoreResult<()> {
         ));
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KnowledgeKind {
+    DomainFact,
+    ToolPlaybook,
+    CreativeGuide,
+    Experience,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KnowledgeScope {
+    Workspace,
+    Project,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum KnowledgeStatus {
+    Candidate,
+    Reviewed,
+    Stale,
+    Revoked,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct KnowledgeApplicability {
+    #[serde(default)]
+    pub capability_id: Option<String>,
+    #[serde(default)]
+    pub provider_build: Option<String>,
+    #[serde(default)]
+    pub device_class: Option<String>,
+}
+
+impl KnowledgeApplicability {
+    fn validate(&self) -> CoreResult<()> {
+        for (label, value) in [
+            ("capability_id", self.capability_id.as_deref()),
+            ("provider_build", self.provider_build.as_deref()),
+            ("device_class", self.device_class.as_deref()),
+        ] {
+            if value.is_some_and(|value| value.trim().is_empty()) {
+                return Err(CoreError::validation(format!(
+                    "knowledge applicability {label} must not be empty"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KnowledgeEntry {
+    pub knowledge_id: KnowledgeEntryId,
+    pub kind: KnowledgeKind,
+    pub scope: KnowledgeScope,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    pub source_ref: String,
+    pub source_hash: ContentHash,
+    pub locator: String,
+    pub version: u32,
+    pub status: KnowledgeStatus,
+    pub applicability: KnowledgeApplicability,
+    pub rights_ref: String,
+    #[serde(default)]
+    pub review_ref: Option<String>,
+    pub title: String,
+    pub body: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub keywords: Vec<String>,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+impl KnowledgeEntry {
+    pub fn validate(&self) -> CoreResult<()> {
+        for (label, value) in [
+            ("source_ref", self.source_ref.as_str()),
+            ("locator", self.locator.as_str()),
+            ("rights_ref", self.rights_ref.as_str()),
+            ("title", self.title.as_str()),
+            ("body", self.body.as_str()),
+        ] {
+            if value.trim().is_empty() {
+                return Err(CoreError::validation(format!(
+                    "knowledge entry {label} must not be empty"
+                )));
+            }
+        }
+        match (self.scope, &self.project_id) {
+            (KnowledgeScope::Workspace, None) => {}
+            (KnowledgeScope::Workspace, Some(_)) => {
+                return Err(CoreError::validation(
+                    "workspace knowledge must not carry a project id",
+                ))
+            }
+            (KnowledgeScope::Project, Some(_)) => {}
+            (KnowledgeScope::Project, None) => {
+                return Err(CoreError::validation(
+                    "project knowledge requires a project id",
+                ))
+            }
+        }
+        if self.version == 0 {
+            return Err(CoreError::validation(
+                "knowledge entry version must be positive",
+            ));
+        }
+        if self.created_at_ms <= 0 || self.updated_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "knowledge entry timestamps must be positive",
+            ));
+        }
+        if self.updated_at_ms < self.created_at_ms {
+            return Err(CoreError::validation(
+                "knowledge entry updated_at_ms must not precede created_at_ms",
+            ));
+        }
+        if self
+            .review_ref
+            .as_deref()
+            .is_some_and(|reference| reference.trim().is_empty())
+        {
+            return Err(CoreError::validation(
+                "knowledge entry review_ref must not be empty",
+            ));
+        }
+        self.applicability.validate()?;
+        validate_knowledge_terms(&self.tags, "tag")?;
+        validate_knowledge_terms(&self.keywords, "keyword")?;
+        Ok(())
+    }
+
+    pub fn visible_to(&self, project_id: Option<&ProjectId>) -> bool {
+        match self.scope {
+            KnowledgeScope::Workspace => true,
+            KnowledgeScope::Project => self.project_id.as_ref() == project_id,
+        }
+    }
+
+    /// Derived search text. The persistence layer stores this materialization
+    /// and the rebuild use case regenerates it; no Project, Plan, Job or blob
+    /// fact depends on it.
+    pub fn search_text(&self) -> String {
+        let mut text = String::new();
+        for value in [
+            self.title.as_str(),
+            self.body.as_str(),
+            self.source_ref.as_str(),
+            self.locator.as_str(),
+        ] {
+            text.push_str(value);
+            text.push('\n');
+        }
+        for tag in &self.tags {
+            text.push_str(tag);
+            text.push('\n');
+        }
+        for keyword in &self.keywords {
+            text.push_str(keyword);
+            text.push('\n');
+        }
+        text.to_lowercase()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KnowledgePackEntry {
+    pub knowledge_id: KnowledgeEntryId,
+    pub kind: KnowledgeKind,
+    pub locator: String,
+    pub title: String,
+    pub body: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub keywords: Vec<String>,
+    #[serde(default)]
+    pub applicability: KnowledgeApplicability,
+    #[serde(default)]
+    pub review_ref: Option<String>,
+    #[serde(default = "default_knowledge_version")]
+    pub version: u32,
+}
+
+impl KnowledgePackEntry {
+    fn validate(&self) -> CoreResult<()> {
+        for (label, value) in [
+            ("locator", self.locator.as_str()),
+            ("title", self.title.as_str()),
+            ("body", self.body.as_str()),
+        ] {
+            if value.trim().is_empty() {
+                return Err(CoreError::validation(format!(
+                    "knowledge pack entry {label} must not be empty"
+                )));
+            }
+        }
+        if self.version == 0 {
+            return Err(CoreError::validation(
+                "knowledge pack entry version must be positive",
+            ));
+        }
+        if self
+            .review_ref
+            .as_deref()
+            .is_some_and(|reference| reference.trim().is_empty())
+        {
+            return Err(CoreError::validation(
+                "knowledge pack entry review_ref must not be empty",
+            ));
+        }
+        self.applicability.validate()?;
+        validate_knowledge_terms(&self.tags, "tag")?;
+        validate_knowledge_terms(&self.keywords, "keyword")?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KnowledgePack {
+    pub source_ref: String,
+    pub rights_ref: String,
+    pub entries: Vec<KnowledgePackEntry>,
+}
+
+impl KnowledgePack {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.source_ref.trim().is_empty() {
+            return Err(CoreError::validation(
+                "knowledge pack source_ref must not be empty",
+            ));
+        }
+        if self.rights_ref.trim().is_empty() {
+            return Err(CoreError::validation(
+                "knowledge pack rights_ref must not be empty",
+            ));
+        }
+        if self.entries.is_empty() {
+            return Err(CoreError::validation(
+                "knowledge pack must contain at least one entry",
+            ));
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for entry in &self.entries {
+            entry.validate()?;
+            if !ids.insert(entry.knowledge_id.as_str()) {
+                return Err(CoreError::validation(format!(
+                    "knowledge pack contains duplicate entry {:?}",
+                    entry.knowledge_id
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn validate_knowledge_terms(terms: &[String], label: &str) -> CoreResult<()> {
+    for term in terms {
+        if term.trim().is_empty() {
+            return Err(CoreError::validation(format!(
+                "knowledge {label} must not be empty"
+            )));
+        }
+    }
+    Ok(())
+}
+
+const fn default_knowledge_version() -> u32 {
+    1
 }

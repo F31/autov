@@ -101,3 +101,34 @@ CSV/JSON 数据导入示例：
   ]
 }
 ```
+
+知识条目通过受控 JSON knowledge pack 登记，并记录来源、权利引用、版本、定位、适用域与状态。固定中文术语、标签、关键词与直接引用可检索；工作区条目对所有项目可见，项目条目仅在所属项目可见，撤销或过期条目不进入有效结果。
+
+```powershell
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace knowledge-register --path C:\knowledge\handbook.pack.json --declarant "local-user"
+.\target\debug\autov.exe --workspace C:\path\to\workspace knowledge search --query "缓存"
+.\target\debug\autov.exe --workspace C:\path\to\workspace knowledge get k_cache_001
+.\target\debug\autov.exe --workspace C:\path\to\workspace knowledge rebuild-index
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace knowledge-revoke --id k_cache_001
+```
+
+Knowledge pack 示例：
+
+```json
+{
+  "source_ref": "internal-handbook-2026",
+  "rights_ref": "user-confirmed-local-doc",
+  "entries": [
+    {
+      "knowledge_id": "k_cache_001",
+      "kind": "domain_fact",
+      "locator": "第3页 §缓存",
+      "title": "缓存命中与版本",
+      "body": "缓存键必须包含版本信息。",
+      "tags": ["cache"],
+      "keywords": ["缓存", "版本"],
+      "version": 1
+    }
+  ]
+}
+```

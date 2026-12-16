@@ -1,10 +1,13 @@
 use crate::capability::{FontResource, SourceFetchPurpose};
 use crate::content::{
     Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, DatasetImportSpec, ImportReport,
-    ImportSession, Representation,
+    ImportSession, KnowledgeEntry, Representation,
 };
 use crate::error::CoreError;
-use crate::ids::{ArtifactId, AssetId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use crate::ids::{
+    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId,
+    WorkspaceId,
+};
 use crate::job::{CancelOutcome, Job};
 use crate::plan::PlanEnvelope;
 use crate::policy::{ApprovalGrant, AuthorizationAction};
@@ -88,6 +91,36 @@ pub struct CreateLocalImportPlanRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterKnowledgePackRequest {
+    pub source_path: String,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    pub access_right_confirmed: bool,
+    pub use_right_confirmed: bool,
+    pub declarant: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchKnowledgeRequest {
+    #[serde(default)]
+    pub query: String,
+    #[serde(default)]
+    pub reference: Option<String>,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevokeKnowledgeEntryRequest {
+    pub knowledge_id: KnowledgeEntryId,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StartJobRequest {
     pub plan_id: PlanId,
     pub actor: String,
@@ -158,27 +191,58 @@ pub struct ArtifactShared {
 pub enum HostRequest {
     Info,
     ProjectCreate(Box<CreateProjectRequest>),
-    ProjectGet { project_id: ProjectId },
-    ProjectList { workspace_id: WorkspaceId },
-    RevisionGet { revision_id: RevisionId },
+    ProjectGet {
+        project_id: ProjectId,
+    },
+    ProjectList {
+        workspace_id: WorkspaceId,
+    },
+    RevisionGet {
+        revision_id: RevisionId,
+    },
     ApplyCommands(ApplyCommandsRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
     CreateProbePlan(CreateProbePlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
     CreateImportPlan(CreateImportPlanRequest),
     CreateLocalImportPlan(CreateLocalImportPlanRequest),
-    GetPlan { plan_id: PlanId },
+    GetPlan {
+        plan_id: PlanId,
+    },
     IssueApprovalGrant(IssueApprovalGrantRequest),
-    RevokeApprovalGrant { grant_id: GrantId },
+    RevokeApprovalGrant {
+        grant_id: GrantId,
+    },
     StartJob(StartJobRequest),
-    GetJob { job_id: JobId },
-    CancelJob { job_id: JobId },
-    GetJobResult { job_id: JobId },
-    GetImportReport { job_id: JobId },
-    GetImportSession { job_id: JobId },
+    GetJob {
+        job_id: JobId,
+    },
+    CancelJob {
+        job_id: JobId,
+    },
+    GetJobResult {
+        job_id: JobId,
+    },
+    GetImportReport {
+        job_id: JobId,
+    },
+    GetImportSession {
+        job_id: JobId,
+    },
     GetArtifact(ArtifactViewRequest),
-    GetAsset { asset_id: AssetId },
+    GetAsset {
+        asset_id: AssetId,
+    },
     ListAssets,
+    RegisterKnowledgePack(RegisterKnowledgePackRequest),
+    SearchKnowledge(SearchKnowledgeRequest),
+    GetKnowledgeEntry {
+        knowledge_id: KnowledgeEntryId,
+        #[serde(default)]
+        project_id: Option<ProjectId>,
+    },
+    RevokeKnowledgeEntry(RevokeKnowledgeEntryRequest),
+    RebuildKnowledgeIndex,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -206,5 +270,8 @@ pub enum HostResponse {
     Artifact(Option<ArtifactView>),
     Asset(Option<AssetDetail>),
     Assets(Vec<Asset>),
+    KnowledgeEntries(Vec<KnowledgeEntry>),
+    KnowledgeEntry(Option<KnowledgeEntry>),
+    KnowledgeIndex(u64),
     Error(CoreError),
 }

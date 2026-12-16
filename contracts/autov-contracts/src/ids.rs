@@ -110,6 +110,7 @@ id_type!(TrackItemId);
 id_type!(AnimationId);
 id_type!(ImportSessionId);
 id_type!(LeaseId);
+id_type!(KnowledgeEntryId);
 
 impl WorkspaceId {
     /// Stable identifier for the local default workspace.

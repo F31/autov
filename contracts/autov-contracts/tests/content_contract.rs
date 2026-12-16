@@ -1,9 +1,10 @@
 use autov_contracts::content::{
     ArtifactKind, ArtifactRef, AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage,
-    ContentHash, DatasetColumnSpec, DatasetImportSpec, DatasetValueKind, Representation,
-    RepresentationKind, RightsRecord, RightsStatus,
+    ContentHash, DatasetColumnSpec, DatasetImportSpec, DatasetValueKind, KnowledgeApplicability,
+    KnowledgeKind, KnowledgePack, KnowledgePackEntry, Representation, RepresentationKind,
+    RightsRecord, RightsStatus,
 };
-use autov_contracts::ids::{ArtifactId, AssetId};
+use autov_contracts::ids::{ArtifactId, AssetId, KnowledgeEntryId};
 
 #[test]
 fn content_hash_requires_sha256_shape_and_normalizes_case() {
@@ -158,4 +159,32 @@ fn dataset_schema_requires_a_declared_string_stable_key() {
     let mut numeric_key = spec;
     numeric_key.key = "price".to_owned();
     assert!(numeric_key.validate().is_err());
+}
+
+#[test]
+fn knowledge_pack_requires_source_rights_and_unique_entries() {
+    let entry = KnowledgePackEntry {
+        knowledge_id: KnowledgeEntryId::new("k_cache_001").expect("knowledge id"),
+        kind: KnowledgeKind::DomainFact,
+        locator: "第3页 §缓存".to_owned(),
+        title: "缓存命中与版本".to_owned(),
+        body: "缓存键必须包含版本信息。".to_owned(),
+        tags: vec!["cache".to_owned()],
+        keywords: vec!["缓存".to_owned()],
+        applicability: KnowledgeApplicability::default(),
+        review_ref: Some("review-1".to_owned()),
+        version: 1,
+    };
+    let pack = KnowledgePack {
+        source_ref: "handbook-2026".to_owned(),
+        rights_ref: "rights-local-1".to_owned(),
+        entries: vec![entry.clone()],
+    };
+    pack.validate().expect("valid knowledge pack");
+    let mut empty_rights = pack.clone();
+    empty_rights.rights_ref = " ".to_owned();
+    assert!(empty_rights.validate().is_err());
+    let mut duplicate = pack;
+    duplicate.entries.push(entry);
+    assert!(duplicate.validate().is_err());
 }
