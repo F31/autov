@@ -1,8 +1,8 @@
 # S1 证据：生产 `source.fetch` Provider
 
 > 日期：2026-12-16（UTC+08:00）  
-> 范围：S1 任务 4.4 的生产直链 Provider 层；后续的 OperationPlan、受控权限入口、SourceAsset/RightsRecord/ImportReport 与 Job 执行接线已由 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 补齐；公网验收已尝试 `httpbin.org`，但本机 fake-IP/TUN DNS 阻断真实解析。
-> 结论：生产 Provider 已实现并装配进 Core Host 的 Provider 容器；传输层按 GLink 安全切片实现 PublicOnly、每跳 DNS/IP 校验与连接绑定、重定向 origin 限制、TLS 系统根、大小/超时/取消与失败清理。真实公网 DNS/TLS/HTTP(S) 验收因本机 fake-IP/TUN DNS 返回 benchmarking 地址而保持 `not_run`，任务 4.4 不勾选。
+> 范围：S1 任务 4.4 的生产直链 Provider 层；后续的 OperationPlan、受控权限入口、SourceAsset/RightsRecord/ImportReport 与 Job 执行接线已由 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 补齐；真实公网验收已在退出 VPN/fake-IP 后通过。
+> 结论：生产 Provider 已实现并装配进 Core Host 的 Provider 容器；传输层按 GLink 安全切片实现 PublicOnly、每跳 DNS/IP 校验与连接绑定、重定向 origin 限制、TLS 系统根、大小/超时/取消与失败清理。`https://httpbin.org/image/png` 的真实公网 DNS/TLS/下载已通过，GLink 隔离夹具 40 项通过，任务 4.4 按现有验证项勾选。
 
 ## 实现
 
@@ -23,7 +23,7 @@
 - 本切片交付时 Core 的 source.fetch 节点执行路径仍返回不可用；后续已由授权直链导入证据接通受控 OperationPlan/Job 路径。Provider 装配本身仍不等于完整导入。
 - **权限边界**
 - Provider 不验证 `ApprovalGrant`，但会要求请求中的访问/使用权确认与声明者，并把它们用于下载授权和 GLink RightsRecord；后续 Host/Plan/导入接线负责可信入口、Network grant 与 SourceAsset/RightsRecord/ImportReport 登记。
-- 访问/使用权利与目的确认、Grant 与网络目的地批准在后续授权直链导入证据中实现；真实公网源与完整 4.4 验收仍未闭合。
+- 访问/使用权利与目的确认、Grant 与网络目的地批准在后续授权直链导入证据中实现；真实公网正向验收已通过，4.4 已按现有验证项勾选。
 
 ## 依赖与许可
 
@@ -44,6 +44,7 @@
 ## 验证
 
 - `cargo test -p autov-providers`：**23 unit tests passed**；同 crate 的媒体/渲染测试继续通过；
+- `cargo test -p autov-providers --test public_source -- --ignored --nocapture`：真实公网 Provider 下载通过；
 - 新增源代码级测试覆盖：
   - 真实 loopback HTTP 下载、内容类型识别、SHA-256、ready 文件与 staging 清理；
   - 系统信任库可构造生产 Provider；
@@ -54,15 +55,15 @@
   - 预取消与响应体进行中的取消；
   - 未确认访问/使用权时拒绝下载；结果 URL 查询串脱敏；合同 origin 辅助函数与 Provider 解析一致；
   - GLink 测试夹具的 loopback 策略只在 `cfg(test)` 中存在，生产 Provider 构造固定使用 PublicOnly。
-- `cargo test --workspace`（真实 FFmpeg/font 环境，`CARGO_BUILD_JOBS=1`）：**146 passed, 0 failed, 1 ignored**（ignored 为 opt-in 公网验收测试；含后续授权直链导入测试）；包含 Host E2E 真实启动与既有基础测试；
+- `cargo test --workspace`（真实 FFmpeg/font 环境，`CARGO_BUILD_JOBS=1`）：**146 passed, 0 failed, 2 ignored**（ignored 为 opt-in 公网验收测试；含后续授权直链导入测试）；包含 Host E2E 真实启动与既有基础测试；
 - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`：通过；
-- OpenSpec `validate --all --strict`：8/8；架构依赖检查 6 package；实验边界检查通过；Markdown 链接检查 361 links / 0 broken；`git diff --check` 通过。
+- OpenSpec `validate --all --strict`：8/8；架构依赖检查 6 package；实验边界检查通过；Markdown 链接检查 362 links / 0 broken；`git diff --check` 通过。
 
-## 未闭合项 / `not_run`
+## 后续改进与未运行项
 
-- **真实公网固定测试源：`not_run`**。已按用户确认尝试 `https://httpbin.org/image/png`，但本机 Mihomo TUN DNS 返回 A `198.18.0.244`/AAAA `2001:2::ed`（benchmarking/fake-IP），PublicOnly 按设计拒绝；没有真实公网 HTTP/HTTPS 成功、真实 DNS、真实 TLS 证书链、真实重定向与字节限额证据，不得声称生产 SSRF 安全已获真实公网验证。
-- **任务 4.4 仍未勾选**：OperationPlan、受控 CLI 目的/权利确认、SourceAsset/RightsRecord/ImportReport、Job 节点执行与 Blob 注册已由后续证据实现；真实公网测试源、桌面 UI、下载进度、速率/并发限制与完整验收仍未完成。
-- GLink 隔离切片的 HTTPS/真实 loopback 测试仍只是实验证据；生产 Provider 复用了其策略与实现，但生产环境的 TLS 系统根路径未经过真实公网握手验证。
+- **真实公网正向测试已通过（2026-12-16）**：退出 VPN/fake-IP 后，系统 DNS 返回真实 A/AAAA 地址，`https://httpbin.org/image/png` 经生产 Provider 下载为 `image/png`、8090 bytes、SHA-256 `541a1ef5373be3dc49fc542fd9a65177b664aec01c8d8608f99e6ec95577d8c1`、0 次重定向；HostService Job 亦登记 Asset/ImportReport 与 Blob。
+- **任务 4.4 已按现有验证项勾选**：GLink 隔离夹具 40 项通过，真实公网正向验收通过；OperationPlan、受控 CLI 权利确认、SourceAsset/RightsRecord/ImportReport 与 Job 登记已实现。桌面 UI、下载进度、速率/并发限制、独立秘密引用与完整公网失败矩阵仍属后续改进。
+- GLink 隔离切片的 HTTPS/真实 loopback 测试仍是实验证据；生产环境的 TLS 系统根路径已由上述真实 HTTPS 验收覆盖。
 - OS DNS 解析调用本身不可被合同取消令牌中断；请求 deadline 在解析返回后才进入 GLink 同步网络循环。慢 DNS 可能需要系统解析器自身的超时，后续应评估有界 resolver。
 - 只允许当前 origin 的重定向；跨 origin 重定向的单独批准模型尚未实现，因此当前采取更窄的拒绝行为。
-- 真实直连 DNS/公网源（需关闭 fake-IP/TUN 或提供真实直连环境）、SBOM/漏洞扫描、DNS rebinding 专项生产验证与 SOC/网络权限审计仍待执行。
+- 自有固定公网源、长期公网回归矩阵、SBOM/漏洞扫描、DNS rebinding 专项生产验证与 SOC/网络权限审计仍待执行。

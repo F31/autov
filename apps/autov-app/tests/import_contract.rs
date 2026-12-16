@@ -20,6 +20,7 @@ use autov_contracts::ports::{
 };
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
+use autov_providers::SafeSourceFetchProvider;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -135,12 +136,22 @@ impl SourceFetchProvider for FakeSourceFetchProvider {
 }
 
 fn providers(fail: bool) -> Arc<Providers> {
+    providers_with(Arc::new(FakeSourceFetchProvider { fail }))
+}
+
+fn providers_with(source_fetch: Arc<dyn SourceFetchProvider>) -> Arc<Providers> {
     Arc::new(Providers {
         renderer: Arc::new(UnusedRenderer),
         media_probe: Arc::new(UnusedProbe),
         media_compose: Arc::new(UnusedComposer),
-        source_fetch: Some(Arc::new(FakeSourceFetchProvider { fail })),
+        source_fetch: Some(source_fetch),
     })
+}
+
+fn real_providers() -> Arc<Providers> {
+    providers_with(Arc::new(
+        SafeSourceFetchProvider::from_system_roots().expect("system trust roots"),
+    ))
 }
 
 fn workspace_id() -> WorkspaceId {
@@ -252,7 +263,11 @@ fn wait_for_terminal(service: &HostService, job_id: &JobId) -> Job {
 }
 
 fn service(workspace: &TestDir, fail: bool) -> HostService {
-    HostService::new(workspace.path.clone(), workspace_id(), 1, providers(fail))
+    service_with_providers(workspace, providers(fail))
+}
+
+fn service_with_providers(workspace: &TestDir, providers: Arc<Providers>) -> HostService {
+    HostService::new(workspace.path.clone(), workspace_id(), 1, providers)
         .with_trusted_approver(Some(trusted_path()))
 }
 
@@ -430,5 +445,61 @@ fn failed_import_registers_no_asset_or_report() -> Result<(), Box<dyn std::error
     assert_eq!(reports, 0);
     let blobs = FileBlobStore::open(directory.path.join(".autov"))?;
     assert_eq!(std::fs::read_dir(blobs.blobs_dir())?.count(), 0);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires direct public DNS/network; set AUTOV_PUBLIC_TEST_URL"]
+fn public_source_import_registers_asset_and_report() -> Result<(), Box<dyn std::error::Error>> {
+    let url = std::env::var("AUTOV_PUBLIC_TEST_URL")?;
+    let directory = TestDir::new("public-import")?;
+    let service = service_with_providers(&directory, real_providers());
+    let trusted = trusted_path();
+    let plan = create_plan(
+        &service,
+        &trusted,
+        CreateImportPlanRequest {
+            url,
+            purpose: SourceFetchPurpose::ImportForEditing,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant: "public-acceptance".to_owned(),
+            max_bytes: 5 * 1024 * 1024,
+            acquired_at_ms: now_ms(),
+        },
+    )?;
+    let grant_id = GrantId::new("grant-public-import")?;
+    issue_network_grant(&service, &trusted, &plan.plan_id, &grant_id);
+    let started = start_import(&service, &plan.plan_id, &grant_id);
+    let job = wait_for_terminal(&service, &started.job_id);
+    assert_eq!(job.state, JobState::Succeeded, "{job:?}");
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        other => panic!("unexpected job result response: {other:?}"),
+    };
+    let report = result
+        .import_report
+        .as_ref()
+        .expect("public import must register an ImportReport");
+    assert_eq!(report.media_type, "image/png");
+    assert!(report.byte_len > 0);
+    println!(
+        "PUBLIC_IMPORT_RESULT media_type={} byte_len={} content_hash={} requested_url={}",
+        report.media_type,
+        report.byte_len,
+        report.content_hash.as_str(),
+        report.requested_url
+    );
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let asset = within_transaction(&mut uow, |repositories| {
+        repositories.content().get_asset(&report.asset_id)
+    })?
+    .expect("public import asset must exist");
+    assert_eq!(asset.content_hash, report.content_hash);
+    assert_eq!(asset.byte_len, report.byte_len);
+    let blobs = FileBlobStore::open(directory.path.join(".autov"))?;
+    assert!(blobs.exists(&report.content_hash));
     Ok(())
 }

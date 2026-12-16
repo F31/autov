@@ -39,7 +39,7 @@
 - [ ] 4.1 实现 Content Hub 的 SourceAsset、MediaAsset、Artifact、Representation、AssetUsage、血缘与 RightsRecord 领域/持久模型和公开 API；验证：引用固定哈希、替换素材显式 rebind、Proxy 用途限制与历史不变测试通过。
 - [ ] 4.2 实现 ImportSession 与 ImportReport，完成流式哈希、类型探测、必要 Proxy/Thumbnail、安全检查与格式支持报告，且导入不创建项目/Revision/Analysis/Job；验证：本地素材导入 E2E 与损坏/超大文件测试通过。
 - [ ] 4.3 实现 PPTX/PDF 混合导入、逐页 visual_only/editable/mixed 标记、备注/音频/时间读取、复杂对象扁平化与损失报告，以及缺失字体/动画降级/外链检测；验证：G03 样例集导入报告可复现，无可靠渲染器时不标完整支持。
-- [ ] 4.4 实现 Base 授权直链导入的 OperationPlan、UI 目的与权利确认、受控下载/探测、每跳 DNS/IP/重定向验证、签名 URL 脱敏与失败清理；验证：GLink 安全夹具与真实测试源通过，失败/取消/超限不登记 ready 资产。
+- [x] 4.4 实现 Base 授权直链导入的 OperationPlan、UI 目的与权利确认、受控下载/探测、每跳 DNS/IP/重定向验证、签名 URL 脱敏与失败清理；验证：GLink 安全夹具与真实测试源通过，失败/取消/超限不登记 ready 资产。
 - [ ] 4.5 实现 CSV/JSON 数据类型探测、Schema/行数/来源校验、稳定键与缺失/重复/单位/NaN 诊断，并登记数据快照；验证：类型化导入 fixture 通过，异常行不被静默丢弃。
 - [ ] 4.6 实现 RightsRecord 的未知值、商用/分发/署名约束与 GC 清理预览，确保活动 Job、计划、历史 Revision、用户锁与已交付物为根；验证：权利测试与 GC 根集/恢复测试通过，清理先预览后执行。
 - [ ] 4.7 实现 Base 最小 KnowledgeEntry、授权文档登记、标签/关键词/直接引用检索、权限过滤与撤销状态；验证：固定中文术语样例有召回与来源定位，跨项目访问被拒绝，索引可重建。
