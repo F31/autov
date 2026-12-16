@@ -7,18 +7,19 @@
 use super::codec::{
     corrupt, encode_json, encode_token, parse_optional_stored_hash, parse_optional_stored_id,
     parse_stored_hash, parse_stored_id, parse_stored_json, parse_stored_token, parse_u32,
-    parse_u64, to_sql_unsigned,
+    parse_u64, row_error, to_sql_unsigned,
 };
 use crate::error::sqlite_error;
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind,
-    AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ImportReport, ImportSession,
-    ImportSessionState, ImportSourceKind, KnowledgeApplicability, KnowledgeEntry, KnowledgeKind,
-    KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind, RightsRecord,
+    AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ContentRetentionRoot, ImportReport,
+    ImportSession, ImportSessionState, ImportSourceKind, KnowledgeApplicability, KnowledgeEntry,
+    KnowledgeKind, KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind,
+    RetentionRootKind, RetentionTarget, RightsRecord,
 };
-use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::EventEnvelope;
 use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
@@ -237,6 +238,29 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
             )
             .map_err(|error| sqlite_error("insert revision", error))?;
         Ok(())
+    }
+
+    fn list_revisions(&mut self) -> CoreResult<Vec<Revision>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT revision_id, project_id, revision_number, parent_revision_id,
+                        composition_json, adopted_artifacts_json, command_digest,
+                        idempotency_key, created_at_ms, actor
+                 FROM project_revisions
+                 ORDER BY created_at_ms, revision_id",
+            )
+            .map_err(|error| sqlite_error("prepare revision list", error))?;
+        let rows = statement
+            .query_map([], revision_from_row)
+            .map_err(|error| sqlite_error("query revision list", error))?;
+        let mut revisions = Vec::new();
+        for row in rows {
+            let revision = row.map_err(|error| sqlite_error("read revision row", error))?;
+            revision.composition.validate()?;
+            revisions.push(revision);
+        }
+        Ok(revisions)
     }
 }
 
@@ -909,6 +933,154 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
         }
         Ok(())
     }
+
+    fn list_artifacts(&mut self) -> CoreResult<Vec<Artifact>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT artifact_id, content_hash, media_type, byte_len, kind, created_at_ms
+                 FROM content_artifacts
+                 ORDER BY created_at_ms, artifact_id",
+            )
+            .map_err(|error| sqlite_error("prepare artifact list", error))?;
+        let rows = statement
+            .query_map([], artifact_from_row)
+            .map_err(|error| sqlite_error("query artifact list", error))?;
+        let mut artifacts = Vec::new();
+        for row in rows {
+            let artifact = row.map_err(|error| sqlite_error("read artifact row", error))?;
+            ensure_non_empty_media_type(&artifact.media_type)?;
+            artifacts.push(artifact);
+        }
+        Ok(artifacts)
+    }
+
+    fn list_all_representations(&mut self) -> CoreResult<Vec<Representation>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT representation_id, asset_id, artifact_id, content_hash, purpose,
+                        representation_kind, media_type, created_at_ms
+                 FROM content_representations
+                 ORDER BY created_at_ms, representation_id",
+            )
+            .map_err(|error| sqlite_error("prepare representation list", error))?;
+        let rows = statement
+            .query_map([], representation_from_row)
+            .map_err(|error| sqlite_error("query representation list", error))?;
+        let mut representations = Vec::new();
+        for row in rows {
+            let representation =
+                row.map_err(|error| sqlite_error("read representation row", error))?;
+            representation.validate()?;
+            representations.push(representation);
+        }
+        Ok(representations)
+    }
+
+    fn delete_representation(&mut self, representation_id: &str) -> CoreResult<bool> {
+        let updated = self
+            .transaction
+            .execute(
+                "DELETE FROM content_representations WHERE representation_id = ?1",
+                params![representation_id],
+            )
+            .map_err(|error| sqlite_error("delete representation", error))?;
+        Ok(updated == 1)
+    }
+
+    fn delete_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<bool> {
+        let updated = self
+            .transaction
+            .execute(
+                "DELETE FROM content_artifacts WHERE artifact_id = ?1",
+                params![artifact_id.as_str()],
+            )
+            .map_err(|error| sqlite_error("delete artifact", error))?;
+        Ok(updated == 1)
+    }
+
+    fn get_retention_root(
+        &mut self,
+        target: &RetentionTarget,
+        kind: RetentionRootKind,
+    ) -> CoreResult<Option<ContentRetentionRoot>> {
+        let kind = encode_token(&kind, "retention root kind")?;
+        let root = self
+            .transaction
+            .query_row(
+                "SELECT target_kind, target_id, root_kind, reason, created_by, created_at_ms
+                 FROM content_retention_roots
+                 WHERE target_kind = ?1 AND target_id = ?2 AND root_kind = ?3",
+                params![target.kind_label(), target.target_id(), kind.as_str()],
+                retention_root_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read retention root", error))?;
+        if let Some(root) = &root {
+            root.validate()?;
+        }
+        Ok(root)
+    }
+
+    fn list_retention_roots(&mut self) -> CoreResult<Vec<ContentRetentionRoot>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT target_kind, target_id, root_kind, reason, created_by, created_at_ms
+                 FROM content_retention_roots
+                 ORDER BY target_kind, target_id, root_kind",
+            )
+            .map_err(|error| sqlite_error("prepare retention root list", error))?;
+        let rows = statement
+            .query_map([], retention_root_from_row)
+            .map_err(|error| sqlite_error("query retention roots", error))?;
+        let mut roots = Vec::new();
+        for row in rows {
+            let root = row.map_err(|error| sqlite_error("read retention root row", error))?;
+            root.validate()?;
+            roots.push(root);
+        }
+        Ok(roots)
+    }
+
+    fn insert_retention_root(&mut self, root: &ContentRetentionRoot) -> CoreResult<()> {
+        root.validate()?;
+        let kind = encode_token(&root.kind, "retention root kind")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_retention_roots (
+                    target_kind, target_id, root_kind, reason, created_by, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    root.target.kind_label(),
+                    root.target.target_id(),
+                    kind.as_str(),
+                    root.reason.as_str(),
+                    root.created_by.as_str(),
+                    root.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert retention root", error))?;
+        Ok(())
+    }
+
+    fn delete_retention_root(
+        &mut self,
+        target: &RetentionTarget,
+        kind: RetentionRootKind,
+    ) -> CoreResult<bool> {
+        let kind = encode_token(&kind, "retention root kind")?;
+        let updated = self
+            .transaction
+            .execute(
+                "DELETE FROM content_retention_roots
+                 WHERE target_kind = ?1 AND target_id = ?2 AND root_kind = ?3",
+                params![target.kind_label(), target.target_id(), kind.as_str()],
+            )
+            .map_err(|error| sqlite_error("delete retention root", error))?;
+        Ok(updated == 1)
+    }
 }
 
 impl PlanRepository for SqliteRepositories<'_, '_> {
@@ -946,6 +1118,34 @@ impl PlanRepository for SqliteRepositories<'_, '_> {
             )
             .map_err(|error| sqlite_error("insert plan", error))?;
         Ok(())
+    }
+
+    fn list_plans(&mut self) -> CoreResult<Vec<PlanEnvelope>> {
+        let mut statement = self
+            .transaction
+            .prepare("SELECT plan_id, plan_json FROM plan_plans ORDER BY plan_id")
+            .map_err(|error| sqlite_error("prepare plan list", error))?;
+        let rows = statement
+            .query_map([], |row| {
+                let plan_id: String = row.get(0)?;
+                let plan: PlanEnvelope = parse_stored_json(row.get(1)?, 1)?;
+                Ok((plan_id, plan))
+            })
+            .map_err(|error| sqlite_error("query plan list", error))?;
+        let mut plans = Vec::new();
+        for row in rows {
+            let (plan_id, plan) = row.map_err(|error| sqlite_error("read plan row", error))?;
+            if plan.plan_id.as_str() != plan_id {
+                return Err(corrupt(format!(
+                    "plan row {plan_id} contains a snapshot for plan {}",
+                    plan.plan_id
+                )));
+            }
+            plan.contract.validate()?;
+            plan.verify_hash()?;
+            plans.push(plan);
+        }
+        Ok(plans)
     }
 }
 
@@ -1020,6 +1220,51 @@ impl JobRepository for SqliteRepositories<'_, '_> {
             jobs.push(job);
         }
         Ok(jobs)
+    }
+
+    fn list_jobs(&mut self) -> CoreResult<Vec<Job>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT job_id, plan_id, plan_hash, kind, state, progress_json, cancel_requested,
+                        aggregate_version, created_at_ms, updated_at_ms, terminal_reason
+                 FROM job_jobs
+                 ORDER BY created_at_ms, job_id",
+            )
+            .map_err(|error| sqlite_error("prepare job list", error))?;
+        let rows = statement
+            .query_map([], job_from_row)
+            .map_err(|error| sqlite_error("query job list", error))?;
+        let mut jobs = Vec::new();
+        for row in rows {
+            let job = row.map_err(|error| sqlite_error("read job row", error))?;
+            job.validate()?;
+            jobs.push(job);
+        }
+        Ok(jobs)
+    }
+
+    fn list_attempts_for_job(&mut self, job_id: &JobId) -> CoreResult<Vec<JobNodeAttempt>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT job_id, plan_node_id, attempt_no, state, lease_epoch, lease_ref,
+                        checkpoint_ref, result_refs_json, error_json, started_at_ms, ended_at_ms
+                 FROM job_attempts
+                 WHERE job_id = ?1
+                 ORDER BY plan_node_id, attempt_no",
+            )
+            .map_err(|error| sqlite_error("prepare job attempt list", error))?;
+        let rows = statement
+            .query_map(params![job_id.as_str()], attempt_from_row)
+            .map_err(|error| sqlite_error("query job attempt list", error))?;
+        let mut attempts = Vec::new();
+        for row in rows {
+            let attempt = row.map_err(|error| sqlite_error("read job attempt row", error))?;
+            attempt.validate()?;
+            attempts.push(attempt);
+        }
+        Ok(attempts)
     }
 
     fn list_expired_active_leases(&mut self, now_ms: i64) -> CoreResult<Vec<Lease>> {
@@ -1718,6 +1963,40 @@ fn knowledge_entry_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Knowled
         keywords,
         created_at_ms,
         updated_at_ms,
+    })
+}
+
+fn retention_root_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ContentRetentionRoot> {
+    let target_kind: String = row.get(0)?;
+    let target_id: String = row.get(1)?;
+    let target = match target_kind.as_str() {
+        "asset" => RetentionTarget::Asset {
+            asset_id: parse_stored_id::<AssetId>(target_id, 1)?,
+        },
+        "artifact" => RetentionTarget::Artifact {
+            artifact_id: parse_stored_id::<ArtifactId>(target_id, 1)?,
+        },
+        _ => {
+            return Err(row_error(
+                0,
+                CoreError::new(
+                    ErrorCode::Database,
+                    format!("invalid retention target kind {target_kind:?}"),
+                )
+                .with_stage("storage.sqlite"),
+            ))
+        }
+    };
+    let kind: RetentionRootKind = parse_stored_token(row.get(2)?, 2)?;
+    let reason: String = row.get(3)?;
+    let created_by: String = row.get(4)?;
+    let created_at_ms: i64 = row.get(5)?;
+    Ok(ContentRetentionRoot {
+        target,
+        kind,
+        reason,
+        created_by,
+        created_at_ms,
     })
 }
 

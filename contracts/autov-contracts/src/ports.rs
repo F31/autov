@@ -4,8 +4,9 @@ use crate::capability::{
     SourceFetchResult,
 };
 use crate::content::{
-    Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ImportReport,
-    ImportSession, KnowledgeEntry, Representation,
+    Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ContentRetentionRoot,
+    ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
+    RetentionTarget, StoredBlob,
 };
 use crate::error::CoreResult;
 use crate::events::EventEnvelope;
@@ -105,6 +106,7 @@ pub trait ProjectRepository {
 pub trait RevisionRepository {
     fn get_revision(&mut self, revision_id: &RevisionId) -> CoreResult<Option<Revision>>;
     fn insert_revision(&mut self, revision: &Revision) -> CoreResult<()>;
+    fn list_revisions(&mut self) -> CoreResult<Vec<Revision>>;
 }
 
 pub trait IdempotencyRepository {
@@ -156,11 +158,28 @@ pub trait ContentRepository {
     fn list_all_knowledge_entries(&mut self) -> CoreResult<Vec<KnowledgeEntry>>;
     fn insert_knowledge_entry(&mut self, entry: &KnowledgeEntry) -> CoreResult<()>;
     fn update_knowledge_entry(&mut self, entry: &KnowledgeEntry) -> CoreResult<()>;
+    fn list_artifacts(&mut self) -> CoreResult<Vec<Artifact>>;
+    fn list_all_representations(&mut self) -> CoreResult<Vec<Representation>>;
+    fn delete_representation(&mut self, representation_id: &str) -> CoreResult<bool>;
+    fn delete_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<bool>;
+    fn get_retention_root(
+        &mut self,
+        target: &RetentionTarget,
+        kind: RetentionRootKind,
+    ) -> CoreResult<Option<ContentRetentionRoot>>;
+    fn list_retention_roots(&mut self) -> CoreResult<Vec<ContentRetentionRoot>>;
+    fn insert_retention_root(&mut self, root: &ContentRetentionRoot) -> CoreResult<()>;
+    fn delete_retention_root(
+        &mut self,
+        target: &RetentionTarget,
+        kind: RetentionRootKind,
+    ) -> CoreResult<bool>;
 }
 
 pub trait PlanRepository {
     fn get_plan(&mut self, plan_id: &PlanId) -> CoreResult<Option<PlanEnvelope>>;
     fn insert_plan(&mut self, plan: &PlanEnvelope) -> CoreResult<()>;
+    fn list_plans(&mut self) -> CoreResult<Vec<PlanEnvelope>>;
 }
 
 pub trait JobRepository {
@@ -187,6 +206,8 @@ pub trait JobRepository {
     fn list_active_leases(&mut self) -> CoreResult<Vec<Lease>>;
     fn renew_lease(&mut self, lease: &Lease, new_expires_at_ms: i64) -> CoreResult<bool>;
     fn list_queued_jobs(&mut self) -> CoreResult<Vec<Job>>;
+    fn list_jobs(&mut self) -> CoreResult<Vec<Job>>;
+    fn list_attempts_for_job(&mut self, job_id: &JobId) -> CoreResult<Vec<JobNodeAttempt>>;
 }
 
 pub trait PolicyRepository {
@@ -228,6 +249,8 @@ pub trait BlobStore {
     fn put_file(&mut self, source: &Path) -> CoreResult<CommittedBlob>;
     fn path_for(&self, content_hash: &ContentHash) -> CoreResult<PathBuf>;
     fn validate(&self, content_hash: &ContentHash) -> CoreResult<bool>;
+    fn list_blobs(&self) -> CoreResult<Vec<StoredBlob>>;
+    fn delete_blob(&mut self, content_hash: &ContentHash) -> CoreResult<bool>;
 }
 
 /// Provider/worker ports. Implementations must not depend on UI or storage

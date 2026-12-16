@@ -6,12 +6,15 @@
 
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
-    CreateImportPlanRequest, CreateLocalImportPlanRequest, HostRequest, HostResponse,
-    IssueApprovalGrantRequest, RegisterKnowledgePackRequest, RevokeKnowledgeEntryRequest,
+    AddContentRetentionRootRequest, CreateImportPlanRequest, CreateLocalImportPlanRequest,
+    ExecuteContentGcRequest, HostRequest, HostResponse, IssueApprovalGrantRequest,
+    RegisterKnowledgePackRequest, RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
-use autov_contracts::content::DatasetImportSpec;
-use autov_contracts::ids::{GrantId, KnowledgeEntryId, PlanId, ProjectId};
+use autov_contracts::content::{
+    ContentHash, DatasetImportSpec, RetentionRootKind, RetentionTarget,
+};
+use autov_contracts::ids::{ArtifactId, AssetId, GrantId, KnowledgeEntryId, PlanId, ProjectId};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
@@ -55,6 +58,9 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("import-file") => import_file(&mut client, &parsed),
         Some("knowledge-register") => knowledge_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
+        Some("content-protect") => content_protect(&mut client, &parsed),
+        Some("content-unprotect") => content_unprotect(&mut client, &parsed),
+        Some("content-gc") => content_gc(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -379,6 +385,124 @@ fn knowledge_revoke(
     }
 }
 
+fn content_protect(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let target = parse_retention_target(parsed)?;
+    let kind = parse_retention_kind(parsed)?;
+    let reason = required(parsed, "--reason")?.to_owned();
+    let actor = parsed
+        .values
+        .get("--actor")
+        .cloned()
+        .unwrap_or_else(|| "cli".to_owned());
+    println!(
+        "Protect {} {} as {:?}: {}",
+        target.kind_label(),
+        target.target_id(),
+        kind,
+        reason
+    );
+    confirm(
+        "Type CONFIRM to add this content retention root: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::AddContentRetentionRoot(
+        AddContentRetentionRootRequest {
+            target,
+            kind,
+            reason,
+            actor,
+        },
+    ))?;
+    print_retention_roots(response)
+}
+
+fn content_unprotect(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let target = parse_retention_target(parsed)?;
+    let kind = parse_retention_kind(parsed)?;
+    println!(
+        "Remove retention root for {} {} ({:?})",
+        target.kind_label(),
+        target.target_id(),
+        kind
+    );
+    confirm(
+        "Type CONFIRM to remove this content retention root: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::RemoveContentRetentionRoot(
+        RemoveContentRetentionRootRequest { target, kind },
+    ))?;
+    print_retention_roots(response)
+}
+
+fn content_gc(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let preview_hash = ContentHash::new(required(parsed, "--preview")?)?;
+    println!("GC preview hash: {}", preview_hash.as_str());
+    confirm(
+        "Type CONFIRM to execute content GC for this exact preview: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::ExecuteContentGc(ExecuteContentGcRequest {
+        preview_hash,
+    }))?;
+    match response {
+        HostResponse::ContentGcExecuted(execution) => {
+            println!("{}", serde_json::to_string_pretty(&execution)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected content GC response: {other:?}").into()),
+    }
+}
+
+fn print_retention_roots(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match response {
+        HostResponse::ContentRetentionRoots(roots) => {
+            println!("{}", serde_json::to_string_pretty(&roots)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected retention root response: {other:?}").into()),
+    }
+}
+
+fn parse_retention_target(parsed: &Parsed) -> Result<RetentionTarget, Box<dyn std::error::Error>> {
+    let kind = required(parsed, "--target")?;
+    let id = required(parsed, "--id")?;
+    match kind {
+        "asset" => Ok(RetentionTarget::Asset {
+            asset_id: AssetId::new(id)?,
+        }),
+        "artifact" => Ok(RetentionTarget::Artifact {
+            artifact_id: ArtifactId::new(id)?,
+        }),
+        other => Err(format!("unsupported retention target {other:?}").into()),
+    }
+}
+
+fn parse_retention_kind(parsed: &Parsed) -> Result<RetentionRootKind, Box<dyn std::error::Error>> {
+    match required(parsed, "--kind")? {
+        "user-lock" => Ok(RetentionRootKind::UserLock),
+        "delivered-artifact" => Ok(RetentionRootKind::DeliveredArtifact),
+        other => Err(format!("unsupported retention root kind {other:?}").into()),
+    }
+}
+
 fn print_grant(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::Grant(grant) => {
@@ -476,6 +600,10 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--dataset-spec",
                 "--project",
                 "--id",
+                "--target",
+                "--kind",
+                "--reason",
+                "--preview",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -524,6 +652,11 @@ fn print_help() {
            knowledge-register --path <knowledge-pack.json> [--project <project-id>] \\\n\
                  --declarant <name>\n\
            knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
+           content-protect --target <asset|artifact> --id <id> \\\n\
+                 --kind <user-lock|delivered-artifact> --reason <reason> [--actor <actor>]\n\
+           content-unprotect --target <asset|artifact> --id <id> \\\n\
+                 --kind <user-lock|delivered-artifact>\n\
+           content-gc --preview <preview-hash>\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

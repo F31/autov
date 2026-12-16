@@ -1,8 +1,8 @@
 use autov_contracts::content::{
     ArtifactKind, ArtifactRef, AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage,
-    ContentHash, DatasetColumnSpec, DatasetImportSpec, DatasetValueKind, KnowledgeApplicability,
-    KnowledgeKind, KnowledgePack, KnowledgePackEntry, Representation, RepresentationKind,
-    RightsRecord, RightsStatus,
+    ContentHash, ContentRetentionRoot, DatasetColumnSpec, DatasetImportSpec, DatasetValueKind,
+    KnowledgeApplicability, KnowledgeKind, KnowledgePack, KnowledgePackEntry, Representation,
+    RepresentationKind, RetentionRootKind, RetentionTarget, RightsRecord, RightsStatus, RightsUse,
 };
 use autov_contracts::ids::{ArtifactId, AssetId, KnowledgeEntryId};
 
@@ -187,4 +187,70 @@ fn knowledge_pack_requires_source_rights_and_unique_entries() {
     let mut duplicate = pack;
     duplicate.entries.push(entry);
     assert!(duplicate.validate().is_err());
+}
+
+#[test]
+fn rights_unknown_values_and_use_constraints_are_conservative() {
+    let conservative = RightsRecord::default();
+    for rights_use in [
+        RightsUse::Access,
+        RightsUse::Use,
+        RightsUse::Commercial,
+        RightsUse::Distribution,
+        RightsUse::Attribution,
+    ] {
+        assert!(!conservative.permits(rights_use));
+        assert!(conservative.check_use(rights_use).is_err());
+    }
+
+    let mut rights = RightsRecord {
+        access_right: RightsStatus::Declared,
+        use_right: RightsStatus::Verified,
+        commercial_right: RightsStatus::Declared,
+        distribution_right: RightsStatus::Declared,
+        attribution_right: RightsStatus::Declared,
+        ..RightsRecord::default()
+    };
+    assert!(rights.permits(RightsUse::Access));
+    assert!(rights.permits(RightsUse::Use));
+    assert!(!rights.permits(RightsUse::Commercial));
+    assert!(!rights.permits(RightsUse::Distribution));
+    assert!(!rights.permits(RightsUse::Attribution));
+
+    rights.commercial_use = true;
+    rights.distribution = true;
+    assert!(rights.permits(RightsUse::Commercial));
+    assert!(rights.permits(RightsUse::Distribution));
+    assert!(!rights.permits(RightsUse::Attribution));
+    rights.attribution = Some("Credit: Example".to_owned());
+    assert!(rights.permits(RightsUse::Attribution));
+    rights
+        .check_uses(&[RightsUse::Access, RightsUse::Use])
+        .expect("declared uses");
+
+    rights.commercial_right = RightsStatus::Unknown;
+    assert!(!rights.permits(RightsUse::Commercial));
+    rights.attribution_right = RightsStatus::Rejected;
+    assert!(!rights.permits(RightsUse::Attribution));
+}
+
+#[test]
+fn delivered_retention_root_must_target_an_artifact() {
+    let valid = ContentRetentionRoot {
+        target: RetentionTarget::Artifact {
+            artifact_id: ArtifactId::new("artifact-1").expect("artifact id"),
+        },
+        kind: RetentionRootKind::DeliveredArtifact,
+        reason: "delivered".to_owned(),
+        created_by: "test".to_owned(),
+        created_at_ms: 1,
+    };
+    valid.validate().expect("valid delivered root");
+    let invalid = ContentRetentionRoot {
+        target: RetentionTarget::Asset {
+            asset_id: AssetId::new("asset-1").expect("asset id"),
+        },
+        ..valid
+    };
+    assert!(invalid.validate().is_err());
 }

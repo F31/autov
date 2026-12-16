@@ -1,7 +1,8 @@
 use crate::capability::{FontResource, SourceFetchPurpose};
 use crate::content::{
-    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, DatasetImportSpec, ImportReport,
-    ImportSession, KnowledgeEntry, Representation,
+    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ContentGcExecution, ContentGcPreview,
+    ContentHash, ContentRetentionRoot, DatasetImportSpec, ImportReport, ImportSession,
+    KnowledgeEntry, Representation, RetentionRootKind, RetentionTarget,
 };
 use crate::error::CoreError;
 use crate::ids::{
@@ -118,6 +119,28 @@ pub struct RevokeKnowledgeEntryRequest {
     pub knowledge_id: KnowledgeEntryId,
     #[serde(default)]
     pub project_id: Option<ProjectId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AddContentRetentionRootRequest {
+    pub target: RetentionTarget,
+    pub kind: RetentionRootKind,
+    pub reason: String,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemoveContentRetentionRootRequest {
+    pub target: RetentionTarget,
+    pub kind: RetentionRootKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExecuteContentGcRequest {
+    pub preview_hash: ContentHash,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -243,6 +266,11 @@ pub enum HostRequest {
     },
     RevokeKnowledgeEntry(RevokeKnowledgeEntryRequest),
     RebuildKnowledgeIndex,
+    AddContentRetentionRoot(AddContentRetentionRootRequest),
+    RemoveContentRetentionRoot(RemoveContentRetentionRootRequest),
+    ListContentRetentionRoots,
+    PreviewContentGc,
+    ExecuteContentGc(ExecuteContentGcRequest),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -273,5 +301,8 @@ pub enum HostResponse {
     KnowledgeEntries(Vec<KnowledgeEntry>),
     KnowledgeEntry(Option<KnowledgeEntry>),
     KnowledgeIndex(u64),
+    ContentRetentionRoots(Vec<ContentRetentionRoot>),
+    ContentGcPreview(ContentGcPreview),
+    ContentGcExecuted(ContentGcExecution),
     Error(CoreError),
 }

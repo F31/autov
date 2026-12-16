@@ -18,7 +18,7 @@
 //! `quarantine/` instead of deleting them. [`FileBlobStore`] never overwrites a
 //! managed blob whose bytes do not match its content address.
 
-use autov_contracts::content::ContentHash;
+use autov_contracts::content::{ContentHash, StoredBlob};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ports::{BlobStore, CommittedBlob};
 use sha2::{Digest, Sha256};
@@ -330,6 +330,39 @@ impl BlobStore for FileBlobStore {
             self.inspect(content_hash)?,
             BlobState::Valid { .. }
         ))
+    }
+
+    fn list_blobs(&self) -> CoreResult<Vec<StoredBlob>> {
+        let mut blobs = Vec::new();
+        for path in list_files(&self.blobs)? {
+            let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+                continue;
+            };
+            let Ok(content_hash) = ContentHash::new(name) else {
+                continue;
+            };
+            let metadata = path
+                .metadata()
+                .map_err(|error| io_error("read managed blob metadata", &path, error))?;
+            blobs.push(StoredBlob {
+                content_hash,
+                byte_len: metadata.len(),
+            });
+        }
+        blobs.sort_by(|left, right| left.content_hash.cmp(&right.content_hash));
+        Ok(blobs)
+    }
+
+    fn delete_blob(&mut self, content_hash: &ContentHash) -> CoreResult<bool> {
+        let path = self.blob_path(content_hash);
+        match fs::remove_file(&path) {
+            Ok(()) => {
+                sync_directory(&self.blobs)?;
+                Ok(true)
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(io_error("delete managed blob", &path, error)),
+        }
     }
 }
 

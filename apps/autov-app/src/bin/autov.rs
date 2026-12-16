@@ -161,6 +161,7 @@ fn execute(
         "import" => execute_import(client, parsed),
         "asset" => execute_asset(client, parsed),
         "knowledge" => execute_knowledge(client, parsed),
+        "content" => execute_content(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
@@ -222,6 +223,23 @@ fn execute_knowledge(
             print_response(response)
         }
         _ => Err("usage: autov knowledge <search --query <text> [--reference <ref>]|get <knowledge-id>|rebuild-index> [--project <project-id>]".into()),
+    }
+}
+
+fn execute_content(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("gc-preview") => {
+            let response = client.request(&HostRequest::PreviewContentGc)?;
+            print_response(response)
+        }
+        Some("retention") => {
+            let response = client.request(&HostRequest::ListContentRetentionRoots)?;
+            print_response(response)
+        }
+        _ => Err("usage: autov content <gc-preview|retention>".into()),
     }
 }
 
@@ -606,6 +624,8 @@ fn print_help() {
            knowledge search --query <text> [--reference <ref>] [--project <project-id>]\n\
            knowledge get <knowledge-id> [--project <project-id>]\n\
            knowledge rebuild-index\n\
+           content gc-preview\n\
+           content retention\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\

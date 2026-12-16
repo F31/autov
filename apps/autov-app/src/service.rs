@@ -19,7 +19,7 @@ use autov_core::plan::required_authorization_actions;
 use autov_core::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{job, knowledge, plan, policy};
+use autov_core::{job, knowledge, plan, policy, retention};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -652,6 +652,47 @@ impl HostService {
                 let rebuilt = knowledge::rebuild_knowledge_index(&mut uow)?;
                 Ok(HostResponse::KnowledgeIndex(rebuilt))
             }
+            HostRequest::AddContentRetentionRoot(request) => {
+                let mut uow = self.open_uow()?;
+                let roots = retention::add_retention_root(
+                    &mut uow,
+                    &request.target,
+                    request.kind,
+                    &request.reason,
+                    &request.actor,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::ContentRetentionRoots(roots))
+            }
+            HostRequest::RemoveContentRetentionRoot(request) => {
+                let mut uow = self.open_uow()?;
+                let roots =
+                    retention::remove_retention_root(&mut uow, &request.target, request.kind)?;
+                Ok(HostResponse::ContentRetentionRoots(roots))
+            }
+            HostRequest::ListContentRetentionRoots => {
+                let mut uow = self.open_uow()?;
+                let roots = retention::list_retention_roots(&mut uow)?;
+                Ok(HostResponse::ContentRetentionRoots(roots))
+            }
+            HostRequest::PreviewContentGc => {
+                let mut uow = self.open_uow()?;
+                let blobs = FileBlobStore::open(self.workspace_root.join(".autov"))?;
+                let preview =
+                    retention::preview_content_gc(&mut uow, &blobs, SystemClock.now_ms())?;
+                Ok(HostResponse::ContentGcPreview(preview))
+            }
+            HostRequest::ExecuteContentGc(request) => {
+                let mut uow = self.open_uow()?;
+                let mut blobs = FileBlobStore::open(self.workspace_root.join(".autov"))?;
+                let execution = retention::execute_content_gc(
+                    &mut uow,
+                    &mut blobs,
+                    &request.preview_hash,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::ContentGcExecuted(execution))
+            }
         }
     }
 
@@ -841,6 +882,9 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::CreateLocalImportPlan(_)
             | HostRequest::RegisterKnowledgePack(_)
             | HostRequest::RevokeKnowledgeEntry(_)
+            | HostRequest::AddContentRetentionRoot(_)
+            | HostRequest::RemoveContentRetentionRoot(_)
+            | HostRequest::ExecuteContentGc(_)
     )
 }
 

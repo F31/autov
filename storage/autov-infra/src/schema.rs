@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -50,6 +50,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 7,
         sql: SCHEMA_V7,
+    },
+    Migration {
+        version: 8,
+        sql: SCHEMA_V8,
     },
 ];
 
@@ -309,6 +313,24 @@ CREATE INDEX content_knowledge_entries_status_idx
     ON content_knowledge_entries (status, knowledge_id);
 "#;
 
+const SCHEMA_V8: &str = r#"
+CREATE TABLE content_retention_roots (
+    target_kind TEXT NOT NULL CHECK (target_kind IN ('asset', 'artifact')),
+    target_id TEXT NOT NULL,
+    root_kind TEXT NOT NULL CHECK (root_kind IN ('user_lock', 'delivered_artifact')),
+    reason TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (target_kind, target_id, root_kind),
+    CHECK (
+        root_kind != 'delivered_artifact'
+        OR target_kind = 'artifact'
+    )
+);
+CREATE INDEX content_retention_roots_target_idx
+    ON content_retention_roots (target_kind, target_id);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -402,5 +424,18 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing knowledge entries table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 8)
+            .expect("v8 migration");
+        connection.execute_batch(migration.sql).expect("apply v8");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'content_retention_roots'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing retention roots table");
     }
 }

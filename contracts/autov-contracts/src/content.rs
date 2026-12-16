@@ -30,6 +30,13 @@ impl ContentHash {
     }
 }
 
+/// Managed blob metadata exposed by the content-addressed store.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredBlob {
+    pub content_hash: ContentHash,
+    pub byte_len: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AssetRef {
     pub asset_id: AssetId,
@@ -50,6 +57,22 @@ pub enum RightsStatus {
     Declared,
     Verified,
     Rejected,
+}
+
+impl RightsStatus {
+    pub const fn is_granted(self) -> bool {
+        matches!(self, Self::Declared | Self::Verified)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RightsUse {
+    Access,
+    Use,
+    Commercial,
+    Distribution,
+    Attribution,
 }
 
 /// Rights stay conservative until a user or trusted source supplies evidence.
@@ -95,6 +118,57 @@ impl Default for RightsRecord {
             distribution_right: RightsStatus::Unknown,
             attribution_right: RightsStatus::Unknown,
         }
+    }
+}
+
+impl RightsRecord {
+    pub fn right_status(&self, rights_use: RightsUse) -> RightsStatus {
+        match rights_use {
+            RightsUse::Access => self.access_right,
+            RightsUse::Use => self.use_right,
+            RightsUse::Commercial => self.commercial_right,
+            RightsUse::Distribution => self.distribution_right,
+            RightsUse::Attribution => self.attribution_right,
+        }
+    }
+
+    pub fn attribution_notice(&self) -> Option<&str> {
+        self.attribution
+            .as_deref()
+            .filter(|notice| !notice.trim().is_empty())
+    }
+
+    /// Conservative per-use permission check. Unknown values never grant a
+    /// right, and the legacy commercial/distribution booleans still have to be
+    /// explicitly true alongside their per-right status.
+    pub fn permits(&self, rights_use: RightsUse) -> bool {
+        if !self.right_status(rights_use).is_granted() {
+            return false;
+        }
+        match rights_use {
+            RightsUse::Access | RightsUse::Use => true,
+            RightsUse::Commercial => self.commercial_use,
+            RightsUse::Distribution => self.distribution,
+            RightsUse::Attribution => self.attribution_notice().is_some(),
+        }
+    }
+
+    pub fn check_use(&self, rights_use: RightsUse) -> CoreResult<()> {
+        if self.permits(rights_use) {
+            Ok(())
+        } else {
+            Err(CoreError::authorization_required(format!(
+                "rights record does not grant {}",
+                rights_use_label(rights_use)
+            )))
+        }
+    }
+
+    pub fn check_uses(&self, rights_uses: &[RightsUse]) -> CoreResult<()> {
+        for rights_use in rights_uses {
+            self.check_use(*rights_use)?;
+        }
+        Ok(())
     }
 }
 
@@ -871,4 +945,108 @@ fn validate_knowledge_terms(terms: &[String], label: &str) -> CoreResult<()> {
 
 const fn default_knowledge_version() -> u32 {
     1
+}
+
+fn rights_use_label(rights_use: RightsUse) -> &'static str {
+    match rights_use {
+        RightsUse::Access => "access",
+        RightsUse::Use => "use",
+        RightsUse::Commercial => "commercial use",
+        RightsUse::Distribution => "distribution",
+        RightsUse::Attribution => "attribution",
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RetentionTarget {
+    Asset { asset_id: AssetId },
+    Artifact { artifact_id: ArtifactId },
+}
+
+impl RetentionTarget {
+    pub fn kind_label(&self) -> &'static str {
+        match self {
+            Self::Asset { .. } => "asset",
+            Self::Artifact { .. } => "artifact",
+        }
+    }
+
+    pub fn target_id(&self) -> &str {
+        match self {
+            Self::Asset { asset_id } => asset_id.as_str(),
+            Self::Artifact { artifact_id } => artifact_id.as_str(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RetentionRootKind {
+    UserLock,
+    DeliveredArtifact,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContentRetentionRoot {
+    pub target: RetentionTarget,
+    pub kind: RetentionRootKind,
+    pub reason: String,
+    pub created_by: String,
+    pub created_at_ms: i64,
+}
+
+impl ContentRetentionRoot {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.reason.trim().is_empty() {
+            return Err(CoreError::validation(
+                "retention root reason must not be empty",
+            ));
+        }
+        if self.created_by.trim().is_empty() {
+            return Err(CoreError::validation(
+                "retention root creator must not be empty",
+            ));
+        }
+        if self.created_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "retention root created_at_ms must be positive",
+            ));
+        }
+        if matches!(self.kind, RetentionRootKind::DeliveredArtifact)
+            && matches!(self.target, RetentionTarget::Asset { .. })
+        {
+            return Err(CoreError::validation(
+                "delivered retention roots must target an artifact",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContentGcPreview {
+    pub generated_at_ms: i64,
+    pub preview_hash: ContentHash,
+    pub root_hashes: Vec<ContentHash>,
+    pub candidate_artifacts: Vec<Artifact>,
+    pub candidate_representations: Vec<String>,
+    pub candidate_blobs: Vec<StoredBlob>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContentGcBlobFailure {
+    pub content_hash: ContentHash,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContentGcExecution {
+    pub preview_hash: ContentHash,
+    pub artifacts_removed: u64,
+    pub representations_removed: u64,
+    pub blobs_removed: u64,
+    pub blobs_already_absent: u64,
+    #[serde(default)]
+    pub failed_blobs: Vec<ContentGcBlobFailure>,
 }

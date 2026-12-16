@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：S1 任务 4.5 的 CSV/JSON 类型探测、Schema/行数/来源校验、稳定键与缺失/重复/单位/NaN 诊断，以及数据快照登记。  
-> 结论：本地 CSV/JSON 可在受控 `import-file --dataset-spec <schema.json>` 路径下完成类型化导入；成功时登记 DatasetAsset（规范 JSON 快照）与包含 DatasetReport 的 ImportReport，异常行以包含行号/列名的结构化诊断整体失败，不静默丢弃。任务 4.5 已按现有验证项勾选；4.3/4.6/4.7 不因此视为完成。
+> 结论：本地 CSV/JSON 可在受控 `import-file --dataset-spec <schema.json>` 路径下完成类型化导入；成功时登记 DatasetAsset（规范 JSON 快照）与包含 DatasetReport 的 ImportReport，异常行以包含行号/列名的结构化诊断整体失败，不静默丢弃。任务 4.5 已按现有验证项勾选；后续任务 4.6/4.7 已分别补齐 Rights/GC 与 KnowledgeEntry；4.3 不因此视为完成。
 
 ## 实现
 
@@ -66,4 +66,4 @@
 - CSV 数值通过 f64 归一化；JSON 数值保留原始 JSON Number。稳定键必须为 string 列且每行唯一，因此不支持复合键。
 - 校验采用严格全量失败策略：任何异常都会返回诊断并使 ImportSession Failed；不生成部分成功快照，也不单独持久化失败报告（诊断在 Provider error details、Job attempt error 与会话错误摘要中）。
 - 原始 CSV/JSON 源文件不另行登记为 SourceAsset；若后续需要不可变原件保留，可在保留/GC 任务中扩展。
-- PPTX/PDF（4.3）、Rights/GC（4.6）与 KnowledgeEntry（4.7）仍未完成；Worker 隔离、SmartCut/媒体增强等保持未运行。
+- PPTX/PDF（4.3）仍未完成；Rights/GC（4.6）与 KnowledgeEntry（4.7）已由后续任务补齐；Worker 隔离、SmartCut/媒体增强等保持未运行。

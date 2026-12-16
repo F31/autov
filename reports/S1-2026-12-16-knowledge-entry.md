@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：S1 任务 4.7 的 Base 最小 KnowledgeEntry、受控知识包登记、标签/关键词/直接引用检索、工作区/项目权限过滤、撤销与可重建索引。  
-> 结论：本地可通过受控 `autov-approve knowledge-register` 登记已确认访问/使用权利的 JSON knowledge pack；KnowledgeEntry 持久记录来源、版本、定位、权利引用、状态与适用范围。固定中文术语、标签、关键词和直接引用可检索并核对来源定位；项目条目对其它项目不可见且跨项目读取/撤销被拒绝；派生检索索引可重建。任务 4.7 已按现有验证项勾选；4.3/4.6 不因此视为完成。
+> 结论：本地可通过受控 `autov-approve knowledge-register` 登记已确认访问/使用权利的 JSON knowledge pack；KnowledgeEntry 持久记录来源、版本、定位、权利引用、状态与适用范围。固定中文术语、标签、关键词和直接引用可检索并核对来源定位；项目条目对其它项目不可见且跨项目读取/撤销被拒绝；派生检索索引可重建。任务 4.7 已按现有验证项勾选；后续任务 4.6 已补齐 Rights/GC；4.3 不因此视为完成。
 
 ## 实现
 
@@ -59,8 +59,8 @@ Knowledge pack 示例：
 
 - 当前只支持显式 JSON knowledge pack；PDF/PPTX/Markdown 文档解析与自动分段仍属于任务 4.3，未由本任务实现。
 - pack 文件本体不另存为 Asset/Blob；条目保留 source_ref、pack 文件 SHA-256 与逐条 locator，用于来源核对。原始文件内容未在知识流程内保留。
-- rights_ref 是包级引用字符串；可信确认渠道强制用户确认访问/使用权利，但尚未为每次知识登记创建独立 RightsRecord 审计行；商业/分发/署名约束由后续 Rights/GC 任务继续补齐。
+- rights_ref 是包级引用字符串；可信确认渠道强制用户确认访问/使用权利，但尚未为每次知识登记创建独立 RightsRecord 审计行；RightsRecord 的商用/分发/署名约束已由后续任务 4.6 实现，知识登记本身仍不提升这些权利。
 - 检索为小写派生文本的子串匹配与精确直接引用匹配，不做相关性排序、向量检索或 FTS5；中文固定术语通过子串召回，英文大小写不敏感。
 - 范围仅支持 workspace/project；尚未实现独立 builtin pack 范围、actor/RBAC 细粒度角色、候选/过期复核工作流与条目更新/重新登记流程；当前登记固定为 reviewed，撤销为 revoked，检索排除 revoked/stale。
 - 未实现知识条目的独立删除、版本迁移或索引增量更新；重建索引为全量重算。
-- PPTX/PDF（4.3）、Rights/GC（4.6）及 Worker 隔离、SmartCut/媒体增强等仍未完成或保持未运行。
+- PPTX/PDF（4.3）及 Worker 隔离、SmartCut/媒体增强等仍未完成或保持未运行；Rights/GC（4.6）已由后续任务补齐。

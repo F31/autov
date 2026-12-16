@@ -102,6 +102,17 @@ CSV/JSON 数据导入示例：
 }
 ```
 
+RightsRecord 按用途保守检查：访问与使用分别要求对应状态已声明或已验证；商用与分发还需要对应状态成立且传统布尔字段为 true；署名用途要求署名状态成立且提供非空署名文本。unknown/rejected 不会被自动提升为可用权利。
+
+内容 GC 使用显式预览与预览哈希绑定执行：原件、活动 Job、未过期计划、历史 Revision、用户锁定资产与已交付 Artifact 为根；只有无根引用的 Artifact、表示和 Blob 进入候选。用户锁与已交付物是受控保留根，登记/移除与 GC 执行只接受可信 `autov-approve` 渠道。
+
+```powershell
+.\target\debug\autov.exe --workspace C:\path\to\workspace content gc-preview
+.\target\debug\autov.exe --workspace C:\path\to\workspace content retention
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace content-protect --target asset --id <asset-id> --kind user-lock --reason "keep original" --actor local-user
+.\target\debug\autov-approve.exe --workspace C:\path\to\workspace content-gc --preview <preview-hash>
+```
+
 知识条目通过受控 JSON knowledge pack 登记，并记录来源、权利引用、版本、定位、适用域与状态。固定中文术语、标签、关键词与直接引用可检索；工作区条目对所有项目可见，项目条目仅在所属项目可见，撤销或过期条目不进入有效结果。
 
 ```powershell

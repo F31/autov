@@ -84,11 +84,29 @@ Content SHALL 以 SourceAsset、MediaAsset、DatasetAsset、Artifact、Represent
 - **THEN** 商用、分发与署名状态保持 unknown
 - **AND** 需要这些权利的计划或交付被阻断或要求确认
 
+#### Scenario: 按用途检查权利并保持保守
+- **GIVEN** 一个 RightsRecord 只确认访问与使用，商用/分发/署名仍为 unknown
+- **WHEN** 系统检查商用、分发或署名用途
+- **THEN** 这些用途被拒绝，不会因旧布尔字段或未知值自动放行
+- **AND** 署名用途还要求提供非空署名文本
+
 #### Scenario: 清理不删除活动引用
 - **GIVEN** 一个 Blob 被活动 Job 或用户锁定 Revision 引用
 - **WHEN** 缓存清理任务运行
 - **THEN** 该 Blob 不进入删除集合
 - **AND** 清理结果只包含预览中列为可回收的不可变中间产物
+
+#### Scenario: GC 根集覆盖活动执行与保留根
+- **GIVEN** 内容被活动 Job、未过期计划、历史 Revision、用户锁定资产或已交付 Artifact 引用
+- **WHEN** 系统生成 GC 预览
+- **THEN** 这些引用内容不进入候选集合，用户锁定资产的全部表示也被保留
+- **AND** 只有无根引用的 Artifact/Blob 进入候选，已交付 Artifact 作为独立保留根
+
+#### Scenario: 清理先预览并绑定预览哈希
+- **GIVEN** 系统已生成一个 GC 预览
+- **WHEN** 根集或候选集合变化后仍用旧预览哈希执行清理
+- **THEN** 执行被拒绝且不删除任何 Artifact、表示或 Blob
+- **AND** 只有使用当前预览哈希执行时才删除候选，删除后保留根可继续读取
 
 ### Requirement: 可追溯的最小知识条目
 Content SHALL 为授权知识文档维护可重建索引的 KnowledgeEntry，记录来源、版本、定位、权利、状态与适用范围；查询 MUST 先按工作区/项目权限过滤，并支持标签、关键词或直接引用检索，撤销、过期或无权限条目不得作为有效依据。
