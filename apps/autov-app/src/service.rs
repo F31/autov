@@ -1,5 +1,6 @@
 use crate::clock::SystemClock;
 use crate::files::file_source;
+use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{
     ArtifactView, ArtifactViewRequest, HostInfo, HostRequest, HostResponse, JobResult, JobStarted,
     HOST_PROTOCOL_VERSION,
@@ -8,7 +9,8 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{JobId, WorkspaceId};
 use autov_contracts::job::{CancelOutcome, JobState};
-use autov_contracts::ports::{BlobStore, CancelToken, Providers};
+use autov_contracts::ports::{AttemptContext, BlobStore, CancelToken, Providers};
+use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
 use autov_core::clock::Clock;
 use autov_core::project;
 use autov_core::transaction::within_transaction;
@@ -17,6 +19,7 @@ use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 const HOST_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const JOB_QUEUED_CONSUMER: &str = "job.queued.dispatcher";
@@ -28,6 +31,7 @@ pub struct HostService {
     instance_epoch: u64,
     providers: Arc<Providers>,
     job_cancellations: Arc<Mutex<HashMap<JobId, CancelToken>>>,
+    worker_heartbeats: Arc<WorkerHeartbeatRegistry>,
 }
 
 impl HostService {
@@ -43,6 +47,24 @@ impl HostService {
             instance_epoch,
             providers,
             job_cancellations: Arc::new(Mutex::new(HashMap::new())),
+            worker_heartbeats: Arc::new(WorkerHeartbeatRegistry::new()),
+        }
+    }
+
+    pub fn new_with_worker_heartbeats(
+        workspace_root: PathBuf,
+        workspace_id: WorkspaceId,
+        instance_epoch: u64,
+        providers: Arc<Providers>,
+        worker_heartbeats: Arc<WorkerHeartbeatRegistry>,
+    ) -> Self {
+        Self {
+            workspace_root,
+            workspace_id,
+            instance_epoch,
+            providers,
+            job_cancellations: Arc::new(Mutex::new(HashMap::new())),
+            worker_heartbeats,
         }
     }
 
@@ -144,8 +166,9 @@ impl HostService {
     }
 
     /// Renews the latest active lease of every job currently owned by this
-    /// host. Completed/terminal attempts are not renewed, and a newer lease
-    /// epoch fences stale renewals in SQL.
+    /// host. Completed/terminal attempts are not renewed, a newer lease epoch
+    /// fences stale renewals in SQL, and an attempt whose Worker heartbeat has
+    /// gone stale is skipped until its Worker reports again.
     pub fn heartbeat_active_leases(&self) -> CoreResult<usize> {
         let active_jobs: BTreeSet<JobId> = {
             let cancellations = self.job_cancellations.lock().map_err(|_| {
@@ -168,9 +191,24 @@ impl HostService {
             .checked_add(job::ATTEMPT_LEASE_DURATION_MS)
             .ok_or_else(|| CoreError::validation("lease expiry overflow"))?;
         let mut renewed = 0;
+        let now = Instant::now();
         for lease in leases {
             if !active_jobs.contains(&lease.job_id) {
                 continue;
+            }
+            let context = AttemptContext {
+                job_id: lease.job_id.clone(),
+                node_id: lease.plan_node_id.clone(),
+                attempt_no: lease.attempt_no,
+                lease_epoch: lease.lease_epoch,
+                lease_id: lease.lease_id.clone(),
+            };
+            if let Some(last) = self.worker_heartbeats.last_heartbeat(&context) {
+                if now.saturating_duration_since(last)
+                    > Duration::from_millis(WORKER_HEARTBEAT_STALE_MS)
+                {
+                    continue;
+                }
             }
             let new_expiry = lease.expires_at_ms.max(minimum_expiry);
             let updated = within_transaction(&mut uow, |repositories| {

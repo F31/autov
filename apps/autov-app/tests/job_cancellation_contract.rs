@@ -1,5 +1,6 @@
 use autov_app::clock::SystemClock;
 use autov_app::service::HostService;
+use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{HostRequest, HostResponse, StartJobRequest};
 use autov_contracts::capability::{
     FileSource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
@@ -10,7 +11,8 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, NodeId, WorkspaceId};
 use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobState};
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
+    AttemptContext, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers,
+    Scene2DRenderer,
 };
 use autov_core::clock::Clock;
 use autov_core::compiler::compile_probe;
@@ -269,7 +271,8 @@ fn service_cancel_signal_prevents_final_commit_race() {
     };
 
     let job_started = Arc::new((Mutex::new(false), Condvar::new()));
-    let service = HostService::new(
+    let worker_heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let service = HostService::new_with_worker_heartbeats(
         dir.path.clone(),
         workspace_id(),
         1,
@@ -277,6 +280,7 @@ fn service_cancel_signal_prevents_final_commit_race() {
             job_started.clone(),
             ProbeAfterCancel::ReturnSuccess,
         )),
+        Arc::clone(&worker_heartbeats),
     );
     let response = service.handle(HostRequest::StartJob(StartJobRequest {
         plan_id: plan.plan_id.clone(),
@@ -375,7 +379,8 @@ fn heartbeat_renews_only_the_active_owned_attempt_lease() {
         .expect("plan")
     };
     let job_started = Arc::new((Mutex::new(false), Condvar::new()));
-    let service = HostService::new(
+    let worker_heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let service = HostService::new_with_worker_heartbeats(
         dir.path.clone(),
         workspace_id(),
         1,
@@ -383,6 +388,7 @@ fn heartbeat_renews_only_the_active_owned_attempt_lease() {
             job_started.clone(),
             ProbeAfterCancel::ReturnSuccess,
         )),
+        Arc::clone(&worker_heartbeats),
     );
     let response = service.handle(HostRequest::StartJob(StartJobRequest {
         plan_id: plan.plan_id,
@@ -415,6 +421,42 @@ fn heartbeat_renews_only_the_active_owned_attempt_lease() {
     assert_eq!(after.lease_id, before.lease_id);
     assert_eq!(after.lease_epoch, before.lease_epoch);
     assert!(after.expires_at_ms > before.expires_at_ms);
+
+    let lease_context = AttemptContext {
+        job_id: started.job.job_id.clone(),
+        node_id: node_id.clone(),
+        attempt_no: after.attempt_no,
+        lease_epoch: after.lease_epoch,
+        lease_id: after.lease_id.clone(),
+    };
+    worker_heartbeats.record_heartbeat_at(&lease_context, Instant::now() - Duration::from_secs(30));
+    assert_eq!(
+        service
+            .heartbeat_active_leases()
+            .expect("stale heartbeat must not renew"),
+        0
+    );
+    let stale = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .latest_lease(&started.job.job_id, &node_id)
+    })
+    .expect("lease read")
+    .expect("stale lease");
+    assert_eq!(stale.expires_at_ms, after.expires_at_ms);
+
+    worker_heartbeats.record_heartbeat(&lease_context);
+    std::thread::sleep(Duration::from_millis(10));
+    assert!(service.heartbeat_active_leases().expect("fresh heartbeat") >= 1);
+    let fresh = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .latest_lease(&started.job.job_id, &node_id)
+    })
+    .expect("lease read")
+    .expect("fresh lease");
+    assert!(fresh.expires_at_ms > stale.expires_at_ms);
+
     let cancel_response = service.handle(HostRequest::CancelJob {
         job_id: started.job.job_id.clone(),
     });

@@ -38,6 +38,17 @@ impl CancelToken {
     }
 }
 
+/// Identity of the currently executing node attempt, used to attribute
+/// provider progress and Worker heartbeat to the owning lease.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AttemptContext {
+    pub job_id: JobId,
+    pub node_id: NodeId,
+    pub attempt_no: u32,
+    pub lease_epoch: u64,
+    pub lease_id: LeaseId,
+}
+
 /// One idempotent command batch result stored by the project component.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StoredIdempotency {
@@ -197,8 +208,10 @@ pub trait Scene2DRenderer: Send + Sync {
         output_dir: &Path,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<RenderedFrames> {
         let _ = limits;
+        let _ = context;
         self.render_frames(spec, output_dir, cancel)
     }
 }
@@ -215,8 +228,10 @@ pub trait MediaProbeProvider: Send + Sync {
         request: &MediaProbeRequest,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<MediaProbeResult> {
         let _ = limits;
+        let _ = context;
         self.probe(request, cancel)
     }
 }
@@ -233,8 +248,10 @@ pub trait MediaComposeProvider: Send + Sync {
         request: &MediaComposeRequest,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<MediaComposeResult> {
         let _ = limits;
+        let _ = context;
         self.compose_frames(request, cancel)
     }
 }

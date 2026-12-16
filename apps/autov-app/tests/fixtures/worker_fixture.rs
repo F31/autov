@@ -37,7 +37,7 @@ fn run() -> Result<(), String> {
         }
         Some("bad-compose-path") => {
             read_request();
-            let response = r#"{"protocol_version":1,"result":{"result_type":"composed","result":{"output_path":"C:/outside-of-staging/output.mp4","media_type":"video/mp4","frame_count":1,"width":1,"height":1}}}"#;
+            let response = r#"{"protocol_version":2,"result":{"result_type":"composed","result":{"output_path":"C:/outside-of-staging/output.mp4","media_type":"video/mp4","frame_count":1,"width":1,"height":1}}}"#;
             io::stdout()
                 .lock()
                 .write_all(response.as_bytes())
@@ -99,9 +99,24 @@ fn run() -> Result<(), String> {
                     .map_err(|error| error.to_string())?;
             }
             stderr.flush().map_err(|error| error.to_string())?;
-            let response = r#"{"protocol_version":1,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"stderr flood handled","retryable":false}}}"#;
+            let response = r#"{"protocol_version":2,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"stderr flood handled","retryable":false}}}"#;
             io::stdout()
                 .lock()
+                .write_all(response.as_bytes())
+                .map_err(|error| error.to_string())
+        }
+        Some("heartbeat-delayed") => {
+            read_request();
+            let heartbeat = r#"{"protocol_version":2,"heartbeat":true}"#;
+            let response = r#"{"protocol_version":2,"result":{"result_type":"failed","error":{"code":"worker_failed","message":"heartbeat fixture complete","retryable":false}}}"#;
+            let mut stdout = io::stdout().lock();
+            stdout
+                .write_all(heartbeat.as_bytes())
+                .and_then(|_| stdout.write_all(b"\n"))
+                .map_err(|error| error.to_string())?;
+            stdout.flush().map_err(|error| error.to_string())?;
+            thread::sleep(Duration::from_millis(300));
+            stdout
                 .write_all(response.as_bytes())
                 .map_err(|error| error.to_string())
         }
@@ -132,7 +147,7 @@ fn run() -> Result<(), String> {
             Ok(())
         }
         _ => Err(
-            "usage: root|child|grandchild <pid_dir> <keep_alive_ms> | sleeper <ms> | bad-json | bad-compose-path | crash | write-big <path> <mb> | process-limit <marker> | allocate <mb> <marker> | huge-output | stderr-flood"
+            "usage: root|child|grandchild <pid_dir> <keep_alive_ms> | sleeper <ms> | bad-json | bad-compose-path | crash | write-big <path> <mb> | process-limit <marker> | allocate <mb> <marker> | huge-output | stderr-flood | heartbeat-delayed"
                 .to_owned(),
         ),
     }

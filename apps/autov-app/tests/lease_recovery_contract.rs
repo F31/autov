@@ -10,7 +10,8 @@ use autov_contracts::ids::{JobId, LeaseId, NodeId, ProjectId, WorkspaceId};
 use autov_contracts::job::{AttemptState, Job, JobNodeAttempt, JobState, Lease};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
+    AttemptContext, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers,
+    Scene2DRenderer,
 };
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
@@ -70,6 +71,7 @@ impl Scene2DRenderer for SuccessRenderer {
 
 struct SuccessComposer {
     limits: Arc<Mutex<Option<ResourceLimits>>>,
+    context: Arc<Mutex<Option<AttemptContext>>>,
 }
 impl MediaComposeProvider for SuccessComposer {
     fn compose_frames(
@@ -94,8 +96,10 @@ impl MediaComposeProvider for SuccessComposer {
         request: &MediaComposeRequest,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<MediaComposeResult> {
         *self.limits.lock().expect("limits lock") = Some(limits.clone());
+        *self.context.lock().expect("context lock") = Some(context.clone());
         self.compose_frames(request, cancel)
     }
 }
@@ -114,12 +118,16 @@ impl MediaProbeProvider for UnusedProbe {
     }
 }
 
-fn providers(composer_limits: Arc<Mutex<Option<ResourceLimits>>>) -> Arc<Providers> {
+fn providers(
+    composer_limits: Arc<Mutex<Option<ResourceLimits>>>,
+    composer_context: Arc<Mutex<Option<AttemptContext>>>,
+) -> Arc<Providers> {
     Arc::new(Providers {
         renderer: Arc::new(SuccessRenderer),
         media_probe: Arc::new(UnusedProbe),
         media_compose: Arc::new(SuccessComposer {
             limits: composer_limits,
+            context: composer_context,
         }),
         source_fetch: None,
     })
@@ -277,11 +285,12 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
     }
 
     let composer_limits = Arc::new(Mutex::new(None));
+    let composer_context = Arc::new(Mutex::new(None));
     let service = HostService::new(
         dir.path.clone(),
         workspace_id(),
         1,
-        providers(Arc::clone(&composer_limits)),
+        providers(Arc::clone(&composer_limits), Arc::clone(&composer_context)),
     );
     let report = service.recover_on_start().expect("recovery");
     assert!(report.expired_leases >= 1);
@@ -330,4 +339,21 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
     .expect("attempt read")
     .expect("latest encode attempt");
     assert_eq!(encode_latest.state, AttemptState::Succeeded);
+
+    let encode_node = NodeId::new("n2-encode").expect("encode node");
+    let encode_lease = within_transaction(&mut uow, |repositories| {
+        repositories.jobs().latest_lease(&job_id, &encode_node)
+    })
+    .expect("lease read")
+    .expect("encode lease");
+    let observed_context = composer_context
+        .lock()
+        .expect("context lock")
+        .clone()
+        .expect("composer context was observed");
+    assert_eq!(observed_context.job_id, job_id);
+    assert_eq!(observed_context.node_id, encode_node);
+    assert_eq!(observed_context.attempt_no, encode_lease.attempt_no);
+    assert_eq!(observed_context.lease_epoch, encode_lease.lease_epoch);
+    assert_eq!(observed_context.lease_id, encode_lease.lease_id);
 }

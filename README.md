@@ -48,3 +48,5 @@ $env:AUTOV_NO_AUTOSTART = "1"
 Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。
 
 Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。
+
+Worker 在节点执行期间向 Host 发送心跳；Host 仅在最近 Worker 心跳新鲜时续租，陈旧心跳停止续租但仍由现有超时/取消/恢复路径处理。

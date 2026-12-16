@@ -1,8 +1,10 @@
 //! Host-side process-backed provider implementations. Each node invocation
 //! starts one `autov-worker` process, assigns it to a kill-on-close Windows Job
-//! Object, sends one bounded JSON request, and waits for one bounded response.
-//! The worker process receives no database path or storage credentials.
+//! Object, sends one bounded JSON request, and consumes a bounded stream of
+//! heartbeat lines followed by one final response. The worker process receives
+//! no database path or storage credentials.
 
+use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames,
@@ -10,11 +12,12 @@ use autov_contracts::capability::{
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
+    AttemptContext, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers,
+    Scene2DRenderer,
 };
 use autov_contracts::worker::{
-    WorkerRequest, WorkerResponse, WorkerResult, WorkerTask, MAX_WORKER_REQUEST_BYTES,
-    MAX_WORKER_RESPONSE_BYTES, WORKER_PROTOCOL_VERSION,
+    WorkerHeartbeat, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
+    MAX_WORKER_REQUEST_BYTES, MAX_WORKER_RESPONSE_BYTES, WORKER_PROTOCOL_VERSION,
 };
 use autov_kernel::ProcessJob;
 use std::fs;
@@ -35,6 +38,8 @@ pub struct WorkerProcessClient {
     worker_path: PathBuf,
     timeout: Duration,
     args: Vec<String>,
+    env: Vec<(String, String)>,
+    heartbeats: Option<Arc<WorkerHeartbeatRegistry>>,
 }
 
 impl WorkerProcessClient {
@@ -82,6 +87,8 @@ impl WorkerProcessClient {
             worker_path,
             timeout,
             args: Vec::new(),
+            env: Vec::new(),
+            heartbeats: None,
         })
     }
 
@@ -90,6 +97,8 @@ impl WorkerProcessClient {
             worker_path: worker_path.into(),
             timeout,
             args: Vec::new(),
+            env: Vec::new(),
+            heartbeats: None,
         }
     }
 
@@ -102,7 +111,19 @@ impl WorkerProcessClient {
             worker_path: worker_path.into(),
             timeout,
             args,
+            env: Vec::new(),
+            heartbeats: None,
         }
+    }
+
+    pub fn with_env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.env.push((key.into(), value.into()));
+        self
+    }
+
+    pub fn with_heartbeat_registry(mut self, heartbeats: Arc<WorkerHeartbeatRegistry>) -> Self {
+        self.heartbeats = Some(heartbeats);
+        self
     }
 
     fn run(
@@ -111,6 +132,7 @@ impl WorkerProcessClient {
         cancel: &CancelToken,
         limits: Option<&ResourceLimits>,
         disk_scope: Option<&Path>,
+        context: Option<&AttemptContext>,
     ) -> CoreResult<WorkerResult> {
         if cancel.is_cancelled() {
             return Err(CoreError::new(
@@ -155,6 +177,7 @@ impl WorkerProcessClient {
         };
         let mut child = Command::new(&self.worker_path)
             .args(&self.args)
+            .envs(self.env.iter().map(|(key, value)| (key, value)))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -173,6 +196,10 @@ impl WorkerProcessClient {
             stop_worker(&job, &mut child, 1);
             return Err(error);
         }
+        let _heartbeat_guard = match (context, self.heartbeats.as_ref()) {
+            (Some(context), Some(registry)) => Some(registry.begin(context)),
+            _ => None,
+        };
         let mut stdin = child.stdin.take().ok_or_else(|| {
             CoreError::new(ErrorCode::WorkerFailed, "worker stdin pipe is unavailable")
                 .with_stage(WORKER_STAGE)
@@ -194,7 +221,16 @@ impl WorkerProcessClient {
             CoreError::new(ErrorCode::WorkerFailed, "worker stderr pipe is unavailable")
                 .with_stage(WORKER_STAGE)
         })?;
-        let stdout_handle = thread::spawn(move || read_bounded(stdout, MAX_WORKER_RESPONSE_BYTES));
+        let stdout_heartbeats = self.heartbeats.clone();
+        let stdout_context = context.cloned();
+        let stdout_handle = thread::spawn(move || {
+            read_worker_stdout(
+                stdout,
+                MAX_WORKER_RESPONSE_BYTES,
+                stdout_heartbeats.as_deref(),
+                stdout_context.as_ref(),
+            )
+        });
         let stderr_handle = thread::spawn(move || read_bounded(stderr, MAX_WORKER_STDERR_BYTES));
         let deadline = Instant::now() + self.timeout;
         let mut next_disk_check = Instant::now() + Duration::from_millis(50);
@@ -258,7 +294,7 @@ impl WorkerProcessClient {
         // with kill-on-close, so any unexpectedly surviving descendant is
         // terminated before the next node starts.
         drop(job);
-        let (stdout_bytes, stdout_overflow) = join_reader(stdout_handle)?;
+        let stdout_response = join_stdout_reader(stdout_handle)?;
         let (stderr_bytes, _) = join_reader(stderr_handle)?;
         if let (Some(limit), Some(scope)) = (disk_limit_bytes, disk_scope) {
             let used = directory_size_bytes(scope).map_err(|error| {
@@ -276,13 +312,6 @@ impl WorkerProcessClient {
                 .with_stage(WORKER_STAGE));
             }
         }
-        if stdout_overflow {
-            return Err(CoreError::new(
-                ErrorCode::WorkerFailed,
-                "worker response exceeded the protocol size limit",
-            )
-            .with_stage(WORKER_STAGE));
-        }
         if !status.success() {
             let stderr = String::from_utf8_lossy(&stderr_bytes);
             return Err(CoreError::new(
@@ -291,6 +320,10 @@ impl WorkerProcessClient {
             )
             .with_stage(WORKER_STAGE));
         }
+        let stdout_bytes = stdout_response.ok_or_else(|| {
+            CoreError::new(ErrorCode::WorkerFailed, "worker returned no response")
+                .with_stage(WORKER_STAGE)
+        })?;
         let response: WorkerResponse = serde_json::from_slice(&stdout_bytes).map_err(|error| {
             CoreError::new(
                 ErrorCode::WorkerFailed,
@@ -395,6 +428,86 @@ fn read_bounded<R: Read>(mut reader: R, limit: usize) -> std::io::Result<(Vec<u8
     Ok((data, overflow))
 }
 
+fn read_worker_stdout<R: Read>(
+    mut reader: R,
+    limit: usize,
+    heartbeats: Option<&WorkerHeartbeatRegistry>,
+    context: Option<&AttemptContext>,
+) -> CoreResult<Option<Vec<u8>>> {
+    let mut total = 0_usize;
+    let mut chunk = [0_u8; 8192];
+    let mut line = Vec::new();
+    let mut response = Vec::new();
+    loop {
+        let read = reader.read(&mut chunk).map_err(|error| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                format!("worker stdout read failed: {error}"),
+            )
+            .with_stage(WORKER_STAGE)
+        })?;
+        if read == 0 {
+            break;
+        }
+        total = total.saturating_add(read);
+        if total > limit {
+            return Err(CoreError::new(
+                ErrorCode::WorkerFailed,
+                "worker response exceeded the protocol size limit",
+            )
+            .with_stage(WORKER_STAGE));
+        }
+        for byte in &chunk[..read] {
+            if *byte == b'\n' {
+                handle_worker_line(&line, heartbeats, context, &mut response)?;
+                line.clear();
+            } else {
+                line.push(*byte);
+            }
+        }
+    }
+    if !line.is_empty() {
+        handle_worker_line(&line, heartbeats, context, &mut response)?;
+    }
+    if response.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(response))
+    }
+}
+
+fn handle_worker_line(
+    line: &[u8],
+    heartbeats: Option<&WorkerHeartbeatRegistry>,
+    context: Option<&AttemptContext>,
+    response: &mut Vec<u8>,
+) -> CoreResult<()> {
+    if line.is_empty() {
+        return Ok(());
+    }
+    if let Ok(heartbeat) = serde_json::from_slice::<WorkerHeartbeat>(line) {
+        if heartbeat.protocol_version != WORKER_PROTOCOL_VERSION {
+            return Err(CoreError::new(
+                ErrorCode::ProtocolMismatch,
+                "worker heartbeat protocol version does not match",
+            )
+            .with_stage(WORKER_STAGE));
+        }
+        if !heartbeat.heartbeat {
+            return Err(protocol_error("worker heartbeat flag must be true"));
+        }
+        if let (Some(registry), Some(context)) = (heartbeats, context) {
+            registry.record_heartbeat(context);
+        }
+        return Ok(());
+    }
+    if !response.is_empty() {
+        response.push(b'\n');
+    }
+    response.extend_from_slice(line);
+    Ok(())
+}
+
 fn join_reader(
     handle: JoinHandle<std::io::Result<(Vec<u8>, bool)>>,
 ) -> CoreResult<(Vec<u8>, bool)> {
@@ -407,6 +520,18 @@ fn join_reader(
         .with_stage(WORKER_STAGE)),
         Err(_) => Err(
             CoreError::new(ErrorCode::Internal, "worker pipe reader thread panicked")
+                .with_stage(WORKER_STAGE),
+        ),
+    }
+}
+
+fn join_stdout_reader(
+    handle: JoinHandle<CoreResult<Option<Vec<u8>>>>,
+) -> CoreResult<Option<Vec<u8>>> {
+    match handle.join() {
+        Ok(result) => result,
+        Err(_) => Err(
+            CoreError::new(ErrorCode::Internal, "worker stdout reader thread panicked")
                 .with_stage(WORKER_STAGE),
         ),
     }
@@ -427,7 +552,7 @@ impl Scene2DRenderer for WorkerSceneRenderer {
         output_dir: &Path,
         cancel: &CancelToken,
     ) -> CoreResult<RenderedFrames> {
-        render_with(&self.client, spec, output_dir, cancel, None)
+        render_with(&self.client, spec, output_dir, cancel, None, None)
     }
 
     fn render_frames_with_limits(
@@ -436,8 +561,16 @@ impl Scene2DRenderer for WorkerSceneRenderer {
         output_dir: &Path,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<RenderedFrames> {
-        render_with(&self.client, spec, output_dir, cancel, Some(limits))
+        render_with(
+            &self.client,
+            spec,
+            output_dir,
+            cancel,
+            Some(limits),
+            Some(context),
+        )
     }
 }
 
@@ -451,7 +584,7 @@ impl MediaProbeProvider for WorkerMediaProbeProvider {
         request: &MediaProbeRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaProbeResult> {
-        probe_with(&self.client, request, cancel, None)
+        probe_with(&self.client, request, cancel, None, None)
     }
 
     fn probe_with_limits(
@@ -459,8 +592,9 @@ impl MediaProbeProvider for WorkerMediaProbeProvider {
         request: &MediaProbeRequest,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<MediaProbeResult> {
-        probe_with(&self.client, request, cancel, Some(limits))
+        probe_with(&self.client, request, cancel, Some(limits), Some(context))
     }
 }
 
@@ -474,7 +608,7 @@ impl MediaComposeProvider for WorkerMediaComposeProvider {
         request: &MediaComposeRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaComposeResult> {
-        compose_with(&self.client, request, cancel, None)
+        compose_with(&self.client, request, cancel, None, None)
     }
 
     fn compose_frames_with_limits(
@@ -482,8 +616,9 @@ impl MediaComposeProvider for WorkerMediaComposeProvider {
         request: &MediaComposeRequest,
         cancel: &CancelToken,
         limits: &ResourceLimits,
+        context: &AttemptContext,
     ) -> CoreResult<MediaComposeResult> {
-        compose_with(&self.client, request, cancel, Some(limits))
+        compose_with(&self.client, request, cancel, Some(limits), Some(context))
     }
 }
 
@@ -493,6 +628,7 @@ fn render_with(
     output_dir: &Path,
     cancel: &CancelToken,
     limits: Option<&ResourceLimits>,
+    context: Option<&AttemptContext>,
 ) -> CoreResult<RenderedFrames> {
     let output_text = output_dir
         .to_str()
@@ -505,6 +641,7 @@ fn render_with(
         cancel,
         limits,
         Some(output_dir),
+        context,
     )?;
     match result {
         WorkerResult::Rendered { frames } => {
@@ -527,6 +664,7 @@ fn probe_with(
     request: &MediaProbeRequest,
     cancel: &CancelToken,
     limits: Option<&ResourceLimits>,
+    context: Option<&AttemptContext>,
 ) -> CoreResult<MediaProbeResult> {
     let result = client.run(
         WorkerTask::Probe {
@@ -535,6 +673,7 @@ fn probe_with(
         cancel,
         limits,
         None,
+        context,
     )?;
     match result {
         WorkerResult::Probed { result } => Ok(result),
@@ -550,6 +689,7 @@ fn compose_with(
     request: &MediaComposeRequest,
     cancel: &CancelToken,
     limits: Option<&ResourceLimits>,
+    context: Option<&AttemptContext>,
 ) -> CoreResult<MediaComposeResult> {
     let expected_path = request.output_path.clone();
     let disk_scope = Path::new(&request.output_path)
@@ -562,6 +702,7 @@ fn compose_with(
         cancel,
         limits,
         disk_scope,
+        context,
     )?;
     match result {
         WorkerResult::Composed { result } => {
@@ -590,9 +731,4 @@ pub fn worker_providers(client: Arc<WorkerProcessClient>) -> Providers {
         media_compose: Arc::new(WorkerMediaComposeProvider { client }),
         source_fetch: None,
     }
-}
-
-pub fn worker_providers_from_env() -> CoreResult<Providers> {
-    let client = Arc::new(WorkerProcessClient::from_env()?);
-    Ok(worker_providers(client))
 }

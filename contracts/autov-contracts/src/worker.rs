@@ -1,6 +1,7 @@
 //! Host↔Worker JSON protocol for M0 node execution. A worker process receives
-//! one request on stdin, executes only the requested provider operation, and
-//! returns one bounded JSON response on stdout. Workers never open SQLite.
+//! one request on stdin, executes only the requested provider operation, emits
+//! periodic heartbeat lines on stdout while it works, and then emits one final
+//! bounded response. Workers never open SQLite.
 
 use crate::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
@@ -9,9 +10,11 @@ use crate::capability::{
 use crate::error::CoreError;
 use serde::{Deserialize, Serialize};
 
-pub const WORKER_PROTOCOL_VERSION: u32 = 1;
+pub const WORKER_PROTOCOL_VERSION: u32 = 2;
 pub const MAX_WORKER_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_WORKER_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+pub const WORKER_HEARTBEAT_INTERVAL_MS: u64 = 1_000;
+pub const WORKER_HEARTBEAT_STALE_MS: u64 = 10_000;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "task_type", rename_all = "snake_case", deny_unknown_fields)]
@@ -49,4 +52,11 @@ pub enum WorkerResult {
 pub struct WorkerResponse {
     pub protocol_version: u32,
     pub result: WorkerResult,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkerHeartbeat {
+    pub protocol_version: u32,
+    pub heartbeat: bool,
 }

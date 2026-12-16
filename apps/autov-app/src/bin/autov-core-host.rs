@@ -1,5 +1,6 @@
 use autov_app::service::HostService;
-use autov_app::worker_proxy::worker_providers_from_env;
+use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
+use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::ids::WorkspaceId;
 use autov_kernel::{HostServer, HostSession, ServerConfig};
 use std::path::PathBuf;
@@ -44,12 +45,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let workspace_root = session.workspace_dir().to_path_buf();
     let instance_epoch = session.epoch();
 
-    let providers = Arc::new(worker_providers_from_env()?);
-    let service = HostService::new(
+    let worker_heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker_client = Arc::new(
+        WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&worker_heartbeats)),
+    );
+    let providers = Arc::new(worker_providers(worker_client));
+    let service = HostService::new_with_worker_heartbeats(
         workspace_root,
         workspace_id.clone(),
         instance_epoch,
         providers,
+        worker_heartbeats,
     );
     service.recover_on_start()?;
     let outbox_service = service.clone();

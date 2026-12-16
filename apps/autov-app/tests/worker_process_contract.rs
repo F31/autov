@@ -1,9 +1,11 @@
+use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::capability::{FileSource, MediaComposeRequest, MediaProbeRequest};
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::plan::ResourceLimits;
-use autov_contracts::ports::CancelToken;
+use autov_contracts::ports::{AttemptContext, CancelToken};
 use autov_contracts::time::Fps;
 use autov_kernel::{process_is_running, wait_for_process_exit};
 use std::path::{Path, PathBuf};
@@ -54,6 +56,16 @@ fn compose_request() -> MediaComposeRequest {
         height: 64,
         output_path: "staging/output.mp4".to_owned(),
         video_codec: "libopenh264".to_owned(),
+    }
+}
+
+fn attempt_context() -> AttemptContext {
+    AttemptContext {
+        job_id: JobId::new("job-worker-test").expect("job id"),
+        node_id: NodeId::new("node-worker-test").expect("node id"),
+        attempt_no: 1,
+        lease_epoch: 1,
+        lease_id: LeaseId::new("lease-worker-test").expect("lease id"),
     }
 }
 
@@ -244,7 +256,12 @@ fn worker_process_limit_quota_is_enforced() {
     };
     let error = providers
         .media_probe
-        .probe_with_limits(&probe_request(), &CancelToken::new(), &limits)
+        .probe_with_limits(
+            &probe_request(),
+            &CancelToken::new(),
+            &limits,
+            &attempt_context(),
+        )
         .expect_err("the third process in the job must be rejected");
     assert_eq!(error.code, ErrorCode::WorkerFailed);
     assert_eq!(
@@ -283,7 +300,7 @@ fn worker_disk_quota_is_enforced_during_execution() {
     };
     let error = providers
         .media_compose
-        .compose_frames_with_limits(&request, &CancelToken::new(), &limits)
+        .compose_frames_with_limits(&request, &CancelToken::new(), &limits, &attempt_context())
         .expect_err("the staging disk quota must stop the worker");
     assert_eq!(error.code, ErrorCode::WorkerFailed);
     assert!(
@@ -316,7 +333,12 @@ fn worker_memory_quota_is_enforced() {
     let started = Instant::now();
     let error = providers
         .media_probe
-        .probe_with_limits(&probe_request(), &CancelToken::new(), &limits)
+        .probe_with_limits(
+            &probe_request(),
+            &CancelToken::new(),
+            &limits,
+            &attempt_context(),
+        )
         .expect_err("memory quota must stop the allocation");
     assert_eq!(error.code, ErrorCode::WorkerFailed);
     assert!(
@@ -368,4 +390,112 @@ fn worker_large_stderr_is_drained_without_deadlock() {
         .expect_err("fixture returns a structured failure");
     assert_eq!(error.code, ErrorCode::WorkerFailed);
     assert_eq!(error.message, "stderr flood handled");
+}
+
+#[test]
+fn worker_heartbeat_lines_reach_host_registry_and_are_cleared() {
+    let registry = Arc::new(WorkerHeartbeatRegistry::new());
+    let client = Arc::new(
+        WorkerProcessClient::with_command(
+            fixture_binary().to_path_buf(),
+            vec!["heartbeat-delayed".to_owned()],
+            Duration::from_secs(5),
+        )
+        .with_heartbeat_registry(Arc::clone(&registry)),
+    );
+    let providers = Arc::new(worker_providers(client));
+    let context = attempt_context();
+    let context_for_thread = context.clone();
+    let handle = thread::spawn(move || {
+        providers.media_probe.probe_with_limits(
+            &probe_request(),
+            &CancelToken::new(),
+            &ResourceLimits::default(),
+            &context_for_thread,
+        )
+    });
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while registry.heartbeat_count(&context).unwrap_or(0) == 0 {
+        assert!(
+            Instant::now() < deadline,
+            "worker heartbeat was not observed"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+    let error = handle
+        .join()
+        .expect("worker thread")
+        .expect_err("heartbeat fixture returns a structured failure");
+    assert_eq!(error.code, ErrorCode::WorkerFailed);
+    assert_eq!(error.message, "heartbeat fixture complete");
+    assert_eq!(registry.heartbeat_count(&context), None);
+}
+
+#[test]
+fn real_worker_emits_heartbeat_while_ffmpeg_composes() {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return;
+    }
+    let dir = TestDir::new("worker-real-heartbeat").expect("temp dir");
+    let frames = dir.path.join("frames");
+    let staging = dir.path.join("staging");
+    std::fs::create_dir_all(&frames).expect("frames dir");
+    std::fs::create_dir_all(&staging).expect("staging dir");
+    let template = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/frame_720p.png");
+    for index in 0..300_u64 {
+        std::fs::copy(&template, frames.join(format!("frame_{index:06}.png"))).expect("copy frame");
+    }
+    let request = MediaComposeRequest {
+        frames_dir: frames.to_string_lossy().into_owned(),
+        frame_pattern: "frame_%06d.png".to_owned(),
+        first_frame: 0,
+        frame_count: 300,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: 1280,
+        height: 720,
+        output_path: staging.join("output.mp4").to_string_lossy().into_owned(),
+        video_codec: "libopenh264".to_owned(),
+    };
+    let registry = Arc::new(WorkerHeartbeatRegistry::new());
+    let client = Arc::new(
+        WorkerProcessClient::with_command(
+            env!("CARGO_BIN_EXE_autov-worker"),
+            Vec::new(),
+            Duration::from_secs(60),
+        )
+        .with_env("AUTOV_WORKER_HEARTBEAT_INTERVAL_MS", "100")
+        .with_heartbeat_registry(Arc::clone(&registry)),
+    );
+    let providers = Arc::new(worker_providers(client));
+    let context = attempt_context();
+    let context_for_thread = context.clone();
+    let handle = thread::spawn(move || {
+        providers.media_compose.compose_frames_with_limits(
+            &request,
+            &CancelToken::new(),
+            &ResourceLimits::default(),
+            &context_for_thread,
+        )
+    });
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while registry.heartbeat_count(&context).unwrap_or(0) == 0 {
+        assert!(
+            !handle.is_finished(),
+            "worker finished before emitting a heartbeat"
+        );
+        assert!(
+            Instant::now() < deadline,
+            "real worker heartbeat was not observed"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+    let result = handle
+        .join()
+        .expect("worker thread")
+        .expect("compose should succeed");
+    assert_eq!(result.frame_count, 300);
+    assert_eq!(result.width, 1280);
+    assert_eq!(result.height, 720);
+    assert_eq!(registry.heartbeat_count(&context), None);
 }

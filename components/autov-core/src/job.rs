@@ -8,7 +8,9 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
 use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope, ResourceLimits};
-use autov_contracts::ports::{BlobStore, CancelToken, Providers, Repositories, UnitOfWork};
+use autov_contracts::ports::{
+    AttemptContext, BlobStore, CancelToken, Providers, Repositories, UnitOfWork,
+};
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,6 +22,18 @@ pub struct ClaimedAttempt {
     pub attempt_no: u32,
     pub lease_epoch: u64,
     pub lease_id: LeaseId,
+}
+
+impl ClaimedAttempt {
+    pub fn context(&self) -> AttemptContext {
+        AttemptContext {
+            job_id: self.job_id.clone(),
+            node_id: self.node_id.clone(),
+            attempt_no: self.attempt_no,
+            lease_epoch: self.lease_epoch,
+            lease_id: self.lease_id.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -184,6 +198,7 @@ fn execute_node(
     let node = task.node;
     let claim = task.claim;
     let stage_dir = task.stage_dir;
+    let context = claim.context();
     let is_final = task.is_final;
     match &node.parameters {
         NodeParameters::RenderScene2D { spec } => {
@@ -195,7 +210,7 @@ fn execute_node(
             }
             let frames = providers
                 .renderer
-                .render_frames_with_limits(spec, stage_dir, cancel, limits)?;
+                .render_frames_with_limits(spec, stage_dir, cancel, limits, &context)?;
             if frames.first_frame != spec.frame_range.first_frame
                 || frames.frame_count != spec.frame_range.frame_count
                 || frames.width != spec.width
@@ -246,7 +261,7 @@ fn execute_node(
             };
             let result = providers
                 .media_compose
-                .compose_frames_with_limits(&request, cancel, limits)?;
+                .compose_frames_with_limits(&request, cancel, limits, &context)?;
             if result.frame_count != spec.frame_count
                 || result.width != spec.width
                 || result.height != spec.height
@@ -278,7 +293,7 @@ fn execute_node(
             }
             let result = providers
                 .media_probe
-                .probe_with_limits(request, cancel, limits)?;
+                .probe_with_limits(request, cancel, limits, &context)?;
             let report_path = stage_dir.join("probe.json");
             let bytes = serde_json::to_vec_pretty(&result).map_err(|error| {
                 CoreError::new(

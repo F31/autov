@@ -30,6 +30,6 @@
 
 ## 边界
 
-- 心跳由 Host 后台线程按当前注册表续租，而不是由独立 Worker 自报心跳；独立 Worker 协议与进程树隔离已在后续 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 实现，资源配额已在 [Worker 资源限制证据](S1-2026-12-16-worker-resource-limits.md) 实现；Worker 自报心跳仍属后续任务。
+- 心跳由 Host 后台线程按当前注册表续租；独立 Worker 协议与进程树隔离已在后续 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 实现，资源配额已在 [Worker 资源限制证据](S1-2026-12-16-worker-resource-limits.md) 实现，Worker 自报心跳已在 [Worker 心跳证据](S1-2026-12-16-worker-heartbeat.md) 实现。
 - 尚未实现每次心跳失败的重试/退避指标与 UI 展示。
 - 过期租约恢复目前按单 runner 串行假设处理；并行多 Worker 下逐 attempt 恢复仍需设计。
