@@ -111,6 +111,27 @@ impl Scene2DRenderer for UnusedRenderer {
     }
 }
 
+struct ImmediateProbe;
+impl MediaProbeProvider for ImmediateProbe {
+    fn probe(
+        &self,
+        _request: &MediaProbeRequest,
+        _cancel: &CancelToken,
+    ) -> CoreResult<MediaProbeResult> {
+        Ok(MediaProbeResult {
+            has_video: false,
+            has_audio: false,
+            duration_ms: 0,
+            width: None,
+            height: None,
+            frame_rate: None,
+            video_codec: None,
+            audio_codec: None,
+            sample_rate: None,
+        })
+    }
+}
+
 struct UnusedComposer;
 impl MediaComposeProvider for UnusedComposer {
     fn compose_frames(
@@ -293,4 +314,51 @@ fn service_cancel_signal_prevents_final_commit_race() {
     .expect("attempt read")
     .expect("attempt");
     assert_eq!(attempt.state, AttemptState::Cancelled);
+}
+
+#[test]
+fn committed_job_is_terminal_and_late_cancel_is_already_terminal() {
+    let dir = TestDir::new("cancel-after-commit").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+    let plan = create_plan(
+        &mut uow,
+        compile_probe(&workspace_id(), &source()).expect("probe plan"),
+    )
+    .expect("plan");
+    let started = start_job(
+        &mut uow,
+        &plan.plan_id,
+        "test",
+        "success-before-cancel",
+        &[],
+        1_000,
+    )
+    .expect("start");
+    let job_id = started.job.job_id.clone();
+    let immediate_providers = Providers {
+        renderer: Arc::new(UnusedRenderer),
+        media_probe: Arc::new(ImmediateProbe),
+        media_compose: Arc::new(UnusedComposer),
+        source_fetch: None,
+    };
+    let cancel = CancelToken::new();
+    let mut blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");
+    let job = run_job(
+        &mut uow,
+        &immediate_providers,
+        &mut blobs,
+        &SystemClock,
+        &job_id,
+        &cancel,
+    )
+    .expect("job");
+    assert_eq!(job.state, JobState::Succeeded);
+    assert_eq!(
+        cancel_job(&mut uow, &job_id, SystemClock.now_ms()).expect("late cancel"),
+        CancelOutcome::AlreadyTerminal
+    );
+    let after = autov_core::job::get_job(&mut uow, &job_id)
+        .expect("read")
+        .expect("job");
+    assert_eq!(after.state, JobState::Succeeded);
 }

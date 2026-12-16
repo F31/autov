@@ -12,7 +12,7 @@ use autov_core::clock::Clock;
 use autov_core::project;
 use autov_core::{job, plan};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -58,6 +58,26 @@ impl HostService {
             instance_epoch: self.instance_epoch,
             host_version: HOST_VERSION.to_owned(),
         }
+    }
+
+    /// Startup recovery: fence/recover expired leases, requeue jobs that can
+    /// restart from the same immutable plan, finalize cancelled jobs, and
+    /// spawn every durable queued job. Called once before the IPC server starts.
+    pub fn recover_on_start(&self) -> CoreResult<job::LeaseRecoveryReport> {
+        let mut uow = self.open_uow()?;
+        let report = job::recover_expired_leases(&mut uow, SystemClock.now_ms())?;
+        let queued_jobs = autov_core::transaction::within_transaction(&mut uow, |repositories| {
+            repositories.jobs().list_queued_jobs()
+        })?;
+        drop(uow);
+        let mut job_ids: BTreeSet<JobId> = report.requeued_job_ids.iter().cloned().collect();
+        for job in queued_jobs {
+            job_ids.insert(job.job_id);
+        }
+        for job_id in job_ids {
+            self.spawn_job(job_id)?;
+        }
+        Ok(report)
     }
 
     pub fn handle(&self, request: HostRequest) -> HostResponse {
@@ -220,6 +240,9 @@ impl HostService {
                     "job cancellation registry lock is poisoned",
                 )
             })?;
+            if cancellations.contains_key(&job_id) {
+                return Ok(());
+            }
             cancellations.insert(job_id.clone(), cancel.clone());
         }
         let cancellations = Arc::clone(&self.job_cancellations);

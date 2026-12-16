@@ -8,7 +8,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
 use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope};
-use autov_contracts::ports::{BlobStore, CancelToken, Providers, UnitOfWork};
+use autov_contracts::ports::{BlobStore, CancelToken, Providers, Repositories, UnitOfWork};
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,6 +20,13 @@ pub struct ClaimedAttempt {
     pub attempt_no: u32,
     pub lease_epoch: u64,
     pub lease_id: LeaseId,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LeaseRecoveryReport {
+    pub expired_leases: usize,
+    pub requeued_job_ids: Vec<JobId>,
+    pub cancelled_job_ids: Vec<JobId>,
 }
 
 /// Executes one queued job synchronously on the caller's thread. The host
@@ -319,15 +326,6 @@ fn claim_attempt(
             ));
         }
         let latest_attempt = repositories.jobs().latest_attempt(job_id, node_id)?;
-        if matches!(
-            latest_attempt.as_ref().map(|attempt| attempt.state),
-            Some(AttemptState::Succeeded)
-        ) {
-            return Err(CoreError::new(
-                ErrorCode::UnsupportedOperation,
-                "the plan node already has a successful attempt; resume is unsupported in M0",
-            ));
-        }
         let attempt_no = latest_attempt
             .as_ref()
             .map(|attempt| attempt.attempt_no.saturating_add(1))
@@ -611,69 +609,168 @@ fn finish_cancelled(
     now_ms: i64,
 ) -> CoreResult<Job> {
     within_transaction(uow, |repositories| {
-        let mut job = repositories
-            .jobs()
-            .get_job(job_id)?
-            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
-        if job.state.is_terminal() {
-            return Ok(job);
-        }
-        job.cancel_requested = true;
-        if let Some(claim) = claim {
-            if let Some(mut attempt) =
-                repositories
-                    .jobs()
-                    .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+        finish_cancelled_in(repositories, job_id, claim, now_ms)
+    })
+}
+
+fn finish_cancelled_in(
+    repositories: &mut dyn Repositories,
+    job_id: &JobId,
+    claim: Option<&ClaimedAttempt>,
+    now_ms: i64,
+) -> CoreResult<Job> {
+    let mut job = repositories
+        .jobs()
+        .get_job(job_id)?
+        .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+    if job.state.is_terminal() {
+        return Ok(job);
+    }
+    job.cancel_requested = true;
+    if let Some(claim) = claim {
+        if let Some(mut attempt) =
+            repositories
+                .jobs()
+                .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+        {
+            if matches!(attempt.state, AttemptState::Claimed | AttemptState::Running)
+                && attempt.lease_epoch == claim.lease_epoch
             {
-                if matches!(attempt.state, AttemptState::Claimed | AttemptState::Running)
-                    && attempt.lease_epoch == claim.lease_epoch
-                {
-                    attempt.state = AttemptState::Cancelled;
-                    attempt.ended_at_ms = Some(now_ms);
-                    attempt.error = Some(CoreError::new(
-                        ErrorCode::Cancelled,
-                        "job cancellation completed before node commit",
-                    ));
-                    attempt.validate()?;
-                    repositories.jobs().update_attempt(&attempt)?;
-                }
-            }
-        }
-        if matches!(job.state, JobState::Running | JobState::Verifying) {
-            let expected = job.aggregate_version;
-            job.transition(JobState::Cancelling)?;
-            job.updated_at_ms = now_ms;
-            if !repositories.jobs().update_job_cas(&job, expected)? {
-                return Err(CoreError::new(
-                    ErrorCode::LeaseFenced,
-                    "job version changed while entering cancelling",
+                attempt.state = AttemptState::Cancelled;
+                attempt.ended_at_ms = Some(now_ms);
+                attempt.error = Some(CoreError::new(
+                    ErrorCode::Cancelled,
+                    "job cancellation completed before node commit",
                 ));
+                attempt.validate()?;
+                repositories.jobs().update_attempt(&attempt)?;
             }
         }
+    }
+    if matches!(job.state, JobState::Running | JobState::Verifying) {
         let expected = job.aggregate_version;
-        if !matches!(
-            job.state,
-            JobState::Queued
-                | JobState::Cancelling
-                | JobState::InputRequired
-                | JobState::Reconciling
-                | JobState::RetryWait
-        ) {
-            return Err(CoreError::new(
-                ErrorCode::JobTerminal,
-                format!("job cannot be cancelled from state {:?}", job.state),
-            ));
-        }
-        job.transition(JobState::Cancelled)?;
-        job.terminal_reason = Some("cancelled".to_owned());
+        job.transition(JobState::Cancelling)?;
         job.updated_at_ms = now_ms;
         if !repositories.jobs().update_job_cas(&job, expected)? {
             return Err(CoreError::new(
                 ErrorCode::LeaseFenced,
-                "job version changed while finalizing cancellation",
+                "job version changed while entering cancelling",
             ));
         }
-        Ok(job)
+    }
+    let expected = job.aggregate_version;
+    if !matches!(
+        job.state,
+        JobState::Queued
+            | JobState::Cancelling
+            | JobState::InputRequired
+            | JobState::Reconciling
+            | JobState::RetryWait
+    ) {
+        return Err(CoreError::new(
+            ErrorCode::JobTerminal,
+            format!("job cannot be cancelled from state {:?}", job.state),
+        ));
+    }
+    job.transition(JobState::Cancelled)?;
+    job.terminal_reason = Some("cancelled".to_owned());
+    job.updated_at_ms = now_ms;
+    if !repositories.jobs().update_job_cas(&job, expected)? {
+        return Err(CoreError::new(
+            ErrorCode::LeaseFenced,
+            "job version changed while finalizing cancellation",
+        ));
+    }
+    Ok(job)
+}
+
+/// Recovers jobs whose active attempt lease expired (for example after a host
+/// crash). The plan is never changed: an expired running attempt is fenced as
+/// failed, completed progress is reset and the job is requeued for a fresh
+/// execution from the same immutable Plan. Cancellation always wins and is
+/// finalized to a single terminal `Cancelled` state.
+pub fn recover_expired_leases(
+    uow: &mut dyn UnitOfWork,
+    now_ms: i64,
+) -> CoreResult<LeaseRecoveryReport> {
+    within_transaction(uow, |repositories| {
+        let leases = repositories.jobs().list_expired_active_leases(now_ms)?;
+        let mut report = LeaseRecoveryReport {
+            expired_leases: leases.len(),
+            ..Default::default()
+        };
+        for lease in leases {
+            let Some(mut job) = repositories.jobs().get_job(&lease.job_id)? else {
+                continue;
+            };
+            if job.state.is_terminal() {
+                continue;
+            }
+            let Some(mut attempt) = repositories.jobs().get_attempt(
+                &lease.job_id,
+                &lease.plan_node_id,
+                lease.attempt_no,
+            )?
+            else {
+                continue;
+            };
+            if attempt.state != AttemptState::Running || attempt.lease_epoch != lease.lease_epoch {
+                continue;
+            }
+            let claim = ClaimedAttempt {
+                job_id: lease.job_id.clone(),
+                node_id: lease.plan_node_id.clone(),
+                attempt_no: lease.attempt_no,
+                lease_epoch: lease.lease_epoch,
+                lease_id: lease.lease_id.clone(),
+            };
+            if job.cancel_requested || job.state == JobState::Cancelling {
+                finish_cancelled_in(repositories, &lease.job_id, Some(&claim), now_ms)?;
+                if !report.cancelled_job_ids.contains(&lease.job_id) {
+                    report.cancelled_job_ids.push(lease.job_id);
+                }
+                continue;
+            }
+            if job.state != JobState::Running {
+                continue;
+            }
+            attempt.state = AttemptState::Failed;
+            attempt.ended_at_ms = Some(now_ms);
+            attempt.error = Some(CoreError::new(
+                ErrorCode::LeaseExpired,
+                "worker lease expired before the node completed",
+            ));
+            attempt.validate()?;
+            repositories.jobs().update_attempt(&attempt)?;
+
+            // The runner is serial today; restarting from zero completed nodes
+            // re-runs the same immutable graph and avoids relying on partial
+            // in-memory render state or stale staging directories.
+            let expected = job.aggregate_version;
+            job.progress.completed_nodes = 0;
+            job.progress.phase = None;
+            job.transition(JobState::RetryWait)?;
+            job.updated_at_ms = now_ms;
+            if !repositories.jobs().update_job_cas(&job, expected)? {
+                return Err(CoreError::new(
+                    ErrorCode::LeaseFenced,
+                    "job version changed while recovering an expired lease",
+                ));
+            }
+            let expected = job.aggregate_version;
+            job.transition(JobState::Queued)?;
+            job.updated_at_ms = now_ms;
+            if !repositories.jobs().update_job_cas(&job, expected)? {
+                return Err(CoreError::new(
+                    ErrorCode::LeaseFenced,
+                    "job version changed while requeueing a recovered job",
+                ));
+            }
+            if !report.requeued_job_ids.contains(&lease.job_id) {
+                report.requeued_job_ids.push(lease.job_id);
+            }
+        }
+        Ok(report)
     })
 }
 

@@ -62,6 +62,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         instance_epoch,
         providers,
     );
+    service.recover_on_start()?;
     let server = HostServer::bind(session, workspace_id, HOST_VERSION, ServerConfig::default())?;
     eprintln!(
         "autov-core-host ready: workspace={} epoch={} pipe={}",

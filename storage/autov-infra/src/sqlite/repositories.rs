@@ -461,6 +461,81 @@ impl JobRepository for SqliteRepositories<'_, '_> {
         Ok(job)
     }
 
+    fn list_queued_jobs(&mut self) -> CoreResult<Vec<Job>> {
+        let queued = encode_token(&JobState::Queued, "job state")?;
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT job_id, plan_id, plan_hash, kind, state, progress_json, cancel_requested,
+                        aggregate_version, created_at_ms, updated_at_ms, terminal_reason
+                 FROM job_jobs
+                 WHERE state = ?1
+                 ORDER BY created_at_ms, job_id",
+            )
+            .map_err(|error| sqlite_error("prepare queued jobs query", error))?;
+        let rows = statement
+            .query_map(params![queued.as_str()], job_from_row)
+            .map_err(|error| sqlite_error("query queued jobs", error))?;
+        let mut jobs = Vec::new();
+        for row in rows {
+            let job = row.map_err(|error| sqlite_error("read queued job", error))?;
+            job.validate()?;
+            jobs.push(job);
+        }
+        Ok(jobs)
+    }
+
+    fn list_expired_active_leases(&mut self, now_ms: i64) -> CoreResult<Vec<Lease>> {
+        let running_attempt = encode_token(&AttemptState::Running, "attempt state")?;
+        let running_job = encode_token(&JobState::Running, "job state")?;
+        let cancelling_job = encode_token(&JobState::Cancelling, "job state")?;
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT l.lease_id, l.job_id, l.plan_node_id, l.attempt_no, l.lease_epoch,
+                        l.expires_at_ms
+                 FROM job_leases l
+                 JOIN job_attempts a
+                   ON a.job_id = l.job_id
+                  AND a.plan_node_id = l.plan_node_id
+                  AND a.attempt_no = l.attempt_no
+                 JOIN job_jobs j ON j.job_id = l.job_id
+                 WHERE l.expires_at_ms < ?1
+                   AND a.state = ?2
+                   AND j.state IN (?3, ?4)
+                   AND NOT EXISTS (
+                       SELECT 1 FROM job_leases newer
+                       WHERE newer.job_id = l.job_id
+                         AND newer.plan_node_id = l.plan_node_id
+                         AND (
+                             newer.lease_epoch > l.lease_epoch
+                             OR (
+                                 newer.lease_epoch = l.lease_epoch
+                                 AND newer.attempt_no > l.attempt_no
+                             )
+                         )
+                   )
+                 ORDER BY l.job_id, l.plan_node_id",
+            )
+            .map_err(|error| sqlite_error("prepare expired leases query", error))?;
+        let rows = statement
+            .query_map(
+                params![
+                    now_ms,
+                    running_attempt.as_str(),
+                    running_job.as_str(),
+                    cancelling_job.as_str()
+                ],
+                lease_from_row,
+            )
+            .map_err(|error| sqlite_error("query expired leases", error))?;
+        let mut leases = Vec::new();
+        for row in rows {
+            leases.push(row.map_err(|error| sqlite_error("read expired lease", error))?);
+        }
+        Ok(leases)
+    }
+
     fn update_job_cas(&mut self, job: &Job, expected_version: u64) -> CoreResult<bool> {
         job.validate()?;
         let kind = encode_token(&job.kind, "job kind")?;
