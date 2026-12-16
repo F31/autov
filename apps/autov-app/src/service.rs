@@ -5,11 +5,13 @@ use autov_contracts::api::{
     HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{JobId, WorkspaceId};
-use autov_contracts::job::CancelOutcome;
+use autov_contracts::job::{CancelOutcome, JobState};
 use autov_contracts::ports::{BlobStore, CancelToken, Providers};
 use autov_core::clock::Clock;
 use autov_core::project;
+use autov_core::transaction::within_transaction;
 use autov_core::{job, plan};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -17,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 const HOST_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const JOB_QUEUED_CONSUMER: &str = "job.queued.dispatcher";
 
 #[derive(Clone)]
 pub struct HostService {
@@ -77,7 +80,67 @@ impl HostService {
         for job_id in job_ids {
             self.spawn_job(job_id)?;
         }
+        self.dispatch_pending_events(64)?;
         Ok(report)
+    }
+
+    /// Delivers pending outbox events. The job.queued consumer is idempotent:
+    /// a job already running or terminal is not spawned again, and a consumed
+    /// `(event_id, consumer)` pair is skipped on duplicate delivery.
+    pub fn dispatch_pending_events(&self, limit: usize) -> CoreResult<usize> {
+        if limit == 0 {
+            return Ok(0);
+        }
+        let mut uow = self.open_uow()?;
+        let events = within_transaction(&mut uow, |repositories| {
+            repositories.outbox().list_pending_events(limit)
+        })?;
+        let mut processed = 0;
+        for event in events {
+            if event.event_type != JOB_QUEUED_EVENT {
+                continue;
+            }
+            let consumed = within_transaction(&mut uow, |repositories| {
+                repositories
+                    .outbox()
+                    .was_event_consumed(&event.event_id, JOB_QUEUED_CONSUMER)
+            })?;
+            if consumed {
+                within_transaction(&mut uow, |repositories| {
+                    repositories
+                        .outbox()
+                        .mark_event_dispatched(&event.event_id, SystemClock.now_ms())
+                        .map(|_| ())
+                })?;
+                processed += 1;
+                continue;
+            }
+            let job_id = JobId::new(event.aggregate_id.as_str())?;
+            let job = job::get_job(&mut uow, &job_id)?;
+            let Some(job) = job else {
+                return Err(CoreError::not_found(format!(
+                    "outbox event {} references missing job {job_id}",
+                    event.event_id
+                )));
+            };
+            if job.state == JobState::Queued {
+                self.spawn_job(job_id.clone())?;
+            }
+            within_transaction(&mut uow, |repositories| {
+                let now_ms = SystemClock.now_ms();
+                repositories.outbox().record_event_consumed(
+                    &event.event_id,
+                    JOB_QUEUED_CONSUMER,
+                    now_ms,
+                )?;
+                repositories
+                    .outbox()
+                    .mark_event_dispatched(&event.event_id, now_ms)?;
+                Ok(())
+            })?;
+            processed += 1;
+        }
+        Ok(processed)
     }
 
     pub fn handle(&self, request: HostRequest) -> HostResponse {
@@ -178,13 +241,8 @@ impl HostService {
                     &request.grant_ids,
                     SystemClock.now_ms(),
                 )?;
-                if started.created {
-                    if let Err(error) = self.spawn_job(started.job.job_id.clone()) {
-                        let _ =
-                            job::cancel_job(&mut uow, &started.job.job_id, SystemClock.now_ms());
-                        return Err(error);
-                    }
-                }
+                drop(uow);
+                self.dispatch_pending_events(16)?;
                 Ok(HostResponse::JobStarted(JobStarted {
                     job: started.job,
                     created: started.created,

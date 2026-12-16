@@ -1096,4 +1096,36 @@ impl OutboxRepository for SqliteRepositories<'_, '_> {
             .map_err(|error| sqlite_error("mark outbox event dispatched", error))?;
         Ok(updated == 1)
     }
+
+    fn was_event_consumed(&mut self, event_id: &str, consumer: &str) -> CoreResult<bool> {
+        let consumed: i64 = self
+            .transaction
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM event_deliveries
+                    WHERE event_id = ?1 AND consumer = ?2
+                 )",
+                params![event_id, consumer],
+                |row| row.get(0),
+            )
+            .map_err(|error| sqlite_error("read event delivery", error))?;
+        Ok(consumed != 0)
+    }
+
+    fn record_event_consumed(
+        &mut self,
+        event_id: &str,
+        consumer: &str,
+        consumed_at_ms: i64,
+    ) -> CoreResult<bool> {
+        let inserted = self
+            .transaction
+            .execute(
+                "INSERT OR IGNORE INTO event_deliveries (event_id, consumer, consumed_at_ms)
+                 VALUES (?1, ?2, ?3)",
+                params![event_id, consumer, consumed_at_ms],
+            )
+            .map_err(|error| sqlite_error("record event delivery", error))?;
+        Ok(inserted == 1)
+    }
 }

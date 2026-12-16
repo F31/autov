@@ -63,6 +63,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         providers,
     );
     service.recover_on_start()?;
+    let outbox_service = service.clone();
+    std::thread::Builder::new()
+        .name("autov-outbox".to_owned())
+        .spawn(move || loop {
+            if let Err(error) = outbox_service.dispatch_pending_events(64) {
+                eprintln!("autov-core-host outbox dispatcher: {error}");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        })?;
     let server = HostServer::bind(session, workspace_id, HOST_VERSION, ServerConfig::default())?;
     eprintln!(
         "autov-core-host ready: workspace={} epoch={} pipe={}",

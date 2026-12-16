@@ -154,6 +154,13 @@ pub trait OutboxRepository {
     fn get_event(&mut self, event_id: &str) -> CoreResult<Option<EventEnvelope>>;
     fn list_pending_events(&mut self, limit: usize) -> CoreResult<Vec<EventEnvelope>>;
     fn mark_event_dispatched(&mut self, event_id: &str, dispatched_at_ms: i64) -> CoreResult<bool>;
+    fn was_event_consumed(&mut self, event_id: &str, consumer: &str) -> CoreResult<bool>;
+    fn record_event_consumed(
+        &mut self,
+        event_id: &str,
+        consumer: &str,
+        consumed_at_ms: i64,
+    ) -> CoreResult<bool>;
 }
 
 /// A content-addressed managed blob store. `put_file` stages/copies a file,

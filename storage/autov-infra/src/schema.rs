@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -30,6 +30,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 2,
         sql: SCHEMA_V2,
+    },
+    Migration {
+        version: 3,
+        sql: SCHEMA_V3,
     },
 ];
 
@@ -162,4 +166,15 @@ CREATE TABLE event_outbox (
 );
 CREATE INDEX event_outbox_pending_idx
     ON event_outbox (dispatched_at_ms, occurred_at_ms, event_id);
+"#;
+
+const SCHEMA_V3: &str = r#"
+CREATE TABLE event_deliveries (
+    event_id TEXT NOT NULL REFERENCES event_outbox (event_id),
+    consumer TEXT NOT NULL,
+    consumed_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (event_id, consumer)
+);
+CREATE INDEX event_deliveries_consumer_idx
+    ON event_deliveries (consumer, consumed_at_ms);
 "#;

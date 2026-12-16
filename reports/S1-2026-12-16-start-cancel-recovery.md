@@ -43,9 +43,8 @@
 
 ## 边界与未完成
 
-- Outbox 已经事务内写入并支持读取/dispatch 标记，但真正的事件投递器、重试和消费者 event_id 去重尚未接入。
+- Outbox 事务内写入、实际 `job.queued` 投递与 `(event_id, consumer)` 去重已在后续 [Outbox 投递证据](S1-2026-12-16-outbox-delivery.md) 中实现；重试深度、cursor/快照和其他消费者仍开放。
 - `start_preparation` / `start_production` 尚未作为独立命名用例暴露；当前统一通过 `start_job` 实现启动事务。
 - Lease 心跳续租、并发多 Worker 下逐 attempt 恢复、Worker 进程隔离/强杀仍属 S1 后续。
 - 生产 source.fetch Provider、Host 非本地审批 UI 与动态 policy epoch 仍未实现；当前 policy epoch 为固定常量。
 - G05/任务 1.8 仍按用户批准延后，不宣称完整 Base。
-
