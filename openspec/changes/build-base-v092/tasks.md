@@ -20,7 +20,7 @@
 - [x] 2.4 定义并测试 C04 Capability Core：`scene2d.render`、`media.probe`、`media.compose` 与 `source.fetch` 的合同、类型端口、探测、取消、错误和 fixture；验证：合同测试与真实最小 fixture 通过，语音相关合同仅保留接口而不纳入 Base 门禁。
 - [x] 2.5 定义并测试 C05 Plan/Job：Operation/Preparation/Production typed envelope、canonical hash 测试向量、Job/Attempt、租约/检查点/结果、依赖声明结构；验证：同一完整输入产生相同 hash，估算与观察不改变 hash，非法 scope/body 被拒绝。
 - [x] 2.6 定义并测试 C06 Effect/Authorization：本地默认范围、外发/收费/覆盖前授权、预授权档位、预算/未知远程、安全停止与撤销；验证：自授权、超范围、过期、撤销与并发消费 fixture 均按预期阻断或记录。
-- [ ] 2.7 形成 V09-ADR01 至 V09-ADR09 的 Base 核心子集决策记录，并将 Schema、测试向量与任务链接到对应决策；验证：ADR 评审通过，无重复权威规范或与 §30/§39 冲突的条款。
+- [x] 2.7 形成 V09-ADR01 至 V09-ADR09 的 Base 核心子集决策记录，并将 Schema、测试向量与任务链接到对应决策；验证：ADR 评审通过，无重复权威规范或与 §30/§39 冲突的条款。
 
 ## 3. 平台底座与单写宿主
 
