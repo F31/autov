@@ -1,0 +1,249 @@
+//! Interactive trusted-local approval CLI.
+//!
+//! This binary is the only executable the Core Host trusts for approval
+//! mutations. It requires a real terminal, displays the plan-bound scope, and
+//! asks for explicit confirmation before issuing or revoking an ApprovalGrant.
+
+use autov_app::host_connect::connect_or_start;
+use autov_contracts::api::{HostRequest, HostResponse, IssueApprovalGrantRequest};
+use autov_contracts::ids::{GrantId, PlanId};
+use autov_contracts::policy::AuthorizationAction;
+use autov_core::plan::required_authorization_actions;
+use autov_kernel::HostClient;
+use std::collections::BTreeMap;
+use std::io::{IsTerminal, Write};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("autov-approve: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let parsed = parse(std::env::args().skip(1).collect())?;
+    if parsed.help || parsed.command.is_none() {
+        print_help();
+        return Ok(ExitCode::SUCCESS);
+    }
+    let workspace = match parsed.values.get("--workspace") {
+        Some(path) => PathBuf::from(path),
+        None => match std::env::var_os("AUTOV_WORKSPACE") {
+            Some(path) => PathBuf::from(path),
+            None => std::env::current_dir()?,
+        },
+    };
+    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+        return Err("approval requires an interactive terminal".into());
+    }
+    let mut client = connect_or_start(&workspace)?;
+    match parsed.command.as_deref() {
+        Some("grant") => issue(&mut client, &parsed),
+        Some("revoke") => revoke(&mut client, &parsed),
+        Some(other) => Err(format!("unknown command {other:?}").into()),
+        None => Err("missing approval command".into()),
+    }
+}
+
+fn issue(client: &mut HostClient, parsed: &Parsed) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let plan_id = PlanId::new(required(parsed, "--plan")?)?;
+    let grant_id = GrantId::new(required(parsed, "--grant-id")?)?;
+    let actor = required(parsed, "--actor")?.to_owned();
+    let action = parse_action(required(parsed, "--action")?)?;
+    let remaining_uses = parsed
+        .values
+        .get("--uses")
+        .map(|value| value.parse::<u32>())
+        .transpose()?
+        .unwrap_or(1);
+    let expires_at_ms = parsed
+        .values
+        .get("--expires-at-ms")
+        .map(|value| value.parse::<i64>())
+        .transpose()?
+        .unwrap_or_else(|| now_ms().saturating_add(60 * 60 * 1000));
+
+    let plan = match client.request(&HostRequest::GetPlan {
+        plan_id: plan_id.clone(),
+    })? {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected plan response: {other:?}").into()),
+    };
+    let required_actions = required_authorization_actions(&plan.contract);
+    if !required_actions.contains(&action) {
+        return Err(format!("action {action:?} is not required by plan {plan_id}").into());
+    }
+    println!("Plan: {}", plan.plan_id);
+    println!("Plan hash: {}", plan.canonical_plan_hash.as_str());
+    println!("Purpose: {:?}", plan.contract.purpose);
+    println!("Graph nodes: {}", plan.contract.graph.nodes.len());
+    println!("Effects: {:?}", plan.contract.effects);
+    println!(
+        "Approved destinations: {:?}",
+        plan.contract.approved_data_destinations
+    );
+    println!("Cost upper bound: {}", plan.contract.cost_upper_bound);
+    println!("Resource limits: {:?}", plan.contract.resource_limits);
+    println!("Plan expiry: {:?}", plan.contract.expiry_ms);
+    println!("Required actions: {:?}", required_actions);
+    println!(
+        "Requested grant: id={grant_id} actor={actor} action={action:?} uses={remaining_uses} expires_at_ms={expires_at_ms}"
+    );
+    confirm("Type APPROVE to issue this grant: ", "APPROVE")?;
+    let response = client.request(&HostRequest::IssueApprovalGrant(
+        IssueApprovalGrantRequest {
+            grant_id,
+            plan_id,
+            actor,
+            action,
+            remaining_uses,
+            expires_at_ms: Some(expires_at_ms),
+        },
+    ))?;
+    print_grant(response)
+}
+
+fn revoke(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let grant_id = GrantId::new(required(parsed, "--grant-id")?)?;
+    println!("Requested revocation of grant: {grant_id}");
+    confirm("Type REVOKE to revoke this grant: ", "REVOKE")?;
+    let response = client.request(&HostRequest::RevokeApprovalGrant { grant_id })?;
+    print_grant(response)
+}
+
+fn print_grant(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match response {
+        HostResponse::Grant(grant) => {
+            println!("{}", serde_json::to_string_pretty(&grant)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected approval response: {other:?}").into()),
+    }
+}
+
+fn confirm(prompt: &str, expected: &str) -> Result<(), Box<dyn std::error::Error>> {
+    print!("{prompt}");
+    std::io::stdout().flush()?;
+    let mut line = String::new();
+    std::io::stdin().read_line(&mut line)?;
+    let answer = line.trim();
+    if answer == expected {
+        Ok(())
+    } else {
+        Err("approval was not confirmed".into())
+    }
+}
+
+fn required<'a>(parsed: &'a Parsed, flag: &str) -> Result<&'a str, Box<dyn std::error::Error>> {
+    parsed
+        .values
+        .get(flag)
+        .map(String::as_str)
+        .ok_or_else(|| format!("missing required option {flag}").into())
+}
+
+fn parse_action(value: &str) -> Result<AuthorizationAction, Box<dyn std::error::Error>> {
+    match value {
+        "network" => Ok(AuthorizationAction::Network),
+        "paid" => Ok(AuthorizationAction::Paid),
+        "export" => Ok(AuthorizationAction::Export),
+        "overwrite" => Ok(AuthorizationAction::Overwrite),
+        "publish" => Ok(AuthorizationAction::Publish),
+        "model_call" => Ok(AuthorizationAction::ModelCall),
+        "irreversible" => Ok(AuthorizationAction::Irreversible),
+        other => Err(format!("unsupported action {other:?}").into()),
+    }
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| i64::try_from(duration.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
+struct Parsed {
+    command: Option<String>,
+    values: BTreeMap<String, String>,
+    help: bool,
+}
+
+fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
+    let mut parsed = Parsed {
+        command: None,
+        values: BTreeMap::new(),
+        help: false,
+    };
+    let mut index = 0;
+    while index < arguments.len() {
+        let argument = &arguments[index];
+        if argument == "--help" || argument == "-h" {
+            parsed.help = true;
+            index += 1;
+            continue;
+        }
+        if argument.starts_with("--") {
+            const VALUE_FLAGS: &[&str] = &[
+                "--workspace",
+                "--plan",
+                "--grant-id",
+                "--actor",
+                "--action",
+                "--uses",
+                "--expires-at-ms",
+            ];
+            if !VALUE_FLAGS.contains(&argument.as_str()) {
+                return Err(format!("unknown option {argument:?}").into());
+            }
+            let value = arguments
+                .get(index + 1)
+                .ok_or_else(|| format!("option {argument} requires a value"))?;
+            if parsed
+                .values
+                .insert(argument.clone(), value.clone())
+                .is_some()
+            {
+                return Err(format!("option {argument} was supplied more than once").into());
+            }
+            index += 2;
+            continue;
+        }
+        if parsed.command.is_some() {
+            return Err(format!("unexpected argument {argument:?}").into());
+        }
+        parsed.command = Some(argument.clone());
+        index += 1;
+    }
+    Ok(parsed)
+}
+
+fn print_help() {
+    println!(
+        "autov-approve - trusted local ApprovalGrant CLI\n\
+         \n\
+         Global options:\n\
+           --workspace <dir>       Workspace directory (default: AUTOV_WORKSPACE or cwd)\n\
+         \n\
+         Commands:\n\
+           grant --plan <plan-id> --grant-id <id> --actor <actor> \\\n\
+                 --action <network|paid|export> [--uses <n>] [--expires-at-ms <ms>]\n\
+           revoke --grant-id <id>\n\
+         \n\
+         Approval mutations are accepted only from this executable and only\n\
+         after interactive confirmation."
+    );
+}

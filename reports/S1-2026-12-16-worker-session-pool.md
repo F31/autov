@@ -47,5 +47,4 @@
 - 最终响应必须为单行 JSON；测试 fixture 在写最终响应后退出，因此不会被池复用。
 - 真实 FFmpeg 复用测试在缺少 `AUTOV_FFMPEG/AUTOV_FFPROBE` 时显式 `not_run`。
 - 输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱、多 Worker 恢复矩阵仍未实现；S1 任务 7.6/7.7 保持未勾选。
-- 既有 Outbox 重试/游标、生产 `source.fetch`、Host 审批仍按原边界开放。
-
+- Host 可信本地审批通道已由 [可信审批通道证据](S1-2026-12-16-trusted-approval-channel.md) 实现；既有 Outbox 重试/游标、生产 `source.fetch` 仍按原边界开放。

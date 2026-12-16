@@ -1,7 +1,7 @@
 use autov_app::files::font_resource;
+use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
-    CreateProbePlanRequest, CreateProductionPlanRequest, HostHandshakeRequest, HostRequest,
-    HostResponse, StartJobRequest, HOST_PROTOCOL_VERSION,
+    CreateProbePlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse, StartJobRequest,
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::FontResource;
@@ -11,11 +11,11 @@ use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
 use autov_contracts::time::Fps;
-use autov_kernel::{ClientConfig, HostClient, TransportError};
+use autov_kernel::HostClient;
 use serde::Serialize;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::process::{ExitCode, Stdio};
+use std::path::PathBuf;
+use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 const VALUE_FLAGS: &[&str] = &[
@@ -453,88 +453,6 @@ fn print_response(response: HostResponse) -> Result<ExitCode, Box<dyn std::error
 
 fn print_json<T: Serialize>(value: &T) -> Result<(), Box<dyn std::error::Error>> {
     println!("{}", serde_json::to_string_pretty(value)?);
-    Ok(())
-}
-
-fn connect_or_start(workspace: &Path) -> Result<HostClient, Box<dyn std::error::Error>> {
-    std::fs::create_dir_all(workspace)?;
-    let handshake = HostHandshakeRequest {
-        workspace_id: WorkspaceId::default_workspace()?,
-        protocol_version: HOST_PROTOCOL_VERSION,
-        expected_instance_epoch: None,
-    };
-    let config = ClientConfig {
-        connect_timeout: Duration::from_millis(400),
-        ..ClientConfig::default()
-    };
-    match HostClient::connect(workspace, &handshake, config) {
-        Ok(client) => Ok(client),
-        Err(error) => {
-            if std::env::var_os("AUTOV_NO_AUTOSTART").is_some() {
-                return Err(Box::new(error));
-            }
-            let can_retry = !matches!(
-                error,
-                TransportError::HandshakeRejected(_)
-                    | TransportError::InvalidMessage(_)
-                    | TransportError::InvalidInput(_)
-                    | TransportError::FrameTooLarge { .. }
-            );
-            if !can_retry {
-                return Err(Box::new(error));
-            }
-            spawn_host(workspace)?;
-            let deadline = Instant::now() + Duration::from_secs(20);
-            loop {
-                match HostClient::connect(workspace, &handshake, config) {
-                    Ok(client) => return Ok(client),
-                    Err(last_error) => {
-                        if Instant::now() >= deadline {
-                            return Err(format!(
-                                "could not connect to autov Core Host: {last_error}"
-                            )
-                            .into());
-                        }
-                        std::thread::sleep(Duration::from_millis(250));
-                    }
-                }
-            }
-        }
-    }
-}
-
-fn spawn_host(workspace: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let host = match std::env::var_os("AUTOV_CORE_HOST") {
-        Some(path) => PathBuf::from(path),
-        None => {
-            let current = std::env::current_exe()?;
-            let sibling = current
-                .parent()
-                .ok_or("could not determine the executable directory")?
-                .join(if cfg!(windows) {
-                    "autov-core-host.exe"
-                } else {
-                    "autov-core-host"
-                });
-            if !sibling.is_file() {
-                return Err(format!(
-                    "autov-core-host was not found at {}; start the Core Host manually or set AUTOV_CORE_HOST",
-                    sibling.display()
-                )
-                .into());
-            }
-            sibling
-        }
-    };
-    let child = std::process::Command::new(&host)
-        .arg("--workspace")
-        .arg(workspace)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| format!("could not start Core Host at {}: {error}", host.display()))?;
-    drop(child);
     Ok(())
 }
 

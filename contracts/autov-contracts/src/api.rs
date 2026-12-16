@@ -4,6 +4,7 @@ use crate::error::CoreError;
 use crate::ids::{ArtifactId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use crate::job::{CancelOutcome, Job};
 use crate::plan::PlanEnvelope;
+use crate::policy::{ApprovalGrant, AuthorizationAction};
 use crate::project::{
     AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult, ApplyCommandsRequest,
     CommandResult, CreateProjectRequest, Project, ProjectCreateResult, Revision,
@@ -66,6 +67,18 @@ pub struct StartJobRequest {
     pub grant_ids: Vec<GrantId>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IssueApprovalGrantRequest {
+    pub grant_id: GrantId,
+    pub plan_id: PlanId,
+    pub actor: String,
+    pub action: AuthorizationAction,
+    pub remaining_uses: u32,
+    #[serde(default)]
+    pub expires_at_ms: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JobStarted {
     pub job: Job,
@@ -110,6 +123,9 @@ pub enum HostRequest {
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
     CreateProbePlan(CreateProbePlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
+    GetPlan { plan_id: PlanId },
+    IssueApprovalGrant(IssueApprovalGrantRequest),
+    RevokeApprovalGrant { grant_id: GrantId },
     StartJob(StartJobRequest),
     GetJob { job_id: JobId },
     CancelJob { job_id: JobId },
@@ -132,6 +148,7 @@ pub enum HostResponse {
     CommandsApplied(CommandResult),
     ArtifactsAdopted(AdoptPreparedArtifactsResult),
     Plan(PlanEnvelope),
+    Grant(ApprovalGrant),
     JobStarted(JobStarted),
     Job(Option<Job>),
     Cancel(CancelOutcome),

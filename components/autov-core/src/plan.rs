@@ -164,7 +164,7 @@ pub fn start_job(
     })
 }
 
-fn required_authorization_actions(contract: &PlanContract) -> BTreeSet<AuthorizationAction> {
+pub fn required_authorization_actions(contract: &PlanContract) -> BTreeSet<AuthorizationAction> {
     let mut actions = BTreeSet::new();
     for effect in &contract.effects {
         match effect {

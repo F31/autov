@@ -2,19 +2,21 @@ use crate::clock::SystemClock;
 use crate::files::file_source;
 use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{
-    ArtifactView, ArtifactViewRequest, HostInfo, HostRequest, HostResponse, JobResult, JobStarted,
-    HOST_PROTOCOL_VERSION,
+    ArtifactView, ArtifactViewRequest, HostInfo, HostRequest, HostResponse,
+    IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
-use autov_contracts::ids::{JobId, WorkspaceId};
+use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
 use autov_contracts::job::{CancelOutcome, JobState};
+use autov_contracts::policy::{ApprovalGrant, ApprovalOrigin, GrantIssueRequest};
 use autov_contracts::ports::{AttemptContext, BlobStore, CancelToken, Providers};
 use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
 use autov_core::clock::Clock;
+use autov_core::plan::required_authorization_actions;
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{job, plan};
+use autov_core::{job, plan, policy};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -32,6 +34,7 @@ pub struct HostService {
     providers: Arc<Providers>,
     job_cancellations: Arc<Mutex<HashMap<JobId, CancelToken>>>,
     worker_heartbeats: Arc<WorkerHeartbeatRegistry>,
+    trusted_approver: Option<PathBuf>,
 }
 
 impl HostService {
@@ -48,6 +51,7 @@ impl HostService {
             providers,
             job_cancellations: Arc::new(Mutex::new(HashMap::new())),
             worker_heartbeats: Arc::new(WorkerHeartbeatRegistry::new()),
+            trusted_approver: None,
         }
     }
 
@@ -65,7 +69,13 @@ impl HostService {
             providers,
             job_cancellations: Arc::new(Mutex::new(HashMap::new())),
             worker_heartbeats,
+            trusted_approver: None,
         }
+    }
+
+    pub fn with_trusted_approver(mut self, trusted_approver: Option<PathBuf>) -> Self {
+        self.trusted_approver = trusted_approver;
+        self
     }
 
     pub fn workspace_id(&self) -> &WorkspaceId {
@@ -222,10 +232,43 @@ impl HostService {
     }
 
     pub fn handle(&self, request: HostRequest) -> HostResponse {
+        self.handle_for_client(request, None)
+    }
+
+    /// Handles a request with transport-reported client metadata. Approval
+    /// mutations are accepted only from the configured trusted approver
+    /// executable; all other callers receive `AuthorizationRequired`.
+    pub fn handle_for_client(
+        &self,
+        request: HostRequest,
+        client_image_path: Option<&Path>,
+    ) -> HostResponse {
+        if approval_mutation(&request) && !self.is_trusted_approver(client_image_path) {
+            return HostResponse::Error(
+                CoreError::authorization_required(
+                    "approval changes require the trusted local approval channel",
+                )
+                .with_stage("host.approval"),
+            );
+        }
         match self.dispatch(request) {
             Ok(response) => response,
             Err(error) => HostResponse::Error(error),
         }
+    }
+
+    fn is_trusted_approver(&self, client_image_path: Option<&Path>) -> bool {
+        let (Some(client), Some(trusted)) = (client_image_path, self.trusted_approver.as_deref())
+        else {
+            return false;
+        };
+        let normalize = |path: &Path| {
+            std::fs::canonicalize(path)
+                .unwrap_or_else(|_| path.to_path_buf())
+                .to_string_lossy()
+                .to_ascii_lowercase()
+        };
+        normalize(client) == normalize(trusted)
     }
 
     fn dispatch(&self, request: HostRequest) -> CoreResult<HostResponse> {
@@ -309,6 +352,26 @@ impl HostService {
                     &input,
                 )?))
             }
+            HostRequest::GetPlan { plan_id } => {
+                let mut uow = self.open_uow()?;
+                let plan = within_transaction(&mut uow, |repositories| {
+                    repositories.plans().get_plan(&plan_id)
+                })?
+                .ok_or_else(|| CoreError::not_found(format!("plan {plan_id} not found")))?;
+                if plan.contract.scope.workspace_id() != &self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "plan belongs to a different workspace",
+                    ));
+                }
+                Ok(HostResponse::Plan(plan))
+            }
+            HostRequest::IssueApprovalGrant(request) => {
+                Ok(HostResponse::Grant(self.issue_approval_grant(request)?))
+            }
+            HostRequest::RevokeApprovalGrant { grant_id } => {
+                Ok(HostResponse::Grant(self.revoke_approval_grant(&grant_id)?))
+            }
             HostRequest::StartJob(request) => {
                 let mut uow = self.open_uow()?;
                 let started = plan::start_job(
@@ -355,6 +418,75 @@ impl HostService {
 
     fn open_uow(&self) -> CoreResult<SqliteUnitOfWork> {
         SqliteUnitOfWork::open(self.database_path())
+    }
+
+    fn issue_approval_grant(
+        &self,
+        request: IssueApprovalGrantRequest,
+    ) -> CoreResult<ApprovalGrant> {
+        let mut uow = self.open_uow()?;
+        let plan = within_transaction(&mut uow, |repositories| {
+            repositories.plans().get_plan(&request.plan_id)
+        })?
+        .ok_or_else(|| CoreError::not_found(format!("plan {} not found", request.plan_id)))?;
+        plan.verify_hash()?;
+        if plan.contract.scope.workspace_id() != &self.workspace_id {
+            return Err(CoreError::new(
+                ErrorCode::WorkspaceMismatch,
+                "approval plan belongs to a different workspace",
+            ));
+        }
+        let required_actions = required_authorization_actions(&plan.contract);
+        if !required_actions.contains(&request.action) {
+            return Err(CoreError::validation(format!(
+                "action {:?} is not required by this plan",
+                request.action
+            )));
+        }
+        let now_ms = SystemClock.now_ms();
+        if request
+            .expires_at_ms
+            .is_some_and(|expires_at_ms| expires_at_ms <= now_ms)
+        {
+            return Err(CoreError::validation(
+                "approval grant expiry must be in the future",
+            ));
+        }
+        let grant_request = GrantIssueRequest {
+            grant_id: request.grant_id,
+            workspace_id: self.workspace_id.clone(),
+            project_id: plan.contract.scope.project_id().cloned(),
+            actor: request.actor,
+            action: request.action,
+            origin: ApprovalOrigin::TrustedLocalUserUi,
+            plan_id: Some(plan.plan_id.clone()),
+            plan_hash: Some(plan.canonical_plan_hash.clone()),
+            agent_run_id: None,
+            data_classes: Default::default(),
+            destinations: plan.contract.approved_data_destinations.clone(),
+            cost_upper_bound: plan.contract.cost_upper_bound,
+            resource_limits: Some(plan.contract.resource_limits.clone()),
+            issued_at_ms: now_ms,
+            expires_at_ms: request.expires_at_ms,
+            policy_epoch: policy::CURRENT_POLICY_EPOCH,
+            remaining_uses: request.remaining_uses,
+        };
+        policy::issue_grant(&mut uow, grant_request)
+    }
+
+    fn revoke_approval_grant(&self, grant_id: &GrantId) -> CoreResult<ApprovalGrant> {
+        let mut uow = self.open_uow()?;
+        let grant = within_transaction(&mut uow, |repositories| {
+            repositories.policy().get_grant(grant_id)
+        })?
+        .ok_or_else(|| CoreError::not_found(format!("grant {grant_id} not found")))?;
+        if grant.workspace_id != self.workspace_id {
+            return Err(CoreError::new(
+                ErrorCode::WorkspaceMismatch,
+                "approval grant belongs to a different workspace",
+            ));
+        }
+        policy::revoke_grant(&mut uow, grant_id, SystemClock.now_ms())
     }
 
     fn database_path(&self) -> PathBuf {
@@ -452,6 +584,13 @@ impl HostService {
 
 pub fn database_path(workspace_root: &Path) -> PathBuf {
     workspace_root.join(".autov").join("autov.db")
+}
+
+fn approval_mutation(request: &HostRequest) -> bool {
+    matches!(
+        request,
+        HostRequest::IssueApprovalGrant(_) | HostRequest::RevokeApprovalGrant { .. }
+    )
 }
 
 fn execute_job_thread(

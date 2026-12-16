@@ -50,13 +50,31 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&worker_heartbeats)),
     );
     let providers = Arc::new(worker_providers(worker_client));
+    let trusted_approver = {
+        let current = std::env::current_exe()?;
+        let sibling = current.with_file_name(if cfg!(windows) {
+            "autov-approve.exe"
+        } else {
+            "autov-approve"
+        });
+        if sibling.is_file() {
+            Some(sibling)
+        } else {
+            eprintln!(
+                "autov-core-host: trusted approval executable not found at {}; approval mutations are disabled",
+                sibling.display()
+            );
+            None
+        }
+    };
     let service = HostService::new_with_worker_heartbeats(
         workspace_root,
         workspace_id.clone(),
         instance_epoch,
         providers,
         worker_heartbeats,
-    );
+    )
+    .with_trusted_approver(trusted_approver);
     service.recover_on_start()?;
     let outbox_service = service.clone();
     std::thread::Builder::new()
@@ -83,6 +101,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         server.epoch(),
         server.pipe_name()
     );
-    server.serve(move |request| service.handle(request))?;
+    server.serve_with_context(move |request, context| {
+        service.handle_for_client(request, context.client_image_path.as_deref())
+    })?;
     Ok(())
 }

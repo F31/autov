@@ -18,6 +18,10 @@ path = "src/bin/autov.rs"
 name = "autov-worker"
 path = "src/bin/autov-worker.rs"
 
+[[bin]]
+name = "autov-approve"
+path = "src/bin/autov-approve.rs"
+
 [dependencies]
 autov-contracts = { path = "../../contracts/autov-contracts" }
 autov-kernel = { path = "../../kernel/autov-kernel" }

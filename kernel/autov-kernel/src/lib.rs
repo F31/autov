@@ -17,6 +17,6 @@ pub use host::{
 
 #[cfg(windows)]
 pub use ipc::{
-    current_user_sid, workspace_pipe_name, ClientConfig, HostClient, HostServer, ServerConfig,
-    ShutdownHandle, TransportError, DEFAULT_MAX_FRAME_BYTES, MAX_FRAME_BYTES_LIMIT,
+    current_user_sid, workspace_pipe_name, ClientConfig, HostClient, HostServer, RequestContext,
+    ServerConfig, ShutdownHandle, TransportError, DEFAULT_MAX_FRAME_BYTES, MAX_FRAME_BYTES_LIMIT,
 };

@@ -15,7 +15,7 @@
 use std::fmt;
 use std::io;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -50,12 +50,13 @@ use windows_sys::Win32::Storage::FileSystem::{
     OPEN_EXISTING, PIPE_ACCESS_DUPLEX,
 };
 use windows_sys::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, WaitNamedPipeW, PIPE_READMODE_BYTE,
-    PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
+    ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, WaitNamedPipeW,
+    PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
 };
 use windows_sys::Win32::System::Threading::{
-    CreateEventW, GetCurrentProcess, OpenProcessToken, ResetEvent, SetEvent,
-    WaitForMultipleObjects, WaitForSingleObject, INFINITE,
+    CreateEventW, GetCurrentProcess, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW,
+    ResetEvent, SetEvent, WaitForMultipleObjects, WaitForSingleObject, INFINITE,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
@@ -407,6 +408,43 @@ impl PipeConnection {
 
     fn event_handle(&self) -> HANDLE {
         self.event.as_raw_handle() as HANDLE
+    }
+
+    fn client_image_path(&self) -> Option<PathBuf> {
+        let mut pid = 0_u32;
+        // SAFETY: `self.handle()` is a live pipe handle and `pid` points to a
+        // writable local value for the duration of the call.
+        let ok = unsafe { GetNamedPipeClientProcessId(self.handle(), &mut pid) };
+        if ok == 0 || pid == 0 {
+            return None;
+        }
+        // SAFETY: The access mask is query-only and the process id came from
+        // the live pipe endpoint; a null result is checked below.
+        let raw = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        if raw.is_null() {
+            return None;
+        }
+        // SAFETY: `raw` is a non-null process handle just returned by
+        // OpenProcess and is not owned elsewhere.
+        let handle = unsafe { OwnedHandle::from_raw_handle(raw as RawHandle) };
+        let mut buffer = vec![0_u16; 32 * 1024];
+        let mut length = u32::try_from(buffer.len()).ok()?;
+        // SAFETY: The process handle was opened with query rights, the UTF-16
+        // buffer is valid and writable for `length` units, and `length` points
+        // to a live size parameter.
+        let ok = unsafe {
+            QueryFullProcessImageNameW(
+                handle.as_raw_handle() as HANDLE,
+                0,
+                buffer.as_mut_ptr(),
+                &mut length,
+            )
+        };
+        if ok == 0 || length == 0 {
+            return None;
+        }
+        let path = String::from_utf16(&buffer[..length as usize]).ok()?;
+        Some(PathBuf::from(path))
     }
 
     fn create_pipe(pipe_name: &str, user_sid: &str) -> Result<Self, TransportError> {
@@ -802,6 +840,15 @@ impl ShutdownHandle {
     }
 }
 
+/// Metadata available to the application for the current request connection.
+///
+/// The transport supplies the client's executable image when Windows exposes
+/// it; the application owns any trusted-channel decision based on this value.
+#[derive(Debug, Clone, Default)]
+pub struct RequestContext {
+    pub client_image_path: Option<PathBuf>,
+}
+
 /// Running (or ready-to-run) host IPC server that owns its workspace lock.
 ///
 /// The server takes ownership of a [`HostSession`] so the workspace lock is held
@@ -899,6 +946,19 @@ impl HostServer {
     where
         H: Fn(HostRequest) -> HostResponse + Send + Sync + 'static,
     {
+        self.serve_with_context(move |request, _context| handler(request))
+    }
+
+    /// Runs the accept loop and passes per-connection metadata to `handler`.
+    ///
+    /// The context is advisory transport metadata. The caller must decide
+    /// whether a request is authorized for a trusted local channel; the kernel
+    /// does not define policy. The image path can be absent if the operating
+    /// system cannot identify the client.
+    pub fn serve_with_context<H>(self, handler: H) -> Result<(), TransportError>
+    where
+        H: Fn(HostRequest, RequestContext) -> HostResponse + Send + Sync + 'static,
+    {
         let HostServer {
             session,
             workspace_id,
@@ -926,7 +986,13 @@ impl HostServer {
                 AcceptOutcome::Shutdown => return Ok(()),
                 AcceptOutcome::Connected => {}
             }
-            serve_connection(&mut connection, &context, &handler);
+            let client_image_path = connection.client_image_path();
+            serve_connection(
+                &mut connection,
+                &context,
+                &handler,
+                client_image_path.as_deref(),
+            );
             drop(connection);
             if shutdown.is_signaled() {
                 return Ok(());
@@ -948,8 +1014,9 @@ fn serve_connection<H>(
     connection: &mut PipeConnection,
     context: &ConnectionContext<'_>,
     handler: &H,
+    client_image_path: Option<&Path>,
 ) where
-    H: Fn(HostRequest) -> HostResponse,
+    H: Fn(HostRequest, RequestContext) -> HostResponse,
 {
     let mut reader = LineReader::new();
     let handshake_line = match reader.next_line(
@@ -1012,7 +1079,12 @@ fn serve_connection<H>(
             Err(_) => return,
         };
         let response = match serde_json::from_slice::<HostRequest>(&line) {
-            Ok(request) => handler(request),
+            Ok(request) => handler(
+                request,
+                RequestContext {
+                    client_image_path: client_image_path.map(Path::to_path_buf),
+                },
+            ),
             Err(_) => HostResponse::Error(
                 CoreError::invalid_input("malformed host request").with_stage("host.request"),
             ),

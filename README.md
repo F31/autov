@@ -45,10 +45,12 @@ $env:AUTOV_NO_AUTOSTART = "1"
 
 `render` 输出的 `artifact.path` 是工作区 `.autov/blobs/` 中的内容寻址 MP4 文件；当前版本尚未提供带授权的对外导出命令。
 
-Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。
+Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。外部副作用审批还需要与 Host 同目录的 `autov-approve` 可执行文件。
 
 Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。
 
 Worker 在节点执行期间向 Host 发送心跳；Host 仅在最近 Worker 心跳新鲜时续租，陈旧心跳停止续租但仍由现有超时/取消/恢复路径处理。
 
 Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独立心跳、超时/取消与结果校验，进程退出、协议错误或池关闭时销毁相应会话。
+
+外部副作用计划需要 `ApprovalGrant`。仅与 Core Host 同目录的受控 `autov-approve` 可在交互终端中签发/撤销计划绑定授权；普通 IPC、CLI 非交互/MCP 路径不能签发。

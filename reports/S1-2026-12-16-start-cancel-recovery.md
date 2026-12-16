@@ -46,5 +46,5 @@
 - Outbox 事务内写入、实际 `job.queued` 投递与 `(event_id, consumer)` 去重已在后续 [Outbox 投递证据](S1-2026-12-16-outbox-delivery.md) 中实现；重试深度、cursor/快照和其他消费者仍开放。
 - `start_preparation` / `start_production` 尚未作为独立命名用例暴露；当前统一通过 `start_job` 实现启动事务。
 - Lease 心跳续租已由后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 补齐；Worker 进程隔离/进程树强杀已由 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 实现；并发多 Worker 下逐 attempt 恢复仍属 S1 后续。
-- 生产 source.fetch Provider、Host 非本地审批 UI 与动态 policy epoch 仍未实现；当前 policy epoch 为固定常量。
+- Host 可信本地审批通道已由 [可信审批通道证据](S1-2026-12-16-trusted-approval-channel.md) 实现（受控 `autov-approve` + 客户端镜像校验 + 交互确认）；生产 source.fetch Provider 与动态 policy epoch 仍未实现，当前 policy epoch 为固定常量。
 - G05/任务 1.8 仍按用户批准延后，不宣称完整 Base。
