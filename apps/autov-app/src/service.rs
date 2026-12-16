@@ -143,6 +143,46 @@ impl HostService {
         Ok(processed)
     }
 
+    /// Renews the latest active lease of every job currently owned by this
+    /// host. Completed/terminal attempts are not renewed, and a newer lease
+    /// epoch fences stale renewals in SQL.
+    pub fn heartbeat_active_leases(&self) -> CoreResult<usize> {
+        let active_jobs: BTreeSet<JobId> = {
+            let cancellations = self.job_cancellations.lock().map_err(|_| {
+                CoreError::new(
+                    ErrorCode::Internal,
+                    "job cancellation registry lock is poisoned",
+                )
+            })?;
+            cancellations.keys().cloned().collect()
+        };
+        if active_jobs.is_empty() {
+            return Ok(0);
+        }
+        let mut uow = self.open_uow()?;
+        let leases = within_transaction(&mut uow, |repositories| {
+            repositories.jobs().list_active_leases()
+        })?;
+        let minimum_expiry = SystemClock
+            .now_ms()
+            .checked_add(job::ATTEMPT_LEASE_DURATION_MS)
+            .ok_or_else(|| CoreError::validation("lease expiry overflow"))?;
+        let mut renewed = 0;
+        for lease in leases {
+            if !active_jobs.contains(&lease.job_id) {
+                continue;
+            }
+            let new_expiry = lease.expires_at_ms.max(minimum_expiry);
+            let updated = within_transaction(&mut uow, |repositories| {
+                repositories.jobs().renew_lease(&lease, new_expiry)
+            })?;
+            if updated {
+                renewed += 1;
+            }
+        }
+        Ok(renewed)
+    }
+
     pub fn handle(&self, request: HostRequest) -> HostResponse {
         match self.dispatch(request) {
             Ok(response) => response,

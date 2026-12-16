@@ -36,5 +36,4 @@
 - 目前只为 `job.queued` 注册了消费者；其他事件类型会留在 pending，等待后续消费者。
 - Outbox 尚无 attempt/backoff/错误列与 cursor/快照回退；后台轮询线程是 host 进程生命周期内的重试机制。
 - `event_deliveries` 的去重按 consumer 维度，不等同于通用事件流消费协议。
-- Lease 心跳续租与 Worker 独立进程隔离尚未实现，S1 任务 3.5/7.5/7.6 仍未整体勾选。
-
+- Lease 心跳续租已在后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 中实现；Worker 独立进程隔离仍未实现，S1 任务 3.5/7.5/7.6 仍未整体勾选。

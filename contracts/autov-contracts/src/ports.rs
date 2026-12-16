@@ -135,6 +135,8 @@ pub trait JobRepository {
         node_id: &NodeId,
     ) -> CoreResult<Option<JobNodeAttempt>>;
     fn list_expired_active_leases(&mut self, now_ms: i64) -> CoreResult<Vec<Lease>>;
+    fn list_active_leases(&mut self) -> CoreResult<Vec<Lease>>;
+    fn renew_lease(&mut self, lease: &Lease, new_expires_at_ms: i64) -> CoreResult<bool>;
     fn list_queued_jobs(&mut self) -> CoreResult<Vec<Job>>;
 }
 

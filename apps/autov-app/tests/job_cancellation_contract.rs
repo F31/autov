@@ -362,3 +362,66 @@ fn committed_job_is_terminal_and_late_cancel_is_already_terminal() {
         .expect("job");
     assert_eq!(after.state, JobState::Succeeded);
 }
+
+#[test]
+fn heartbeat_renews_only_the_active_owned_attempt_lease() {
+    let dir = TestDir::new("heartbeat").expect("temp dir");
+    let plan = {
+        let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+        create_plan(
+            &mut uow,
+            compile_probe(&workspace_id(), &source()).expect("probe plan"),
+        )
+        .expect("plan")
+    };
+    let job_started = Arc::new((Mutex::new(false), Condvar::new()));
+    let service = HostService::new(
+        dir.path.clone(),
+        workspace_id(),
+        1,
+        Arc::new(providers(
+            job_started.clone(),
+            ProbeAfterCancel::ReturnSuccess,
+        )),
+    );
+    let response = service.handle(HostRequest::StartJob(StartJobRequest {
+        plan_id: plan.plan_id,
+        actor: "test".to_owned(),
+        idempotency_key: "heartbeat".to_owned(),
+        grant_ids: Vec::new(),
+    }));
+    let HostResponse::JobStarted(started) = response else {
+        panic!("unexpected start response: {response:?}");
+    };
+    assert!(wait_until_started(&job_started), "probe did not start");
+    let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+    let node_id = NodeId::new("probe-1").expect("node id");
+    let before = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .latest_lease(&started.job.job_id, &node_id)
+    })
+    .expect("lease read")
+    .expect("active lease");
+    std::thread::sleep(Duration::from_millis(50));
+    assert!(service.heartbeat_active_leases().expect("heartbeat") >= 1);
+    let after = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .latest_lease(&started.job.job_id, &node_id)
+    })
+    .expect("lease read")
+    .expect("renewed lease");
+    assert_eq!(after.lease_id, before.lease_id);
+    assert_eq!(after.lease_epoch, before.lease_epoch);
+    assert!(after.expires_at_ms > before.expires_at_ms);
+    let cancel_response = service.handle(HostRequest::CancelJob {
+        job_id: started.job.job_id.clone(),
+    });
+    assert!(matches!(
+        cancel_response,
+        HostResponse::Cancel(CancelOutcome::Requested)
+    ));
+    let cancelled = wait_until_cancelled(&service, &started.job.job_id);
+    assert_eq!(cancelled.state, JobState::Cancelled);
+}

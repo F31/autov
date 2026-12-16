@@ -536,6 +536,102 @@ impl JobRepository for SqliteRepositories<'_, '_> {
         Ok(leases)
     }
 
+    fn list_active_leases(&mut self) -> CoreResult<Vec<Lease>> {
+        let running_attempt = encode_token(&AttemptState::Running, "attempt state")?;
+        let running_job = encode_token(&JobState::Running, "job state")?;
+        let cancelling_job = encode_token(&JobState::Cancelling, "job state")?;
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT l.lease_id, l.job_id, l.plan_node_id, l.attempt_no, l.lease_epoch,
+                        l.expires_at_ms
+                 FROM job_leases l
+                 JOIN job_attempts a
+                   ON a.job_id = l.job_id
+                  AND a.plan_node_id = l.plan_node_id
+                  AND a.attempt_no = l.attempt_no
+                 JOIN job_jobs j ON j.job_id = l.job_id
+                 WHERE a.state = ?1
+                   AND j.state IN (?2, ?3)
+                   AND NOT EXISTS (
+                       SELECT 1 FROM job_leases newer
+                       WHERE newer.job_id = l.job_id
+                         AND newer.plan_node_id = l.plan_node_id
+                         AND (
+                             newer.lease_epoch > l.lease_epoch
+                             OR (
+                                 newer.lease_epoch = l.lease_epoch
+                                 AND newer.attempt_no > l.attempt_no
+                             )
+                         )
+                   )
+                 ORDER BY l.job_id, l.plan_node_id",
+            )
+            .map_err(|error| sqlite_error("prepare active leases query", error))?;
+        let rows = statement
+            .query_map(
+                params![
+                    running_attempt.as_str(),
+                    running_job.as_str(),
+                    cancelling_job.as_str()
+                ],
+                lease_from_row,
+            )
+            .map_err(|error| sqlite_error("query active leases", error))?;
+        let mut leases = Vec::new();
+        for row in rows {
+            leases.push(row.map_err(|error| sqlite_error("read active lease", error))?);
+        }
+        Ok(leases)
+    }
+
+    fn renew_lease(&mut self, lease: &Lease, new_expires_at_ms: i64) -> CoreResult<bool> {
+        let running_attempt = encode_token(&AttemptState::Running, "attempt state")?;
+        let lease_epoch = to_sql_unsigned(lease.lease_epoch, "lease_epoch")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE job_leases
+                 SET expires_at_ms = ?1
+                 WHERE lease_id = ?2
+                   AND job_id = ?3
+                   AND plan_node_id = ?4
+                   AND attempt_no = ?5
+                   AND lease_epoch = ?6
+                   AND EXISTS (
+                       SELECT 1 FROM job_attempts a
+                       WHERE a.job_id = job_leases.job_id
+                         AND a.plan_node_id = job_leases.plan_node_id
+                         AND a.attempt_no = job_leases.attempt_no
+                         AND a.lease_epoch = job_leases.lease_epoch
+                         AND a.state = ?7
+                   )
+                   AND NOT EXISTS (
+                       SELECT 1 FROM job_leases newer
+                       WHERE newer.job_id = job_leases.job_id
+                         AND newer.plan_node_id = job_leases.plan_node_id
+                         AND (
+                             newer.lease_epoch > job_leases.lease_epoch
+                             OR (
+                                 newer.lease_epoch = job_leases.lease_epoch
+                                 AND newer.attempt_no > job_leases.attempt_no
+                             )
+                         )
+                   )",
+                params![
+                    new_expires_at_ms,
+                    lease.lease_id.as_str(),
+                    lease.job_id.as_str(),
+                    lease.plan_node_id.as_str(),
+                    lease.attempt_no,
+                    lease_epoch,
+                    running_attempt.as_str()
+                ],
+            )
+            .map_err(|error| sqlite_error("renew active lease", error))?;
+        Ok(updated == 1)
+    }
+
     fn update_job_cas(&mut self, job: &Job, expected_version: u64) -> CoreResult<bool> {
         job.validate()?;
         let kind = encode_token(&job.kind, "job kind")?;

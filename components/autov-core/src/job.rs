@@ -29,6 +29,10 @@ pub struct LeaseRecoveryReport {
     pub cancelled_job_ids: Vec<JobId>,
 }
 
+/// Lease duration used for a claimed node attempt. The host renews active
+/// leases while the attempt is running; recovery only runs after expiry.
+pub const ATTEMPT_LEASE_DURATION_MS: i64 = 600_000;
+
 /// Executes one queued job synchronously on the caller's thread. The host
 /// normally runs this in its background worker; it uses only provider/blob
 /// ports and never hands the database to a provider.
@@ -76,7 +80,13 @@ pub fn run_job(
                 )
             })?;
         let is_final = index + 1 == order.len();
-        let claim = match claim_attempt(uow, job_id, node_id, clock.now_ms(), 600_000) {
+        let claim = match claim_attempt(
+            uow,
+            job_id,
+            node_id,
+            clock.now_ms(),
+            ATTEMPT_LEASE_DURATION_MS,
+        ) {
             Ok(claim) => claim,
             Err(error) if error.code == ErrorCode::Cancelled => {
                 let job = finish_cancelled(uow, job_id, None, clock.now_ms())?;

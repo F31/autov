@@ -72,6 +72,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
         })?;
+    let lease_service = service.clone();
+    std::thread::Builder::new()
+        .name("autov-lease".to_owned())
+        .spawn(move || loop {
+            if let Err(error) = lease_service.heartbeat_active_leases() {
+                eprintln!("autov-core-host lease heartbeat: {error}");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(1_000));
+        })?;
     let server = HostServer::bind(session, workspace_id, HOST_VERSION, ServerConfig::default())?;
     eprintln!(
         "autov-core-host ready: workspace={} epoch={} pipe={}",
