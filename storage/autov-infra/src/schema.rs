@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 4;
+pub const SCHEMA_VERSION: u32 = 5;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -38,6 +38,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 4,
         sql: SCHEMA_V4,
+    },
+    Migration {
+        version: 5,
+        sql: SCHEMA_V5,
     },
 ];
 
@@ -194,3 +198,122 @@ CREATE TABLE content_import_reports (
 CREATE INDEX content_import_reports_plan_idx
     ON content_import_reports (plan_id);
 "#;
+
+const SCHEMA_V5: &str = r#"
+ALTER TABLE content_assets
+    ADD COLUMN asset_kind TEXT NOT NULL DEFAULT 'source_asset';
+
+CREATE TABLE content_representations (
+    representation_id TEXT PRIMARY KEY NOT NULL,
+    asset_id TEXT NOT NULL REFERENCES content_assets (asset_id),
+    artifact_id TEXT REFERENCES content_artifacts (artifact_id),
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    purpose TEXT NOT NULL,
+    representation_kind TEXT NOT NULL,
+    media_type TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX content_representations_asset_idx
+    ON content_representations (asset_id);
+
+CREATE TABLE content_asset_usages (
+    usage_id TEXT PRIMARY KEY NOT NULL,
+    asset_id TEXT NOT NULL REFERENCES content_assets (asset_id),
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    representation_id TEXT REFERENCES content_representations (representation_id),
+    purpose TEXT NOT NULL,
+    project_id TEXT REFERENCES project_projects (project_id),
+    revision_id TEXT REFERENCES project_revisions (revision_id),
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX content_asset_usages_asset_idx
+    ON content_asset_usages (asset_id);
+CREATE INDEX content_asset_usages_revision_idx
+    ON content_asset_usages (revision_id);
+
+CREATE TABLE content_asset_relations (
+    relation_id TEXT PRIMARY KEY NOT NULL,
+    from_asset_id TEXT NOT NULL REFERENCES content_assets (asset_id),
+    from_content_hash TEXT NOT NULL CHECK (length(from_content_hash) = 64),
+    to_asset_id TEXT NOT NULL REFERENCES content_assets (asset_id),
+    to_content_hash TEXT NOT NULL CHECK (length(to_content_hash) = 64),
+    relation_kind TEXT NOT NULL,
+    project_id TEXT REFERENCES project_projects (project_id),
+    revision_id TEXT REFERENCES project_revisions (revision_id),
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX content_asset_relations_from_idx
+    ON content_asset_relations (from_asset_id);
+CREATE INDEX content_asset_relations_to_idx
+    ON content_asset_relations (to_asset_id);
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rusqlite::Connection;
+
+    #[test]
+    fn schema_v5_preserves_existing_assets_and_adds_content_hub_tables() {
+        let connection = Connection::open_in_memory().expect("open in-memory sqlite");
+        connection
+            .execute_batch(SCHEMA_MIGRATIONS_DDL)
+            .expect("create migrations table");
+        for migration in MIGRATIONS.iter().filter(|migration| migration.version <= 4) {
+            connection
+                .execute_batch(migration.sql)
+                .expect("apply pre-v5 migration");
+        }
+        connection
+            .execute(
+                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                rusqlite::params![4_i64, 1_i64],
+            )
+            .expect("record v4 migration");
+        let hash = "a".repeat(64);
+        connection
+            .execute(
+                "INSERT INTO content_assets (
+                    asset_id, content_hash, media_type, byte_len, original_name, rights_json,
+                    created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                rusqlite::params![
+                    "legacy-asset",
+                    hash,
+                    "image/png",
+                    1_i64,
+                    "legacy.png",
+                    "{}",
+                    1_i64
+                ],
+            )
+            .expect("insert v4 asset");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 5)
+            .expect("v5 migration");
+        connection.execute_batch(migration.sql).expect("apply v5");
+        let kind: String = connection
+            .query_row(
+                "SELECT asset_kind FROM content_assets WHERE asset_id = 'legacy-asset'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read migrated asset kind");
+        assert_eq!(kind, "source_asset");
+        for table in [
+            "content_representations",
+            "content_asset_usages",
+            "content_asset_relations",
+        ] {
+            let count: i64 = connection
+                .query_row(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                    rusqlite::params![table],
+                    |row| row.get(0),
+                )
+                .expect("read sqlite_master");
+            assert_eq!(count, 1, "missing table {table}");
+        }
+    }
+}

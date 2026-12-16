@@ -5,7 +5,8 @@ use crate::transaction::within_transaction;
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{MediaComposeRequest, RenderedFrames};
 use autov_contracts::content::{
-    Artifact, ArtifactRef, Asset, ImportReport, RightsRecord, RightsStatus,
+    Artifact, ArtifactRef, Asset, AssetKind, ImportReport, Representation, RepresentationKind,
+    RightsRecord, RightsStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
@@ -430,6 +431,7 @@ fn execute_node(
                 original_name: None,
                 rights: rights.clone(),
                 created_at_ms: now_ms,
+                kind: AssetKind::SourceAsset,
             };
             let report = ImportReport {
                 import_id: import_session_id_for(&claim.job_id, &claim.node_id, claim.attempt_no)?,
@@ -643,6 +645,18 @@ fn finalize_attempt(
             NodeFinalization::Import { asset, report } => {
                 repositories.content().insert_asset(&asset)?;
                 repositories.content().insert_import_report(&report)?;
+                repositories
+                    .content()
+                    .insert_representation(&Representation {
+                        representation_id: format!("{}-original", asset.asset_id.as_str()),
+                        asset_id: asset.asset_id.clone(),
+                        artifact_id: None,
+                        content_hash: asset.content_hash.clone(),
+                        purpose: "original".to_owned(),
+                        media_type: asset.media_type.clone(),
+                        created_at_ms: now_ms,
+                        representation_kind: RepresentationKind::Original,
+                    })?;
             }
         }
         attempt.state = AttemptState::Succeeded;

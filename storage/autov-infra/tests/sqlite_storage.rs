@@ -3,7 +3,8 @@ mod common;
 use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
 use autov_contracts::composition::{Canvas, Color, Composition};
 use autov_contracts::content::{
-    Artifact, ArtifactKind, ArtifactRef, Asset, ContentHash, RightsRecord,
+    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRelation, AssetRelationKind,
+    AssetUsage, ContentHash, Representation, RepresentationKind, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
@@ -278,6 +279,7 @@ fn sample_asset() -> CoreResult<Asset> {
         original_name: Some("image.png".to_owned()),
         rights: RightsRecord::default(),
         created_at_ms: NOW,
+        kind: autov_contracts::content::AssetKind::SourceAsset,
     })
 }
 
@@ -732,6 +734,92 @@ fn content_assets_and_artifacts_round_trip() -> CoreResult<()> {
         );
         Ok(())
     })?;
+    Ok(())
+}
+
+#[test]
+fn content_hub_representations_usage_and_lineage_round_trip() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-content-hub");
+    let database_path = temp.path().join("workspace.sqlite");
+    let source_asset = sample_asset()?;
+    let mut media_asset = sample_asset()?;
+    media_asset.asset_id = AssetId::new("asset-2")?;
+    media_asset.kind = AssetKind::MediaAsset;
+    let representation = Representation {
+        representation_id: "asset-2-proxy".to_owned(),
+        asset_id: media_asset.asset_id.clone(),
+        artifact_id: None,
+        content_hash: hash(b"proxy bytes"),
+        purpose: "proxy".to_owned(),
+        media_type: "image/png".to_owned(),
+        created_at_ms: NOW,
+        representation_kind: RepresentationKind::Proxy,
+    };
+    let usage = AssetUsage {
+        usage_id: "usage-1".to_owned(),
+        asset_id: media_asset.asset_id.clone(),
+        content_hash: media_asset.content_hash.clone(),
+        representation_id: Some(representation.representation_id.clone()),
+        purpose: "preview".to_owned(),
+        project_id: None,
+        revision_id: None,
+        created_at_ms: NOW,
+    };
+    let relation = AssetRelation {
+        relation_id: "relation-1".to_owned(),
+        from_asset_id: source_asset.asset_id.clone(),
+        from_content_hash: source_asset.content_hash.clone(),
+        to_asset_id: media_asset.asset_id.clone(),
+        to_content_hash: media_asset.content_hash.clone(),
+        relation_kind: AssetRelationKind::ProxyOf,
+        project_id: None,
+        revision_id: None,
+        created_at_ms: NOW,
+    };
+    let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    unit_of_work.transaction(&mut |repositories| {
+        repositories.content().insert_asset(&source_asset)?;
+        repositories.content().insert_asset(&media_asset)?;
+        repositories
+            .content()
+            .insert_representation(&representation)?;
+        repositories.content().insert_asset_usage(&usage)?;
+        repositories.content().insert_asset_relation(&relation)?;
+        Ok(())
+    })?;
+    unit_of_work.transaction(&mut |repositories| {
+        let assets = repositories.content().list_assets()?;
+        assert_eq!(assets, vec![source_asset.clone(), media_asset.clone()]);
+        assert_eq!(
+            repositories
+                .content()
+                .list_representations(&media_asset.asset_id)?,
+            vec![representation.clone()]
+        );
+        assert_eq!(
+            repositories
+                .content()
+                .list_asset_usages(&media_asset.asset_id)?,
+            vec![usage.clone()]
+        );
+        assert_eq!(
+            repositories
+                .content()
+                .list_asset_relations(&source_asset.asset_id)?,
+            vec![relation.clone()]
+        );
+        assert_eq!(
+            repositories
+                .content()
+                .list_asset_relations(&media_asset.asset_id)?,
+            vec![relation.clone()]
+        );
+        Ok(())
+    })?;
+    assert!(!RepresentationKind::Proxy.production_input_allowed());
+    assert!(!RepresentationKind::Thumbnail.production_input_allowed());
+    assert!(RepresentationKind::Original.production_input_allowed());
+    assert!(RepresentationKind::Mezzanine.production_input_allowed());
     Ok(())
 }
 

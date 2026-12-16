@@ -2,7 +2,10 @@ use crate::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames, SourceFetchRequest, SourceFetchResult,
 };
-use crate::content::{Artifact, ArtifactRef, Asset, ContentHash, ImportReport};
+use crate::content::{
+    Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ImportReport,
+    Representation,
+};
 use crate::error::CoreResult;
 use crate::events::EventEnvelope;
 use crate::ids::{
@@ -115,7 +118,16 @@ pub trait IdempotencyRepository {
 
 pub trait ContentRepository {
     fn get_asset(&mut self, asset_id: &AssetId) -> CoreResult<Option<Asset>>;
+    fn list_assets(&mut self) -> CoreResult<Vec<Asset>>;
     fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()>;
+    fn get_representation(&mut self, representation_id: &str)
+        -> CoreResult<Option<Representation>>;
+    fn list_representations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<Representation>>;
+    fn insert_representation(&mut self, representation: &Representation) -> CoreResult<()>;
+    fn list_asset_usages(&mut self, asset_id: &AssetId) -> CoreResult<Vec<AssetUsage>>;
+    fn insert_asset_usage(&mut self, usage: &AssetUsage) -> CoreResult<()>;
+    fn list_asset_relations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<AssetRelation>>;
+    fn insert_asset_relation(&mut self, relation: &AssetRelation) -> CoreResult<()>;
     fn get_import_report(&mut self, job_id: &JobId) -> CoreResult<Option<ImportReport>>;
     fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()>;
     fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>>;

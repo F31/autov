@@ -1,7 +1,9 @@
 use crate::capability::{FontResource, SourceFetchPurpose};
-use crate::content::{Artifact, ArtifactKind, ImportReport};
+use crate::content::{
+    Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ImportReport, Representation,
+};
 use crate::error::CoreError;
-use crate::ids::{ArtifactId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use crate::ids::{ArtifactId, AssetId, GrantId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use crate::job::{CancelOutcome, Job};
 use crate::plan::PlanEnvelope;
 use crate::policy::{ApprovalGrant, AuthorizationAction};
@@ -112,6 +114,17 @@ pub struct JobResult {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssetDetail {
+    pub asset: Asset,
+    #[serde(default)]
+    pub representations: Vec<Representation>,
+    #[serde(default)]
+    pub usages: Vec<AssetUsage>,
+    #[serde(default)]
+    pub relations: Vec<AssetRelation>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArtifactViewRequest {
     pub artifact_id: ArtifactId,
 }
@@ -147,6 +160,8 @@ pub enum HostRequest {
     GetJobResult { job_id: JobId },
     GetImportReport { job_id: JobId },
     GetArtifact(ArtifactViewRequest),
+    GetAsset { asset_id: AssetId },
+    ListAssets,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -171,5 +186,7 @@ pub enum HostResponse {
     JobResult(JobResult),
     ImportReport(Option<ImportReport>),
     Artifact(Option<ArtifactView>),
+    Asset(Option<AssetDetail>),
+    Assets(Vec<Asset>),
     Error(CoreError),
 }

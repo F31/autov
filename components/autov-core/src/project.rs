@@ -2,11 +2,13 @@ use crate::commands::apply_composition_commands;
 use crate::ids::revision_id_for;
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
-use autov_contracts::composition::{Canvas, Color, Composition};
-use autov_contracts::content::ContentHash;
+use autov_contracts::composition::{Canvas, Color, Composition, LayerContent};
+use autov_contracts::content::{
+    AssetRef, AssetRelation, AssetRelationKind, AssetUsage, ContentHash,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{ProjectId, RevisionId, WorkspaceId};
-use autov_contracts::ports::{StoredIdempotency, UnitOfWork};
+use autov_contracts::ids::{LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use autov_contracts::ports::{Repositories, StoredIdempotency, UnitOfWork};
 use autov_contracts::project::{
     validate_idempotency_key, AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult,
     ApplyCommandsRequest, CommandResult, CreateProjectRequest, Project, ProjectCreateResult,
@@ -187,6 +189,14 @@ pub fn apply_commands(
             actor: request.actor.clone(),
         };
         repositories.revisions().insert_revision(&new_revision)?;
+        record_content_usage(
+            repositories,
+            &base_revision.composition,
+            &new_revision.composition,
+            &request.project_id,
+            &new_revision_id,
+            now_ms,
+        )?;
         let updated = repositories.projects().update_head_cas(
             &request.project_id,
             &request.base_revision_id,
@@ -348,6 +358,14 @@ pub fn adopt_prepared_artifacts(
             actor: request.actor.clone(),
         };
         repositories.revisions().insert_revision(&new_revision)?;
+        record_content_usage(
+            repositories,
+            &base_revision.composition,
+            &new_revision.composition,
+            &request.project_id,
+            &new_revision_id,
+            now_ms,
+        )?;
         let updated = repositories.projects().update_head_cas(
             &request.project_id,
             &request.base_revision_id,
@@ -408,6 +426,111 @@ pub fn get_revision(
     within_transaction(uow, |repositories| {
         repositories.revisions().get_revision(revision_id)
     })
+}
+
+fn record_content_usage(
+    repositories: &mut dyn Repositories,
+    base: &Composition,
+    new: &Composition,
+    project_id: &ProjectId,
+    revision_id: &RevisionId,
+    now_ms: i64,
+) -> CoreResult<()> {
+    for scene in &new.scenes {
+        for layer in &scene.layers {
+            let LayerContent::Image(image) = &layer.content else {
+                continue;
+            };
+            let stored = repositories
+                .content()
+                .get_asset(&image.asset.asset_id)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "image layer {} references missing asset {}",
+                        layer.id, image.asset.asset_id
+                    ))
+                })?;
+            if stored.content_hash != image.asset.content_hash {
+                return Err(CoreError::validation(format!(
+                    "image layer {} asset {} hash mismatch",
+                    layer.id, image.asset.asset_id
+                )));
+            }
+            repositories.content().insert_asset_usage(&AssetUsage {
+                usage_id: format!(
+                    "usage-{}-{}-{}",
+                    revision_id.as_str(),
+                    scene.id.as_str(),
+                    layer.id.as_str()
+                ),
+                asset_id: image.asset.asset_id.clone(),
+                content_hash: image.asset.content_hash.clone(),
+                representation_id: None,
+                purpose: "image_layer".to_owned(),
+                project_id: Some(project_id.clone()),
+                revision_id: Some(revision_id.clone()),
+                created_at_ms: now_ms,
+            })?;
+            if let Some(previous) = image_asset(base, &scene.id, &layer.id) {
+                if previous.asset_id != image.asset.asset_id
+                    || previous.content_hash != image.asset.content_hash
+                {
+                    let previous_stored = repositories
+                        .content()
+                        .get_asset(&previous.asset_id)?
+                        .ok_or_else(|| {
+                            CoreError::not_found(format!(
+                                "image layer {} previously referenced missing asset {}",
+                                layer.id, previous.asset_id
+                            ))
+                        })?;
+                    if previous_stored.content_hash != previous.content_hash {
+                        return Err(CoreError::validation(format!(
+                            "image layer {} previous asset {} hash mismatch",
+                            layer.id, previous.asset_id
+                        )));
+                    }
+                    repositories
+                        .content()
+                        .insert_asset_relation(&AssetRelation {
+                            relation_id: format!(
+                                "rebind-{}-{}-{}",
+                                revision_id.as_str(),
+                                scene.id.as_str(),
+                                layer.id.as_str()
+                            ),
+                            from_asset_id: previous.asset_id.clone(),
+                            from_content_hash: previous.content_hash.clone(),
+                            to_asset_id: image.asset.asset_id.clone(),
+                            to_content_hash: image.asset.content_hash.clone(),
+                            relation_kind: AssetRelationKind::ReboundFrom,
+                            project_id: Some(project_id.clone()),
+                            revision_id: Some(revision_id.clone()),
+                            created_at_ms: now_ms,
+                        })?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn image_asset<'a>(
+    composition: &'a Composition,
+    scene_id: &SceneId,
+    layer_id: &LayerId,
+) -> Option<&'a AssetRef> {
+    composition
+        .scenes
+        .iter()
+        .find(|scene| &scene.id == scene_id)?
+        .layers
+        .iter()
+        .find(|layer| &layer.id == layer_id)
+        .and_then(|layer| match &layer.content {
+            LayerContent::Image(image) => Some(&image.asset),
+            _ => None,
+        })
 }
 
 fn default_composition(goal: &VideoGoalSpec) -> CoreResult<Composition> {

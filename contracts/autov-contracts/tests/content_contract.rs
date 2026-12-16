@@ -1,5 +1,6 @@
 use autov_contracts::content::{
-    ArtifactKind, ArtifactRef, AssetRef, ContentHash, Representation, RightsRecord, RightsStatus,
+    ArtifactKind, ArtifactRef, AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage,
+    ContentHash, Representation, RepresentationKind, RightsRecord, RightsStatus,
 };
 use autov_contracts::ids::{ArtifactId, AssetId};
 
@@ -53,11 +54,13 @@ fn rights_are_conservative_by_default_and_refs_bind_identity_to_hash() {
 fn representation_metadata_round_trips_and_keeps_the_artifact_hash() {
     let representation = Representation {
         representation_id: "proxy-720p".to_owned(),
-        artifact_id: ArtifactId::new("artifact-1").expect("id"),
+        asset_id: AssetId::new("asset-1").expect("id"),
+        artifact_id: Some(ArtifactId::new("artifact-1").expect("id")),
         content_hash: ContentHash::from_bytes(b"proxy"),
         purpose: "proxy".to_owned(),
         media_type: "video/mp4".to_owned(),
         created_at_ms: 1_700_000_000_000,
+        representation_kind: autov_contracts::content::RepresentationKind::Proxy,
     };
     let json = serde_json::to_string(&representation).expect("serialize");
     let decoded: Representation = serde_json::from_str(&json).expect("deserialize");
@@ -68,4 +71,53 @@ fn representation_metadata_round_trips_and_keeps_the_artifact_hash() {
         serde_json::to_string(&artifact_kind).expect("kind"),
         "\"thumbnail\""
     );
+}
+
+#[test]
+fn content_hub_asset_kinds_usage_lineage_and_proxy_rules_round_trip() {
+    assert_eq!(
+        serde_json::to_string(&AssetKind::SourceAsset).expect("asset kind"),
+        "\"source_asset\""
+    );
+    assert_eq!(
+        serde_json::to_string(&AssetKind::MediaAsset).expect("asset kind"),
+        "\"media_asset\""
+    );
+    assert!(RepresentationKind::Original.production_input_allowed());
+    assert!(RepresentationKind::Mezzanine.production_input_allowed());
+    assert!(!RepresentationKind::Proxy.production_input_allowed());
+    assert!(!RepresentationKind::Thumbnail.production_input_allowed());
+    assert!(!RepresentationKind::Delivery.production_input_allowed());
+
+    let usage = AssetUsage {
+        usage_id: "usage-1".to_owned(),
+        asset_id: AssetId::new("asset-1").expect("id"),
+        content_hash: ContentHash::from_bytes(b"a"),
+        representation_id: None,
+        purpose: "test".to_owned(),
+        project_id: None,
+        revision_id: None,
+        created_at_ms: 1,
+    };
+    usage.validate().expect("valid usage");
+    let json = serde_json::to_string(&usage).expect("serialize");
+    let decoded: AssetUsage = serde_json::from_str(&json).expect("deserialize");
+    assert_eq!(decoded, usage);
+
+    let relation = AssetRelation {
+        relation_id: "relation-1".to_owned(),
+        from_asset_id: AssetId::new("asset-1").expect("id"),
+        from_content_hash: ContentHash::from_bytes(b"a"),
+        to_asset_id: AssetId::new("asset-2").expect("id"),
+        to_content_hash: ContentHash::from_bytes(b"b"),
+        relation_kind: AssetRelationKind::ReboundFrom,
+        project_id: None,
+        revision_id: None,
+        created_at_ms: 1,
+    };
+    relation.validate().expect("valid relation");
+    let mut self_relation = relation.clone();
+    self_relation.to_asset_id = self_relation.from_asset_id.clone();
+    self_relation.to_content_hash = self_relation.from_content_hash.clone();
+    assert!(self_relation.validate().is_err());
 }

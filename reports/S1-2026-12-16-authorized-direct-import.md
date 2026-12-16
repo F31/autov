@@ -64,3 +64,7 @@
 - 导入失败不生成 ImportReport；失败原因只在 Job attempt/terminal_reason 中，尚未提供独立失败报告接口。
 - 未引入独立签名 URL/令牌秘密引用；原始 URL 仍进入本地 Plan JSON，命令行本身也可被 shell 历史记录。ImportReport 与 Asset rights 已脱敏。
 - 跨 origin 重定向仍采取拒绝策略；复杂鉴权/连接器、动态 policy epoch、完整 SBOM/漏洞扫描与真实公网审计仍开放。
+
+## 后续变更
+
+- 任务 4.1 在导入成功事务中追加 Original Representation，并将内容模型推进到 Schema v5；资产种类记为 SourceAsset。实现、迁移与测试见 [Content Hub 核心证据](S1-2026-12-16-content-hub-core.md)。

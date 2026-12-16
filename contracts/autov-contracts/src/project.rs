@@ -1,5 +1,5 @@
 use crate::composition::{Animation, Composition, Layer, ManualLock, PlacementMode, Transform};
-use crate::content::{ArtifactKind, ArtifactRef, ContentHash};
+use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::{AnimationId, LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
 use crate::time::{Fps, RationalTime};
@@ -185,6 +185,11 @@ pub enum CompositionCommand {
         scene_id: SceneId,
         layer_id: LayerId,
         opacity: f32,
+    },
+    SetLayerAsset {
+        scene_id: SceneId,
+        layer_id: LayerId,
+        asset: AssetRef,
     },
     AddAnimation {
         scene_id: SceneId,

@@ -1,7 +1,7 @@
 use crate::canonical::sha256_hex;
 use crate::capability::SourceFetchPurpose;
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{ArtifactId, AssetId, ImportSessionId, JobId, PlanId};
+use crate::ids::{ArtifactId, AssetId, ImportSessionId, JobId, PlanId, ProjectId, RevisionId};
 use serde::{Deserialize, Serialize};
 
 /// Immutable SHA-256 content hash rendered as 64 lowercase hex characters.
@@ -96,6 +96,14 @@ impl Default for RightsRecord {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AssetKind {
+    #[default]
+    SourceAsset,
+    MediaAsset,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Asset {
     pub asset_id: AssetId,
@@ -105,6 +113,8 @@ pub struct Asset {
     pub original_name: Option<String>,
     pub rights: RightsRecord,
     pub created_at_ms: i64,
+    #[serde(default)]
+    pub kind: AssetKind,
 }
 
 /// Result of one successful direct-link source import. Failed imports retain
@@ -164,11 +174,119 @@ pub struct Artifact {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Representation {
     pub representation_id: String,
-    pub artifact_id: ArtifactId,
+    pub asset_id: AssetId,
+    #[serde(default)]
+    pub artifact_id: Option<ArtifactId>,
     pub content_hash: ContentHash,
     pub purpose: String,
     pub media_type: String,
     pub created_at_ms: i64,
+    pub representation_kind: RepresentationKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RepresentationKind {
+    Original,
+    Mezzanine,
+    Proxy,
+    Thumbnail,
+    Delivery,
+}
+
+impl RepresentationKind {
+    /// Only original/mezzanine bytes may be used as formal production inputs.
+    /// Proxy, thumbnail and delivery views are convenience or presentation
+    /// derivatives and must never masquerade as the original.
+    pub const fn production_input_allowed(self) -> bool {
+        matches!(self, Self::Original | Self::Mezzanine)
+    }
+}
+
+impl Representation {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.representation_id.trim().is_empty() || self.purpose.trim().is_empty() {
+            return Err(CoreError::validation(
+                "representation id and purpose must not be empty",
+            ));
+        }
+        ensure_non_empty_media_type(&self.media_type)?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssetUsage {
+    pub usage_id: String,
+    pub asset_id: AssetId,
+    pub content_hash: ContentHash,
+    #[serde(default)]
+    pub representation_id: Option<String>,
+    pub purpose: String,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    #[serde(default)]
+    pub revision_id: Option<RevisionId>,
+    pub created_at_ms: i64,
+}
+
+impl AssetUsage {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.usage_id.trim().is_empty() || self.purpose.trim().is_empty() {
+            return Err(CoreError::validation(
+                "asset usage id and purpose must not be empty",
+            ));
+        }
+        if self.created_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "asset usage created_at_ms must be positive",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AssetRelationKind {
+    DerivedFrom,
+    ProxyOf,
+    ThumbnailOf,
+    ReboundFrom,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssetRelation {
+    pub relation_id: String,
+    pub from_asset_id: AssetId,
+    pub from_content_hash: ContentHash,
+    pub to_asset_id: AssetId,
+    pub to_content_hash: ContentHash,
+    pub relation_kind: AssetRelationKind,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    #[serde(default)]
+    pub revision_id: Option<RevisionId>,
+    pub created_at_ms: i64,
+}
+
+impl AssetRelation {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.relation_id.trim().is_empty() {
+            return Err(CoreError::validation("asset relation id must not be empty"));
+        }
+        if self.from_asset_id == self.to_asset_id {
+            return Err(CoreError::validation(
+                "asset relation endpoints must be different assets",
+            ));
+        }
+        if self.created_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "asset relation created_at_ms must be positive",
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl ArtifactRef {

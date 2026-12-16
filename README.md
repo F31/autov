@@ -55,7 +55,9 @@ Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独�
 
 外部副作用计划需要 `ApprovalGrant`。仅与 Core Host 同目录的受控 `autov-approve` 可在交互终端中签发/撤销计划绑定授权；普通 IPC、CLI 非交互/MCP 路径不能签发。
 
-Core Host 装配生产直链 `source.fetch` Provider，并支持授权直链导入的工作区 OperationPlan、Job 执行与 SourceAsset/RightsRecord/ImportReport 登记：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消/超限不登记 ready 资产。目的和访问/使用权确认只由同目录受控 `autov-approve` 的交互终端入口提交；普通 IPC/MCP 路径不能创建导入计划或签发 Network grant。真实公网链路已使用 `httpbin.org` 公共测试文件完成一次验收，长期回归仍以隔离夹具为主。
+Core Host 装配生产直链 `source.fetch` Provider，并支持授权直链导入的工作区 OperationPlan、Job 执行与 SourceAsset/Original Representation/RightsRecord/ImportReport 登记：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消/超限不登记 ready 资产。目的和访问/使用权确认只由同目录受控 `autov-approve` 的交互终端入口提交；普通 IPC/MCP 路径不能创建导入计划或签发 Network grant。真实公网链路已使用 `httpbin.org` 公共测试文件完成一次验收，长期回归仍以隔离夹具为主。
+
+Content Hub 核心模型以 `AssetKind` 区分 SourceAsset/MediaAsset，Representation 区分 Original、Mezzanine、Proxy、Thumbnail、Delivery，并持久登记 AssetUsage 与血缘关系。`autov asset list` / `autov asset get <asset-id>` 可读取资产、表示、使用与血缘；`apply` 支持 `set_layer_asset` 显式 rebind，旧 Revision 保持原资产，新 Revision 记录使用与替换关系。生产计划要求图像素材具有匹配的 Original 或 Mezzanine 表示；Proxy/Thumbnail 不能冒充正式生产输入。
 
 授权直链导入的基本流程（Base CLI）：
 

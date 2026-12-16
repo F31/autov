@@ -2,7 +2,7 @@ use crate::clock::SystemClock;
 use crate::files::file_source;
 use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{
-    ArtifactView, ArtifactViewRequest, HostInfo, HostRequest, HostResponse,
+    ArtifactView, ArtifactViewRequest, AssetDetail, HostInfo, HostRequest, HostResponse,
     IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::SourceFetchRequest;
@@ -450,6 +450,31 @@ impl HostService {
             HostRequest::GetArtifact(request) => {
                 let result = self.artifact_view(&request)?;
                 Ok(HostResponse::Artifact(result))
+            }
+            HostRequest::GetAsset { asset_id } => {
+                let mut uow = self.open_uow()?;
+                let detail = within_transaction(&mut uow, |repositories| {
+                    let Some(asset) = repositories.content().get_asset(&asset_id)? else {
+                        return Ok(None);
+                    };
+                    let representations = repositories.content().list_representations(&asset_id)?;
+                    let usages = repositories.content().list_asset_usages(&asset_id)?;
+                    let relations = repositories.content().list_asset_relations(&asset_id)?;
+                    Ok(Some(AssetDetail {
+                        asset,
+                        representations,
+                        usages,
+                        relations,
+                    }))
+                })?;
+                Ok(HostResponse::Asset(detail))
+            }
+            HostRequest::ListAssets => {
+                let mut uow = self.open_uow()?;
+                let assets = within_transaction(&mut uow, |repositories| {
+                    repositories.content().list_assets()
+                })?;
+                Ok(HostResponse::Assets(assets))
             }
         }
     }

@@ -12,8 +12,9 @@ use super::codec::{
 use crate::error::sqlite_error;
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
-    ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, ContentHash,
-    ImportReport, RightsRecord,
+    ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind,
+    AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ImportReport, Representation,
+    RepresentationKind, RightsRecord,
 };
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::events::EventEnvelope;
@@ -297,7 +298,7 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
             .transaction
             .query_row(
                 "SELECT asset_id, content_hash, media_type, byte_len, original_name, rights_json,
-                        created_at_ms
+                        created_at_ms, asset_kind
                  FROM content_assets
                  WHERE asset_id = ?1",
                 params![asset_id.as_str()],
@@ -311,15 +312,38 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
         Ok(asset)
     }
 
+    fn list_assets(&mut self) -> CoreResult<Vec<Asset>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT asset_id, content_hash, media_type, byte_len, original_name, rights_json,
+                        created_at_ms, asset_kind
+                 FROM content_assets
+                 ORDER BY created_at_ms, asset_id",
+            )
+            .map_err(|error| sqlite_error("prepare asset list", error))?;
+        let rows = statement
+            .query_map([], asset_from_row)
+            .map_err(|error| sqlite_error("query asset list", error))?;
+        let mut assets = Vec::new();
+        for row in rows {
+            let asset = row.map_err(|error| sqlite_error("read asset row", error))?;
+            ensure_non_empty_media_type(&asset.media_type)?;
+            assets.push(asset);
+        }
+        Ok(assets)
+    }
+
     fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()> {
         ensure_non_empty_media_type(&asset.media_type)?;
         let rights_json = encode_json(&asset.rights, "rights record")?;
+        let kind = encode_token(&asset.kind, "asset kind")?;
         self.transaction
             .execute(
                 "INSERT INTO content_assets (
                     asset_id, content_hash, media_type, byte_len, original_name, rights_json,
-                    created_at_ms
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    created_at_ms, asset_kind
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
                 params![
                     asset.asset_id.as_str(),
                     asset.content_hash.as_str(),
@@ -328,9 +352,174 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                     asset.original_name.as_deref(),
                     rights_json.as_str(),
                     asset.created_at_ms,
+                    kind.as_str(),
                 ],
             )
             .map_err(|error| sqlite_error("insert asset", error))?;
+        Ok(())
+    }
+
+    fn get_representation(
+        &mut self,
+        representation_id: &str,
+    ) -> CoreResult<Option<Representation>> {
+        let representation = self
+            .transaction
+            .query_row(
+                "SELECT representation_id, asset_id, artifact_id, content_hash, purpose,
+                        representation_kind, media_type, created_at_ms
+                 FROM content_representations
+                 WHERE representation_id = ?1",
+                params![representation_id],
+                representation_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read representation", error))?;
+        if let Some(representation) = &representation {
+            representation.validate()?;
+        }
+        Ok(representation)
+    }
+
+    fn list_representations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<Representation>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT representation_id, asset_id, artifact_id, content_hash, purpose,
+                        representation_kind, media_type, created_at_ms
+                 FROM content_representations
+                 WHERE asset_id = ?1
+                 ORDER BY created_at_ms, representation_id",
+            )
+            .map_err(|error| sqlite_error("prepare representation list", error))?;
+        let rows = statement
+            .query_map(params![asset_id.as_str()], representation_from_row)
+            .map_err(|error| sqlite_error("query representation list", error))?;
+        let mut representations = Vec::new();
+        for row in rows {
+            let representation =
+                row.map_err(|error| sqlite_error("read representation row", error))?;
+            representation.validate()?;
+            representations.push(representation);
+        }
+        Ok(representations)
+    }
+
+    fn insert_representation(&mut self, representation: &Representation) -> CoreResult<()> {
+        representation.validate()?;
+        let kind = encode_token(&representation.representation_kind, "representation kind")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_representations (
+                    representation_id, asset_id, artifact_id, content_hash, purpose,
+                    representation_kind, media_type, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    representation.representation_id.as_str(),
+                    representation.asset_id.as_str(),
+                    representation.artifact_id.as_ref().map(ArtifactId::as_str),
+                    representation.content_hash.as_str(),
+                    representation.purpose.as_str(),
+                    kind.as_str(),
+                    representation.media_type.as_str(),
+                    representation.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert representation", error))?;
+        Ok(())
+    }
+
+    fn list_asset_usages(&mut self, asset_id: &AssetId) -> CoreResult<Vec<AssetUsage>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT usage_id, asset_id, content_hash, representation_id, purpose,
+                        project_id, revision_id, created_at_ms
+                 FROM content_asset_usages
+                 WHERE asset_id = ?1
+                 ORDER BY created_at_ms, usage_id",
+            )
+            .map_err(|error| sqlite_error("prepare asset usage list", error))?;
+        let rows = statement
+            .query_map(params![asset_id.as_str()], asset_usage_from_row)
+            .map_err(|error| sqlite_error("query asset usage list", error))?;
+        let mut usages = Vec::new();
+        for row in rows {
+            let usage = row.map_err(|error| sqlite_error("read asset usage row", error))?;
+            usage.validate()?;
+            usages.push(usage);
+        }
+        Ok(usages)
+    }
+
+    fn insert_asset_usage(&mut self, usage: &AssetUsage) -> CoreResult<()> {
+        usage.validate()?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_asset_usages (
+                    usage_id, asset_id, content_hash, representation_id, purpose,
+                    project_id, revision_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    usage.usage_id.as_str(),
+                    usage.asset_id.as_str(),
+                    usage.content_hash.as_str(),
+                    usage.representation_id.as_deref(),
+                    usage.purpose.as_str(),
+                    usage.project_id.as_ref().map(ProjectId::as_str),
+                    usage.revision_id.as_ref().map(RevisionId::as_str),
+                    usage.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert asset usage", error))?;
+        Ok(())
+    }
+
+    fn list_asset_relations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<AssetRelation>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT relation_id, from_asset_id, from_content_hash, to_asset_id,
+                        to_content_hash, relation_kind, project_id, revision_id, created_at_ms
+                 FROM content_asset_relations
+                 WHERE from_asset_id = ?1 OR to_asset_id = ?1
+                 ORDER BY created_at_ms, relation_id",
+            )
+            .map_err(|error| sqlite_error("prepare asset relation list", error))?;
+        let rows = statement
+            .query_map(params![asset_id.as_str()], asset_relation_from_row)
+            .map_err(|error| sqlite_error("query asset relation list", error))?;
+        let mut relations = Vec::new();
+        for row in rows {
+            let relation = row.map_err(|error| sqlite_error("read asset relation row", error))?;
+            relation.validate()?;
+            relations.push(relation);
+        }
+        Ok(relations)
+    }
+
+    fn insert_asset_relation(&mut self, relation: &AssetRelation) -> CoreResult<()> {
+        relation.validate()?;
+        let kind = encode_token(&relation.relation_kind, "asset relation kind")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_asset_relations (
+                    relation_id, from_asset_id, from_content_hash, to_asset_id,
+                    to_content_hash, relation_kind, project_id, revision_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    relation.relation_id.as_str(),
+                    relation.from_asset_id.as_str(),
+                    relation.from_content_hash.as_str(),
+                    relation.to_asset_id.as_str(),
+                    relation.to_content_hash.as_str(),
+                    kind.as_str(),
+                    relation.project_id.as_ref().map(ProjectId::as_str),
+                    relation.revision_id.as_ref().map(RevisionId::as_str),
+                    relation.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert asset relation", error))?;
         Ok(())
     }
 
@@ -1041,6 +1230,7 @@ fn asset_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Asset> {
     let original_name: Option<String> = row.get(4)?;
     let rights: RightsRecord = parse_stored_json(row.get(5)?, 5)?;
     let created_at_ms: i64 = row.get(6)?;
+    let kind: AssetKind = parse_stored_token(row.get(7)?, 7)?;
     Ok(Asset {
         asset_id,
         content_hash,
@@ -1048,6 +1238,72 @@ fn asset_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Asset> {
         byte_len,
         original_name,
         rights,
+        created_at_ms,
+        kind,
+    })
+}
+
+fn representation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Representation> {
+    let representation_id: String = row.get(0)?;
+    let asset_id = parse_stored_id::<AssetId>(row.get(1)?, 1)?;
+    let artifact_id = parse_optional_stored_id::<ArtifactId>(row.get(2)?, 2)?;
+    let content_hash = parse_stored_hash(row.get(3)?, 3)?;
+    let purpose: String = row.get(4)?;
+    let representation_kind: RepresentationKind = parse_stored_token(row.get(5)?, 5)?;
+    let media_type: String = row.get(6)?;
+    let created_at_ms: i64 = row.get(7)?;
+    Ok(Representation {
+        representation_id,
+        asset_id,
+        artifact_id,
+        content_hash,
+        purpose,
+        media_type,
+        created_at_ms,
+        representation_kind,
+    })
+}
+
+fn asset_usage_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<AssetUsage> {
+    let usage_id: String = row.get(0)?;
+    let asset_id = parse_stored_id::<AssetId>(row.get(1)?, 1)?;
+    let content_hash = parse_stored_hash(row.get(2)?, 2)?;
+    let representation_id: Option<String> = row.get(3)?;
+    let purpose: String = row.get(4)?;
+    let project_id = parse_optional_stored_id::<ProjectId>(row.get(5)?, 5)?;
+    let revision_id = parse_optional_stored_id::<RevisionId>(row.get(6)?, 6)?;
+    let created_at_ms: i64 = row.get(7)?;
+    Ok(AssetUsage {
+        usage_id,
+        asset_id,
+        content_hash,
+        representation_id,
+        purpose,
+        project_id,
+        revision_id,
+        created_at_ms,
+    })
+}
+
+fn asset_relation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<AssetRelation> {
+    let relation_id: String = row.get(0)?;
+    let from_asset_id = parse_stored_id::<AssetId>(row.get(1)?, 1)?;
+    let from_content_hash = parse_stored_hash(row.get(2)?, 2)?;
+    let to_asset_id = parse_stored_id::<AssetId>(row.get(3)?, 3)?;
+    let to_content_hash = parse_stored_hash(row.get(4)?, 4)?;
+    let relation_kind: AssetRelationKind = parse_stored_token(row.get(5)?, 5)?;
+    let project_id = parse_optional_stored_id::<ProjectId>(row.get(6)?, 6)?;
+    let revision_id = parse_optional_stored_id::<RevisionId>(row.get(7)?, 7)?;
+    let created_at_ms: i64 = row.get(8)?;
+    Ok(AssetRelation {
+        relation_id,
+        from_asset_id,
+        from_content_hash,
+        to_asset_id,
+        to_content_hash,
+        relation_kind,
+        project_id,
+        revision_id,
         created_at_ms,
     })
 }

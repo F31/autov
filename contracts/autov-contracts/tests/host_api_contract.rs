@@ -1,6 +1,6 @@
 use autov_contracts::api::{HostRequest, HostResponse};
 use autov_contracts::error::{CoreError, ErrorCode};
-use autov_contracts::ids::WorkspaceId;
+use autov_contracts::ids::{AssetId, WorkspaceId};
 use autov_contracts::job::CancelOutcome;
 use autov_contracts::project::CreateProjectRequest;
 use autov_contracts::project::VideoGoalSpec;
@@ -13,6 +13,8 @@ fn problematic_host_responses_round_trip_through_json() {
         HostResponse::Revision(None),
         HostResponse::Job(None),
         HostResponse::Artifact(None),
+        HostResponse::Asset(None),
+        HostResponse::Assets(Vec::new()),
         HostResponse::Cancel(CancelOutcome::Requested),
         HostResponse::Error(CoreError::new(
             ErrorCode::UnsupportedOperation,
@@ -23,6 +25,20 @@ fn problematic_host_responses_round_trip_through_json() {
         let json = serde_json::to_string(&response).expect("response serializes");
         let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
         assert_eq!(decoded, response);
+    }
+}
+
+#[test]
+fn content_hub_asset_requests_round_trip() {
+    for request in [
+        HostRequest::ListAssets,
+        HostRequest::GetAsset {
+            asset_id: AssetId::new("asset-1").expect("id"),
+        },
+    ] {
+        let json = serde_json::to_string(&request).expect("request serializes");
+        let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+        assert_eq!(decoded, request);
     }
 }
 

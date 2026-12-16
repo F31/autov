@@ -3,6 +3,7 @@ use crate::ids::{job_id_for, plan_id_for_hash};
 use crate::policy::{consume_grant_use, AuthorizationCheck, CURRENT_POLICY_EPOCH};
 use crate::transaction::within_transaction;
 use autov_contracts::capability::{FileSource, SourceFetchRequest};
+use autov_contracts::composition::LayerContent;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
 use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
@@ -10,7 +11,7 @@ use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
 use autov_contracts::plan::{EffectKind, PlanBody, PlanContract, PlanEnvelope, PlanScope};
 use autov_contracts::policy::{AuthorizationAction, BudgetEntry, BudgetState};
 use autov_contracts::ports::UnitOfWork;
-use autov_contracts::project::validate_idempotency_key;
+use autov_contracts::project::{validate_idempotency_key, Revision};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -62,8 +63,59 @@ pub fn create_production_plan(
     let revision = crate::project::get_revision(uow, &selected_revision_id)?.ok_or_else(|| {
         CoreError::not_found(format!("revision {selected_revision_id} not found"))
     })?;
+    validate_production_asset_representations(uow, &revision)?;
     let contract = compile_production(&project, &revision, input)?;
     create_plan(uow, contract)
+}
+
+fn validate_production_asset_representations(
+    uow: &mut dyn UnitOfWork,
+    revision: &Revision,
+) -> CoreResult<()> {
+    within_transaction(uow, |repositories| {
+        for scene in &revision.composition.scenes {
+            for layer in &scene.layers {
+                let LayerContent::Image(image) = &layer.content else {
+                    continue;
+                };
+                let asset = repositories
+                    .content()
+                    .get_asset(&image.asset.asset_id)?
+                    .ok_or_else(|| {
+                        CoreError::new(
+                            ErrorCode::MissingInput,
+                            format!(
+                                "image layer {} references missing asset {}",
+                                layer.id, image.asset.asset_id
+                            ),
+                        )
+                    })?;
+                if asset.content_hash != image.asset.content_hash {
+                    return Err(CoreError::validation(format!(
+                        "image layer {} asset {} hash mismatch",
+                        layer.id, image.asset.asset_id
+                    )));
+                }
+                let representations = repositories
+                    .content()
+                    .list_representations(&image.asset.asset_id)?;
+                let production_ready = representations.iter().any(|representation| {
+                    representation
+                        .representation_kind
+                        .production_input_allowed()
+                        && representation.content_hash == image.asset.content_hash
+                });
+                if !production_ready {
+                    return Err(CoreError::validation(format!(
+                        "production image layer {} asset {} requires an Original or Mezzanine representation",
+                        layer.id, image.asset.asset_id
+                    ))
+                    .with_stage("plan.production.assets"));
+                }
+            }
+        }
+        Ok(())
+    })
 }
 
 /// Compiles and stores a workspace OperationPlan for a local media probe.

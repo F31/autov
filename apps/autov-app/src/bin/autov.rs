@@ -5,7 +5,7 @@ use autov_contracts::api::{
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::FontResource;
-use autov_contracts::ids::{JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::ids::{AssetId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
@@ -154,8 +154,31 @@ fn execute(
         "probe" => execute_probe(client, parsed),
         "start" => execute_start(client, parsed),
         "import" => execute_import(client, parsed),
+        "asset" => execute_asset(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
+    }
+}
+
+fn execute_asset(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("list") => {
+            let response = client.request(&HostRequest::ListAssets)?;
+            print_response(response)
+        }
+        Some("get") => {
+            let id = parsed
+                .positional(2)
+                .ok_or("asset get requires an asset id")?;
+            let response = client.request(&HostRequest::GetAsset {
+                asset_id: AssetId::new(id)?,
+            })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov asset <list|get <asset-id>>".into()),
     }
 }
 
@@ -526,6 +549,7 @@ fn print_help() {
            probe --source <path> [--key <key>] [--no-wait]\n\
            start --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
            import report <job-id>\n\
+           asset list|get <asset-id>\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\

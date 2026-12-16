@@ -6,7 +6,7 @@ use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames, SourceFetchPurpose, SourceFetchRequest, SourceFetchResult,
 };
-use autov_contracts::content::{ContentHash, RightsStatus};
+use autov_contracts::content::{AssetKind, ContentHash, RepresentationKind, RightsStatus};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
 use autov_contracts::job::{Job, JobState};
@@ -401,6 +401,28 @@ fn authorized_import_registers_asset_rights_and_report() -> Result<(), Box<dyn s
     assert_eq!(asset.rights.use_right, RightsStatus::Declared);
     assert!(!asset.rights.commercial_use);
     assert_eq!(asset.rights.declarant.as_deref(), Some("local-user"));
+    assert_eq!(asset.kind, AssetKind::SourceAsset);
+    let detail = match service.handle(HostRequest::GetAsset {
+        asset_id: report.asset_id.clone(),
+    }) {
+        HostResponse::Asset(Some(detail)) => detail,
+        other => panic!("unexpected asset response: {other:?}"),
+    };
+    assert_eq!(detail.asset, asset);
+    assert_eq!(detail.representations.len(), 1);
+    assert_eq!(
+        detail.representations[0].representation_kind,
+        RepresentationKind::Original
+    );
+    assert!(detail.representations[0].artifact_id.is_none());
+    assert_eq!(detail.representations[0].content_hash, report.content_hash);
+    assert!(detail.usages.is_empty());
+    assert!(detail.relations.is_empty());
+    let listed = match service.handle(HostRequest::ListAssets) {
+        HostResponse::Assets(assets) => assets,
+        other => panic!("unexpected asset list response: {other:?}"),
+    };
+    assert_eq!(listed, vec![asset]);
     let projects = within_transaction(&mut uow, |repositories| {
         repositories.projects().list_projects(&workspace_id())
     })?;

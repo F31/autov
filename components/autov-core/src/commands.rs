@@ -204,6 +204,22 @@ fn apply_one(
             layer.opacity = *opacity;
             changed.push(changed_object("opacity", layer_id));
         }
+        CompositionCommand::SetLayerAsset {
+            scene_id,
+            layer_id,
+            asset,
+        } => {
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            match &mut layer.content {
+                LayerContent::Image(image) => image.asset = asset.clone(),
+                _ => {
+                    return Err(CoreError::validation(format!(
+                        "layer {layer_id} is not an image layer"
+                    )))
+                }
+            }
+            changed.push(changed_object("asset", layer_id));
+        }
         CompositionCommand::AddAnimation {
             scene_id,
             animation,

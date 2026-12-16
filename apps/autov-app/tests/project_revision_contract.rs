@@ -1,12 +1,23 @@
-use autov_contracts::composition::Color;
-use autov_contracts::content::{Artifact, ArtifactKind, ArtifactRef, ContentHash};
+use autov_contracts::composition::{
+    Color, ImageLayer, Layer, LayerContent, PlacementMode, Transform,
+};
+use autov_contracts::content::{
+    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef, AssetRelationKind,
+    ContentHash, Representation, RepresentationKind, RightsRecord,
+};
 use autov_contracts::error::ErrorCode;
-use autov_contracts::ids::{ArtifactId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::ids::{
+    ArtifactId, AssetId, LayerId, ProjectId, RevisionId, SceneId, WorkspaceId,
+};
 use autov_contracts::project::{
     AdoptPreparedArtifactsRequest, ApplyCommandsRequest, CompositionCommand, CreateProjectRequest,
     VideoGoalSpec,
 };
+use autov_contracts::time::Fps;
+use autov_contracts::time::RationalTime;
+use autov_core::compiler::ProductionCompileInput;
 use autov_core::ids::revision_id_for;
+use autov_core::plan::create_production_plan;
 use autov_core::project::{
     adopt_prepared_artifacts, apply_commands, create_project, get_project, get_revision,
 };
@@ -79,6 +90,20 @@ fn apply_request(
         idempotency_key: key.to_owned(),
         commands,
         actor: "test".to_owned(),
+    }
+}
+
+fn image_layer(id: &str, asset: AssetRef) -> Layer {
+    Layer {
+        id: LayerId::new(id).expect("layer id"),
+        parent: None,
+        transform: Transform::default(),
+        opacity: 1.0,
+        content: LayerContent::Image(ImageLayer {
+            asset,
+            width: 64.0,
+            height: 64.0,
+        }),
     }
 }
 
@@ -268,3 +293,239 @@ fn injected_idempotency_failure_rolls_back_revision_and_head() {
         .expect("original revision");
     assert_eq!(original.composition, created.initial_revision.composition);
 }
+
+#[test]
+fn explicit_asset_rebind_preserves_history_and_records_usage_and_lineage() {
+    let dir = TestDir::new("content-rebind").expect("temp dir");
+    let db = dir.database();
+    let mut uow = SqliteUnitOfWork::open(&db).expect("open sqlite");
+    let created = create_project(&mut uow, &create_request(), 5_000).expect("create project");
+    let old_hash = ContentHash::from_bytes(b"old image bytes");
+    let new_hash = ContentHash::from_bytes(b"new image bytes");
+    let old_asset = Asset {
+        asset_id: AssetId::new("asset-old").expect("asset id"),
+        content_hash: old_hash.clone(),
+        media_type: "image/png".to_owned(),
+        byte_len: 15,
+        original_name: Some("old.png".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 5_001,
+        kind: AssetKind::SourceAsset,
+    };
+    let new_asset = Asset {
+        asset_id: AssetId::new("asset-new").expect("asset id"),
+        content_hash: new_hash.clone(),
+        media_type: "image/png".to_owned(),
+        byte_len: 15,
+        original_name: Some("new.png".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 5_002,
+        kind: AssetKind::SourceAsset,
+    };
+    within_transaction(&mut uow, |repositories| {
+        repositories.content().insert_asset(&old_asset)?;
+        repositories.content().insert_asset(&new_asset)?;
+        Ok(())
+    })
+    .expect("insert assets");
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let layer_id = LayerId::new("image").expect("layer id");
+    let old_ref = AssetRef {
+        asset_id: old_asset.asset_id.clone(),
+        content_hash: old_hash,
+    };
+    let new_ref = AssetRef {
+        asset_id: new_asset.asset_id.clone(),
+        content_hash: new_hash,
+    };
+    let added = apply_commands(
+        &mut uow,
+        &apply_request(
+            created.initial_revision.revision_id.clone(),
+            vec![
+                CompositionCommand::AddScene {
+                    scene_id: scene_id.clone(),
+                    duration: RationalTime::new(1, 1, 1).expect("time"),
+                },
+                CompositionCommand::AddLayer {
+                    scene_id: scene_id.clone(),
+                    layer: image_layer("image", old_ref.clone()),
+                },
+                CompositionCommand::SetPrimaryPlacement {
+                    placement: PlacementMode::Sequential {
+                        ordered_refs: vec![scene_id.clone()],
+                        constraints: Vec::new(),
+                    },
+                },
+            ],
+            "add-image",
+        ),
+        5_100,
+    )
+    .expect("add image layer");
+    let rebound = apply_commands(
+        &mut uow,
+        &apply_request(
+            added.revision_id.clone(),
+            vec![CompositionCommand::SetLayerAsset {
+                scene_id: scene_id.clone(),
+                layer_id: layer_id.clone(),
+                asset: new_ref.clone(),
+            }],
+            "rebind-image",
+        ),
+        5_200,
+    )
+    .expect("rebind image layer");
+    let old_revision = get_revision(&mut uow, &added.revision_id)
+        .expect("read old revision")
+        .expect("old revision exists");
+    let new_revision = get_revision(&mut uow, &rebound.revision_id)
+        .expect("read new revision")
+        .expect("new revision exists");
+    let LayerContent::Image(old_image) = &old_revision.composition.scenes[0].layers[0].content
+    else {
+        panic!("old layer must remain an image");
+    };
+    let LayerContent::Image(new_image) = &new_revision.composition.scenes[0].layers[0].content
+    else {
+        panic!("new layer must remain an image");
+    };
+    assert_eq!(old_image.asset, old_ref);
+    assert_eq!(new_image.asset, new_ref);
+
+    let old_usages = within_transaction(&mut uow, |repositories| {
+        repositories
+            .content()
+            .list_asset_usages(&old_asset.asset_id)
+    })
+    .expect("old usages");
+    let new_usages = within_transaction(&mut uow, |repositories| {
+        repositories
+            .content()
+            .list_asset_usages(&new_asset.asset_id)
+    })
+    .expect("new usages");
+    assert_eq!(old_usages.len(), 1);
+    assert_eq!(new_usages.len(), 1);
+    assert_eq!(
+        new_usages[0].revision_id.as_ref(),
+        Some(&rebound.revision_id)
+    );
+    assert_eq!(new_usages[0].purpose, "image_layer");
+    let relations = within_transaction(&mut uow, |repositories| {
+        repositories
+            .content()
+            .list_asset_relations(&old_asset.asset_id)
+    })
+    .expect("relations");
+    assert_eq!(relations.len(), 1);
+    assert_eq!(relations[0].relation_kind, AssetRelationKind::ReboundFrom);
+    assert_eq!(relations[0].from_asset_id, old_asset.asset_id);
+    assert_eq!(relations[0].to_asset_id, new_asset.asset_id);
+    assert_eq!(
+        relations[0].revision_id.as_ref(),
+        Some(&rebound.revision_id)
+    );
+}
+
+#[test]
+fn production_requires_original_or_mezzanine_representation() {
+    let dir = TestDir::new("proxy-production").expect("temp dir");
+    let db = dir.database();
+    let mut uow = SqliteUnitOfWork::open(&db).expect("open sqlite");
+    let created = create_project(&mut uow, &create_request(), 6_000).expect("create project");
+    let asset_hash = ContentHash::from_bytes(b"proxy-only bytes");
+    let asset = Asset {
+        asset_id: AssetId::new("asset-proxy").expect("asset id"),
+        content_hash: asset_hash.clone(),
+        media_type: "image/png".to_owned(),
+        byte_len: 16,
+        original_name: Some("proxy.png".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 6_001,
+        kind: AssetKind::MediaAsset,
+    };
+    within_transaction(&mut uow, |repositories| {
+        repositories.content().insert_asset(&asset)?;
+        repositories
+            .content()
+            .insert_representation(&Representation {
+                representation_id: "asset-proxy-preview".to_owned(),
+                asset_id: asset.asset_id.clone(),
+                artifact_id: None,
+                content_hash: asset_hash.clone(),
+                purpose: "proxy".to_owned(),
+                media_type: "image/png".to_owned(),
+                created_at_ms: 6_002,
+                representation_kind: RepresentationKind::Proxy,
+            })
+    })
+    .expect("insert proxy asset");
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let asset_ref = AssetRef {
+        asset_id: asset.asset_id.clone(),
+        content_hash: asset_hash.clone(),
+    };
+    let added = apply_commands(
+        &mut uow,
+        &apply_request(
+            created.initial_revision.revision_id.clone(),
+            vec![
+                CompositionCommand::AddScene {
+                    scene_id: scene_id.clone(),
+                    duration: RationalTime::new(1, 1, 1).expect("time"),
+                },
+                CompositionCommand::AddLayer {
+                    scene_id: scene_id.clone(),
+                    layer: image_layer("image", asset_ref.clone()),
+                },
+                CompositionCommand::SetPrimaryPlacement {
+                    placement: PlacementMode::Sequential {
+                        ordered_refs: vec![scene_id],
+                        constraints: Vec::new(),
+                    },
+                },
+            ],
+            "add-proxied-image",
+        ),
+        6_100,
+    )
+    .expect("add image layer");
+    let input = ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![FontResource {
+            family: "Noto Sans SC".to_owned(),
+            path: "unused.ttf".to_owned(),
+            sha256: ContentHash::from_bytes(b"font"),
+        }],
+        video_codec: None,
+    };
+    let error = create_production_plan(&mut uow, &project_id(), Some(&added.revision_id), &input)
+        .expect_err("proxy-only representation must be rejected for production");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert!(error.message.contains("Original or Mezzanine"));
+
+    within_transaction(&mut uow, |repositories| {
+        repositories
+            .content()
+            .insert_representation(&Representation {
+                representation_id: "asset-proxy-original".to_owned(),
+                asset_id: asset.asset_id.clone(),
+                artifact_id: None,
+                content_hash: asset_hash.clone(),
+                purpose: "original".to_owned(),
+                media_type: "image/png".to_owned(),
+                created_at_ms: 6_200,
+                representation_kind: RepresentationKind::Original,
+            })
+    })
+    .expect("insert original representation");
+    let plan = create_production_plan(&mut uow, &project_id(), Some(&added.revision_id), &input)
+        .expect("original representation permits production");
+    assert_eq!(
+        plan.contract.purpose,
+        autov_contracts::plan::PlanPurpose::Production
+    );
+}
+use autov_contracts::capability::FontResource;
