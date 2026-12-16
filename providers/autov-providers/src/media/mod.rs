@@ -102,8 +102,12 @@ impl FfmpegMediaProvider {
 }
 
 impl MediaProbeProvider for FfmpegMediaProvider {
-    fn probe(&self, request: &MediaProbeRequest) -> CoreResult<MediaProbeResult> {
-        probe::probe(&self.ffprobe, &request.source)
+    fn probe(
+        &self,
+        request: &MediaProbeRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaProbeResult> {
+        probe::probe(&self.ffprobe, &request.source, cancel)
     }
 }
 

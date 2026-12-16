@@ -1,7 +1,7 @@
 use crate::canonical::canonical_hash;
 use crate::composition::{Composition, ResolvedTimeline};
 use crate::content::ContentHash;
-use crate::error::CoreResult;
+use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
 use crate::time::{Fps, FrameRange};
 use serde::{Deserialize, Serialize};
@@ -162,4 +162,64 @@ pub struct SourceFetchResult {
     pub content_hash: ContentHash,
     pub media_type: String,
     pub byte_len: u64,
+}
+
+pub const MAX_SOURCE_FETCH_URL_BYTES: usize = 2048;
+
+impl SourceFetchRequest {
+    /// Contract-level validation only. DNS/IP/redirect safety belongs to the
+    /// SourceFetchProvider and its GLink-derived destination policy; this
+    /// method must never be treated as the SSRF boundary.
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.url.len() > MAX_SOURCE_FETCH_URL_BYTES {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL exceeds the contract limit",
+            ));
+        }
+        if self
+            .url
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+        {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL contains whitespace or control characters",
+            ));
+        }
+        let authority = self
+            .url
+            .strip_prefix("https://")
+            .or_else(|| self.url.strip_prefix("http://"))
+            .ok_or_else(|| CoreError::invalid_input("source.fetch URL must use http or https"))?
+            .split('/')
+            .next()
+            .unwrap_or_default();
+        if authority.is_empty()
+            || authority.contains('@')
+            || authority.contains('\\')
+            || authority
+                .split(':')
+                .next()
+                .is_none_or(|host| host.is_empty())
+        {
+            return Err(CoreError::invalid_input(
+                "source.fetch URL has an invalid authority",
+            ));
+        }
+        if self.max_bytes == 0 {
+            return Err(CoreError::invalid_input(
+                "source.fetch max_bytes must be positive",
+            ));
+        }
+        if self.destination_dir.trim().is_empty() {
+            return Err(CoreError::invalid_input(
+                "source.fetch destination_dir must not be empty",
+            ));
+        }
+        if self.authorization_ref.trim().is_empty() {
+            return Err(CoreError::invalid_input(
+                "source.fetch authorization_ref must not be empty",
+            ));
+        }
+        Ok(())
+    }
 }

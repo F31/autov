@@ -5,6 +5,7 @@ use super::os_arg;
 use super::process::{run_process, tail_text, ProcessRequest};
 use autov_contracts::capability::{FileSource, MediaProbeResult};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ports::CancelToken;
 use autov_contracts::time::Fps;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -62,7 +63,11 @@ struct Disposition {
     attached_pic: u32,
 }
 
-pub(crate) fn probe(ffprobe: &Path, source: &FileSource) -> CoreResult<MediaProbeResult> {
+pub(crate) fn probe(
+    ffprobe: &Path,
+    source: &FileSource,
+    cancel: &CancelToken,
+) -> CoreResult<MediaProbeResult> {
     let path = validate_file_source(source)?;
     let absolute = fs::canonicalize(&path).map_err(|error| {
         CoreError::new(
@@ -90,7 +95,7 @@ pub(crate) fn probe(ffprobe: &Path, source: &FileSource) -> CoreResult<MediaProb
         timeout: Some(PROBE_TIMEOUT),
         stdout_limit: PROBE_STDOUT_LIMIT,
         stderr_limit: PROBE_STDERR_LIMIT,
-        cancel: None,
+        cancel: Some(cancel),
         stage: PROBE_STAGE,
     })?;
     if !output.success {

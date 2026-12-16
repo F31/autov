@@ -124,14 +124,17 @@ fn probe_validates_hash_length_and_presence_before_running_ffprobe() {
     // A valid hash/len reaches the binary check, which is UnsupportedCapability
     // for the deliberately missing executable.
     let error = provider
-        .probe(&request)
+        .probe(&request, &CancelToken::new())
         .expect_err("missing ffprobe executable must fail");
     assert_eq!(error.code, ErrorCode::UnsupportedCapability);
 
     let mut wrong_hash = source.clone();
     wrong_hash.content_hash = ContentHash::new(sha256_hex(b"other bytes")).expect("valid hash");
     let error = provider
-        .probe(&MediaProbeRequest { source: wrong_hash })
+        .probe(
+            &MediaProbeRequest { source: wrong_hash },
+            &CancelToken::new(),
+        )
         .expect_err("hash mismatch must fail before ffprobe");
     assert_eq!(error.code, ErrorCode::BlobCorrupt);
     assert_eq!(error.stage.as_deref(), Some("media.probe"));
@@ -139,20 +142,41 @@ fn probe_validates_hash_length_and_presence_before_running_ffprobe() {
     let mut wrong_len = source.clone();
     wrong_len.byte_len = u64::try_from(bytes.len()).expect("length") + 1;
     let error = provider
-        .probe(&MediaProbeRequest { source: wrong_len })
+        .probe(
+            &MediaProbeRequest { source: wrong_len },
+            &CancelToken::new(),
+        )
         .expect_err("length mismatch must fail before ffprobe");
     assert_eq!(error.code, ErrorCode::BlobCorrupt);
 
     let error = provider
-        .probe(&MediaProbeRequest {
-            source: FileSource {
-                path: dir.path().join("absent.bin").to_string_lossy().into_owned(),
-                content_hash: source.content_hash.clone(),
-                byte_len: source.byte_len,
+        .probe(
+            &MediaProbeRequest {
+                source: FileSource {
+                    path: dir.path().join("absent.bin").to_string_lossy().into_owned(),
+                    content_hash: source.content_hash.clone(),
+                    byte_len: source.byte_len,
+                },
             },
-        })
+            &CancelToken::new(),
+        )
         .expect_err("absent source must fail");
     assert_eq!(error.code, ErrorCode::MissingInput);
+}
+
+#[test]
+fn probe_rejects_pre_cancelled_work_before_starting_ffprobe() {
+    let dir = TempDir::new("probe-cancel");
+    let path = dir.path().join("source.bin");
+    fs::write(&path, b"some source bytes").expect("write source");
+    let (source, _) = file_source(&path);
+    let provider = missing_provider();
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let error = provider
+        .probe(&MediaProbeRequest { source }, &cancel)
+        .expect_err("pre-cancelled probe must fail");
+    assert_eq!(error.code, ErrorCode::Cancelled);
 }
 
 #[test]
@@ -447,7 +471,7 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
 
     let (source, _) = file_source(&output_path);
     let probed = provider
-        .probe(&MediaProbeRequest { source })
+        .probe(&MediaProbeRequest { source }, &CancelToken::new())
         .expect("probe composed mp4");
     assert!(probed.has_video);
     assert!(!probed.has_audio);
@@ -472,7 +496,10 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     write_pcm_wav(&wav_path, 8_000, 8_000);
     let (wav_source, _) = file_source(&wav_path);
     let wav_probe = provider
-        .probe(&MediaProbeRequest { source: wav_source })
+        .probe(
+            &MediaProbeRequest { source: wav_source },
+            &CancelToken::new(),
+        )
         .expect("probe wav");
     assert!(wav_probe.has_audio);
     assert!(!wav_probe.has_video);
@@ -490,9 +517,12 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     fs::write(&corrupt_path, b"this is not a media file").expect("write corrupt file");
     let (corrupt_source, _) = file_source(&corrupt_path);
     let error = provider
-        .probe(&MediaProbeRequest {
-            source: corrupt_source,
-        })
+        .probe(
+            &MediaProbeRequest {
+                source: corrupt_source,
+            },
+            &CancelToken::new(),
+        )
         .expect_err("corrupt source must fail");
     assert!(
         matches!(

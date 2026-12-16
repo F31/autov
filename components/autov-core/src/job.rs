@@ -206,7 +206,9 @@ fn execute_node(
                     "a probe node must be final",
                 ));
             }
-            let result = providers.media_probe.probe(request)?;
+            let result = providers
+                .media_probe
+                .probe(request, &autov_contracts::ports::CancelToken::new())?;
             let report_path = stage_dir.join("probe.json");
             let bytes = serde_json::to_vec_pretty(&result).map_err(|error| {
                 CoreError::new(

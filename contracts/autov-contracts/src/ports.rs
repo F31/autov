@@ -12,6 +12,7 @@ use crate::job::{Job, JobNodeAttempt, Lease};
 use crate::plan::PlanEnvelope;
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{Project, Revision};
+use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -170,7 +171,11 @@ pub trait Scene2DRenderer: Send + Sync {
 }
 
 pub trait MediaProbeProvider: Send + Sync {
-    fn probe(&self, request: &MediaProbeRequest) -> CoreResult<MediaProbeResult>;
+    fn probe(
+        &self,
+        request: &MediaProbeRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaProbeResult>;
 }
 
 pub trait MediaComposeProvider: Send + Sync {
@@ -187,6 +192,16 @@ pub trait SourceFetchProvider: Send + Sync {
         request: &SourceFetchRequest,
         cancel: &CancelToken,
     ) -> CoreResult<SourceFetchResult>;
+}
+
+/// Optional Speech S interface, excluded from the Base provider container and
+/// Base gates.
+pub trait SpeechSynthesisProvider: Send + Sync {
+    fn synthesize(
+        &self,
+        request: &SpeechSynthesizeRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<SpeechSynthesizeResult>;
 }
 
 /// Container for the statically wired providers used by the M0 slice.
