@@ -4,13 +4,13 @@
 
 use crate::plan::required_authorization_actions;
 use crate::transaction::within_transaction;
-use autov_contracts::content::ArtifactRef;
+use autov_contracts::content::{Artifact, ArtifactRef};
 use autov_contracts::delivery::{
-    AcceptanceReport, DeliveryStatus, PolicyStatus, RequiredOutput, ReviewDecision, ReviewRecord,
-    ReviewStatus, TechnicalStatus,
+    AcceptanceReport, DeliveryStatus, ExportReceipt, PolicyStatus, RequiredOutput, ReviewDecision,
+    ReviewRecord, ReviewStatus, TechnicalStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult};
-use autov_contracts::ids::{AcceptanceId, JobId, NodeId, ReviewId};
+use autov_contracts::ids::{AcceptanceId, ArtifactId, JobId, NodeId, ReviewId};
 use autov_contracts::job::{AttemptState, JobState};
 use autov_contracts::plan::PlanBody;
 use autov_contracts::ports::UnitOfWork;
@@ -252,5 +252,75 @@ pub fn record_acceptance_review(
         report.validate()?;
         repositories.delivery().update_acceptance_report(&report)?;
         Ok(report)
+    })
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExportAuthorization {
+    pub job_id: JobId,
+    pub acceptance_id: AcceptanceId,
+    pub artifact: Artifact,
+}
+
+/// External export is only allowed for an artifact that is part of an
+/// accepted AcceptanceReport. The report stays the delivery authority; an
+/// exported file never becomes Content or Blob state.
+pub fn authorize_artifact_export(
+    uow: &mut dyn UnitOfWork,
+    job_id: &JobId,
+    artifact_id: &ArtifactId,
+) -> CoreResult<ExportAuthorization> {
+    within_transaction(uow, |repositories| {
+        let report = repositories
+            .delivery()
+            .get_acceptance_report(job_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("acceptance report for job {job_id} was not found"))
+            })?;
+        if report.delivery_status != DeliveryStatus::Accepted {
+            return Err(CoreError::authorization_required(
+                "external export requires an accepted acceptance report",
+            ));
+        }
+        let expected = report
+            .required_outputs
+            .iter()
+            .flat_map(|output| output.artifacts.iter())
+            .find(|artifact| artifact.artifact_id == *artifact_id)
+            .ok_or_else(|| {
+                CoreError::validation(format!(
+                    "artifact {artifact_id} is not an accepted required output"
+                ))
+            })?;
+        let artifact = repositories
+            .content()
+            .get_artifact(artifact_id)?
+            .ok_or_else(|| CoreError::not_found(format!("artifact {artifact_id} was not found")))?;
+        if artifact.content_hash != expected.content_hash {
+            return Err(CoreError::new(
+                autov_contracts::error::ErrorCode::BlobCorrupt,
+                "accepted artifact hash no longer matches the stored artifact",
+            ));
+        }
+        Ok(ExportAuthorization {
+            job_id: job_id.clone(),
+            acceptance_id: report.acceptance_id,
+            artifact,
+        })
+    })
+}
+
+pub fn record_export_receipt(uow: &mut dyn UnitOfWork, receipt: &ExportReceipt) -> CoreResult<()> {
+    within_transaction(uow, |repositories| {
+        repositories.delivery().insert_export_receipt(receipt)
+    })
+}
+
+pub fn list_export_receipts(
+    uow: &mut dyn UnitOfWork,
+    job_id: &JobId,
+) -> CoreResult<Vec<ExportReceipt>> {
+    within_transaction(uow, |repositories| {
+        repositories.delivery().list_export_receipts(job_id)
     })
 }

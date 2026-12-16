@@ -19,7 +19,7 @@ use autov_contracts::content::{
     KnowledgeKind, KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind,
     RetentionRootKind, RetentionTarget, RightsRecord,
 };
-use autov_contracts::delivery::AcceptanceReport;
+use autov_contracts::delivery::{AcceptanceReport, ExportReceipt};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
@@ -1846,6 +1846,55 @@ impl DeliveryRepository for SqliteRepositories<'_, '_> {
             )));
         }
         Ok(())
+    }
+
+    fn insert_export_receipt(&mut self, receipt: &ExportReceipt) -> CoreResult<()> {
+        receipt.validate()?;
+        let receipt_json = encode_json(receipt, "export receipt")?;
+        self.transaction
+            .execute(
+                "INSERT INTO delivery_export_receipts (
+                    receipt_id, job_id, receipt_json, exported_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    receipt.receipt_id.as_str(),
+                    receipt.job_id.as_str(),
+                    receipt_json.as_str(),
+                    receipt.exported_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert export receipt", error))?;
+        Ok(())
+    }
+
+    fn list_export_receipts(&mut self, job_id: &JobId) -> CoreResult<Vec<ExportReceipt>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT receipt_json
+                 FROM delivery_export_receipts
+                 WHERE job_id = ?1
+                 ORDER BY exported_at_ms, receipt_id",
+            )
+            .map_err(|error| sqlite_error("prepare export receipts query", error))?;
+        let rows = statement
+            .query_map(params![job_id.as_str()], |row| {
+                parse_stored_json::<ExportReceipt>(row.get(0)?, 0)
+            })
+            .map_err(|error| sqlite_error("query export receipts", error))?;
+        let mut receipts = Vec::new();
+        for row in rows {
+            let receipt = row.map_err(|error| sqlite_error("read export receipt", error))?;
+            receipt.validate()?;
+            if receipt.job_id.as_str() != job_id.as_str() {
+                return Err(corrupt(format!(
+                    "export receipt {} contains a different job",
+                    receipt.receipt_id
+                )));
+            }
+            receipts.push(receipt);
+        }
+        Ok(receipts)
     }
 }
 

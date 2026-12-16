@@ -57,6 +57,15 @@ AcceptanceReport SHALL 记录 goal、Revision、Plan、Job、必需产物、技�
 - **THEN** 审阅被拒绝，报告保持原有状态
 - **AND** 严重技术失败只能进入 rejected/blocked，不能通过人工或 Agent 声明变为 accepted
 
+### Requirement: 外部路径导出
+外部导出 SHALL 仅允许 accepted AcceptanceReport 中的必需产物；写入 MUST 使用目标目录内的临时文件、读写同步和原子替换，失败不得破坏已存在文件。目标位于受管 `.autov` 区域 MUST 被拒绝；覆盖已存在文件 MUST 由可信本地渠道显式确认。每次成功导出 SHOULD 记录包含产物 hash、字节数、覆盖标记、actor 与脱敏目标路径的 ExportReceipt，外部目录 MUST NOT 成为 Blob/Content 权威。
+
+#### Scenario: 外部导出不成为第二事实源
+- **GIVEN** 一个已 accepted 的成片产物
+- **WHEN** 用户通过可信渠道导出到外部目录
+- **THEN** 外部文件与受管 Blob hash 一致且写入成功
+- **AND** 目标目录不新增 Content 记录，覆写已有文件需要可信确认，失败时已有文件保持不变
+
 ### Requirement: Q0 与 Q1 质量闭环
 Q0 SHALL 执行确定性技术、合同、许可与授权检查，严重失败 MUST 阻止技术成功；Q1 MUST 在 Base 提供缺字、文本溢出、遮挡风险、缺失素材/部件与参数错误的定位与结构化 IssueRecord。修正 MUST 通过同 Plan 安全重试、新 Plan 或新 Revision 完成，Agent 与用户审阅都不能关闭已知严重问题或修改验收规则。
 

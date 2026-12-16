@@ -1,12 +1,14 @@
 use crate::clock::SystemClock;
+use crate::export;
 use crate::files::file_source;
 use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{
-    ArtifactView, ArtifactViewRequest, AssetDetail, HostInfo, HostRequest, HostResponse,
-    IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
+    ArtifactView, ArtifactViewRequest, AssetDetail, ExportArtifactRequest, HostInfo, HostRequest,
+    HostResponse, IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{LocalImportRequest, SourceFetchRequest};
 use autov_contracts::content::{ContentHash, KnowledgePack};
+use autov_contracts::delivery::ExportReceipt;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
@@ -769,11 +771,70 @@ impl HostService {
                 )?;
                 Ok(HostResponse::AcceptanceReport(Some(report)))
             }
+            HostRequest::ExportArtifact(request) => {
+                let receipt = self.export_artifact(request)?;
+                Ok(HostResponse::ExportReceipt(receipt))
+            }
+            HostRequest::ListExportReceipts { job_id } => {
+                let mut uow = self.open_uow()?;
+                let receipts = delivery::list_export_receipts(&mut uow, &job_id)?;
+                Ok(HostResponse::ExportReceipts(receipts))
+            }
         }
     }
 
     fn open_uow(&self) -> CoreResult<SqliteUnitOfWork> {
         SqliteUnitOfWork::open(self.database_path())
+    }
+
+    fn export_artifact(&self, request: ExportArtifactRequest) -> CoreResult<ExportReceipt> {
+        let mut uow = self.open_uow()?;
+        let authorization =
+            delivery::authorize_artifact_export(&mut uow, &request.job_id, &request.artifact_id)?;
+        drop(uow);
+        let target = export::resolve_target(
+            &self.workspace_root,
+            &request.target_path,
+            request.overwrite,
+        )?;
+        let blobs = self.blob_store()?;
+        if !blobs.validate(&authorization.artifact.content_hash)? {
+            return Err(CoreError::new(
+                ErrorCode::BlobCorrupt,
+                "export source blob is missing or invalid",
+            )
+            .with_stage("delivery.export"));
+        }
+        let blob_path = blobs.path_for(&authorization.artifact.content_hash)?;
+        let now_ms = SystemClock.now_ms();
+        let receipt = ExportReceipt {
+            receipt_id: export::new_export_id(
+                &authorization.job_id,
+                &authorization.artifact.artifact_id,
+                &target.path,
+                now_ms,
+            )?,
+            job_id: authorization.job_id,
+            acceptance_id: authorization.acceptance_id,
+            artifact_id: authorization.artifact.artifact_id,
+            content_hash: authorization.artifact.content_hash,
+            byte_len: authorization.artifact.byte_len,
+            target_redacted: export::redact_path(&target.path),
+            overwritten: target.existed,
+            actor: request.actor,
+            exported_at_ms: now_ms,
+        };
+        receipt.validate()?;
+        export::write_verified_blob(
+            &blob_path,
+            &target,
+            &receipt.content_hash,
+            receipt.byte_len,
+            request.overwrite,
+        )?;
+        let mut uow = self.open_uow()?;
+        delivery::record_export_receipt(&mut uow, &receipt)?;
+        Ok(receipt)
     }
 
     fn issue_approval_grant(
@@ -966,6 +1027,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::ExecuteContentGc(_)
             | HostRequest::AdvancePolicyEpoch { .. }
             | HostRequest::RecordAcceptanceReview(_)
+            | HostRequest::ExportArtifact(_)
     )
 }
 

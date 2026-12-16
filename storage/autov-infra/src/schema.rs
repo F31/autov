@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 10;
+pub const SCHEMA_VERSION: u32 = 11;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -62,6 +62,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 10,
         sql: SCHEMA_V10,
+    },
+    Migration {
+        version: 11,
+        sql: SCHEMA_V11,
     },
 ];
 
@@ -356,6 +360,18 @@ CREATE TABLE delivery_acceptance_reports (
 );
 "#;
 
+const SCHEMA_V11: &str = r#"
+CREATE TABLE delivery_export_receipts (
+    receipt_id TEXT PRIMARY KEY NOT NULL,
+    job_id TEXT NOT NULL REFERENCES job_jobs (job_id),
+    receipt_json TEXT NOT NULL,
+    exported_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX delivery_export_receipts_job_idx
+    ON delivery_export_receipts (job_id, exported_at_ms);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -488,5 +504,18 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing acceptance reports table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 11)
+            .expect("v11 migration");
+        connection.execute_batch(migration.sql).expect("apply v11");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'delivery_export_receipts'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing export receipts table");
     }
 }

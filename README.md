@@ -54,6 +54,8 @@ Plan 启动支持显式类型化入口：`autov start --plan <id>` 兼容通用�
 .\target\debug\autov-approve.exe --workspace C:\path\to\workspace acceptance-review --job job-... --actor reviewer --decision accept --note "checked"
 ```
 
+已 accepted 的产物可经可信渠道导出到外部目录：`autov-approve export --job <job-id> --artifact <artifact-id> --target <absolute-path> --actor <actor> [--overwrite]`。导出先写目标目录临时文件并校验 hash/长度，再原子替换；目标位于 `.autov` 受管区域会被拒绝，覆盖已有文件必须显式传入 `--overwrite` 并交互确认。`autov exports <job-id>` 查询脱敏后的 ExportReceipt；外部目录不进入 Blob/Content 权威状态。
+
 Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。外部副作用审批还需要与 Host 同目录的 `autov-approve` 可执行文件。
 
 Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。

@@ -7,9 +7,9 @@
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
     AddContentRetentionRootRequest, CreateImportPlanRequest, CreateLocalImportPlanRequest,
-    ExecuteContentGcRequest, HostRequest, HostResponse, IssueApprovalGrantRequest,
-    RecordAcceptanceReviewRequest, RegisterKnowledgePackRequest, RemoveContentRetentionRootRequest,
-    RevokeKnowledgeEntryRequest,
+    ExecuteContentGcRequest, ExportArtifactRequest, HostRequest, HostResponse,
+    IssueApprovalGrantRequest, RecordAcceptanceReviewRequest, RegisterKnowledgePackRequest,
+    RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::content::{
@@ -23,7 +23,7 @@ use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
 use autov_kernel::HostClient;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -67,6 +67,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("content-gc") => content_gc(&mut client, &parsed),
         Some("advance-epoch") => advance_epoch(&mut client, &parsed),
         Some("acceptance-review") => acceptance_review(&mut client, &parsed),
+        Some("export") => export_artifact(&mut client, &parsed),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -537,6 +538,47 @@ fn acceptance_review(
     }
 }
 
+fn export_artifact(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let job_id = JobId::new(required(parsed, "--job")?)?;
+    let artifact_id = ArtifactId::new(required(parsed, "--artifact")?)?;
+    let target = required(parsed, "--target")?.to_owned();
+    let actor = required(parsed, "--actor")?.to_owned();
+    let overwrite = parsed.flag("--overwrite");
+    println!(
+        "Export accepted artifact {artifact_id} from job {job_id} to {target}{}",
+        if overwrite {
+            " (overwrite enabled)"
+        } else {
+            ""
+        }
+    );
+    confirm(
+        "Type CONFIRM to export this accepted artifact to an external path: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::ExportArtifact(ExportArtifactRequest {
+        job_id,
+        artifact_id,
+        target_path: target,
+        overwrite,
+        actor,
+    }))?;
+    match response {
+        HostResponse::ExportReceipt(receipt) => {
+            println!("{}", serde_json::to_string_pretty(&receipt)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected export response: {other:?}").into()),
+    }
+}
+
 fn print_retention_roots(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::ContentRetentionRoots(roots) => {
@@ -639,13 +681,21 @@ fn now_ms() -> i64 {
 struct Parsed {
     command: Option<String>,
     values: BTreeMap<String, String>,
+    flags: BTreeSet<String>,
     help: bool,
+}
+
+impl Parsed {
+    fn flag(&self, name: &str) -> bool {
+        self.flags.contains(name)
+    }
 }
 
 fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
     let mut parsed = Parsed {
         command: None,
         values: BTreeMap::new(),
+        flags: BTreeSet::new(),
         help: false,
     };
     let mut index = 0;
@@ -657,6 +707,11 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
             continue;
         }
         if argument.starts_with("--") {
+            if argument == "--overwrite" {
+                parsed.flags.insert(argument.clone());
+                index += 1;
+                continue;
+            }
             const VALUE_FLAGS: &[&str] = &[
                 "--workspace",
                 "--plan",
@@ -678,6 +733,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--job",
                 "--decision",
                 "--note",
+                "--artifact",
                 "--purpose",
                 "--max-bytes",
                 "--declarant",
@@ -734,6 +790,8 @@ fn print_help() {
            advance-epoch --expected <current-epoch>\n\
            acceptance-review --job <job-id> --actor <actor> \\\n\
                  --decision <accept|reject> [--note <text>]\n\
+           export --job <job-id> --artifact <artifact-id> --target <absolute-path> \\\n\
+                 --actor <actor> [--overwrite]\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

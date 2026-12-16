@@ -4,7 +4,7 @@ use crate::content::{
     ContentHash, ContentRetentionRoot, DatasetImportSpec, ImportReport, ImportSession,
     KnowledgeEntry, Representation, RetentionRootKind, RetentionTarget,
 };
-use crate::delivery::{AcceptanceReport, ReviewDecision};
+use crate::delivery::{AcceptanceReport, ExportReceipt, ReviewDecision};
 use crate::error::CoreError;
 use crate::events::{EventCursor, EventPage};
 use crate::ids::{
@@ -171,6 +171,16 @@ pub struct RecordAcceptanceReviewRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExportArtifactRequest {
+    pub job_id: JobId,
+    pub artifact_id: ArtifactId,
+    pub target_path: String,
+    pub overwrite: bool,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StartJobRequest {
     pub plan_id: PlanId,
     pub actor: String,
@@ -310,6 +320,10 @@ pub enum HostRequest {
         job_id: JobId,
     },
     RecordAcceptanceReview(RecordAcceptanceReviewRequest),
+    ExportArtifact(ExportArtifactRequest),
+    ListExportReceipts {
+        job_id: JobId,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -346,5 +360,7 @@ pub enum HostResponse {
     EventPage(EventPage),
     PolicyEpoch(u64),
     AcceptanceReport(Option<AcceptanceReport>),
+    ExportReceipt(ExportReceipt),
+    ExportReceipts(Vec<ExportReceipt>),
     Error(CoreError),
 }

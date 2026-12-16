@@ -8,7 +8,7 @@ use crate::content::{
     ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
     RetentionTarget, StoredBlob,
 };
-use crate::delivery::AcceptanceReport;
+use crate::delivery::{AcceptanceReport, ExportReceipt};
 use crate::error::CoreResult;
 use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
@@ -232,6 +232,8 @@ pub trait DeliveryRepository {
     fn get_acceptance_report(&mut self, job_id: &JobId) -> CoreResult<Option<AcceptanceReport>>;
     fn insert_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()>;
     fn update_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()>;
+    fn insert_export_receipt(&mut self, receipt: &ExportReceipt) -> CoreResult<()>;
+    fn list_export_receipts(&mut self, job_id: &JobId) -> CoreResult<Vec<ExportReceipt>>;
 }
 
 /// Transactional event outbox. `insert_event` shares the caller's UoW

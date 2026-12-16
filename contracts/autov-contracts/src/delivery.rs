@@ -3,7 +3,9 @@
 
 use crate::content::{ArtifactKind, ArtifactRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
-use crate::ids::{AcceptanceId, JobId, NodeId, PlanId, ProjectId, ReviewId, RevisionId};
+use crate::ids::{
+    AcceptanceId, ArtifactId, ExportId, JobId, NodeId, PlanId, ProjectId, ReviewId, RevisionId,
+};
 use crate::project::VideoGoalSpec;
 use serde::{Deserialize, Serialize};
 
@@ -220,5 +222,47 @@ impl AcceptanceReport {
                 ReviewStatus::Rejected => DeliveryStatus::Blocked,
             }
         };
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportReceipt {
+    pub receipt_id: ExportId,
+    pub job_id: JobId,
+    pub acceptance_id: AcceptanceId,
+    pub artifact_id: ArtifactId,
+    pub content_hash: ContentHash,
+    pub byte_len: u64,
+    /// External destination with the user's home prefix replaced by `~`.
+    /// This is the only representation persisted in the receipt.
+    pub target_redacted: String,
+    pub overwritten: bool,
+    pub actor: String,
+    pub exported_at_ms: i64,
+}
+
+impl ExportReceipt {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.target_redacted.trim().is_empty() {
+            return Err(CoreError::validation(
+                "export receipt target must not be empty",
+            ));
+        }
+        if self.actor.trim().is_empty() {
+            return Err(CoreError::validation(
+                "export receipt actor must not be empty",
+            ));
+        }
+        if self.exported_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "export receipt timestamp must be positive",
+            ));
+        }
+        if self.byte_len == 0 {
+            return Err(CoreError::validation(
+                "export receipt byte length must be positive",
+            ));
+        }
+        Ok(())
     }
 }

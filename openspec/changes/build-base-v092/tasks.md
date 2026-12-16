@@ -113,7 +113,7 @@
 - [ ] 11.4 实现 PublishKit 版本目录、视频/字幕/封面/metadata/provenance/acceptance/manifest、无字幕 not_applicable、changes.json 与文案修改复用 Blob；验证：旧版保留、文案变化视频哈希不变、外部导出目录可独立校验。
 - [ ] 11.5 打磨三套 Base ScenarioKit（技术知识/培训解说、企业产品/解决方案介绍、课程长视频切片），含审核 Skill/Playbook、有限参数化组件、固定 recipe、合法示例资产与检查规则；验证：每套有真实样片、参数修改、来源/示意审阅记录，未增加额外模板数量门禁。
 - [ ] 11.6 实现来源/示意审阅模式：SourceEvidenceRef/claim_id、measured/sourced/illustrative 标识、待核查主张页/段/时码定位、审查标记烧录策略；验证：无证据“真实结构”不能通过，用户接受不等于事实核实，审查定位准确。
-- [ ] 11.7 实现外部路径导出：临时文件+原子替换、显式覆盖确认、export receipt 与脱敏；验证：失败不破坏已有文件，外部目录不作为 Blob 权威，覆盖需授权。
+- [x] 11.7 实现外部路径导出：临时文件+原子替换、显式覆盖确认、export receipt 与脱敏；验证：失败不破坏已有文件，外部目录不作为 Blob 权威，覆盖需授权。
 
 ## 12. Base 集成、安装与发布验收
 

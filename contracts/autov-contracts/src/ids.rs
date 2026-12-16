@@ -113,6 +113,7 @@ id_type!(LeaseId);
 id_type!(KnowledgeEntryId);
 id_type!(AcceptanceId);
 id_type!(ReviewId);
+id_type!(ExportId);
 
 impl WorkspaceId {
     /// Stable identifier for the local default workspace.

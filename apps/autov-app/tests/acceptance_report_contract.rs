@@ -1,6 +1,7 @@
 use autov_app::service::HostService;
 use autov_contracts::api::{
-    CreateAcceptanceReportRequest, HostRequest, HostResponse, RecordAcceptanceReviewRequest,
+    CreateAcceptanceReportRequest, ExportArtifactRequest, HostRequest, HostResponse,
+    RecordAcceptanceReviewRequest,
 };
 use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
@@ -19,7 +20,7 @@ use autov_contracts::job::{AttemptState, JobNodeAttempt, JobState};
 use autov_contracts::plan::{EffectKind, PlanEnvelope};
 use autov_contracts::policy::{ApprovalOrigin, AuthorizationAction, GrantIssueRequest};
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
+    BlobStore, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
 };
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
@@ -33,7 +34,8 @@ use autov_core::plan::{create_plan, create_production_plan, start_production};
 use autov_core::policy::issue_grant;
 use autov_core::project::{apply_commands, create_project, get_project, get_revision};
 use autov_core::transaction::within_transaction;
-use autov_infra::SqliteUnitOfWork;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -284,13 +286,14 @@ fn seed_terminal_job(
     if succeeded {
         let node = terminal_node(plan);
         let artifact_id = ArtifactId::new(format!("artifact-{key}"))?;
-        let content_hash = ContentHash::from_bytes(format!("artifact-{key}").as_bytes());
+        let content = format!("artifact-{key}");
+        let content_hash = ContentHash::from_bytes(content.as_bytes());
         within_transaction(uow, |repositories| {
             repositories.content().insert_artifact(&Artifact {
                 artifact_id: artifact_id.clone(),
                 content_hash: content_hash.clone(),
                 media_type: node.output_contract.media_type.clone(),
-                byte_len: 128,
+                byte_len: u64::try_from(content.len()).unwrap_or(0),
                 kind: node.output_contract.artifact_kind,
                 created_at_ms: 2_001,
             })?;
@@ -330,6 +333,30 @@ fn seed_terminal_job(
         repositories.jobs().update_job_cas(&job, expected_version)
     })?;
     Ok(job_id)
+}
+
+fn materialize_artifact_blob(dir: &TestDir, key: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let source = dir.path.join(format!("seed-{key}.bin"));
+    fs::write(&source, format!("artifact-{key}").as_bytes())?;
+    let mut blobs = FileBlobStore::open(dir.path.join(".autov"))?;
+    blobs.put_file(&source)?;
+    Ok(())
+}
+
+fn accept_report(
+    uow: &mut SqliteUnitOfWork,
+    job_id: &JobId,
+    now_ms: i64,
+) -> Result<autov_contracts::delivery::AcceptanceReport, Box<dyn std::error::Error>> {
+    create_acceptance_report(uow, job_id, now_ms)?;
+    Ok(record_acceptance_review(
+        uow,
+        job_id,
+        ReviewDecision::Accept,
+        "reviewer",
+        None,
+        now_ms + 1,
+    )?)
 }
 
 #[test]
@@ -506,4 +533,172 @@ fn paid_production_report_records_policy_satisfaction() -> Result<(), Box<dyn st
     assert_eq!(report.policy_status, PolicyStatus::Satisfied);
     assert_eq!(report.delivery_status, DeliveryStatus::ReadyForReview);
     Ok(())
+}
+
+#[test]
+fn trusted_export_copies_accepted_artifact_and_records_receipt(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("export-accepted")?;
+    let project_id = ProjectId::new("export-project")?;
+    let job_id;
+    let artifact_id;
+    {
+        let mut uow = SqliteUnitOfWork::open(dir.database())?;
+        create_scene_project(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id)?;
+        job_id = seed_terminal_job(&mut uow, &plan, "export", true, &[])?;
+        materialize_artifact_blob(&dir, "export")?;
+        let report = accept_report(&mut uow, &job_id, 2_100)?;
+        artifact_id = report.required_outputs[0].artifacts[0].artifact_id.clone();
+    }
+    let target = dir.path.join("exported.mp4");
+    let request = ExportArtifactRequest {
+        job_id: job_id.clone(),
+        artifact_id,
+        target_path: target.to_string_lossy().into_owned(),
+        overwrite: false,
+        actor: "exporter".to_owned(),
+    };
+    let executable = std::env::current_exe()?;
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers())
+        .with_trusted_approver(Some(executable.clone()));
+    let denied = service.handle(HostRequest::ExportArtifact(request.clone()));
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    let receipt = match service.handle_for_client(
+        HostRequest::ExportArtifact(request),
+        Some(executable.as_path()),
+    ) {
+        HostResponse::ExportReceipt(receipt) => receipt,
+        other => panic!("unexpected export response: {other:?}"),
+    };
+    assert_eq!(fs::read(&target)?, b"artifact-export");
+    assert_eq!(receipt.byte_len, 15);
+    assert_eq!(
+        receipt.content_hash,
+        ContentHash::from_bytes(b"artifact-export")
+    );
+    assert!(!receipt.overwritten);
+    assert!(!receipt.target_redacted.is_empty());
+    let receipts = match service.handle(HostRequest::ListExportReceipts {
+        job_id: job_id.clone(),
+    }) {
+        HostResponse::ExportReceipts(receipts) => receipts,
+        other => panic!("unexpected export list response: {other:?}"),
+    };
+    assert_eq!(receipts.len(), 1);
+    assert_eq!(receipts[0].receipt_id, receipt.receipt_id);
+    let blobs = FileBlobStore::open(dir.path.join(".autov"))?;
+    assert_eq!(blobs.list_blobs()?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn export_overwrite_requires_trusted_confirmation_and_preserves_on_denial(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("export-overwrite")?;
+    let project_id = ProjectId::new("export-overwrite-project")?;
+    let target = dir.path.join("existing.mp4");
+    fs::write(&target, b"old bytes")?;
+    let job_id;
+    let artifact_id;
+    {
+        let mut uow = SqliteUnitOfWork::open(dir.database())?;
+        create_scene_project(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id)?;
+        job_id = seed_terminal_job(&mut uow, &plan, "overwrite", true, &[])?;
+        materialize_artifact_blob(&dir, "overwrite")?;
+        let report = accept_report(&mut uow, &job_id, 2_100)?;
+        artifact_id = report.required_outputs[0].artifacts[0].artifact_id.clone();
+    }
+    let executable = std::env::current_exe()?;
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers())
+        .with_trusted_approver(Some(executable.clone()));
+    let without_overwrite = ExportArtifactRequest {
+        job_id: job_id.clone(),
+        artifact_id: artifact_id.clone(),
+        target_path: target.to_string_lossy().into_owned(),
+        overwrite: false,
+        actor: "exporter".to_owned(),
+    };
+    let denied = service.handle_for_client(
+        HostRequest::ExportArtifact(without_overwrite),
+        Some(executable.as_path()),
+    );
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    assert_eq!(fs::read(&target)?, b"old bytes");
+    let trusted_only = ExportArtifactRequest {
+        overwrite: true,
+        ..ExportArtifactRequest {
+            job_id,
+            artifact_id,
+            target_path: target.to_string_lossy().into_owned(),
+            overwrite: false,
+            actor: "exporter".to_owned(),
+        }
+    };
+    let denied = service.handle(HostRequest::ExportArtifact(trusted_only.clone()));
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    assert_eq!(fs::read(&target)?, b"old bytes");
+    let receipt = match service.handle_for_client(
+        HostRequest::ExportArtifact(trusted_only),
+        Some(executable.as_path()),
+    ) {
+        HostResponse::ExportReceipt(receipt) => receipt,
+        other => panic!("unexpected export response: {other:?}"),
+    };
+    assert!(receipt.overwritten);
+    assert_eq!(fs::read(&target)?, b"artifact-overwrite");
+    Ok(())
+}
+
+#[test]
+fn failed_export_does_not_replace_an_existing_target() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("export-failure")?;
+    let project_id = ProjectId::new("export-failure-project")?;
+    let target = dir.path.join("existing.mp4");
+    fs::write(&target, b"keep me")?;
+    let job_id;
+    let artifact_id;
+    {
+        let mut uow = SqliteUnitOfWork::open(dir.database())?;
+        create_scene_project(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id)?;
+        job_id = seed_terminal_job(&mut uow, &plan, "missing-blob", true, &[])?;
+        let report = accept_report(&mut uow, &job_id, 2_100)?;
+        artifact_id = report.required_outputs[0].artifacts[0].artifact_id.clone();
+    }
+    let executable = std::env::current_exe()?;
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers())
+        .with_trusted_approver(Some(executable.clone()));
+    let response = service.handle_for_client(
+        HostRequest::ExportArtifact(ExportArtifactRequest {
+            job_id,
+            artifact_id,
+            target_path: target.to_string_lossy().into_owned(),
+            overwrite: true,
+            actor: "exporter".to_owned(),
+        }),
+        Some(executable.as_path()),
+    );
+    assert!(matches!(response, HostResponse::Error(_)));
+    assert_eq!(fs::read(&target)?, b"keep me");
+    Ok(())
+}
+
+#[test]
+fn export_receipt_target_redaction_removes_home_prefix() {
+    let home = PathBuf::from("home").join("alice");
+    let target = home.join("out.mp4");
+    let redacted = autov_app::export::redact_path_with_home(&target, Some(&home));
+    assert!(redacted.starts_with('~'));
+    assert!(!redacted.contains("alice"));
 }

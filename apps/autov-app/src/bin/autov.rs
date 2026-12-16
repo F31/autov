@@ -166,6 +166,7 @@ fn execute(
         "content" => execute_content(client, parsed),
         "policy" => execute_policy(client, parsed),
         "acceptance" => execute_acceptance(client, parsed),
+        "exports" => execute_exports(client, parsed),
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
@@ -277,6 +278,19 @@ fn execute_acceptance(
         _ => return Err("usage: autov acceptance get|create <job-id>".into()),
     };
     let response = client.request(&request)?;
+    print_response(response)
+}
+
+fn execute_exports(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let job_id = JobId::new(
+        parsed
+            .positional(1)
+            .ok_or("usage: autov exports <job-id>")?,
+    )?;
+    let response = client.request(&HostRequest::ListExportReceipts { job_id })?;
     print_response(response)
 }
 
@@ -704,6 +718,7 @@ fn print_help() {
            content retention\n\
            policy epoch\n\
            acceptance get|create <job-id>\n\
+           exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
          \n\
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\
