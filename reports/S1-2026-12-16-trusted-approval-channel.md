@@ -42,5 +42,5 @@
 - 信任边界是**同一 OS 用户下的受控可执行镜像路径 + 交互 TTY 确认**，不是签名校验、Windows Hello 或进程沙箱；同用户恶意进程仍可能替换/自动化受控程序，若要更强边界需可信 UI/签名/OS 隔离。
 - 审批 CLI 只支持 Plan-bound grant；AgentRun-bound grant、预授权档位 UI、撤销入口 UI、授权查询列表和动态 policy epoch 尚未实现。
 - 新增 Host 协议方法是版本 1 的增量方法；Host 与 CLI/MCP 仍应作为同一套构建部署；旧客户端不会知道审批方法。
-- 生产 `source.fetch` Provider、Plan/导入/RightsRecord 接线仍未实现；当前审批通道不会发起网络请求。
+- 生产 `source.fetch` Provider 已由 [source.fetch Provider 证据](S1-2026-12-16-source-fetch-provider.md) 实现并装配进 Host Provider 容器；Plan/导入/RightsRecord 与 Job 执行接线仍未实现，当前审批通道不会发起网络请求。
 - 真实公网固定测试源和完整 GLink 生产集成仍保持 `not_run`；任务 1.7/4.4/7.4/7.5/7.7/8.3 未整体勾选。

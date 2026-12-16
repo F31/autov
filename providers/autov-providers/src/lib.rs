@@ -4,6 +4,8 @@
 //!   with `skia-safe` CPU raster rendering.
 //! - [`media::FfmpegMediaProvider`] implements the media probe and media
 //!   compose ports with a controlled FFmpeg/ffprobe subprocess.
+//! - [`SafeSourceFetchProvider`] implements the direct-link source-fetch port
+//!   with PublicOnly destination validation and pinned network connections.
 //!
 //! Both providers are pure adapters: they do not open databases, call the UI,
 //! read host credentials or keep global mutable state. Inputs arrive through
@@ -12,6 +14,8 @@
 
 pub mod media;
 pub mod scene2d;
+mod source_fetch;
 
 pub use media::FfmpegMediaProvider;
 pub use scene2d::{ImageResolver, SkiaSceneRenderer, FRAME_PATTERN};
+pub use source_fetch::SafeSourceFetchProvider;

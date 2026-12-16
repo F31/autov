@@ -54,3 +54,5 @@ Worker 在节点执行期间向 Host 发送心跳；Host 仅在最近 Worker 心
 Host 会复用资源限制匹配的空闲 Worker 会话；每个任务仍有独立心跳、超时/取消与结果校验，进程退出、协议错误或池关闭时销毁相应会话。
 
 外部副作用计划需要 `ApprovalGrant`。仅与 Core Host 同目录的受控 `autov-approve` 可在交互终端中签发/撤销计划绑定授权；普通 IPC、CLI 非交互/MCP 路径不能签发。
+
+Core Host 同时装配生产直链 `source.fetch` Provider：只接受 PublicOnly 公网目的地，逐跳解析并绑定已验证 IP，限制重定向与响应体，失败/取消清理 staging。当前 OperationPlan、目的/权利确认与导入/Job 接线尚未完成，不能把 Provider 装配等同于已开放直链导入。
