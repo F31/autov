@@ -10,7 +10,7 @@ use crate::ids::{
     WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease};
-use crate::plan::PlanEnvelope;
+use crate::plan::{PlanEnvelope, ResourceLimits};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{Project, Revision};
 use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
@@ -190,6 +190,17 @@ pub trait Scene2DRenderer: Send + Sync {
         output_dir: &Path,
         cancel: &CancelToken,
     ) -> CoreResult<RenderedFrames>;
+
+    fn render_frames_with_limits(
+        &self,
+        spec: &RenderSpec,
+        output_dir: &Path,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<RenderedFrames> {
+        let _ = limits;
+        self.render_frames(spec, output_dir, cancel)
+    }
 }
 
 pub trait MediaProbeProvider: Send + Sync {
@@ -198,6 +209,16 @@ pub trait MediaProbeProvider: Send + Sync {
         request: &MediaProbeRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaProbeResult>;
+
+    fn probe_with_limits(
+        &self,
+        request: &MediaProbeRequest,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<MediaProbeResult> {
+        let _ = limits;
+        self.probe(request, cancel)
+    }
 }
 
 pub trait MediaComposeProvider: Send + Sync {
@@ -206,6 +227,16 @@ pub trait MediaComposeProvider: Send + Sync {
         request: &MediaComposeRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaComposeResult>;
+
+    fn compose_frames_with_limits(
+        &self,
+        request: &MediaComposeRequest,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<MediaComposeResult> {
+        let _ = limits;
+        self.compose_frames(request, cancel)
+    }
 }
 
 pub trait SourceFetchProvider: Send + Sync {

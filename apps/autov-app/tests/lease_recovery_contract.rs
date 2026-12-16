@@ -8,6 +8,7 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId, ProjectId, WorkspaceId};
 use autov_contracts::job::{AttemptState, Job, JobNodeAttempt, JobState, Lease};
+use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
 };
@@ -22,7 +23,7 @@ use autov_core::project::{apply_commands, create_project};
 use autov_core::transaction::within_transaction;
 use autov_infra::SqliteUnitOfWork;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 struct TestDir {
@@ -67,7 +68,9 @@ impl Scene2DRenderer for SuccessRenderer {
     }
 }
 
-struct SuccessComposer;
+struct SuccessComposer {
+    limits: Arc<Mutex<Option<ResourceLimits>>>,
+}
 impl MediaComposeProvider for SuccessComposer {
     fn compose_frames(
         &self,
@@ -85,6 +88,16 @@ impl MediaComposeProvider for SuccessComposer {
             height: request.height,
         })
     }
+
+    fn compose_frames_with_limits(
+        &self,
+        request: &MediaComposeRequest,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<MediaComposeResult> {
+        *self.limits.lock().expect("limits lock") = Some(limits.clone());
+        self.compose_frames(request, cancel)
+    }
 }
 
 struct UnusedProbe;
@@ -101,11 +114,13 @@ impl MediaProbeProvider for UnusedProbe {
     }
 }
 
-fn providers() -> Arc<Providers> {
+fn providers(composer_limits: Arc<Mutex<Option<ResourceLimits>>>) -> Arc<Providers> {
     Arc::new(Providers {
         renderer: Arc::new(SuccessRenderer),
         media_probe: Arc::new(UnusedProbe),
-        media_compose: Arc::new(SuccessComposer),
+        media_compose: Arc::new(SuccessComposer {
+            limits: composer_limits,
+        }),
         source_fetch: None,
     })
 }
@@ -147,6 +162,7 @@ fn wait_for_success(service: &HostService, job_id: &JobId) -> Job {
 fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() {
     let dir = TestDir::new("lease-recovery").expect("temp dir");
     let plan_hash;
+    let plan_limits;
     let job_id;
     {
         let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
@@ -194,6 +210,7 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
         )
         .expect("production plan");
         plan_hash = plan.canonical_plan_hash.clone();
+        plan_limits = plan.contract.resource_limits.clone();
         let started = start_job(
             &mut uow,
             &plan.plan_id,
@@ -259,7 +276,13 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
         .expect("crash fixture");
     }
 
-    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers());
+    let composer_limits = Arc::new(Mutex::new(None));
+    let service = HostService::new(
+        dir.path.clone(),
+        workspace_id(),
+        1,
+        providers(Arc::clone(&composer_limits)),
+    );
     let report = service.recover_on_start().expect("recovery");
     assert!(report.expired_leases >= 1);
     assert!(report.requeued_job_ids.contains(&job_id));
@@ -268,6 +291,14 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
     assert_eq!(job.state, JobState::Succeeded);
     assert_eq!(job.plan_hash, plan_hash);
     assert_eq!(job.progress.completed_nodes, 2);
+    assert_eq!(
+        composer_limits
+            .lock()
+            .expect("limits lock")
+            .as_ref()
+            .expect("composer limits were observed"),
+        &plan_limits
+    );
 
     let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
     let encode_old = within_transaction(&mut uow, |repositories| {

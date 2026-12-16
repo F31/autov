@@ -18,9 +18,12 @@ mod platform {
     };
     use windows_sys::Win32::Storage::FileSystem::SYNCHRONIZE;
     use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
-        SetInformationJobObject, TerminateJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectCpuRateControlInformation,
+        JobObjectExtendedLimitInformation, SetInformationJobObject, TerminateJobObject,
+        JOBOBJECT_CPU_RATE_CONTROL_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_CPU_RATE_CONTROL_ENABLE, JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP,
+        JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
     };
     use windows_sys::Win32::System::Threading::{
         OpenProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -87,6 +90,59 @@ mod platform {
             Ok(())
         }
 
+        pub fn set_resource_limits(
+            &self,
+            memory_bytes: usize,
+            active_process_limit: u32,
+            cpu_rate_1e4: Option<u32>,
+        ) -> CoreResult<()> {
+            let mut information = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+            information.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+                | JOB_OBJECT_LIMIT_JOB_MEMORY
+                | JOB_OBJECT_LIMIT_PROCESS_MEMORY
+                | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
+            information.BasicLimitInformation.ActiveProcessLimit = active_process_limit;
+            information.ProcessMemoryLimit = memory_bytes;
+            information.JobMemoryLimit = memory_bytes;
+            // SAFETY: The job handle is live, the information pointer is valid
+            // for this call, and its size matches the supplied length.
+            let ok = unsafe {
+                SetInformationJobObject(
+                    self.handle.as_raw_handle() as HANDLE,
+                    JobObjectExtendedLimitInformation,
+                    (&information as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                )
+            };
+            if ok == 0 {
+                return Err(last_error("SetInformationJobObject(resource limits)"));
+            }
+            if let Some(rate) = cpu_rate_1e4 {
+                if rate > 0 && rate < 10_000 {
+                    let mut cpu = JOBOBJECT_CPU_RATE_CONTROL_INFORMATION {
+                        ControlFlags: JOB_OBJECT_CPU_RATE_CONTROL_ENABLE
+                            | JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP,
+                        ..Default::default()
+                    };
+                    cpu.Anonymous.CpuRate = rate;
+                    // SAFETY: The job handle is live and `cpu` is a valid,
+                    // initialized structure for this information class.
+                    let ok = unsafe {
+                        SetInformationJobObject(
+                            self.handle.as_raw_handle() as HANDLE,
+                            JobObjectCpuRateControlInformation,
+                            (&cpu as *const JOBOBJECT_CPU_RATE_CONTROL_INFORMATION).cast(),
+                            std::mem::size_of::<JOBOBJECT_CPU_RATE_CONTROL_INFORMATION>() as u32,
+                        )
+                    };
+                    if ok == 0 {
+                        return Err(last_error("SetInformationJobObject(CPU rate)"));
+                    }
+                }
+            }
+            Ok(())
+        }
+
         pub fn terminate(&self, exit_code: u32) -> CoreResult<()> {
             // SAFETY: The job handle is live; this call takes no pointers.
             let ok =
@@ -138,6 +194,61 @@ mod platform {
     pub fn process_is_running(pid: u32) -> CoreResult<bool> {
         wait_for_process_exit(pid, Duration::ZERO).map(|exited| !exited)
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use windows_sys::Win32::System::JobObjects::QueryInformationJobObject;
+
+        #[test]
+        fn resource_limits_are_written_to_the_job_object() {
+            let job = ProcessJob::new().expect("job object");
+            let memory_bytes = 128 * 1024 * 1024;
+            job.set_resource_limits(memory_bytes, 3, Some(2_500))
+                .expect("set limits");
+
+            let mut information = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+            let mut returned = 0_u32;
+            // SAFETY: The job handle is live and the output buffer and its
+            // length are valid for this information class.
+            let ok = unsafe {
+                QueryInformationJobObject(
+                    job.handle.as_raw_handle() as HANDLE,
+                    JobObjectExtendedLimitInformation,
+                    (&mut information as *mut JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                    &mut returned,
+                )
+            };
+            assert_ne!(ok, 0);
+            let flags = information.BasicLimitInformation.LimitFlags;
+            assert_ne!(flags & JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, 0);
+            assert_ne!(flags & JOB_OBJECT_LIMIT_JOB_MEMORY, 0);
+            assert_ne!(flags & JOB_OBJECT_LIMIT_PROCESS_MEMORY, 0);
+            assert_ne!(flags & JOB_OBJECT_LIMIT_ACTIVE_PROCESS, 0);
+            assert_eq!(information.JobMemoryLimit, memory_bytes);
+            assert_eq!(information.ProcessMemoryLimit, memory_bytes);
+            assert_eq!(information.BasicLimitInformation.ActiveProcessLimit, 3);
+
+            let mut cpu = JOBOBJECT_CPU_RATE_CONTROL_INFORMATION::default();
+            // SAFETY: The job handle is live and the output buffer and its
+            // length are valid for the CPU-rate information class.
+            let ok = unsafe {
+                QueryInformationJobObject(
+                    job.handle.as_raw_handle() as HANDLE,
+                    JobObjectCpuRateControlInformation,
+                    (&mut cpu as *mut JOBOBJECT_CPU_RATE_CONTROL_INFORMATION).cast(),
+                    std::mem::size_of::<JOBOBJECT_CPU_RATE_CONTROL_INFORMATION>() as u32,
+                    &mut returned,
+                )
+            };
+            assert_ne!(ok, 0);
+            assert_ne!(cpu.ControlFlags & JOB_OBJECT_CPU_RATE_CONTROL_ENABLE, 0);
+            assert_ne!(cpu.ControlFlags & JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP, 0);
+            // SAFETY: The hard-cap flags select the CpuRate union member.
+            assert_eq!(unsafe { cpu.Anonymous.CpuRate }, 2_500);
+        }
+    }
 }
 
 #[cfg(not(windows))]
@@ -154,6 +265,15 @@ mod platform {
         }
 
         pub fn assign(&self, _child: &Child) -> CoreResult<()> {
+            Ok(())
+        }
+
+        pub fn set_resource_limits(
+            &self,
+            _memory_bytes: usize,
+            _active_process_limit: u32,
+            _cpu_rate_1e4: Option<u32>,
+        ) -> CoreResult<()> {
             Ok(())
         }
 

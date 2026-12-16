@@ -7,7 +7,7 @@ use autov_contracts::content::{Artifact, ArtifactRef};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
-use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope};
+use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope, ResourceLimits};
 use autov_contracts::ports::{BlobStore, CancelToken, Providers, Repositories, UnitOfWork};
 use std::collections::{BTreeMap, VecDeque};
 use std::fs;
@@ -105,7 +105,15 @@ pub fn run_job(
             stage_dir: &stage_dir,
             is_final,
         };
-        let outcome = execute_node(providers, blobs, clock, &task, &mut rendered, cancel);
+        let outcome = execute_node(
+            providers,
+            blobs,
+            clock,
+            &task,
+            &mut rendered,
+            cancel,
+            &plan.contract.resource_limits,
+        );
         match outcome {
             Ok(NodeExecution::Intermediate) => {
                 match complete_attempt(uow, &claim, clock.now_ms()) {
@@ -171,6 +179,7 @@ fn execute_node(
     task: &NodeTask<'_>,
     rendered: &mut Option<RenderedFrames>,
     cancel: &CancelToken,
+    limits: &ResourceLimits,
 ) -> CoreResult<NodeExecution> {
     let node = task.node;
     let claim = task.claim;
@@ -184,7 +193,9 @@ fn execute_node(
                     "a render node cannot be the final M0 node",
                 ));
             }
-            let frames = providers.renderer.render_frames(spec, stage_dir, cancel)?;
+            let frames = providers
+                .renderer
+                .render_frames_with_limits(spec, stage_dir, cancel, limits)?;
             if frames.first_frame != spec.frame_range.first_frame
                 || frames.frame_count != spec.frame_range.frame_count
                 || frames.width != spec.width
@@ -233,7 +244,9 @@ fn execute_node(
                 output_path: output_path.to_string_lossy().into_owned(),
                 video_codec: spec.video_codec.clone(),
             };
-            let result = providers.media_compose.compose_frames(&request, cancel)?;
+            let result = providers
+                .media_compose
+                .compose_frames_with_limits(&request, cancel, limits)?;
             if result.frame_count != spec.frame_count
                 || result.width != spec.width
                 || result.height != spec.height
@@ -263,7 +276,9 @@ fn execute_node(
                     "a probe node must be final",
                 ));
             }
-            let result = providers.media_probe.probe(request, cancel)?;
+            let result = providers
+                .media_probe
+                .probe_with_limits(request, cancel, limits)?;
             let report_path = stage_dir.join("probe.json");
             let bytes = serde_json::to_vec_pretty(&result).map_err(|error| {
                 CoreError::new(

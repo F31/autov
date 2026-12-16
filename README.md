@@ -11,7 +11,7 @@
 - `components/autov-core`：Project/Revision 用例、纯命令、编译器、Plan/Job、任务执行。
 - `storage/autov-infra`：SQLite UoW/仓储、受管 Blob、恢复与隔离。
 - `providers/autov-providers`：rust-skia 二维渲染器、FFmpeg 探测/编码 Provider。
-- `apps/autov-app`：Core Host、CLI、独立 `autov-worker` 进程与测试 fixture。
+- `apps/autov-app`：Core Host、CLI 与独立 `autov-worker` 进程（测试 fixture 位于 `tests/fixtures`）。
 - `tests/architecture`：生产工作区依赖边界检查。
 
 ## 构建与检查
@@ -46,3 +46,5 @@ $env:AUTOV_NO_AUTOSTART = "1"
 `render` 输出的 `artifact.path` 是工作区 `.autov/blobs/` 中的内容寻址 MP4 文件；当前版本尚未提供带授权的对外导出命令。
 
 Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。
+
+Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。

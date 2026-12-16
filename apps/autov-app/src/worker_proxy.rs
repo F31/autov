@@ -8,6 +8,7 @@ use autov_contracts::capability::{
     RenderedFrames,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
 };
@@ -16,6 +17,7 @@ use autov_contracts::worker::{
     MAX_WORKER_RESPONSE_BYTES, WORKER_PROTOCOL_VERSION,
 };
 use autov_kernel::ProcessJob;
+use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -103,7 +105,13 @@ impl WorkerProcessClient {
         }
     }
 
-    fn run(&self, task: WorkerTask, cancel: &CancelToken) -> CoreResult<WorkerResult> {
+    fn run(
+        &self,
+        task: WorkerTask,
+        cancel: &CancelToken,
+        limits: Option<&ResourceLimits>,
+        disk_scope: Option<&Path>,
+    ) -> CoreResult<WorkerResult> {
         if cancel.is_cancelled() {
             return Err(CoreError::new(
                 ErrorCode::Cancelled,
@@ -130,6 +138,21 @@ impl WorkerProcessClient {
             .with_stage(WORKER_STAGE));
         }
         let job = ProcessJob::new()?;
+        if let Some(limits) = limits {
+            configure_job_limits(&job, limits)?;
+        }
+        let disk_limit_bytes = match (limits, disk_scope) {
+            (Some(limits), Some(_)) => {
+                Some(limits.disk_mb.checked_mul(1024 * 1024).ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::InvalidInput,
+                        "worker disk limit overflowed bytes",
+                    )
+                    .with_stage(WORKER_STAGE)
+                })?)
+            }
+            _ => None,
+        };
         let mut child = Command::new(&self.worker_path)
             .args(&self.args)
             .stdin(Stdio::piped())
@@ -174,6 +197,7 @@ impl WorkerProcessClient {
         let stdout_handle = thread::spawn(move || read_bounded(stdout, MAX_WORKER_RESPONSE_BYTES));
         let stderr_handle = thread::spawn(move || read_bounded(stderr, MAX_WORKER_STDERR_BYTES));
         let deadline = Instant::now() + self.timeout;
+        let mut next_disk_check = Instant::now() + Duration::from_millis(50);
         let status = loop {
             if cancel.is_cancelled() {
                 stop_worker(&job, &mut child, 1);
@@ -192,6 +216,28 @@ impl WorkerProcessClient {
                     CoreError::new(ErrorCode::WorkerFailed, "worker task timed out")
                         .with_stage(WORKER_STAGE),
                 );
+            }
+            if let (Some(limit), Some(scope)) = (disk_limit_bytes, disk_scope) {
+                if Instant::now() >= next_disk_check {
+                    let used = directory_size_bytes(scope).map_err(|error| {
+                        CoreError::new(
+                            ErrorCode::WorkerFailed,
+                            format!("could not measure worker staging usage: {error}"),
+                        )
+                        .with_stage(WORKER_STAGE)
+                    })?;
+                    if used > limit {
+                        stop_worker(&job, &mut child, 1);
+                        let _ = stdout_handle.join();
+                        let _ = stderr_handle.join();
+                        return Err(CoreError::new(
+                            ErrorCode::WorkerFailed,
+                            "worker staging exceeded the plan disk quota",
+                        )
+                        .with_stage(WORKER_STAGE));
+                    }
+                    next_disk_check = Instant::now() + Duration::from_millis(50);
+                }
             }
             match child.try_wait() {
                 Ok(Some(status)) => break status,
@@ -214,6 +260,22 @@ impl WorkerProcessClient {
         drop(job);
         let (stdout_bytes, stdout_overflow) = join_reader(stdout_handle)?;
         let (stderr_bytes, _) = join_reader(stderr_handle)?;
+        if let (Some(limit), Some(scope)) = (disk_limit_bytes, disk_scope) {
+            let used = directory_size_bytes(scope).map_err(|error| {
+                CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!("could not measure final worker staging usage: {error}"),
+                )
+                .with_stage(WORKER_STAGE)
+            })?;
+            if used > limit {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "worker staging exceeded the plan disk quota",
+                )
+                .with_stage(WORKER_STAGE));
+            }
+        }
         if stdout_overflow {
             return Err(CoreError::new(
                 ErrorCode::WorkerFailed,
@@ -245,6 +307,63 @@ impl WorkerProcessClient {
         }
         Ok(response.result)
     }
+}
+
+fn configure_job_limits(job: &ProcessJob, limits: &ResourceLimits) -> CoreResult<()> {
+    let memory_bytes = limits
+        .memory_mb
+        .checked_mul(1024 * 1024)
+        .and_then(|bytes| usize::try_from(bytes).ok())
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::InvalidInput,
+                "worker memory limit does not fit this platform",
+            )
+            .with_stage(WORKER_STAGE)
+        })?;
+    let active_process_limit = limits.max_workers.saturating_add(1);
+    let total_cpus = thread::available_parallelism()
+        .map(|value| value.get() as u64)
+        .unwrap_or(1);
+    let allowed_cpus = u64::from(limits.cpu_cores).min(total_cpus).max(1);
+    let cpu_rate = if allowed_cpus >= total_cpus {
+        None
+    } else {
+        Some(((allowed_cpus * 10_000) / total_cpus).max(1) as u32)
+    };
+    job.set_resource_limits(memory_bytes, active_process_limit, cpu_rate)
+}
+
+fn directory_size_bytes(path: &Path) -> std::io::Result<u64> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(error) => return Err(error),
+    };
+    if metadata.file_type().is_symlink() {
+        return Ok(0);
+    }
+    if metadata.is_file() {
+        return Ok(metadata.len());
+    }
+    if !metadata.is_dir() {
+        return Ok(0);
+    }
+    let mut total = 0_u64;
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        if file_type.is_symlink() {
+            continue;
+        }
+        let size = if file_type.is_dir() {
+            directory_size_bytes(&entry.path())?
+        } else {
+            fs::metadata(entry.path())?.len()
+        };
+        total = total.saturating_add(size);
+    }
+    Ok(total)
 }
 
 fn stop_worker(job: &ProcessJob, child: &mut Child, exit_code: u32) {
@@ -308,30 +427,17 @@ impl Scene2DRenderer for WorkerSceneRenderer {
         output_dir: &Path,
         cancel: &CancelToken,
     ) -> CoreResult<RenderedFrames> {
-        let output_text = output_dir
-            .to_str()
-            .ok_or_else(|| protocol_error("worker output directory is not valid UTF-8"))?;
-        let result = self.client.run(
-            WorkerTask::Render {
-                spec: Box::new(spec.clone()),
-                output_dir: output_text.to_owned(),
-            },
-            cancel,
-        )?;
-        match result {
-            WorkerResult::Rendered { frames } => {
-                if frames.output_dir != output_text {
-                    return Err(protocol_error(
-                        "worker renderer returned an output directory outside the requested staging directory",
-                    ));
-                }
-                Ok(frames)
-            }
-            WorkerResult::Failed { error } => Err(error),
-            _ => Err(protocol_error(
-                "worker returned an unexpected result for scene2d.render",
-            )),
-        }
+        render_with(&self.client, spec, output_dir, cancel, None)
+    }
+
+    fn render_frames_with_limits(
+        &self,
+        spec: &RenderSpec,
+        output_dir: &Path,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<RenderedFrames> {
+        render_with(&self.client, spec, output_dir, cancel, Some(limits))
     }
 }
 
@@ -345,19 +451,16 @@ impl MediaProbeProvider for WorkerMediaProbeProvider {
         request: &MediaProbeRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaProbeResult> {
-        let result = self.client.run(
-            WorkerTask::Probe {
-                request: request.clone(),
-            },
-            cancel,
-        )?;
-        match result {
-            WorkerResult::Probed { result } => Ok(result),
-            WorkerResult::Failed { error } => Err(error),
-            _ => Err(protocol_error(
-                "worker returned an unexpected result for media.probe",
-            )),
-        }
+        probe_with(&self.client, request, cancel, None)
+    }
+
+    fn probe_with_limits(
+        &self,
+        request: &MediaProbeRequest,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<MediaProbeResult> {
+        probe_with(&self.client, request, cancel, Some(limits))
     }
 }
 
@@ -371,27 +474,108 @@ impl MediaComposeProvider for WorkerMediaComposeProvider {
         request: &MediaComposeRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaComposeResult> {
-        let expected_path = request.output_path.clone();
-        let result = self.client.run(
-            WorkerTask::Compose {
-                request: request.clone(),
-            },
-            cancel,
-        )?;
-        match result {
-            WorkerResult::Composed { result } => {
-                if result.output_path != expected_path {
-                    return Err(protocol_error(
-                        "worker composer returned an output path outside the requested staging file",
-                    ));
-                }
-                Ok(result)
+        compose_with(&self.client, request, cancel, None)
+    }
+
+    fn compose_frames_with_limits(
+        &self,
+        request: &MediaComposeRequest,
+        cancel: &CancelToken,
+        limits: &ResourceLimits,
+    ) -> CoreResult<MediaComposeResult> {
+        compose_with(&self.client, request, cancel, Some(limits))
+    }
+}
+
+fn render_with(
+    client: &WorkerProcessClient,
+    spec: &RenderSpec,
+    output_dir: &Path,
+    cancel: &CancelToken,
+    limits: Option<&ResourceLimits>,
+) -> CoreResult<RenderedFrames> {
+    let output_text = output_dir
+        .to_str()
+        .ok_or_else(|| protocol_error("worker output directory is not valid UTF-8"))?;
+    let result = client.run(
+        WorkerTask::Render {
+            spec: Box::new(spec.clone()),
+            output_dir: output_text.to_owned(),
+        },
+        cancel,
+        limits,
+        Some(output_dir),
+    )?;
+    match result {
+        WorkerResult::Rendered { frames } => {
+            if frames.output_dir != output_text {
+                return Err(protocol_error(
+                    "worker renderer returned an output directory outside the requested staging directory",
+                ));
             }
-            WorkerResult::Failed { error } => Err(error),
-            _ => Err(protocol_error(
-                "worker returned an unexpected result for media.compose",
-            )),
+            Ok(frames)
         }
+        WorkerResult::Failed { error } => Err(error),
+        _ => Err(protocol_error(
+            "worker returned an unexpected result for scene2d.render",
+        )),
+    }
+}
+
+fn probe_with(
+    client: &WorkerProcessClient,
+    request: &MediaProbeRequest,
+    cancel: &CancelToken,
+    limits: Option<&ResourceLimits>,
+) -> CoreResult<MediaProbeResult> {
+    let result = client.run(
+        WorkerTask::Probe {
+            request: request.clone(),
+        },
+        cancel,
+        limits,
+        None,
+    )?;
+    match result {
+        WorkerResult::Probed { result } => Ok(result),
+        WorkerResult::Failed { error } => Err(error),
+        _ => Err(protocol_error(
+            "worker returned an unexpected result for media.probe",
+        )),
+    }
+}
+
+fn compose_with(
+    client: &WorkerProcessClient,
+    request: &MediaComposeRequest,
+    cancel: &CancelToken,
+    limits: Option<&ResourceLimits>,
+) -> CoreResult<MediaComposeResult> {
+    let expected_path = request.output_path.clone();
+    let disk_scope = Path::new(&request.output_path)
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty());
+    let result = client.run(
+        WorkerTask::Compose {
+            request: request.clone(),
+        },
+        cancel,
+        limits,
+        disk_scope,
+    )?;
+    match result {
+        WorkerResult::Composed { result } => {
+            if result.output_path != expected_path {
+                return Err(protocol_error(
+                    "worker composer returned an output path outside the requested staging file",
+                ));
+            }
+            Ok(result)
+        }
+        WorkerResult::Failed { error } => Err(error),
+        _ => Err(protocol_error(
+            "worker returned an unexpected result for media.compose",
+        )),
     }
 }
 

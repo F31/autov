@@ -2,11 +2,14 @@ use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::capability::{FileSource, MediaComposeRequest, MediaProbeRequest};
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
+use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::CancelToken;
 use autov_contracts::time::Fps;
 use autov_kernel::{process_is_running, wait_for_process_exit};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
+use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -56,7 +59,7 @@ fn compose_request() -> MediaComposeRequest {
 
 fn tree_client(pid_dir: &Path, timeout: Duration) -> WorkerProcessClient {
     WorkerProcessClient::with_command(
-        env!("CARGO_BIN_EXE_autov-worker-fixture"),
+        fixture_binary().to_path_buf(),
         vec![
             "root".to_owned(),
             pid_dir.to_string_lossy().into_owned(),
@@ -64,6 +67,38 @@ fn tree_client(pid_dir: &Path, timeout: Duration) -> WorkerProcessClient {
         ],
         timeout,
     )
+}
+
+fn fixture_binary() -> &'static Path {
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/worker_fixture.rs");
+        let output_dir = std::env::temp_dir().join(format!(
+            "autov-worker-fixture-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("clock")
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&output_dir).expect("fixture output directory");
+        let output = output_dir.join(if cfg!(windows) {
+            "worker_fixture.exe"
+        } else {
+            "worker_fixture"
+        });
+        let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+        let status = Command::new(rustc)
+            .arg("--edition=2021")
+            .arg(&source)
+            .arg("-o")
+            .arg(&output)
+            .status()
+            .expect("compile worker fixture");
+        assert!(status.success(), "worker fixture rustc compilation failed");
+        output
+    })
+    .as_path()
 }
 
 fn wait_for_pid_dir(pid_dir: &Path) -> [u32; 3] {
@@ -147,10 +182,10 @@ fn worker_timeout_terminates_real_child_and_grandchild_tree() {
 
 #[test]
 fn worker_exit_invalid_json_and_forged_output_paths_are_rejected() {
-    let fixture = env!("CARGO_BIN_EXE_autov-worker-fixture");
+    let fixture = fixture_binary().to_path_buf();
     let crash = Arc::new(worker_providers(Arc::new(
         WorkerProcessClient::with_command(
-            fixture,
+            fixture.clone(),
             vec!["crash".to_owned()],
             Duration::from_secs(5),
         ),
@@ -163,7 +198,7 @@ fn worker_exit_invalid_json_and_forged_output_paths_are_rejected() {
 
     let invalid = Arc::new(worker_providers(Arc::new(
         WorkerProcessClient::with_command(
-            fixture,
+            fixture.clone(),
             vec!["bad-json".to_owned()],
             Duration::from_secs(5),
         ),
@@ -176,7 +211,7 @@ fn worker_exit_invalid_json_and_forged_output_paths_are_rejected() {
 
     let forged = Arc::new(worker_providers(Arc::new(
         WorkerProcessClient::with_command(
-            fixture,
+            fixture.clone(),
             vec!["bad-compose-path".to_owned()],
             Duration::from_secs(5),
         ),
@@ -186,4 +221,135 @@ fn worker_exit_invalid_json_and_forged_output_paths_are_rejected() {
         .compose_frames(&compose_request(), &CancelToken::new())
         .expect_err("forged worker output path must fail");
     assert_eq!(error.code, ErrorCode::WorkerFailed);
+}
+
+#[test]
+fn worker_process_limit_quota_is_enforced() {
+    let dir = TestDir::new("worker-process-limit").expect("temp dir");
+    let marker = dir.path.join("process-limit.marker");
+    let client = Arc::new(WorkerProcessClient::with_command(
+        fixture_binary().to_path_buf(),
+        vec![
+            "process-limit".to_owned(),
+            marker.to_string_lossy().into_owned(),
+        ],
+        Duration::from_secs(5),
+    ));
+    let providers = Arc::new(worker_providers(client));
+    let limits = ResourceLimits {
+        cpu_cores: 1,
+        memory_mb: 256,
+        disk_mb: 16,
+        max_workers: 1,
+    };
+    let error = providers
+        .media_probe
+        .probe_with_limits(&probe_request(), &CancelToken::new(), &limits)
+        .expect_err("the third process in the job must be rejected");
+    assert_eq!(error.code, ErrorCode::WorkerFailed);
+    assert_eq!(
+        std::fs::read_to_string(&marker)
+            .expect("process limit marker")
+            .trim(),
+        "limit-hit"
+    );
+}
+
+#[test]
+fn worker_disk_quota_is_enforced_during_execution() {
+    let dir = TestDir::new("worker-disk-quota").expect("temp dir");
+    let staging = dir.path.join("staging");
+    std::fs::create_dir_all(&staging).expect("staging");
+    let big_file = staging.join("big.bin");
+    let client = Arc::new(WorkerProcessClient::with_command(
+        fixture_binary().to_path_buf(),
+        vec![
+            "write-big".to_owned(),
+            big_file.to_string_lossy().into_owned(),
+            "4".to_owned(),
+        ],
+        Duration::from_secs(10),
+    ));
+    let providers = Arc::new(worker_providers(client));
+    let request = MediaComposeRequest {
+        output_path: staging.join("output.mp4").to_string_lossy().into_owned(),
+        ..compose_request()
+    };
+    let limits = ResourceLimits {
+        cpu_cores: 1,
+        memory_mb: 256,
+        disk_mb: 1,
+        max_workers: 1,
+    };
+    let error = providers
+        .media_compose
+        .compose_frames_with_limits(&request, &CancelToken::new(), &limits)
+        .expect_err("the staging disk quota must stop the worker");
+    assert_eq!(error.code, ErrorCode::WorkerFailed);
+    assert!(
+        error.message.contains("disk quota"),
+        "unexpected worker error: {}",
+        error.message
+    );
+}
+
+#[test]
+fn worker_memory_quota_is_enforced() {
+    let dir = TestDir::new("worker-memory-quota").expect("temp dir");
+    let marker = dir.path.join("memory.marker");
+    let client = Arc::new(WorkerProcessClient::with_command(
+        fixture_binary().to_path_buf(),
+        vec![
+            "allocate".to_owned(),
+            "128".to_owned(),
+            marker.to_string_lossy().into_owned(),
+        ],
+        Duration::from_secs(5),
+    ));
+    let providers = Arc::new(worker_providers(client));
+    let limits = ResourceLimits {
+        cpu_cores: 1,
+        memory_mb: 64,
+        disk_mb: 16,
+        max_workers: 1,
+    };
+    let started = Instant::now();
+    let error = providers
+        .media_probe
+        .probe_with_limits(&probe_request(), &CancelToken::new(), &limits)
+        .expect_err("memory quota must stop the allocation");
+    assert_eq!(error.code, ErrorCode::WorkerFailed);
+    assert!(
+        !error.message.contains("timed out"),
+        "memory quota was not enforced: {}",
+        error.message
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "memory quota enforcement took too long"
+    );
+    assert_ne!(
+        std::fs::read_to_string(&marker).unwrap_or_default().trim(),
+        "allocated"
+    );
+}
+
+#[test]
+fn worker_oversized_response_is_rejected() {
+    let client = Arc::new(WorkerProcessClient::with_command(
+        fixture_binary().to_path_buf(),
+        vec!["huge-output".to_owned()],
+        Duration::from_secs(10),
+    ));
+    let providers = Arc::new(worker_providers(client));
+    let error = providers
+        .media_probe
+        .probe(&probe_request(), &CancelToken::new())
+        .expect_err("oversized worker response must fail");
+    assert_eq!(error.code, ErrorCode::WorkerFailed);
+    assert!(
+        error.message.contains("response exceeded"),
+        "unexpected worker error: {}",
+        error.message
+    );
 }
