@@ -52,7 +52,7 @@
 ## 边界
 
 - PlanEstimate 是静态合同估算：时长仅从 Production RenderScene2D 节点计算，峰值内存与成本是计划上限，不包含实际运行样本、缓存命中或远程账单。
-- RouteDecision 使用 Host 当前静态 Provider 注册，不执行主动能力探测、健康探测、设备枚举或特性检查；这些探测的授权与资源租约属于任务 7.9 及后续。
+- RouteDecision 使用 Host 当前静态 Provider 注册，不直接消费 CapabilityRegistry 的健康/忙状态；7.9 的能力注册表与可信探测快照已独立实现，二者尚未合并为同一读取路径。
 - ApprovalSnapshot 是只读派生视图，不持久化为独立授权事实；StartJob 仍以实时 Grant 校验和消费为准。
-- 7.7 的 Worker 输入句柄、迟到结果矩阵、OS ACL/网络沙箱，7.8 的未知远程对账和 7.9 的能力注册仍未整体完成。
+- 7.7 的 Worker 输入句柄、迟到结果矩阵、OS ACL/网络沙箱与 7.8 的未知远程对账仍未整体完成；7.9 的静态能力注册表由 [CapabilityRegistry 证据](S1-2026-12-16-capability-registry.md) 实现，外部软件/GPU 主动探测仍是后续边界。
 - 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、8.x 桌面/MCP 与 12.x 发布验收仍未完成。

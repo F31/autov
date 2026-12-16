@@ -68,6 +68,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("advance-epoch") => advance_epoch(&mut client, &parsed),
         Some("acceptance-review") => acceptance_review(&mut client, &parsed),
         Some("export") => export_artifact(&mut client, &parsed),
+        Some("probe-capabilities") => probe_capabilities(&mut client),
         Some("revoke") => revoke(&mut client, &parsed),
         Some(other) => Err(format!("unknown command {other:?}").into()),
         None => Err("missing approval command".into()),
@@ -579,6 +580,25 @@ fn export_artifact(
     }
 }
 
+fn probe_capabilities(client: &mut HostClient) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    confirm(
+        "Type CONFIRM to probe registered capabilities and persist the authorized snapshot: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::ProbeCapabilities)?;
+    match response {
+        HostResponse::CapabilityRegistry(snapshot) => {
+            println!("{}", serde_json::to_string_pretty(&snapshot)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected capability registry response: {other:?}").into()),
+    }
+}
+
 fn print_retention_roots(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
     match response {
         HostResponse::ContentRetentionRoots(roots) => {
@@ -792,6 +812,7 @@ fn print_help() {
                  --decision <accept|reject> [--note <text>]\n\
            export --job <job-id> --artifact <artifact-id> --target <absolute-path> \\\n\
                  --actor <actor> [--overwrite]\n\
+           probe-capabilities\n\
            revoke --grant-id <id>\n\
          \n\
          Approval/import mutations are accepted only from this executable and only\n\

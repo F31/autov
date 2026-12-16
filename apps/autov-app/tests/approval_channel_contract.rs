@@ -4,8 +4,8 @@ use autov_contracts::api::{
     IssueApprovalGrantRequest, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{
-    FileSource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
-    RenderSpec, RenderedFrames, SourceFetchPurpose,
+    CapabilityHealth, CapabilityId, FileSource, MediaComposeRequest, MediaComposeResult,
+    MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames, SourceFetchPurpose,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -372,6 +372,47 @@ fn policy_epoch_advance_invalidates_existing_grants() -> Result<(), Box<dyn std:
         other => panic!("unexpected policy epoch response: {other:?}"),
     };
     assert_eq!(current, 3);
+    Ok(())
+}
+
+#[test]
+fn capability_probe_requires_trusted_channel_and_persists_snapshot(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("capability-probe")?;
+    let executable = std::env::current_exe()?;
+    let service = HostService::new(dir.path.clone(), workspace_id(), 1, providers())
+        .with_trusted_approver(Some(executable.clone()));
+    let denied = service.handle(HostRequest::ProbeCapabilities);
+    assert!(matches!(
+        denied,
+        HostResponse::Error(error) if error.code == ErrorCode::AuthorizationRequired
+    ));
+    let response =
+        service.handle_for_client(HostRequest::ProbeCapabilities, Some(executable.as_path()));
+    let snapshot = match response {
+        HostResponse::CapabilityRegistry(snapshot) => snapshot,
+        other => panic!("unexpected capability registry response: {other:?}"),
+    };
+    assert!(snapshot.supports("scene2d.render"));
+    assert!(!snapshot.supports("source.fetch"));
+    let media_probe = snapshot
+        .entries
+        .iter()
+        .find(|entry| entry.capability_id == CapabilityId::MediaProbe)
+        .expect("media probe entry");
+    assert_eq!(media_probe.health, CapabilityHealth::Available);
+    let source_fetch = snapshot
+        .entries
+        .iter()
+        .find(|entry| entry.capability_id == CapabilityId::SourceFetch)
+        .expect("source fetch entry");
+    assert_eq!(source_fetch.health, CapabilityHealth::NotInstalled);
+    let listed = match service.handle(HostRequest::ListCapabilitySnapshots) {
+        HostResponse::CapabilitySnapshots(snapshots) => snapshots,
+        other => panic!("unexpected capability snapshot list: {other:?}"),
+    };
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].snapshot_hash()?, snapshot.snapshot_hash()?);
     Ok(())
 }
 

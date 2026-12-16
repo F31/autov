@@ -49,5 +49,5 @@
 
 - 任务 3.3 的 Schema 包含当前领域表；3.4 的 Blob journal/一致性备份恢复仍未完成。
 - 架构静态检查已经覆盖包依赖、实验隔离与部分边界，但 3.1 的完整 CI 接入、3.6 的其余可机检条款、3.7–3.9 的质量/供应链门禁仍未完成。
-- 7.7 的 Worker 输入句柄/迟到结果矩阵/OS ACL/网络沙箱、7.8 的未知远程对账、7.9 的 CapabilityRegistry 仍未完成。
+- 7.7 的 Worker 输入句柄/迟到结果矩阵/OS ACL/网络沙箱、7.8 的未知远程对账仍未完成；7.9 的 CapabilityRegistry 已由 [CapabilityRegistry 证据](S1-2026-12-16-capability-registry.md) 实现。
 - 4.3（PPTX/PDF）与 5.x/6.x/8.x/9.x/10.x/11.2–11.6/12.x 仍未完成。

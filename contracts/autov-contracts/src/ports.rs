@@ -1,7 +1,7 @@
 use crate::capability::{
-    LocalImportRequest, LocalImportResult, MediaComposeRequest, MediaComposeResult,
-    MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames, SourceFetchRequest,
-    SourceFetchResult,
+    CapabilityRegistrySnapshot, LocalImportRequest, LocalImportResult, MediaComposeRequest,
+    MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames,
+    SourceFetchRequest, SourceFetchResult,
 };
 use crate::content::{
     Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ContentRetentionRoot,
@@ -78,6 +78,7 @@ pub trait Repositories {
     fn policy(&mut self) -> &mut dyn PolicyRepository;
     fn outbox(&mut self) -> &mut dyn OutboxRepository;
     fn delivery(&mut self) -> &mut dyn DeliveryRepository;
+    fn capabilities(&mut self) -> &mut dyn CapabilityRepository;
 }
 
 pub trait UnitOfWork {
@@ -239,6 +240,15 @@ pub trait DeliveryRepository {
     fn update_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()>;
     fn insert_export_receipt(&mut self, receipt: &ExportReceipt) -> CoreResult<()>;
     fn list_export_receipts(&mut self, job_id: &JobId) -> CoreResult<Vec<ExportReceipt>>;
+}
+
+pub trait CapabilityRepository {
+    fn insert_capability_snapshot(
+        &mut self,
+        snapshot: &CapabilityRegistrySnapshot,
+    ) -> CoreResult<()>;
+    fn latest_capability_snapshot(&mut self) -> CoreResult<Option<CapabilityRegistrySnapshot>>;
+    fn list_capability_snapshots(&mut self) -> CoreResult<Vec<CapabilityRegistrySnapshot>>;
 }
 
 /// Transactional event outbox. `insert_event` shares the caller's UoW

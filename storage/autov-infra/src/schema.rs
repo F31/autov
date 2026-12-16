@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 12;
+pub const SCHEMA_VERSION: u32 = 13;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -70,6 +70,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 12,
         sql: SCHEMA_V12,
+    },
+    Migration {
+        version: 13,
+        sql: SCHEMA_V13,
     },
 ];
 
@@ -398,6 +402,17 @@ CREATE INDEX plan_route_decisions_plan_idx
     ON plan_route_decisions (plan_id, observed_at_ms);
 "#;
 
+const SCHEMA_V13: &str = r#"
+CREATE TABLE capability_registry_snapshots (
+    snapshot_hash TEXT PRIMARY KEY NOT NULL,
+    snapshot_json TEXT NOT NULL,
+    captured_at_ms INTEGER NOT NULL
+);
+
+CREATE INDEX capability_registry_snapshots_captured_idx
+    ON capability_registry_snapshots (captured_at_ms);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -557,5 +572,19 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 2, "missing plan observation tables");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 13)
+            .expect("v13 migration");
+        connection.execute_batch(migration.sql).expect("apply v13");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'table' AND name = 'capability_registry_snapshots'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing capability registry snapshots table");
     }
 }

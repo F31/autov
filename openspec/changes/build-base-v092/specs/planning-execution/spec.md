@@ -99,6 +99,24 @@ PlanEstimate、RouteDecision 与 ApprovalSnapshot SHALL 是从不可变 Plan 与
 - **WHEN** 客户端尝试使用该 Grant 启动 Job
 - **THEN** 启动被拒绝且不创建 Job 或预算预留
 
+### Requirement: CapabilityRegistry 与能力快照
+系统 SHALL 提供 Provider/能力/版本/健康/特性/设备类别的注册表与快照；登记 MUST 以当前声明能力与已安装 Provider 的可验证交集为准，未知能力不得标记为支持，资源忙 MUST 与未安装区分。探测入口 MUST 经可信本地渠道并产生可追溯快照 hash；探测不得借注册表扩大 Plan/Policy 权限。
+
+#### Scenario: 声明存在但 Provider 未安装
+- **GIVEN** 声明目录包含 `source.fetch`，当前 Host 未配置该 Provider
+- **WHEN** 生成能力快照
+- **THEN** 对应条目健康为 `not_installed`，`supports("source.fetch")` 为 false
+
+#### Scenario: 活动 Lease 标记资源忙
+- **GIVEN** 一个 Plan 节点持有有效 Lease
+- **WHEN** 生成能力快照
+- **THEN** 对应能力健康为 `busy`，而不是 `not_installed` 或 `available`
+
+#### Scenario: 探测必须经可信渠道
+- **GIVEN** 普通 IPC 客户端请求探能力并持久化快照
+- **WHEN** 调用探测请求
+- **THEN** 返回 `AuthorizationRequired`；可信本地渠道确认后才持久化快照与 hash
+
 #### Scenario: 类型化启动入口拒绝错配计划
 - **GIVEN** 已持久化的 PreparationPlan 与 ProductionPlan
 - **WHEN** 客户端使用 start_preparation 或 start_production 提交与 Plan body 不匹配的计划

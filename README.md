@@ -58,6 +58,8 @@ Plan 启动支持显式类型化入口：`autov start --plan <id>` 兼容通用�
 
 Plan 观察不改变计划身份：`autov plan estimate <plan-id>` 追加静态 PlanEstimate，`autov plan estimates <plan-id>` 查看历史；`autov plan route <plan-id>` 生成 RouteDecision 并列出当前能力快照中的缺失 Provider/能力，`autov plan routes <plan-id>` 查看历史诊断，`autov plan approvals <plan-id>` 查看关联必需动作与当前 Grant/policy epoch 的 ApprovalSnapshot。StartJob 仍以 Grant 的实时校验为准，过期或 Plan 不匹配的 Grant 不能启动 Job。
 
+能力注册表：`autov capabilities` 查询当前声明的能力与已安装 Provider 的交集健康状态；`autov-approve probe-capabilities` 经可信渠道探测并持久化带 hash 的快照；`autov capability-snapshots` 查看已持久化快照。未安装 Provider 显示为 `not_installed`，持有活动 Lease 的能力显示为 `busy`，未知能力不会标记为支持。
+
 Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。外部副作用审批还需要与 Host 同目录的 `autov-approve` 可执行文件。
 
 Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。

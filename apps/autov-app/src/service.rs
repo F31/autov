@@ -6,7 +6,9 @@ use autov_contracts::api::{
     ArtifactView, ArtifactViewRequest, AssetDetail, ExportArtifactRequest, HostInfo, HostRequest,
     HostResponse, IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
 };
-use autov_contracts::capability::{LocalImportRequest, SourceFetchRequest};
+use autov_contracts::capability::{
+    CapabilityRegistrySnapshot, LocalImportRequest, SourceFetchRequest,
+};
 use autov_contracts::content::{ContentHash, KnowledgePack};
 use autov_contracts::delivery::ExportReceipt;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -19,11 +21,15 @@ use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
 use autov_core::clock::Clock;
 use autov_core::plan::required_authorization_actions;
 use autov_core::plan_support::{
-    available_capability_snapshot, LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL,
+    all_capability_snapshot, available_capability_snapshot, available_provider_builds,
+    LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL,
 };
 use autov_core::project;
 use autov_core::transaction::within_transaction;
-use autov_core::{delivery, events, job, knowledge, plan, plan_observation, policy, retention};
+use autov_core::{
+    capability_registry, delivery, events, job, knowledge, plan, plan_observation, policy,
+    retention,
+};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -821,11 +827,52 @@ impl HostService {
                     plan_observation::approval_snapshot(&mut uow, &plan_id, SystemClock.now_ms())?;
                 Ok(HostResponse::ApprovalSnapshot(snapshot))
             }
+            HostRequest::GetCapabilityRegistry => {
+                let snapshot = self.current_capability_registry()?;
+                Ok(HostResponse::CapabilityRegistry(snapshot))
+            }
+            HostRequest::ProbeCapabilities => {
+                let snapshot = self.current_capability_registry()?;
+                let mut uow = self.open_uow()?;
+                capability_registry::persist_registry_snapshot(&mut uow, &snapshot)?;
+                Ok(HostResponse::CapabilityRegistry(snapshot))
+            }
+            HostRequest::ListCapabilitySnapshots => {
+                let mut uow = self.open_uow()?;
+                let snapshots = capability_registry::list_registry_snapshots(&mut uow)?;
+                Ok(HostResponse::CapabilitySnapshots(snapshots))
+            }
         }
     }
 
     fn open_uow(&self) -> CoreResult<SqliteUnitOfWork> {
         SqliteUnitOfWork::open(self.database_path())
+    }
+
+    fn current_capability_registry(&self) -> CoreResult<CapabilityRegistrySnapshot> {
+        let declared = all_capability_snapshot()?;
+        let installed = available_provider_builds(
+            self.providers.source_fetch.is_some(),
+            self.providers.local_import.is_some(),
+        )
+        .into_keys()
+        .collect::<BTreeSet<_>>();
+        let parallelism = std::thread::available_parallelism()
+            .map(|count| count.get())
+            .unwrap_or(0);
+        let device_class = format!(
+            "{}-{}-{parallelism}cpu",
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        );
+        let mut uow = self.open_uow()?;
+        capability_registry::current_registry_snapshot(
+            &mut uow,
+            &declared,
+            &installed,
+            &device_class,
+            SystemClock.now_ms(),
+        )
     }
 
     fn export_artifact(&self, request: ExportArtifactRequest) -> CoreResult<ExportReceipt> {
@@ -1069,6 +1116,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::AdvancePolicyEpoch { .. }
             | HostRequest::RecordAcceptanceReview(_)
             | HostRequest::ExportArtifact(_)
+            | HostRequest::ProbeCapabilities
     )
 }
 

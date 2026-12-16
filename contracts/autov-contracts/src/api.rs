@@ -1,4 +1,4 @@
-use crate::capability::{FontResource, SourceFetchPurpose};
+use crate::capability::{CapabilityRegistrySnapshot, FontResource, SourceFetchPurpose};
 use crate::content::{
     Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ContentGcExecution, ContentGcPreview,
     ContentHash, ContentRetentionRoot, DatasetImportSpec, ImportReport, ImportSession,
@@ -339,6 +339,9 @@ pub enum HostRequest {
     GetApprovalSnapshot {
         plan_id: PlanId,
     },
+    GetCapabilityRegistry,
+    ProbeCapabilities,
+    ListCapabilitySnapshots,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -382,5 +385,7 @@ pub enum HostResponse {
     RouteDecision(RouteDecision),
     RouteDecisions(Vec<RouteDecision>),
     ApprovalSnapshot(ApprovalSnapshot),
+    CapabilityRegistry(CapabilityRegistrySnapshot),
+    CapabilitySnapshots(Vec<CapabilityRegistrySnapshot>),
     Error(CoreError),
 }

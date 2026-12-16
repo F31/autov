@@ -10,6 +10,7 @@ use super::codec::{
     parse_u64, row_error, to_sql_unsigned,
 };
 use crate::error::sqlite_error;
+use autov_contracts::capability::CapabilityRegistrySnapshot;
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
@@ -32,9 +33,9 @@ use autov_contracts::job::{
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
-    ContentRepository, DeliveryRepository, IdempotencyRepository, JobRepository, OutboxRepository,
-    PlanRepository, PolicyRepository, ProjectRepository, Repositories, RevisionRepository,
-    StoredIdempotency,
+    CapabilityRepository, ContentRepository, DeliveryRepository, IdempotencyRepository,
+    JobRepository, OutboxRepository, PlanRepository, PolicyRepository, ProjectRepository,
+    Repositories, RevisionRepository, StoredIdempotency,
 };
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use rusqlite::types::Value as SqlValue;
@@ -85,6 +86,10 @@ impl Repositories for SqliteRepositories<'_, '_> {
     }
 
     fn delivery(&mut self) -> &mut dyn DeliveryRepository {
+        self
+    }
+
+    fn capabilities(&mut self) -> &mut dyn CapabilityRepository {
         self
     }
 }
@@ -2029,6 +2034,95 @@ impl DeliveryRepository for SqliteRepositories<'_, '_> {
         }
         Ok(receipts)
     }
+}
+
+impl CapabilityRepository for SqliteRepositories<'_, '_> {
+    fn insert_capability_snapshot(
+        &mut self,
+        snapshot: &CapabilityRegistrySnapshot,
+    ) -> CoreResult<()> {
+        snapshot.validate()?;
+        let snapshot_hash = snapshot.snapshot_hash()?;
+        let snapshot_json = encode_json(snapshot, "capability registry snapshot")?;
+        self.transaction
+            .execute(
+                "INSERT OR IGNORE INTO capability_registry_snapshots (
+                    snapshot_hash, snapshot_json, captured_at_ms
+                 ) VALUES (?1, ?2, ?3)",
+                params![
+                    snapshot_hash.as_str(),
+                    snapshot_json.as_str(),
+                    snapshot.captured_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert capability registry snapshot", error))?;
+        Ok(())
+    }
+
+    fn latest_capability_snapshot(&mut self) -> CoreResult<Option<CapabilityRegistrySnapshot>> {
+        let snapshot = self
+            .transaction
+            .query_row(
+                "SELECT snapshot_hash, snapshot_json
+                 FROM capability_registry_snapshots
+                 ORDER BY captured_at_ms DESC, snapshot_hash DESC
+                 LIMIT 1",
+                [],
+                |row| {
+                    let stored_hash: String = row.get(0)?;
+                    let snapshot: CapabilityRegistrySnapshot = parse_stored_json(row.get(1)?, 1)?;
+                    Ok((stored_hash, snapshot))
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read latest capability registry snapshot", error))?;
+        match snapshot {
+            Some((stored_hash, snapshot)) => {
+                validate_stored_capability_snapshot(&stored_hash, &snapshot)?;
+                Ok(Some(snapshot))
+            }
+            None => Ok(None),
+        }
+    }
+
+    fn list_capability_snapshots(&mut self) -> CoreResult<Vec<CapabilityRegistrySnapshot>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT snapshot_hash, snapshot_json
+                 FROM capability_registry_snapshots
+                 ORDER BY captured_at_ms, snapshot_hash",
+            )
+            .map_err(|error| sqlite_error("prepare capability registry snapshot list", error))?;
+        let rows = statement
+            .query_map([], |row| {
+                let stored_hash: String = row.get(0)?;
+                let snapshot: CapabilityRegistrySnapshot = parse_stored_json(row.get(1)?, 1)?;
+                Ok((stored_hash, snapshot))
+            })
+            .map_err(|error| sqlite_error("query capability registry snapshots", error))?;
+        let mut snapshots = Vec::new();
+        for row in rows {
+            let (stored_hash, snapshot) =
+                row.map_err(|error| sqlite_error("read capability registry snapshot", error))?;
+            validate_stored_capability_snapshot(&stored_hash, &snapshot)?;
+            snapshots.push(snapshot);
+        }
+        Ok(snapshots)
+    }
+}
+
+fn validate_stored_capability_snapshot(
+    stored_hash: &str,
+    snapshot: &CapabilityRegistrySnapshot,
+) -> CoreResult<()> {
+    snapshot.validate()?;
+    if snapshot.snapshot_hash()?.as_str() != stored_hash {
+        return Err(corrupt(
+            "capability registry snapshot hash does not match stored content",
+        ));
+    }
+    Ok(())
 }
 
 fn missing_record(what: impl std::fmt::Display) -> CoreError {

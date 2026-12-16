@@ -166,6 +166,14 @@ fn execute(
         "content" => execute_content(client, parsed),
         "policy" => execute_policy(client, parsed),
         "plan" => execute_plan(client, parsed),
+        "capabilities" => {
+            let response = client.request(&HostRequest::GetCapabilityRegistry)?;
+            print_response(response)
+        }
+        "capability-snapshots" => {
+            let response = client.request(&HostRequest::ListCapabilitySnapshots)?;
+            print_response(response)
+        }
         "acceptance" => execute_acceptance(client, parsed),
         "exports" => execute_exports(client, parsed),
         "job" => execute_job(client, parsed),
@@ -744,6 +752,8 @@ fn print_help() {
            content retention\n\
            policy epoch\n\
            plan estimate|estimates|route|routes|approvals <plan-id>\n\
+           capabilities\n\
+           capability-snapshots\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\

@@ -8,9 +8,10 @@ use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
 use crate::time::{Fps, FrameRange};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CapabilityId {
     Scene2DRender,
@@ -58,6 +59,116 @@ pub struct CapabilitySnapshot {
 impl CapabilitySnapshot {
     pub fn snapshot_hash(&self) -> CoreResult<ContentHash> {
         ContentHash::new(canonical_hash(self)?)
+    }
+}
+
+pub const CAPABILITY_REGISTRY_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CapabilityHealth {
+    Available,
+    Busy,
+    NotInstalled,
+    Unverified,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CapabilityRegistryEntry {
+    pub capability_id: CapabilityId,
+    pub provider_id: String,
+    pub provider_version: String,
+    pub build_hash: ContentHash,
+    pub health: CapabilityHealth,
+    #[serde(default)]
+    pub features: BTreeSet<String>,
+    pub device_class: String,
+    pub probe_at_ms: i64,
+    #[serde(default)]
+    pub valid_until_ms: Option<i64>,
+}
+
+impl CapabilityRegistryEntry {
+    fn validate(&self) -> CoreResult<()> {
+        if self.provider_id.trim().is_empty() || self.provider_version.trim().is_empty() {
+            return Err(CoreError::validation(
+                "capability registry entries need a provider id and version",
+            ));
+        }
+        if self.device_class.trim().is_empty() {
+            return Err(CoreError::validation(
+                "capability registry entries need a device class",
+            ));
+        }
+        if self.probe_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "capability registry probe time must be positive",
+            ));
+        }
+        if self
+            .valid_until_ms
+            .is_some_and(|valid_until| valid_until < self.probe_at_ms)
+        {
+            return Err(CoreError::validation(
+                "capability registry valid_until cannot precede probe time",
+            ));
+        }
+        if self
+            .features
+            .iter()
+            .any(|feature| feature.trim().is_empty())
+        {
+            return Err(CoreError::validation(
+                "capability registry features must not be empty",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CapabilityRegistrySnapshot {
+    pub schema_version: u32,
+    pub captured_at_ms: i64,
+    pub device_class: String,
+    pub declared_snapshot_hash: ContentHash,
+    #[serde(default)]
+    pub entries: Vec<CapabilityRegistryEntry>,
+}
+
+impl CapabilityRegistrySnapshot {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.schema_version != CAPABILITY_REGISTRY_SCHEMA_VERSION {
+            return Err(CoreError::validation(
+                "unsupported capability registry schema version",
+            ));
+        }
+        if self.captured_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "capability registry capture time must be positive",
+            ));
+        }
+        if self.device_class.trim().is_empty() {
+            return Err(CoreError::validation(
+                "capability registry device class must not be empty",
+            ));
+        }
+        for entry in &self.entries {
+            entry.validate()?;
+        }
+        Ok(())
+    }
+
+    pub fn snapshot_hash(&self) -> CoreResult<ContentHash> {
+        ContentHash::new(canonical_hash(self)?)
+    }
+
+    /// Unknown capability names are never reported as supported.
+    pub fn supports(&self, capability: &str) -> bool {
+        self.entries.iter().any(|entry| {
+            entry.capability_id.as_str() == capability
+                && entry.health == CapabilityHealth::Available
+        })
     }
 }
 

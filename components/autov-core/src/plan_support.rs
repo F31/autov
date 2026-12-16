@@ -161,6 +161,23 @@ pub fn available_capability_snapshot(
     Ok(snapshot)
 }
 
+pub fn all_provider_builds() -> BTreeMap<String, ProviderBuild> {
+    available_provider_builds(true, true)
+}
+
+pub fn all_capability_snapshot() -> CoreResult<CapabilitySnapshot> {
+    available_capability_snapshot(true, true)
+}
+
+pub fn provider_id_for_capability(capability: CapabilityId) -> &'static str {
+    match capability {
+        CapabilityId::Scene2DRender => SCENE2D_PROVIDER_ID,
+        CapabilityId::MediaProbe | CapabilityId::MediaCompose => FFMPEG_PROVIDER_ID,
+        CapabilityId::SourceFetch => SOURCE_FETCH_PROVIDER_ID,
+        CapabilityId::ContentImport => LOCAL_IMPORT_PROVIDER_ID,
+    }
+}
+
 pub fn local_import_capability_snapshot(
     provider_builds: &BTreeMap<String, ProviderBuild>,
 ) -> CoreResult<CapabilitySnapshot> {
