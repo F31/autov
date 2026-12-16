@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "background": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": 255
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-1",
+      "order": ["scene-1"],
+      "placement_mode": "sequential",
+      "duration": {
+        "kind": "fixed",
+        "duration": {
+          "ticks": 1,
+          "timebase_num": 1,
+          "timebase_den": 1
+        }
+      },
+      "layers": [],
+      "animations": []
+    }
+  ],
+  "primary_scene_track": {
+    "id": "primary",
+    "placement": {
+      "mode": "sequential",
+      "ordered_refs": ["scene-1"],
+      "constraints": []
+    }
+  }
+}
+

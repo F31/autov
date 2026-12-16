@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "background": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": 255
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-a",
+      "duration": {
+        "kind": "fixed",
+        "duration": {
+          "ticks": 2,
+          "timebase_num": 1,
+          "timebase_den": 1
+        }
+      },
+      "layers": [],
+      "animations": []
+    },
+    {
+      "id": "scene-b",
+      "duration": {
+        "kind": "fixed",
+        "duration": {
+          "ticks": 1,
+          "timebase_num": 1,
+          "timebase_den": 1
+        }
+      },
+      "layers": [],
+      "animations": []
+    }
+  ],
+  "primary_scene_track": {
+    "id": "primary",
+    "placement": {
+      "mode": "free",
+      "explicit_placements": [
+        {
+          "track_item_id": "item-a",
+          "scene_id": "scene-a",
+          "start": {
+            "ticks": 0,
+            "timebase_num": 1,
+            "timebase_den": 1
+          },
+          "duration": {
+            "ticks": 2,
+            "timebase_num": 1,
+            "timebase_den": 1
+          }
+        },
+        {
+          "track_item_id": "item-b",
+          "scene_id": "scene-b",
+          "start": {
+            "ticks": 1,
+            "timebase_num": 1,
+            "timebase_den": 1
+          },
+          "duration": {
+            "ticks": 1,
+            "timebase_num": 1,
+            "timebase_den": 1
+          }
+        }
+      ]
+    }
+  }
+}
+

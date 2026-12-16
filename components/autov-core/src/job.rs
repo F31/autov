@@ -1,0 +1,713 @@
+use crate::clock::Clock;
+use crate::ids::{artifact_id_for, lease_id_for};
+use crate::transaction::within_transaction;
+use autov_contracts::canonical::sha256_hex;
+use autov_contracts::capability::{MediaComposeRequest, RenderedFrames};
+use autov_contracts::content::{Artifact, ArtifactRef};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{JobId, LeaseId, NodeId};
+use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
+use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope};
+use autov_contracts::ports::{BlobStore, Providers, UnitOfWork};
+use std::collections::{BTreeMap, VecDeque};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone)]
+pub struct ClaimedAttempt {
+    pub job_id: JobId,
+    pub node_id: NodeId,
+    pub attempt_no: u32,
+    pub lease_epoch: u64,
+    pub lease_id: LeaseId,
+}
+
+/// Executes one queued job synchronously on the caller's thread. The host
+/// normally runs this in its background worker; it uses only provider/blob
+/// ports and never hands the database to a provider.
+pub fn run_job(
+    uow: &mut dyn UnitOfWork,
+    providers: &Providers,
+    blobs: &mut dyn BlobStore,
+    clock: &dyn Clock,
+    job_id: &JobId,
+) -> CoreResult<Job> {
+    let (job, plan) = load_job_and_plan(uow, job_id)?;
+    if job.state.is_terminal() {
+        return Ok(job);
+    }
+    if job.state != JobState::Queued {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "this M0 runner only resumes freshly queued jobs",
+        ));
+    }
+    let order = topological_order(&plan.contract.graph)?;
+    let mut rendered: Option<RenderedFrames> = None;
+    let mut stage_dirs: Vec<PathBuf> = Vec::new();
+
+    for (index, node_id) in order.iter().enumerate() {
+        let node = plan
+            .contract
+            .graph
+            .nodes
+            .iter()
+            .find(|node| &node.node_id == node_id)
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::Internal,
+                    format!("graph node {node_id} disappeared after validation"),
+                )
+            })?;
+        let is_final = index + 1 == order.len();
+        let claim = claim_attempt(uow, job_id, node_id, clock.now_ms(), 600_000)?;
+        let stage_dir = attempt_staging_dir(blobs, &claim)?;
+        fs::create_dir_all(&stage_dir).map_err(io_error)?;
+        stage_dirs.push(stage_dir.clone());
+
+        let task = NodeTask {
+            node,
+            claim: &claim,
+            stage_dir: &stage_dir,
+            is_final,
+        };
+        let outcome = execute_node(providers, blobs, clock, &task, &mut rendered);
+        match outcome {
+            Ok(NodeExecution::Intermediate) => {
+                complete_attempt(uow, &claim, clock.now_ms())?;
+            }
+            Ok(NodeExecution::Final { artifact }) => {
+                finalize_attempt(uow, &claim, artifact, clock.now_ms())?;
+            }
+            Err(error) => {
+                fail_attempt(uow, &claim, &error, clock.now_ms())?;
+                cleanup_dirs(&stage_dirs);
+                return load_job(uow, job_id);
+            }
+        }
+    }
+    cleanup_dirs(&stage_dirs);
+    load_job(uow, job_id)
+}
+
+enum NodeExecution {
+    Intermediate,
+    Final { artifact: Artifact },
+}
+
+struct NodeTask<'a> {
+    node: &'a GraphNode,
+    claim: &'a ClaimedAttempt,
+    stage_dir: &'a Path,
+    is_final: bool,
+}
+
+fn execute_node(
+    providers: &Providers,
+    blobs: &mut dyn BlobStore,
+    clock: &dyn Clock,
+    task: &NodeTask<'_>,
+    rendered: &mut Option<RenderedFrames>,
+) -> CoreResult<NodeExecution> {
+    let node = task.node;
+    let claim = task.claim;
+    let stage_dir = task.stage_dir;
+    let is_final = task.is_final;
+    match &node.parameters {
+        NodeParameters::RenderScene2D { spec } => {
+            if is_final {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a render node cannot be the final M0 node",
+                ));
+            }
+            let frames = providers.renderer.render_frames(
+                spec,
+                stage_dir,
+                &autov_contracts::ports::CancelToken::new(),
+            )?;
+            if frames.first_frame != spec.frame_range.first_frame
+                || frames.frame_count != spec.frame_range.frame_count
+                || frames.width != spec.width
+                || frames.height != spec.height
+            {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "renderer output does not match the approved RenderSpec",
+                ));
+            }
+            *rendered = Some(frames);
+            Ok(NodeExecution::Intermediate)
+        }
+        NodeParameters::MediaCompose { spec } => {
+            if !is_final {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a media compose node must be final in the M0 graph",
+                ));
+            }
+            let frames = rendered.as_ref().ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::MissingInput,
+                    "media compose has no preceding rendered frame sequence",
+                )
+            })?;
+            if frames.first_frame != spec.first_frame
+                || frames.frame_count != spec.frame_count
+                || frames.width != spec.width
+                || frames.height != spec.height
+            {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "renderer output does not satisfy the media compose node contract",
+                ));
+            }
+            let output_path = stage_dir.join("output.mp4");
+            let request = MediaComposeRequest {
+                frames_dir: frames.output_dir.clone(),
+                frame_pattern: frames.frame_pattern.clone(),
+                first_frame: frames.first_frame,
+                frame_count: frames.frame_count,
+                fps: spec.fps,
+                width: spec.width,
+                height: spec.height,
+                output_path: output_path.to_string_lossy().into_owned(),
+                video_codec: spec.video_codec.clone(),
+            };
+            let result = providers
+                .media_compose
+                .compose_frames(&request, &autov_contracts::ports::CancelToken::new())?;
+            if result.frame_count != spec.frame_count
+                || result.width != spec.width
+                || result.height != spec.height
+            {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "media compose output does not match the approved output contract",
+                ));
+            }
+            let committed = blobs.put_file(Path::new(&result.output_path))?;
+            let artifact_id =
+                artifact_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "video")?;
+            let artifact = Artifact {
+                artifact_id,
+                content_hash: committed.content_hash,
+                media_type: node.output_contract.media_type.clone(),
+                byte_len: committed.byte_len,
+                kind: node.output_contract.artifact_kind,
+                created_at_ms: clock.now_ms(),
+            };
+            Ok(NodeExecution::Final { artifact })
+        }
+        NodeParameters::MediaProbe { request } => {
+            if !is_final {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a probe node must be final",
+                ));
+            }
+            let result = providers.media_probe.probe(request)?;
+            let report_path = stage_dir.join("probe.json");
+            let bytes = serde_json::to_vec_pretty(&result).map_err(|error| {
+                CoreError::new(
+                    ErrorCode::Internal,
+                    format!("could not serialize media probe result: {error}"),
+                )
+            })?;
+            fs::write(&report_path, &bytes).map_err(io_error)?;
+            let committed = blobs.put_file(&report_path)?;
+            let artifact_id =
+                artifact_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "probe")?;
+            let artifact = Artifact {
+                artifact_id,
+                content_hash: committed.content_hash,
+                media_type: node.output_contract.media_type.clone(),
+                byte_len: committed.byte_len,
+                kind: node.output_contract.artifact_kind,
+                created_at_ms: clock.now_ms(),
+            };
+            Ok(NodeExecution::Final { artifact })
+        }
+        NodeParameters::SourceFetch { .. } => Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "source.fetch is not available in the M0 Core Host",
+        )),
+    }
+}
+
+fn claim_attempt(
+    uow: &mut dyn UnitOfWork,
+    job_id: &JobId,
+    node_id: &NodeId,
+    now_ms: i64,
+    lease_duration_ms: i64,
+) -> CoreResult<ClaimedAttempt> {
+    if lease_duration_ms <= 0 {
+        return Err(CoreError::validation("lease duration must be positive"));
+    }
+    within_transaction(uow, |repositories| {
+        let mut job = repositories
+            .jobs()
+            .get_job(job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+        if job.state.is_terminal() {
+            return Err(CoreError::new(
+                ErrorCode::JobTerminal,
+                "cannot claim an attempt for a terminal job",
+            ));
+        }
+        if job.cancel_requested {
+            return Err(CoreError::new(
+                ErrorCode::Cancelled,
+                "job cancellation was requested",
+            ));
+        }
+        if job.state == JobState::Queued {
+            let expected = job.aggregate_version;
+            job.transition(JobState::Running)?;
+            job.updated_at_ms = now_ms;
+            if !repositories.jobs().update_job_cas(&job, expected)? {
+                return Err(CoreError::new(
+                    ErrorCode::LeaseFenced,
+                    "job version changed while claiming its first attempt",
+                ));
+            }
+        } else if job.state != JobState::Running {
+            return Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                format!("job cannot claim attempts in state {:?}", job.state),
+            ));
+        }
+        let latest_attempt = repositories.jobs().latest_attempt(job_id, node_id)?;
+        if matches!(
+            latest_attempt.as_ref().map(|attempt| attempt.state),
+            Some(AttemptState::Succeeded)
+        ) {
+            return Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                "the plan node already has a successful attempt; resume is unsupported in M0",
+            ));
+        }
+        let attempt_no = latest_attempt
+            .as_ref()
+            .map(|attempt| attempt.attempt_no.saturating_add(1))
+            .unwrap_or(1);
+        let latest_lease = repositories.jobs().latest_lease(job_id, node_id)?;
+        let previous_epoch = latest_lease
+            .as_ref()
+            .map(|lease| lease.lease_epoch)
+            .unwrap_or(0)
+            .max(
+                latest_attempt
+                    .as_ref()
+                    .map(|attempt| attempt.lease_epoch)
+                    .unwrap_or(0),
+            );
+        let lease_epoch = previous_epoch
+            .checked_add(1)
+            .ok_or_else(|| CoreError::new(ErrorCode::LeaseFenced, "lease epoch overflow"))?;
+        let lease_id = lease_id_for(job_id, node_id, attempt_no, lease_epoch)?;
+        let expires_at_ms = now_ms
+            .checked_add(lease_duration_ms)
+            .ok_or_else(|| CoreError::validation("lease expiry overflow"))?;
+        let attempt = JobNodeAttempt {
+            job_id: job_id.clone(),
+            plan_node_id: node_id.clone(),
+            attempt_no,
+            state: AttemptState::Running,
+            lease_epoch,
+            lease_ref: Some(lease_id.clone()),
+            checkpoint_ref: None,
+            result_refs: Vec::new(),
+            error: None,
+            started_at_ms: Some(now_ms),
+            ended_at_ms: None,
+        };
+        attempt.validate()?;
+        repositories.jobs().insert_attempt(&attempt)?;
+        repositories.jobs().insert_lease(&Lease {
+            lease_id: lease_id.clone(),
+            job_id: job_id.clone(),
+            plan_node_id: node_id.clone(),
+            attempt_no,
+            lease_epoch,
+            expires_at_ms,
+        })?;
+        Ok(ClaimedAttempt {
+            job_id: job_id.clone(),
+            node_id: node_id.clone(),
+            attempt_no,
+            lease_epoch,
+            lease_id,
+        })
+    })
+}
+
+fn complete_attempt(
+    uow: &mut dyn UnitOfWork,
+    claim: &ClaimedAttempt,
+    now_ms: i64,
+) -> CoreResult<()> {
+    within_transaction(uow, |repositories| {
+        let mut job = verify_claim(repositories, claim, now_ms)?;
+        let mut attempt = repositories
+            .jobs()
+            .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+            .ok_or_else(|| CoreError::new(ErrorCode::LeaseFenced, "claimed attempt disappeared"))?;
+        if attempt.state != AttemptState::Running {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt is no longer running",
+            ));
+        }
+        if attempt.lease_epoch != claim.lease_epoch {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt epoch does not match the claimed lease",
+            ));
+        }
+        attempt.state = AttemptState::Succeeded;
+        attempt.ended_at_ms = Some(now_ms);
+        attempt.validate()?;
+        repositories.jobs().update_attempt(&attempt)?;
+        let expected_version = job.aggregate_version;
+        job.progress.completed_nodes = job.progress.completed_nodes.saturating_add(1);
+        job.updated_at_ms = now_ms;
+        job.aggregate_version = expected_version.saturating_add(1);
+        if !repositories.jobs().update_job_cas(&job, expected_version)? {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while committing node result",
+            ));
+        }
+        Ok(())
+    })
+}
+
+fn finalize_attempt(
+    uow: &mut dyn UnitOfWork,
+    claim: &ClaimedAttempt,
+    artifact: Artifact,
+    now_ms: i64,
+) -> CoreResult<()> {
+    within_transaction(uow, |repositories| {
+        let mut job = verify_claim(repositories, claim, now_ms)?;
+        let mut attempt = repositories
+            .jobs()
+            .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+            .ok_or_else(|| CoreError::new(ErrorCode::LeaseFenced, "claimed attempt disappeared"))?;
+        if attempt.state != AttemptState::Running {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt is no longer running",
+            ));
+        }
+        if attempt.lease_epoch != claim.lease_epoch {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt epoch does not match the claimed lease",
+            ));
+        }
+        repositories.content().insert_artifact(&artifact)?;
+        attempt.state = AttemptState::Succeeded;
+        attempt.ended_at_ms = Some(now_ms);
+        attempt.result_refs.push(ArtifactRef::new(
+            artifact.artifact_id.clone(),
+            artifact.content_hash.clone(),
+        ));
+        attempt.validate()?;
+        repositories.jobs().update_attempt(&attempt)?;
+        let expected_progress_version = job.aggregate_version;
+        job.progress.completed_nodes = job.progress.completed_nodes.saturating_add(1);
+        job.updated_at_ms = now_ms;
+        job.aggregate_version = expected_progress_version.saturating_add(1);
+        if !repositories
+            .jobs()
+            .update_job_cas(&job, expected_progress_version)?
+        {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while recording progress",
+            ));
+        }
+        let expected_verifying_version = job.aggregate_version;
+        job.transition(JobState::Verifying)?;
+        job.updated_at_ms = now_ms;
+        if !repositories
+            .jobs()
+            .update_job_cas(&job, expected_verifying_version)?
+        {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while entering verifying",
+            ));
+        }
+        let expected_success_version = job.aggregate_version;
+        job.transition(JobState::Succeeded)?;
+        job.terminal_reason = Some("completed".to_owned());
+        job.updated_at_ms = now_ms;
+        if !repositories
+            .jobs()
+            .update_job_cas(&job, expected_success_version)?
+        {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while committing success",
+            ));
+        }
+        Ok(())
+    })
+}
+
+fn fail_attempt(
+    uow: &mut dyn UnitOfWork,
+    claim: &ClaimedAttempt,
+    error: &CoreError,
+    now_ms: i64,
+) -> CoreResult<()> {
+    within_transaction(uow, |repositories| {
+        let mut job = verify_claim(repositories, claim, now_ms)?;
+        let mut attempt = repositories
+            .jobs()
+            .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+            .ok_or_else(|| CoreError::new(ErrorCode::LeaseFenced, "claimed attempt disappeared"))?;
+        if attempt.state != AttemptState::Running {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt is no longer running",
+            ));
+        }
+        if attempt.lease_epoch != claim.lease_epoch {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt epoch does not match the claimed lease",
+            ));
+        }
+        attempt.state = AttemptState::Failed;
+        attempt.ended_at_ms = Some(now_ms);
+        attempt.error = Some(error.clone());
+        attempt.validate()?;
+        repositories.jobs().update_attempt(&attempt)?;
+        let expected_version = job.aggregate_version;
+        if job.state == JobState::Running {
+            job.transition(JobState::Failed)?;
+        } else {
+            return Err(CoreError::new(
+                ErrorCode::JobTerminal,
+                "job state does not allow a failed attempt",
+            ));
+        }
+        job.terminal_reason = Some(error.message.clone());
+        job.updated_at_ms = now_ms;
+        if !repositories.jobs().update_job_cas(&job, expected_version)? {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while failing the attempt",
+            ));
+        }
+        Ok(())
+    })
+}
+
+fn verify_claim(
+    repositories: &mut dyn autov_contracts::ports::Repositories,
+    claim: &ClaimedAttempt,
+    now_ms: i64,
+) -> CoreResult<Job> {
+    let job = repositories
+        .jobs()
+        .get_job(&claim.job_id)?
+        .ok_or_else(|| CoreError::not_found(format!("job {} not found", claim.job_id)))?;
+    if job.state.is_terminal() {
+        return Err(CoreError::new(
+            ErrorCode::JobTerminal,
+            "job is already terminal",
+        ));
+    }
+    let latest_lease = repositories
+        .jobs()
+        .latest_lease(&claim.job_id, &claim.node_id)?
+        .ok_or_else(|| CoreError::new(ErrorCode::LeaseFenced, "no lease exists"))?;
+    if latest_lease.lease_id != claim.lease_id
+        || latest_lease.lease_epoch != claim.lease_epoch
+        || latest_lease.attempt_no != claim.attempt_no
+    {
+        return Err(CoreError::new(
+            ErrorCode::LeaseFenced,
+            "attempt result was fenced by a newer lease epoch",
+        ));
+    }
+    if latest_lease.expires_at_ms < now_ms {
+        return Err(CoreError::new(
+            ErrorCode::LeaseExpired,
+            "attempt lease has expired",
+        ));
+    }
+    Ok(job)
+}
+
+pub fn cancel_job(
+    uow: &mut dyn UnitOfWork,
+    job_id: &JobId,
+    now_ms: i64,
+) -> CoreResult<CancelOutcome> {
+    within_transaction(uow, |repositories| {
+        let mut job = repositories
+            .jobs()
+            .get_job(job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+        if job.state.is_terminal() {
+            return Ok(CancelOutcome::AlreadyTerminal);
+        }
+        if job.cancel_requested {
+            return Ok(CancelOutcome::AlreadyCancelled);
+        }
+        let expected = job.aggregate_version;
+        job.cancel_requested = true;
+        match job.state {
+            JobState::Queued | JobState::InputRequired | JobState::RetryWait => {
+                job.transition(JobState::Cancelled)?;
+                job.terminal_reason = Some("cancelled".to_owned());
+            }
+            JobState::Running | JobState::Verifying => {
+                job.transition(JobState::Cancelling)?;
+            }
+            JobState::Reconciling | JobState::Cancelling | JobState::Cancelled => {}
+            JobState::Failed | JobState::Succeeded => {
+                return Ok(CancelOutcome::AlreadyTerminal);
+            }
+        }
+        job.updated_at_ms = now_ms;
+        if !repositories.jobs().update_job_cas(&job, expected)? {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while requesting cancellation",
+            ));
+        }
+        Ok(CancelOutcome::Requested)
+    })
+}
+
+pub fn get_job(uow: &mut dyn UnitOfWork, job_id: &JobId) -> CoreResult<Option<Job>> {
+    within_transaction(uow, |repositories| repositories.jobs().get_job(job_id))
+}
+
+/// Collects the latest attempt result references for every graph node. The
+/// M0 plan has at most one terminal artifact; intermediate render attempts
+/// intentionally carry no persisted ArtifactRef.
+pub fn job_result_refs(uow: &mut dyn UnitOfWork, job_id: &JobId) -> CoreResult<Vec<ArtifactRef>> {
+    within_transaction(uow, |repositories| {
+        let job = repositories
+            .jobs()
+            .get_job(job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+        let plan = repositories
+            .plans()
+            .get_plan(&job.plan_id)?
+            .ok_or_else(|| CoreError::not_found(format!("plan {} not found", job.plan_id)))?;
+        let mut refs: Vec<ArtifactRef> = Vec::new();
+        for node in &plan.contract.graph.nodes {
+            if let Some(attempt) = repositories.jobs().latest_attempt(job_id, &node.node_id)? {
+                for artifact in attempt.result_refs {
+                    if !refs
+                        .iter()
+                        .any(|existing| existing.artifact_id == artifact.artifact_id)
+                    {
+                        refs.push(artifact);
+                    }
+                }
+            }
+        }
+        Ok(refs)
+    })
+}
+
+pub fn load_job(uow: &mut dyn UnitOfWork, job_id: &JobId) -> CoreResult<Job> {
+    within_transaction(uow, |repositories| {
+        repositories
+            .jobs()
+            .get_job(job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))
+    })
+}
+
+pub fn load_job_and_plan(
+    uow: &mut dyn UnitOfWork,
+    job_id: &JobId,
+) -> CoreResult<(Job, PlanEnvelope)> {
+    within_transaction(uow, |repositories| {
+        let job = repositories
+            .jobs()
+            .get_job(job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+        let plan = repositories
+            .plans()
+            .get_plan(&job.plan_id)?
+            .ok_or_else(|| CoreError::not_found(format!("plan {} not found", job.plan_id)))?;
+        plan.verify_hash()?;
+        if plan.canonical_plan_hash != job.plan_hash {
+            return Err(CoreError::new(
+                ErrorCode::PlanStructure,
+                "job plan hash no longer matches the stored plan",
+            ));
+        }
+        Ok((job, plan))
+    })
+}
+
+fn topological_order(graph: &MediaGraph) -> CoreResult<Vec<NodeId>> {
+    let mut indegree: BTreeMap<&NodeId, usize> = BTreeMap::new();
+    let mut children: BTreeMap<&NodeId, Vec<&NodeId>> = BTreeMap::new();
+    for node in &graph.nodes {
+        indegree.entry(&node.node_id).or_insert(0);
+        children.entry(&node.node_id).or_default();
+    }
+    for edge in &graph.edges {
+        *indegree.entry(&edge.to).or_insert(0) += 1;
+        children.entry(&edge.from).or_default().push(&edge.to);
+    }
+    let mut ready: VecDeque<&NodeId> = indegree
+        .iter()
+        .filter_map(|(node, degree)| (*degree == 0).then_some(*node))
+        .collect();
+    let mut order = Vec::with_capacity(graph.nodes.len());
+    while let Some(node) = ready.pop_front() {
+        order.push(node.clone());
+        if let Some(nexts) = children.get(node) {
+            for next in nexts {
+                if let Some(degree) = indegree.get_mut(next) {
+                    *degree = degree.saturating_sub(1);
+                    if *degree == 0 {
+                        ready.push_back(next);
+                    }
+                }
+            }
+        }
+    }
+    if order.len() != graph.nodes.len() {
+        return Err(CoreError::new(
+            ErrorCode::PlanStructure,
+            "plan graph could not be topologically ordered",
+        ));
+    }
+    Ok(order)
+}
+
+fn attempt_staging_dir(blobs: &dyn BlobStore, claim: &ClaimedAttempt) -> CoreResult<PathBuf> {
+    let tag = format!(
+        "{}\u{1f}{}\u{1f}{}\u{1f}{}",
+        claim.job_id, claim.node_id, claim.attempt_no, claim.lease_epoch
+    );
+    let hash = sha256_hex(tag.as_bytes());
+    Ok(blobs.staging_dir().join(format!("run-{}", &hash[..24])))
+}
+
+fn cleanup_dirs(dirs: &[PathBuf]) {
+    for dir in dirs {
+        let _ = fs::remove_dir_all(dir);
+    }
+}
+
+fn io_error(error: std::io::Error) -> CoreError {
+    CoreError::new(ErrorCode::Io, error.to_string())
+}

@@ -1,0 +1,284 @@
+use crate::clock::SystemClock;
+use crate::files::file_source;
+use autov_contracts::api::{
+    ArtifactView, ArtifactViewRequest, HostInfo, HostRequest, HostResponse, JobResult, JobStarted,
+    HOST_PROTOCOL_VERSION,
+};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{JobId, WorkspaceId};
+use autov_contracts::ports::{BlobStore, Providers};
+use autov_core::clock::Clock;
+use autov_core::project;
+use autov_core::{job, plan};
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+const HOST_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Clone)]
+pub struct HostService {
+    workspace_root: PathBuf,
+    workspace_id: WorkspaceId,
+    instance_epoch: u64,
+    providers: Arc<Providers>,
+}
+
+impl HostService {
+    pub fn new(
+        workspace_root: PathBuf,
+        workspace_id: WorkspaceId,
+        instance_epoch: u64,
+        providers: Arc<Providers>,
+    ) -> Self {
+        Self {
+            workspace_root,
+            workspace_id,
+            instance_epoch,
+            providers,
+        }
+    }
+
+    pub fn workspace_id(&self) -> &WorkspaceId {
+        &self.workspace_id
+    }
+
+    pub fn instance_epoch(&self) -> u64 {
+        self.instance_epoch
+    }
+
+    pub fn host_info(&self) -> HostInfo {
+        HostInfo {
+            workspace_id: self.workspace_id.clone(),
+            protocol_version: HOST_PROTOCOL_VERSION,
+            instance_epoch: self.instance_epoch,
+            host_version: HOST_VERSION.to_owned(),
+        }
+    }
+
+    pub fn handle(&self, request: HostRequest) -> HostResponse {
+        match self.dispatch(request) {
+            Ok(response) => response,
+            Err(error) => HostResponse::Error(error),
+        }
+    }
+
+    fn dispatch(&self, request: HostRequest) -> CoreResult<HostResponse> {
+        match request {
+            HostRequest::Info => Ok(HostResponse::Info(self.host_info())),
+            HostRequest::ProjectCreate(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project creation targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectCreated(project::create_project(
+                    &mut uow,
+                    request.as_ref(),
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::ProjectGet { project_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Project(project::get_project(
+                    &mut uow,
+                    &project_id,
+                )?))
+            }
+            HostRequest::ProjectList { workspace_id } => {
+                if workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Projects(project::list_projects(
+                    &mut uow,
+                    &workspace_id,
+                )?))
+            }
+            HostRequest::RevisionGet { revision_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Revision(project::get_revision(
+                    &mut uow,
+                    &revision_id,
+                )?))
+            }
+            HostRequest::ApplyCommands(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::CommandsApplied(project::apply_commands(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::AdoptPreparedArtifacts(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ArtifactsAdopted(
+                    project::adopt_prepared_artifacts(&mut uow, &request, SystemClock.now_ms())?,
+                ))
+            }
+            HostRequest::CreateProbePlan(request) => {
+                let source = file_source(&request.source_path)?;
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Plan(plan::create_probe_plan(
+                    &mut uow,
+                    &self.workspace_id,
+                    source,
+                )?))
+            }
+            HostRequest::CreateProductionPlan(request) => {
+                let mut uow = self.open_uow()?;
+                let input = autov_core::compiler::ProductionCompileInput {
+                    fps: request.fps,
+                    fonts: request.fonts,
+                    video_codec: request.video_codec,
+                };
+                Ok(HostResponse::Plan(plan::create_production_plan(
+                    &mut uow,
+                    &request.project_id,
+                    request.revision_id.as_ref(),
+                    &input,
+                )?))
+            }
+            HostRequest::StartJob(request) => {
+                let mut uow = self.open_uow()?;
+                let started = plan::start_job(
+                    &mut uow,
+                    &request.plan_id,
+                    &request.actor,
+                    &request.idempotency_key,
+                    SystemClock.now_ms(),
+                )?;
+                if started.created {
+                    if let Err(error) = self.spawn_job(started.job.job_id.clone()) {
+                        let _ =
+                            job::cancel_job(&mut uow, &started.job.job_id, SystemClock.now_ms());
+                        return Err(error);
+                    }
+                }
+                Ok(HostResponse::JobStarted(JobStarted {
+                    job: started.job,
+                    created: started.created,
+                }))
+            }
+            HostRequest::GetJob { job_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Job(job::get_job(&mut uow, &job_id)?))
+            }
+            HostRequest::CancelJob { job_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Cancel(job::cancel_job(
+                    &mut uow,
+                    &job_id,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::GetJobResult { job_id } => {
+                let result = self.job_result(&job_id)?;
+                Ok(HostResponse::JobResult(result))
+            }
+            HostRequest::GetArtifact(request) => {
+                let result = self.artifact_view(&request)?;
+                Ok(HostResponse::Artifact(result))
+            }
+        }
+    }
+
+    fn open_uow(&self) -> CoreResult<SqliteUnitOfWork> {
+        SqliteUnitOfWork::open(self.database_path())
+    }
+
+    fn database_path(&self) -> PathBuf {
+        self.workspace_root.join(".autov").join("autov.db")
+    }
+
+    fn blob_store(&self) -> CoreResult<FileBlobStore> {
+        FileBlobStore::open(self.workspace_root.join(".autov"))
+    }
+
+    fn spawn_job(&self, job_id: JobId) -> CoreResult<()> {
+        let workspace_root = self.workspace_root.clone();
+        let providers = self.providers.clone();
+        std::thread::Builder::new()
+            .name(format!("autov-job-{}", job_id.as_str()))
+            .spawn(move || {
+                let clock = SystemClock;
+                let mut uow =
+                    match SqliteUnitOfWork::open(workspace_root.join(".autov").join("autov.db")) {
+                        Ok(uow) => uow,
+                        Err(error) => {
+                            eprintln!("job {job_id}: could not open storage: {error}");
+                            return;
+                        }
+                    };
+                let mut blobs = match FileBlobStore::open(workspace_root.join(".autov")) {
+                    Ok(blobs) => blobs,
+                    Err(error) => {
+                        eprintln!("job {job_id}: could not open blob store: {error}");
+                        return;
+                    }
+                };
+                if let Err(error) =
+                    job::run_job(&mut uow, providers.as_ref(), &mut blobs, &clock, &job_id)
+                {
+                    eprintln!("job {job_id}: execution failed: {error}");
+                }
+            })
+            .map(|_| ())
+            .map_err(|error| {
+                CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!("could not start job worker: {error}"),
+                )
+            })
+    }
+
+    fn job_result(&self, job_id: &JobId) -> CoreResult<JobResult> {
+        let mut uow = self.open_uow()?;
+        let job = job::get_job(&mut uow, job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {job_id} not found")))?;
+        let refs = job::job_result_refs(&mut uow, job_id)?;
+        let blob_store = self.blob_store()?;
+        let mut artifacts = Vec::with_capacity(refs.len());
+        for artifact_ref in refs {
+            if let Some(artifact) =
+                autov_core::transaction::within_transaction(&mut uow, |repositories| {
+                    repositories
+                        .content()
+                        .get_artifact(&artifact_ref.artifact_id)
+                })?
+            {
+                let path = blob_store.path_for(&artifact.content_hash)?;
+                artifacts.push(ArtifactView {
+                    artifact,
+                    path: path.to_string_lossy().into_owned(),
+                });
+            }
+        }
+        Ok(JobResult { job, artifacts })
+    }
+
+    fn artifact_view(&self, request: &ArtifactViewRequest) -> CoreResult<Option<ArtifactView>> {
+        let mut uow = self.open_uow()?;
+        let artifact = autov_core::transaction::within_transaction(&mut uow, |repositories| {
+            repositories.content().get_artifact(&request.artifact_id)
+        })?;
+        let Some(artifact) = artifact else {
+            return Ok(None);
+        };
+        let blob_store = self.blob_store()?;
+        let path = blob_store.path_for(&artifact.content_hash)?;
+        Ok(Some(ArtifactView {
+            artifact,
+            path: path.to_string_lossy().into_owned(),
+        }))
+    }
+}
+
+pub fn database_path(workspace_root: &Path) -> PathBuf {
+    workspace_root.join(".autov").join("autov.db")
+}

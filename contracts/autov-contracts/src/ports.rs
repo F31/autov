@@ -1,0 +1,202 @@
+use crate::capability::{
+    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
+    RenderedFrames, SourceFetchRequest, SourceFetchResult,
+};
+use crate::content::{Artifact, ArtifactRef, Asset, ContentHash};
+use crate::error::CoreResult;
+use crate::ids::{
+    ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
+    WorkspaceId,
+};
+use crate::job::{Job, JobNodeAttempt, Lease};
+use crate::plan::PlanEnvelope;
+use crate::policy::{ApprovalGrant, BudgetEntry};
+use crate::project::{Project, Revision};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+/// A bounded cooperative cancellation token passed to providers.
+#[derive(Debug, Clone, Default)]
+pub struct CancelToken {
+    cancelled: Arc<AtomicBool>,
+}
+
+impl CancelToken {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+}
+
+/// One idempotent command batch result stored by the project component.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StoredIdempotency {
+    pub project_id: ProjectId,
+    pub actor: String,
+    pub idempotency_key: String,
+    pub request_digest: ContentHash,
+    pub revision_id: RevisionId,
+    pub created_at_ms: i64,
+}
+
+/// Typed storage ports. Implementations share one real Unit of Work
+/// transaction; no port exposes SQL, a connection or commit.
+pub trait Repositories {
+    fn projects(&mut self) -> &mut dyn ProjectRepository;
+    fn revisions(&mut self) -> &mut dyn RevisionRepository;
+    fn idempotency(&mut self) -> &mut dyn IdempotencyRepository;
+    fn content(&mut self) -> &mut dyn ContentRepository;
+    fn plans(&mut self) -> &mut dyn PlanRepository;
+    fn jobs(&mut self) -> &mut dyn JobRepository;
+    fn policy(&mut self) -> &mut dyn PolicyRepository;
+}
+
+pub trait UnitOfWork {
+    /// Runs `operation` inside one real transaction. A non-Ok result rolls
+    /// everything back; the ports cannot commit or start a second transaction.
+    fn transaction(
+        &mut self,
+        operation: &mut dyn FnMut(&mut dyn Repositories) -> CoreResult<()>,
+    ) -> CoreResult<()>;
+}
+
+pub trait ProjectRepository {
+    fn get_project(&mut self, project_id: &ProjectId) -> CoreResult<Option<Project>>;
+    fn list_projects(&mut self, workspace_id: &WorkspaceId) -> CoreResult<Vec<Project>>;
+    fn insert_project(&mut self, project: &Project) -> CoreResult<()>;
+    #[allow(clippy::too_many_arguments)]
+    fn update_head_cas(
+        &mut self,
+        project_id: &ProjectId,
+        expected_head: &RevisionId,
+        expected_version: u64,
+        new_head: &RevisionId,
+        new_revision_number: u64,
+        updated_at_ms: i64,
+    ) -> CoreResult<bool>;
+}
+
+pub trait RevisionRepository {
+    fn get_revision(&mut self, revision_id: &RevisionId) -> CoreResult<Option<Revision>>;
+    fn insert_revision(&mut self, revision: &Revision) -> CoreResult<()>;
+}
+
+pub trait IdempotencyRepository {
+    fn get(
+        &mut self,
+        project_id: &ProjectId,
+        actor: &str,
+        idempotency_key: &str,
+    ) -> CoreResult<Option<StoredIdempotency>>;
+    fn insert(&mut self, record: &StoredIdempotency) -> CoreResult<()>;
+}
+
+pub trait ContentRepository {
+    fn get_asset(&mut self, asset_id: &AssetId) -> CoreResult<Option<Asset>>;
+    fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()>;
+    fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>>;
+    fn insert_artifact(&mut self, artifact: &Artifact) -> CoreResult<()>;
+}
+
+pub trait PlanRepository {
+    fn get_plan(&mut self, plan_id: &PlanId) -> CoreResult<Option<PlanEnvelope>>;
+    fn insert_plan(&mut self, plan: &PlanEnvelope) -> CoreResult<()>;
+}
+
+pub trait JobRepository {
+    fn insert_job(&mut self, job: &Job) -> CoreResult<()>;
+    fn get_job(&mut self, job_id: &JobId) -> CoreResult<Option<Job>>;
+    fn update_job_cas(&mut self, job: &Job, expected_version: u64) -> CoreResult<bool>;
+    fn insert_attempt(&mut self, attempt: &JobNodeAttempt) -> CoreResult<()>;
+    fn get_attempt(
+        &mut self,
+        job_id: &JobId,
+        node_id: &NodeId,
+        attempt_no: u32,
+    ) -> CoreResult<Option<JobNodeAttempt>>;
+    fn update_attempt(&mut self, attempt: &JobNodeAttempt) -> CoreResult<()>;
+    fn insert_lease(&mut self, lease: &Lease) -> CoreResult<()>;
+    fn get_lease(&mut self, lease_id: &LeaseId) -> CoreResult<Option<Lease>>;
+    fn latest_lease(&mut self, job_id: &JobId, node_id: &NodeId) -> CoreResult<Option<Lease>>;
+    fn latest_attempt(
+        &mut self,
+        job_id: &JobId,
+        node_id: &NodeId,
+    ) -> CoreResult<Option<JobNodeAttempt>>;
+}
+
+pub trait PolicyRepository {
+    fn insert_grant(&mut self, grant: &ApprovalGrant) -> CoreResult<()>;
+    fn get_grant(&mut self, grant_id: &GrantId) -> CoreResult<Option<ApprovalGrant>>;
+    fn update_grant(&mut self, grant: &ApprovalGrant) -> CoreResult<()>;
+    fn insert_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()>;
+    fn get_budget_entry(&mut self, entry_id: &str) -> CoreResult<Option<BudgetEntry>>;
+    fn update_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()>;
+}
+
+/// A content-addressed managed blob store. `put_file` stages/copies a file,
+/// verifies its hash and atomically moves it into the managed store.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommittedBlob {
+    pub content_hash: ContentHash,
+    pub byte_len: u64,
+    pub path: PathBuf,
+}
+
+pub trait BlobStore {
+    fn staging_dir(&self) -> &Path;
+    fn put_file(&mut self, source: &Path) -> CoreResult<CommittedBlob>;
+    fn path_for(&self, content_hash: &ContentHash) -> CoreResult<PathBuf>;
+    fn validate(&self, content_hash: &ContentHash) -> CoreResult<bool>;
+}
+
+/// Provider/worker ports. Implementations must not depend on UI or storage
+/// credentials; the host passes controlled staging inputs and commits outputs.
+pub trait Scene2DRenderer: Send + Sync {
+    fn render_frames(
+        &self,
+        spec: &RenderSpec,
+        output_dir: &Path,
+        cancel: &CancelToken,
+    ) -> CoreResult<RenderedFrames>;
+}
+
+pub trait MediaProbeProvider: Send + Sync {
+    fn probe(&self, request: &MediaProbeRequest) -> CoreResult<MediaProbeResult>;
+}
+
+pub trait MediaComposeProvider: Send + Sync {
+    fn compose_frames(
+        &self,
+        request: &MediaComposeRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaComposeResult>;
+}
+
+pub trait SourceFetchProvider: Send + Sync {
+    fn fetch(
+        &self,
+        request: &SourceFetchRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<SourceFetchResult>;
+}
+
+/// Container for the statically wired providers used by the M0 slice.
+pub struct Providers {
+    pub renderer: Arc<dyn Scene2DRenderer>,
+    pub media_probe: Arc<dyn MediaProbeProvider>,
+    pub media_compose: Arc<dyn MediaComposeProvider>,
+    pub source_fetch: Option<Arc<dyn SourceFetchProvider>>,
+}
+
+pub fn artifact_ref(artifact_id: ArtifactId, content_hash: ContentHash) -> ArtifactRef {
+    ArtifactRef::new(artifact_id, content_hash)
+}

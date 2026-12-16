@@ -1,0 +1,574 @@
+use autov_app::files::font_resource;
+use autov_contracts::api::{
+    CreateProbePlanRequest, CreateProductionPlanRequest, HostHandshakeRequest, HostRequest,
+    HostResponse, StartJobRequest, HOST_PROTOCOL_VERSION,
+};
+use autov_contracts::canonical::sha256_hex;
+use autov_contracts::capability::FontResource;
+use autov_contracts::ids::{JobId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::job::{Job, JobState};
+use autov_contracts::project::{
+    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+};
+use autov_contracts::time::Fps;
+use autov_kernel::{ClientConfig, HostClient, TransportError};
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::{ExitCode, Stdio};
+use std::time::{Duration, Instant};
+
+const VALUE_FLAGS: &[&str] = &[
+    "--workspace",
+    "--name",
+    "--id",
+    "--title",
+    "--project",
+    "--base",
+    "--key",
+    "--actor",
+    "--commands",
+    "--revision",
+    "--fps",
+    "--font",
+    "--codec",
+    "--source",
+    "--timeout-ms",
+];
+const BOOL_FLAGS: &[&str] = &["--no-wait", "--help", "-h"];
+const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
+const POLL_INTERVAL: Duration = Duration::from_millis(200);
+const DEFAULT_ACTOR: &str = "cli";
+
+struct Parsed {
+    options: BTreeMap<String, Vec<String>>,
+    positionals: Vec<String>,
+}
+
+impl Parsed {
+    fn flag(&self, name: &str) -> bool {
+        self.options.contains_key(name)
+    }
+
+    fn single(&self, name: &str) -> Result<Option<&str>, Box<dyn std::error::Error>> {
+        match self.options.get(name) {
+            None => Ok(None),
+            Some(values) if values.len() == 1 => Ok(Some(values[0].as_str())),
+            Some(_) => Err(format!("{name} may be provided only once").into()),
+        }
+    }
+
+    fn required(&self, name: &str) -> Result<&str, Box<dyn std::error::Error>> {
+        self.single(name)?
+            .ok_or_else(|| format!("missing required option {name}").into())
+    }
+
+    fn values(&self, name: &str) -> &[String] {
+        self.options.get(name).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    fn positional(&self, index: usize) -> Option<&str> {
+        self.positionals.get(index).map(String::as_str)
+    }
+}
+
+fn parse(args: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
+    let mut options: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut positionals = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        let argument = &args[index];
+        if VALUE_FLAGS.contains(&argument.as_str()) {
+            let value = args
+                .get(index + 1)
+                .ok_or_else(|| format!("{argument} requires a value"))?;
+            options
+                .entry(argument.clone())
+                .or_default()
+                .push(value.clone());
+            index += 2;
+        } else if BOOL_FLAGS.contains(&argument.as_str()) {
+            options.entry(argument.clone()).or_default();
+            index += 1;
+        } else if argument.starts_with('-') {
+            return Err(format!("unknown option {argument}").into());
+        } else {
+            positionals.push(argument.clone());
+            index += 1;
+        }
+    }
+    Ok(Parsed {
+        options,
+        positionals,
+    })
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => code,
+        Err(error) => {
+            eprintln!("autov: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let parsed = parse(std::env::args().skip(1).collect())?;
+    if parsed.flag("--help") || parsed.flag("-h") || parsed.positionals.is_empty() {
+        print_help();
+        return Ok(ExitCode::SUCCESS);
+    }
+    let command = parsed.positional(0).unwrap_or_default();
+    if command == "help" {
+        print_help();
+        return Ok(ExitCode::SUCCESS);
+    }
+    let workspace = match parsed.single("--workspace")? {
+        Some(path) => PathBuf::from(path),
+        None => match std::env::var_os("AUTOV_WORKSPACE") {
+            Some(path) => PathBuf::from(path),
+            None => std::env::current_dir()?,
+        },
+    };
+    let mut client = connect_or_start(&workspace)?;
+    execute(&mut client, &parsed, command)
+}
+
+fn execute(
+    client: &mut HostClient,
+    parsed: &Parsed,
+    command: &str,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match command {
+        "info" => {
+            let response = client.request(&HostRequest::Info)?;
+            print_response(response)
+        }
+        "project" => execute_project(client, parsed),
+        "revision" => execute_revision(client, parsed),
+        "apply" => execute_apply(client, parsed),
+        "render" => execute_render(client, parsed),
+        "probe" => execute_probe(client, parsed),
+        "job" => execute_job(client, parsed),
+        other => Err(format!("unknown command {other:?}").into()),
+    }
+}
+
+fn execute_project(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("create") => {
+            let name = parsed.required("--name")?;
+            let title = parsed.single("--title")?.unwrap_or(name);
+            let project_id = match parsed.single("--id")? {
+                Some(id) => Some(ProjectId::new(id)?),
+                None => None,
+            };
+            let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+            let request = CreateProjectRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id,
+                name: name.to_owned(),
+                goal: VideoGoalSpec::new(title),
+                initial_composition: None,
+                actor: actor.to_owned(),
+            };
+            let response = client.request(&HostRequest::ProjectCreate(Box::new(request)))?;
+            print_response(response)
+        }
+        Some("list") => {
+            let response = client.request(&HostRequest::ProjectList {
+                workspace_id: WorkspaceId::default_workspace()?,
+            })?;
+            print_response(response)
+        }
+        Some("get") => {
+            let id = parsed
+                .positional(2)
+                .ok_or("project get requires a project id")?;
+            let response = client.request(&HostRequest::ProjectGet {
+                project_id: ProjectId::new(id)?,
+            })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov project <create|list|get>".into()),
+    }
+}
+
+fn execute_revision(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("get") => {
+            let id = parsed
+                .positional(2)
+                .ok_or("revision get requires a revision id")?;
+            let response = client.request(&HostRequest::RevisionGet {
+                revision_id: RevisionId::new(id)?,
+            })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov revision get <revision-id>".into()),
+    }
+}
+
+fn execute_apply(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let project = ProjectId::new(parsed.required("--project")?)?;
+    let commands_path = parsed.required("--commands")?;
+    let commands_bytes = std::fs::read(commands_path)?;
+    let commands: Vec<CompositionCommand> = serde_json::from_slice(&commands_bytes)?;
+    let base_revision_id = match parsed.single("--base")? {
+        Some(base) => RevisionId::new(base)?,
+        None => {
+            let response = client.request(&HostRequest::ProjectGet {
+                project_id: project.clone(),
+            })?;
+            match response {
+                HostResponse::Project(Some(project)) => project.head_revision_id,
+                HostResponse::Project(None) => {
+                    return Err(format!("project {project} not found").into())
+                }
+                other => return reject_unexpected(other),
+            }
+        }
+    };
+    let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => {
+            let mut hasher_input = commands_bytes;
+            key_input(
+                &mut hasher_input,
+                project.as_str(),
+                base_revision_id.as_str(),
+            );
+            format!("apply-{}", &sha256_hex(&hasher_input)[..16])
+        }
+    };
+    let request = ApplyCommandsRequest {
+        project_id: project,
+        base_revision_id,
+        idempotency_key: key,
+        commands,
+        actor: actor.to_owned(),
+    };
+    let response = client.request(&HostRequest::ApplyCommands(request))?;
+    print_response(response)
+}
+
+fn execute_render(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let project = ProjectId::new(parsed.required("--project")?)?;
+    let revision_id = match parsed.single("--revision")? {
+        Some(revision) => Some(RevisionId::new(revision)?),
+        None => None,
+    };
+    let fps = match parsed.single("--fps")? {
+        Some(value) => parse_fps(value)?,
+        None => Fps::new(30, 1)?,
+    };
+    let mut fonts: Vec<FontResource> = Vec::new();
+    for value in parsed.values("--font") {
+        let (family, path) = value
+            .split_once('=')
+            .ok_or("--font must use family=path syntax")?;
+        fonts.push(font_resource(family, path)?);
+    }
+    let request = CreateProductionPlanRequest {
+        project_id: project,
+        revision_id,
+        fps,
+        fonts,
+        video_codec: parsed.single("--codec")?.map(str::to_owned),
+    };
+    let plan = match client.request(&HostRequest::CreateProductionPlan(request))? {
+        HostResponse::Plan(plan) => plan,
+        other => return reject_unexpected(other),
+    };
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => format!("cli-render:{}", plan.plan_id),
+    };
+    start_and_finish(client, plan.plan_id, parsed, key)
+}
+
+fn execute_probe(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let source = parsed.required("--source")?;
+    let request = CreateProbePlanRequest {
+        source_path: source.to_owned(),
+    };
+    let plan = match client.request(&HostRequest::CreateProbePlan(request))? {
+        HostResponse::Plan(plan) => plan,
+        other => return reject_unexpected(other),
+    };
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => format!("cli-probe:{}", plan.plan_id),
+    };
+    start_and_finish(client, plan.plan_id, parsed, key)
+}
+
+fn start_and_finish(
+    client: &mut HostClient,
+    plan_id: autov_contracts::ids::PlanId,
+    parsed: &Parsed,
+    key: String,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    let response = client.request(&HostRequest::StartJob(StartJobRequest {
+        plan_id,
+        actor: actor.to_owned(),
+        idempotency_key: key,
+    }))?;
+    let started = match response {
+        HostResponse::JobStarted(started) => started,
+        other => return reject_unexpected(other),
+    };
+    if parsed.flag("--no-wait") {
+        return print_response(HostResponse::JobStarted(started));
+    }
+    finish_job(client, &started.job.job_id, parsed)
+}
+
+fn finish_job(
+    client: &mut HostClient,
+    job_id: &JobId,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let timeout_ms = match parsed.single("--timeout-ms")? {
+        Some(value) => value.parse::<u64>()?,
+        None => DEFAULT_WAIT_TIMEOUT_MS,
+    };
+    let job = wait_for_job(client, job_id, timeout_ms)?;
+    if job.state == JobState::Succeeded {
+        let response = client.request(&HostRequest::GetJobResult {
+            job_id: job_id.clone(),
+        })?;
+        return print_response(response);
+    }
+    print_json(&HostResponse::Job(Some(job)))?;
+    Ok(ExitCode::FAILURE)
+}
+
+fn wait_for_job(
+    client: &mut HostClient,
+    job_id: &JobId,
+    timeout_ms: u64,
+) -> Result<Job, Box<dyn std::error::Error>> {
+    let deadline = Instant::now() + Duration::from_millis(timeout_ms.min(86_400_000));
+    loop {
+        let response = client.request(&HostRequest::GetJob {
+            job_id: job_id.clone(),
+        })?;
+        match response {
+            HostResponse::Job(Some(job)) => {
+                if job.state.is_terminal() {
+                    return Ok(job);
+                }
+            }
+            HostResponse::Job(None) => {
+                return Err(format!("job {job_id} not found").into());
+            }
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => {
+                return Err(format!(
+                    "unexpected host response while waiting for job: {}",
+                    serde_json::to_string(&other)?
+                )
+                .into());
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err(format!("timed out waiting for job {job_id}").into());
+        }
+        std::thread::sleep(POLL_INTERVAL);
+    }
+}
+
+fn execute_job(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("get") => {
+            let job_id = JobId::new(parsed.positional(2).ok_or("job get requires a job id")?)?;
+            let response = client.request(&HostRequest::GetJob { job_id })?;
+            print_response(response)
+        }
+        Some("result") => {
+            let job_id = JobId::new(parsed.positional(2).ok_or("job result requires a job id")?)?;
+            let response = client.request(&HostRequest::GetJobResult { job_id })?;
+            print_response(response)
+        }
+        Some("cancel") => {
+            let job_id = JobId::new(parsed.positional(2).ok_or("job cancel requires a job id")?)?;
+            let response = client.request(&HostRequest::CancelJob { job_id })?;
+            print_response(response)
+        }
+        Some("wait") => {
+            let job_id = JobId::new(parsed.positional(2).ok_or("job wait requires a job id")?)?;
+            finish_job(client, &job_id, parsed)
+        }
+        _ => Err("usage: autov job <get|result|cancel|wait> <job-id>".into()),
+    }
+}
+
+fn reject_unexpected(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let is_error = matches!(response, HostResponse::Error(_));
+    print_json(&response)?;
+    if is_error {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Err("unexpected host response".into())
+    }
+}
+
+fn print_response(response: HostResponse) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let is_error = matches!(response, HostResponse::Error(_));
+    print_json(&response)?;
+    Ok(if is_error {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+fn print_json<T: Serialize>(value: &T) -> Result<(), Box<dyn std::error::Error>> {
+    println!("{}", serde_json::to_string_pretty(value)?);
+    Ok(())
+}
+
+fn connect_or_start(workspace: &Path) -> Result<HostClient, Box<dyn std::error::Error>> {
+    std::fs::create_dir_all(workspace)?;
+    let handshake = HostHandshakeRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        protocol_version: HOST_PROTOCOL_VERSION,
+        expected_instance_epoch: None,
+    };
+    let config = ClientConfig {
+        connect_timeout: Duration::from_millis(400),
+        ..ClientConfig::default()
+    };
+    match HostClient::connect(workspace, &handshake, config) {
+        Ok(client) => Ok(client),
+        Err(error) => {
+            if std::env::var_os("AUTOV_NO_AUTOSTART").is_some() {
+                return Err(Box::new(error));
+            }
+            let can_retry = !matches!(
+                error,
+                TransportError::HandshakeRejected(_)
+                    | TransportError::InvalidMessage(_)
+                    | TransportError::InvalidInput(_)
+                    | TransportError::FrameTooLarge { .. }
+            );
+            if !can_retry {
+                return Err(Box::new(error));
+            }
+            spawn_host(workspace)?;
+            let deadline = Instant::now() + Duration::from_secs(20);
+            loop {
+                match HostClient::connect(workspace, &handshake, config) {
+                    Ok(client) => return Ok(client),
+                    Err(last_error) => {
+                        if Instant::now() >= deadline {
+                            return Err(format!(
+                                "could not connect to autov Core Host: {last_error}"
+                            )
+                            .into());
+                        }
+                        std::thread::sleep(Duration::from_millis(250));
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn spawn_host(workspace: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let host = match std::env::var_os("AUTOV_CORE_HOST") {
+        Some(path) => PathBuf::from(path),
+        None => {
+            let current = std::env::current_exe()?;
+            let sibling = current
+                .parent()
+                .ok_or("could not determine the executable directory")?
+                .join(if cfg!(windows) {
+                    "autov-core-host.exe"
+                } else {
+                    "autov-core-host"
+                });
+            if !sibling.is_file() {
+                return Err(format!(
+                    "autov-core-host was not found at {}; start the Core Host manually or set AUTOV_CORE_HOST",
+                    sibling.display()
+                )
+                .into());
+            }
+            sibling
+        }
+    };
+    let child = std::process::Command::new(&host)
+        .arg("--workspace")
+        .arg(workspace)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("could not start Core Host at {}: {error}", host.display()))?;
+    drop(child);
+    Ok(())
+}
+
+fn parse_fps(value: &str) -> Result<Fps, Box<dyn std::error::Error>> {
+    if let Some((num, den)) = value.split_once('/') {
+        let num: u64 = num.parse()?;
+        let den: u64 = den.parse()?;
+        Ok(Fps::new(num, den)?)
+    } else {
+        let num: u64 = value.parse()?;
+        Ok(Fps::new(num, 1)?)
+    }
+}
+
+fn key_input(buffer: &mut Vec<u8>, project: &str, base_revision: &str) {
+    buffer.extend_from_slice(b"\0");
+    buffer.extend_from_slice(project.as_bytes());
+    buffer.extend_from_slice(b"\0");
+    buffer.extend_from_slice(base_revision.as_bytes());
+}
+
+fn print_help() {
+    println!(
+        "autov — Base M0 local authoring CLI\n\
+         \n\
+         Global options:\n\
+           --workspace <dir>       Workspace directory (default: AUTOV_WORKSPACE or cwd)\n\
+         \n\
+         Commands:\n\
+           info\n\
+           project create --name <name> [--id <id>] [--title <title>] [--actor <actor>]\n\
+           project list\n\
+           project get <project-id>\n\
+           revision get <revision-id>\n\
+           apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
+           render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
+           probe --source <path> [--key <key>] [--no-wait]\n\
+           job get|result|cancel|wait <job-id>\n\
+         \n\
+         Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\
+         The CLI connects to the single-writer Core Host and starts it when it is not running."
+    );
+}

@@ -1,0 +1,5 @@
+//! Core Host and CLI wiring. Business rules live in `autov-core`.
+
+pub mod clock;
+pub mod files;
+pub mod service;

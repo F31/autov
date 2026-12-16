@@ -1,0 +1,507 @@
+//! Media provider tests. Frame-set and error tests run without external
+//! tools. Real FFmpeg probe/compose tests require `AUTOV_FFMPEG` and
+//! `AUTOV_FFPROBE` and explicitly report `not_run` when they are unavailable.
+
+use autov_contracts::canonical::sha256_hex;
+use autov_contracts::capability::{FileSource, MediaComposeRequest, MediaProbeRequest, RenderSpec};
+use autov_contracts::composition::{
+    Canvas, Color as ContractColor, Composition, DurationSpec, Layer, LayerContent, PlacementMode,
+    PrimarySceneTrack, RectLayer, Scene, Transform, COMPOSITION_SCHEMA_VERSION,
+};
+use autov_contracts::content::ContentHash;
+use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
+use autov_contracts::ports::{
+    CancelToken, MediaComposeProvider, MediaProbeProvider, Scene2DRenderer,
+};
+use autov_contracts::time::{Fps, FrameRange, RationalTime};
+use autov_providers::scene2d::SkiaSceneRenderer;
+use autov_providers::FfmpegMediaProvider;
+use skia_safe::{surfaces, Color as SkiaColor, EncodedImageFormat};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+struct TempDir {
+    path: PathBuf,
+}
+
+impl TempDir {
+    fn new(label: &str) -> Self {
+        static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or_default();
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "autov-providers-media-{label}-{}-{id}-{nanos}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&path).expect("create test temp directory");
+        Self { path }
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+fn missing_provider() -> FfmpegMediaProvider {
+    FfmpegMediaProvider::new(
+        PathBuf::from("autov-test-missing-ffmpeg-executable"),
+        PathBuf::from("autov-test-missing-ffprobe-executable"),
+    )
+}
+
+fn write_png(path: &Path, width: i32, height: i32) {
+    let mut surface = surfaces::raster_n32_premul((width, height)).expect("test surface");
+    surface
+        .canvas()
+        .clear(SkiaColor::from_argb(255, 10, 20, 30));
+    let image = surface.image_snapshot();
+    let data = image
+        .encode(
+            None::<&mut skia_safe::gpu::DirectContext>,
+            EncodedImageFormat::PNG,
+            100,
+        )
+        .expect("encode test PNG");
+    fs::write(path, data.as_bytes()).expect("write test PNG");
+}
+
+fn compose_request(
+    frames_dir: &Path,
+    output_path: &Path,
+    first_frame: u64,
+    frame_count: u64,
+    width: u32,
+    height: u32,
+    codec: &str,
+) -> MediaComposeRequest {
+    MediaComposeRequest {
+        frames_dir: frames_dir.to_string_lossy().into_owned(),
+        frame_pattern: "frame_%06d.png".to_owned(),
+        first_frame,
+        frame_count,
+        fps: Fps::new(30, 1).expect("fps"),
+        width,
+        height,
+        output_path: output_path.to_string_lossy().into_owned(),
+        video_codec: codec.to_owned(),
+    }
+}
+
+fn file_source(path: &Path) -> (FileSource, Vec<u8>) {
+    let bytes = fs::read(path).expect("read source fixture");
+    let source = FileSource {
+        path: path.to_string_lossy().into_owned(),
+        content_hash: ContentHash::new(sha256_hex(&bytes)).expect("valid hash"),
+        byte_len: bytes.len() as u64,
+    };
+    (source, bytes)
+}
+
+#[test]
+fn probe_validates_hash_length_and_presence_before_running_ffprobe() {
+    let dir = TempDir::new("probe-integrity");
+    let path = dir.path().join("source.bin");
+    fs::write(&path, b"some source bytes").expect("write source");
+    let (source, bytes) = file_source(&path);
+    let provider = missing_provider();
+
+    let request = MediaProbeRequest {
+        source: source.clone(),
+    };
+    // A valid hash/len reaches the binary check, which is UnsupportedCapability
+    // for the deliberately missing executable.
+    let error = provider
+        .probe(&request)
+        .expect_err("missing ffprobe executable must fail");
+    assert_eq!(error.code, ErrorCode::UnsupportedCapability);
+
+    let mut wrong_hash = source.clone();
+    wrong_hash.content_hash = ContentHash::new(sha256_hex(b"other bytes")).expect("valid hash");
+    let error = provider
+        .probe(&MediaProbeRequest { source: wrong_hash })
+        .expect_err("hash mismatch must fail before ffprobe");
+    assert_eq!(error.code, ErrorCode::BlobCorrupt);
+    assert_eq!(error.stage.as_deref(), Some("media.probe"));
+
+    let mut wrong_len = source.clone();
+    wrong_len.byte_len = u64::try_from(bytes.len()).expect("length") + 1;
+    let error = provider
+        .probe(&MediaProbeRequest { source: wrong_len })
+        .expect_err("length mismatch must fail before ffprobe");
+    assert_eq!(error.code, ErrorCode::BlobCorrupt);
+
+    let error = provider
+        .probe(&MediaProbeRequest {
+            source: FileSource {
+                path: dir.path().join("absent.bin").to_string_lossy().into_owned(),
+                content_hash: source.content_hash.clone(),
+                byte_len: source.byte_len,
+            },
+        })
+        .expect_err("absent source must fail");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+}
+
+#[test]
+fn compose_rejects_unapproved_codec_and_pre_cancelled_work() {
+    let dir = TempDir::new("compose-precheck");
+    let provider = missing_provider();
+    let request = compose_request(
+        dir.path(),
+        &dir.path().join("out.mp4"),
+        0,
+        1,
+        64,
+        64,
+        "libx264",
+    );
+    let error = provider
+        .compose_frames(&request, &CancelToken::new())
+        .expect_err("unapproved encoder must fail");
+    assert_eq!(error.code, ErrorCode::UnsupportedCapability);
+    assert_eq!(error.stage.as_deref(), Some("media.compose"));
+
+    let token = CancelToken::new();
+    token.cancel();
+    let request = compose_request(
+        dir.path(),
+        &dir.path().join("out.mp4"),
+        0,
+        1,
+        64,
+        64,
+        "libopenh264",
+    );
+    let error = provider
+        .compose_frames(&request, &token)
+        .expect_err("pre-cancelled compose must fail");
+    assert_eq!(error.code, ErrorCode::Cancelled);
+}
+
+#[test]
+fn compose_rejects_bad_patterns_and_inexact_frame_sets_before_running_ffmpeg() {
+    let dir = TempDir::new("compose-frame-set");
+    let frames = dir.path().join("frames");
+    fs::create_dir_all(&frames).expect("create frames dir");
+    write_png(&frames.join("frame_000000.png"), 8, 8);
+    write_png(&frames.join("frame_000001.png"), 8, 8);
+    let output = dir.path().join("out.mp4");
+    let provider = missing_provider();
+
+    let mut bad_pattern = compose_request(&frames, &output, 0, 2, 8, 8, "libopenh264");
+    bad_pattern.frame_pattern = "../frame_%06d.png".to_owned();
+    let error = provider
+        .compose_frames(&bad_pattern, &CancelToken::new())
+        .expect_err("path traversal pattern must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let missing = compose_request(&frames, &output, 0, 3, 8, 8, "libopenh264");
+    let error = provider
+        .compose_frames(&missing, &CancelToken::new())
+        .expect_err("missing frame must fail");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+
+    let wrong_dimensions = compose_request(&frames, &output, 0, 2, 16, 8, "libopenh264");
+    let error = provider
+        .compose_frames(&wrong_dimensions, &CancelToken::new())
+        .expect_err("dimension mismatch must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    // Ensure the frame-set checks happen before the deliberately missing
+    // ffmpeg executable is consulted.
+    let valid = compose_request(&frames, &output, 0, 2, 8, 8, "libopenh264");
+    let error = provider
+        .compose_frames(&valid, &CancelToken::new())
+        .expect_err("valid frame set reaches missing ffmpeg");
+    assert_eq!(error.code, ErrorCode::UnsupportedCapability);
+
+    write_png(&frames.join("frame_000002.png"), 8, 8);
+    let error = provider
+        .compose_frames(&valid, &CancelToken::new())
+        .expect_err("extra frame must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let misnamed_frames = dir.path().join("misnamed");
+    fs::create_dir_all(&misnamed_frames).expect("create misnamed frames dir");
+    write_png(&misnamed_frames.join("frame_000000.png"), 8, 8);
+    write_png(&misnamed_frames.join("frame_000001.png"), 8, 8);
+    write_png(&misnamed_frames.join("frame_2.png"), 8, 8);
+    let misnamed = compose_request(&misnamed_frames, &output, 0, 2, 8, 8, "libopenh264");
+    let error = provider
+        .compose_frames(&misnamed, &CancelToken::new())
+        .expect_err("misnamed frame must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let not_png_frames = dir.path().join("not-png");
+    fs::create_dir_all(&not_png_frames).expect("create not-png frames dir");
+    fs::write(not_png_frames.join("frame_000000.png"), vec![0x42_u8; 32]).expect("write non-png");
+    let not_png = compose_request(&not_png_frames, &output, 0, 1, 8, 8, "libopenh264");
+    let error = provider
+        .compose_frames(&not_png, &CancelToken::new())
+        .expect_err("non-PNG frame must fail");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+}
+
+fn scene_fixture(width: u32, height: u32) -> RenderSpec {
+    let scene_id = SceneId::new("s1").expect("scene id");
+    let layer_id = LayerId::new("box").expect("layer id");
+    let layer = Layer {
+        id: layer_id,
+        parent: None,
+        transform: Transform {
+            x: 10.0,
+            y: 10.0,
+            scale_x: 1.0,
+            scale_y: 1.0,
+            rotation_deg: 0.0,
+        },
+        opacity: 1.0,
+        content: LayerContent::Rect(RectLayer {
+            width: 20.0,
+            height: 20.0,
+            color: ContractColor::opaque(220, 30, 30),
+            corner_radius: 0.0,
+        }),
+    };
+    let composition = Composition {
+        schema_version: COMPOSITION_SCHEMA_VERSION,
+        canvas: Canvas::new(width, height, ContractColor::opaque(10, 20, 40)).expect("canvas"),
+        scenes: vec![Scene {
+            id: scene_id.clone(),
+            duration: DurationSpec::Fixed {
+                duration: RationalTime::from_seconds(1),
+            },
+            layers: vec![layer],
+            animations: Vec::new(),
+        }],
+        primary_scene_track: PrimarySceneTrack {
+            id: TrackId::new("primary").expect("track id"),
+            muted: false,
+            locked: false,
+            placement: PlacementMode::Sequential {
+                ordered_refs: vec![scene_id],
+                constraints: Vec::new(),
+            },
+        },
+        tracks: Vec::new(),
+        manual_locks: Vec::new(),
+    };
+    let timeline = composition
+        .resolve_primary_timeline()
+        .expect("fixture timeline resolves");
+    RenderSpec {
+        schema_version: 1,
+        revision_id: RevisionId::new("rev-media-test").expect("revision id"),
+        composition,
+        timeline,
+        fps: Fps::new(30, 1).expect("fps"),
+        frame_range: FrameRange {
+            first_frame: 0,
+            end_frame_exclusive: 6,
+            frame_count: 6,
+        },
+        width,
+        height,
+        fonts: Vec::new(),
+    }
+}
+
+fn write_pcm_wav(path: &Path, sample_rate: u32, sample_count: u32) {
+    let data_len = sample_count * 2;
+    let mut bytes = Vec::with_capacity((data_len + 44) as usize);
+    bytes.extend_from_slice(b"RIFF");
+    bytes.extend_from_slice(&(36_u32 + data_len).to_le_bytes());
+    bytes.extend_from_slice(b"WAVE");
+    bytes.extend_from_slice(b"fmt ");
+    bytes.extend_from_slice(&16_u32.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&1_u16.to_le_bytes());
+    bytes.extend_from_slice(&sample_rate.to_le_bytes());
+    bytes.extend_from_slice(&(sample_rate * 2).to_le_bytes());
+    bytes.extend_from_slice(&2_u16.to_le_bytes());
+    bytes.extend_from_slice(&16_u16.to_le_bytes());
+    bytes.extend_from_slice(b"data");
+    bytes.extend_from_slice(&data_len.to_le_bytes());
+    bytes.resize(bytes.len() + data_len as usize, 0);
+    fs::write(path, bytes).expect("write wav fixture");
+}
+
+fn first_version_line(program: &Path) -> String {
+    let output = Command::new(program)
+        .arg("-version")
+        .output()
+        .expect("run tool -version");
+    assert!(output.status.success(), "{program:?} -version failed");
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn run_ffprobe_frame_count(ffprobe: &Path, media: &Path) -> u64 {
+    let output = Command::new(ffprobe)
+        .args([
+            "-v",
+            "error",
+            "-count_frames",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=nb_read_frames",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+        ])
+        .arg(media)
+        .output()
+        .expect("run ffprobe frame count");
+    assert!(
+        output.status.success(),
+        "ffprobe frame count failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8_lossy(&output.stdout)
+        .trim()
+        .parse::<u64>()
+        .expect("ffprobe reported an integer frame count")
+}
+
+fn real_ffmpeg_paths() -> Option<(PathBuf, PathBuf)> {
+    let ffmpeg = std::env::var_os("AUTOV_FFMPEG").filter(|value| !value.is_empty());
+    let ffprobe = std::env::var_os("AUTOV_FFPROBE").filter(|value| !value.is_empty());
+    match (ffmpeg, ffprobe) {
+        (Some(ffmpeg), Some(ffprobe)) => Some((PathBuf::from(ffmpeg), PathBuf::from(ffprobe))),
+        _ => None,
+    }
+}
+
+#[test]
+fn real_skia_compose_probe_ffmpeg_pipeline() {
+    let Some((ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg probe/encode integration test"
+        );
+        return;
+    };
+    assert!(
+        ffmpeg_path.is_file(),
+        "AUTOV_FFMPEG points to a missing file: {ffmpeg_path:?}"
+    );
+    assert!(
+        ffprobe_path.is_file(),
+        "AUTOV_FFPROBE points to a missing file: {ffprobe_path:?}"
+    );
+    let ffmpeg_version = first_version_line(&ffmpeg_path);
+    let ffprobe_version = first_version_line(&ffprobe_path);
+    println!("ffmpeg version: {ffmpeg_version}");
+    println!("ffprobe version: {ffprobe_version}");
+
+    let dir = TempDir::new("real-pipeline");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render real frames");
+    println!(
+        "skia: frame_pattern={}, frames={}, {}x{}",
+        rendered.frame_pattern, rendered.frame_count, rendered.width, rendered.height
+    );
+
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let output_path = dir.path().join("out.mp4");
+    let compose = MediaComposeRequest {
+        frames_dir: rendered.output_dir.clone(),
+        frame_pattern: rendered.frame_pattern.clone(),
+        first_frame: rendered.first_frame,
+        frame_count: rendered.frame_count,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: rendered.width,
+        height: rendered.height,
+        output_path: output_path.to_string_lossy().into_owned(),
+        video_codec: "libopenh264".to_owned(),
+    };
+    let composed = provider
+        .compose_frames(&compose, &CancelToken::new())
+        .expect("compose frames into mp4");
+    assert_eq!(composed.output_path, compose.output_path);
+    assert_eq!(composed.media_type, "video/mp4");
+    assert_eq!(composed.frame_count, 6);
+    assert_eq!(composed.width, 64);
+    assert_eq!(composed.height, 64);
+    let output_bytes = fs::read(&output_path).expect("read composed mp4");
+    assert!(!output_bytes.is_empty(), "composed mp4 must not be empty");
+
+    let (source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(&MediaProbeRequest { source })
+        .expect("probe composed mp4");
+    assert!(probed.has_video);
+    assert!(!probed.has_audio);
+    assert_eq!(probed.width, Some(64));
+    assert_eq!(probed.height, Some(64));
+    assert_eq!(probed.frame_rate, Fps::new(30, 1).ok());
+    assert_eq!(probed.video_codec.as_deref(), Some("h264"));
+    assert!(
+        (190..=210).contains(&probed.duration_ms),
+        "composed duration_ms={} should be about six frames at 30 fps",
+        probed.duration_ms
+    );
+    let independent_frame_count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(independent_frame_count, 6, "exact encoded frame count");
+    println!(
+        "probe: frames={independent_frame_count}, duration_ms={}, codec={:?}, fps={:?}",
+        probed.duration_ms, probed.video_codec, probed.frame_rate
+    );
+
+    // Audio-only source path through the same real ffprobe.
+    let wav_path = dir.path().join("tone.wav");
+    write_pcm_wav(&wav_path, 8_000, 8_000);
+    let (wav_source, _) = file_source(&wav_path);
+    let wav_probe = provider
+        .probe(&MediaProbeRequest { source: wav_source })
+        .expect("probe wav");
+    assert!(wav_probe.has_audio);
+    assert!(!wav_probe.has_video);
+    assert_eq!(wav_probe.sample_rate, Some(8_000));
+    assert_eq!(wav_probe.audio_codec.as_deref(), Some("pcm_s16le"));
+    assert_eq!(wav_probe.duration_ms, 1_000);
+    println!(
+        "audio probe: duration_ms={}, codec={:?}, sample_rate={:?}",
+        wav_probe.duration_ms, wav_probe.audio_codec, wav_probe.sample_rate
+    );
+
+    // Corrupt input with a matching declared hash must produce a structured
+    // unsupported/corrupt error, not a panic or a fake result.
+    let corrupt_path = dir.path().join("corrupt.bin");
+    fs::write(&corrupt_path, b"this is not a media file").expect("write corrupt file");
+    let (corrupt_source, _) = file_source(&corrupt_path);
+    let error = provider
+        .probe(&MediaProbeRequest {
+            source: corrupt_source,
+        })
+        .expect_err("corrupt source must fail");
+    assert!(
+        matches!(
+            error.code,
+            ErrorCode::InvalidInput | ErrorCode::UnsupportedOperation
+        ),
+        "corrupt source code: {:?}",
+        error.code
+    );
+    assert_eq!(error.stage.as_deref(), Some("media.probe"));
+    println!("corrupt probe: code={:?}", error.code);
+}

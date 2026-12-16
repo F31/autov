@@ -1,0 +1,42 @@
+use autov_contracts::api::{HostRequest, HostResponse};
+use autov_contracts::error::{CoreError, ErrorCode};
+use autov_contracts::ids::WorkspaceId;
+use autov_contracts::job::CancelOutcome;
+use autov_contracts::project::CreateProjectRequest;
+use autov_contracts::project::VideoGoalSpec;
+
+#[test]
+fn problematic_host_responses_round_trip_through_json() {
+    let responses = vec![
+        HostResponse::Projects(Vec::new()),
+        HostResponse::Project(None),
+        HostResponse::Revision(None),
+        HostResponse::Job(None),
+        HostResponse::Artifact(None),
+        HostResponse::Cancel(CancelOutcome::Requested),
+        HostResponse::Error(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "not available",
+        )),
+    ];
+    for response in responses {
+        let json = serde_json::to_string(&response).expect("response serializes");
+        let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
+        assert_eq!(decoded, response);
+    }
+}
+
+#[test]
+fn project_create_request_round_trips_as_an_internally_tagged_request() {
+    let request = HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+        workspace_id: WorkspaceId::new("default").expect("id"),
+        project_id: None,
+        name: "demo".to_owned(),
+        goal: VideoGoalSpec::new("demo"),
+        initial_composition: None,
+        actor: "test".to_owned(),
+    }));
+    let json = serde_json::to_string(&request).expect("request serializes");
+    let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+    assert_eq!(decoded, request);
+}

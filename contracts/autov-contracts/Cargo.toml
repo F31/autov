@@ -1,0 +1,13 @@
+[package]
+name = "autov-contracts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Autov Base M0 contracts: identifiers, exact time, Composition IR, plans, jobs, policy and ports"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+

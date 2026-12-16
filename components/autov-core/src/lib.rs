@@ -1,0 +1,12 @@
+//! Application and pure domain logic. Infrastructure is injected only through
+//! ports defined by `autov-contracts`.
+
+pub mod clock;
+pub mod commands;
+pub mod compiler;
+pub mod ids;
+pub mod job;
+pub mod plan;
+pub mod plan_support;
+pub mod project;
+pub mod transaction;

@@ -1,0 +1,15 @@
+[package]
+name = "autov-providers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Autov M0 providers: rust-skia scene renderer and FFmpeg media"
+
+[dependencies]
+autov-contracts = { path = "../../contracts/autov-contracts" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+skia-safe.workspace = true
+

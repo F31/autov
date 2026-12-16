@@ -1,0 +1,285 @@
+use crate::plan_support::{
+    capability_snapshot, default_provider_builds, provider_binding, FFMPEG_PROVIDER_ID,
+    M0_RULE_VERSION, SCENE2D_PROVIDER_ID,
+};
+use autov_contracts::capability::{
+    CapabilityId, FileSource, FontResource, MediaEncodeSpec, MediaProbeRequest, RenderSpec,
+};
+use autov_contracts::content::ArtifactKind;
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{NodeId, WorkspaceId};
+use autov_contracts::plan::{
+    EffectKind, FallbackRule, GraphEdge, GraphNode, InputRef, MediaGraph, NodeParameters,
+    OperationKind, OperationSpec, OutputContract, PlanBody, PlanContract, PlanPurpose, PlanScope,
+    ProductionSpec, ResourceLimits, TargetProfile, PLAN_SCHEMA_VERSION,
+};
+use autov_contracts::project::{Project, Revision};
+use autov_contracts::time::{frame_range, Fps, RationalTime, TimeInterval};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, Clone)]
+pub struct ProductionCompileInput {
+    pub fps: Fps,
+    pub fonts: Vec<FontResource>,
+    pub video_codec: Option<String>,
+}
+
+/// Pure compilation of the M0 fixed production recipe. It never runs software,
+/// touches the filesystem or writes storage; unavailable fonts/files are
+/// validated by the host/provider before execution.
+pub fn compile_production(
+    project: &Project,
+    revision: &Revision,
+    input: &ProductionCompileInput,
+) -> CoreResult<PlanContract> {
+    if project.goal.validate().is_err() {
+        return Err(CoreError::validation("project goal is invalid"));
+    }
+    if revision.project_id != project.project_id {
+        return Err(CoreError::validation(
+            "revision does not belong to the production project",
+        ));
+    }
+    input.fps.validate()?;
+    if input.fonts.is_empty() {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production requires at least one registered font resource",
+        ));
+    }
+    for font in &input.fonts {
+        if font.family.trim().is_empty() || font.path.trim().is_empty() {
+            return Err(CoreError::validation(
+                "font resources require non-empty family and path",
+            ));
+        }
+    }
+    let composition = &revision.composition;
+    composition.validate()?;
+    let timeline = composition.resolve_primary_timeline()?;
+    if timeline.total_duration.ticks == 0 {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production requires at least one placed scene with a positive duration",
+        ));
+    }
+    let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
+    let output_frames = frame_range(interval, input.fps)?;
+    if output_frames.frame_count == 0 {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production frame range is empty",
+        ));
+    }
+    let width = composition.canvas.width;
+    let height = composition.canvas.height;
+    let video_codec = input
+        .video_codec
+        .clone()
+        .unwrap_or_else(|| "libopenh264".to_owned());
+    let render_spec = RenderSpec {
+        schema_version: 1,
+        revision_id: revision.revision_id.clone(),
+        composition: composition.clone(),
+        timeline: timeline.clone(),
+        fps: input.fps,
+        frame_range: output_frames,
+        width,
+        height,
+        fonts: input.fonts.clone(),
+    };
+    let render_node_id = NodeId::new("n1-render")?;
+    let encode_node_id = NodeId::new("n2-encode")?;
+    let render_contract = OutputContract {
+        media_type: "image/png".to_owned(),
+        artifact_kind: ArtifactKind::Other,
+        width: Some(width),
+        height: Some(height),
+        fps: Some(input.fps),
+        frame_count: Some(output_frames.frame_count),
+    };
+    let encode_contract = OutputContract {
+        media_type: "video/mp4".to_owned(),
+        artifact_kind: ArtifactKind::RenderedVideo,
+        width: Some(width),
+        height: Some(height),
+        fps: Some(input.fps),
+        frame_count: Some(output_frames.frame_count),
+    };
+    let graph = MediaGraph {
+        nodes: vec![
+            GraphNode {
+                node_id: render_node_id.clone(),
+                capability: CapabilityId::Scene2DRender,
+                parameters: NodeParameters::RenderScene2D {
+                    spec: Box::new(render_spec),
+                },
+                output_contract: render_contract,
+            },
+            GraphNode {
+                node_id: encode_node_id.clone(),
+                capability: CapabilityId::MediaCompose,
+                parameters: NodeParameters::MediaCompose {
+                    spec: MediaEncodeSpec {
+                        first_frame: output_frames.first_frame,
+                        frame_count: output_frames.frame_count,
+                        fps: input.fps,
+                        width,
+                        height,
+                        video_codec: video_codec.clone(),
+                        output_media_type: "video/mp4".to_owned(),
+                    },
+                },
+                output_contract: encode_contract.clone(),
+            },
+        ],
+        edges: vec![GraphEdge {
+            from: render_node_id.clone(),
+            to: encode_node_id.clone(),
+            from_port: "frames".to_owned(),
+            to_port: "frames".to_owned(),
+        }],
+    };
+    let provider_builds = default_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        render_node_id,
+        provider_binding(
+            CapabilityId::Scene2DRender,
+            SCENE2D_PROVIDER_ID,
+            &provider_builds,
+        )?,
+    );
+    node_bindings.insert(
+        encode_node_id,
+        provider_binding(
+            CapabilityId::MediaCompose,
+            FFMPEG_PROVIDER_ID,
+            &provider_builds,
+        )?,
+    );
+    let snapshot = capability_snapshot(&provider_builds)?;
+    let mut input_asset_hashes = BTreeMap::new();
+    for font in &input.fonts {
+        input_asset_hashes.insert(format!("font:{}", font.family), font.sha256.clone());
+    }
+    let mut effects = BTreeSet::new();
+    effects.insert(EffectKind::LocalCompute);
+    effects.insert(EffectKind::LocalFileWrite);
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Project {
+            workspace_id: project.workspace_id.clone(),
+            project_id: project.project_id.clone(),
+        },
+        purpose: PlanPurpose::Production,
+        body: PlanBody::Production(ProductionSpec {
+            revision_id: revision.revision_id.clone(),
+            goal_id: None,
+            target_profile: TargetProfile {
+                container: "mp4".to_owned(),
+                video_codec,
+                width,
+                height,
+                fps: input.fps,
+            },
+            acceptance_rule_set: BTreeSet::from(["m0.basic".to_owned()]),
+            conversion_losses: BTreeSet::new(),
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::<FallbackRule>::new(),
+        input_asset_hashes,
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects,
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 2048,
+            disk_mb: 4096,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}
+
+/// Compiles a workspace-scoped probe OperationPlan. The source is a direct
+/// local file reference with a content hash; no project or revision is
+/// created or required.
+pub fn compile_probe(workspace_id: &WorkspaceId, source: &FileSource) -> CoreResult<PlanContract> {
+    let node_id = NodeId::new("probe-1")?;
+    let output_contract = OutputContract {
+        media_type: "application/json".to_owned(),
+        artifact_kind: ArtifactKind::MediaProbe,
+        width: None,
+        height: None,
+        fps: None,
+        frame_count: None,
+    };
+    let graph = MediaGraph {
+        nodes: vec![GraphNode {
+            node_id: node_id.clone(),
+            capability: CapabilityId::MediaProbe,
+            parameters: NodeParameters::MediaProbe {
+                request: MediaProbeRequest {
+                    source: source.clone(),
+                },
+            },
+            output_contract: output_contract.clone(),
+        }],
+        edges: Vec::new(),
+    };
+    let provider_builds = default_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node_id,
+        provider_binding(
+            CapabilityId::MediaProbe,
+            FFMPEG_PROVIDER_ID,
+            &provider_builds,
+        )?,
+    );
+    let snapshot = capability_snapshot(&provider_builds)?;
+    let mut input_asset_hashes = BTreeMap::new();
+    input_asset_hashes.insert("source".to_owned(), source.content_hash.clone());
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Workspace {
+            workspace_id: workspace_id.clone(),
+        },
+        purpose: PlanPurpose::Probe,
+        body: PlanBody::Operation(OperationSpec {
+            operation_kind: OperationKind::Probe,
+            input_refs: vec![InputRef::File(source.clone())],
+            output_contract,
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::new(),
+        input_asset_hashes,
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([EffectKind::LocalCompute]),
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 1024,
+            disk_mb: 4096,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}

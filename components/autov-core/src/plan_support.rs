@@ -1,0 +1,83 @@
+use autov_contracts::capability::{
+    CapabilityDescriptor, CapabilityId, CapabilitySnapshot, ProviderBuild,
+};
+use autov_contracts::content::ContentHash;
+use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::plan::NodeBinding;
+use std::collections::BTreeMap;
+
+pub const M0_RULE_VERSION: &str = "m0-fixed-topology-v1";
+pub const PROVIDER_VERSION: &str = "0.1.0";
+pub const SCENE2D_PROVIDER_ID: &str = "autov-providers-skia";
+pub const FFMPEG_PROVIDER_ID: &str = "autov-providers-ffmpeg";
+
+pub fn default_provider_builds() -> BTreeMap<String, ProviderBuild> {
+    let mut builds = BTreeMap::new();
+    builds.insert(
+        SCENE2D_PROVIDER_ID.to_owned(),
+        ProviderBuild {
+            provider_id: SCENE2D_PROVIDER_ID.to_owned(),
+            version: PROVIDER_VERSION.to_owned(),
+            build_hash: ContentHash::from_bytes(b"autov-providers-skia=0.1.0;skia-safe=0.159.0;m0"),
+        },
+    );
+    builds.insert(
+        FFMPEG_PROVIDER_ID.to_owned(),
+        ProviderBuild {
+            provider_id: FFMPEG_PROVIDER_ID.to_owned(),
+            version: PROVIDER_VERSION.to_owned(),
+            build_hash: ContentHash::from_bytes(b"autov-providers-ffmpeg=0.1.0;m0"),
+        },
+    );
+    builds
+}
+
+pub fn capability_snapshot(
+    provider_builds: &BTreeMap<String, ProviderBuild>,
+) -> CoreResult<CapabilitySnapshot> {
+    Ok(CapabilitySnapshot {
+        schema_version: 1,
+        capabilities: vec![
+            CapabilityDescriptor {
+                capability_id: CapabilityId::Scene2DRender,
+                version: PROVIDER_VERSION.to_owned(),
+                input_type: "RenderSpec".to_owned(),
+                output_type: "FrameSequence".to_owned(),
+                supports_cancel: true,
+            },
+            CapabilityDescriptor {
+                capability_id: CapabilityId::MediaProbe,
+                version: PROVIDER_VERSION.to_owned(),
+                input_type: "FileSource".to_owned(),
+                output_type: "MediaProbeResult".to_owned(),
+                supports_cancel: false,
+            },
+            CapabilityDescriptor {
+                capability_id: CapabilityId::MediaCompose,
+                version: PROVIDER_VERSION.to_owned(),
+                input_type: "FrameSequence".to_owned(),
+                output_type: "VideoArtifact".to_owned(),
+                supports_cancel: true,
+            },
+        ],
+        provider_builds: provider_builds.values().cloned().collect(),
+    })
+}
+
+pub fn provider_binding(
+    capability: CapabilityId,
+    provider_id: &str,
+    builds: &BTreeMap<String, ProviderBuild>,
+) -> CoreResult<NodeBinding> {
+    let provider = builds.get(provider_id).ok_or_else(|| {
+        CoreError::new(
+            autov_contracts::error::ErrorCode::UnsupportedCapability,
+            format!("provider {provider_id} is not registered"),
+        )
+    })?;
+    Ok(NodeBinding {
+        capability,
+        provider_id: provider.provider_id.clone(),
+        provider_version: provider.version.clone(),
+    })
+}

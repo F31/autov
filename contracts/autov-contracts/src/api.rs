@@ -1,0 +1,139 @@
+use crate::capability::FontResource;
+use crate::content::{Artifact, ArtifactKind};
+use crate::error::CoreError;
+use crate::ids::{ArtifactId, JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use crate::job::{CancelOutcome, Job};
+use crate::plan::PlanEnvelope;
+use crate::project::{
+    AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult, ApplyCommandsRequest,
+    CommandResult, CreateProjectRequest, Project, ProjectCreateResult, Revision,
+};
+use crate::time::Fps;
+use serde::{Deserialize, Serialize};
+
+pub const HOST_PROTOCOL_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostHandshakeRequest {
+    pub workspace_id: WorkspaceId,
+    pub protocol_version: u32,
+    #[serde(default)]
+    pub expected_instance_epoch: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HostHandshakeResponse {
+    pub accepted: bool,
+    #[serde(default)]
+    pub workspace_id: Option<WorkspaceId>,
+    pub protocol_version: u32,
+    pub instance_epoch: u64,
+    pub host_version: String,
+    #[serde(default)]
+    pub error: Option<CoreError>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostInfo {
+    pub workspace_id: WorkspaceId,
+    pub protocol_version: u32,
+    pub instance_epoch: u64,
+    pub host_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreateProbePlanRequest {
+    pub source_path: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreateProductionPlanRequest {
+    pub project_id: ProjectId,
+    #[serde(default)]
+    pub revision_id: Option<RevisionId>,
+    pub fps: Fps,
+    pub fonts: Vec<FontResource>,
+    #[serde(default)]
+    pub video_codec: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StartJobRequest {
+    pub plan_id: PlanId,
+    pub actor: String,
+    pub idempotency_key: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct JobStarted {
+    pub job: Job,
+    pub created: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArtifactView {
+    pub artifact: Artifact,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct JobResult {
+    pub job: Job,
+    pub artifacts: Vec<ArtifactView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArtifactViewRequest {
+    pub artifact_id: ArtifactId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArtifactShared {
+    pub artifact_id: ArtifactId,
+    pub content_hash: String,
+    pub media_type: String,
+    pub byte_len: u64,
+    pub kind: ArtifactKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "method", rename_all = "snake_case", deny_unknown_fields)]
+pub enum HostRequest {
+    Info,
+    ProjectCreate(Box<CreateProjectRequest>),
+    ProjectGet { project_id: ProjectId },
+    ProjectList { workspace_id: WorkspaceId },
+    RevisionGet { revision_id: RevisionId },
+    ApplyCommands(ApplyCommandsRequest),
+    AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
+    CreateProbePlan(CreateProbePlanRequest),
+    CreateProductionPlan(CreateProductionPlanRequest),
+    StartJob(StartJobRequest),
+    GetJob { job_id: JobId },
+    CancelJob { job_id: JobId },
+    GetJobResult { job_id: JobId },
+    GetArtifact(ArtifactViewRequest),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+// Adjacent tagging keeps the payload type separate from the response tag.
+// Internally tagged newtype variants cannot represent sequences, optional
+// values or enum payloads in serde, which would make HostResponse::Projects,
+// Project(None), Job(None) and Artifact(None) impossible to transport.
+#[serde(tag = "response", content = "content", rename_all = "snake_case")]
+pub enum HostResponse {
+    Info(HostInfo),
+    ProjectCreated(ProjectCreateResult),
+    Project(Option<Project>),
+    Projects(Vec<Project>),
+    Revision(Option<Revision>),
+    CommandsApplied(CommandResult),
+    ArtifactsAdopted(AdoptPreparedArtifactsResult),
+    Plan(PlanEnvelope),
+    JobStarted(JobStarted),
+    Job(Option<Job>),
+    Cancel(CancelOutcome),
+    JobResult(JobResult),
+    Artifact(Option<ArtifactView>),
+    Error(CoreError),
+}

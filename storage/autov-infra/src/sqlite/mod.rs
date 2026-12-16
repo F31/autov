@@ -1,0 +1,241 @@
+//! SQLite Unit of Work and typed repository implementations.
+//!
+//! [`SqliteUnitOfWork`] owns the only connection. Every use case runs through
+//! [`UnitOfWork::transaction`], which starts `BEGIN IMMEDIATE`, hands
+//! [`SqliteRepositories`] to the operation and commits only when the operation
+//! returns `Ok(())`. A returned error, a dropped transaction or a panic rolls
+//! back every repository write together; repository methods have no commit or
+//! connection escape hatch.
+
+mod codec;
+mod repositories;
+
+pub use crate::schema::SCHEMA_VERSION;
+pub use repositories::SqliteRepositories;
+
+use crate::error::sqlite_error;
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ports::{Repositories, UnitOfWork};
+use rusqlite::{params, Connection, TransactionBehavior};
+use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const SQLITE_BUSY_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// A single-writer SQLite unit of work for the Base storage ports.
+#[derive(Debug)]
+pub struct SqliteUnitOfWork {
+    connection: Connection,
+}
+
+impl SqliteUnitOfWork {
+    /// Opens and migrates a file-backed workspace database.
+    ///
+    /// The parent directory is created when missing. A database whose recorded
+    /// schema version is newer than [`SCHEMA_VERSION`] is rejected with
+    /// `UnsupportedSchemaVersion`.
+    pub fn open(path: impl AsRef<Path>) -> CoreResult<Self> {
+        let path = path.as_ref();
+        if path.as_os_str().is_empty() {
+            return Err(
+                CoreError::invalid_input("sqlite database path must not be empty")
+                    .with_stage("storage.sqlite"),
+            );
+        }
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::Io,
+                        format!(
+                            "failed to create sqlite database directory {}: {error}",
+                            parent.display()
+                        ),
+                    )
+                    .with_stage("storage.sqlite")
+                })?;
+            }
+        }
+        let connection =
+            Connection::open(path).map_err(|error| sqlite_error("open sqlite database", error))?;
+        Self::from_connection(connection)
+    }
+
+    /// Opens an ephemeral in-memory database with the same schema.
+    ///
+    /// Intended for application use-case tests that need a real SQLite engine
+    /// without workspace files; it provides no durability.
+    pub fn open_in_memory() -> CoreResult<Self> {
+        let connection = Connection::open_in_memory()
+            .map_err(|error| sqlite_error("open sqlite database", error))?;
+        Self::from_connection(connection)
+    }
+
+    /// Reads the schema version recorded in the database.
+    pub fn schema_version(&self) -> CoreResult<u32> {
+        let version: i64 = self
+            .connection
+            .query_row(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| sqlite_error("read schema version", error))?;
+        u32::try_from(version).map_err(|_| {
+            CoreError::new(
+                ErrorCode::Database,
+                format!("stored schema version {version} is out of range"),
+            )
+            .with_stage("storage.sqlite")
+        })
+    }
+
+    fn from_connection(connection: Connection) -> CoreResult<Self> {
+        configure_connection(&connection)?;
+        let mut unit_of_work = Self { connection };
+        migrate(&mut unit_of_work.connection)?;
+        Ok(unit_of_work)
+    }
+}
+
+impl UnitOfWork for SqliteUnitOfWork {
+    fn transaction(
+        &mut self,
+        operation: &mut dyn FnMut(&mut dyn Repositories) -> CoreResult<()>,
+    ) -> CoreResult<()> {
+        let transaction = self
+            .connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|error| sqlite_error("begin transaction", error))?;
+        let outcome = {
+            let mut repositories = SqliteRepositories::new(&transaction);
+            operation(&mut repositories)
+        };
+        match outcome {
+            Ok(()) => transaction
+                .commit()
+                .map_err(|error| sqlite_error("commit transaction", error)),
+            Err(error) => match transaction.rollback() {
+                Ok(()) => Err(error),
+                Err(rollback_error) => Err(CoreError::new(
+                    ErrorCode::Database,
+                    format!(
+                        "transaction failed and rollback also failed: operation error: {error}; rollback error: {rollback_error}"
+                    ),
+                )
+                .with_stage("storage.sqlite")),
+            },
+        }
+    }
+}
+
+fn configure_connection(connection: &Connection) -> CoreResult<()> {
+    connection
+        .busy_timeout(SQLITE_BUSY_TIMEOUT)
+        .map_err(|error| sqlite_error("configure sqlite busy timeout", error))?;
+    connection
+        .execute_batch(
+            "PRAGMA foreign_keys = ON;
+             PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = FULL;",
+        )
+        .map_err(|error| sqlite_error("configure sqlite pragmas", error))?;
+    Ok(())
+}
+
+fn migrate(connection: &mut Connection) -> CoreResult<()> {
+    let transaction = connection
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|error| sqlite_error("begin schema migration", error))?;
+    transaction
+        .execute_batch(crate::schema::SCHEMA_MIGRATIONS_DDL)
+        .map_err(|error| sqlite_error("create schema migrations table", error))?;
+
+    let applied_versions = read_applied_versions(&transaction)?;
+    let current_version = applied_versions.last().copied().unwrap_or(0);
+    let supported_version = i64::from(SCHEMA_VERSION);
+    if current_version > supported_version {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedSchemaVersion,
+            format!(
+                "database schema version {current_version} is newer than supported version {supported_version}"
+            ),
+        )
+        .with_stage("storage.sqlite"));
+    }
+    for (index, version) in applied_versions.iter().enumerate() {
+        let expected = i64::try_from(index + 1).map_err(|_| {
+            CoreError::new(ErrorCode::Database, "schema migration count overflow")
+                .with_stage("storage.sqlite")
+        })?;
+        if *version != expected {
+            return Err(CoreError::new(
+                ErrorCode::Database,
+                format!(
+                    "schema migration history is not contiguous: expected version {expected}, found {version}"
+                ),
+            )
+            .with_stage("storage.sqlite"));
+        }
+    }
+
+    for migration in crate::schema::MIGRATIONS {
+        let version = i64::from(migration.version);
+        if version <= current_version {
+            continue;
+        }
+        transaction
+            .execute_batch(migration.sql)
+            .map_err(|error| sqlite_error("apply schema migration", error))?;
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                params![version, unix_time_ms()],
+            )
+            .map_err(|error| sqlite_error("record schema migration", error))?;
+    }
+
+    let recorded_version: i64 = transaction
+        .query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| sqlite_error("verify schema version", error))?;
+    if recorded_version != supported_version {
+        return Err(CoreError::new(
+            ErrorCode::Database,
+            format!(
+                "schema migrations ended at version {recorded_version}, expected {supported_version}"
+            ),
+        )
+        .with_stage("storage.sqlite"));
+    }
+
+    transaction
+        .commit()
+        .map_err(|error| sqlite_error("commit schema migration", error))?;
+    Ok(())
+}
+
+fn read_applied_versions(transaction: &rusqlite::Transaction<'_>) -> CoreResult<Vec<i64>> {
+    let mut statement = transaction
+        .prepare("SELECT version FROM schema_migrations ORDER BY version")
+        .map_err(|error| sqlite_error("read schema migrations", error))?;
+    let rows = statement
+        .query_map([], |row| row.get::<_, i64>(0))
+        .map_err(|error| sqlite_error("read schema migrations", error))?;
+    let mut versions = Vec::new();
+    for row in rows {
+        versions.push(row.map_err(|error| sqlite_error("read schema migration", error))?);
+    }
+    Ok(versions)
+}
+
+fn unix_time_ms() -> i64 {
+    let millis = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0);
+    i64::try_from(millis).unwrap_or(i64::MAX)
+}

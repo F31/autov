@@ -1,0 +1,359 @@
+use autov_contracts::composition::{
+    Canvas, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
+    SequenceConstraint, TrackItemSource,
+};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{LayerId, SceneId};
+use autov_contracts::project::{ChangedObject, CompositionCommand};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct AppliedComposition {
+    pub composition: Composition,
+    pub changed_objects: Vec<ChangedObject>,
+}
+
+/// Applies a command batch to a clone of the base composition. Any error
+/// discards the clone: callers persist only the returned complete snapshot.
+pub fn apply_composition_commands(
+    base: &Composition,
+    commands: &[CompositionCommand],
+) -> CoreResult<AppliedComposition> {
+    let mut composition = base.clone();
+    let mut changed = Vec::new();
+    for command in commands {
+        apply_one(&mut composition, command, &mut changed)?;
+    }
+    composition.validate()?;
+    Ok(AppliedComposition {
+        composition,
+        changed_objects: changed,
+    })
+}
+
+fn apply_one(
+    composition: &mut Composition,
+    command: &CompositionCommand,
+    changed: &mut Vec<ChangedObject>,
+) -> CoreResult<()> {
+    match command {
+        CompositionCommand::SetCanvas {
+            width,
+            height,
+            background,
+        } => {
+            composition.canvas = Canvas::new(*width, *height, *background)?;
+            changed.push(changed_object("canvas", "canvas"));
+        }
+        CompositionCommand::AddScene { scene_id, duration } => {
+            if composition.scene(scene_id).is_some() {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("scene {scene_id} already exists"),
+                ));
+            }
+            let duration = autov_contracts::composition::DurationSpec::fixed(*duration)?;
+            composition
+                .scenes
+                .push(autov_contracts::composition::Scene {
+                    id: scene_id.clone(),
+                    duration,
+                    layers: Vec::new(),
+                    animations: Vec::new(),
+                });
+            changed.push(changed_object("scene", scene_id));
+        }
+        CompositionCommand::RemoveScene { scene_id } => {
+            if composition
+                .manual_locks
+                .iter()
+                .any(|lock| &lock.scene_id == scene_id)
+            {
+                return Err(CoreError::validation(format!(
+                    "scene {scene_id} has manual locks; unlock before removal"
+                )));
+            }
+            if composition.tracks.iter().any(|track| {
+                track.items.iter().any(|item| {
+                    matches!(&item.source, TrackItemSource::Scene { scene_id: id } if id == scene_id)
+                })
+            }) {
+                return Err(CoreError::validation(format!(
+                    "scene {scene_id} is still referenced by a non-primary track item"
+                )));
+            }
+            let index = composition
+                .scenes
+                .iter()
+                .position(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            composition.scenes.remove(index);
+            match &mut composition.primary_scene_track.placement {
+                PlacementMode::Sequential {
+                    ordered_refs,
+                    constraints,
+                } => {
+                    ordered_refs.retain(|id| id != scene_id);
+                    constraints.retain(|constraint| match constraint {
+                        SequenceConstraint::Gap { after_scene, .. } => after_scene != scene_id,
+                    });
+                }
+                PlacementMode::Free {
+                    explicit_placements,
+                } => {
+                    explicit_placements.retain(|placement| &placement.scene_id != scene_id);
+                }
+            }
+            changed.push(changed_object("scene", scene_id));
+        }
+        CompositionCommand::SetSceneDuration { scene_id, duration } => {
+            check_scene_lock(composition, scene_id, LockedProperty::Duration)?;
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            scene.duration = autov_contracts::composition::DurationSpec::fixed(*duration)?;
+            changed.push(changed_object("scene_duration", scene_id));
+        }
+        CompositionCommand::AddLayer { scene_id, layer } => {
+            if composition
+                .scenes
+                .iter()
+                .flat_map(|scene| scene.layers.iter())
+                .any(|existing| existing.id == layer.id)
+            {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("layer {} already exists", layer.id),
+                ));
+            }
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            scene.layers.push(layer.clone());
+            changed.push(changed_object("layer", &layer.id));
+        }
+        CompositionCommand::RemoveLayer { scene_id, layer_id } => {
+            if composition
+                .manual_locks
+                .iter()
+                .any(|lock| &lock.scene_id == scene_id && lock.layer_id.as_ref() == Some(layer_id))
+            {
+                return Err(CoreError::validation(format!(
+                    "layer {layer_id} has manual locks; unlock before removal"
+                )));
+            }
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            if scene
+                .animations
+                .iter()
+                .any(|animation| &animation.target_id == layer_id)
+            {
+                return Err(CoreError::validation(format!(
+                    "layer {layer_id} still has animations; remove animations first"
+                )));
+            }
+            let index = scene
+                .layers
+                .iter()
+                .position(|layer| &layer.id == layer_id)
+                .ok_or_else(|| CoreError::not_found(format!("layer {layer_id} not found")))?;
+            scene.layers.remove(index);
+            changed.push(changed_object("layer", layer_id));
+        }
+        CompositionCommand::SetLayerText {
+            scene_id,
+            layer_id,
+            text,
+        } => {
+            check_layer_lock(composition, scene_id, layer_id, LockedProperty::Text)?;
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            match &mut layer.content {
+                LayerContent::Text(spec) => spec.text = text.clone(),
+                _ => {
+                    return Err(CoreError::validation(format!(
+                        "layer {layer_id} is not a text layer"
+                    )))
+                }
+            }
+            changed.push(changed_object("text", layer_id));
+        }
+        CompositionCommand::SetLayerTransform {
+            scene_id,
+            layer_id,
+            transform,
+        } => {
+            check_layer_lock(composition, scene_id, layer_id, LockedProperty::Transform)?;
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            layer.transform = *transform;
+            changed.push(changed_object("transform", layer_id));
+        }
+        CompositionCommand::SetLayerOpacity {
+            scene_id,
+            layer_id,
+            opacity,
+        } => {
+            check_layer_lock(composition, scene_id, layer_id, LockedProperty::Opacity)?;
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            layer.opacity = *opacity;
+            changed.push(changed_object("opacity", layer_id));
+        }
+        CompositionCommand::AddAnimation {
+            scene_id,
+            animation,
+        } => {
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            if scene
+                .animations
+                .iter()
+                .any(|existing| existing.id == animation.id)
+            {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!(
+                        "animation {} already exists in scene {scene_id}",
+                        animation.id
+                    ),
+                ));
+            }
+            if !scene
+                .layers
+                .iter()
+                .any(|layer| layer.id == animation.target_id)
+            {
+                return Err(CoreError::validation(format!(
+                    "animation {} targets unknown layer {}",
+                    animation.id, animation.target_id
+                )));
+            }
+            scene.animations.push(animation.clone());
+            changed.push(changed_object("animation", &animation.id));
+        }
+        CompositionCommand::RemoveAnimation {
+            scene_id,
+            animation_id,
+        } => {
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            let index = scene
+                .animations
+                .iter()
+                .position(|animation| &animation.id == animation_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "animation {animation_id} not found in scene {scene_id}"
+                    ))
+                })?;
+            scene.animations.remove(index);
+            changed.push(changed_object("animation", animation_id));
+        }
+        CompositionCommand::SetPrimaryPlacement { placement } => {
+            if composition.primary_scene_track.locked {
+                return Err(CoreError::validation(
+                    "primary scene track is manually locked",
+                ));
+            }
+            composition.primary_scene_track.placement = placement.clone();
+            changed.push(changed_object("placement", "primary"));
+        }
+        CompositionCommand::AddManualLock { lock } => {
+            if composition.manual_locks.contains(lock) {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    "manual lock already exists",
+                ));
+            }
+            composition.manual_locks.push(lock.clone());
+            changed.push(changed_object("manual_lock", lock_key(lock)));
+        }
+        CompositionCommand::RemoveManualLock { lock } => {
+            let index = composition
+                .manual_locks
+                .iter()
+                .position(|existing| existing == lock)
+                .ok_or_else(|| CoreError::not_found("manual lock not found"))?;
+            composition.manual_locks.remove(index);
+            changed.push(changed_object("manual_lock", lock_key(lock)));
+        }
+    }
+    Ok(())
+}
+
+fn find_layer_mut<'a>(
+    composition: &'a mut Composition,
+    scene_id: &SceneId,
+    layer_id: &LayerId,
+) -> CoreResult<&'a mut Layer> {
+    let scene = composition
+        .scenes
+        .iter_mut()
+        .find(|scene| &scene.id == scene_id)
+        .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+    scene
+        .layers
+        .iter_mut()
+        .find(|layer| &layer.id == layer_id)
+        .ok_or_else(|| CoreError::not_found(format!("layer {layer_id} not found")))
+}
+
+fn check_scene_lock(
+    composition: &Composition,
+    scene_id: &SceneId,
+    property: LockedProperty,
+) -> CoreResult<()> {
+    if composition.manual_locks.iter().any(|lock| {
+        &lock.scene_id == scene_id && lock.layer_id.is_none() && lock.property == property
+    }) {
+        return Err(CoreError::validation(format!(
+            "scene {scene_id} property {property:?} is manually locked"
+        )));
+    }
+    Ok(())
+}
+
+fn check_layer_lock(
+    composition: &Composition,
+    scene_id: &SceneId,
+    layer_id: &LayerId,
+    property: LockedProperty,
+) -> CoreResult<()> {
+    if composition.manual_locks.iter().any(|lock| {
+        &lock.scene_id == scene_id
+            && lock.layer_id.as_ref() == Some(layer_id)
+            && lock.property == property
+    }) {
+        return Err(CoreError::validation(format!(
+            "layer {layer_id} property {property:?} is manually locked"
+        )));
+    }
+    Ok(())
+}
+
+fn changed_object(kind: impl Into<String>, id: impl ToString) -> ChangedObject {
+    ChangedObject {
+        kind: kind.into(),
+        id: id.to_string(),
+    }
+}
+
+fn lock_key(lock: &ManualLock) -> String {
+    format!(
+        "{}:{}:{:?}",
+        lock.scene_id,
+        lock.layer_id.as_ref().map(|id| id.as_str()).unwrap_or("-"),
+        lock.property
+    )
+}

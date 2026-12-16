@@ -1,2 +1,45 @@
 # autov
-多场景动画视频AI工具
+
+本地优先的多场景动画视频创作工具。唯一设计基线是 [V0.9.2 完整技术设计方案](docs/多场景动画视频工具_V0.9.2完整技术设计方案.md)，范围以 §30、验收以 §39.3 为准；工程约束见 [技术架构约束](docs/architecture/constraints.md)、[开发规范](docs/development/standards.md) 与 [编码质量标准](docs/development/coding-standards.md)。
+
+当前状态：S0 的 G01/G02/G03/G06/GLink 已有实验证据；G05 与 Agent Runtime PoC（任务 1.8）仍作为 Base 后续缺口。已按用户批准的 M0 核心范围建立生产 Rust 工作区，并跑通一个真实 Core Host → Revision 命令 → Plan/Job → rust-skia 渲染 → FFmpeg 编码/M0 探测的垂直切片。**这是 M0 核心技术预览，不是完整 Base 发布**；S0.5/S1 任务勾选仍在收口。详见 [M0 核心切片证据报告](reports/M0-2026-12-16-runnable-core-slice.md)。
+
+## 工作区
+
+- `contracts/autov-contracts`：纯领域、协议、精确时间、Composition IR、Plan/Job/Policy 与 Ports。
+- `kernel/autov-kernel`：单写 Host 锁/epoch 与用户私有 IPC。
+- `components/autov-core`：Project/Revision 用例、纯命令、编译器、Plan/Job、任务执行。
+- `storage/autov-infra`：SQLite UoW/仓储、受管 Blob、恢复与隔离。
+- `providers/autov-providers`：rust-skia 二维渲染器、FFmpeg 探测/编码 Provider。
+- `apps/autov-app`：Core Host 与 CLI。
+- `tests/architecture`：生产工作区依赖边界检查。
+
+## 构建与检查
+
+```powershell
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+node tests/architecture/check-dependencies.mjs
+node experiments/tools/check-boundary.mjs
+npx -y @fission-ai/openspec@2.4.1 validate --all --strict
+```
+
+真实媒体测试需要设置 `AUTOV_FFMPEG` / `AUTOV_FFPROBE`（FFmpeg 构建需提供已批准的 `libopenh264`），渲染测试需要可用的 Noto Sans SC 字体；未设置时相关测试会显式报告 `not_run`。
+
+## M0 演示
+
+```powershell
+# 1. 启动单写 Core Host（不监听 TCP）
+$env:AUTOV_FFMPEG = "C:\path\to\ffmpeg.exe"
+$env:AUTOV_FFPROBE = "C:\path\to\ffprobe.exe"
+.\target\debug\autov-core-host.exe --workspace C:\path\to\workspace
+
+# 2. 另一个终端创建项目、应用命令、渲染
+$env:AUTOV_NO_AUTOSTART = "1"
+.\target\debug\autov.exe --workspace C:\path\to\workspace project create --name "M0 Demo" --id project-demo --actor demo
+.\target\debug\autov.exe --workspace C:\path\to\workspace apply --project project-demo --commands examples/m0-demo-commands.json --actor demo
+.\target\debug\autov.exe --workspace C:\path\to\workspace render --project project-demo --font "Noto Sans SC=C:/Windows/Fonts/NotoSansSC-VF.ttf" --actor demo
+```
+
+`render` 输出的 `artifact.path` 是工作区 `.autov/blobs/` 中的内容寻址 MP4 文件；当前版本尚未提供带授权的对外导出命令。

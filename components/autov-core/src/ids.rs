@@ -1,0 +1,72 @@
+use autov_contracts::canonical::sha256_hex;
+use autov_contracts::error::CoreResult;
+use autov_contracts::ids::{ArtifactId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId};
+
+fn short_hash(parts: &[&str], hex_chars: usize) -> String {
+    let joined = parts.join("\u{1f}");
+    sha256_hex(joined.as_bytes())
+        .chars()
+        .take(hex_chars)
+        .collect()
+}
+
+pub fn revision_id_for(project_id: &ProjectId, revision_number: u64) -> CoreResult<RevisionId> {
+    RevisionId::new(format!(
+        "rev-{}-{revision_number}",
+        short_hash(&[project_id.as_str()], 12)
+    ))
+}
+
+pub fn plan_id_for_hash(hash: &str) -> CoreResult<PlanId> {
+    PlanId::new(format!(
+        "plan-{}",
+        hash.chars().take(24).collect::<String>()
+    ))
+}
+
+pub fn job_id_for(
+    workspace_id: &str,
+    project_id: Option<&str>,
+    actor: &str,
+    idempotency_key: &str,
+) -> CoreResult<JobId> {
+    JobId::new(format!(
+        "job-{}",
+        short_hash(
+            &[
+                workspace_id,
+                project_id.unwrap_or(""),
+                actor,
+                idempotency_key
+            ],
+            24
+        )
+    ))
+}
+
+pub fn lease_id_for(
+    job_id: &JobId,
+    node_id: &NodeId,
+    attempt_no: u32,
+    lease_epoch: u64,
+) -> CoreResult<LeaseId> {
+    let attempt = attempt_no.to_string();
+    let epoch = lease_epoch.to_string();
+    LeaseId::new(format!(
+        "lease-{}",
+        short_hash(&[job_id.as_str(), node_id.as_str(), &attempt, &epoch], 24)
+    ))
+}
+
+pub fn artifact_id_for(
+    job_id: &JobId,
+    node_id: &NodeId,
+    attempt_no: u32,
+    suffix: &str,
+) -> CoreResult<ArtifactId> {
+    let attempt = attempt_no.to_string();
+    ArtifactId::new(format!(
+        "artifact-{}",
+        short_hash(&[job_id.as_str(), node_id.as_str(), &attempt, suffix], 24)
+    ))
+}

@@ -1,0 +1,25 @@
+[package]
+name = "autov-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Autov M0 Core Host and CLI entrypoints"
+
+[[bin]]
+name = "autov-core-host"
+path = "src/bin/autov-core-host.rs"
+
+[[bin]]
+name = "autov"
+path = "src/bin/autov.rs"
+
+[dependencies]
+autov-contracts = { path = "../../contracts/autov-contracts" }
+autov-kernel = { path = "../../kernel/autov-kernel" }
+autov-core = { path = "../../components/autov-core" }
+autov-infra = { path = "../../storage/autov-infra" }
+autov-providers = { path = "../../providers/autov-providers" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

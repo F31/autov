@@ -1,0 +1,408 @@
+//! FFmpeg/ffprobe media provider.
+//!
+//! The provider invokes executables with explicit argument vectors (never a
+//! shell), verifies input hashes and frame sets before work begins, and maps
+//! failures to structured [`CoreError`] values.
+
+mod frames;
+mod probe;
+mod process;
+
+use autov_contracts::capability::{
+    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
+};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ports::{CancelToken, MediaComposeProvider, MediaProbeProvider};
+use frames::FramePattern;
+use process::{cancelled, run_process, tail_text, ProcessRequest};
+use std::env;
+use std::ffi::{OsStr, OsString};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// The only approved software H.264 encoder for M0. No other encoder name is
+/// silently substituted when unavailable.
+pub const APPROVED_VIDEO_ENCODER: &str = "libopenh264";
+
+const TOOLS_STAGE: &str = "media.tools";
+const COMPOSE_STAGE: &str = "media.compose";
+const COMPOSE_MEDIA_TYPE: &str = "video/mp4";
+const VIDEO_BITRATE: &str = "2M";
+const MAX_MEDIA_DIMENSION: u32 = 16_384;
+const ENCODER_PROBE_TIMEOUT: Duration = Duration::from_secs(30);
+const ENCODER_LIST_STDOUT_LIMIT: usize = 1024 * 1024;
+const COMPOSE_STDERR_LIMIT: usize = 64 * 1024;
+const COMPOSE_ERROR_TAIL_CHARS: usize = 4096;
+
+pub(crate) fn os_arg(value: impl AsRef<OsStr>) -> OsString {
+    value.as_ref().to_os_string()
+}
+
+/// FFmpeg and ffprobe adapter implementing the media probe and compose ports.
+pub struct FfmpegMediaProvider {
+    ffmpeg: PathBuf,
+    ffprobe: PathBuf,
+}
+
+impl FfmpegMediaProvider {
+    /// Creates a provider from explicit executable paths. Paths are never
+    /// searched on `PATH`; each must point at an executable file.
+    pub fn new(ffmpeg: impl Into<PathBuf>, ffprobe: impl Into<PathBuf>) -> Self {
+        Self {
+            ffmpeg: ffmpeg.into(),
+            ffprobe: ffprobe.into(),
+        }
+    }
+
+    /// Reads `AUTOV_FFMPEG` and `AUTOV_FFPROBE`. When `AUTOV_FFPROBE` is not set,
+    /// a sibling `ffprobe`/`ffprobe.exe` next to the configured FFmpeg binary
+    /// is used if it exists.
+    pub fn from_env() -> CoreResult<Self> {
+        let ffmpeg = env::var_os("AUTOV_FFMPEG")
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    "AUTOV_FFMPEG is not set",
+                )
+                .with_stage(TOOLS_STAGE)
+                .with_suggestion(
+                    "set AUTOV_FFMPEG to the FFmpeg executable or construct FfmpegMediaProvider::new with explicit paths",
+                )
+            })?;
+        let ffmpeg_path = PathBuf::from(ffmpeg);
+        let ffprobe_path = match env::var_os("AUTOV_FFPROBE").filter(|value| !value.is_empty()) {
+            Some(value) => PathBuf::from(value),
+            None => sibling_ffprobe(&ffmpeg_path).ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    format!(
+                        "AUTOV_FFPROBE is not set and no sibling ffprobe executable exists next to {:?}",
+                        ffmpeg_path
+                    ),
+                )
+                .with_stage(TOOLS_STAGE)
+                .with_suggestion("set AUTOV_FFPROBE to the ffprobe executable")
+            })?,
+        };
+        Ok(Self {
+            ffmpeg: ffmpeg_path,
+            ffprobe: ffprobe_path,
+        })
+    }
+
+    pub fn ffmpeg_path(&self) -> &Path {
+        &self.ffmpeg
+    }
+
+    pub fn ffprobe_path(&self) -> &Path {
+        &self.ffprobe
+    }
+}
+
+impl MediaProbeProvider for FfmpegMediaProvider {
+    fn probe(&self, request: &MediaProbeRequest) -> CoreResult<MediaProbeResult> {
+        probe::probe(&self.ffprobe, &request.source)
+    }
+}
+
+impl MediaComposeProvider for FfmpegMediaProvider {
+    fn compose_frames(
+        &self,
+        request: &MediaComposeRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaComposeResult> {
+        if cancel.is_cancelled() {
+            return Err(cancelled(COMPOSE_STAGE));
+        }
+        validate_compose_request(request)?;
+        let pattern = FramePattern::parse(&request.frame_pattern)?;
+        let pattern_path = frames::verify_frame_set(
+            Path::new(&request.frames_dir),
+            &pattern,
+            request.first_frame,
+            request.frame_count,
+            request.width,
+            request.height,
+        )?;
+        if cancel.is_cancelled() {
+            return Err(cancelled(COMPOSE_STAGE));
+        }
+        verify_approved_encoder(&self.ffmpeg, cancel)?;
+        if cancel.is_cancelled() {
+            return Err(cancelled(COMPOSE_STAGE));
+        }
+
+        let output_path = PathBuf::from(&request.output_path);
+        let output_name = output_path.file_name().ok_or_else(|| {
+            CoreError::validation("output_path must name a file").with_stage(COMPOSE_STAGE)
+        })?;
+        let parent = output_path
+            .parent()
+            .filter(|path| !path.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        fs::create_dir_all(parent).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!("could not create output directory {:?}: {error}", parent),
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+        let canonical_parent = fs::canonicalize(parent).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!("could not resolve output directory {:?}: {error}", parent),
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+        let absolute_output = canonical_parent.join(output_name);
+        if absolute_output.is_dir() {
+            return Err(CoreError::validation("output_path points at a directory")
+                .with_stage(COMPOSE_STAGE));
+        }
+        let mut temp_name = OsString::from(".autov-partial-");
+        temp_name.push(output_name);
+        temp_name.push(format!("-{}.mp4", std::process::id()));
+        let temp_path = canonical_parent.join(temp_name);
+
+        let fps = format!("{}/{}", request.fps.num, request.fps.den);
+        let args = vec![
+            os_arg("-nostdin"),
+            os_arg("-y"),
+            os_arg("-hide_banner"),
+            os_arg("-loglevel"),
+            os_arg("error"),
+            os_arg("-framerate"),
+            os_arg(&fps),
+            os_arg("-start_number"),
+            os_arg(request.first_frame.to_string()),
+            os_arg("-i"),
+            os_arg(pattern_path.as_os_str()),
+            os_arg("-an"),
+            os_arg("-frames:v"),
+            os_arg(request.frame_count.to_string()),
+            os_arg("-c:v"),
+            os_arg(APPROVED_VIDEO_ENCODER),
+            os_arg("-b:v"),
+            os_arg(VIDEO_BITRATE),
+            os_arg("-pix_fmt"),
+            os_arg("yuv420p"),
+            os_arg("-fps_mode"),
+            os_arg("cfr"),
+            os_arg("-r"),
+            os_arg(&fps),
+            os_arg("-f"),
+            os_arg("mp4"),
+            os_arg(temp_path.as_os_str()),
+        ];
+        let output = match run_process(&ProcessRequest {
+            program: &self.ffmpeg,
+            args: &args,
+            capture_stdout: false,
+            timeout: None,
+            stdout_limit: 0,
+            stderr_limit: COMPOSE_STDERR_LIMIT,
+            cancel: Some(cancel),
+            stage: COMPOSE_STAGE,
+        }) {
+            Ok(output) => output,
+            Err(error) => {
+                let _ = fs::remove_file(&temp_path);
+                return Err(error);
+            }
+        };
+        if !output.success {
+            let stderr = tail_text(&output.stderr, COMPOSE_ERROR_TAIL_CHARS);
+            let _ = fs::remove_file(&temp_path);
+            return Err(CoreError::new(
+                ErrorCode::WorkerFailed,
+                format!(
+                    "FFmpeg failed to compose the frame sequence (exit code {:?})",
+                    output.status_code
+                ),
+            )
+            .with_stage(COMPOSE_STAGE)
+            .with_details(serde_json::json!({
+                "exit_code": output.status_code,
+                "stderr": stderr,
+                "stderr_truncated": output.stderr_truncated,
+            }))
+            .with_suggestion(
+                "check that the configured FFmpeg build supports the approved encoder and the input frames",
+            ));
+        }
+        let temp_metadata = match fs::metadata(&temp_path) {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!(
+                        "FFmpeg reported success but produced no output at the staging path: {error}"
+                    ),
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        };
+        if !temp_metadata.is_file() || temp_metadata.len() == 0 {
+            let _ = fs::remove_file(&temp_path);
+            return Err(CoreError::new(
+                ErrorCode::WorkerFailed,
+                "FFmpeg produced an empty output file",
+            )
+            .with_stage(COMPOSE_STAGE));
+        }
+        if cancel.is_cancelled() {
+            let _ = fs::remove_file(&temp_path);
+            return Err(cancelled(COMPOSE_STAGE));
+        }
+        if absolute_output.exists() {
+            fs::remove_file(&absolute_output).map_err(|error| {
+                let _ = fs::remove_file(&temp_path);
+                CoreError::new(
+                    ErrorCode::Io,
+                    format!(
+                        "could not replace existing output {:?}: {error}",
+                        absolute_output
+                    ),
+                )
+                .with_stage(COMPOSE_STAGE)
+            })?;
+        }
+        fs::rename(&temp_path, &absolute_output).map_err(|error| {
+            let _ = fs::remove_file(&temp_path);
+            CoreError::new(
+                ErrorCode::Io,
+                format!(
+                    "could not move composed media into {:?}: {error}",
+                    absolute_output
+                ),
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+
+        Ok(MediaComposeResult {
+            output_path: request.output_path.clone(),
+            media_type: COMPOSE_MEDIA_TYPE.to_owned(),
+            frame_count: request.frame_count,
+            width: request.width,
+            height: request.height,
+        })
+    }
+}
+
+fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
+    if request.frames_dir.trim().is_empty() {
+        return Err(CoreError::validation("frames_dir must not be empty").with_stage(COMPOSE_STAGE));
+    }
+    if request.frame_pattern.trim().is_empty() {
+        return Err(
+            CoreError::validation("frame_pattern must not be empty").with_stage(COMPOSE_STAGE)
+        );
+    }
+    if request.output_path.trim().is_empty() {
+        return Err(
+            CoreError::validation("output_path must not be empty").with_stage(COMPOSE_STAGE)
+        );
+    }
+    request.fps.validate()?;
+    if request.width == 0 || request.height == 0 {
+        return Err(
+            CoreError::validation("compose dimensions must be positive").with_stage(COMPOSE_STAGE)
+        );
+    }
+    if request.width > MAX_MEDIA_DIMENSION || request.height > MAX_MEDIA_DIMENSION {
+        return Err(CoreError::validation(format!(
+            "compose dimensions must not exceed {MAX_MEDIA_DIMENSION}"
+        ))
+        .with_stage(COMPOSE_STAGE));
+    }
+    if request.frame_count == 0 {
+        return Err(CoreError::validation("frame_count must be positive").with_stage(COMPOSE_STAGE));
+    }
+    request
+        .first_frame
+        .checked_add(request.frame_count)
+        .ok_or_else(|| {
+            CoreError::validation("compose frame range overflows").with_stage(COMPOSE_STAGE)
+        })?;
+    if request.video_codec != APPROVED_VIDEO_ENCODER {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            format!(
+                "video_codec {:?} is not an approved encoder; only {:?} is supported and no substitute encoder is used",
+                request.video_codec, APPROVED_VIDEO_ENCODER
+            ),
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_suggestion(format!(
+            "request the approved software encoder {:?} or install an approved build that provides it",
+            APPROVED_VIDEO_ENCODER
+        )));
+    }
+    Ok(())
+}
+
+fn verify_approved_encoder(ffmpeg: &Path, cancel: &CancelToken) -> CoreResult<()> {
+    let args = vec![
+        os_arg("-nostdin"),
+        os_arg("-hide_banner"),
+        os_arg("-encoders"),
+    ];
+    let output = run_process(&ProcessRequest {
+        program: ffmpeg,
+        args: &args,
+        capture_stdout: true,
+        timeout: Some(ENCODER_PROBE_TIMEOUT),
+        stdout_limit: ENCODER_LIST_STDOUT_LIMIT,
+        stderr_limit: COMPOSE_STDERR_LIMIT,
+        cancel: Some(cancel),
+        stage: COMPOSE_STAGE,
+    })?;
+    if !output.success {
+        let stderr = tail_text(&output.stderr, COMPOSE_ERROR_TAIL_CHARS);
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            format!(
+                "FFmpeg could not list its encoders (exit code {:?})",
+                output.status_code
+            ),
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_details(serde_json::json!({
+            "exit_code": output.status_code,
+            "stderr": stderr,
+        })));
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    let available = listing
+        .lines()
+        .any(|line| line.split_whitespace().nth(1) == Some(APPROVED_VIDEO_ENCODER));
+    if !available {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            format!(
+                "the configured FFmpeg build does not provide the approved video encoder {APPROVED_VIDEO_ENCODER}; no substitute encoder is used"
+            ),
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_suggestion(
+            "install an approved FFmpeg build that includes libopenh264 or update the plan's approved capability",
+        ));
+    }
+    Ok(())
+}
+
+fn sibling_ffprobe(ffmpeg: &Path) -> Option<PathBuf> {
+    if !ffmpeg.is_file() {
+        return None;
+    }
+    let file_name = ffmpeg.file_name()?.to_string_lossy();
+    let executable_name = if file_name.to_ascii_lowercase().ends_with(".exe") {
+        "ffprobe.exe"
+    } else {
+        "ffprobe"
+    };
+    let candidate = ffmpeg.with_file_name(executable_name);
+    candidate.is_file().then_some(candidate)
+}

@@ -1,0 +1,933 @@
+//! Typed repository implementations that share one SQLite transaction.
+//!
+//! None of these methods can commit, roll back or open a connection. The
+//! borrowed `Transaction` belongs to [`super::SqliteUnitOfWork`]; it commits
+//! only after the whole use-case closure succeeds.
+
+use super::codec::{
+    corrupt, encode_json, encode_token, parse_optional_stored_hash, parse_optional_stored_id,
+    parse_stored_hash, parse_stored_id, parse_stored_json, parse_stored_token, parse_u32,
+    parse_u64, to_sql_unsigned,
+};
+use crate::error::sqlite_error;
+use autov_contracts::composition::Composition;
+use autov_contracts::content::{
+    ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, ContentHash,
+    RightsRecord,
+};
+use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::ids::{
+    ArtifactId, AssetId, GrantId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
+    WorkspaceId,
+};
+use autov_contracts::job::{
+    AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
+};
+use autov_contracts::plan::PlanEnvelope;
+use autov_contracts::policy::{ApprovalGrant, BudgetEntry};
+use autov_contracts::ports::{
+    ContentRepository, IdempotencyRepository, JobRepository, PlanRepository, PolicyRepository,
+    ProjectRepository, Repositories, RevisionRepository, StoredIdempotency,
+};
+use autov_contracts::project::{Project, Revision, VideoGoalSpec};
+use rusqlite::{params, OptionalExtension, Transaction};
+
+/// Repository set bound to the single transaction owned by a unit of work.
+pub struct SqliteRepositories<'tx, 'conn> {
+    transaction: &'tx Transaction<'conn>,
+}
+
+impl<'tx, 'conn> SqliteRepositories<'tx, 'conn> {
+    pub(super) fn new(transaction: &'tx Transaction<'conn>) -> Self {
+        Self { transaction }
+    }
+}
+
+impl Repositories for SqliteRepositories<'_, '_> {
+    fn projects(&mut self) -> &mut dyn ProjectRepository {
+        self
+    }
+
+    fn revisions(&mut self) -> &mut dyn RevisionRepository {
+        self
+    }
+
+    fn idempotency(&mut self) -> &mut dyn IdempotencyRepository {
+        self
+    }
+
+    fn content(&mut self) -> &mut dyn ContentRepository {
+        self
+    }
+
+    fn plans(&mut self) -> &mut dyn PlanRepository {
+        self
+    }
+
+    fn jobs(&mut self) -> &mut dyn JobRepository {
+        self
+    }
+
+    fn policy(&mut self) -> &mut dyn PolicyRepository {
+        self
+    }
+}
+
+impl ProjectRepository for SqliteRepositories<'_, '_> {
+    fn get_project(&mut self, project_id: &ProjectId) -> CoreResult<Option<Project>> {
+        let project = self
+            .transaction
+            .query_row(
+                "SELECT project_id, workspace_id, name, goal_json, head_revision_id,
+                        head_revision_number, aggregate_version, created_at_ms, updated_at_ms
+                 FROM project_projects
+                 WHERE project_id = ?1",
+                params![project_id.as_str()],
+                project_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read project", error))?;
+        if let Some(project) = &project {
+            project.goal.validate()?;
+        }
+        Ok(project)
+    }
+
+    fn list_projects(&mut self, workspace_id: &WorkspaceId) -> CoreResult<Vec<Project>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT project_id, workspace_id, name, goal_json, head_revision_id,
+                        head_revision_number, aggregate_version, created_at_ms, updated_at_ms
+                 FROM project_projects
+                 WHERE workspace_id = ?1
+                 ORDER BY created_at_ms, project_id",
+            )
+            .map_err(|error| sqlite_error("read projects", error))?;
+        let rows = statement
+            .query_map(params![workspace_id.as_str()], project_from_row)
+            .map_err(|error| sqlite_error("read projects", error))?;
+        let mut projects = Vec::new();
+        for row in rows {
+            let project = row.map_err(|error| sqlite_error("read project", error))?;
+            project.goal.validate()?;
+            projects.push(project);
+        }
+        Ok(projects)
+    }
+
+    fn insert_project(&mut self, project: &Project) -> CoreResult<()> {
+        project.goal.validate()?;
+        let goal_json = encode_json(&project.goal, "video goal")?;
+        self.transaction
+            .execute(
+                "INSERT INTO project_projects (
+                    project_id, workspace_id, name, goal_json, head_revision_id,
+                    head_revision_number, aggregate_version, created_at_ms, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    project.project_id.as_str(),
+                    project.workspace_id.as_str(),
+                    project.name.as_str(),
+                    goal_json.as_str(),
+                    project.head_revision_id.as_str(),
+                    to_sql_unsigned(project.head_revision_number, "head_revision_number")?,
+                    to_sql_unsigned(project.aggregate_version, "aggregate_version")?,
+                    project.created_at_ms,
+                    project.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert project", error))?;
+        Ok(())
+    }
+
+    fn update_head_cas(
+        &mut self,
+        project_id: &ProjectId,
+        expected_head: &RevisionId,
+        expected_version: u64,
+        new_head: &RevisionId,
+        new_revision_number: u64,
+        updated_at_ms: i64,
+    ) -> CoreResult<bool> {
+        let expected_version = to_sql_unsigned(expected_version, "aggregate_version")?;
+        let next_version = expected_version.checked_add(1).ok_or_else(|| {
+            CoreError::validation("project aggregate version overflow").with_stage("storage.sqlite")
+        })?;
+        let new_revision_number = to_sql_unsigned(new_revision_number, "head_revision_number")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE project_projects
+                 SET head_revision_id = ?1,
+                     head_revision_number = ?2,
+                     aggregate_version = ?3,
+                     updated_at_ms = ?4
+                 WHERE project_id = ?5
+                   AND head_revision_id = ?6
+                   AND aggregate_version = ?7",
+                params![
+                    new_head.as_str(),
+                    new_revision_number,
+                    next_version,
+                    updated_at_ms,
+                    project_id.as_str(),
+                    expected_head.as_str(),
+                    expected_version,
+                ],
+            )
+            .map_err(|error| sqlite_error("update project head", error))?;
+        Ok(updated == 1)
+    }
+}
+
+impl RevisionRepository for SqliteRepositories<'_, '_> {
+    fn get_revision(&mut self, revision_id: &RevisionId) -> CoreResult<Option<Revision>> {
+        let revision = self
+            .transaction
+            .query_row(
+                "SELECT revision_id, project_id, revision_number, parent_revision_id,
+                        composition_json, adopted_artifacts_json, command_digest,
+                        idempotency_key, created_at_ms, actor
+                 FROM project_revisions
+                 WHERE revision_id = ?1",
+                params![revision_id.as_str()],
+                revision_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read revision", error))?;
+        if let Some(revision) = &revision {
+            revision.composition.validate()?;
+        }
+        Ok(revision)
+    }
+
+    fn insert_revision(&mut self, revision: &Revision) -> CoreResult<()> {
+        revision.composition.validate()?;
+        let composition_json = encode_json(&revision.composition, "composition snapshot")?;
+        let adopted_artifacts_json = encode_json(&revision.adopted_artifacts, "adopted artifacts")?;
+        self.transaction
+            .execute(
+                "INSERT INTO project_revisions (
+                    revision_id, project_id, revision_number, parent_revision_id,
+                    composition_json, adopted_artifacts_json, command_digest,
+                    idempotency_key, created_at_ms, actor
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    revision.revision_id.as_str(),
+                    revision.project_id.as_str(),
+                    to_sql_unsigned(revision.revision_number, "revision_number")?,
+                    revision.parent_revision_id.as_ref().map(RevisionId::as_str),
+                    composition_json.as_str(),
+                    adopted_artifacts_json.as_str(),
+                    revision.command_digest.as_ref().map(ContentHash::as_str),
+                    revision.idempotency_key.as_deref(),
+                    revision.created_at_ms,
+                    revision.actor.as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("insert revision", error))?;
+        Ok(())
+    }
+}
+
+impl IdempotencyRepository for SqliteRepositories<'_, '_> {
+    fn get(
+        &mut self,
+        project_id: &ProjectId,
+        actor: &str,
+        idempotency_key: &str,
+    ) -> CoreResult<Option<StoredIdempotency>> {
+        self.transaction
+            .query_row(
+                "SELECT project_id, actor, idempotency_key, request_digest, revision_id,
+                        created_at_ms
+                 FROM project_idempotency
+                 WHERE project_id = ?1 AND actor = ?2 AND idempotency_key = ?3",
+                params![project_id.as_str(), actor, idempotency_key],
+                |row| {
+                    let stored_project_id = parse_stored_id::<ProjectId>(row.get(0)?, 0)?;
+                    let actor: String = row.get(1)?;
+                    let idempotency_key: String = row.get(2)?;
+                    let request_digest = parse_stored_hash(row.get(3)?, 3)?;
+                    let revision_id = parse_stored_id::<RevisionId>(row.get(4)?, 4)?;
+                    let created_at_ms: i64 = row.get(5)?;
+                    Ok(StoredIdempotency {
+                        project_id: stored_project_id,
+                        actor,
+                        idempotency_key,
+                        request_digest,
+                        revision_id,
+                        created_at_ms,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read idempotency record", error))
+    }
+
+    fn insert(&mut self, record: &StoredIdempotency) -> CoreResult<()> {
+        self.transaction
+            .execute(
+                "INSERT INTO project_idempotency (
+                    project_id, actor, idempotency_key, request_digest, revision_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    record.project_id.as_str(),
+                    record.actor.as_str(),
+                    record.idempotency_key.as_str(),
+                    record.request_digest.as_str(),
+                    record.revision_id.as_str(),
+                    record.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert idempotency record", error))?;
+        Ok(())
+    }
+}
+
+impl ContentRepository for SqliteRepositories<'_, '_> {
+    fn get_asset(&mut self, asset_id: &AssetId) -> CoreResult<Option<Asset>> {
+        let asset = self
+            .transaction
+            .query_row(
+                "SELECT asset_id, content_hash, media_type, byte_len, original_name, rights_json,
+                        created_at_ms
+                 FROM content_assets
+                 WHERE asset_id = ?1",
+                params![asset_id.as_str()],
+                asset_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read asset", error))?;
+        if let Some(asset) = &asset {
+            ensure_non_empty_media_type(&asset.media_type)?;
+        }
+        Ok(asset)
+    }
+
+    fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()> {
+        ensure_non_empty_media_type(&asset.media_type)?;
+        let rights_json = encode_json(&asset.rights, "rights record")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_assets (
+                    asset_id, content_hash, media_type, byte_len, original_name, rights_json,
+                    created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    asset.asset_id.as_str(),
+                    asset.content_hash.as_str(),
+                    asset.media_type.as_str(),
+                    to_sql_unsigned(asset.byte_len, "byte_len")?,
+                    asset.original_name.as_deref(),
+                    rights_json.as_str(),
+                    asset.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert asset", error))?;
+        Ok(())
+    }
+
+    fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>> {
+        let artifact = self
+            .transaction
+            .query_row(
+                "SELECT artifact_id, content_hash, media_type, byte_len, kind, created_at_ms
+                 FROM content_artifacts
+                 WHERE artifact_id = ?1",
+                params![artifact_id.as_str()],
+                artifact_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read artifact", error))?;
+        if let Some(artifact) = &artifact {
+            ensure_non_empty_media_type(&artifact.media_type)?;
+        }
+        Ok(artifact)
+    }
+
+    fn insert_artifact(&mut self, artifact: &Artifact) -> CoreResult<()> {
+        ensure_non_empty_media_type(&artifact.media_type)?;
+        let kind = encode_token(&artifact.kind, "artifact kind")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_artifacts (
+                    artifact_id, content_hash, media_type, byte_len, kind, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    artifact.artifact_id.as_str(),
+                    artifact.content_hash.as_str(),
+                    artifact.media_type.as_str(),
+                    to_sql_unsigned(artifact.byte_len, "byte_len")?,
+                    kind.as_str(),
+                    artifact.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert artifact", error))?;
+        Ok(())
+    }
+}
+
+impl PlanRepository for SqliteRepositories<'_, '_> {
+    fn get_plan(&mut self, plan_id: &PlanId) -> CoreResult<Option<PlanEnvelope>> {
+        let plan = self
+            .transaction
+            .query_row(
+                "SELECT plan_json FROM plan_plans WHERE plan_id = ?1",
+                params![plan_id.as_str()],
+                |row| parse_stored_json::<PlanEnvelope>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read plan", error))?;
+        if let Some(plan) = &plan {
+            if plan.plan_id.as_str() != plan_id.as_str() {
+                return Err(corrupt(format!(
+                    "plan row {plan_id} contains a snapshot for plan {}",
+                    plan.plan_id
+                )));
+            }
+            plan.contract.validate()?;
+            plan.verify_hash()?;
+        }
+        Ok(plan)
+    }
+
+    fn insert_plan(&mut self, plan: &PlanEnvelope) -> CoreResult<()> {
+        plan.contract.validate()?;
+        plan.verify_hash()?;
+        let plan_json = encode_json(plan, "plan envelope")?;
+        self.transaction
+            .execute(
+                "INSERT INTO plan_plans (plan_id, plan_json) VALUES (?1, ?2)",
+                params![plan.plan_id.as_str(), plan_json.as_str()],
+            )
+            .map_err(|error| sqlite_error("insert plan", error))?;
+        Ok(())
+    }
+}
+
+impl JobRepository for SqliteRepositories<'_, '_> {
+    fn insert_job(&mut self, job: &Job) -> CoreResult<()> {
+        job.validate()?;
+        let kind = encode_token(&job.kind, "job kind")?;
+        let state = encode_token(&job.state, "job state")?;
+        let progress_json = encode_json(&job.progress, "job progress")?;
+        self.transaction
+            .execute(
+                "INSERT INTO job_jobs (
+                    job_id, plan_id, plan_hash, kind, state, progress_json, cancel_requested,
+                    aggregate_version, created_at_ms, updated_at_ms, terminal_reason
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    job.job_id.as_str(),
+                    job.plan_id.as_str(),
+                    job.plan_hash.as_str(),
+                    kind.as_str(),
+                    state.as_str(),
+                    progress_json.as_str(),
+                    job.cancel_requested,
+                    to_sql_unsigned(job.aggregate_version, "aggregate_version")?,
+                    job.created_at_ms,
+                    job.updated_at_ms,
+                    job.terminal_reason.as_deref(),
+                ],
+            )
+            .map_err(|error| sqlite_error("insert job", error))?;
+        Ok(())
+    }
+
+    fn get_job(&mut self, job_id: &JobId) -> CoreResult<Option<Job>> {
+        let job = self
+            .transaction
+            .query_row(
+                "SELECT job_id, plan_id, plan_hash, kind, state, progress_json, cancel_requested,
+                        aggregate_version, created_at_ms, updated_at_ms, terminal_reason
+                 FROM job_jobs
+                 WHERE job_id = ?1",
+                params![job_id.as_str()],
+                job_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read job", error))?;
+        if let Some(job) = &job {
+            job.validate()?;
+        }
+        Ok(job)
+    }
+
+    fn update_job_cas(&mut self, job: &Job, expected_version: u64) -> CoreResult<bool> {
+        job.validate()?;
+        let kind = encode_token(&job.kind, "job kind")?;
+        let state = encode_token(&job.state, "job state")?;
+        let progress_json = encode_json(&job.progress, "job progress")?;
+        let expected_version = to_sql_unsigned(expected_version, "aggregate_version")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE job_jobs
+                 SET plan_id = ?1,
+                     plan_hash = ?2,
+                     kind = ?3,
+                     state = ?4,
+                     progress_json = ?5,
+                     cancel_requested = ?6,
+                     aggregate_version = ?7,
+                     created_at_ms = ?8,
+                     updated_at_ms = ?9,
+                     terminal_reason = ?10
+                 WHERE job_id = ?11 AND aggregate_version = ?12",
+                params![
+                    job.plan_id.as_str(),
+                    job.plan_hash.as_str(),
+                    kind.as_str(),
+                    state.as_str(),
+                    progress_json.as_str(),
+                    job.cancel_requested,
+                    to_sql_unsigned(job.aggregate_version, "aggregate_version")?,
+                    job.created_at_ms,
+                    job.updated_at_ms,
+                    job.terminal_reason.as_deref(),
+                    job.job_id.as_str(),
+                    expected_version,
+                ],
+            )
+            .map_err(|error| sqlite_error("update job with CAS", error))?;
+        Ok(updated == 1)
+    }
+
+    fn insert_attempt(&mut self, attempt: &JobNodeAttempt) -> CoreResult<()> {
+        attempt.validate()?;
+        let state = encode_token(&attempt.state, "attempt state")?;
+        let result_refs_json = encode_json(&attempt.result_refs, "attempt result refs")?;
+        let error_json = match &attempt.error {
+            Some(error) => Some(encode_json(error, "attempt error")?),
+            None => None,
+        };
+        self.transaction
+            .execute(
+                "INSERT INTO job_attempts (
+                    job_id, plan_node_id, attempt_no, state, lease_epoch, lease_ref,
+                    checkpoint_ref, result_refs_json, error_json, started_at_ms, ended_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    attempt.job_id.as_str(),
+                    attempt.plan_node_id.as_str(),
+                    i64::from(attempt.attempt_no),
+                    state.as_str(),
+                    to_sql_unsigned(attempt.lease_epoch, "lease_epoch")?,
+                    attempt.lease_ref.as_ref().map(LeaseId::as_str),
+                    attempt.checkpoint_ref.as_ref().map(ContentHash::as_str),
+                    result_refs_json.as_str(),
+                    error_json.as_deref(),
+                    attempt.started_at_ms,
+                    attempt.ended_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert job attempt", error))?;
+        Ok(())
+    }
+
+    fn get_attempt(
+        &mut self,
+        job_id: &JobId,
+        node_id: &NodeId,
+        attempt_no: u32,
+    ) -> CoreResult<Option<JobNodeAttempt>> {
+        let attempt = self
+            .transaction
+            .query_row(
+                "SELECT job_id, plan_node_id, attempt_no, state, lease_epoch, lease_ref,
+                        checkpoint_ref, result_refs_json, error_json, started_at_ms, ended_at_ms
+                 FROM job_attempts
+                 WHERE job_id = ?1 AND plan_node_id = ?2 AND attempt_no = ?3",
+                params![job_id.as_str(), node_id.as_str(), i64::from(attempt_no)],
+                attempt_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read job attempt", error))?;
+        if let Some(attempt) = &attempt {
+            attempt.validate()?;
+        }
+        Ok(attempt)
+    }
+
+    fn update_attempt(&mut self, attempt: &JobNodeAttempt) -> CoreResult<()> {
+        attempt.validate()?;
+        let state = encode_token(&attempt.state, "attempt state")?;
+        let result_refs_json = encode_json(&attempt.result_refs, "attempt result refs")?;
+        let error_json = match &attempt.error {
+            Some(error) => Some(encode_json(error, "attempt error")?),
+            None => None,
+        };
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE job_attempts
+                 SET state = ?1,
+                     lease_epoch = ?2,
+                     lease_ref = ?3,
+                     checkpoint_ref = ?4,
+                     result_refs_json = ?5,
+                     error_json = ?6,
+                     started_at_ms = ?7,
+                     ended_at_ms = ?8
+                 WHERE job_id = ?9 AND plan_node_id = ?10 AND attempt_no = ?11",
+                params![
+                    state.as_str(),
+                    to_sql_unsigned(attempt.lease_epoch, "lease_epoch")?,
+                    attempt.lease_ref.as_ref().map(LeaseId::as_str),
+                    attempt.checkpoint_ref.as_ref().map(ContentHash::as_str),
+                    result_refs_json.as_str(),
+                    error_json.as_deref(),
+                    attempt.started_at_ms,
+                    attempt.ended_at_ms,
+                    attempt.job_id.as_str(),
+                    attempt.plan_node_id.as_str(),
+                    i64::from(attempt.attempt_no),
+                ],
+            )
+            .map_err(|error| sqlite_error("update job attempt", error))?;
+        if updated != 1 {
+            return Err(missing_record(format!(
+                "attempt {} of node {} for job {}",
+                attempt.attempt_no, attempt.plan_node_id, attempt.job_id
+            )));
+        }
+        Ok(())
+    }
+
+    fn insert_lease(&mut self, lease: &Lease) -> CoreResult<()> {
+        self.transaction
+            .execute(
+                "INSERT INTO job_leases (
+                    lease_id, job_id, plan_node_id, attempt_no, lease_epoch, expires_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    lease.lease_id.as_str(),
+                    lease.job_id.as_str(),
+                    lease.plan_node_id.as_str(),
+                    i64::from(lease.attempt_no),
+                    to_sql_unsigned(lease.lease_epoch, "lease_epoch")?,
+                    lease.expires_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert job lease", error))?;
+        Ok(())
+    }
+
+    fn get_lease(&mut self, lease_id: &LeaseId) -> CoreResult<Option<Lease>> {
+        self.transaction
+            .query_row(
+                "SELECT lease_id, job_id, plan_node_id, attempt_no, lease_epoch, expires_at_ms
+                 FROM job_leases
+                 WHERE lease_id = ?1",
+                params![lease_id.as_str()],
+                lease_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read job lease", error))
+    }
+
+    fn latest_lease(&mut self, job_id: &JobId, node_id: &NodeId) -> CoreResult<Option<Lease>> {
+        self.transaction
+            .query_row(
+                "SELECT lease_id, job_id, plan_node_id, attempt_no, lease_epoch, expires_at_ms
+                 FROM job_leases
+                 WHERE job_id = ?1 AND plan_node_id = ?2
+                 ORDER BY lease_epoch DESC, attempt_no DESC, expires_at_ms DESC, lease_id DESC
+                 LIMIT 1",
+                params![job_id.as_str(), node_id.as_str()],
+                lease_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read latest job lease", error))
+    }
+
+    fn latest_attempt(
+        &mut self,
+        job_id: &JobId,
+        node_id: &NodeId,
+    ) -> CoreResult<Option<JobNodeAttempt>> {
+        let attempt = self
+            .transaction
+            .query_row(
+                "SELECT job_id, plan_node_id, attempt_no, state, lease_epoch, lease_ref,
+                        checkpoint_ref, result_refs_json, error_json, started_at_ms, ended_at_ms
+                 FROM job_attempts
+                 WHERE job_id = ?1 AND plan_node_id = ?2
+                 ORDER BY attempt_no DESC
+                 LIMIT 1",
+                params![job_id.as_str(), node_id.as_str()],
+                attempt_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read latest job attempt", error))?;
+        if let Some(attempt) = &attempt {
+            attempt.validate()?;
+        }
+        Ok(attempt)
+    }
+}
+
+impl PolicyRepository for SqliteRepositories<'_, '_> {
+    fn insert_grant(&mut self, grant: &ApprovalGrant) -> CoreResult<()> {
+        grant.validate()?;
+        let grant_json = encode_json(grant, "approval grant")?;
+        self.transaction
+            .execute(
+                "INSERT INTO policy_grants (grant_id, grant_json) VALUES (?1, ?2)",
+                params![grant.grant_id.as_str(), grant_json.as_str()],
+            )
+            .map_err(|error| sqlite_error("insert approval grant", error))?;
+        Ok(())
+    }
+
+    fn get_grant(&mut self, grant_id: &GrantId) -> CoreResult<Option<ApprovalGrant>> {
+        let grant = self
+            .transaction
+            .query_row(
+                "SELECT grant_json FROM policy_grants WHERE grant_id = ?1",
+                params![grant_id.as_str()],
+                |row| parse_stored_json::<ApprovalGrant>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read approval grant", error))?;
+        if let Some(grant) = &grant {
+            if grant.grant_id.as_str() != grant_id.as_str() {
+                return Err(corrupt(format!(
+                    "grant row {grant_id} contains a grant {}",
+                    grant.grant_id
+                )));
+            }
+            grant.validate()?;
+        }
+        Ok(grant)
+    }
+
+    fn update_grant(&mut self, grant: &ApprovalGrant) -> CoreResult<()> {
+        grant.validate()?;
+        let grant_json = encode_json(grant, "approval grant")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE policy_grants SET grant_json = ?1 WHERE grant_id = ?2",
+                params![grant_json.as_str(), grant.grant_id.as_str()],
+            )
+            .map_err(|error| sqlite_error("update approval grant", error))?;
+        if updated != 1 {
+            return Err(missing_record(format!("approval grant {}", grant.grant_id)));
+        }
+        Ok(())
+    }
+
+    fn insert_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()> {
+        let entry_json = encode_json(entry, "budget entry")?;
+        self.transaction
+            .execute(
+                "INSERT INTO policy_budget_entries (entry_id, entry_json) VALUES (?1, ?2)",
+                params![entry.entry_id.as_str(), entry_json.as_str()],
+            )
+            .map_err(|error| sqlite_error("insert budget entry", error))?;
+        Ok(())
+    }
+
+    fn get_budget_entry(&mut self, entry_id: &str) -> CoreResult<Option<BudgetEntry>> {
+        let entry = self
+            .transaction
+            .query_row(
+                "SELECT entry_json FROM policy_budget_entries WHERE entry_id = ?1",
+                params![entry_id],
+                |row| parse_stored_json::<BudgetEntry>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read budget entry", error))?;
+        if let Some(entry) = &entry {
+            if entry.entry_id != entry_id {
+                return Err(corrupt(format!(
+                    "budget entry row {entry_id} contains entry {}",
+                    entry.entry_id
+                )));
+            }
+        }
+        Ok(entry)
+    }
+
+    fn update_budget_entry(&mut self, entry: &BudgetEntry) -> CoreResult<()> {
+        let entry_json = encode_json(entry, "budget entry")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE policy_budget_entries SET entry_json = ?1 WHERE entry_id = ?2",
+                params![entry_json.as_str(), entry.entry_id.as_str()],
+            )
+            .map_err(|error| sqlite_error("update budget entry", error))?;
+        if updated != 1 {
+            return Err(missing_record(format!("budget entry {}", entry.entry_id)));
+        }
+        Ok(())
+    }
+}
+
+fn missing_record(what: impl std::fmt::Display) -> CoreError {
+    CoreError::not_found(format!("{what} was not found")).with_stage("storage.sqlite")
+}
+
+fn project_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
+    let project_id = parse_stored_id::<ProjectId>(row.get(0)?, 0)?;
+    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(1)?, 1)?;
+    let name: String = row.get(2)?;
+    let goal: VideoGoalSpec = parse_stored_json(row.get(3)?, 3)?;
+    let head_revision_id = parse_stored_id::<RevisionId>(row.get(4)?, 4)?;
+    let head_revision_number = parse_u64(row.get(5)?, 5)?;
+    let aggregate_version = parse_u64(row.get(6)?, 6)?;
+    let created_at_ms: i64 = row.get(7)?;
+    let updated_at_ms: i64 = row.get(8)?;
+    Ok(Project {
+        project_id,
+        workspace_id,
+        name,
+        goal,
+        head_revision_id,
+        head_revision_number,
+        aggregate_version,
+        created_at_ms,
+        updated_at_ms,
+    })
+}
+
+fn revision_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Revision> {
+    let revision_id = parse_stored_id::<RevisionId>(row.get(0)?, 0)?;
+    let project_id = parse_stored_id::<ProjectId>(row.get(1)?, 1)?;
+    let revision_number = parse_u64(row.get(2)?, 2)?;
+    let parent_revision_id = parse_optional_stored_id::<RevisionId>(row.get(3)?, 3)?;
+    let composition: Composition = parse_stored_json(row.get(4)?, 4)?;
+    let adopted_artifacts: Vec<ArtifactRef> = parse_stored_json(row.get(5)?, 5)?;
+    let command_digest = parse_optional_stored_hash(row.get(6)?, 6)?;
+    let idempotency_key: Option<String> = row.get(7)?;
+    let created_at_ms: i64 = row.get(8)?;
+    let actor: String = row.get(9)?;
+    Ok(Revision {
+        revision_id,
+        project_id,
+        revision_number,
+        parent_revision_id,
+        composition,
+        adopted_artifacts,
+        command_digest,
+        idempotency_key,
+        created_at_ms,
+        actor,
+    })
+}
+
+fn asset_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Asset> {
+    let asset_id = parse_stored_id::<AssetId>(row.get(0)?, 0)?;
+    let content_hash = parse_stored_hash(row.get(1)?, 1)?;
+    let media_type: String = row.get(2)?;
+    let byte_len = parse_u64(row.get(3)?, 3)?;
+    let original_name: Option<String> = row.get(4)?;
+    let rights: RightsRecord = parse_stored_json(row.get(5)?, 5)?;
+    let created_at_ms: i64 = row.get(6)?;
+    Ok(Asset {
+        asset_id,
+        content_hash,
+        media_type,
+        byte_len,
+        original_name,
+        rights,
+        created_at_ms,
+    })
+}
+
+fn artifact_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Artifact> {
+    let artifact_id = parse_stored_id::<ArtifactId>(row.get(0)?, 0)?;
+    let content_hash = parse_stored_hash(row.get(1)?, 1)?;
+    let media_type: String = row.get(2)?;
+    let byte_len = parse_u64(row.get(3)?, 3)?;
+    let kind: ArtifactKind = parse_stored_token(row.get(4)?, 4)?;
+    let created_at_ms: i64 = row.get(5)?;
+    Ok(Artifact {
+        artifact_id,
+        content_hash,
+        media_type,
+        byte_len,
+        kind,
+        created_at_ms,
+    })
+}
+
+fn job_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Job> {
+    let job_id = parse_stored_id::<JobId>(row.get(0)?, 0)?;
+    let plan_id = parse_stored_id::<PlanId>(row.get(1)?, 1)?;
+    let plan_hash = parse_stored_hash(row.get(2)?, 2)?;
+    let kind: JobKind = parse_stored_token(row.get(3)?, 3)?;
+    let state: JobState = parse_stored_token(row.get(4)?, 4)?;
+    let progress: JobProgress = parse_stored_json(row.get(5)?, 5)?;
+    let cancel_requested: bool = row.get(6)?;
+    let aggregate_version = parse_u64(row.get(7)?, 7)?;
+    let created_at_ms: i64 = row.get(8)?;
+    let updated_at_ms: i64 = row.get(9)?;
+    let terminal_reason: Option<String> = row.get(10)?;
+    Ok(Job {
+        job_id,
+        plan_id,
+        plan_hash,
+        kind,
+        state,
+        progress,
+        cancel_requested,
+        aggregate_version,
+        created_at_ms,
+        updated_at_ms,
+        terminal_reason,
+    })
+}
+
+fn attempt_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobNodeAttempt> {
+    let job_id = parse_stored_id::<JobId>(row.get(0)?, 0)?;
+    let plan_node_id = parse_stored_id::<NodeId>(row.get(1)?, 1)?;
+    let attempt_no = parse_u32(row.get(2)?, 2)?;
+    let state: AttemptState = parse_stored_token(row.get(3)?, 3)?;
+    let lease_epoch = parse_u64(row.get(4)?, 4)?;
+    let lease_ref = parse_optional_stored_id::<LeaseId>(row.get(5)?, 5)?;
+    let checkpoint_ref = parse_optional_stored_hash(row.get(6)?, 6)?;
+    let result_refs: Vec<ArtifactRef> = parse_stored_json(row.get(7)?, 7)?;
+    let error_json: Option<String> = row.get(8)?;
+    let error = match error_json {
+        Some(text) => Some(parse_stored_json::<CoreError>(text, 8)?),
+        None => None,
+    };
+    let started_at_ms: Option<i64> = row.get(9)?;
+    let ended_at_ms: Option<i64> = row.get(10)?;
+    Ok(JobNodeAttempt {
+        job_id,
+        plan_node_id,
+        attempt_no,
+        state,
+        lease_epoch,
+        lease_ref,
+        checkpoint_ref,
+        result_refs,
+        error,
+        started_at_ms,
+        ended_at_ms,
+    })
+}
+
+fn lease_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Lease> {
+    let lease_id = parse_stored_id::<LeaseId>(row.get(0)?, 0)?;
+    let job_id = parse_stored_id::<JobId>(row.get(1)?, 1)?;
+    let plan_node_id = parse_stored_id::<NodeId>(row.get(2)?, 2)?;
+    let attempt_no = parse_u32(row.get(3)?, 3)?;
+    let lease_epoch = parse_u64(row.get(4)?, 4)?;
+    let expires_at_ms: i64 = row.get(5)?;
+    Ok(Lease {
+        lease_id,
+        job_id,
+        plan_node_id,
+        attempt_no,
+        lease_epoch,
+        expires_at_ms,
+    })
+}
