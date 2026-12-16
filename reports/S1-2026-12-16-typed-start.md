@@ -42,5 +42,5 @@
 - `start_preparation` / `start_production` 解决的是启动契约与类型边界；音频/模型/文档准备计划的实际编译、执行与采用仍属于 5.x/6.x 及后续文档任务。
 - Preparation 集成测试使用构造的合法 PreparationPlan Envelope，不是产品级 Preparation 编译器生成的计划。
 - 两个新增 Host 请求与 CLI 共享现有启动事务和错误路径；未新增独立的外部服务调用或网络副作用。
-- 当前完成的只是任务 7.5 的启动入口与既有单事务验收；7.3 的 PlanEstimate/RouteDecision/审批快照、7.6–7.9 的剩余 Worker/恢复/能力注册项仍未整体完成。
+- 当前完成的只是任务 7.5 的启动入口与既有单事务验收；7.3 的 PlanEstimate/RouteDecision/审批快照、7.7–7.9 的剩余 Worker/恢复/能力注册项仍未整体完成。
 - 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、8.x 桌面/MCP 与 12.x 发布验收仍未完成。

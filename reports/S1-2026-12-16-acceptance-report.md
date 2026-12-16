@@ -55,4 +55,4 @@
 - 技术检查目前验证 Job 终态、Plan/Revision 归属、terminal 产物及 Artifact hash/kind/media type；Q0/Q1 质量检查、缺字/溢出/遮挡等 IssueRecord 仍未实现（11.2）。
 - 报告当前只保存一条当前 ReviewRecord，未实现审阅历史链；再次审阅会更新当前记录。DeliveryProfile/DeliveryRevision 与 PublishKit 仍属 11.3/11.4 后续任务；外部路径导出已由 [外部导出证据](S1-2026-12-16-external-export.md) 实现。
 - 没有 Agent Runtime，因此“Agent 声明不能替代报告”通过不提供 Agent 审阅入口、非可信 Host 审阅被拒绝及无可信审阅不自动 accepted 来验证，未验证真实 AgentRun 文本路径。
-- 任务 11.1 已勾选；7.6 的 Job 状态机/恢复边界仍需按后续 Worker/恢复矩阵继续收口，不能因验收分离已实现而整体宣称 7.6 完成。
+- 任务 11.1 已勾选；7.6 的 Job 状态机/恢复边界已由 [Job 终态收口证据](S1-2026-12-16-job-terminal-closure.md) 收口并勾选。7.7 的输入句柄、迟到结果矩阵、OS ACL/网络沙箱仍属后续。

@@ -46,5 +46,5 @@
 - 复用键为资源限制，不含 JobId；相同限制的不同 Job 可能复用同一空闲进程。Worker 不保存 Job 状态或数据库凭据。
 - 最终响应必须为单行 JSON；测试 fixture 在写最终响应后退出，因此不会被池复用。
 - 真实 FFmpeg 复用测试在缺少 `AUTOV_FFMPEG/AUTOV_FFPROBE` 时显式 `not_run`。
-- 输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱、多 Worker 恢复矩阵仍未实现；S1 任务 7.6/7.7 保持未勾选。
+- 输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱、多 Worker 恢复矩阵仍未实现；S1 任务 7.6 已由 [Job 终态收口证据](S1-2026-12-16-job-terminal-closure.md) 勾选，7.7 仍保持未勾选。
 - Host 可信本地审批通道、生产 `source.fetch` Provider 与授权直链导入 OperationPlan/Job 接线已由 [可信审批通道证据](S1-2026-12-16-trusted-approval-channel.md)、[source.fetch Provider 证据](S1-2026-12-16-source-fetch-provider.md) 与 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 实现；既有 Outbox 重试/游标仍按原边界开放。

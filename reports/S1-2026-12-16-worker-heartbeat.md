@@ -43,4 +43,4 @@
 - 常驻/复用 Worker 会话池已由 [Worker 会话池证据](S1-2026-12-16-worker-session-pool.md) 实现（协议随后升级到 v3）。
 - 测试用 720p PNG 帧资产只属于测试 fixture；真实心跳测试在缺少 FFmpeg 环境时显式跳过。
 - 协议版本已升至 2；Host 与 `autov-worker` 必须成对部署，旧版本 Worker 不会被接受。
-- 输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱、多 Worker 恢复矩阵仍未实现；S1 任务 7.6/7.7 保持未勾选。
+- 输入句柄传递、迟到结果矩阵、OS ACL/网络沙箱、多 Worker 恢复矩阵仍未实现；S1 任务 7.6 已由 [Job 终态收口证据](S1-2026-12-16-job-terminal-closure.md) 勾选，7.7 仍保持未勾选。
