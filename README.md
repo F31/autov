@@ -4,6 +4,8 @@
 
 当前状态：S0 的 G01/G02/G03/G06/GLink 已有实验证据；G05 与 Agent Runtime PoC（任务 1.8）仍作为 Base 后续缺口。已按用户批准的 M0 核心范围建立生产 Rust 工作区，并跑通一个真实 Core Host → Revision 命令 → Plan/Job → rust-skia 渲染 → FFmpeg 编码/M0 探测的垂直切片。**这是 M0 核心技术预览，不是完整 Base 发布**；S0.5/S1 任务勾选仍在收口。详见 [M0 核心切片证据报告](reports/M0-2026-12-16-runnable-core-slice.md)。
 
+架构边界由 [component-registry.json](docs/architecture/component-registry.json) 登记，依赖、循环、反向依赖与实验隔离检查由 [check-dependencies.mjs](tests/architecture/check-dependencies.mjs) 执行，并已配置 [architecture CI](.github/workflows/architecture.yml)。本地等价命令见下方“构建与检查”。
+
 ## 工作区
 
 - `contracts/autov-contracts`：纯领域、协议、精确时间、Composition IR、Plan/Job/Policy 与 Ports。

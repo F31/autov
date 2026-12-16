@@ -1,0 +1,26 @@
+name: architecture
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - name: Dependency checker self-test
+        run: node tests/architecture/check-dependencies.mjs --self-test
+      - name: Dependency and component registry check
+        run: node tests/architecture/check-dependencies.mjs
+      - name: Experiment boundary check
+        run: node experiments/tools/check-boundary.mjs
+      - name: OpenSpec strict validation
+        run: npx -y @fission-ai/openspec@2.4.1 validate --all --strict

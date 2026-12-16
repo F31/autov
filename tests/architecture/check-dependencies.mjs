@@ -5,33 +5,85 @@
 //   node tests/architecture/check-dependencies.mjs
 
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const EXPECTED_MEMBERS = new Map([
-  ['autov-contracts', 'contracts/'],
-  ['autov-kernel', 'kernel/'],
-  ['autov-core', 'components/'],
-  ['autov-infra', 'storage/'],
-  ['autov-providers', 'providers/'],
-  ['autov-app', 'apps/'],
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const REGISTRY_PATH = path.join(ROOT, 'docs', 'architecture', 'component-registry.json');
+const REGISTRY = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+const EXPECTED_MEMBERS = new Map(REGISTRY.packages.map((pkg) => [pkg.name, pkg.directory]));
+const ALLOWED_WORKSPACE_DEPS = new Map(
+  REGISTRY.packages.map((pkg) => [pkg.name, new Set(pkg.allowed_workspace_dependencies)]),
+);
+const FORBIDDEN_EXTERNAL = new Map(
+  REGISTRY.packages.map((pkg) => [pkg.name, new Set(pkg.forbidden_external_dependencies)]),
+);
+const REQUIRED_RULES = new Set([
+  'required-directories',
+  'workspace-membership',
+  'domain-no-infrastructure',
+  'dependency-direction',
+  'cycle-free',
+  'experiment-isolation',
 ]);
 
-const ALLOWED_WORKSPACE_DEPS = new Map([
-  ['autov-contracts', new Set()],
-  ['autov-kernel', new Set(['autov-contracts'])],
-  ['autov-core', new Set(['autov-contracts'])],
-  ['autov-infra', new Set(['autov-contracts'])],
-  ['autov-providers', new Set(['autov-contracts'])],
-  ['autov-app', new Set(['autov-contracts', 'autov-kernel', 'autov-core', 'autov-infra', 'autov-providers'])],
-]);
-
-const FORBIDDEN_EXTERNAL = new Map([
-  ['autov-contracts', new Set(['rusqlite', 'libsqlite3-sys', 'windows-sys', 'skia-safe', 'tauri', 'reqwest'])],
-  ['autov-kernel', new Set(['rusqlite', 'libsqlite3-sys', 'skia-safe', 'tauri', 'reqwest'])],
-  ['autov-core', new Set(['rusqlite', 'libsqlite3-sys', 'windows-sys', 'skia-safe', 'tauri', 'reqwest'])],
-  ['autov-infra', new Set(['skia-safe', 'tauri', 'reqwest'])],
-  ['autov-providers', new Set(['rusqlite', 'libsqlite3-sys', 'windows-sys', 'tauri', 'reqwest'])],
-  ['autov-app', new Set()],
-]);
+function validateRegistry(registry) {
+  const violations = [];
+  if (registry.schema_version !== 1) {
+    violations.push('component registry schema_version must be 1');
+  }
+  if (!Array.isArray(registry.required_directories)) {
+    violations.push('component registry required_directories must be an array');
+  } else {
+    for (const directory of registry.required_directories) {
+      const fullPath = path.join(ROOT, directory);
+      if (!fs.existsSync(fullPath) || !fs.statSync(fullPath).isDirectory()) {
+        violations.push(`required directory is missing: ${directory}`);
+      }
+    }
+  }
+  if (!Array.isArray(registry.packages) || registry.packages.length === 0) {
+    violations.push('component registry packages must be a non-empty array');
+    return violations;
+  }
+  const names = new Set();
+  for (const pkg of registry.packages) {
+    if (!pkg.name || !pkg.directory || !pkg.layer) {
+      violations.push('component registry package entries need name/directory/layer');
+      continue;
+    }
+    if (names.has(pkg.name)) violations.push(`duplicate registry package: ${pkg.name}`);
+    names.add(pkg.name);
+    for (const dependency of pkg.allowed_workspace_dependencies ?? []) {
+      if (!registry.packages.some((candidate) => candidate.name === dependency)) {
+        violations.push(`${pkg.name} allowlists unknown workspace dependency ${dependency}`);
+      }
+    }
+    for (const dependency of pkg.forbidden_external_dependencies ?? []) {
+      if (typeof dependency !== 'string' || dependency.trim() === '') {
+        violations.push(`${pkg.name} has an invalid forbidden external dependency`);
+      }
+    }
+  }
+  if (!Array.isArray(registry.rule_matrix)) {
+    violations.push('component registry rule_matrix must be an array');
+    return violations;
+  }
+  const ruleIds = new Set();
+  for (const rule of registry.rule_matrix) {
+    if (!rule.id || !rule.check || !rule.evidence) {
+      violations.push('component registry rule entries need id/check/evidence');
+      continue;
+    }
+    if (ruleIds.has(rule.id)) violations.push(`duplicate registry rule: ${rule.id}`);
+    ruleIds.add(rule.id);
+  }
+  for (const required of REQUIRED_RULES) {
+    if (!ruleIds.has(required)) violations.push(`component registry misses rule: ${required}`);
+  }
+  return violations;
+}
 
 function validate(packages) {
   const violations = [];
@@ -99,23 +151,41 @@ function validate(packages) {
 }
 
 function selfTest() {
+  const registryViolations = validateRegistry(REGISTRY);
+  if (registryViolations.length > 0) {
+    throw new Error(`registry self-test failed: ${registryViolations.join('; ')}`);
+  }
+  const missingDirectoryRegistry = structuredClone(REGISTRY);
+  missingDirectoryRegistry.required_directories.push('__missing_directory__');
+  if (
+    !validateRegistry(missingDirectoryRegistry).some((violation) =>
+      violation.includes('__missing_directory__'),
+    )
+  ) {
+    throw new Error('registry self-test failed to detect a missing required directory');
+  }
   const base = (name, deps = []) => ({
     name,
     manifest_path: `/repo/${EXPECTED_MEMBERS.get(name)}Cargo.toml`,
     dependencies: deps.map((dependency) => ({ name: dependency })),
   });
+  const app = base('autov-app', ['autov-contracts']);
+  app.manifest_path = '/repo/experiments/apps/Cargo.toml';
   const violations = validate([
     base('autov-contracts', ['rusqlite']),
-    base('autov-core', ['autov-contracts', 'autov-infra']),
-    base('autov-providers', ['autov-contracts', 'autov-core']),
-    base('autov-app', ['autov-contracts']),
-    base('autov-kernel', ['autov-contracts']),
+    base('autov-kernel', ['autov-contracts', 'autov-core']),
+    base('autov-core', ['autov-contracts', 'autov-infra', 'autov-kernel']),
     base('autov-infra', ['autov-contracts']),
+    base('autov-providers', ['autov-contracts', 'autov-core', 'tauri']),
+    app,
   ]);
   const expected = [
     'autov-contracts -> rusqlite',
     'autov-core -> autov-infra',
     'autov-providers -> autov-core',
+    'autov-providers -> tauri',
+    'workspace dependency cycle',
+    'autov-app is placed under experiments/',
   ];
   for (const token of expected) {
     if (!violations.some((violation) => violation.includes(token))) {
@@ -143,7 +213,7 @@ if (packages.some((pkg) => pkg.manifest_path.replaceAll('\\', '/').includes('/ex
   console.error('FAIL: experiments are part of the production workspace');
   process.exit(1);
 }
-const violations = validate(packages);
+const violations = [...validateRegistry(REGISTRY), ...validate(packages)];
 if (violations.length > 0) {
   console.error('FAIL: architecture dependency violations');
   for (const violation of violations) console.error(`- ${violation}`);
