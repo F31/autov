@@ -80,6 +80,12 @@ start_preparation 与 start_production SHALL 在同一个 SQLite 事务中检查
 - **THEN** 服务返回原 Job 与相同结果引用
 - **AND** 不新增 Job、不再次预留预算
 
+#### Scenario: 类型化启动入口拒绝错配计划
+- **GIVEN** 已持久化的 PreparationPlan 与 ProductionPlan
+- **WHEN** 客户端使用 start_preparation 或 start_production 提交与 Plan body 不匹配的计划
+- **THEN** 启动返回结构化 ValidationFailed，不创建 Job、Outbox 或预算预留
+- **AND** 匹配的入口创建对应 JobKind，重复请求返回原 Job 且不重复扣费
+
 ### Requirement: Job 与 Attempt 只引用计划
 Job MUST 只保存 plan_id/plan_hash 与运行状态并引用 Plan 的不可变图，不得持久化第二份节点合同、依赖、参数、路线或限额；每个节点尝试由 JobNodeAttempt 记录，只有 Job 组件能修改 Job/Attempt 状态，终态成功后不得回退。取消与最终提交的竞争必须原子裁定，技术成功与人工审阅结果必须分离。
 

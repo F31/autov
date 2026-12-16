@@ -158,6 +158,8 @@ fn execute(
         "render" => execute_render(client, parsed),
         "probe" => execute_probe(client, parsed),
         "start" => execute_start(client, parsed),
+        "start-preparation" => execute_typed_start(client, parsed, StartMode::Preparation),
+        "start-production" => execute_typed_start(client, parsed, StartMode::Production),
         "import" => execute_import(client, parsed),
         "asset" => execute_asset(client, parsed),
         "knowledge" => execute_knowledge(client, parsed),
@@ -400,7 +402,7 @@ fn execute_render(
         Some(key) => key.to_owned(),
         None => format!("cli-render:{}", plan.plan_id),
     };
-    start_and_finish(client, plan.plan_id, parsed, key)
+    start_and_finish(client, plan.plan_id, parsed, key, StartMode::Production)
 }
 
 fn execute_probe(
@@ -419,7 +421,7 @@ fn execute_probe(
         Some(key) => key.to_owned(),
         None => format!("cli-probe:{}", plan.plan_id),
     };
-    start_and_finish(client, plan.plan_id, parsed, key)
+    start_and_finish(client, plan.plan_id, parsed, key, StartMode::Any)
 }
 
 fn execute_start(
@@ -431,7 +433,37 @@ fn execute_start(
         Some(key) => key.to_owned(),
         None => format!("cli-start:{plan_id}"),
     };
-    start_and_finish(client, plan_id, parsed, key)
+    start_and_finish(client, plan_id, parsed, key, StartMode::Any)
+}
+
+fn execute_typed_start(
+    client: &mut HostClient,
+    parsed: &Parsed,
+    mode: StartMode,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let plan_id = PlanId::new(parsed.required("--plan")?)?;
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => format!("cli-{}-{plan_id}", mode.label()),
+    };
+    start_and_finish(client, plan_id, parsed, key, mode)
+}
+
+#[derive(Clone, Copy)]
+enum StartMode {
+    Any,
+    Preparation,
+    Production,
+}
+
+impl StartMode {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Any => "start",
+            Self::Preparation => "start-preparation",
+            Self::Production => "start-production",
+        }
+    }
 }
 
 fn start_and_finish(
@@ -439,6 +471,7 @@ fn start_and_finish(
     plan_id: autov_contracts::ids::PlanId,
     parsed: &Parsed,
     key: String,
+    mode: StartMode,
 ) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
     let grant_ids = parsed
@@ -446,12 +479,18 @@ fn start_and_finish(
         .iter()
         .map(autov_contracts::ids::GrantId::new)
         .collect::<Result<Vec<_>, _>>()?;
-    let response = client.request(&HostRequest::StartJob(StartJobRequest {
+    let request = StartJobRequest {
         plan_id,
         actor: actor.to_owned(),
         idempotency_key: key,
         grant_ids,
-    }))?;
+    };
+    let host_request = match mode {
+        StartMode::Any => HostRequest::StartJob(request),
+        StartMode::Preparation => HostRequest::StartPreparation(request),
+        StartMode::Production => HostRequest::StartProduction(request),
+    };
+    let response = client.request(&host_request)?;
     let started = match response {
         HostResponse::JobStarted(started) => started,
         other => return reject_unexpected(other),
@@ -632,6 +671,8 @@ fn print_help() {
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\
            start --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
+           start-preparation --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
+           start-production --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
            import report <job-id>\n\
            import session <job-id>\n\
            asset list|get <asset-id>\n\

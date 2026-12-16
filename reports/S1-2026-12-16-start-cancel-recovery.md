@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：新批准建议的第一步——C06 授权/预算/Outbox 接入 Job 启动单事务、Job 取消传播与取消/提交原子裁定、过期租约恢复。  
-> 结论：本轮具体执行安全范围已实现并通过自动化验证；S1 任务 7.5/7.6 仍保持未勾选，因为完整任务还包含独立 start_preparation/start_production 入口、心跳、Worker 进程隔离与更广恢复矩阵。心跳与 Worker 隔离由后续记录补齐。
+> 结论：本轮具体执行安全范围已实现并通过自动化验证；S1 任务 7.5 已由后续 [类型化启动证据](S1-2026-12-16-typed-start.md) 补齐并勾选。任务 7.6 仍受更广的恢复/迟到结果与 Worker 边界验收影响；心跳与 Worker 隔离已由后续记录补齐。
 
 ## 实现
 
@@ -44,7 +44,7 @@
 ## 边界与未完成
 
 - Outbox 事务内写入、实际 `job.queued` 投递与 `(event_id, consumer)` 去重已在后续 [Outbox 投递证据](S1-2026-12-16-outbox-delivery.md) 中实现；重试深度、cursor/快照和其他消费者仍开放。
-- `start_preparation` / `start_production` 尚未作为独立命名用例暴露；当前统一通过 `start_job` 实现启动事务。
+- `start_preparation` / `start_production` 已由后续 [类型化启动证据](S1-2026-12-16-typed-start.md) 作为独立 Host/CLI 入口暴露，并与 `start_job` 共享单事务启动路径。
 - Lease 心跳续租已由后续 [Lease 心跳证据](S1-2026-12-16-lease-heartbeat.md) 补齐；Worker 进程隔离/进程树强杀已由 [Worker 隔离证据](S1-2026-12-16-worker-isolation.md) 实现；并发多 Worker 下逐 attempt 恢复仍属 S1 后续。
-- Host 可信本地审批通道、生产 source.fetch Provider 与授权直链导入 OperationPlan/受控权利确认/Asset-RightsRecord-ImportReport/Job 接线已分别由 [可信审批通道证据](S1-2026-12-16-trusted-approval-channel.md)、[source.fetch Provider 证据](S1-2026-12-16-source-fetch-provider.md) 与 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 实现；真实公网源与动态 policy epoch 仍未实现，当前 policy epoch 为固定常量。
+- Host 可信本地审批通道、生产 source.fetch Provider 与授权直链导入 OperationPlan/受控权利确认/Asset-RightsRecord-ImportReport/Job 接线已分别由 [可信审批通道证据](S1-2026-12-16-trusted-approval-channel.md)、[source.fetch Provider 证据](S1-2026-12-16-source-fetch-provider.md) 与 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 实现；动态 policy epoch 已由 [Policy epoch 证据](S1-2026-12-16-policy-epoch.md) 实现。
 - G05/任务 1.8 仍按用户批准延后，不宣称完整 Base。

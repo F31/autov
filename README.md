@@ -45,6 +45,8 @@ $env:AUTOV_NO_AUTOSTART = "1"
 
 `render` 输出的 `artifact.path` 是工作区 `.autov/blobs/` 中的内容寻址 MP4 文件；当前版本尚未提供带授权的对外导出命令。
 
+Plan 启动支持显式类型化入口：`autov start --plan <id>` 兼容通用启动；`start-preparation --plan <id>` 与 `start-production --plan <id>` 会先校验 Plan body 类型，再走共享的单事务授权/预算/Job/Outbox/幂等路径。类型不匹配直接结构化失败，不消耗 Grant 或预算。
+
 Core Host 通过独立 `autov-worker` 子进程执行渲染与媒体节点；部署时需同时提供 Worker 可执行文件，或设置 `AUTOV_WORKER`。外部副作用审批还需要与 Host 同目录的 `autov-approve` 可执行文件。
 
 Worker 按 Plan 的 `ResourceLimits` 应用内存/CPU/活跃进程边界；staging 磁盘上限由 Host 巡检强制，Worker 请求/响应/日志均有大小上限。

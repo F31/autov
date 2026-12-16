@@ -247,6 +247,8 @@ pub enum HostRequest {
         grant_id: GrantId,
     },
     StartJob(StartJobRequest),
+    StartPreparation(StartJobRequest),
+    StartProduction(StartJobRequest),
     GetJob {
         job_id: JobId,
     },

@@ -165,6 +165,66 @@ pub fn start_job(
     grant_ids: &[GrantId],
     now_ms: i64,
 ) -> CoreResult<StartJobResult> {
+    start_job_inner(
+        uow,
+        plan_id,
+        actor,
+        idempotency_key,
+        grant_ids,
+        now_ms,
+        None,
+    )
+}
+
+/// Typed start entry point for a PreparationPlan.
+pub fn start_preparation(
+    uow: &mut dyn UnitOfWork,
+    plan_id: &PlanId,
+    actor: &str,
+    idempotency_key: &str,
+    grant_ids: &[GrantId],
+    now_ms: i64,
+) -> CoreResult<StartJobResult> {
+    start_job_inner(
+        uow,
+        plan_id,
+        actor,
+        idempotency_key,
+        grant_ids,
+        now_ms,
+        Some(JobKind::Preparation),
+    )
+}
+
+/// Typed start entry point for a ProductionPlan.
+pub fn start_production(
+    uow: &mut dyn UnitOfWork,
+    plan_id: &PlanId,
+    actor: &str,
+    idempotency_key: &str,
+    grant_ids: &[GrantId],
+    now_ms: i64,
+) -> CoreResult<StartJobResult> {
+    start_job_inner(
+        uow,
+        plan_id,
+        actor,
+        idempotency_key,
+        grant_ids,
+        now_ms,
+        Some(JobKind::Production),
+    )
+}
+
+fn start_job_inner(
+    uow: &mut dyn UnitOfWork,
+    plan_id: &PlanId,
+    actor: &str,
+    idempotency_key: &str,
+    grant_ids: &[GrantId],
+    now_ms: i64,
+    expected_kind: Option<JobKind>,
+) -> CoreResult<StartJobResult> {
     if actor.trim().is_empty() {
         return Err(CoreError::validation("job actor must not be empty"));
     }
@@ -175,6 +235,24 @@ pub fn start_job(
             .get_plan(plan_id)?
             .ok_or_else(|| CoreError::not_found(format!("plan {plan_id} not found")))?;
         plan.verify_hash()?;
+        let kind = match &plan.contract.body {
+            PlanBody::Operation(_) => JobKind::Operation,
+            PlanBody::Preparation(_) => JobKind::Preparation,
+            PlanBody::Production(_) => JobKind::Production,
+        };
+        if let Some(expected_kind) = expected_kind {
+            if kind != expected_kind {
+                return Err(CoreError::validation(format!(
+                    "start_{} requires a {:?} plan",
+                    match expected_kind {
+                        JobKind::Preparation => "preparation",
+                        JobKind::Production => "production",
+                        JobKind::Operation => "operation",
+                    },
+                    expected_kind
+                )));
+            }
+        }
         let workspace_id = plan.contract.scope.workspace_id().as_str();
         let project_id = plan
             .contract
@@ -194,11 +272,6 @@ pub fn start_job(
             ));
         }
         authorize_start_grants(repositories, &plan, actor, grant_ids, &job_id, now_ms)?;
-        let kind = match &plan.contract.body {
-            PlanBody::Operation(_) => JobKind::Operation,
-            PlanBody::Preparation(_) => JobKind::Preparation,
-            PlanBody::Production(_) => JobKind::Production,
-        };
         let total_nodes = u32::try_from(plan.contract.graph.nodes.len()).map_err(|_| {
             CoreError::new(ErrorCode::PlanLimitReached, "plan node count exceeds u32")
         })?;

@@ -483,6 +483,40 @@ impl HostService {
                     created: started.created,
                 }))
             }
+            HostRequest::StartPreparation(request) => {
+                let mut uow = self.open_uow()?;
+                let started = plan::start_preparation(
+                    &mut uow,
+                    &request.plan_id,
+                    &request.actor,
+                    &request.idempotency_key,
+                    &request.grant_ids,
+                    SystemClock.now_ms(),
+                )?;
+                drop(uow);
+                self.dispatch_pending_events(16)?;
+                Ok(HostResponse::JobStarted(JobStarted {
+                    job: started.job,
+                    created: started.created,
+                }))
+            }
+            HostRequest::StartProduction(request) => {
+                let mut uow = self.open_uow()?;
+                let started = plan::start_production(
+                    &mut uow,
+                    &request.plan_id,
+                    &request.actor,
+                    &request.idempotency_key,
+                    &request.grant_ids,
+                    SystemClock.now_ms(),
+                )?;
+                drop(uow);
+                self.dispatch_pending_events(16)?;
+                Ok(HostResponse::JobStarted(JobStarted {
+                    job: started.job,
+                    created: started.created,
+                }))
+            }
             HostRequest::GetJob { job_id } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::Job(job::get_job(&mut uow, &job_id)?))

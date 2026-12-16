@@ -43,4 +43,4 @@
 - 审批 CLI 只支持 Plan-bound grant；AgentRun-bound grant、预授权档位 UI、撤销入口 UI、授权查询列表仍属后续增强；动态 policy epoch 已由 [Policy epoch 证据](S1-2026-12-16-policy-epoch.md) 补齐。
 - 新增 Host 协议方法是版本 1 的增量方法；Host 与 CLI/MCP 仍应作为同一套构建部署；旧客户端不会知道审批方法。
 - 生产 `source.fetch` Provider 已由 [source.fetch Provider 证据](S1-2026-12-16-source-fetch-provider.md) 实现并装配进 Host Provider 容器；授权直链的 OperationPlan、受控权限入口、SourceAsset/RightsRecord/ImportReport 与 Job 执行接线已由 [授权直链导入证据](S1-2026-12-16-authorized-direct-import.md) 补齐。审批通道自身仍不直接发起网络请求。
-- `httpbin.org/image/png` 真实公网正向验收与 GLink 40 项测试已通过，任务 4.4 已按现有验证项勾选；自有固定公网源与完整公网失败矩阵仍未执行。任务 1.7、7.4 已勾选；7.5/7.7/8.3 仍未整体勾选。
+- `httpbin.org/image/png` 真实公网正向验收与 GLink 40 项测试已通过，任务 4.4 已按现有验证项勾选；自有固定公网源与完整公网失败矩阵仍未执行。任务 1.7、7.4、7.5 已勾选；7.7/8.3 仍未整体勾选。
