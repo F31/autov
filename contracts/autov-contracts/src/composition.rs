@@ -682,6 +682,12 @@ impl Composition {
                 if let Some(range) = item.source_range {
                     range.start.validate()?;
                     range.end.validate()?;
+                    if compare_time(range.start, range.end)? != Ordering::Less {
+                        return Err(CoreError::validation(format!(
+                            "track item {} source_range must be a non-empty half-open interval",
+                            item.id
+                        )));
+                    }
                 }
                 if let TrackItemSource::Scene { scene_id } = &item.source {
                     if !scene_ids.contains(scene_id) {

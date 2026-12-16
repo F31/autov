@@ -218,6 +218,33 @@ pub enum CancelOutcome {
     AlreadyTerminal,
 }
 
+/// Runtime observations recorded by the job component. These fields are
+/// deliberately absent from the immutable `PlanContract`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExecutionRecord {
+    pub job_id: JobId,
+    pub plan_hash: ContentHash,
+    pub node_id: NodeId,
+    pub attempt_no: u32,
+    pub lease_epoch: u64,
+    pub actual_provider: String,
+    pub actual_route: String,
+    pub actual_cache_hit: bool,
+    #[serde(default)]
+    pub input_output_hashes: Vec<ContentHash>,
+    #[serde(default)]
+    pub actual_duration_ms: Option<u64>,
+    #[serde(default)]
+    pub resource_use: Option<String>,
+    #[serde(default)]
+    pub billed_or_unknown_cost: i64,
+    #[serde(default)]
+    pub cost_unknown: bool,
+    #[serde(default)]
+    pub diagnostic_refs: Vec<ContentHash>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AttemptOutcome {

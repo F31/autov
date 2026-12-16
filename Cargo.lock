@@ -26,6 +26,7 @@ dependencies = [
  "autov-infra",
  "autov-kernel",
  "autov-providers",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",

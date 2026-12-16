@@ -1,9 +1,11 @@
 use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
 use autov_contracts::content::{ArtifactKind, ContentHash};
-use autov_contracts::ids::{NodeId, PlanId, WorkspaceId};
+use autov_contracts::ids::{JobId, NodeId, PlanId, WorkspaceId};
+use autov_contracts::job::ExecutionRecord;
 use autov_contracts::plan::{
-    EffectKind, GraphNode, InputRef, MediaGraph, NodeBinding, NodeParameters, OperationKind,
-    OperationSpec, OutputContract, PlanBody, PlanContract, PlanEnvelope, PlanPurpose, PlanScope,
+    DependencyManifest, DependencyRef, EffectKind, GraphNode, InputRef, MediaGraph, NodeBinding,
+    NodeParameters, OperationKind, OperationSpec, OutputContract, PlanBody, PlanContract,
+    PlanEnvelope, PlanEstimate, PlanPurpose, PlanScope, PreparationKind, PreparationSpec,
     ResourceLimits, PLAN_SCHEMA_VERSION,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -109,4 +111,105 @@ fn canonical_plan_hash_is_stable_for_the_same_contract() {
         hash,
         probe_contract().canonical_hash().expect("same contract")
     );
+}
+
+#[test]
+fn c05_fixed_plan_hash_vectors_are_stable() {
+    let first = probe_contract();
+    assert_eq!(
+        first.canonical_hash().expect("hash").as_str(),
+        "75a39dfec9ba271a183e942373b5a13052c66f0876839939b1ec7a7664876f68"
+    );
+    let mut second = probe_contract();
+    second.cost_upper_bound = 125_000;
+    second
+        .approved_data_destinations
+        .insert("https://example.invalid/export".to_owned());
+    second.expiry_ms = Some(1_700_000_000_000);
+    assert_eq!(
+        second.canonical_hash().expect("hash").as_str(),
+        "f3450f4f721e53ab5530eab7027f7257afeb6a1a2f5f3d31ef672a3271060f6f"
+    );
+}
+
+#[test]
+fn preparation_plan_uses_the_same_typed_envelope() {
+    let mut contract = probe_contract();
+    let PlanBody::Operation(operation) = contract.body.clone() else {
+        panic!("expected operation test fixture");
+    };
+    contract.purpose = PlanPurpose::Prepare;
+    contract.body = PlanBody::Preparation(PreparationSpec {
+        preparation_kind: PreparationKind::Generic,
+        input_refs: operation.input_refs,
+        candidate_output_contract: operation.output_contract,
+        adoption_target_base_revision: None,
+    });
+    contract.validate().expect("preparation plan validates");
+}
+
+#[test]
+fn estimates_and_execution_observations_do_not_change_plan_identity() {
+    let contract = probe_contract();
+    let envelope = PlanEnvelope::new(PlanId::new("plan-observation").expect("id"), contract)
+        .expect("envelope");
+    let estimate = PlanEstimate {
+        estimate_id: "estimate-1".to_owned(),
+        plan_id: envelope.plan_id.clone(),
+        plan_hash: envelope.canonical_plan_hash.clone(),
+        observed_at_ms: 1_700_000_000_000,
+        estimator_version: "estimator-1".to_owned(),
+        estimated_duration_ms: Some(3_000),
+        peak_memory_mb: Some(512),
+        cost_estimate: 0,
+        cache_candidates: Vec::new(),
+        confidence: 80,
+        warnings: Vec::new(),
+        evidence_refs: Vec::new(),
+    };
+    estimate.validate().expect("valid estimate");
+    let execution = ExecutionRecord {
+        job_id: JobId::new("job-observation").expect("job id"),
+        plan_hash: envelope.canonical_plan_hash.clone(),
+        node_id: NodeId::new("probe-1").expect("node id"),
+        attempt_no: 1,
+        lease_epoch: 1,
+        actual_provider: "test-ffmpeg".to_owned(),
+        actual_route: "local".to_owned(),
+        actual_cache_hit: false,
+        input_output_hashes: vec![envelope.canonical_plan_hash.clone()],
+        actual_duration_ms: Some(42),
+        resource_use: Some("test".to_owned()),
+        billed_or_unknown_cost: 0,
+        cost_unknown: false,
+        diagnostic_refs: Vec::new(),
+    };
+    assert_eq!(estimate.plan_hash, envelope.canonical_plan_hash);
+    assert_eq!(execution.plan_hash, envelope.canonical_plan_hash);
+    assert_eq!(
+        envelope.canonical_plan_hash,
+        envelope.contract.canonical_hash().expect("same plan hash")
+    );
+}
+
+#[test]
+fn dependency_manifest_round_trips_without_entering_plan_identity() {
+    let plan_hash = probe_contract().canonical_hash().expect("hash");
+    let manifest = DependencyManifest {
+        schema_version: 1,
+        plan_node_id: NodeId::new("probe-1").expect("id"),
+        refs: vec![DependencyRef {
+            kind: "source".to_owned(),
+            id: "source-file".to_owned(),
+            content_hash: ContentHash::from_bytes(b"source"),
+        }],
+        spec_hash: plan_hash.clone(),
+        provider_fingerprint: "test-ffmpeg-0.1.0".to_owned(),
+        output_contract_hash: ContentHash::from_bytes(b"output-contract"),
+        upstream_hashes: Vec::new(),
+    };
+    let json = serde_json::to_string(&manifest).expect("manifest serializes");
+    let decoded: DependencyManifest = serde_json::from_str(&json).expect("manifest deserializes");
+    assert_eq!(decoded, manifest);
+    assert_eq!(probe_contract().canonical_hash().expect("hash"), plan_hash);
 }

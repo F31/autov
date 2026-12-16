@@ -284,6 +284,54 @@ pub struct PlanEnvelope {
     pub canonical_plan_hash: ContentHash,
 }
 
+/// Re-estimable observation record. It may be refreshed at any time; it never
+/// participates in plan identity or validation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlanEstimate {
+    pub estimate_id: String,
+    pub plan_id: PlanId,
+    pub plan_hash: ContentHash,
+    pub observed_at_ms: i64,
+    pub estimator_version: String,
+    #[serde(default)]
+    pub estimated_duration_ms: Option<u64>,
+    #[serde(default)]
+    pub peak_memory_mb: Option<u64>,
+    pub cost_estimate: i64,
+    #[serde(default)]
+    pub cache_candidates: Vec<ContentHash>,
+    pub confidence: u8,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    #[serde(default)]
+    pub evidence_refs: Vec<ContentHash>,
+}
+
+impl PlanEstimate {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.estimate_id.trim().is_empty() || self.estimator_version.trim().is_empty() {
+            return Err(CoreError::new(
+                ErrorCode::ValidationFailed,
+                "plan estimates need a non-empty id and estimator version",
+            ));
+        }
+        if self.cost_estimate < 0 {
+            return Err(CoreError::new(
+                ErrorCode::ValidationFailed,
+                "plan estimate cost must not be negative",
+            ));
+        }
+        if self.confidence > 100 {
+            return Err(CoreError::new(
+                ErrorCode::ValidationFailed,
+                "plan estimate confidence must be in 0..=100",
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl PlanContract {
     pub fn canonical_hash(&self) -> CoreResult<ContentHash> {
         ContentHash::new(canonical_hash(self)?)

@@ -6,7 +6,7 @@ use autov_contracts::composition::{
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::ids::{LayerId, PlanId, ProjectId, RevisionId, SceneId, WorkspaceId};
-use autov_contracts::plan::{NodeParameters, PlanEnvelope};
+use autov_contracts::plan::{NodeParameters, PlanEnvelope, PlanScope};
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use autov_contracts::time::{Fps, RationalTime};
 use autov_core::compiler::{compile_probe, compile_production, ProductionCompileInput};
@@ -107,6 +107,34 @@ fn production_compilation_is_pure_and_has_two_typed_nodes() {
     let envelope =
         PlanEnvelope::new(PlanId::new("plan-test").expect("plan id"), contract).expect("envelope");
     envelope.verify_hash().expect("hash");
+}
+
+#[test]
+fn production_plan_rejects_workspace_scope_and_purpose_body_mismatch() {
+    let (project, revision) = sample_revision();
+    let fonts = vec![FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+        sha256: ContentHash::from_bytes(b"font"),
+    }];
+    let contract = compile_production(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts,
+            video_codec: None,
+        },
+    )
+    .expect("production plan");
+    let mut wrong_scope = contract.clone();
+    wrong_scope.scope = PlanScope::Workspace {
+        workspace_id: project.workspace_id.clone(),
+    };
+    assert!(wrong_scope.validate().is_err());
+    let mut wrong_purpose = contract;
+    wrong_purpose.purpose = autov_contracts::plan::PlanPurpose::Probe;
+    assert!(wrong_purpose.validate().is_err());
 }
 
 #[test]
