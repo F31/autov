@@ -3,6 +3,7 @@ use crate::capability::{
     MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames,
     SourceFetchRequest, SourceFetchResult,
 };
+use crate::component_pack::RegisteredComponentPack;
 use crate::content::{
     Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ContentRetentionRoot,
     ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
@@ -13,7 +14,7 @@ use crate::error::CoreResult;
 use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
-    PlanId, ProjectId, RevisionId, WorkspaceId,
+    PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
@@ -126,6 +127,13 @@ pub trait ContentRepository {
     fn get_asset(&mut self, asset_id: &AssetId) -> CoreResult<Option<Asset>>;
     fn list_assets(&mut self) -> CoreResult<Vec<Asset>>;
     fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()>;
+    fn get_component_pack(
+        &mut self,
+        pack_id: &PackId,
+        version: &str,
+    ) -> CoreResult<Option<RegisteredComponentPack>>;
+    fn list_component_packs(&mut self) -> CoreResult<Vec<RegisteredComponentPack>>;
+    fn insert_component_pack(&mut self, pack: &RegisteredComponentPack) -> CoreResult<()>;
     fn get_representation(&mut self, representation_id: &str)
         -> CoreResult<Option<Representation>>;
     fn list_representations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<Representation>>;

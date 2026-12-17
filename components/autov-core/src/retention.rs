@@ -7,6 +7,7 @@
 
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
+use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::composition::{Composition, LayerContent, TrackItemSource};
 use autov_contracts::content::{
     ContentGcBlobFailure, ContentGcExecution, ContentGcPreview, ContentHash, ContentRetentionRoot,
@@ -431,6 +432,11 @@ fn collect_composition_hashes(composition: &Composition, roots: &mut BTreeSet<Co
     for component in &composition.components {
         if let Some(data_ref) = &component.data_ref {
             roots.insert(data_ref.content_hash.clone());
+        }
+        for value in component.slot_values.values() {
+            if let ComponentSlotValue::Asset { asset } = value {
+                roots.insert(asset.content_hash.clone());
+            }
         }
     }
 }

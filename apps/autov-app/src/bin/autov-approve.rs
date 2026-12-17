@@ -8,10 +8,11 @@ use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
     AddContentRetentionRootRequest, CreateImportPlanRequest, CreateLocalImportPlanRequest,
     ExecuteContentGcRequest, ExportArtifactRequest, HostRequest, HostResponse,
-    IssueApprovalGrantRequest, RecordAcceptanceReviewRequest, RegisterKnowledgePackRequest,
-    RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
+    IssueApprovalGrantRequest, RecordAcceptanceReviewRequest, RegisterComponentPackRequest,
+    RegisterKnowledgePackRequest, RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
+use autov_contracts::component_pack::{ComponentPackManifest, MAX_COMPONENT_PACK_MANIFEST_BYTES};
 use autov_contracts::content::{
     ContentHash, DatasetImportSpec, RetentionRootKind, RetentionTarget,
 };
@@ -61,6 +62,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("import-url") => import_url(&mut client, &parsed),
         Some("import-file") => import_file(&mut client, &parsed),
         Some("knowledge-register") => knowledge_register(&mut client, &parsed),
+        Some("component-pack-register") => component_pack_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("content-protect") => content_protect(&mut client, &parsed),
         Some("content-unprotect") => content_unprotect(&mut client, &parsed),
@@ -390,6 +392,75 @@ fn knowledge_revoke(
             Ok(ExitCode::FAILURE)
         }
         other => Err(format!("unexpected knowledge revocation response: {other:?}").into()),
+    }
+}
+
+fn component_pack_register(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let source_path = required(parsed, "--path")?.to_owned();
+    let review_ref = required(parsed, "--review-ref")?.to_owned();
+    let canonical = std::fs::canonicalize(&source_path)?;
+    let metadata = std::fs::metadata(&canonical)?;
+    if !metadata.is_file() {
+        return Err("component pack manifest must be a regular file".into());
+    }
+    if metadata.len() > MAX_COMPONENT_PACK_MANIFEST_BYTES {
+        return Err("component pack manifest exceeds the local registration limit".into());
+    }
+    let bytes = std::fs::read(&canonical)?;
+    let manifest: ComponentPackManifest = serde_json::from_slice(&bytes)?;
+    manifest.validate()?;
+    let content_hash = manifest.content_hash()?;
+    println!("Component pack manifest: {}", canonical.display());
+    println!(
+        "Pack: {}@{} hash={}",
+        manifest.pack_id,
+        manifest.version,
+        content_hash.as_str()
+    );
+    println!(
+        "License: {} notice={}",
+        manifest.license.identifier,
+        manifest.license.notice.as_deref().unwrap_or("-")
+    );
+    println!(
+        "Components: {} features={:?}",
+        manifest.components.len(),
+        manifest.allowed_features
+    );
+    println!("Review reference: {review_ref}");
+    confirm(
+        "Type CONFIRM to register this reviewed component pack: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::RegisterComponentPack(
+        RegisterComponentPackRequest {
+            source_path: canonical.to_string_lossy().into_owned(),
+            review_ref,
+        },
+    ))?;
+    match response {
+        HostResponse::ComponentPack(Some(pack)) => {
+            println!(
+                "Registered component pack: id={} version={} hash={} registered_at_ms={}",
+                pack.manifest.pack_id,
+                pack.manifest.version,
+                pack.content_hash.as_str(),
+                pack.registered_at_ms
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::ComponentPack(None) => {
+            eprintln!("autov-approve: component pack registration returned no record");
+            Ok(ExitCode::FAILURE)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected component pack registration response: {other:?}").into()),
     }
 }
 
@@ -758,6 +829,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--max-bytes",
                 "--declarant",
                 "--acquired-at-ms",
+                "--review-ref",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
@@ -801,6 +873,7 @@ fn print_help() {
                  [--dataset-spec <json>]\n\
            knowledge-register --path <knowledge-pack.json> [--project <project-id>] \\\n\
                  --declarant <name>\n\
+           component-pack-register --path <component-pack.json> --review-ref <reference>\n\
            knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
            content-protect --target <asset|artifact> --id <id> \\\n\
                  --kind <user-lock|delivered-artifact> --reason <reason> [--actor <actor>]\n\

@@ -12,6 +12,7 @@ use super::codec::{
 use crate::error::sqlite_error;
 use autov_contracts::capability::CapabilityRegistrySnapshot;
 use autov_contracts::capability::SourceFetchPurpose;
+use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind,
@@ -25,7 +26,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
-    PlanId, ProjectId, RevisionId, WorkspaceId,
+    PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease, RemoteOperation,
@@ -394,6 +395,63 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("insert asset", error))?;
+        Ok(())
+    }
+
+    fn get_component_pack(
+        &mut self,
+        pack_id: &PackId,
+        version: &str,
+    ) -> CoreResult<Option<RegisteredComponentPack>> {
+        self.transaction
+            .query_row(
+                "SELECT pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms
+                 FROM content_component_packs
+                 WHERE pack_id = ?1 AND version = ?2",
+                params![pack_id.as_str(), version],
+                component_pack_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read component pack", error))
+    }
+
+    fn list_component_packs(&mut self) -> CoreResult<Vec<RegisteredComponentPack>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms
+                 FROM content_component_packs
+                 ORDER BY registered_at_ms, pack_id, version",
+            )
+            .map_err(|error| sqlite_error("prepare component pack list", error))?;
+        let rows = statement
+            .query_map([], component_pack_from_row)
+            .map_err(|error| sqlite_error("query component pack list", error))?;
+        let mut packs = Vec::new();
+        for row in rows {
+            packs.push(row.map_err(|error| sqlite_error("read component pack row", error))?);
+        }
+        Ok(packs)
+    }
+
+    fn insert_component_pack(&mut self, pack: &RegisteredComponentPack) -> CoreResult<()> {
+        pack.validate()?;
+        let manifest_json = encode_json(&pack.manifest, "component pack manifest")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_component_packs (
+                    pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    pack.manifest.pack_id.as_str(),
+                    pack.manifest.version.as_str(),
+                    pack.content_hash.as_str(),
+                    manifest_json.as_str(),
+                    pack.review_ref.as_str(),
+                    pack.registered_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert component pack", error))?;
         Ok(())
     }
 
@@ -2351,6 +2409,29 @@ fn asset_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Asset> {
         created_at_ms,
         kind,
     })
+}
+
+fn component_pack_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<RegisteredComponentPack> {
+    let pack_id = parse_stored_id::<PackId>(row.get(0)?, 0)?;
+    let version: String = row.get(1)?;
+    let content_hash = parse_stored_hash(row.get(2)?, 2)?;
+    let manifest: ComponentPackManifest = parse_stored_json(row.get(3)?, 3)?;
+    let review_ref: String = row.get(4)?;
+    let registered_at_ms: i64 = row.get(5)?;
+    if manifest.pack_id != pack_id || manifest.version != version {
+        return Err(row_error(
+            3,
+            corrupt("stored component pack manifest does not match its registration key"),
+        ));
+    }
+    let pack = RegisteredComponentPack {
+        manifest,
+        content_hash,
+        review_ref,
+        registered_at_ms,
+    };
+    pack.validate().map_err(|error| row_error(3, error))?;
+    Ok(pack)
 }
 
 fn representation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Representation> {

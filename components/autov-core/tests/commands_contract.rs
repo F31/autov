@@ -164,3 +164,41 @@ fn removing_a_scene_referenced_by_a_component_instance_is_rejected() {
     assert!(error.message.contains("component instance"));
     assert!(base.scene(&scene_id).is_some());
 }
+
+#[test]
+fn instantiate_component_adds_once_and_rejects_duplicate_ids() {
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let instance = ComponentInstance {
+        instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
+        scene_id: scene_id.clone(),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack"),
+        pack_version: "1.0.0".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned()],
+        slot_values: Default::default(),
+        data_ref: None,
+    };
+    let commands = vec![
+        CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        },
+        CompositionCommand::InstantiateComponent {
+            instance: instance.clone(),
+        },
+    ];
+    let applied =
+        apply_composition_commands(&base_composition(), &commands).expect("instantiate command");
+    assert_eq!(applied.composition.components.len(), 1);
+    assert_eq!(applied.changed_objects.len(), 2);
+    assert_eq!(applied.changed_objects[1].kind, "component");
+    assert_eq!(applied.changed_objects[1].id, "component-1");
+
+    let error = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::InstantiateComponent { instance }],
+    )
+    .expect_err("duplicate component instance must fail");
+    assert_eq!(error.code, ErrorCode::AlreadyExists);
+}

@@ -4,11 +4,13 @@ use crate::files::file_source;
 use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{
     ArtifactView, ArtifactViewRequest, AssetDetail, ExportArtifactRequest, HostInfo, HostRequest,
-    HostResponse, IssueApprovalGrantRequest, JobResult, JobStarted, HOST_PROTOCOL_VERSION,
+    HostResponse, IssueApprovalGrantRequest, JobResult, JobStarted, RegisterComponentPackRequest,
+    HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{
     CapabilityRegistrySnapshot, LocalImportRequest, SourceFetchRequest,
 };
+use autov_contracts::component_pack::{ComponentPackManifest, MAX_COMPONENT_PACK_MANIFEST_BYTES};
 use autov_contracts::content::{ContentHash, KnowledgePack};
 use autov_contracts::delivery::ExportReceipt;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -27,8 +29,8 @@ use autov_core::plan_support::{
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
-    capability_disclosure, capability_registry, delivery, events, job, knowledge, plan,
-    plan_observation, policy, retention,
+    capability_disclosure, capability_registry, component_packs, delivery, events, job, knowledge,
+    plan, plan_observation, policy, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -592,6 +594,19 @@ impl HostService {
                 })?;
                 Ok(HostResponse::Assets(assets))
             }
+            HostRequest::RegisterComponentPack(request) => self.register_component_pack(&request),
+            HostRequest::GetComponentPack { pack_id, version } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ComponentPack(
+                    component_packs::get_component_pack(&mut uow, &pack_id, &version)?,
+                ))
+            }
+            HostRequest::ListComponentPacks => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ComponentPacks(
+                    component_packs::list_component_packs(&mut uow)?,
+                ))
+            }
             HostRequest::RegisterKnowledgePack(request) => {
                 if !request.access_right_confirmed || !request.use_right_confirmed {
                     return Err(CoreError::authorization_required(
@@ -1102,6 +1117,77 @@ impl HostService {
             path: path.to_string_lossy().into_owned(),
         }))
     }
+
+    fn register_component_pack(
+        &self,
+        request: &RegisterComponentPackRequest,
+    ) -> CoreResult<HostResponse> {
+        if request.review_ref.trim().is_empty() {
+            return Err(CoreError::validation(
+                "component pack registration requires a non-empty review reference",
+            )
+            .with_stage("host.component_pack"));
+        }
+        let canonical = std::fs::canonicalize(&request.source_path).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!(
+                    "could not resolve component pack manifest {:?}: {error}",
+                    request.source_path
+                ),
+            )
+            .with_stage("host.component_pack")
+        })?;
+        let metadata = std::fs::metadata(&canonical).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!(
+                    "could not inspect component pack manifest {:?}: {error}",
+                    canonical
+                ),
+            )
+            .with_stage("host.component_pack")
+        })?;
+        if !metadata.is_file() {
+            return Err(CoreError::new(
+                ErrorCode::InvalidInput,
+                "component pack manifest must be a regular file",
+            )
+            .with_stage("host.component_pack"));
+        }
+        if metadata.len() > MAX_COMPONENT_PACK_MANIFEST_BYTES {
+            return Err(CoreError::new(
+                ErrorCode::InvalidInput,
+                "component pack manifest exceeds the local registration limit",
+            )
+            .with_stage("host.component_pack"));
+        }
+        let bytes = std::fs::read(&canonical).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!(
+                    "could not read component pack manifest {:?}: {error}",
+                    canonical
+                ),
+            )
+            .with_stage("host.component_pack")
+        })?;
+        let manifest: ComponentPackManifest = serde_json::from_slice(&bytes).map_err(|error| {
+            CoreError::validation(format!(
+                "component pack manifest JSON could not be parsed: {error}"
+            ))
+            .with_stage("host.component_pack")
+        })?;
+        manifest.validate()?;
+        let mut uow = self.open_uow()?;
+        let registered = component_packs::register_component_pack(
+            &mut uow,
+            manifest,
+            &request.review_ref,
+            SystemClock.now_ms(),
+        )?;
+        Ok(HostResponse::ComponentPack(Some(registered)))
+    }
 }
 
 pub fn database_path(workspace_root: &Path) -> PathBuf {
@@ -1116,6 +1202,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::CreateImportPlan(_)
             | HostRequest::CreateLocalImportPlan(_)
             | HostRequest::RegisterKnowledgePack(_)
+            | HostRequest::RegisterComponentPack(_)
             | HostRequest::RevokeKnowledgeEntry(_)
             | HostRequest::AddContentRetentionRoot(_)
             | HostRequest::RemoveContentRetentionRoot(_)

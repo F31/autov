@@ -83,7 +83,7 @@ pub enum ComponentSlotValue {
 }
 
 impl ComponentSlotValue {
-    fn validate(&self) -> CoreResult<()> {
+    pub(crate) fn validate(&self) -> CoreResult<()> {
         match self {
             Self::Text { text } => {
                 if text.len() > MAX_COMPONENT_SLOT_TEXT_BYTES {

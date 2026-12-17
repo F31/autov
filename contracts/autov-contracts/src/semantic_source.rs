@@ -228,45 +228,61 @@ fn validate_component_manifest(manifest: &ComponentPackSemanticManifest) -> Core
                 "duplicate_component_id",
             ));
         }
-        let mut stable_subobjects = BTreeSet::new();
-        for subobject_id in &component.stable_subobjects {
-            validate_identifier_value(subobject_id, "invalid_stable_subobject")?;
-            if !stable_subobjects.insert(subobject_id.clone()) {
-                return Err(rejected(
-                    ErrorCode::ValidationFailed,
-                    "stable subobject ids must be unique inside one component",
-                    "duplicate_stable_subobject",
-                ));
-            }
+        validate_component_semantics(
+            &component.component_id,
+            &component.stable_subobjects,
+            &component.semantics,
+        )?;
+    }
+    Ok(())
+}
+
+/// Shared validation for reviewed component semantic declarations. The full
+/// component-pack manifest delegates here so one semantic rule set is used.
+pub(crate) fn validate_component_semantics(
+    component_id: &str,
+    stable_subobjects: &[String],
+    semantics: &[ComponentSemanticEntry],
+) -> CoreResult<()> {
+    validate_identifier_value(component_id, "invalid_component_id")?;
+    let mut declared_subobjects = BTreeSet::new();
+    for subobject_id in stable_subobjects {
+        validate_identifier_value(subobject_id, "invalid_stable_subobject")?;
+        if !declared_subobjects.insert(subobject_id.clone()) {
+            return Err(rejected(
+                ErrorCode::ValidationFailed,
+                "stable subobject ids must be unique inside one component",
+                "duplicate_stable_subobject",
+            ));
         }
-        let mut semantic_keys = BTreeSet::new();
-        for entry in &component.semantics {
-            validate_identifier_value(entry.key.name(), "invalid_semantic_name")?;
-            if !semantic_keys.insert(key_identity(&entry.key)) {
+    }
+    let mut semantic_keys = BTreeSet::new();
+    for entry in semantics {
+        validate_identifier_value(entry.key.name(), "invalid_semantic_name")?;
+        if !semantic_keys.insert(key_identity(&entry.key)) {
+            return Err(rejected(
+                ErrorCode::ValidationFailed,
+                "semantic keys must be unique inside one component",
+                "duplicate_semantic_key",
+            ));
+        }
+        validate_target_list(&entry.targets)?;
+        let mut targets = BTreeSet::new();
+        for target_id in &entry.targets {
+            validate_identifier_value(target_id, "invalid_stable_subobject")?;
+            if !targets.insert(target_id.clone()) {
                 return Err(rejected(
                     ErrorCode::ValidationFailed,
-                    "semantic keys must be unique inside one component",
-                    "duplicate_semantic_key",
+                    "one semantic entry must not repeat its target",
+                    "duplicate_semantic_target",
                 ));
             }
-            validate_target_list(&entry.targets)?;
-            let mut targets = BTreeSet::new();
-            for target_id in &entry.targets {
-                validate_identifier_value(target_id, "invalid_stable_subobject")?;
-                if !targets.insert(target_id.clone()) {
-                    return Err(rejected(
-                        ErrorCode::ValidationFailed,
-                        "one semantic entry must not repeat its target",
-                        "duplicate_semantic_target",
-                    ));
-                }
-                if !stable_subobjects.contains(target_id) {
-                    return Err(rejected(
-                        ErrorCode::ValidationFailed,
-                        "semantic target is not a declared stable subobject",
-                        "unknown_semantic_target",
-                    ));
-                }
+            if !declared_subobjects.contains(target_id) {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "semantic target is not a declared stable subobject",
+                    "unknown_semantic_target",
+                ));
             }
         }
     }

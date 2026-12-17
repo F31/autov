@@ -1,10 +1,12 @@
 use crate::commands::apply_composition_commands;
+use crate::component_packs;
 use crate::ids::revision_id_for;
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
+use autov_contracts::component::{ComponentInstance, ComponentSlotValue};
 use autov_contracts::composition::{Canvas, Color, Composition, LayerContent};
 use autov_contracts::content::{
-    AssetRef, AssetRelation, AssetRelationKind, AssetUsage, ContentHash,
+    AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage, ContentHash,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
@@ -88,10 +90,22 @@ pub fn create_project(
                 format!("project {project_id} already exists"),
             ));
         }
+        component_packs::validate_composition_instances(
+            repositories,
+            &initial_revision.composition,
+        )?;
         repositories.projects().insert_project(&project)?;
         repositories
             .revisions()
             .insert_revision(&initial_revision)?;
+        record_content_usage(
+            repositories,
+            &initial_revision.composition,
+            &initial_revision.composition,
+            &project_id,
+            &revision_id,
+            now_ms,
+        )?;
         Ok(ProjectCreateResult {
             project,
             initial_revision,
@@ -140,7 +154,6 @@ pub fn apply_commands(
                 "base revision belongs to a different project",
             ));
         }
-
         if let Some(record) = existing_idempotency {
             if record.request_digest != digest {
                 return Err(CoreError::idempotency_conflict(
@@ -174,6 +187,7 @@ pub fn apply_commands(
             )));
         }
 
+        component_packs::validate_component_commands(repositories, &request.commands)?;
         let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
         let new_revision_number = base_revision.revision_number.saturating_add(1);
         let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
@@ -272,6 +286,7 @@ pub fn adopt_prepared_artifacts(
                 "base revision belongs to a different project",
             ));
         }
+        component_packs::validate_component_commands(repositories, &request.commands)?;
         let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
         for artifact in &request.artifacts {
             let stored = repositories
@@ -437,6 +452,11 @@ fn record_content_usage(
     revision_id: &RevisionId,
     now_ms: i64,
 ) -> CoreResult<()> {
+    let usage_context = ComponentUsageContext {
+        project_id,
+        revision_id,
+        now_ms,
+    };
     for scene in &new.scenes {
         for layer in &scene.layers {
             let LayerContent::Image(image) = &layer.content else {
@@ -513,6 +533,90 @@ fn record_content_usage(
             }
         }
     }
+    for component in &new.components {
+        if let Some(data_ref) = &component.data_ref {
+            record_component_asset_usage(
+                repositories,
+                component,
+                data_ref,
+                "data",
+                "component_data",
+                true,
+                &usage_context,
+            )?;
+        }
+        for (slot_name, value) in &component.slot_values {
+            let ComponentSlotValue::Asset { asset } = value else {
+                continue;
+            };
+            record_component_asset_usage(
+                repositories,
+                component,
+                asset,
+                &format!("slot-{slot_name}"),
+                "component_slot",
+                false,
+                &usage_context,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+struct ComponentUsageContext<'a> {
+    project_id: &'a ProjectId,
+    revision_id: &'a RevisionId,
+    now_ms: i64,
+}
+
+fn record_component_asset_usage(
+    repositories: &mut dyn Repositories,
+    component: &ComponentInstance,
+    asset: &AssetRef,
+    usage_suffix: &str,
+    purpose: &str,
+    require_dataset: bool,
+    context: &ComponentUsageContext<'_>,
+) -> CoreResult<()> {
+    let stored = repositories
+        .content()
+        .get_asset(&asset.asset_id)?
+        .ok_or_else(|| {
+            CoreError::not_found(format!(
+                "component instance {} references missing asset {}",
+                component.instance_id, asset.asset_id
+            ))
+            .with_stage("component.assets")
+        })?;
+    if stored.content_hash != asset.content_hash {
+        return Err(CoreError::validation(format!(
+            "component instance {} asset {} hash mismatch",
+            component.instance_id, asset.asset_id
+        ))
+        .with_stage("component.assets"));
+    }
+    if require_dataset && stored.kind != AssetKind::DatasetAsset {
+        return Err(CoreError::validation(format!(
+            "component instance {} data_ref {} must reference a DatasetAsset snapshot",
+            component.instance_id, asset.asset_id
+        ))
+        .with_stage("component.assets"));
+    }
+    repositories.content().insert_asset_usage(&AssetUsage {
+        usage_id: format!(
+            "usage-{}-component-{}-{}",
+            context.revision_id.as_str(),
+            component.instance_id.as_str(),
+            usage_suffix
+        ),
+        asset_id: asset.asset_id.clone(),
+        content_hash: asset.content_hash.clone(),
+        representation_id: None,
+        purpose: purpose.to_owned(),
+        project_id: Some(context.project_id.clone()),
+        revision_id: Some(context.revision_id.clone()),
+        created_at_ms: context.now_ms,
+    })?;
     Ok(())
 }
 

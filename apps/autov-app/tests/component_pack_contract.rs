@@ -1,0 +1,633 @@
+use autov_app::service::HostService;
+use autov_contracts::api::{HostRequest, HostResponse, RegisterComponentPackRequest};
+use autov_contracts::capability::{
+    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
+    RenderedFrames,
+};
+use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component_pack::{
+    build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
+    ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
+    COMPONENT_PACK_SCHEMA_VERSION,
+};
+use autov_contracts::composition::{
+    Canvas, Color, Composition, DurationSpec, PlacementMode, Scene,
+};
+use autov_contracts::content::{Asset, AssetKind, AssetRef, ContentHash, RightsRecord};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{
+    AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
+};
+use autov_contracts::ports::{
+    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer, UnitOfWork,
+};
+use autov_contracts::project::{
+    ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+};
+use autov_contracts::time::RationalTime;
+use autov_infra::SqliteUnitOfWork;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+struct TestDir {
+    path: PathBuf,
+}
+
+impl TestDir {
+    fn new(label: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("autov-{label}-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(path.join(".autov"))?;
+        Ok(Self { path })
+    }
+
+    fn database(&self) -> PathBuf {
+        self.path.join(".autov").join("autov.db")
+    }
+}
+
+impl Drop for TestDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+struct UnusedRenderer;
+impl Scene2DRenderer for UnusedRenderer {
+    fn render_frames(
+        &self,
+        _spec: &RenderSpec,
+        _output_dir: &Path,
+        _cancel: &CancelToken,
+    ) -> CoreResult<RenderedFrames> {
+        Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "component pack test does not execute render nodes",
+        ))
+    }
+}
+
+struct UnusedProbe;
+impl MediaProbeProvider for UnusedProbe {
+    fn probe(
+        &self,
+        _request: &MediaProbeRequest,
+        _cancel: &CancelToken,
+    ) -> CoreResult<MediaProbeResult> {
+        Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "component pack test does not execute probe nodes",
+        ))
+    }
+}
+
+struct UnusedComposer;
+impl MediaComposeProvider for UnusedComposer {
+    fn compose_frames(
+        &self,
+        _request: &MediaComposeRequest,
+        _cancel: &CancelToken,
+    ) -> CoreResult<MediaComposeResult> {
+        Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "component pack test does not execute compose nodes",
+        ))
+    }
+}
+
+fn providers() -> Arc<Providers> {
+    Arc::new(Providers {
+        renderer: Arc::new(UnusedRenderer),
+        media_probe: Arc::new(UnusedProbe),
+        media_compose: Arc::new(UnusedComposer),
+        source_fetch: None,
+        local_import: None,
+    })
+}
+
+fn manifest() -> ComponentPackManifest {
+    ComponentPackManifest {
+        schema_version: COMPONENT_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-card").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        license: ComponentPackLicense {
+            identifier: "Apache-2.0".to_owned(),
+            notice: Some("Component pack test".to_owned()),
+        },
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![ComponentDefinition {
+            component_id: "card".to_owned(),
+            stable_subobjects: vec!["title".to_owned(), "subtitle".to_owned()],
+            semantics: Vec::new(),
+            slots: vec![
+                ComponentSlotDefinition {
+                    name: "title".to_owned(),
+                    kind: ComponentSlotKind::Text,
+                    required: true,
+                    max_text_bytes: Some(32),
+                    minimum: None,
+                    maximum: None,
+                    unit: None,
+                    default: Some(ComponentSlotValue::Text {
+                        text: "Untitled".to_owned(),
+                    }),
+                },
+                ComponentSlotDefinition {
+                    name: "headline".to_owned(),
+                    kind: ComponentSlotKind::Text,
+                    required: true,
+                    max_text_bytes: Some(64),
+                    minimum: None,
+                    maximum: None,
+                    unit: None,
+                    default: None,
+                },
+                ComponentSlotDefinition {
+                    name: "count".to_owned(),
+                    kind: ComponentSlotKind::Number,
+                    required: false,
+                    max_text_bytes: None,
+                    minimum: Some(0.0),
+                    maximum: Some(10.0),
+                    unit: Some("items".to_owned()),
+                    default: None,
+                },
+                ComponentSlotDefinition {
+                    name: "dataset".to_owned(),
+                    kind: ComponentSlotKind::Asset,
+                    required: false,
+                    max_text_bytes: None,
+                    minimum: None,
+                    maximum: None,
+                    unit: None,
+                    default: None,
+                },
+            ],
+            required_features: BTreeSet::from(["2d".to_owned()]),
+        }],
+    }
+}
+
+fn valid_values() -> BTreeMap<String, ComponentSlotValue> {
+    BTreeMap::from([
+        (
+            "headline".to_owned(),
+            ComponentSlotValue::Text {
+                text: "GPU facts".to_owned(),
+            },
+        ),
+        (
+            "count".to_owned(),
+            ComponentSlotValue::Number { value: 5.0 },
+        ),
+    ])
+}
+
+fn service(workspace: &TestDir) -> HostService {
+    HostService::new(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace().expect("workspace"),
+        1,
+        providers(),
+    )
+    .with_trusted_approver(Some(std::env::current_exe().expect("current executable")))
+}
+
+fn write_manifest(workspace: &TestDir, name: &str, manifest: &ComponentPackManifest) -> PathBuf {
+    let path = workspace.path.join(name);
+    let bytes = serde_json::to_vec(manifest).expect("serialize manifest");
+    std::fs::write(&path, bytes).expect("write manifest");
+    path
+}
+
+fn register_pack(
+    service: &HostService,
+    manifest_path: &Path,
+    review_ref: &str,
+    client: &Path,
+) -> Result<RegisteredComponentPack, CoreError> {
+    let response = service.handle_for_client(
+        HostRequest::RegisterComponentPack(RegisterComponentPackRequest {
+            source_path: manifest_path.to_string_lossy().into_owned(),
+            review_ref: review_ref.to_owned(),
+        }),
+        Some(client),
+    );
+    match response {
+        HostResponse::ComponentPack(Some(pack)) => Ok(pack),
+        HostResponse::Error(error) => Err(error),
+        other => panic!("unexpected component pack registration response: {other:?}"),
+    }
+}
+
+fn create_project(
+    service: &HostService,
+) -> Result<(ProjectId, RevisionId), Box<dyn std::error::Error>> {
+    let response = service.handle(HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(ProjectId::new("project-component")?),
+        name: "Component project".to_owned(),
+        goal: VideoGoalSpec::new("Component project"),
+        initial_composition: None,
+        actor: "test".to_owned(),
+    })));
+    match response {
+        HostResponse::ProjectCreated(created) => Ok((
+            created.project.project_id,
+            created.initial_revision.revision_id,
+        )),
+        HostResponse::Error(error) => Err(Box::new(error)),
+        other => Err(format!("unexpected project create response: {other:?}").into()),
+    }
+}
+
+fn apply_commands(
+    service: &HostService,
+    project_id: &ProjectId,
+    base_revision_id: &RevisionId,
+    key: &str,
+    commands: Vec<CompositionCommand>,
+) -> Result<CommandResult, CoreError> {
+    let response = service.handle(HostRequest::ApplyCommands(ApplyCommandsRequest {
+        project_id: project_id.clone(),
+        base_revision_id: base_revision_id.clone(),
+        idempotency_key: key.to_owned(),
+        commands,
+        actor: "test".to_owned(),
+    }));
+    match response {
+        HostResponse::CommandsApplied(result) => Ok(result),
+        HostResponse::Error(error) => Err(error),
+        other => panic!("unexpected commands response: {other:?}"),
+    }
+}
+
+fn add_scene(
+    service: &HostService,
+    project_id: &ProjectId,
+    base_revision_id: &RevisionId,
+    key: &str,
+) -> Result<RevisionId, CoreError> {
+    apply_commands(
+        service,
+        project_id,
+        base_revision_id,
+        key,
+        vec![CompositionCommand::AddScene {
+            scene_id: SceneId::new("scene-1").expect("scene"),
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        }],
+    )
+    .map(|result| result.revision_id)
+}
+
+fn get_component(
+    service: &HostService,
+    pack_id: &PackId,
+    version: &str,
+) -> RegisteredComponentPack {
+    match service.handle(HostRequest::GetComponentPack {
+        pack_id: pack_id.clone(),
+        version: version.to_owned(),
+    }) {
+        HostResponse::ComponentPack(Some(pack)) => pack,
+        other => panic!("unexpected component pack response: {other:?}"),
+    }
+}
+
+#[test]
+fn trusted_component_pack_registration_is_immutable_and_listed() {
+    let workspace = TestDir::new("component-pack-register").expect("temp dir");
+    let service = service(&workspace);
+    let manifest = manifest();
+    let manifest_path = write_manifest(&workspace, "component-pack.json", &manifest);
+    let review_ref = "review:pack-card@1.0.0";
+    let untrusted = register_pack(
+        &service,
+        &manifest_path,
+        review_ref,
+        Path::new("C:/untrusted/autov-approve.exe"),
+    )
+    .expect_err("untrusted registration must fail");
+    assert_eq!(untrusted.code, ErrorCode::AuthorizationRequired);
+
+    let registered = register_pack(
+        &service,
+        &manifest_path,
+        review_ref,
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect("trusted registration succeeds");
+    assert_eq!(registered.manifest, manifest);
+    assert_eq!(
+        registered.content_hash,
+        manifest.content_hash().expect("manifest hash")
+    );
+    assert_eq!(registered.review_ref, review_ref);
+    assert_eq!(
+        get_component(&service, &manifest.pack_id, &manifest.version),
+        registered
+    );
+
+    let repeated = register_pack(
+        &service,
+        &manifest_path,
+        review_ref,
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect("identical re-registration is idempotent");
+    assert_eq!(repeated.registered_at_ms, registered.registered_at_ms);
+
+    let mut changed = manifest;
+    changed.license.notice = Some("Changed without a version bump".to_owned());
+    let changed_path = write_manifest(&workspace, "component-pack-changed.json", &changed);
+    let conflict = register_pack(
+        &service,
+        &changed_path,
+        "review:pack-card@1.0.0:changed",
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect_err("same version with different content must fail");
+    assert_eq!(conflict.code, ErrorCode::AlreadyExists);
+
+    match service.handle(HostRequest::ListComponentPacks) {
+        HostResponse::ComponentPacks(packs) => {
+            assert_eq!(packs.len(), 1);
+            assert_eq!(packs[0], registered);
+        }
+        other => panic!("unexpected component pack list response: {other:?}"),
+    }
+}
+
+#[test]
+fn instantiate_component_validates_registered_pack_slots_and_assets() {
+    let workspace = TestDir::new("component-pack-instantiate").expect("temp dir");
+    let service = service(&workspace);
+    let manifest = manifest();
+    let manifest_path = write_manifest(&workspace, "component-pack.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-card@1.0.0",
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect("pack registered");
+    let (project_id, initial_revision) = create_project(&service).expect("project created");
+    let scene_revision =
+        add_scene(&service, &project_id, &initial_revision, "scene").expect("scene");
+
+    let mut invalid_instance = build_component_instance(
+        &manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-invalid").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("valid instance before removing required slot");
+    invalid_instance.slot_values.remove("headline");
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &scene_revision,
+        "invalid-slot",
+        vec![CompositionCommand::InstantiateComponent {
+            instance: invalid_instance,
+        }],
+    )
+    .expect_err("registered pack with invalid slots must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("missing_required_slot")
+    );
+
+    let mut unregistered_manifest = manifest.clone();
+    unregistered_manifest.version = "2.0.0".to_owned();
+    let unregistered_instance = build_component_instance(
+        &unregistered_manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-unregistered").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("instance for unregistered pack");
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &scene_revision,
+        "unregistered-pack",
+        vec![CompositionCommand::InstantiateComponent {
+            instance: unregistered_instance,
+        }],
+    )
+    .expect_err("unregistered pack must be rejected");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_pack_not_registered")
+    );
+
+    let dataset = Asset {
+        asset_id: AssetId::new("dataset-1").expect("asset"),
+        content_hash: ContentHash::from_bytes(b"dataset-snapshot"),
+        media_type: "application/json".to_owned(),
+        byte_len: 16,
+        original_name: Some("snapshot.json".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 1_000,
+        kind: AssetKind::DatasetAsset,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database()).expect("sqlite");
+        uow.transaction(&mut |repositories| repositories.content().insert_asset(&dataset))
+            .expect("seed dataset asset");
+    }
+    let data_ref = AssetRef {
+        asset_id: dataset.asset_id.clone(),
+        content_hash: dataset.content_hash.clone(),
+    };
+    let mut slot_values = valid_values();
+    slot_values.insert(
+        "dataset".to_owned(),
+        ComponentSlotValue::Asset {
+            asset: data_ref.clone(),
+        },
+    );
+    let instance = build_component_instance(
+        &manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("instance"),
+        "card",
+        slot_values,
+        Some(data_ref),
+    )
+    .expect("valid component instance");
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &scene_revision,
+        "valid-component",
+        vec![CompositionCommand::InstantiateComponent {
+            instance: instance.clone(),
+        }],
+    )
+    .expect("registered pack instantiation succeeds");
+    let revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: applied.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        other => panic!("unexpected revision response: {other:?}"),
+    };
+    assert_eq!(revision.composition.components, vec![instance]);
+
+    let detail = match service.handle(HostRequest::GetAsset {
+        asset_id: dataset.asset_id,
+    }) {
+        HostResponse::Asset(Some(detail)) => detail,
+        other => panic!("unexpected asset response: {other:?}"),
+    };
+    assert!(detail
+        .usages
+        .iter()
+        .any(|usage| usage.purpose == "component_data"));
+    assert!(detail
+        .usages
+        .iter()
+        .any(|usage| usage.purpose == "component_slot"));
+
+    let source = Asset {
+        asset_id: AssetId::new("source-1").expect("asset"),
+        content_hash: ContentHash::from_bytes(b"source-media"),
+        media_type: "image/png".to_owned(),
+        byte_len: 12,
+        original_name: Some("source.png".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 1_000,
+        kind: AssetKind::SourceAsset,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database()).expect("sqlite");
+        uow.transaction(&mut |repositories| repositories.content().insert_asset(&source))
+            .expect("seed source asset");
+    }
+    let wrong_data_instance = build_component_instance(
+        &manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-wrong-data").expect("instance"),
+        "card",
+        valid_values(),
+        Some(AssetRef {
+            asset_id: source.asset_id,
+            content_hash: source.content_hash,
+        }),
+    )
+    .expect("structurally valid instance with a non-dataset data_ref");
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "wrong-data-kind",
+        vec![CompositionCommand::InstantiateComponent {
+            instance: wrong_data_instance,
+        }],
+    )
+    .expect_err("data_ref must reference a dataset snapshot");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(error.stage.as_deref(), Some("component.assets"));
+    let project = match service.handle(HostRequest::ProjectGet {
+        project_id: project_id.clone(),
+    }) {
+        HostResponse::Project(Some(project)) => project,
+        other => panic!("unexpected project response: {other:?}"),
+    };
+    assert_eq!(project.head_revision_id, applied.revision_id);
+}
+
+#[test]
+fn project_initial_composition_requires_registered_component_packs() {
+    let workspace = TestDir::new("component-pack-initial").expect("temp dir");
+    let service = service(&workspace);
+    let manifest = manifest();
+    let scene_id = SceneId::new("scene-1").expect("scene");
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.scenes.push(Scene {
+        id: scene_id.clone(),
+        duration: DurationSpec::fixed(RationalTime::new(1, 1, 1).expect("time")).expect("duration"),
+        layers: Vec::new(),
+        animations: Vec::new(),
+    });
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![scene_id.clone()],
+        constraints: Vec::new(),
+    };
+    composition.components.push(
+        build_component_instance(
+            &manifest,
+            scene_id,
+            ComponentInstanceId::new("component-1").expect("instance"),
+            "card",
+            valid_values(),
+            None,
+        )
+        .expect("component instance"),
+    );
+    let request = || {
+        HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+            project_id: Some(ProjectId::new("project-initial-component").expect("project")),
+            name: "Initial component".to_owned(),
+            goal: VideoGoalSpec::new("Initial component"),
+            initial_composition: Some(composition.clone()),
+            actor: "test".to_owned(),
+        }))
+    };
+    let error = match service.handle(request()) {
+        HostResponse::Error(error) => error,
+        other => panic!("unexpected project create response: {other:?}"),
+    };
+    assert_eq!(error.code, ErrorCode::MissingInput);
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_pack_not_registered")
+    );
+    match service.handle(HostRequest::ProjectGet {
+        project_id: ProjectId::new("project-initial-component").expect("project"),
+    }) {
+        HostResponse::Project(None) => {}
+        other => panic!("failed project creation must not persist: {other:?}"),
+    }
+
+    let manifest_path = write_manifest(&workspace, "component-pack.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-card@1.0.0",
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect("pack registered");
+    match service.handle(request()) {
+        HostResponse::ProjectCreated(created) => {
+            assert_eq!(created.initial_revision.composition.components.len(), 1);
+        }
+        other => panic!("unexpected project create response after registration: {other:?}"),
+    }
+}

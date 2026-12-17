@@ -1,3 +1,4 @@
+use crate::component::ComponentInstance;
 use crate::composition::{Animation, Composition, Layer, ManualLock, PlacementMode, Transform};
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
@@ -207,6 +208,9 @@ pub enum CompositionCommand {
     },
     RemoveManualLock {
         lock: ManualLock,
+    },
+    InstantiateComponent {
+        instance: ComponentInstance,
     },
 }
 

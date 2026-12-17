@@ -2,6 +2,10 @@ mod common;
 
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
+use autov_contracts::component_pack::{
+    ComponentDefinition, ComponentPackLicense, ComponentPackManifest, RegisteredComponentPack,
+    COMPONENT_PACK_SCHEMA_VERSION,
+};
 use autov_contracts::composition::{Canvas, Color, Composition, LEGACY_COMPOSITION_SCHEMA_VERSION};
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRelation, AssetRelationKind,
@@ -10,8 +14,8 @@ use autov_contracts::content::{
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId,
-    RevisionId, WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PackId, PlanId,
+    ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
@@ -86,6 +90,30 @@ fn sample_revision(
         created_at_ms: NOW + i64::try_from(revision_number).unwrap_or(0) * 10,
         actor: "tester".to_owned(),
     })
+}
+
+fn sample_component_pack() -> CoreResult<RegisteredComponentPack> {
+    RegisteredComponentPack::new(
+        ComponentPackManifest {
+            schema_version: COMPONENT_PACK_SCHEMA_VERSION,
+            pack_id: PackId::new("pack-card")?,
+            version: "1.0.0".to_owned(),
+            license: ComponentPackLicense {
+                identifier: "Apache-2.0".to_owned(),
+                notice: None,
+            },
+            allowed_features: BTreeSet::from(["2d".to_owned()]),
+            components: vec![ComponentDefinition {
+                component_id: "card".to_owned(),
+                stable_subobjects: vec!["title".to_owned()],
+                semantics: Vec::new(),
+                slots: Vec::new(),
+                required_features: BTreeSet::from(["2d".to_owned()]),
+            }],
+        },
+        "review:pack-card@1.0.0",
+        NOW,
+    )
 }
 
 fn sample_idempotency(key: &str, revision_id: &str) -> CoreResult<StoredIdempotency> {
@@ -1182,6 +1210,60 @@ fn legacy_v1_composition_snapshot_remains_readable() -> CoreResult<()> {
         read.composition.schema_version,
         LEGACY_COMPOSITION_SCHEMA_VERSION
     );
+    Ok(())
+}
+
+#[test]
+fn component_pack_registration_round_trips_and_rejects_tampering() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-component-pack");
+    let database_path = temp.path().join("workspace.sqlite");
+    let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    let pack = sample_component_pack()?;
+    let pack_id = pack.manifest.pack_id.clone();
+    let version = pack.manifest.version.clone();
+    unit_of_work
+        .transaction(&mut |repositories| repositories.content().insert_component_pack(&pack))?;
+
+    let mut stored = None;
+    let mut listed = Vec::new();
+    unit_of_work.transaction(&mut |repositories| {
+        stored = repositories
+            .content()
+            .get_component_pack(&pack_id, &version)?;
+        listed = repositories.content().list_component_packs()?;
+        Ok(())
+    })?;
+    assert_eq!(stored, Some(pack.clone()));
+    assert_eq!(listed, vec![pack.clone()]);
+
+    let connection = open_raw(&database_path)?;
+    let tampered_hash = "f".repeat(64);
+    connection
+        .execute(
+            "UPDATE content_component_packs SET content_hash = ?1 WHERE pack_id = ?2",
+            rusqlite::params![tampered_hash, pack_id.as_str()],
+        )
+        .map_err(|error| database_error("tamper component pack hash", error))?;
+    drop(connection);
+
+    let mut tampered = None;
+    let outcome = unit_of_work.transaction(&mut |repositories| {
+        tampered = repositories
+            .content()
+            .get_component_pack(&pack_id, &version)?;
+        Ok(())
+    });
+    let error = match outcome {
+        Ok(()) => {
+            return Err(CoreError::new(
+                ErrorCode::Internal,
+                "tampered component pack must be rejected",
+            ));
+        }
+        Err(error) => error,
+    };
+    assert_eq!(error.code, ErrorCode::Database);
+    assert!(tampered.is_none());
     Ok(())
 }
 

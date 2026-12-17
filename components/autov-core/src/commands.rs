@@ -314,6 +314,23 @@ fn apply_one(
             composition.manual_locks.remove(index);
             changed.push(changed_object("manual_lock", lock_key(lock)));
         }
+        CompositionCommand::InstantiateComponent { instance } => {
+            instance.validate()?;
+            if composition.component(&instance.instance_id).is_some() {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("component instance {} already exists", instance.instance_id),
+                ));
+            }
+            if composition.scene(&instance.scene_id).is_none() {
+                return Err(CoreError::not_found(format!(
+                    "scene {} not found",
+                    instance.scene_id
+                )));
+            }
+            composition.components.push(instance.clone());
+            changed.push(changed_object("component", &instance.instance_id));
+        }
     }
     Ok(())
 }

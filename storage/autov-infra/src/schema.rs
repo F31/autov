@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 14;
+pub const SCHEMA_VERSION: u32 = 15;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -78,6 +78,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 14,
         sql: SCHEMA_V14,
+    },
+    Migration {
+        version: 15,
+        sql: SCHEMA_V15,
     },
 ];
 
@@ -442,6 +446,21 @@ CREATE INDEX job_remote_operations_unknown_idx
     ON job_remote_operations (state, updated_at_ms);
 "#;
 
+const SCHEMA_V15: &str = r#"
+CREATE TABLE content_component_packs (
+    pack_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    manifest_json TEXT NOT NULL,
+    review_ref TEXT NOT NULL,
+    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+    PRIMARY KEY (pack_id, version),
+    UNIQUE (content_hash)
+);
+CREATE INDEX content_component_packs_registered_idx
+    ON content_component_packs (registered_at_ms, pack_id, version);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -629,5 +648,19 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing remote operations table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 15)
+            .expect("v15 migration");
+        connection.execute_batch(migration.sql).expect("apply v15");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'table' AND name = 'content_component_packs'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing component packs table");
     }
 }

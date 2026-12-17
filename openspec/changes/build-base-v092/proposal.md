@@ -2,7 +2,7 @@
 
 ## Why
 
-V0.9.3 在 V0.9.2 基础上收敛 AI 原生接口、渐进说明、紧凑反馈与轻量生产，不新增架构层、数据库、运行时或发布单元。Base 仍是首个可独立发布的单元；当前仓库已有生产 Rust 垂直切片、SQLite Schema v14、Composition Schema v2 与 44/101 项 Base 任务证据（Core Host/IPC、Revision、Plan/Job、Policy、导入、恢复、远程对账与验收导出），但 B01–B10 的完整产品、桌面/MCP、黄金 A/B、M1 与发布门禁仍未完成。详见 [V0.9.3 设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) §27、§30.1、§31、§39。
+V0.9.3 在 V0.9.2 基础上收敛 AI 原生接口、渐进说明、紧凑反馈与轻量生产，不新增架构层、数据库、运行时或发布单元。Base 仍是首个可独立发布的单元；当前仓库已有生产 Rust 垂直切片、SQLite Schema v15、Composition Schema v2 与 45/102 项 Base 任务证据（Core Host/IPC、Revision、Plan/Job、Policy、导入、恢复、远程对账与验收导出），但 B01–B10 的完整产品、桌面/MCP、黄金 A/B、M1 与发布门禁仍未完成。详见 [V0.9.3 设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) §27、§30.1、§31、§39。
 
 Base 的产品价值不是“能导出视频”，而是用户能用自然语言或普通向导，在不理解 Provider、Job、IR 的情况下得到可编辑、可局部修改、可追溯的真实成片。黄金 A（文档培训）与黄金 B（长转短）是这条路径的必要证据；同时无 LLM 路径必须与 Agent 路径使用同一 IR 与命令语义，M1 必须真实完成受控自动组合。变更目录名保留历史创建名 `build-base-v092`，当前设计基线以 V0.9.3 为准。
 
@@ -36,7 +36,7 @@ Base 的产品价值不是“能导出视频”，而是用户能用自然语言
 
 ## Impact
 
-- 当前已有生产 Rust 实现、Schema v14 与测试证据；本次 V0.9.3 更新以规格、任务和基线文档为主，不改动运行时行为。后续 V093 任务实现必须遵守 `openspec/config.yaml` 的范围、状态单主与架构不变量。
+- 当前已有生产 Rust 实现、Schema v15 与测试证据；本次 V0.9.3 更新以规格、任务和基线文档为主，不改动运行时行为。后续 V093 任务实现必须遵守 `openspec/config.yaml` 的范围、状态单主与架构不变量。
 - 影响未来的 apps（`core-host`、`desktop-tauri`、`cli`、`mcp-server`）、kernel、contracts、components、providers、storage、packs 与测试目录，对应关系见 `design.md`。
 - Base 发布受独立门禁约束：必须在 H0 环境通过适用 blocking 项、形成 B01–B10 证据并验证无 Speech/3D/生成依赖的离线路径；S0 证伪失败或 S0.5 冻结不通过时不得进入受影响的实现阶段。
 - 预期外部依赖包括 FFmpeg 构建及许可、一个经 PoC 选定的主 2D Renderer、一个经 PoC 选定的内置 Agent Runtime、字体与示例素材许可。未取得证据与许可的候选不得进入发布包。

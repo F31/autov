@@ -1,4 +1,5 @@
 use crate::capability::{CapabilityRegistrySnapshot, FontResource, SourceFetchPurpose};
+use crate::component_pack::RegisteredComponentPack;
 use crate::content::{
     Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ContentGcExecution, ContentGcPreview,
     ContentHash, ContentRetentionRoot, DatasetImportSpec, ImportReport, ImportSession,
@@ -8,7 +9,7 @@ use crate::delivery::{AcceptanceReport, ExportReceipt, ReviewDecision};
 use crate::error::CoreError;
 use crate::events::{EventCursor, EventPage};
 use crate::ids::{
-    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId,
+    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PackId, PlanId, ProjectId, RevisionId,
     WorkspaceId,
 };
 use crate::job::{CancelOutcome, Job};
@@ -22,7 +23,7 @@ use crate::project::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 2;
+pub const HOST_PROTOCOL_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -103,6 +104,13 @@ pub struct RegisterKnowledgePackRequest {
     pub access_right_confirmed: bool,
     pub use_right_confirmed: bool,
     pub declarant: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterComponentPackRequest {
+    pub source_path: String,
+    pub review_ref: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -297,6 +305,12 @@ pub enum HostRequest {
         asset_id: AssetId,
     },
     ListAssets,
+    RegisterComponentPack(RegisterComponentPackRequest),
+    GetComponentPack {
+        pack_id: PackId,
+        version: String,
+    },
+    ListComponentPacks,
     RegisterKnowledgePack(RegisterKnowledgePackRequest),
     SearchKnowledge(SearchKnowledgeRequest),
     GetKnowledgeEntry {
@@ -371,6 +385,8 @@ pub enum HostResponse {
     Artifact(Option<ArtifactView>),
     Asset(Option<AssetDetail>),
     Assets(Vec<Asset>),
+    ComponentPack(Option<RegisteredComponentPack>),
+    ComponentPacks(Vec<RegisteredComponentPack>),
     KnowledgeEntries(Vec<KnowledgeEntry>),
     KnowledgeEntry(Option<KnowledgeEntry>),
     KnowledgeIndex(u64),

@@ -15,6 +15,7 @@
         "content_asset_relations",
         "content_import_sessions",
         "content_knowledge_entries",
+        "content_component_packs",
         "content_retention_roots"
       ],
       "PlanRepository": [
@@ -55,6 +56,7 @@
     "composition_json": "project_revisions",
     "plan_json": "plan_plans",
     "goal_json": "project_projects",
+    "manifest_json": "content_component_packs",
     "grant_json": "policy_grants",
     "entry_json": "policy_budget_entries",
     "event_json": "event_outbox"

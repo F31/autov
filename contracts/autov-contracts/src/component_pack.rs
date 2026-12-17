@@ -1,0 +1,595 @@
+//! Reviewed component-pack manifest and slot-schema contract.
+//!
+//! A manifest is declarative metadata: pack identity, license, allowed
+//! features, component definitions, stable subobjects, semantic declarations
+//! and typed slot schemas. It contains no executable code. Its canonical hash
+//! is the pack identity pinned by a [`ComponentInstance`]. Registration,
+//! installation and review evidence are recorded by the owning Content store
+//! through the trusted local channel; this module only validates and derives
+//! pure values.
+
+use crate::canonical::canonical_hash;
+use crate::component::{
+    ComponentInstance, ComponentSlotValue, MAX_COMPONENT_PACK_VERSION_BYTES,
+    MAX_COMPONENT_SLOT_TEXT_BYTES,
+};
+use crate::content::{AssetRef, ContentHash};
+use crate::error::{CoreError, CoreResult, ErrorCode};
+use crate::ids::{validate_identifier, ComponentInstanceId, PackId, SceneId};
+use crate::semantic_source::{
+    validate_component_semantics, ComponentPackSemanticManifest, ComponentSemanticDefinition,
+    ComponentSemanticEntry,
+};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
+pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
+pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
+pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
+pub const MAX_COMPONENT_SLOT_NUMBER_UNIT_BYTES: usize = 64;
+pub const MAX_COMPONENT_PACK_REVIEW_REF_BYTES: usize = 256;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentPackManifest {
+    pub schema_version: u32,
+    pub pack_id: PackId,
+    pub version: String,
+    pub license: ComponentPackLicense,
+    #[serde(default)]
+    pub allowed_features: BTreeSet<String>,
+    pub components: Vec<ComponentDefinition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentPackLicense {
+    pub identifier: String,
+    #[serde(default)]
+    pub notice: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentDefinition {
+    pub component_id: String,
+    pub stable_subobjects: Vec<String>,
+    #[serde(default)]
+    pub semantics: Vec<ComponentSemanticEntry>,
+    #[serde(default)]
+    pub slots: Vec<ComponentSlotDefinition>,
+    #[serde(default)]
+    pub required_features: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ComponentSlotKind {
+    Text,
+    Number,
+    Boolean,
+    Asset,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentSlotDefinition {
+    pub name: String,
+    pub kind: ComponentSlotKind,
+    pub required: bool,
+    #[serde(default)]
+    pub max_text_bytes: Option<u32>,
+    #[serde(default)]
+    pub minimum: Option<f64>,
+    #[serde(default)]
+    pub maximum: Option<f64>,
+    #[serde(default)]
+    pub unit: Option<String>,
+    #[serde(default)]
+    pub default: Option<ComponentSlotValue>,
+}
+
+/// Immutable Content registration record for one reviewed pack manifest.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisteredComponentPack {
+    pub manifest: ComponentPackManifest,
+    pub content_hash: ContentHash,
+    pub review_ref: String,
+    pub registered_at_ms: i64,
+}
+
+impl ComponentPackManifest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.schema_version != COMPONENT_PACK_SCHEMA_VERSION {
+            return Err(pack_error(
+                ErrorCode::UnsupportedSchemaVersion,
+                format!(
+                    "component pack schema version {} is not supported; expected {}",
+                    self.schema_version, COMPONENT_PACK_SCHEMA_VERSION
+                ),
+                "unsupported_schema_version",
+            ));
+        }
+        if self.version.trim().is_empty()
+            || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
+            || contains_control(&self.version)
+        {
+            return Err(validation_error(
+                "component pack version must be a non-empty bounded string",
+                "invalid_pack_version",
+            ));
+        }
+        self.license.validate()?;
+        for feature in &self.allowed_features {
+            validate_pack_identifier(
+                feature,
+                "invalid_feature",
+                "component pack features must be bounded ASCII identifiers",
+            )?;
+        }
+        if self.components.is_empty() {
+            return Err(validation_error(
+                "component pack must declare at least one component",
+                "empty_component_list",
+            ));
+        }
+        let mut component_ids = BTreeSet::new();
+        for component in &self.components {
+            validate_pack_identifier(
+                &component.component_id,
+                "invalid_component_id",
+                "component id must be a bounded ASCII identifier",
+            )?;
+            if !component_ids.insert(component.component_id.as_str()) {
+                return Err(validation_error(
+                    "component ids must be unique inside one pack",
+                    "duplicate_component_id",
+                ));
+            }
+            validate_component_semantics(
+                &component.component_id,
+                &component.stable_subobjects,
+                &component.semantics,
+            )?;
+            component.validate_slots()?;
+            for feature in &component.required_features {
+                validate_pack_identifier(
+                    feature,
+                    "invalid_feature",
+                    "component pack features must be bounded ASCII identifiers",
+                )?;
+                if !self.allowed_features.contains(feature) {
+                    return Err(validation_error(
+                        format!(
+                            "component {} requires feature {:?} which the pack does not allow",
+                            component.component_id, feature
+                        ),
+                        "feature_not_allowed",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Canonical identity of the declarative manifest. The hash covers the
+    /// pack version, license, allowed features, components, semantics and slot
+    /// schemas. It does not assert that external payload bytes exist.
+    pub fn content_hash(&self) -> CoreResult<ContentHash> {
+        self.validate()?;
+        self.canonical_hash()
+    }
+
+    pub fn component(&self, component_id: &str) -> Option<&ComponentDefinition> {
+        self.components
+            .iter()
+            .find(|component| component.component_id == component_id)
+    }
+
+    /// Projects the manifest into the existing transient semantic view.
+    pub fn semantic_manifest(&self) -> CoreResult<ComponentPackSemanticManifest> {
+        self.validate()?;
+        Ok(ComponentPackSemanticManifest {
+            pack_id: self.pack_id.clone(),
+            version: self.version.clone(),
+            hash: self.canonical_hash()?,
+            components: self
+                .components
+                .iter()
+                .map(|component| ComponentSemanticDefinition {
+                    component_id: component.component_id.clone(),
+                    stable_subobjects: component.stable_subobjects.clone(),
+                    semantics: component.semantics.clone(),
+                })
+                .collect(),
+        })
+    }
+
+    /// Validates an instance against this reviewed manifest.
+    pub fn validate_instance(&self, instance: &ComponentInstance) -> CoreResult<()> {
+        self.validate()?;
+        self.validate_instance_validated(instance)
+    }
+
+    fn validate_instance_validated(&self, instance: &ComponentInstance) -> CoreResult<()> {
+        instance.validate()?;
+        let expected_hash = self.canonical_hash()?;
+        if instance.pack_id != self.pack_id
+            || instance.pack_version != self.version
+            || instance.pack_hash != expected_hash
+        {
+            return Err(validation_error(
+                "component instance pack pin does not match the reviewed pack manifest",
+                "pack_binding_mismatch",
+            ));
+        }
+        let component = self.component(&instance.component_id).ok_or_else(|| {
+            pack_error(
+                ErrorCode::NotFound,
+                format!(
+                    "component {} is not declared by pack {}@{}",
+                    instance.component_id, self.pack_id, self.version
+                ),
+                "unknown_component",
+            )
+        })?;
+        let declared = component
+            .stable_subobjects
+            .iter()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>();
+        let actual = instance
+            .stable_subobject_ids
+            .iter()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>();
+        if declared != actual {
+            return Err(validation_error(
+                format!(
+                    "component instance {} stable subobjects do not match component {}",
+                    instance.instance_id, component.component_id
+                ),
+                "stable_subobject_mismatch",
+            ));
+        }
+        component.validate_slot_values(&instance.slot_values)
+    }
+
+    fn canonical_hash(&self) -> CoreResult<ContentHash> {
+        ContentHash::new(canonical_hash(self)?)
+    }
+}
+
+impl ComponentPackLicense {
+    fn validate(&self) -> CoreResult<()> {
+        if self.identifier.trim().is_empty()
+            || self.identifier.len() > MAX_COMPONENT_PACK_LICENSE_ID_BYTES
+            || contains_control(&self.identifier)
+        {
+            return Err(validation_error(
+                "component pack license identifier must be a non-empty bounded string",
+                "invalid_license",
+            ));
+        }
+        if let Some(notice) = &self.notice {
+            if notice.trim().is_empty()
+                || notice.len() > MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES
+                || contains_control(notice)
+            {
+                return Err(validation_error(
+                    "component pack license notice must be a non-empty bounded string",
+                    "invalid_license_notice",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl ComponentDefinition {
+    fn validate_slots(&self) -> CoreResult<()> {
+        let mut slot_names = BTreeSet::new();
+        for slot in &self.slots {
+            validate_pack_identifier(
+                &slot.name,
+                "invalid_slot_name",
+                "component slot names must be bounded ASCII identifiers",
+            )?;
+            if !slot_names.insert(slot.name.as_str()) {
+                return Err(validation_error(
+                    format!("duplicate component slot {:?}", slot.name),
+                    "duplicate_slot",
+                ));
+            }
+            slot.validate()?;
+        }
+        Ok(())
+    }
+
+    fn validate_slot_values(
+        &self,
+        values: &BTreeMap<String, ComponentSlotValue>,
+    ) -> CoreResult<()> {
+        let slots = self
+            .slots
+            .iter()
+            .map(|slot| (slot.name.as_str(), slot))
+            .collect::<BTreeMap<_, _>>();
+        for (name, value) in values {
+            let slot = slots.get(name.as_str()).ok_or_else(|| {
+                slot_error(
+                    format!(
+                        "component {} does not declare slot {:?}",
+                        self.component_id, name
+                    ),
+                    "unknown_slot",
+                    name,
+                )
+            })?;
+            slot.validate_value(value)?;
+        }
+        for slot in &self.slots {
+            if slot.required && slot.default.is_none() && !values.contains_key(slot.name.as_str()) {
+                return Err(slot_error(
+                    format!(
+                        "required component slot {:?} has no value and no default",
+                        slot.name
+                    ),
+                    "missing_required_slot",
+                    &slot.name,
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl ComponentSlotDefinition {
+    fn validate(&self) -> CoreResult<()> {
+        let number_only = self.minimum.is_some() || self.maximum.is_some() || self.unit.is_some();
+        if self.kind != ComponentSlotKind::Number && number_only {
+            return Err(slot_error(
+                format!(
+                    "component slot {:?} uses numeric constraints but is not a number slot",
+                    self.name
+                ),
+                "invalid_slot_schema",
+                &self.name,
+            ));
+        }
+        if self.kind != ComponentSlotKind::Text && self.max_text_bytes.is_some() {
+            return Err(slot_error(
+                format!(
+                    "component slot {:?} declares max_text_bytes but is not a text slot",
+                    self.name
+                ),
+                "invalid_slot_schema",
+                &self.name,
+            ));
+        }
+        if let Some(max_text_bytes) = self.max_text_bytes {
+            if max_text_bytes == 0 || max_text_bytes as usize > MAX_COMPONENT_SLOT_TEXT_BYTES {
+                return Err(slot_error(
+                    format!(
+                        "component slot {:?} max_text_bytes must be in 1..={}",
+                        self.name, MAX_COMPONENT_SLOT_TEXT_BYTES
+                    ),
+                    "invalid_slot_schema",
+                    &self.name,
+                ));
+            }
+        }
+        if self.kind == ComponentSlotKind::Number {
+            if let Some(minimum) = self.minimum {
+                if !minimum.is_finite() {
+                    return Err(slot_error(
+                        format!("component slot {:?} minimum must be finite", self.name),
+                        "invalid_slot_schema",
+                        &self.name,
+                    ));
+                }
+            }
+            if let Some(maximum) = self.maximum {
+                if !maximum.is_finite() {
+                    return Err(slot_error(
+                        format!("component slot {:?} maximum must be finite", self.name),
+                        "invalid_slot_schema",
+                        &self.name,
+                    ));
+                }
+            }
+            if let (Some(minimum), Some(maximum)) = (self.minimum, self.maximum) {
+                if minimum > maximum {
+                    return Err(slot_error(
+                        format!("component slot {:?} minimum exceeds maximum", self.name),
+                        "invalid_slot_schema",
+                        &self.name,
+                    ));
+                }
+            }
+            if let Some(unit) = &self.unit {
+                if unit.trim().is_empty()
+                    || unit.len() > MAX_COMPONENT_SLOT_NUMBER_UNIT_BYTES
+                    || contains_control(unit)
+                {
+                    return Err(slot_error(
+                        format!(
+                            "component slot {:?} unit must be a non-empty bounded string",
+                            self.name
+                        ),
+                        "invalid_slot_schema",
+                        &self.name,
+                    ));
+                }
+            }
+        }
+        if let Some(default) = &self.default {
+            self.validate_value(default)?;
+        }
+        Ok(())
+    }
+
+    fn validate_value(&self, value: &ComponentSlotValue) -> CoreResult<()> {
+        value.validate()?;
+        let matches = matches!(
+            (&self.kind, value),
+            (ComponentSlotKind::Text, ComponentSlotValue::Text { .. })
+                | (ComponentSlotKind::Number, ComponentSlotValue::Number { .. })
+                | (
+                    ComponentSlotKind::Boolean,
+                    ComponentSlotValue::Boolean { .. }
+                )
+                | (ComponentSlotKind::Asset, ComponentSlotValue::Asset { .. })
+        );
+        if !matches {
+            return Err(slot_error(
+                format!("component slot {:?} expects {:?}", self.name, self.kind),
+                "slot_type_mismatch",
+                &self.name,
+            ));
+        }
+        if let ComponentSlotValue::Text { text } = value {
+            let maximum = self
+                .max_text_bytes
+                .map(|limit| limit as usize)
+                .unwrap_or(MAX_COMPONENT_SLOT_TEXT_BYTES);
+            if text.len() > maximum {
+                return Err(slot_error(
+                    format!(
+                        "component slot {:?} text exceeds {} bytes",
+                        self.name, maximum
+                    ),
+                    "slot_text_too_long",
+                    &self.name,
+                ));
+            }
+        }
+        if let ComponentSlotValue::Number { value: number } = value {
+            if self.minimum.is_some_and(|minimum| *number < minimum)
+                || self.maximum.is_some_and(|maximum| *number > maximum)
+            {
+                return Err(slot_error(
+                    format!(
+                        "component slot {:?} number is outside its declared range",
+                        self.name
+                    ),
+                    "slot_number_out_of_range",
+                    &self.name,
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl RegisteredComponentPack {
+    pub fn new(
+        manifest: ComponentPackManifest,
+        review_ref: impl Into<String>,
+        registered_at_ms: i64,
+    ) -> CoreResult<Self> {
+        manifest.validate()?;
+        let record = Self {
+            content_hash: manifest.content_hash()?,
+            manifest,
+            review_ref: review_ref.into(),
+            registered_at_ms,
+        };
+        record.validate()?;
+        Ok(record)
+    }
+
+    pub fn validate(&self) -> CoreResult<()> {
+        self.manifest.validate()?;
+        if self.content_hash != self.manifest.content_hash()? {
+            return Err(validation_error(
+                "registered component pack content hash does not match its manifest",
+                "pack_hash_mismatch",
+            ));
+        }
+        if self.review_ref.trim().is_empty()
+            || self.review_ref.len() > MAX_COMPONENT_PACK_REVIEW_REF_BYTES
+            || contains_control(&self.review_ref)
+        {
+            return Err(validation_error(
+                "component pack review reference must be a non-empty bounded string",
+                "invalid_review_ref",
+            ));
+        }
+        if self.registered_at_ms <= 0 {
+            return Err(validation_error(
+                "component pack registration time must be positive",
+                "invalid_registration_time",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Builds a structurally valid component-instance value for one manifest.
+///
+/// This is a pure IR builder. It does not write a Revision, authorize use or
+/// prove that the manifest was registered; callers performing a production
+/// write must validate against the trusted Content registration first.
+pub fn build_component_instance(
+    manifest: &ComponentPackManifest,
+    scene_id: SceneId,
+    instance_id: ComponentInstanceId,
+    component_id: &str,
+    slot_values: BTreeMap<String, ComponentSlotValue>,
+    data_ref: Option<AssetRef>,
+) -> CoreResult<ComponentInstance> {
+    manifest.validate()?;
+    let component = manifest.component(component_id).ok_or_else(|| {
+        pack_error(
+            ErrorCode::NotFound,
+            format!(
+                "component {} is not declared by pack {}@{}",
+                component_id, manifest.pack_id, manifest.version
+            ),
+            "unknown_component",
+        )
+    })?;
+    let instance = ComponentInstance {
+        instance_id,
+        scene_id,
+        component_id: component_id.to_owned(),
+        pack_id: manifest.pack_id.clone(),
+        pack_version: manifest.version.clone(),
+        pack_hash: manifest.canonical_hash()?,
+        stable_subobject_ids: component.stable_subobjects.clone(),
+        slot_values,
+        data_ref,
+    };
+    manifest.validate_instance_validated(&instance)?;
+    Ok(instance)
+}
+
+fn validate_pack_identifier(value: &str, reason: &str, message: &str) -> CoreResult<()> {
+    validate_identifier(value)
+        .map_err(|_| validation_error(message, reason))
+        .map(|_| ())
+}
+
+fn contains_control(value: &str) -> bool {
+    value.chars().any(char::is_control)
+}
+
+fn slot_error(message: String, reason: &str, slot: &str) -> CoreError {
+    validation_error(message, reason).with_details(serde_json::json!({
+        "reason": reason,
+        "slot": slot,
+    }))
+}
+
+fn validation_error(message: impl Into<String>, reason: &str) -> CoreError {
+    pack_error(ErrorCode::ValidationFailed, message, reason)
+}
+
+fn pack_error(code: ErrorCode, message: impl Into<String>, reason: &str) -> CoreError {
+    CoreError::new(code, message)
+        .with_stage("component.pack")
+        .with_details(serde_json::json!({ "reason": reason }))
+}

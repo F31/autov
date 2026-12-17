@@ -8,7 +8,7 @@ use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{CapabilityId, FontResource};
 use autov_contracts::content::ContentHash;
 use autov_contracts::ids::{
-    AssetId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId, WorkspaceId,
+    AssetId, JobId, KnowledgeEntryId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
@@ -167,6 +167,7 @@ fn execute(
         "start-production" => execute_typed_start(client, parsed, StartMode::Production),
         "import" => execute_import(client, parsed),
         "asset" => execute_asset(client, parsed),
+        "component-pack" => execute_component_pack(client, parsed),
         "knowledge" => execute_knowledge(client, parsed),
         "content" => execute_content(client, parsed),
         "policy" => execute_policy(client, parsed),
@@ -237,6 +238,32 @@ fn execute_asset(
             print_response(response)
         }
         _ => Err("usage: autov asset <list|get <asset-id>>".into()),
+    }
+}
+
+fn execute_component_pack(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("list") => {
+            let response = client.request(&HostRequest::ListComponentPacks)?;
+            print_response(response)
+        }
+        Some("get") => {
+            let pack_id = parsed
+                .positional(2)
+                .ok_or("component-pack get requires a pack id and version")?;
+            let version = parsed
+                .positional(3)
+                .ok_or("component-pack get requires a pack id and version")?;
+            let response = client.request(&HostRequest::GetComponentPack {
+                pack_id: PackId::new(pack_id)?,
+                version: version.to_owned(),
+            })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov component-pack <list|get <pack-id> <version>>".into()),
     }
 }
 
@@ -782,6 +809,7 @@ fn print_help() {
            import report <job-id>\n\
            import session <job-id>\n\
            asset list|get <asset-id>\n\
+           component-pack list|get <pack-id> <version>\n\
            knowledge search --query <text> [--reference <ref>] [--project <project-id>]\n\
            knowledge get <knowledge-id> [--project <project-id>]\n\
            knowledge rebuild-index\n\
