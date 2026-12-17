@@ -8,6 +8,7 @@ pub mod capability;
 pub mod capability_schema;
 pub mod component;
 pub mod component_pack;
+pub mod component_template;
 pub mod composition;
 pub mod content;
 pub mod delivery;

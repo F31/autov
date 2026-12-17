@@ -1,3 +1,4 @@
+use crate::component_expand;
 use crate::plan_support::{
     capability_snapshot, default_provider_builds, local_import_capability_snapshot,
     local_import_provider_builds, provider_binding, source_fetch_capability_snapshot,
@@ -9,6 +10,7 @@ use autov_contracts::capability::{
     source_fetch_origin, CapabilityId, FileSource, FontResource, LocalImportRequest,
     MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
 };
+use autov_contracts::component_pack::ComponentPackManifest;
 use autov_contracts::content::ArtifactKind;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
@@ -36,6 +38,18 @@ pub fn compile_production(
     revision: &Revision,
     input: &ProductionCompileInput,
 ) -> CoreResult<PlanContract> {
+    compile_production_with_packs(project, revision, input, &[])
+}
+
+/// Compiles production after resolving component templates against the exact
+/// reviewed pack manifests pinned by the Revision. The caller must load those
+/// manifests from the trusted Content registration.
+pub fn compile_production_with_packs(
+    project: &Project,
+    revision: &Revision,
+    input: &ProductionCompileInput,
+    component_packs: &[ComponentPackManifest],
+) -> CoreResult<PlanContract> {
     if project.goal.validate().is_err() {
         return Err(CoreError::validation("project goal is invalid"));
     }
@@ -58,21 +72,11 @@ pub fn compile_production(
             ));
         }
     }
-    let composition = &revision.composition;
-    composition.validate()?;
-    if !composition.components.is_empty() {
-        return Err(CoreError::new(
-            ErrorCode::UnsupportedOperation,
-            format!(
-                "production compilation does not expand {} component instance(s) yet",
-                composition.components.len()
-            ),
-        )
-        .with_stage("compiler.composition")
-        .with_details(serde_json::json!({
-            "component_count": composition.components.len(),
-        })));
-    }
+    let source_composition = &revision.composition;
+    source_composition.validate()?;
+    let expanded = component_expand::expand_composition(source_composition, component_packs)?;
+    let composition = expanded.composition;
+    let pack_hashes = expanded.pack_hashes;
     let timeline = composition.resolve_primary_timeline()?;
     if timeline.total_duration.ticks == 0 {
         return Err(CoreError::new(
@@ -97,8 +101,8 @@ pub fn compile_production(
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
-        composition: composition.clone(),
-        timeline: timeline.clone(),
+        composition,
+        timeline,
         fps: input.fps,
         frame_range: output_frames,
         width,
@@ -179,6 +183,9 @@ pub fn compile_production(
     let mut input_asset_hashes = BTreeMap::new();
     for font in &input.fonts {
         input_asset_hashes.insert(format!("font:{}", font.family), font.sha256.clone());
+    }
+    for (key, hash) in pack_hashes {
+        input_asset_hashes.insert(key, hash);
     }
     let mut effects = BTreeSet::new();
     effects.insert(EffectKind::LocalCompute);

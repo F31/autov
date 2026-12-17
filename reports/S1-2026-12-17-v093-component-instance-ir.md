@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）
 > 范围：在不实现包加载器、组件展开渲染与 5.5 全部功能的前提下，准备 Composition IR 的最小 ComponentInstance 合同、Schema 迁移与失败关闭边界。
 > 结论：Composition Schema v2 已加入最小组件实例、类型化 Slot 值与 Dataset 引用；v1 快照仍可读取并可无损迁移，v1 不能夹带组件，未来版本被拒绝。Compiler 与 2D Renderer 对未展开组件显式拒绝；组件语义目标可对固定实例与 Pack 版本做归属校验。任务 5.9 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.10 已实现受信任 Component Pack 注册与 InstantiateComponent，任务 5.11 已实现 Component Pack v2 模板和 Compiler 确定性展开；本报告中的 Compiler 拒绝描述仅对应 5.9 步骤，正式 Compiler 现按已注册 Pack 展开，Renderer 对未展开 RenderSpec 的防御性拒绝仍保留。
 
 ## 实现
 

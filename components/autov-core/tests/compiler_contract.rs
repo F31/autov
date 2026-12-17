@@ -1,6 +1,14 @@
 use autov_contracts::capability::FileSource;
 use autov_contracts::capability::FontResource;
 use autov_contracts::component::ComponentInstance;
+use autov_contracts::component_pack::{
+    build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
+    ComponentSlotDefinition, ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
+};
+use autov_contracts::component_template::{
+    ComponentLayerContent, ComponentLayerTemplate, ComponentTemplate, ComponentTextTemplate,
+    TemplateNumber, TemplateText,
+};
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, Layer, LayerContent, PlacementMode, Scene, TextLayer,
     Transform, COMPOSITION_SCHEMA_VERSION,
@@ -13,7 +21,10 @@ use autov_contracts::ids::{
 use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use autov_contracts::time::{Fps, RationalTime};
-use autov_core::compiler::{compile_probe, compile_production, ProductionCompileInput};
+use autov_core::compiler::{
+    compile_probe, compile_production, compile_production_with_packs, ProductionCompileInput,
+};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn sample_revision() -> (Project, Revision) {
     let workspace_id = WorkspaceId::new("default").expect("workspace");
@@ -174,17 +185,68 @@ fn probe_compilation_is_workspace_operation_without_project() {
     assert!(contract.graph.edges.is_empty());
 }
 
+fn component_pack_manifest() -> ComponentPackManifest {
+    ComponentPackManifest {
+        schema_version: COMPONENT_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-card").expect("pack"),
+        version: "1.0.0".to_owned(),
+        license: ComponentPackLicense {
+            identifier: "Apache-2.0".to_owned(),
+            notice: None,
+        },
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![ComponentDefinition {
+            component_id: "card".to_owned(),
+            stable_subobjects: vec!["subtitle".to_owned()],
+            semantics: Vec::new(),
+            slots: vec![ComponentSlotDefinition {
+                name: "title".to_owned(),
+                kind: ComponentSlotKind::Text,
+                required: true,
+                max_text_bytes: Some(64),
+                minimum: None,
+                maximum: None,
+                unit: None,
+                default: Some(autov_contracts::component::ComponentSlotValue::Text {
+                    text: "Component title".to_owned(),
+                }),
+            }],
+            template: ComponentTemplate {
+                layers: vec![ComponentLayerTemplate {
+                    subobject_id: "subtitle".to_owned(),
+                    parent: None,
+                    transform: Default::default(),
+                    opacity: TemplateNumber::Literal { value: 1.0 },
+                    content: ComponentLayerContent::Text(ComponentTextTemplate {
+                        text: TemplateText::Slot {
+                            name: "title".to_owned(),
+                        },
+                        font_family: "Noto Sans SC".to_owned(),
+                        font_fallbacks: Vec::new(),
+                        font_size: TemplateNumber::Literal { value: 20.0 },
+                        color: Color::opaque(255, 255, 255),
+                        max_width: None,
+                        line_height: None,
+                    }),
+                }],
+                animations: Vec::new(),
+            },
+            required_features: BTreeSet::from(["2d".to_owned()]),
+        }],
+    }
+}
+
 #[test]
-fn production_compilation_rejects_unexpanded_component_instances() {
+fn production_compilation_requires_resolved_component_packs() {
     let (project, mut revision) = sample_revision();
     revision.composition.components.push(ComponentInstance {
         instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
         scene_id: SceneId::new("scene-1").expect("scene"),
         component_id: "card".to_owned(),
         pack_id: PackId::new("pack-card").expect("pack"),
-        pack_version: "1".to_owned(),
+        pack_version: "1.0.0".to_owned(),
         pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
-        stable_subobject_ids: vec!["title".to_owned()],
+        stable_subobject_ids: vec!["subtitle".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
     });
@@ -201,7 +263,70 @@ fn production_compilation_rejects_unexpanded_component_instances() {
             video_codec: None,
         },
     )
-    .expect_err("component instances are not yet expanded by the compiler");
-    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
-    assert_eq!(error.stage.as_deref(), Some("compiler.composition"));
+    .expect_err("component instances need resolved packs");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+    assert_eq!(error.stage.as_deref(), Some("component.expand"));
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_pack_not_registered")
+    );
+}
+
+#[test]
+fn production_compilation_expands_component_template_into_render_spec() {
+    let (project, mut revision) = sample_revision();
+    let pack = component_pack_manifest();
+    let instance = build_component_instance(
+        &pack,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("component instance"),
+        "card",
+        BTreeMap::new(),
+        None,
+    )
+    .expect("component instance");
+    revision.composition.components.push(instance);
+    let contract = compile_production_with_packs(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+        std::slice::from_ref(&pack),
+    )
+    .expect("component template compiles");
+    let render_spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("render node");
+    assert!(render_spec.composition.components.is_empty());
+    let scene = &render_spec.composition.scenes[0];
+    assert_eq!(scene.layers.len(), 2);
+    assert!(scene.layers.iter().any(|layer| {
+        matches!(
+            &layer.content,
+            LayerContent::Text(text) if text.text == "Component title"
+        )
+    }));
+    assert_eq!(
+        contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.0.0"),
+        Some(&pack.content_hash().expect("pack hash"))
+    );
 }

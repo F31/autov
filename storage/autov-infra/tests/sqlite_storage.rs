@@ -6,6 +6,10 @@ use autov_contracts::component_pack::{
     ComponentDefinition, ComponentPackLicense, ComponentPackManifest, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION,
 };
+use autov_contracts::component_template::{
+    ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
+    TemplateNumber,
+};
 use autov_contracts::composition::{Canvas, Color, Composition, LEGACY_COMPOSITION_SCHEMA_VERSION};
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRelation, AssetRelationKind,
@@ -105,9 +109,24 @@ fn sample_component_pack() -> CoreResult<RegisteredComponentPack> {
             allowed_features: BTreeSet::from(["2d".to_owned()]),
             components: vec![ComponentDefinition {
                 component_id: "card".to_owned(),
-                stable_subobjects: vec!["title".to_owned()],
+                stable_subobjects: vec!["background".to_owned()],
                 semantics: Vec::new(),
                 slots: Vec::new(),
+                template: ComponentTemplate {
+                    layers: vec![ComponentLayerTemplate {
+                        subobject_id: "background".to_owned(),
+                        parent: None,
+                        transform: Default::default(),
+                        opacity: TemplateNumber::Literal { value: 1.0 },
+                        content: ComponentLayerContent::Rect(ComponentRectTemplate {
+                            width: TemplateNumber::Literal { value: 100.0 },
+                            height: TemplateNumber::Literal { value: 50.0 },
+                            color: Color::opaque(10, 20, 30),
+                            corner_radius: 0.0,
+                        }),
+                    }],
+                    animations: Vec::new(),
+                },
                 required_features: BTreeSet::from(["2d".to_owned()]),
             }],
         },

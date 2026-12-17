@@ -13,6 +13,7 @@ use crate::component::{
     ComponentInstance, ComponentSlotValue, MAX_COMPONENT_PACK_VERSION_BYTES,
     MAX_COMPONENT_SLOT_TEXT_BYTES,
 };
+use crate::component_template::ComponentTemplate;
 use crate::content::{AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{validate_identifier, ComponentInstanceId, PackId, SceneId};
@@ -23,7 +24,8 @@ use crate::semantic_source::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 2;
+pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -59,6 +61,8 @@ pub struct ComponentDefinition {
     pub semantics: Vec<ComponentSemanticEntry>,
     #[serde(default)]
     pub slots: Vec<ComponentSlotDefinition>,
+    #[serde(default, skip_serializing_if = "ComponentTemplate::is_empty")]
+    pub template: ComponentTemplate,
     #[serde(default)]
     pub required_features: BTreeSet<String>,
 }
@@ -102,16 +106,20 @@ pub struct RegisteredComponentPack {
 
 impl ComponentPackManifest {
     pub fn validate(&self) -> CoreResult<()> {
-        if self.schema_version != COMPONENT_PACK_SCHEMA_VERSION {
-            return Err(pack_error(
-                ErrorCode::UnsupportedSchemaVersion,
-                format!(
-                    "component pack schema version {} is not supported; expected {}",
-                    self.schema_version, COMPONENT_PACK_SCHEMA_VERSION
-                ),
-                "unsupported_schema_version",
-            ));
-        }
+        let template_required = match self.schema_version {
+            COMPONENT_PACK_SCHEMA_VERSION => true,
+            LEGACY_COMPONENT_PACK_SCHEMA_VERSION => false,
+            version => {
+                return Err(pack_error(
+                    ErrorCode::UnsupportedSchemaVersion,
+                    format!(
+                        "component pack schema version {version} is not supported; expected {}",
+                        COMPONENT_PACK_SCHEMA_VERSION
+                    ),
+                    "unsupported_schema_version",
+                ));
+            }
+        };
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -154,6 +162,7 @@ impl ComponentPackManifest {
                 &component.semantics,
             )?;
             component.validate_slots()?;
+            component.validate_template(template_required)?;
             for feature in &component.required_features {
                 validate_pack_identifier(
                     feature,
@@ -175,8 +184,9 @@ impl ComponentPackManifest {
     }
 
     /// Canonical identity of the declarative manifest. The hash covers the
-    /// pack version, license, allowed features, components, semantics and slot
-    /// schemas. It does not assert that external payload bytes exist.
+    /// pack version, license, allowed features, components, semantics, slot
+    /// schemas and expansion templates. It does not assert that external
+    /// payload bytes exist.
     pub fn content_hash(&self) -> CoreResult<ContentHash> {
         self.validate()?;
         self.canonical_hash()
@@ -289,6 +299,57 @@ impl ComponentPackLicense {
 }
 
 impl ComponentDefinition {
+    fn validate_template(&self, required: bool) -> CoreResult<()> {
+        if !required {
+            if !self.template.is_empty() {
+                return Err(validation_error(
+                    format!(
+                        "component {} uses a template but the pack schema version is legacy",
+                        self.component_id
+                    ),
+                    "template_not_allowed_in_legacy_schema",
+                ));
+            }
+            return Ok(());
+        }
+        if self.template.is_empty() {
+            return Err(validation_error(
+                format!(
+                    "component {} must declare an expansion template",
+                    self.component_id
+                ),
+                "empty_component_template",
+            ));
+        }
+        let slots = self
+            .slots
+            .iter()
+            .map(|slot| (slot.name.as_str(), slot))
+            .collect::<BTreeMap<_, _>>();
+        self.template.validate(&slots)?;
+        let template_subobjects = self
+            .template
+            .layers
+            .iter()
+            .map(|layer| layer.subobject_id.as_str())
+            .collect::<BTreeSet<_>>();
+        let declared = self
+            .stable_subobjects
+            .iter()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>();
+        if template_subobjects != declared {
+            return Err(validation_error(
+                format!(
+                    "component {} template layers must match its declared stable subobjects",
+                    self.component_id
+                ),
+                "template_subobject_mismatch",
+            ));
+        }
+        Ok(())
+    }
+
     fn validate_slots(&self) -> CoreResult<()> {
         let mut slot_names = BTreeSet::new();
         for slot in &self.slots {

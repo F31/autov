@@ -1,19 +1,23 @@
 use crate::compiler::{
-    compile_import, compile_local_import, compile_probe, compile_production, ProductionCompileInput,
+    compile_import, compile_local_import, compile_probe, compile_production_with_packs,
+    ProductionCompileInput,
 };
+use crate::component_packs;
 use crate::ids::{job_id_for, plan_id_for_hash};
 use crate::policy::{budget_entry_id_for_job, consume_grant_use, AuthorizationCheck};
 use crate::transaction::within_transaction;
 use autov_contracts::capability::{FileSource, LocalImportRequest, SourceFetchRequest};
-use autov_contracts::composition::LayerContent;
+use autov_contracts::composition::{Composition, LayerContent};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
 use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
-use autov_contracts::plan::{EffectKind, PlanBody, PlanContract, PlanEnvelope, PlanScope};
+use autov_contracts::plan::{
+    EffectKind, NodeParameters, PlanBody, PlanContract, PlanEnvelope, PlanScope,
+};
 use autov_contracts::policy::{AuthorizationAction, BudgetEntry, BudgetState};
 use autov_contracts::ports::UnitOfWork;
-use autov_contracts::project::{validate_idempotency_key, Revision};
+use autov_contracts::project::validate_idempotency_key;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -65,17 +69,33 @@ pub fn create_production_plan(
     let revision = crate::project::get_revision(uow, &selected_revision_id)?.ok_or_else(|| {
         CoreError::not_found(format!("revision {selected_revision_id} not found"))
     })?;
-    validate_production_asset_representations(uow, &revision)?;
-    let contract = compile_production(&project, &revision, input)?;
+    let packs = component_packs::manifests_for_composition(uow, &revision.composition)?;
+    let contract = compile_production_with_packs(&project, &revision, input, &packs)?;
+    let render_composition = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(&spec.composition),
+            _ => None,
+        })
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::Internal,
+                "compiled production plan is missing its 2D render node",
+            )
+            .with_stage("plan.production")
+        })?;
+    validate_production_asset_representations(uow, render_composition)?;
     create_plan(uow, contract)
 }
 
 fn validate_production_asset_representations(
     uow: &mut dyn UnitOfWork,
-    revision: &Revision,
+    composition: &Composition,
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
-        for scene in &revision.composition.scenes {
+        for scene in &composition.scenes {
             for layer in &scene.layers {
                 let LayerContent::Image(image) = &layer.content else {
                     continue;

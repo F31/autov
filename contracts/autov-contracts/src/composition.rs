@@ -240,6 +240,19 @@ pub enum AnimationProperty {
     RotationDeg,
 }
 
+impl AnimationProperty {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::X => "x",
+            Self::Y => "y",
+            Self::Opacity => "opacity",
+            Self::ScaleX => "scale_x",
+            Self::ScaleY => "scale_y",
+            Self::RotationDeg => "rotation_deg",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Keyframe {

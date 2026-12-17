@@ -13,6 +13,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::PackId;
 use autov_contracts::ports::{Repositories, UnitOfWork};
 use autov_contracts::project::CompositionCommand;
+use std::collections::BTreeMap;
 
 /// Registers one reviewed pack manifest. Re-registering identical content is
 /// idempotent; changing content under an existing pack version is rejected.
@@ -75,6 +76,47 @@ pub fn get_component_pack(
 pub fn list_component_packs(uow: &mut dyn UnitOfWork) -> CoreResult<Vec<RegisteredComponentPack>> {
     within_transaction(uow, |repositories| {
         repositories.content().list_component_packs()
+    })
+}
+
+/// Resolves the unique registered manifests pinned by one composition. The
+/// result is sorted by Pack id/version for deterministic compiler input.
+pub fn manifests_for_composition(
+    uow: &mut dyn UnitOfWork,
+    composition: &Composition,
+) -> CoreResult<Vec<ComponentPackManifest>> {
+    if composition.components.is_empty() {
+        return Ok(Vec::new());
+    }
+    within_transaction(uow, |repositories| {
+        let mut manifests = BTreeMap::new();
+        for instance in &composition.components {
+            let key = (instance.pack_id.clone(), instance.pack_version.clone());
+            if manifests.contains_key(&key) {
+                continue;
+            }
+            let pack = repositories
+                .content()
+                .get_component_pack(&instance.pack_id, &instance.pack_version)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "component pack {}@{} is not registered in this workspace",
+                            instance.pack_id, instance.pack_version
+                        ),
+                    )
+                    .with_stage("component.pack")
+                    .with_details(serde_json::json!({
+                        "reason": "component_pack_not_registered",
+                        "pack_id": instance.pack_id.as_str(),
+                        "version": instance.pack_version,
+                    }))
+                })?;
+            pack.manifest.validate_instance(instance)?;
+            manifests.insert(key, pack.manifest);
+        }
+        Ok(manifests.into_values().collect())
     })
 }
 

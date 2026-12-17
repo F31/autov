@@ -10,7 +10,7 @@
   - 用户在本会话（2026-12-16）批准：以 M0 核心先行推进 S0.5/S1；G05（任务 1.5）与任务 1.8 作为 Base 后续缺口延后；不宣称完整 Base S0 已通过。
   - S0.5 任务 2.1–2.6 已验证并勾选；证据见 `reports/S0.5-2026-12-16-*.md` 与 [M0 报告](../../reports/M0-2026-12-16-runnable-core-slice.md)。
 - 独立技术评审（2026-12-16）发现的过时状态、证据链接和范围引用问题已按 [ADR 评审记录](../../reports/ADR-REVIEW-2026-12-16.md) 修订，随后用户接受九份 ADR；评审记录保留完整审批链。
-- 2026-12-17 V0.9.3 不新增 ADR 包，只在 V09-ADR03 增加有限语义目标寻址合同与 ComponentInstance 最小 IR（Composition v2）、在 V09-ADR04 增加 Reviewed Component Pack 清单/Slot Schema、在 V09-ADR02 记录 Host API 协议 3 与受信任组件包注册、在 V09-ADR08 增加 L0/L1/L2 与紧凑结构化观察合同；对应 S0.5 契约测试为任务 2.8，生产集成仍由 13.1/13.2 验收。组件实例合同由任务 5.9 准备，Pack 注册与 InstantiateComponent 由任务 5.10 准备，5.5/5.6/6.x 仍未完成。
+- 2026-12-17 V0.9.3 不新增 ADR 包，只在 V09-ADR03 增加有限语义目标寻址合同与 ComponentInstance 最小 IR（Composition v2）、在 V09-ADR04 增加 Reviewed Component Pack 清单/Slot Schema 与声明式模板展开、在 V09-ADR02 记录 Host API 协议 3 与受信任组件包注册、在 V09-ADR07 记录 Compiler 展开的派生 RenderSpec 边界、在 V09-ADR08 增加 L0/L1/L2 与紧凑结构化观察合同；对应 S0.5 契约测试为任务 2.8，生产集成仍由 13.1/13.2 验收。组件实例合同由任务 5.9 准备，Pack 注册与 InstantiateComponent 由任务 5.10 准备，模板展开由任务 5.11 准备，5.5/5.6/6.x 仍未完成。
 
 ## 决策包
 
@@ -19,10 +19,10 @@
 | V09-ADR01 | 产品定位、统一能力驱动、知识增强、非目标 | [V09-ADR01.md](V09-ADR01.md) | S0.5 |
 | V09-ADR02 | Core Host、静态装配、单写、UoW、IPC；V0.9.3 只读能力披露与组件包受信任注册 | [V09-ADR02.md](V09-ADR02.md) | S0.5 |
 | V09-ADR03 | Composition、Revision、Content、采用与提交；V0.9.3 有限语义目标寻址、ComponentInstance IR 与组件包记录 | [V09-ADR03.md](V09-ADR03.md) | S0.5 |
-| V09-ADR04 | 能力三层、Provider、组件/recipe、M0/M1；Reviewed Component Pack 与后端中立 3D/限时选型 | [V09-ADR04.md](V09-ADR04.md) | S0.5 核心；S2 验证 M1；D 专项冻结三维实现 |
+| V09-ADR04 | 能力三层、Provider、组件/recipe、M0/M1；Reviewed Component Pack/模板展开与后端中立 3D/限时选型 | [V09-ADR04.md](V09-ADR04.md) | S0.5 核心；S2 验证 M1；D 专项冻结三维实现 |
 | V09-ADR05 | 双计划、计划 hash/估算/执行、授权与预算；直链 OperationPlan 安全范围 | [V09-ADR05.md](V09-ADR05.md) | S0.5 |
 | V09-ADR06 | Job/Attempt、WorkerLease、故障恢复、远程对账 | [V09-ADR06.md](V09-ADR06.md) | S0.5 |
-| V09-ADR07 | 时间/帧、媒体/二维选型、确定性与缓存 | [V09-ADR07.md](V09-ADR07.md) | S0.5（真实 PoC） |
+| V09-ADR07 | 时间/帧、媒体/二维选型、确定性/缓存与 Compiler 组件展开边界 | [V09-ADR07.md](V09-ADR07.md) | S0.5（真实 PoC） |
 | V09-ADR08 | 单 Agent、上下文/记忆/知识、MCP、用户体验；V0.9.3 渐进说明与紧凑观察 | [V09-ADR08.md](V09-ADR08.md) | S0.5 核心；S2/S3 冻结子集 |
 | V09-ADR09 | Base/Pack 独立发布、需求追踪、验收与实证指标 | [V09-ADR09.md](V09-ADR09.md) | S0.5 后逐发布单元冻结 |
 

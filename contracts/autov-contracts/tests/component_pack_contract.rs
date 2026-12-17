@@ -2,8 +2,13 @@ use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
     ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
-    COMPONENT_PACK_SCHEMA_VERSION,
+    COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
 };
+use autov_contracts::component_template::{
+    ComponentAnimationTemplate, ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate,
+    ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
+};
+use autov_contracts::composition::{AnimationProperty, Color};
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, RevisionId, SceneId};
@@ -11,6 +16,7 @@ use autov_contracts::semantic::{SemanticTargetKey, StableTargetRef};
 use autov_contracts::semantic_source::{
     component_semantic_declarations, ComponentPackInstanceBinding, ComponentSemanticEntry,
 };
+use autov_contracts::time::RationalTime;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn text_slot(
@@ -33,6 +39,28 @@ fn text_slot(
     }
 }
 
+fn template_layer(subobject_id: &str, content: ComponentLayerContent) -> ComponentLayerTemplate {
+    ComponentLayerTemplate {
+        subobject_id: subobject_id.to_owned(),
+        parent: None,
+        transform: Default::default(),
+        opacity: TemplateNumber::Literal { value: 1.0 },
+        content,
+    }
+}
+
+fn text_content(binding: TemplateText, font_size: f64, color: Color) -> ComponentLayerContent {
+    ComponentLayerContent::Text(ComponentTextTemplate {
+        text: binding,
+        font_family: "Noto Sans SC".to_owned(),
+        font_fallbacks: Vec::new(),
+        font_size: TemplateNumber::Literal { value: font_size },
+        color,
+        max_width: Some(280.0),
+        line_height: None,
+    })
+}
+
 fn manifest() -> ComponentPackManifest {
     ComponentPackManifest {
         schema_version: COMPONENT_PACK_SCHEMA_VERSION,
@@ -45,7 +73,11 @@ fn manifest() -> ComponentPackManifest {
         allowed_features: BTreeSet::from(["2d".to_owned(), "2.5d".to_owned()]),
         components: vec![ComponentDefinition {
             component_id: "card".to_owned(),
-            stable_subobjects: vec!["title".to_owned(), "subtitle".to_owned()],
+            stable_subobjects: vec![
+                "background".to_owned(),
+                "title".to_owned(),
+                "subtitle".to_owned(),
+            ],
             semantics: vec![ComponentSemanticEntry {
                 key: SemanticTargetKey::Slot {
                     name: "title".to_owned(),
@@ -87,6 +119,53 @@ fn manifest() -> ComponentPackManifest {
                     default: None,
                 },
             ],
+            template: ComponentTemplate {
+                layers: vec![
+                    template_layer(
+                        "background",
+                        ComponentLayerContent::Rect(ComponentRectTemplate {
+                            width: TemplateNumber::Literal { value: 320.0 },
+                            height: TemplateNumber::Literal { value: 180.0 },
+                            color: Color::opaque(12, 20, 32),
+                            corner_radius: 8.0,
+                        }),
+                    ),
+                    template_layer(
+                        "title",
+                        text_content(
+                            TemplateText::Slot {
+                                name: "title".to_owned(),
+                            },
+                            28.0,
+                            Color::opaque(255, 255, 255),
+                        ),
+                    ),
+                    template_layer(
+                        "subtitle",
+                        text_content(
+                            TemplateText::Slot {
+                                name: "headline".to_owned(),
+                            },
+                            18.0,
+                            Color::opaque(190, 200, 220),
+                        ),
+                    ),
+                ],
+                animations: vec![ComponentAnimationTemplate {
+                    target_subobject: "title".to_owned(),
+                    property: AnimationProperty::Opacity,
+                    keyframes: vec![
+                        ComponentKeyframe {
+                            time: RationalTime::new(0, 1, 1).expect("time"),
+                            value: TemplateNumber::Literal { value: 0.0 },
+                        },
+                        ComponentKeyframe {
+                            time: RationalTime::new(1, 1, 1).expect("time"),
+                            value: TemplateNumber::Literal { value: 1.0 },
+                        },
+                    ],
+                }],
+            },
             required_features: BTreeSet::from(["2d".to_owned()]),
         }],
     }
@@ -190,7 +269,11 @@ fn slot_schema_and_builder_validate_instances() {
     );
     assert_eq!(
         instance.stable_subobject_ids,
-        vec!["title".to_owned(), "subtitle".to_owned()]
+        vec![
+            "background".to_owned(),
+            "title".to_owned(),
+            "subtitle".to_owned()
+        ]
     );
     assert!(!instance.slot_values.contains_key("title"));
     assert_eq!(instance.slot_values["headline"].clone(), {
@@ -402,4 +485,118 @@ fn registered_component_pack_requires_matching_hash_and_review() {
     let error = RegisteredComponentPack::new(manifest, "review", 0)
         .expect_err("non-positive registration time must fail");
     assert_eq!(reason(&error), Some("invalid_registration_time"));
+}
+
+#[test]
+fn manifest_validates_templates_and_legacy_schema() {
+    let mut legacy = manifest();
+    legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION;
+    legacy.components[0].template = ComponentTemplate::default();
+    legacy
+        .validate()
+        .expect("legacy schema without a template remains readable");
+    let serialized = serde_json::to_value(&legacy).expect("serialize legacy manifest");
+    assert!(serialized["components"][0].get("template").is_none());
+
+    let mut legacy_with_template = legacy;
+    legacy_with_template.components[0].template = manifest().components[0].template.clone();
+    let error = legacy_with_template
+        .validate()
+        .expect_err("legacy schema must not carry a template");
+    assert_eq!(
+        reason(&error),
+        Some("template_not_allowed_in_legacy_schema")
+    );
+
+    let mut empty_template = manifest();
+    empty_template.components[0].template = ComponentTemplate::default();
+    let error = empty_template
+        .validate()
+        .expect_err("current schema requires a template");
+    assert_eq!(reason(&error), Some("empty_component_template"));
+
+    let mut missing_layer = manifest();
+    missing_layer.components[0].template.layers.pop();
+    let error = missing_layer
+        .validate()
+        .expect_err("template layers must match stable subobjects");
+    assert_eq!(reason(&error), Some("template_subobject_mismatch"));
+
+    let mut unknown_parent = manifest();
+    unknown_parent.components[0].template.layers[0].parent = Some("missing".to_owned());
+    let error = unknown_parent
+        .validate()
+        .expect_err("unknown template parent must fail");
+    assert_eq!(reason(&error), Some("unknown_template_parent"));
+
+    let mut cycle = manifest();
+    cycle.components[0].template.layers[0].parent = Some("title".to_owned());
+    cycle.components[0].template.layers[1].parent = Some("background".to_owned());
+    let error = cycle
+        .validate()
+        .expect_err("template layer cycle must fail");
+    assert_eq!(reason(&error), Some("template_layer_cycle"));
+
+    let mut unknown_binding = manifest();
+    if let ComponentLayerContent::Text(text) =
+        &mut unknown_binding.components[0].template.layers[1].content
+    {
+        text.text = TemplateText::Slot {
+            name: "missing".to_owned(),
+        };
+    }
+    let error = unknown_binding
+        .validate()
+        .expect_err("unknown slot binding must fail");
+    assert_eq!(reason(&error), Some("unknown_slot_binding"));
+
+    let mut optional_binding = manifest();
+    optional_binding.components[0].template.layers[1]
+        .transform
+        .x = TemplateNumber::Slot {
+        name: "count".to_owned(),
+    };
+    let error = optional_binding
+        .validate()
+        .expect_err("optional slot without default cannot be bound");
+    assert_eq!(
+        reason(&error),
+        Some("optional_slot_binding_without_default")
+    );
+
+    let mut wrong_kind = manifest();
+    wrong_kind.components[0].template.layers[1].transform.x = TemplateNumber::Slot {
+        name: "title".to_owned(),
+    };
+    let error = wrong_kind
+        .validate()
+        .expect_err("numeric binding must use a number slot");
+    assert_eq!(reason(&error), Some("slot_binding_kind_mismatch"));
+
+    let mut unknown_animation_target = manifest();
+    unknown_animation_target.components[0].template.animations[0].target_subobject =
+        "missing".to_owned();
+    let error = unknown_animation_target
+        .validate()
+        .expect_err("animation target must be a template layer");
+    assert_eq!(reason(&error), Some("unknown_animation_target"));
+
+    let mut duplicate_animation = manifest();
+    let duplicate = duplicate_animation.components[0].template.animations[0].clone();
+    duplicate_animation.components[0]
+        .template
+        .animations
+        .push(duplicate);
+    let error = duplicate_animation
+        .validate()
+        .expect_err("duplicate animation target/property must fail");
+    assert_eq!(reason(&error), Some("duplicate_animation"));
+
+    let mut invalid_keyframes = manifest();
+    invalid_keyframes.components[0].template.animations[0].keyframes[1].time =
+        RationalTime::new(0, 1, 1).expect("time");
+    let error = invalid_keyframes
+        .validate()
+        .expect_err("keyframes must be strictly ordered");
+    assert_eq!(reason(&error), Some("invalid_animation_keyframes"));
 }

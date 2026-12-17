@@ -1,14 +1,20 @@
 use autov_app::service::HostService;
-use autov_contracts::api::{HostRequest, HostResponse, RegisterComponentPackRequest};
+use autov_contracts::api::{
+    CreateProductionPlanRequest, HostRequest, HostResponse, RegisterComponentPackRequest,
+};
 use autov_contracts::capability::{
-    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
-    RenderedFrames,
+    FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
+    RenderSpec, RenderedFrames,
 };
 use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
     ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION,
+};
+use autov_contracts::component_template::{
+    ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
+    ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, PlacementMode, Scene,
@@ -18,13 +24,14 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
     AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
 };
+use autov_contracts::plan::NodeParameters;
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer, UnitOfWork,
 };
 use autov_contracts::project::{
     ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
-use autov_contracts::time::RationalTime;
+use autov_contracts::time::{Fps, RationalTime};
 use autov_infra::SqliteUnitOfWork;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -120,7 +127,11 @@ fn manifest() -> ComponentPackManifest {
         allowed_features: BTreeSet::from(["2d".to_owned()]),
         components: vec![ComponentDefinition {
             component_id: "card".to_owned(),
-            stable_subobjects: vec!["title".to_owned(), "subtitle".to_owned()],
+            stable_subobjects: vec![
+                "background".to_owned(),
+                "title".to_owned(),
+                "subtitle".to_owned(),
+            ],
             semantics: Vec::new(),
             slots: vec![
                 ComponentSlotDefinition {
@@ -166,6 +177,57 @@ fn manifest() -> ComponentPackManifest {
                     default: None,
                 },
             ],
+            template: ComponentTemplate {
+                layers: vec![
+                    ComponentLayerTemplate {
+                        subobject_id: "background".to_owned(),
+                        parent: None,
+                        transform: Default::default(),
+                        opacity: TemplateNumber::Literal { value: 1.0 },
+                        content: ComponentLayerContent::Rect(ComponentRectTemplate {
+                            width: TemplateNumber::Literal { value: 320.0 },
+                            height: TemplateNumber::Literal { value: 180.0 },
+                            color: Color::opaque(12, 20, 32),
+                            corner_radius: 8.0,
+                        }),
+                    },
+                    ComponentLayerTemplate {
+                        subobject_id: "title".to_owned(),
+                        parent: None,
+                        transform: Default::default(),
+                        opacity: TemplateNumber::Literal { value: 1.0 },
+                        content: ComponentLayerContent::Text(ComponentTextTemplate {
+                            text: TemplateText::Slot {
+                                name: "title".to_owned(),
+                            },
+                            font_family: "Noto Sans SC".to_owned(),
+                            font_fallbacks: Vec::new(),
+                            font_size: TemplateNumber::Literal { value: 28.0 },
+                            color: Color::opaque(255, 255, 255),
+                            max_width: Some(280.0),
+                            line_height: None,
+                        }),
+                    },
+                    ComponentLayerTemplate {
+                        subobject_id: "subtitle".to_owned(),
+                        parent: None,
+                        transform: Default::default(),
+                        opacity: TemplateNumber::Literal { value: 1.0 },
+                        content: ComponentLayerContent::Text(ComponentTextTemplate {
+                            text: TemplateText::Slot {
+                                name: "headline".to_owned(),
+                            },
+                            font_family: "Noto Sans SC".to_owned(),
+                            font_fallbacks: Vec::new(),
+                            font_size: TemplateNumber::Literal { value: 18.0 },
+                            color: Color::opaque(190, 200, 220),
+                            max_width: Some(280.0),
+                            line_height: None,
+                        }),
+                    },
+                ],
+                animations: Vec::new(),
+            },
             required_features: BTreeSet::from(["2d".to_owned()]),
         }],
     }
@@ -630,4 +692,92 @@ fn project_initial_composition_requires_registered_component_packs() {
         }
         other => panic!("unexpected project create response after registration: {other:?}"),
     }
+}
+
+#[test]
+fn production_plan_expands_registered_component_pack() {
+    let workspace = TestDir::new("component-pack-plan").expect("temp dir");
+    let service = service(&workspace);
+    let manifest = manifest();
+    let manifest_path = write_manifest(&workspace, "component-pack.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-card@1.0.0",
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect("pack registered");
+    let (project_id, initial_revision) = create_project(&service).expect("project created");
+    let scene_id = SceneId::new("scene-1").expect("scene");
+    let scene_revision = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "scene",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1).expect("time"),
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+        ],
+    )
+    .expect("scene placed")
+    .revision_id;
+    let instance = build_component_instance(
+        &manifest,
+        scene_id,
+        ComponentInstanceId::new("component-plan").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("component instance");
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &scene_revision,
+        "plan-component",
+        vec![CompositionCommand::InstantiateComponent { instance }],
+    )
+    .expect("component instantiated");
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id,
+            revision_id: Some(applied.revision_id),
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("unexpected production plan response: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("render node");
+    assert!(render_spec.composition.components.is_empty());
+    assert_eq!(render_spec.composition.scenes[0].layers.len(), 3);
+    assert_eq!(
+        plan.contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.0.0"),
+        Some(&manifest.content_hash().expect("pack hash"))
+    );
 }

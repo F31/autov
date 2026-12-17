@@ -51,12 +51,13 @@
 - [ ] 5.2 实现 C01 Schema 与迁移：Scene 不存可写顺序/placement_mode，主场景轨使用 Sequential/Free tagged union，Scene/Track/字幕/口播引用完整且投影确定；验证：旧字段拒绝或显式迁移 fixture 通过，无损切换与不可表达拒绝测试通过。
 - [ ] 5.3 实现统一时间模型与解析器：局部/全局时间、半开区间、固定与自动时长、转场重叠、速度、源范围、Cue 与手工锁；验证：冲突返回结构化错误且不静默截断，解析结果与 G02 oracle 一致。
 - [ ] 5.4 实现 Scene/Timeline/Storyboard/Script 只读投影及按稳定 ID 联动的 UI 命令适配，拖拽只形成草稿并在提交时生成同一命令；验证：视图往返不产生第二份可写事实，模式转换只改主轨权威。
-- [ ] 5.5 实现 ComponentInstance、Slot、数据绑定、稳定子对象、人工覆盖、Detach 与 2.5D 等距组件；验证：参数级编辑、E1/E2/E3 损失确认、Detach 往返与 2.5D 渲染测试通过。5.9 已准备 Composition v2 的实例/槽值/数据引用合同与 v1 读取迁移，5.10 已接入受信任注册 Pack 与 InstantiateComponent 命令；人工覆盖、Detach、组件展开与 2.5D 渲染仍待验收。
-- [ ] 5.6 实现 Template/Brand/Component/ScenarioKit 包加载器与 Slot Schema、版本/哈希/许可、允许特性、升级 diff 与显式迁移；验证：旧 Revision 绑定旧包版本，非法代码/网络/未审核组件被拒绝，升级迁移测试通过。5.10 已准备 Component Pack 最小清单、Slot Schema 与 Content 受信任注册；Template/Brand/ScenarioKit 加载器、完整许可/SBOM 分发、升级 diff 与显式迁移仍待验收。
+- [ ] 5.5 实现 ComponentInstance、Slot、数据绑定、稳定子对象、人工覆盖、Detach 与 2.5D 等距组件；验证：参数级编辑、E1/E2/E3 损失确认、Detach 往返与 2.5D 渲染测试通过。5.9 已准备 Composition v2 的实例/槽值/数据引用合同与 v1 读取迁移，5.10 已接入受信任注册 Pack 与 InstantiateComponent 命令，5.11 已实现模板 Layer/动画展开并接入 Compiler；data_ref 数据集映射、人工覆盖、Detach 与 2.5D 渲染仍待验收。
+- [ ] 5.6 实现 Template/Brand/Component/ScenarioKit 包加载器与 Slot Schema、版本/哈希/许可、允许特性、升级 diff 与显式迁移；验证：旧 Revision 绑定旧包版本，非法代码/网络/未审核组件被拒绝，升级迁移测试通过。5.10 已准备 Component Pack 最小清单、Slot Schema 与 Content 受信任注册，5.11 已加入 Pack schema v2 展开模板；Template/Brand/ScenarioKit 加载器、完整许可/SBOM 分发、升级 diff 与显式迁移仍待验收。
 - [ ] 5.7 实现受限 DSL 的 Parse→Schema/权限/引用/时间校验→CompositionCommand[] 链路与 JSON pointer 诊断；验证：未解决 Cue/数据引用与部分失败用例被拒绝，未采用提案不进入生产编译。
 - [ ] 5.8 实现视觉页覆盖命令与编辑器入口：原页面 Blob、裁剪区域、遮罩、文字/图片、放大、高亮与撤销；验证：覆盖不改变原页面，报告标明“覆盖编辑非源对象恢复”，拖动/撤销/重新打开测试通过。
 - [x] 5.9 准备 ComponentInstance / stable subobject 最小 IR 合同（5.5 子集）：在 Composition Schema v2 中加入实例的 pack 版本/hash、component id、稳定子对象、类型化 Slot 值与 Dataset 引用，保留 v1 只读与无损迁移；Compiler/Renderer 对未展开实例显式拒绝，语义目标归属校验固定实例与 pack 版本。验证：v1 迁移/伪装 v1 含组件/实例/Slot 约束、命令升级与场景引用阻止、Compiler/Renderer 拒绝与组件语义解析测试通过。不含人工覆盖、Detach、包加载、展开渲染与 2.5D。
 - [x] 5.10 准备 Reviewed Component Pack 最小清单、受信任注册与 InstantiateComponent 命令（5.5/5.6 子集）：SQLite Schema v15 新增 Content 组件包记录；清单校验版本/哈希/许可/允许特性/Slot Schema 与语义声明；仅受信任通道可注册不可变 Pack 版本；项目初始化与命令批次必须对照已注册 Pack 校验实例与 Slot；实例数据/资产引用校验并记录使用。验证：清单哈希/往返/负向 Slot、Host 注册/列表/不可变、命令成功/未注册/非法 Slot/错误 data_ref/项目初始组合及存储篡改测试通过。不含 Template/Brand/ScenarioKit、升级 diff/迁移、组件展开渲染、人工覆盖/Detach/2.5D。
+- [x] 5.11 实现 Component Pack 声明式展开模板与 Compiler 确定性展开（5.5/6.1 子集）：Pack schema v2 增加受控 Text/Rect/Image Layer 与数值动画模板、Text/Number/Asset Slot 绑定、默认值、父子/动画目标校验；v1 清单保持可读但不可展开；Compiler 按已注册 Pack 展开为派生 RenderSpec 原生层并清除组件实例，Pack 哈希进入 Plan 依赖，计划资产校验基于实际展开结果。验证：模板结构与绑定、旧 Pack 兼容、默认/显式 Slot、父子/动画、层 ID 碰撞、缺失 Pack/无模板/data_ref 拒绝、编译输出与生产计划展开测试通过。不含 data_ref 数据集行映射、人工覆盖/Detach、2.5D、Template/Brand/ScenarioKit、升级 diff/迁移。
 
 ## 6. 编译、主二维渲染与媒体
 
@@ -131,7 +132,7 @@
 
 ## 13. V0.9.3 收敛优化
 
-- [ ] 13.1 实现有限语义目标寻址（V093-C01）：基于 2.8 最小合同，在现有 Composition 查询/命令与 Compiler 中支持显式 ID 和已声明 Slot/Group/Role 语义键，固定 Revision、作用域与 Pack/Model 版本；只做有限查询，不新增标签数据库、任意表达式或语义引擎。现有 Scene/Layer/Track 归属校验由 13.5 先行，Component Pack/ModelManifest 语义声明源由 13.9 准备，ComponentInstance IR 与组件范围归属校验由 5.9 准备，受信任 Pack 注册与 InstantiateComponent 由 5.10 接入；剩余 Host 语义查询、Compiler 固定解析与模型实体接入待验收。验证：唯一命中提交具体 ID，空/歧义/越权/锁定/过期拒绝，多选预演，模型换版报告映射缺口，旧 Revision/Plan 不重定向，Worker 不动态解析；保留 V093-T01/V09-T02 证据。
+- [ ] 13.1 实现有限语义目标寻址（V093-C01）：基于 2.8 最小合同，在现有 Composition 查询/命令与 Compiler 中支持显式 ID 和已声明 Slot/Group/Role 语义键，固定 Revision、作用域与 Pack/Model 版本；只做有限查询，不新增标签数据库、任意表达式或语义引擎。现有 Scene/Layer/Track 归属校验由 13.5 先行，Component Pack/ModelManifest 语义声明源由 13.9 准备，ComponentInstance IR 与组件范围归属校验由 5.9 准备，受信任 Pack 注册与 InstantiateComponent 由 5.10 接入，Compiler 的组件模板展开由 5.11 准备；剩余 Host 语义查询、Compiler 语义目标固定解析与模型实体接入待验收。验证：唯一命中提交具体 ID，空/歧义/越权/锁定/过期拒绝，多选预演，模型换版报告映射缺口，旧 Revision/Plan 不重定向，Worker 不动态解析；保留 V093-T01/V09-T02 证据。
 - [ ] 13.2 实现三级渐进能力说明与紧凑结构化观察（V093-C02）：基于 2.8 最小合同，复用能力查询、组件 Schema、Playbook 与既有 Job/报告投影，提供 L0/L1/L2、actor/scope 摘要、截断标记、阻断/待审保留与完整报告入口；不新增 Observation 服务或第二状态机。当前能力目录 L0/L1 适配由 13.6 先行，Host/CLI 只读查询由 13.7 接入，L2 输入 Schema 由 13.8 补齐；剩余真实 recipe/Slot、紧凑报告投影与 ToolGateway 接入待验收。验证：按需加载与旧合同重取、外部 MCP 稳定目录、截断不隐藏阻断/待审、详情复验权限、预演/自评不替代机器证据；保留 V093-T02/V09-T34 证据。
 - [ ] 13.3 实现审核 recipe 必要前置复用（V093-C03）：在 M1/Compiler 内仅对同一权限域、输入 hash、规范参数、实现版本与合同相同的纯计算前置共享节点；副作用不合并、缓存不改变承诺图/Plan hash、不跳过验收。验证：共享前置输出一致、无副作用合并、缓存冷热不改 hash、无法证明相同保守执行；保留 V09-T07/T09 与 M1 证据。
 - [ ] 13.4 建立完整安装与运行资源口径（V093-C04）：分别记录压缩安装包、实际安装量、增量 Pack、模型/额外运行时/下载量、全进程树内存、冷/热启动、空闲与任务资源；验证 Base 无 3D/LLM 安装并完成 A/B，完成候选减法与净收益评审，未证明净收益的候选不进入发布包；保留 V09-T03/T11/T41、V091-T10 证据。

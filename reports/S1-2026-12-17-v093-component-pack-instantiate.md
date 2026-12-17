@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）
 > 范围：为 ComponentInstance 准备可审核的 Component Pack 清单、Slot Schema、Content 受信任注册与受控实例化命令，不实现 Template/Brand/ScenarioKit、升级迁移、展开渲染或 2.5D。
 > 结论：Reviewed Component Pack 最小清单、Content 不可变注册、Host/CLI 受信任通道与 `InstantiateComponent` 命令已实现；未注册 Pack、同版本内容变化、非法 Slot 与错误 Dataset 引用均被拒绝，Revision 不部分写入。任务 5.10 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.11 已实现 Component Pack schema v2 模板和 Compiler 确定性展开；本报告中“Compiler/Renderer 仍拒绝非空组件”的边界仅描述 5.10 当时状态，正式 Compiler 现会展开已注册模板，Renderer 对未展开 RenderSpec 的防御性拒绝保留。
 
 ## 实现
 
