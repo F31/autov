@@ -23,11 +23,14 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 node tests/architecture/check-dependencies.mjs
+node tests/quality/check-rust-quality.mjs
 node experiments/tools/check-boundary.mjs
 npx -y @fission-ai/openspec@2.4.1 validate --all --strict
 ```
 
 真实媒体测试需要设置 `AUTOV_FFMPEG` / `AUTOV_FFPROBE`（FFmpeg 构建需提供已批准的 `libopenh264`），渲染测试需要可用的 Noto Sans SC 字体；未设置时相关测试会显式报告 `not_run`。
+
+Rust 质量门禁由 [quality workflow](.github/workflows/quality.yml) 执行，固定工具链与 `Cargo.lock`，禁止全局 `allow`，并要求生产路径的 `unwrap`/`expect`/`panic`、`unsafe` 安全注释和资源释放符合 [质量例外登记](docs/development/quality-exceptions.json)。
 
 ## 离线备份与恢复
 

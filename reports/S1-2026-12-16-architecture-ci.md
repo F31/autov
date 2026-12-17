@@ -50,6 +50,6 @@
 ## 边界
 
 - CI workflow 已在仓库中配置，但本环境没有 GitHub 托管 runner，未声称远程 CI 已运行；本地等价命令与 fixture 已通过。
-- 任务 3.6 的其余可机检条款、3.7 的 Rust 质量门禁（fmt/clippy/check/test 与生产路径 unwrap/expect/unsafe 审计）、3.8 的前端门禁与 3.9 的供应链/许可/SBOM 门禁仍未完成。
+- 任务 3.6 的其余可机检条款、3.8 的前端门禁与 3.9 的供应链/许可/SBOM 门禁仍未完成；3.7 的 Rust 质量门禁已由 [Rust 质量证据](S1-2026-12-17-rust-quality-gate.md) 补齐。
 - 7.7 的 Worker 输入句柄/迟到结果矩阵/OS ACL/网络沙箱与 7.8 的未知远程对账仍未完成。
 - 4.3、5.x、6.x、8.x、9.x、10.x、11.2–11.6 与 12.x 仍有未完成项。

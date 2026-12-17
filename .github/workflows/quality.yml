@@ -1,0 +1,39 @@
+name: quality
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-quality:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - name: Record tool versions
+        run: |
+          rustc --version
+          cargo --version
+          node --version
+      - name: Rustfmt
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Check
+        run: cargo check --locked --workspace --all-targets
+      - name: Test
+        run: cargo test --locked --workspace -- --test-threads=1
+      - name: Production Rust quality audit self-test
+        run: node tests/quality/check-rust-quality.mjs --self-test
+      - name: Production Rust quality audit
+        run: node tests/quality/check-rust-quality.mjs
