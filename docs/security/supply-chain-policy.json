@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "allowed_licenses": [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "ISC",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+    "BSD-3-Clause",
+    "0BSD"
+  ],
+  "license_exceptions": [],
+  "sbom_path": "reports/sbom.cdx.json",
+  "vulnerability_tool": {
+    "name": "cargo-audit",
+    "version": "0.23.0"
+  },
+  "debug_output_allowlist": [
+    {
+      "file": "apps/autov-app/src/service.rs",
+      "reason": "The Host logs a structured job execution failure to stderr while still returning the typed error through IPC."
+    }
+  ]
+}

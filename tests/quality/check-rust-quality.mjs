@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const QUALITY_EXCEPTIONS_PATH = path.join(
@@ -205,7 +205,7 @@ function testItemRanges(sanitized) {
   return ranges;
 }
 
-function productionView(source) {
+export function productionView(source) {
   const sanitized = sanitizeRust(source);
   const ranges = testItemRanges(sanitized);
   const code = sanitized.split('');
@@ -496,4 +496,7 @@ function main() {
   );
 }
 
-main();
+const isMainModule =
+  process.argv[1] &&
+  pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (isMainModule) main();

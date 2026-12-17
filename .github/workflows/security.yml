@@ -1,0 +1,47 @@
+name: security
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  supply-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - name: Record tool versions
+        run: |
+          rustc --version
+          cargo --version
+          node --version
+      - name: Supply-chain policy self-test
+        run: node tests/security/check-supply-chain.mjs --self-test
+      - name: License and SBOM check
+        run: node tests/security/check-supply-chain.mjs
+      - name: Install pinned cargo-audit
+        run: cargo install --locked cargo-audit --version 0.23.0
+      - name: Dependency vulnerability audit
+        run: cargo audit --deny warnings
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autov-sbom-cyclonedx
+          path: reports/sbom.cdx.json
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Security scan self-test
+        run: node tests/security/check-security.mjs --self-test
+      - name: Secret, address, debug and process scan
+        run: node tests/security/check-security.mjs

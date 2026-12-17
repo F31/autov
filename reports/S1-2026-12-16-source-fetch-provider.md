@@ -38,7 +38,7 @@
   - `subtle` 2.6.1（BSD-3-Clause）
   - `untrusted` 0.9.0（ISC）
   - Windows 平台 `schannel` 0.1.31（MIT）
-- 上述许可证为宽松许可，未引入 GPL 依赖。`rustls` 版本与 GLink 切片一致；`cargo audit`/漏洞库扫描与完整 SBOM 门禁（任务 3.9）尚未执行，不能据此宣称供应链安全完成。
+- 上述许可证为宽松许可，未引入 GPL 依赖。`rustls` 版本与 GLink 切片一致；`cargo audit`/漏洞库扫描与完整 SBOM 门禁已由 [供应链与安全证据](S1-2026-12-17-supply-chain-security.md) 补齐。
 - `Cargo.lock` 已更新，新增依赖由 Cargo 锁定。
 
 ## 验证
