@@ -24,8 +24,10 @@ use crate::semantic_source::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 2;
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 3;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
+/// Version 2 added expansion templates but had no dataset-driven bindings.
+pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -109,6 +111,7 @@ impl ComponentPackManifest {
         let template_required = match self.schema_version {
             COMPONENT_PACK_SCHEMA_VERSION => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION => false,
+            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2 => true,
             version => {
                 return Err(pack_error(
                     ErrorCode::UnsupportedSchemaVersion,
@@ -120,6 +123,7 @@ impl ComponentPackManifest {
                 ));
             }
         };
+        let dataset_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -162,7 +166,7 @@ impl ComponentPackManifest {
                 &component.semantics,
             )?;
             component.validate_slots()?;
-            component.validate_template(template_required)?;
+            component.validate_template(template_required, dataset_allowed)?;
             for feature in &component.required_features {
                 validate_pack_identifier(
                     feature,
@@ -185,8 +189,8 @@ impl ComponentPackManifest {
 
     /// Canonical identity of the declarative manifest. The hash covers the
     /// pack version, license, allowed features, components, semantics, slot
-    /// schemas and expansion templates. It does not assert that external
-    /// payload bytes exist.
+    /// schemas, expansion templates and dataset bindings. It does not assert
+    /// that external payload bytes exist.
     pub fn content_hash(&self) -> CoreResult<ContentHash> {
         self.validate()?;
         self.canonical_hash()
@@ -299,7 +303,7 @@ impl ComponentPackLicense {
 }
 
 impl ComponentDefinition {
-    fn validate_template(&self, required: bool) -> CoreResult<()> {
+    fn validate_template(&self, required: bool, dataset_allowed: bool) -> CoreResult<()> {
         if !required {
             if !self.template.is_empty() {
                 return Err(validation_error(
@@ -321,6 +325,15 @@ impl ComponentDefinition {
                 "empty_component_template",
             ));
         }
+        if !dataset_allowed && self.template.dataset.is_some() {
+            return Err(validation_error(
+                format!(
+                    "component {} binds a dataset but the pack schema version is legacy",
+                    self.component_id
+                ),
+                "dataset_not_allowed_in_legacy_schema",
+            ));
+        }
         let slots = self
             .slots
             .iter()
@@ -329,9 +342,8 @@ impl ComponentDefinition {
         self.template.validate(&slots)?;
         let template_subobjects = self
             .template
-            .layers
-            .iter()
-            .map(|layer| layer.subobject_id.as_str())
+            .subobject_ids()
+            .into_iter()
             .collect::<BTreeSet<_>>();
         let declared = self
             .stable_subobjects

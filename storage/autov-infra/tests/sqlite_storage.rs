@@ -126,6 +126,7 @@ fn sample_component_pack() -> CoreResult<RegisteredComponentPack> {
                         }),
                     }],
                     animations: Vec::new(),
+                    dataset: None,
                 },
                 required_features: BTreeSet::from(["2d".to_owned()]),
             }],

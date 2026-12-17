@@ -1,10 +1,13 @@
 use autov_contracts::content::{
     ArtifactKind, ArtifactRef, AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage,
-    ContentHash, ContentRetentionRoot, DatasetColumnSpec, DatasetImportSpec, DatasetValueKind,
-    KnowledgeApplicability, KnowledgeKind, KnowledgePack, KnowledgePackEntry, Representation,
-    RepresentationKind, RetentionRootKind, RetentionTarget, RightsRecord, RightsStatus, RightsUse,
+    ContentHash, ContentRetentionRoot, DatasetColumnSpec, DatasetDiagnostic, DatasetDiagnosticCode,
+    DatasetImportSpec, DatasetReport, DatasetSnapshot, DatasetValueKind, KnowledgeApplicability,
+    KnowledgeKind, KnowledgePack, KnowledgePackEntry, Representation, RepresentationKind,
+    RetentionRootKind, RetentionTarget, RightsRecord, RightsStatus, RightsUse,
+    DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
 use autov_contracts::ids::{ArtifactId, AssetId, KnowledgeEntryId};
+use serde_json::json;
 
 #[test]
 fn content_hash_requires_sha256_shape_and_normalizes_case() {
@@ -253,4 +256,119 @@ fn delivered_retention_root_must_target_an_artifact() {
         ..valid
     };
     assert!(invalid.validate().is_err());
+}
+
+fn dataset_snapshot() -> DatasetSnapshot {
+    DatasetSnapshot {
+        schema_version: DATASET_SNAPSHOT_SCHEMA_VERSION,
+        report: DatasetReport {
+            source: "inventory".to_owned(),
+            source_hash: ContentHash::from_bytes(b"inventory-source"),
+            key: "product_id".to_owned(),
+            row_count: 2,
+            columns: vec![
+                DatasetColumnSpec {
+                    name: "product_id".to_owned(),
+                    kind: DatasetValueKind::String,
+                    unit: None,
+                    required: true,
+                },
+                DatasetColumnSpec {
+                    name: "price".to_owned(),
+                    kind: DatasetValueKind::Number,
+                    unit: Some("CNY".to_owned()),
+                    required: true,
+                },
+            ],
+            diagnostics: Vec::new(),
+        },
+        rows: vec![
+            json!({ "product_id": "p1", "price": 12.5 }),
+            json!({ "product_id": "p2", "price": 7.0 }),
+        ],
+    }
+}
+
+fn snapshot_error_reason(error: &autov_contracts::error::CoreError) -> Option<&str> {
+    error
+        .details
+        .as_ref()
+        .and_then(|details| details.get("reason"))
+        .and_then(|reason| reason.as_str())
+}
+
+#[test]
+fn dataset_snapshots_validate_rows_keys_types_and_bounds() {
+    let snapshot = dataset_snapshot();
+    snapshot.validate().expect("valid dataset snapshot");
+    let encoded = serde_json::to_vec(&snapshot).expect("serialize snapshot");
+    let decoded: DatasetSnapshot = serde_json::from_slice(&encoded).expect("decode snapshot");
+    decoded.validate().expect("round-trip snapshot");
+
+    let mut unsupported = snapshot.clone();
+    unsupported.schema_version += 1;
+    let error = unsupported
+        .validate()
+        .expect_err("unsupported dataset snapshot version must fail");
+    assert_eq!(
+        error.code,
+        autov_contracts::error::ErrorCode::UnsupportedSchemaVersion
+    );
+
+    let mut row_mismatch = snapshot.clone();
+    row_mismatch.report.row_count = 3;
+    let error = row_mismatch
+        .validate()
+        .expect_err("row count must match the report");
+    assert_eq!(
+        snapshot_error_reason(&error),
+        Some("dataset_row_count_mismatch")
+    );
+
+    let mut extra = snapshot.clone();
+    extra.rows[0]["extra"] = json!(1);
+    let error = extra.validate().expect_err("extra columns must fail");
+    assert_eq!(snapshot_error_reason(&error), Some("dataset_extra_column"));
+
+    let mut missing = snapshot.clone();
+    missing.rows[0]["price"] = serde_json::Value::Null;
+    let error = missing
+        .validate()
+        .expect_err("required values cannot be null");
+    assert_eq!(snapshot_error_reason(&error), Some("dataset_missing_value"));
+
+    let mut wrong_type = snapshot.clone();
+    wrong_type.rows[0]["product_id"] = json!(1);
+    let error = wrong_type.validate().expect_err("types must match");
+    assert_eq!(snapshot_error_reason(&error), Some("dataset_invalid_type"));
+
+    let mut duplicate = snapshot.clone();
+    duplicate
+        .rows
+        .push(json!({ "product_id": "p1", "price": 3.0 }));
+    duplicate.report.row_count = 3;
+    let error = duplicate
+        .validate()
+        .expect_err("duplicate stable keys must fail");
+    assert_eq!(snapshot_error_reason(&error), Some("dataset_duplicate_key"));
+
+    let mut long = snapshot.clone();
+    long.rows[0]["product_id"] = json!("x".repeat(65 * 1024));
+    let error = long.validate().expect_err("long text must fail");
+    assert_eq!(snapshot_error_reason(&error), Some("dataset_text_too_long"));
+
+    let mut diagnosed = snapshot;
+    diagnosed.report.diagnostics.push(DatasetDiagnostic {
+        code: DatasetDiagnosticCode::MissingValue,
+        row: Some(1),
+        column: Some("price".to_owned()),
+        message: "missing".to_owned(),
+    });
+    let error = diagnosed
+        .validate()
+        .expect_err("diagnosed reports must not compile");
+    assert_eq!(
+        snapshot_error_reason(&error),
+        Some("dataset_report_has_diagnostics")
+    );
 }

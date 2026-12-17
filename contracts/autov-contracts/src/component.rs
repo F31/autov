@@ -3,10 +3,10 @@
 //! This is the minimal reviewed-pack instance contract. It records which
 //! component pack and scene an instance belongs to, its stable subobject IDs,
 //! typed slot values and an optional dataset reference. The compiler derives
-//! layers from the pinned pack template; the Revision stores only the instance.
-//! Dataset-driven expansion, manual subobject overrides and detach remain
-//! separate work, and the 2D renderer rejects an unexpanded RenderSpec instead
-//! of silently dropping component instances.
+//! layers from the pinned pack template and the fixed dataset snapshot; the
+//! Revision stores only the instance. Manual subobject overrides and detach
+//! remain separate work, and the 2D renderer rejects an unexpanded RenderSpec
+//! instead of silently dropping component instances.
 
 use crate::content::{AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult, ErrorCode};

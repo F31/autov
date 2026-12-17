@@ -73,6 +73,37 @@ fn put_file_publishes_at_content_address() -> CoreResult<()> {
 }
 
 #[test]
+fn read_returns_verified_bytes_and_fails_closed_on_missing_corrupt_or_limited_blobs(
+) -> CoreResult<()> {
+    let temp = TempDir::new("blob-read");
+    let root = temp.path().join("managed");
+    let bytes = b"verified managed blob bytes";
+    let source = write_source(temp.path(), "source.bin", bytes)?;
+    let mut store = FileBlobStore::open(&root)?;
+    let committed = store.put_file(&source)?;
+
+    assert_eq!(store.read(&committed.content_hash, 1024)?, bytes);
+    let limited = store
+        .read(&committed.content_hash, 4)
+        .expect_err("read limit must fail closed");
+    assert_eq!(limited.code, ErrorCode::ValidationFailed);
+
+    let missing_hash = ContentHash::from_bytes(b"missing blob");
+    let missing = store
+        .read(&missing_hash, 1024)
+        .expect_err("missing blobs must fail closed");
+    assert_eq!(missing.code, ErrorCode::BlobMissing);
+
+    fs::write(&committed.path, b"tampered bytes")
+        .map_err(|error| CoreError::new(ErrorCode::Io, format!("corrupt test blob: {error}")))?;
+    let corrupt = store
+        .read(&committed.content_hash, 1024)
+        .expect_err("corrupt blobs must fail closed");
+    assert_eq!(corrupt.code, ErrorCode::BlobCorrupt);
+    Ok(())
+}
+
+#[test]
 fn put_file_deduplicates_identical_content() -> CoreResult<()> {
     let temp = TempDir::new("blob-dedupe");
     let root = temp.path().join("managed");

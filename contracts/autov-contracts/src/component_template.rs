@@ -1,9 +1,11 @@
 //! Declarative component expansion templates.
 //!
 //! Templates are bounded to the existing 2D layer primitives (text, rectangle
-//! and image) and numeric animations. Slot references can bind text, numeric
-//! and asset slots; templates never carry scripts, expressions or network
-//! access. The compiler resolves a template against a fixed instance to derive
+//! and image), numeric animations and two controlled dataset bindings (bar
+//! chart and text list). Slot references can bind text, numeric and asset slots;
+//! dataset bindings reference stable-keyed columns on one fixed snapshot.
+//! Templates never carry scripts, expressions or network access. The compiler
+//! resolves a template against a fixed instance and resolved snapshots to derive
 //! layers, but the Revision keeps only the component instance.
 
 use crate::component_pack::{ComponentSlotDefinition, ComponentSlotKind};
@@ -16,6 +18,11 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub const MAX_COMPONENT_DATASET_ROWS: u32 = 64;
+pub const MAX_COMPONENT_DATASET_TEXT_BYTES: u32 = 4096;
+pub const MAX_COMPONENT_DATASET_COLUMN_NAME_BYTES: usize = 128;
+pub const MAX_COMPONENT_DATASET_UNIT_BYTES: usize = 64;
+
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComponentTemplate {
@@ -23,11 +30,25 @@ pub struct ComponentTemplate {
     pub layers: Vec<ComponentLayerTemplate>,
     #[serde(default)]
     pub animations: Vec<ComponentAnimationTemplate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dataset: Option<ComponentDatasetTemplate>,
 }
 
 impl ComponentTemplate {
     pub fn is_empty(&self) -> bool {
-        self.layers.is_empty() && self.animations.is_empty()
+        self.layers.is_empty() && self.animations.is_empty() && self.dataset.is_none()
+    }
+
+    pub fn subobject_ids(&self) -> Vec<&str> {
+        let mut ids = self
+            .layers
+            .iter()
+            .map(|layer| layer.subobject_id.as_str())
+            .collect::<Vec<_>>();
+        if let Some(dataset) = &self.dataset {
+            ids.extend(dataset.subobject_ids());
+        }
+        ids
     }
 
     pub(crate) fn validate(
@@ -36,13 +57,16 @@ impl ComponentTemplate {
     ) -> CoreResult<()> {
         let mut parents = BTreeMap::new();
         let mut subobjects = BTreeSet::new();
+        let mut static_subobjects = BTreeSet::new();
         for layer in &self.layers {
             validate_template_identifier(
                 &layer.subobject_id,
                 "invalid_template_subobject",
                 "template layer subobjects must be bounded ASCII identifiers",
             )?;
-            if !subobjects.insert(layer.subobject_id.as_str()) {
+            if !subobjects.insert(layer.subobject_id.as_str())
+                || !static_subobjects.insert(layer.subobject_id.as_str())
+            {
                 return Err(template_error(
                     format!("duplicate template subobject {:?}", layer.subobject_id),
                     "duplicate_template_subobject",
@@ -89,16 +113,41 @@ impl ComponentTemplate {
                 current = parents.get(subobject_id).copied();
             }
         }
+        if let Some(dataset) = &self.dataset {
+            dataset.validate()?;
+            for subobject_id in dataset.subobject_ids() {
+                validate_template_identifier(
+                    subobject_id,
+                    "invalid_template_subobject",
+                    "dataset template subobjects must be bounded ASCII identifiers",
+                )?;
+                if !subobjects.insert(subobject_id) {
+                    return Err(template_error(
+                        format!("duplicate template subobject {subobject_id:?}"),
+                        "duplicate_template_subobject",
+                    ));
+                }
+            }
+        }
 
         let mut animation_targets = BTreeSet::new();
         for animation in &self.animations {
-            if !subobjects.contains(animation.target_subobject.as_str()) {
+            if !static_subobjects.contains(animation.target_subobject.as_str()) {
+                let targets_dataset = self.dataset.as_ref().is_some_and(|dataset| {
+                    dataset
+                        .subobject_ids()
+                        .contains(&animation.target_subobject.as_str())
+                });
                 return Err(template_error(
                     format!(
                         "component animation targets unknown subobject {:?}",
                         animation.target_subobject
                     ),
-                    "unknown_animation_target",
+                    if targets_dataset {
+                        "dataset_animation_unsupported"
+                    } else {
+                        "unknown_animation_target"
+                    },
                 ));
             }
             if !animation_targets.insert((
@@ -319,6 +368,232 @@ impl ComponentImageTemplate {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ComponentDatasetTemplate {
+    BarChart(ComponentDatasetBarChartTemplate),
+    TextList(ComponentDatasetTextListTemplate),
+}
+
+impl ComponentDatasetTemplate {
+    fn validate(&self) -> CoreResult<()> {
+        match self {
+            Self::BarChart(chart) => chart.validate(),
+            Self::TextList(list) => list.validate(),
+        }
+    }
+
+    pub fn subobject_ids(&self) -> Vec<&str> {
+        match self {
+            Self::BarChart(chart) => {
+                let mut ids = vec![chart.bar_subobject_id.as_str()];
+                if let Some(label) = &chart.label {
+                    ids.push(label.subobject_id.as_str());
+                }
+                ids
+            }
+            Self::TextList(list) => vec![list.text_subobject_id.as_str()],
+        }
+    }
+}
+
+/// Bounded bar chart bound to one stable-keyed dataset snapshot. Rows keep the
+/// snapshot order; bar height is normalized against the largest non-negative
+/// value with an explicit zero baseline. No row may be synthesized or clamped.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentDatasetBarChartTemplate {
+    pub key_column: String,
+    pub value_column: String,
+    #[serde(default)]
+    pub unit: Option<String>,
+    pub max_rows: u32,
+    pub bar_subobject_id: String,
+    #[serde(default)]
+    pub origin_x: f32,
+    #[serde(default)]
+    pub baseline_y: f32,
+    pub bar_width: f32,
+    pub bar_gap: f32,
+    pub max_height: f32,
+    pub bar_color: Color,
+    #[serde(default)]
+    pub label: Option<ComponentDatasetLabelTemplate>,
+}
+
+impl ComponentDatasetBarChartTemplate {
+    fn validate(&self) -> CoreResult<()> {
+        validate_dataset_column_reference(&self.key_column, "bar chart key column")?;
+        validate_dataset_column_reference(&self.value_column, "bar chart value column")?;
+        if let Some(unit) = &self.unit {
+            validate_dataset_unit(unit)?;
+        }
+        validate_dataset_max_rows(self.max_rows)?;
+        validate_template_identifier(
+            &self.bar_subobject_id,
+            "invalid_template_subobject",
+            "dataset template subobjects must be bounded ASCII identifiers",
+        )?;
+        validate_finite_f32(self.origin_x, "bar chart origin_x")?;
+        validate_finite_f32(self.baseline_y, "bar chart baseline_y")?;
+        if !self.bar_width.is_finite() || self.bar_width <= 0.0 {
+            return Err(template_error(
+                "bar chart bar_width must be positive and finite",
+                "invalid_dataset_template_geometry",
+            ));
+        }
+        if !self.bar_gap.is_finite() || self.bar_gap < 0.0 {
+            return Err(template_error(
+                "bar chart bar_gap must be non-negative and finite",
+                "invalid_dataset_template_geometry",
+            ));
+        }
+        if !self.max_height.is_finite() || self.max_height <= 0.0 {
+            return Err(template_error(
+                "bar chart max_height must be positive and finite",
+                "invalid_dataset_template_geometry",
+            ));
+        }
+        if let Some(label) = &self.label {
+            validate_template_identifier(
+                &label.subobject_id,
+                "invalid_template_subobject",
+                "dataset template subobjects must be bounded ASCII identifiers",
+            )?;
+            if label.subobject_id == self.bar_subobject_id {
+                return Err(template_error(
+                    "bar chart label must use a different subobject than the bar",
+                    "duplicate_dataset_template_subobject",
+                ));
+            }
+            validate_dataset_column_reference(&label.column, "bar chart label column")?;
+            validate_finite_f32(label.offset_x, "bar chart label offset_x")?;
+            validate_finite_f32(label.offset_y, "bar chart label offset_y")?;
+            label.style.validate()?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentDatasetLabelTemplate {
+    pub subobject_id: String,
+    pub column: String,
+    #[serde(default)]
+    pub offset_x: f32,
+    #[serde(default)]
+    pub offset_y: f32,
+    pub style: ComponentDatasetTextStyle,
+}
+
+/// Bounded vertical text list bound to one stable-keyed dataset snapshot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentDatasetTextListTemplate {
+    pub key_column: String,
+    pub text_column: String,
+    pub max_rows: u32,
+    pub text_subobject_id: String,
+    #[serde(default)]
+    pub origin_x: f32,
+    #[serde(default)]
+    pub origin_y: f32,
+    pub row_height: f32,
+    pub style: ComponentDatasetTextStyle,
+}
+
+impl ComponentDatasetTextListTemplate {
+    fn validate(&self) -> CoreResult<()> {
+        validate_dataset_column_reference(&self.key_column, "text list key column")?;
+        validate_dataset_column_reference(&self.text_column, "text list text column")?;
+        validate_dataset_max_rows(self.max_rows)?;
+        validate_template_identifier(
+            &self.text_subobject_id,
+            "invalid_template_subobject",
+            "dataset template subobjects must be bounded ASCII identifiers",
+        )?;
+        validate_finite_f32(self.origin_x, "text list origin_x")?;
+        validate_finite_f32(self.origin_y, "text list origin_y")?;
+        if !self.row_height.is_finite() || self.row_height <= 0.0 {
+            return Err(template_error(
+                "text list row_height must be positive and finite",
+                "invalid_dataset_template_geometry",
+            ));
+        }
+        self.style.validate()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentDatasetTextStyle {
+    pub font_family: String,
+    #[serde(default)]
+    pub font_fallbacks: Vec<String>,
+    pub font_size: f32,
+    pub color: Color,
+    #[serde(default)]
+    pub max_width: Option<f32>,
+    #[serde(default)]
+    pub line_height: Option<f32>,
+    pub max_text_bytes: u32,
+}
+
+impl ComponentDatasetTextStyle {
+    fn validate(&self) -> CoreResult<()> {
+        if self.font_family.trim().is_empty() {
+            return Err(template_error(
+                "dataset text style requires a font family",
+                "invalid_dataset_text_style",
+            ));
+        }
+        if self
+            .font_fallbacks
+            .iter()
+            .any(|family| family.trim().is_empty())
+        {
+            return Err(template_error(
+                "dataset text style font fallbacks must not be empty",
+                "invalid_dataset_text_style",
+            ));
+        }
+        if !self.font_size.is_finite() || self.font_size <= 0.0 {
+            return Err(template_error(
+                "dataset text style font_size must be positive and finite",
+                "invalid_dataset_text_style",
+            ));
+        }
+        if self
+            .max_width
+            .is_some_and(|width| !width.is_finite() || width <= 0.0)
+        {
+            return Err(template_error(
+                "dataset text style max_width must be positive and finite",
+                "invalid_dataset_text_style",
+            ));
+        }
+        if self
+            .line_height
+            .is_some_and(|height| !height.is_finite() || height <= 0.0)
+        {
+            return Err(template_error(
+                "dataset text style line_height must be positive and finite",
+                "invalid_dataset_text_style",
+            ));
+        }
+        if self.max_text_bytes == 0 || self.max_text_bytes > MAX_COMPONENT_DATASET_TEXT_BYTES {
+            return Err(template_error(
+                format!(
+                    "dataset text style max_text_bytes must be in 1..={MAX_COMPONENT_DATASET_TEXT_BYTES}"
+                ),
+                "invalid_dataset_text_style",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComponentAnimationTemplate {
     pub target_subobject: String,
@@ -441,6 +716,52 @@ fn validate_template_identifier(value: &str, reason: &str, message: &str) -> Cor
     validate_identifier(value)
         .map_err(|_| template_error(message, reason))
         .map(|_| ())
+}
+
+fn validate_dataset_column_reference(value: &str, field: &str) -> CoreResult<()> {
+    if value.trim().is_empty()
+        || value.len() > MAX_COMPONENT_DATASET_COLUMN_NAME_BYTES
+        || value.chars().any(char::is_control)
+    {
+        return Err(template_error(
+            format!("{field} must be a non-empty bounded name without control characters"),
+            "invalid_dataset_column_reference",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_dataset_unit(unit: &str) -> CoreResult<()> {
+    if unit.trim().is_empty()
+        || unit.len() > MAX_COMPONENT_DATASET_UNIT_BYTES
+        || unit.chars().any(char::is_control)
+    {
+        return Err(template_error(
+            "dataset unit must be a non-empty bounded string without control characters",
+            "invalid_dataset_unit",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_dataset_max_rows(max_rows: u32) -> CoreResult<()> {
+    if max_rows == 0 || max_rows > MAX_COMPONENT_DATASET_ROWS {
+        return Err(template_error(
+            format!("dataset template max_rows must be in 1..={MAX_COMPONENT_DATASET_ROWS}"),
+            "invalid_dataset_max_rows",
+        ));
+    }
+    Ok(())
+}
+
+fn validate_finite_f32(value: f32, field: &str) -> CoreResult<()> {
+    if !value.is_finite() {
+        return Err(template_error(
+            format!("{field} must be finite"),
+            "invalid_dataset_template_geometry",
+        ));
+    }
+    Ok(())
 }
 
 fn zero_number() -> TemplateNumber {

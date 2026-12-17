@@ -302,6 +302,10 @@ pub trait BlobStore {
     fn staging_dir(&self) -> &Path;
     fn put_file(&mut self, source: &Path) -> CoreResult<CommittedBlob>;
     fn path_for(&self, content_hash: &ContentHash) -> CoreResult<PathBuf>;
+    /// Reads a committed blob up to `max_bytes` and verifies its content
+    /// address before returning the bytes. Missing or corrupt blobs fail
+    /// closed instead of returning partial data.
+    fn read(&self, content_hash: &ContentHash, max_bytes: u64) -> CoreResult<Vec<u8>>;
     fn validate(&self, content_hash: &ContentHash) -> CoreResult<bool>;
     fn list_blobs(&self) -> CoreResult<Vec<StoredBlob>>;
     fn delete_blob(&mut self, content_hash: &ContentHash) -> CoreResult<bool>;

@@ -7,6 +7,8 @@
 > 后续进展：任务 5.11 已实现 Component Pack schema v2 模板和 Compiler 确定性展开；本报告中“Compiler/Renderer 仍拒绝非空组件”的边界仅描述 5.10 当时状态，正式 Compiler 现会展开已注册模板，Renderer 对未展开 RenderSpec 的防御性拒绝保留。
 >
 > 进一步进展：任务 5.12 已增加 `SetComponentSlot`/`SetComponentDataRef` 与组件级手工锁，Composition Schema 升级为 v3；已注册 Pack 的 Slot Schema 在参数更新时继续参与校验。
+>
+> 数据集进展：任务 5.13 已将 Pack schema 升级到 v3 并加入柱状图/文本列表数据集模板；v2 清单仍可读取但不能携带数据集绑定。
 
 ## 实现
 

@@ -3,10 +3,13 @@ use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
     ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
+    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2,
 };
 use autov_contracts::component_template::{
-    ComponentAnimationTemplate, ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate,
-    ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
+    ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
+    ComponentDatasetTemplate, ComponentDatasetTextStyle, ComponentKeyframe, ComponentLayerContent,
+    ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
+    TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{AnimationProperty, Color};
 use autov_contracts::content::{AssetRef, ContentHash};
@@ -165,6 +168,7 @@ fn manifest() -> ComponentPackManifest {
                         },
                     ],
                 }],
+                dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
         }],
@@ -599,4 +603,130 @@ fn manifest_validates_templates_and_legacy_schema() {
         .validate()
         .expect_err("keyframes must be strictly ordered");
     assert_eq!(reason(&error), Some("invalid_animation_keyframes"));
+}
+
+fn dataset_binding() -> ComponentDatasetTemplate {
+    ComponentDatasetTemplate::BarChart(ComponentDatasetBarChartTemplate {
+        key_column: "product_id".to_owned(),
+        value_column: "price".to_owned(),
+        unit: Some("CNY".to_owned()),
+        max_rows: 8,
+        bar_subobject_id: "bar".to_owned(),
+        origin_x: 0.0,
+        baseline_y: 100.0,
+        bar_width: 12.0,
+        bar_gap: 4.0,
+        max_height: 80.0,
+        bar_color: Color::opaque(80, 120, 200),
+        label: Some(ComponentDatasetLabelTemplate {
+            subobject_id: "bar_label".to_owned(),
+            column: "product_id".to_owned(),
+            offset_x: 0.0,
+            offset_y: 4.0,
+            style: ComponentDatasetTextStyle {
+                font_family: "Noto Sans SC".to_owned(),
+                font_fallbacks: Vec::new(),
+                font_size: 12.0,
+                color: Color::opaque(255, 255, 255),
+                max_width: Some(80.0),
+                line_height: None,
+                max_text_bytes: 32,
+            },
+        }),
+    })
+}
+
+#[test]
+fn manifest_validates_dataset_templates_and_legacy_v2_schema() {
+    let base = manifest();
+    let base_serialized = serde_json::to_value(&base).expect("serialize base");
+    assert!(base_serialized["components"][0]["template"]
+        .get("dataset")
+        .is_none());
+
+    let mut legacy = manifest();
+    legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2;
+    legacy
+        .validate()
+        .expect("v2 template without a dataset remains readable");
+
+    let mut bound = manifest();
+    bound.components[0]
+        .stable_subobjects
+        .extend(["bar".to_owned(), "bar_label".to_owned()]);
+    bound.components[0].template.dataset = Some(dataset_binding());
+    bound.validate().expect("v3 dataset template is valid");
+    assert_ne!(
+        base.content_hash().expect("base hash"),
+        bound.content_hash().expect("bound hash")
+    );
+    let serialized = serde_json::to_value(&bound).expect("serialize bound");
+    assert!(serialized["components"][0]["template"]["dataset"].is_object());
+
+    let mut v2_dataset = bound.clone();
+    v2_dataset.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2;
+    let error = v2_dataset
+        .validate()
+        .expect_err("v2 must not carry dataset bindings");
+    assert_eq!(reason(&error), Some("dataset_not_allowed_in_legacy_schema"));
+
+    let mut missing_subobject = bound.clone();
+    missing_subobject.components[0].stable_subobjects.pop();
+    let error = missing_subobject
+        .validate()
+        .expect_err("dataset subobjects must be declared");
+    assert_eq!(reason(&error), Some("template_subobject_mismatch"));
+
+    let mut bad_rows = bound.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut bad_rows.components[0].template.dataset
+    {
+        chart.max_rows = 0;
+    }
+    let error = bad_rows
+        .validate()
+        .expect_err("dataset max_rows must be positive");
+    assert_eq!(reason(&error), Some("invalid_dataset_max_rows"));
+
+    let mut bad_geometry = bound.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut bad_geometry.components[0].template.dataset
+    {
+        chart.bar_gap = -1.0;
+    }
+    let error = bad_geometry
+        .validate()
+        .expect_err("bar gap must not be negative");
+    assert_eq!(reason(&error), Some("invalid_dataset_template_geometry"));
+
+    let mut duplicate_subobject = bound.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut duplicate_subobject.components[0].template.dataset
+    {
+        if let Some(label) = &mut chart.label {
+            label.subobject_id = "bar".to_owned();
+        }
+    }
+    let error = duplicate_subobject
+        .validate()
+        .expect_err("bar and label subobjects must differ");
+    assert_eq!(reason(&error), Some("duplicate_dataset_template_subobject"));
+
+    let mut bad_column = bound.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut bad_column.components[0].template.dataset
+    {
+        chart.key_column = " ".to_owned();
+    }
+    let error = bad_column
+        .validate()
+        .expect_err("dataset column references must be bounded");
+    assert_eq!(reason(&error), Some("invalid_dataset_column_reference"));
+
+    let mut dataset_animation = bound;
+    dataset_animation.components[0].template.animations[0].target_subobject = "bar".to_owned();
+    let error = dataset_animation
+        .validate()
+        .expect_err("dataset rows are not animatable template layers");
+    assert_eq!(reason(&error), Some("dataset_animation_unsupported"));
 }

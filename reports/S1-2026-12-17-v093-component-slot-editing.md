@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）
 > 范围：在已注册 Reviewed Component Pack 与 Compiler 模板展开基础上，增加 `SetComponentSlot`、`SetComponentDataRef` 命令、组件级手工锁与 Composition Schema v3 迁移；不实现数据集行映射、Detach、人工子对象覆盖、2.5D 或升级迁移。
 > 结论：组件 Slot 与 data_ref 可通过 Composition 命令做参数级编辑；更新值按固定 Pack 的 Slot Schema 校验（类型、必填、文本上限、数值范围），未注册 Pack、未知 Slot、错误类型/范围和不存在的组件实例均被拒绝；组件 Slot/Data 手工锁可阻止后续更新，移除锁后可继续编辑。任务 5.12 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.13 已实现固定 DatasetSnapshot 的受控数据绑定（柱状图/文本列表）与 Plan/Blob 解析；本报告“Compiler 仍拒绝 data_ref”的边界仅对应 5.12 步骤，正式 Compiler 现对已声明数据集模板展开，未声明模板或未解析快照仍失败关闭。
 
 ## 实现
 
@@ -45,7 +47,7 @@
 - 5.5 仍未完成：`data_ref` 数据集行映射/图表算子、人工子对象覆盖、style/animation intent、Detach、参数更新冲突的自动重映射、2.5D 与完整 E1/E2/E3 损失确认未实现。
 - 5.6 仍未完成：Template/Brand/ScenarioKit 加载器、升级 diff/迁移、Pack 资产全量校验、许可/SBOM/安装审计未实现。
 - 13.1 仍未完成：Host 语义目标查询、Compiler 语义目标解析与 Model 实体未接入。
-- `SetComponentDataRef` 可以设置/清空数据集引用，但 Compiler 目前仍对 `data_ref` 返回 `component_data_binding_unavailable`，不会静默忽略数据绑定。
+- `SetComponentDataRef` 可以设置/清空数据集引用；在本报告步骤（5.12）时 Compiler 仍对 `data_ref` 返回 `component_data_binding_unavailable`，后续 5.13 已支持受控柱状图/文本列表模板，未绑定模板或未解析快照仍显式拒绝。
 - `SetComponentSlot` 只更新 Slot 值，不自动将值标记为人工锁；人工锁必须通过既有 `AddManualLock` / `RemoveManualLock` 显式创建或移除。该显式步骤与既有原生对象的锁语义一致。
 - 模板 Slot 仍要求可选 Slot 有默认值才能绑定；本次未改变该约束，也未增加任意表达式或脚本。
 - 没有新增任意 Slot 删除命令；必填 Slot 继续保持存在或使用已注册默认值。

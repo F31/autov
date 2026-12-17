@@ -23,7 +23,7 @@ use autov_core::project::{
     adopt_prepared_artifacts, apply_commands, create_project, get_project, get_revision,
 };
 use autov_core::transaction::within_transaction;
-use autov_infra::SqliteUnitOfWork;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use rusqlite::Connection;
 use std::path::PathBuf;
 use std::sync::{Arc, Barrier};
@@ -529,8 +529,15 @@ fn production_requires_original_or_mezzanine_representation() {
         }],
         video_codec: None,
     };
-    let error = create_production_plan(&mut uow, &project_id(), Some(&added.revision_id), &input)
-        .expect_err("proxy-only representation must be rejected for production");
+    let blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");
+    let error = create_production_plan(
+        &mut uow,
+        &blobs,
+        &project_id(),
+        Some(&added.revision_id),
+        &input,
+    )
+    .expect_err("proxy-only representation must be rejected for production");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
     assert!(error.message.contains("Original or Mezzanine"));
 
@@ -549,8 +556,14 @@ fn production_requires_original_or_mezzanine_representation() {
             })
     })
     .expect("insert original representation");
-    let plan = create_production_plan(&mut uow, &project_id(), Some(&added.revision_id), &input)
-        .expect("original representation permits production");
+    let plan = create_production_plan(
+        &mut uow,
+        &blobs,
+        &project_id(),
+        Some(&added.revision_id),
+        &input,
+    )
+    .expect("original representation permits production");
     assert_eq!(
         plan.contract.purpose,
         autov_contracts::plan::PlanPurpose::Production

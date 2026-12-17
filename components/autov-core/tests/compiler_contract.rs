@@ -6,17 +6,21 @@ use autov_contracts::component_pack::{
     ComponentSlotDefinition, ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
-    ComponentLayerContent, ComponentLayerTemplate, ComponentTemplate, ComponentTextTemplate,
-    TemplateNumber, TemplateText,
+    ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentLayerContent,
+    ComponentLayerTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, Layer, LayerContent, PlacementMode, Scene, TextLayer,
     Transform, COMPOSITION_SCHEMA_VERSION,
 };
-use autov_contracts::content::ContentHash;
+use autov_contracts::content::{
+    AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot, DatasetValueKind,
+    DATASET_SNAPSHOT_SCHEMA_VERSION,
+};
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{
-    ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId, WorkspaceId,
+    AssetId, ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId,
+    WorkspaceId,
 };
 use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
@@ -24,6 +28,7 @@ use autov_contracts::time::{Fps, RationalTime};
 use autov_core::compiler::{
     compile_probe, compile_production, compile_production_with_packs, ProductionCompileInput,
 };
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn sample_revision() -> (Project, Revision) {
@@ -230,6 +235,7 @@ fn component_pack_manifest() -> ComponentPackManifest {
                     }),
                 }],
                 animations: Vec::new(),
+                dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
         }],
@@ -303,6 +309,7 @@ fn production_compilation_expands_component_template_into_render_spec() {
             video_codec: None,
         },
         std::slice::from_ref(&pack),
+        &BTreeMap::new(),
     )
     .expect("component template compiles");
     let render_spec = contract
@@ -323,6 +330,125 @@ fn production_compilation_expands_component_template_into_render_spec() {
             LayerContent::Text(text) if text.text == "Component title"
         )
     }));
+    assert_eq!(
+        contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.0.0"),
+        Some(&pack.content_hash().expect("pack hash"))
+    );
+}
+
+#[test]
+fn production_compilation_expands_dataset_rows_and_records_dataset_hash() {
+    let (project, mut revision) = sample_revision();
+    let mut pack = component_pack_manifest();
+    pack.components[0].stable_subobjects.push("bar".to_owned());
+    pack.components[0].template.dataset = Some(ComponentDatasetTemplate::BarChart(
+        ComponentDatasetBarChartTemplate {
+            key_column: "product_id".to_owned(),
+            value_column: "price".to_owned(),
+            unit: None,
+            max_rows: 8,
+            bar_subobject_id: "bar".to_owned(),
+            origin_x: 0.0,
+            baseline_y: 100.0,
+            bar_width: 10.0,
+            bar_gap: 5.0,
+            max_height: 50.0,
+            bar_color: Color::opaque(80, 160, 240),
+            label: None,
+        },
+    ));
+    let snapshot = DatasetSnapshot {
+        schema_version: DATASET_SNAPSHOT_SCHEMA_VERSION,
+        report: DatasetReport {
+            source: "inventory".to_owned(),
+            source_hash: ContentHash::from_bytes(b"inventory-source"),
+            key: "product_id".to_owned(),
+            row_count: 2,
+            columns: vec![
+                DatasetColumnSpec {
+                    name: "product_id".to_owned(),
+                    kind: DatasetValueKind::String,
+                    unit: None,
+                    required: true,
+                },
+                DatasetColumnSpec {
+                    name: "price".to_owned(),
+                    kind: DatasetValueKind::Number,
+                    unit: None,
+                    required: true,
+                },
+            ],
+            diagnostics: Vec::new(),
+        },
+        rows: vec![
+            json!({ "product_id": "p1", "price": 10.0 }),
+            json!({ "product_id": "p2", "price": 20.0 }),
+        ],
+    };
+    let snapshot_bytes = serde_json::to_vec(&snapshot).expect("serialize snapshot");
+    let dataset_hash = ContentHash::from_bytes(&snapshot_bytes);
+    let instance = build_component_instance(
+        &pack,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("component instance"),
+        "card",
+        BTreeMap::new(),
+        Some(AssetRef {
+            asset_id: AssetId::new("dataset-1").expect("asset id"),
+            content_hash: dataset_hash.clone(),
+        }),
+    )
+    .expect("dataset component instance");
+    revision.composition.components.push(instance);
+    let datasets = BTreeMap::from([(dataset_hash.clone(), snapshot)]);
+    let contract = compile_production_with_packs(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+        std::slice::from_ref(&pack),
+        &datasets,
+    )
+    .expect("dataset component compiles");
+    let render_spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("render node");
+    assert!(render_spec.composition.components.is_empty());
+    let scene = &render_spec.composition.scenes[0];
+    let bar_color = Color::opaque(80, 160, 240);
+    assert_eq!(
+        scene
+            .layers
+            .iter()
+            .filter(|layer| matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == bar_color
+            ))
+            .count(),
+        2
+    );
+    assert_eq!(
+        contract.input_asset_hashes.get(&format!(
+            "component-dataset:dataset-1@{}",
+            dataset_hash.as_str()
+        )),
+        Some(&dataset_hash)
+    );
     assert_eq!(
         contract
             .input_asset_hashes

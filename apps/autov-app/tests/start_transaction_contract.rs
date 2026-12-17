@@ -23,7 +23,7 @@ use autov_core::plan::{
 use autov_core::policy::issue_grant;
 use autov_core::project::{apply_commands, create_project};
 use autov_core::transaction::within_transaction;
-use autov_infra::SqliteUnitOfWork;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use rusqlite::Connection;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -377,8 +377,10 @@ fn typed_start_entrypoints_require_matching_plans_and_replay_jobs(
         },
         1_350,
     )?;
+    let blobs = FileBlobStore::open(dir.path.join(".autov"))?;
     let production = create_production_plan(
         &mut uow,
+        &blobs,
         &project_id,
         None,
         &ProductionCompileInput {

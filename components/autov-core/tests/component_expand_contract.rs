@@ -5,19 +5,25 @@ use autov_contracts::component_pack::{
     LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
-    ComponentAnimationTemplate, ComponentImageTemplate, ComponentKeyframe, ComponentLayerContent,
-    ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
-    ComponentTransformTemplate, TemplateAsset, TemplateNumber, TemplateText,
+    ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
+    ComponentDatasetTemplate, ComponentDatasetTextListTemplate, ComponentDatasetTextStyle,
+    ComponentImageTemplate, ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate,
+    ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, ComponentTransformTemplate,
+    TemplateAsset, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     AnimationProperty, Canvas, Color, Composition, DurationSpec, Layer, LayerContent,
     PlacementMode, RectLayer, Scene, Transform,
 };
-use autov_contracts::content::{AssetRef, ContentHash};
-use autov_contracts::error::ErrorCode;
+use autov_contracts::content::{
+    AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot, DatasetValueKind,
+    DATASET_SNAPSHOT_SCHEMA_VERSION,
+};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{AssetId, ComponentInstanceId, LayerId, PackId, SceneId};
 use autov_contracts::time::RationalTime;
-use autov_core::component_expand::expand_composition;
+use autov_core::component_expand::{expand_composition, ExpandedComposition};
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn asset(asset_id: &str, bytes: &[u8]) -> AssetRef {
@@ -175,6 +181,7 @@ fn manifest() -> ComponentPackManifest {
                         },
                     ],
                 }],
+                dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
         }],
@@ -250,13 +257,165 @@ fn explicit_values(asset: &AssetRef) -> BTreeMap<String, ComponentSlotValue> {
     ])
 }
 
+fn dataset_style() -> ComponentDatasetTextStyle {
+    ComponentDatasetTextStyle {
+        font_family: "Noto Sans SC".to_owned(),
+        font_fallbacks: Vec::new(),
+        font_size: 14.0,
+        color: Color::opaque(255, 255, 255),
+        max_width: Some(160.0),
+        line_height: None,
+        max_text_bytes: 32,
+    }
+}
+
+fn dataset_manifest(
+    template: ComponentDatasetTemplate,
+    subobjects: &[&str],
+) -> ComponentPackManifest {
+    let mut manifest = manifest();
+    manifest.components[0]
+        .stable_subobjects
+        .extend(subobjects.iter().map(|id| (*id).to_owned()));
+    manifest.components[0].template.dataset = Some(template);
+    manifest
+}
+
+fn bar_manifest() -> ComponentPackManifest {
+    dataset_manifest(
+        ComponentDatasetTemplate::BarChart(ComponentDatasetBarChartTemplate {
+            key_column: "product_id".to_owned(),
+            value_column: "price".to_owned(),
+            unit: Some("ms".to_owned()),
+            max_rows: 8,
+            bar_subobject_id: "bar".to_owned(),
+            origin_x: 10.0,
+            baseline_y: 200.0,
+            bar_width: 20.0,
+            bar_gap: 4.0,
+            max_height: 100.0,
+            bar_color: Color::opaque(80, 160, 240),
+            label: Some(ComponentDatasetLabelTemplate {
+                subobject_id: "bar_label".to_owned(),
+                column: "label".to_owned(),
+                offset_x: 0.0,
+                offset_y: 8.0,
+                style: dataset_style(),
+            }),
+        }),
+        &["bar", "bar_label"],
+    )
+}
+
+fn text_list_manifest() -> ComponentPackManifest {
+    dataset_manifest(
+        ComponentDatasetTemplate::TextList(ComponentDatasetTextListTemplate {
+            key_column: "product_id".to_owned(),
+            text_column: "label".to_owned(),
+            max_rows: 8,
+            text_subobject_id: "row".to_owned(),
+            origin_x: 5.0,
+            origin_y: 6.0,
+            row_height: 20.0,
+            style: dataset_style(),
+        }),
+        &["row"],
+    )
+}
+
+fn dataset_snapshot() -> DatasetSnapshot {
+    DatasetSnapshot {
+        schema_version: DATASET_SNAPSHOT_SCHEMA_VERSION,
+        report: DatasetReport {
+            source: "inventory".to_owned(),
+            source_hash: ContentHash::from_bytes(b"dataset-source"),
+            key: "product_id".to_owned(),
+            row_count: 3,
+            columns: vec![
+                DatasetColumnSpec {
+                    name: "product_id".to_owned(),
+                    kind: DatasetValueKind::String,
+                    unit: None,
+                    required: true,
+                },
+                DatasetColumnSpec {
+                    name: "price".to_owned(),
+                    kind: DatasetValueKind::Number,
+                    unit: Some("ms".to_owned()),
+                    required: true,
+                },
+                DatasetColumnSpec {
+                    name: "label".to_owned(),
+                    kind: DatasetValueKind::String,
+                    unit: None,
+                    required: true,
+                },
+            ],
+            diagnostics: Vec::new(),
+        },
+        rows: vec![
+            json!({ "product_id": "p1", "price": 10.0, "label": "Alpha" }),
+            json!({ "product_id": "p2", "price": 5.0, "label": "Beta" }),
+            json!({ "product_id": "p3", "price": 20.0, "label": "Gamma" }),
+        ],
+    }
+}
+
+fn dataset_ref(snapshot: &DatasetSnapshot) -> (ContentHash, AssetRef) {
+    let bytes = serde_json::to_vec(snapshot).expect("serialize dataset snapshot");
+    let hash = ContentHash::from_bytes(&bytes);
+    (
+        hash.clone(),
+        AssetRef {
+            asset_id: AssetId::new("dataset-1").expect("asset id"),
+            content_hash: hash,
+        },
+    )
+}
+
+fn expand_bound(
+    manifest: &ComponentPackManifest,
+    snapshot: &DatasetSnapshot,
+) -> CoreResult<ExpandedComposition> {
+    let (hash, data_ref) = dataset_ref(snapshot);
+    let composition = composition_with(
+        manifest,
+        explicit_values(&asset("image", b"image")),
+        Some(data_ref),
+    );
+    let datasets = BTreeMap::from([(hash, snapshot.clone())]);
+    expand_composition(&composition, std::slice::from_ref(manifest), &datasets)
+}
+
+fn reason(error: &CoreError) -> Option<&str> {
+    error
+        .details
+        .as_ref()
+        .and_then(|details| details.get("reason"))
+        .and_then(|reason| reason.as_str())
+}
+
+fn text_layer_id(composition: &Composition, value: &str) -> Option<LayerId> {
+    composition.scenes[0].layers.iter().find_map(|layer| {
+        matches!(
+            &layer.content,
+            LayerContent::Text(text) if text.text == value
+        )
+        .then(|| layer.id.clone())
+    })
+}
+
 #[test]
 fn expansion_resolves_slot_layers_parents_and_animations() {
     let manifest = manifest();
     let image = asset("image-explicit", b"image-explicit");
     let composition = composition_with(&manifest, explicit_values(&image), None);
-    let expanded = expand_composition(&composition, std::slice::from_ref(&manifest))
-        .expect("component expansion");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("component expansion");
     assert!(expanded.composition.components.is_empty());
     assert_eq!(composition.components.len(), 1);
     assert_eq!(composition.scenes[0].layers.len(), 1);
@@ -302,8 +461,12 @@ fn expansion_resolves_slot_layers_parents_and_animations() {
         Some(manifest.content_hash().expect("manifest hash"))
     );
 
-    let again = expand_composition(&composition, std::slice::from_ref(&manifest))
-        .expect("deterministic expansion");
+    let again = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("deterministic expansion");
     assert_eq!(again, expanded);
 }
 
@@ -311,8 +474,12 @@ fn expansion_resolves_slot_layers_parents_and_animations() {
 fn expansion_uses_slot_defaults_when_instance_omits_values() {
     let manifest = manifest();
     let composition = composition_with(&manifest, BTreeMap::new(), None);
-    let expanded =
-        expand_composition(&composition, std::slice::from_ref(&manifest)).expect("defaults expand");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("defaults expand");
     let scene = &expanded.composition.scenes[0];
     let title = scene
         .layers
@@ -339,7 +506,8 @@ fn expansion_uses_slot_defaults_when_instance_omits_values() {
 fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
     let manifest = manifest();
     let composition = composition_with(&manifest, BTreeMap::new(), None);
-    let error = expand_composition(&composition, &[]).expect_err("missing pack must fail");
+    let error = expand_composition(&composition, &[], &BTreeMap::new())
+        .expect_err("missing pack must fail");
     assert_eq!(error.code, ErrorCode::MissingInput);
     assert_eq!(
         error
@@ -354,8 +522,12 @@ fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
     legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION;
     legacy.components[0].template = ComponentTemplate::default();
     let legacy_composition = composition_with(&legacy, BTreeMap::new(), None);
-    let error = expand_composition(&legacy_composition, std::slice::from_ref(&legacy))
-        .expect_err("legacy pack has no template");
+    let error = expand_composition(
+        &legacy_composition,
+        std::slice::from_ref(&legacy),
+        &BTreeMap::new(),
+    )
+    .expect_err("legacy pack has no template");
     assert_eq!(error.code, ErrorCode::UnsupportedOperation);
     assert_eq!(
         error
@@ -368,25 +540,26 @@ fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
 
     let data_ref = asset("dataset-1", b"dataset");
     let data_composition = composition_with(&manifest, BTreeMap::new(), Some(data_ref));
-    let error = expand_composition(&data_composition, std::slice::from_ref(&manifest))
-        .expect_err("dataset binding is not expanded yet");
-    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
-    assert_eq!(
-        error
-            .details
-            .as_ref()
-            .and_then(|details| details.get("reason"))
-            .and_then(|reason| reason.as_str()),
-        Some("component_data_binding_unavailable")
-    );
+    let error = expand_composition(
+        &data_composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect_err("dataset binding requires a resolved snapshot");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(reason(&error), Some("component_dataset_template_missing"));
 }
 
 #[test]
 fn expansion_rejects_generated_layer_id_collisions() {
     let manifest = manifest();
     let composition = composition_with(&manifest, BTreeMap::new(), None);
-    let expanded = expand_composition(&composition, std::slice::from_ref(&manifest))
-        .expect("component expansion");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("component expansion");
     let generated_id = expanded.composition.scenes[0]
         .layers
         .iter()
@@ -399,8 +572,12 @@ fn expansion_rejects_generated_layer_id_collisions() {
     collision
         .validate()
         .expect("original composition has a unique native layer id");
-    let error = expand_composition(&collision, std::slice::from_ref(&manifest))
-        .expect_err("generated layer id collision must fail");
+    let error = expand_composition(
+        &collision,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect_err("generated layer id collision must fail");
     assert_eq!(
         error
             .details
@@ -409,4 +586,267 @@ fn expansion_rejects_generated_layer_id_collisions() {
             .and_then(|reason| reason.as_str()),
         Some("layer_id_collision")
     );
+}
+
+#[test]
+fn expansion_binds_bar_chart_rows_with_stable_key_layer_ids_and_dataset_hash() {
+    let manifest = bar_manifest();
+    let snapshot = dataset_snapshot();
+    let (hash, _) = dataset_ref(&snapshot);
+    let expanded = expand_bound(&manifest, &snapshot).expect("bar chart expansion");
+    assert!(expanded.composition.components.is_empty());
+    let scene = &expanded.composition.scenes[0];
+    let bar_color = Color::opaque(80, 160, 240);
+    let mut bars = scene
+        .layers
+        .iter()
+        .filter(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == bar_color
+            )
+        })
+        .collect::<Vec<_>>();
+    bars.sort_by(|left, right| {
+        left.transform
+            .x
+            .partial_cmp(&right.transform.x)
+            .expect("finite bar x")
+    });
+    assert_eq!(bars.len(), 3);
+    let heights = bars
+        .iter()
+        .map(|layer| match &layer.content {
+            LayerContent::Rect(rect) => rect.height,
+            _ => panic!("bar layer must be a rectangle"),
+        })
+        .collect::<Vec<_>>();
+    for (actual, expected) in heights.iter().zip([50.0_f32, 25.0, 100.0]) {
+        assert!(
+            (actual - expected).abs() < 0.001,
+            "bar height {actual} does not match {expected}"
+        );
+    }
+    assert!(bars.iter().all(|layer| layer.transform.y >= 0.0));
+    assert!(bars
+        .iter()
+        .all(|layer| layer.id.as_str().starts_with("component-row-")));
+    assert!(text_layer_id(&expanded.composition, "Alpha").is_some());
+    let beta_id = text_layer_id(&expanded.composition, "Beta").expect("label p2");
+    let beta = scene
+        .layers
+        .iter()
+        .find(|layer| layer.id == beta_id)
+        .expect("beta layer");
+    assert!((beta.transform.x - 34.0).abs() < 0.001);
+    assert!((beta.transform.y - 208.0).abs() < 0.001);
+    assert_eq!(
+        expanded
+            .dataset_hashes
+            .get(&format!("component-dataset:dataset-1@{}", hash.as_str())),
+        Some(&hash)
+    );
+
+    let again = expand_bound(&manifest, &snapshot).expect("deterministic expansion");
+    assert_eq!(again, expanded);
+
+    let mut reordered = snapshot.clone();
+    reordered.rows.reverse();
+    let reordered = expand_bound(&manifest, &reordered).expect("reordered rows");
+    for label in ["Alpha", "Beta", "Gamma"] {
+        assert_eq!(
+            text_layer_id(&expanded.composition, label),
+            text_layer_id(&reordered.composition, label),
+            "label layer id must stay keyed by the stable dataset key"
+        );
+    }
+
+    let mut reduced = snapshot;
+    reduced.rows.retain(|row| row["product_id"] != "p2");
+    reduced.report.row_count = 2;
+    let reduced = expand_bound(&manifest, &reduced).expect("removed row");
+    assert_eq!(
+        text_layer_id(&expanded.composition, "Alpha"),
+        text_layer_id(&reduced.composition, "Alpha")
+    );
+    assert_eq!(
+        text_layer_id(&expanded.composition, "Gamma"),
+        text_layer_id(&reduced.composition, "Gamma")
+    );
+    assert!(text_layer_id(&reduced.composition, "Beta").is_none());
+}
+
+#[test]
+fn expansion_binds_text_list_rows_in_snapshot_order() {
+    let manifest = text_list_manifest();
+    let snapshot = dataset_snapshot();
+    let expanded = expand_bound(&manifest, &snapshot).expect("text list expansion");
+    let scene = &expanded.composition.scenes[0];
+    let mut rows = scene
+        .layers
+        .iter()
+        .filter(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Text(text)
+                    if matches!(text.text.as_str(), "Alpha" | "Beta" | "Gamma")
+            )
+        })
+        .collect::<Vec<_>>();
+    rows.sort_by(|left, right| {
+        left.transform
+            .y
+            .partial_cmp(&right.transform.y)
+            .expect("finite row y")
+    });
+    assert_eq!(rows.len(), 3);
+    assert_eq!(
+        rows.iter()
+            .map(|layer| match &layer.content {
+                LayerContent::Text(text) => text.text.as_str(),
+                _ => panic!("row layer must be text"),
+            })
+            .collect::<Vec<_>>(),
+        vec!["Alpha", "Beta", "Gamma"]
+    );
+    for (index, layer) in rows.iter().enumerate() {
+        assert!((layer.transform.x - 5.0).abs() < 0.001);
+        assert!((layer.transform.y - (6.0 + index as f32 * 20.0)).abs() < 0.001);
+        assert!(layer.id.as_str().starts_with("component-row-"));
+    }
+    assert_eq!(
+        text_layer_id(&expanded.composition, "Alpha"),
+        Some(
+            scene
+                .layers
+                .iter()
+                .find(|layer| {
+                    matches!(
+                        &layer.content,
+                        LayerContent::Text(text) if text.text == "Alpha"
+                    )
+                })
+                .expect("alpha layer")
+                .id
+                .clone()
+        )
+    );
+}
+
+#[test]
+fn expansion_rejects_invalid_dataset_bindings() {
+    let manifest = bar_manifest();
+    let snapshot = dataset_snapshot();
+    let image = asset("image", b"image");
+
+    let composition = composition_with(&manifest, explicit_values(&image), None);
+    let error = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect_err("dataset template requires a data_ref");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+    assert_eq!(reason(&error), Some("component_dataset_missing"));
+
+    let (_, data_ref) = dataset_ref(&snapshot);
+    let composition = composition_with(&manifest, explicit_values(&image), Some(data_ref));
+    let error = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect_err("dataset snapshot must be resolved before expansion");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+    assert_eq!(reason(&error), Some("component_dataset_snapshot_missing"));
+
+    let mut wrong_key = manifest.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut wrong_key.components[0].template.dataset
+    {
+        chart.key_column = "label".to_owned();
+    }
+    let error = expand_bound(&wrong_key, &snapshot).expect_err("dataset key must match");
+    assert_eq!(reason(&error), Some("dataset_key_mismatch"));
+
+    let mut wrong_unit = manifest.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut wrong_unit.components[0].template.dataset
+    {
+        chart.unit = Some("s".to_owned());
+    }
+    let error = expand_bound(&wrong_unit, &snapshot).expect_err("dataset unit must match");
+    assert_eq!(reason(&error), Some("dataset_unit_mismatch"));
+
+    let mut limited = manifest.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut limited.components[0].template.dataset
+    {
+        chart.max_rows = 2;
+    }
+    let error = expand_bound(&limited, &snapshot).expect_err("row limit must be enforced");
+    assert_eq!(reason(&error), Some("dataset_row_limit"));
+
+    let mut missing_column = manifest.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut missing_column.components[0].template.dataset
+    {
+        chart.value_column = "missing".to_owned();
+    }
+    let error = expand_bound(&missing_column, &snapshot).expect_err("column must be declared");
+    assert_eq!(reason(&error), Some("dataset_column_missing"));
+
+    let mut wrong_type = manifest.clone();
+    if let Some(ComponentDatasetTemplate::BarChart(chart)) =
+        &mut wrong_type.components[0].template.dataset
+    {
+        chart.value_column = "label".to_owned();
+    }
+    let error = expand_bound(&wrong_type, &snapshot).expect_err("value column must be numeric");
+    assert_eq!(reason(&error), Some("dataset_column_type_mismatch"));
+
+    let mut negative = snapshot.clone();
+    negative.rows[0]["price"] = json!(-1.0);
+    let error = expand_bound(&manifest, &negative).expect_err("negative bars are out of range");
+    assert_eq!(reason(&error), Some("dataset_value_out_of_range"));
+
+    let mut long = snapshot.clone();
+    long.rows[0]["label"] = json!("x".repeat(33));
+    let error = expand_bound(&manifest, &long).expect_err("label text limit must apply");
+    assert_eq!(reason(&error), Some("dataset_text_too_long"));
+
+    let mut missing = snapshot.clone();
+    missing.rows[0]["price"] = serde_json::Value::Null;
+    let error = expand_bound(&manifest, &missing).expect_err("required values cannot be null");
+    assert_eq!(reason(&error), Some("dataset_missing_value"));
+
+    let mut duplicate = snapshot.clone();
+    duplicate.rows.push(json!({
+        "product_id": "p1",
+        "price": 3.0,
+        "label": "Duplicate"
+    }));
+    duplicate.report.row_count = 4;
+    let error = expand_bound(&manifest, &duplicate).expect_err("duplicate stable keys must fail");
+    assert_eq!(reason(&error), Some("dataset_duplicate_key"));
+}
+
+#[test]
+fn expansion_rejects_dataset_layer_id_collisions() {
+    let manifest = bar_manifest();
+    let snapshot = dataset_snapshot();
+    let expanded = expand_bound(&manifest, &snapshot).expect("bar chart expansion");
+    let generated_id = text_layer_id(&expanded.composition, "Alpha").expect("generated label");
+    let (hash, data_ref) = dataset_ref(&snapshot);
+    let mut composition = composition_with(
+        &manifest,
+        explicit_values(&asset("image", b"image")),
+        Some(data_ref),
+    );
+    composition.scenes[0].layers[0].id = generated_id;
+    composition.validate().expect("native layer id is unique");
+    let datasets = BTreeMap::from([(hash, snapshot)]);
+    let error = expand_composition(&composition, &[manifest], &datasets)
+        .expect_err("generated dataset layer id collision must fail");
+    assert_eq!(reason(&error), Some("layer_id_collision"));
 }

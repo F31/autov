@@ -21,7 +21,7 @@ use autov_core::plan_support::available_capability_snapshot;
 use autov_core::policy::issue_grant;
 use autov_core::project::{apply_commands, create_project, get_project};
 use autov_core::transaction::within_transaction;
-use autov_infra::SqliteUnitOfWork;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -125,10 +125,13 @@ fn create_scene_project(
 fn production_plan(
     uow: &mut SqliteUnitOfWork,
     project_id: &ProjectId,
+    dir: &TestDir,
 ) -> Result<autov_contracts::plan::PlanEnvelope, Box<dyn std::error::Error>> {
     let project = get_project(uow, project_id)?.ok_or("project missing")?;
+    let blobs = FileBlobStore::open(dir.path.join(".autov"))?;
     Ok(create_production_plan(
         uow,
+        &blobs,
         project_id,
         Some(&project.head_revision_id),
         &ProductionCompileInput {
@@ -191,7 +194,7 @@ fn estimates_refresh_without_changing_plan_hash() -> Result<(), Box<dyn std::err
     let mut uow = SqliteUnitOfWork::open(dir.database())?;
     let project_id = ProjectId::new("estimate-project")?;
     create_scene_project(&mut uow, &project_id)?;
-    let plan = production_plan(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
     let hash_before = plan.canonical_plan_hash.clone();
     let first = refresh_plan_estimate(&mut uow, &plan.plan_id, 1_500)?;
     let second = refresh_plan_estimate(&mut uow, &plan.plan_id, 2_500)?;

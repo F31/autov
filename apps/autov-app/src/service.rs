@@ -355,6 +355,7 @@ impl HostService {
                 )?))
             }
             HostRequest::CreateProductionPlan(request) => {
+                let blobs = self.blob_store()?;
                 let mut uow = self.open_uow()?;
                 let input = autov_core::compiler::ProductionCompileInput {
                     fps: request.fps,
@@ -363,6 +364,7 @@ impl HostService {
                 };
                 Ok(HostResponse::Plan(plan::create_production_plan(
                     &mut uow,
+                    &blobs,
                     &request.project_id,
                     request.revision_id.as_ref(),
                     &input,

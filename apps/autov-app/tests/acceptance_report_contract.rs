@@ -185,10 +185,13 @@ fn create_scene_project(
 fn compile_plan(
     uow: &mut SqliteUnitOfWork,
     project_id: &ProjectId,
+    dir: &TestDir,
 ) -> Result<PlanEnvelope, Box<dyn std::error::Error>> {
     let project = get_project(uow, project_id)?.ok_or("project missing")?;
+    let blobs = FileBlobStore::open(dir.path.join(".autov"))?;
     Ok(create_production_plan(
         uow,
+        &blobs,
         project_id,
         Some(&project.head_revision_id),
         &ProductionCompileInput {
@@ -372,7 +375,7 @@ fn job_success_is_ready_for_review_until_trusted_acceptance(
         revision_id = get_project(&mut uow, &project_id)?
             .expect("project")
             .head_revision_id;
-        let plan = compile_plan(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id, &dir)?;
         job_id = seed_terminal_job(&mut uow, &plan, "review", true, &[])?;
     }
     let executable = std::env::current_exe()?;
@@ -442,7 +445,7 @@ fn new_revision_does_not_inherit_a_previous_acceptance_report(
     let project_id = ProjectId::new("acceptance-revision-project")?;
     let mut uow = SqliteUnitOfWork::open(dir.database())?;
     create_scene_project(&mut uow, &project_id)?;
-    let plan_a = compile_plan(&mut uow, &project_id)?;
+    let plan_a = compile_plan(&mut uow, &project_id, &dir)?;
     let job_a = seed_terminal_job(&mut uow, &plan_a, "rev-a", true, &[])?;
     let _ = create_acceptance_report(&mut uow, &job_a, 2_100)?;
     let report_a = record_acceptance_review(
@@ -471,7 +474,7 @@ fn new_revision_does_not_inherit_a_previous_acceptance_report(
         },
         2_200,
     )?;
-    let plan_b = compile_plan(&mut uow, &project_id)?;
+    let plan_b = compile_plan(&mut uow, &project_id, &dir)?;
     let job_b = seed_terminal_job(&mut uow, &plan_b, "rev-b", true, &[])?;
     let report_b = create_acceptance_report(&mut uow, &job_b, 2_300)?;
     assert_ne!(report_a.acceptance_id, report_b.acceptance_id);
@@ -490,7 +493,7 @@ fn failed_technical_report_cannot_be_accepted() -> Result<(), Box<dyn std::error
     let project_id = ProjectId::new("acceptance-failed-project")?;
     let mut uow = SqliteUnitOfWork::open(dir.database())?;
     create_scene_project(&mut uow, &project_id)?;
-    let plan = compile_plan(&mut uow, &project_id)?;
+    let plan = compile_plan(&mut uow, &project_id, &dir)?;
     let job_id = seed_terminal_job(&mut uow, &plan, "failed", false, &[])?;
     let report = create_acceptance_report(&mut uow, &job_id, 2_100)?;
     assert_eq!(report.technical_status, TechnicalStatus::Failed);
@@ -545,7 +548,7 @@ fn trusted_export_copies_accepted_artifact_and_records_receipt(
     {
         let mut uow = SqliteUnitOfWork::open(dir.database())?;
         create_scene_project(&mut uow, &project_id)?;
-        let plan = compile_plan(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id, &dir)?;
         job_id = seed_terminal_job(&mut uow, &plan, "export", true, &[])?;
         materialize_artifact_blob(&dir, "export")?;
         let report = accept_report(&mut uow, &job_id, 2_100)?;
@@ -607,7 +610,7 @@ fn export_overwrite_requires_trusted_confirmation_and_preserves_on_denial(
     {
         let mut uow = SqliteUnitOfWork::open(dir.database())?;
         create_scene_project(&mut uow, &project_id)?;
-        let plan = compile_plan(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id, &dir)?;
         job_id = seed_terminal_job(&mut uow, &plan, "overwrite", true, &[])?;
         materialize_artifact_blob(&dir, "overwrite")?;
         let report = accept_report(&mut uow, &job_id, 2_100)?;
@@ -671,7 +674,7 @@ fn failed_export_does_not_replace_an_existing_target() -> Result<(), Box<dyn std
     {
         let mut uow = SqliteUnitOfWork::open(dir.database())?;
         create_scene_project(&mut uow, &project_id)?;
-        let plan = compile_plan(&mut uow, &project_id)?;
+        let plan = compile_plan(&mut uow, &project_id, &dir)?;
         job_id = seed_terminal_job(&mut uow, &plan, "missing-blob", true, &[])?;
         let report = accept_report(&mut uow, &job_id, 2_100)?;
         artifact_id = report.required_outputs[0].artifacts[0].artifact_id.clone();

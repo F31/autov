@@ -5,6 +5,15 @@ use crate::ids::{
     ArtifactId, AssetId, ImportSessionId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+pub const DATASET_SNAPSHOT_SCHEMA_VERSION: u32 = 1;
+/// Maximum bytes accepted when a compiler resolves one immutable dataset snapshot.
+pub const MAX_DATASET_SNAPSHOT_BYTES: u64 = 64 * 1024 * 1024;
+/// Bound for one dataset cell rendered into a component template.
+pub const MAX_DATASET_CELL_TEXT_BYTES: usize = 64 * 1024;
+/// Bound for a dataset stable key used in derived layer ids.
+pub const MAX_DATASET_KEY_BYTES: usize = 512;
 
 /// Immutable SHA-256 content hash rendered as 64 lowercase hex characters.
 #[derive(
@@ -389,6 +398,196 @@ pub struct DatasetSnapshot {
     pub schema_version: u32,
     pub report: DatasetReport,
     pub rows: Vec<serde_json::Value>,
+}
+
+impl DatasetSnapshot {
+    /// Validates an immutable snapshot against its own declared schema. Import
+    /// already rejects diagnostics; this check protects compilation from
+    /// tampered or hand-written snapshots and keeps missing/duplicate keys,
+    /// non-finite numbers and overlong text structured and fail-closed.
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.schema_version != DATASET_SNAPSHOT_SCHEMA_VERSION {
+            return Err(CoreError::new(
+                ErrorCode::UnsupportedSchemaVersion,
+                format!(
+                    "dataset snapshot schema version {} is not supported; expected {}",
+                    self.schema_version, DATASET_SNAPSHOT_SCHEMA_VERSION
+                ),
+            )
+            .with_stage("content.dataset")
+            .with_details(serde_json::json!({
+                "reason": "unsupported_dataset_snapshot_schema",
+            })));
+        }
+        self.report.validate()?;
+        if !self.report.diagnostics.is_empty() {
+            return Err(dataset_error(
+                "dataset snapshot report still contains import diagnostics",
+                "dataset_report_has_diagnostics",
+                None,
+                None,
+            ));
+        }
+        let row_count = u64::try_from(self.rows.len()).unwrap_or(u64::MAX);
+        if row_count != self.report.row_count {
+            return Err(dataset_error(
+                "dataset snapshot row count does not match its report",
+                "dataset_row_count_mismatch",
+                None,
+                None,
+            ));
+        }
+        let columns = self
+            .report
+            .columns
+            .iter()
+            .map(|column| (column.name.as_str(), column))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let mut keys = BTreeSet::new();
+        for (index, row) in self.rows.iter().enumerate() {
+            let row_number = u64::try_from(index + 1).unwrap_or(u64::MAX);
+            let object = row.as_object().ok_or_else(|| {
+                dataset_error(
+                    "dataset snapshot rows must be JSON objects",
+                    "dataset_row_not_object",
+                    Some(row_number),
+                    None,
+                )
+            })?;
+            for name in object.keys() {
+                if !columns.contains_key(name.as_str()) {
+                    return Err(dataset_error(
+                        format!("dataset row contains undeclared column {name:?}"),
+                        "dataset_extra_column",
+                        Some(row_number),
+                        Some(name),
+                    ));
+                }
+            }
+            for column in &self.report.columns {
+                let value = object.get(column.name.as_str());
+                let Some(value) = value else {
+                    if column.required || column.name == self.report.key {
+                        return Err(dataset_error(
+                            format!("dataset row is missing required column {:?}", column.name),
+                            "dataset_missing_value",
+                            Some(row_number),
+                            Some(&column.name),
+                        ));
+                    }
+                    continue;
+                };
+                if value.is_null() {
+                    if column.required || column.name == self.report.key {
+                        return Err(dataset_error(
+                            format!("dataset row has a null required column {:?}", column.name),
+                            "dataset_missing_value",
+                            Some(row_number),
+                            Some(&column.name),
+                        ));
+                    }
+                    continue;
+                }
+                match value {
+                    serde_json::Value::String(text) => {
+                        if column.kind != DatasetValueKind::String {
+                            return Err(dataset_type_error(row_number, &column.name));
+                        }
+                        if text.len() > MAX_DATASET_CELL_TEXT_BYTES {
+                            return Err(dataset_error(
+                                format!(
+                                    "dataset column {:?} text exceeds {} bytes",
+                                    column.name, MAX_DATASET_CELL_TEXT_BYTES
+                                ),
+                                "dataset_text_too_long",
+                                Some(row_number),
+                                Some(&column.name),
+                            ));
+                        }
+                        if column.name == self.report.key {
+                            if text.is_empty() {
+                                return Err(dataset_error(
+                                    "dataset stable key must not be empty",
+                                    "dataset_missing_key",
+                                    Some(row_number),
+                                    Some(&column.name),
+                                ));
+                            }
+                            if text.len() > MAX_DATASET_KEY_BYTES {
+                                return Err(dataset_error(
+                                    format!(
+                                        "dataset stable key exceeds {} bytes",
+                                        MAX_DATASET_KEY_BYTES
+                                    ),
+                                    "dataset_key_too_long",
+                                    Some(row_number),
+                                    Some(&column.name),
+                                ));
+                            }
+                            if !keys.insert(text.clone()) {
+                                return Err(dataset_error(
+                                    format!("dataset stable key {text:?} is duplicated"),
+                                    "dataset_duplicate_key",
+                                    Some(row_number),
+                                    Some(&column.name),
+                                ));
+                            }
+                        }
+                    }
+                    serde_json::Value::Number(number) => {
+                        if column.kind != DatasetValueKind::Number {
+                            return Err(dataset_type_error(row_number, &column.name));
+                        }
+                        if number.as_f64().is_none_or(|value| !value.is_finite()) {
+                            return Err(dataset_error(
+                                format!(
+                                    "dataset column {:?} contains a non-finite number",
+                                    column.name
+                                ),
+                                "dataset_non_finite_number",
+                                Some(row_number),
+                                Some(&column.name),
+                            ));
+                        }
+                    }
+                    serde_json::Value::Bool(_) => {
+                        if column.kind != DatasetValueKind::Boolean {
+                            return Err(dataset_type_error(row_number, &column.name));
+                        }
+                    }
+                    _ => return Err(dataset_type_error(row_number, &column.name)),
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn dataset_type_error(row: u64, column: &str) -> CoreError {
+    dataset_error(
+        format!("dataset column {column:?} has a value of the wrong type"),
+        "dataset_invalid_type",
+        Some(row),
+        Some(column),
+    )
+}
+
+fn dataset_error(
+    message: impl Into<String>,
+    reason: &str,
+    row: Option<u64>,
+    column: Option<&str>,
+) -> CoreError {
+    let mut details = serde_json::json!({ "reason": reason });
+    if let Some(row) = row {
+        details["row"] = serde_json::json!(row);
+    }
+    if let Some(column) = column {
+        details["column"] = serde_json::json!(column);
+    }
+    CoreError::new(ErrorCode::ValidationFailed, message)
+        .with_stage("content.dataset")
+        .with_details(details)
 }
 
 fn validate_dataset_columns(columns: &[DatasetColumnSpec], key: &str) -> CoreResult<()> {

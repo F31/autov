@@ -7,6 +7,8 @@
 > 后续进展：任务 5.10 已实现受信任 Component Pack 注册与 InstantiateComponent，任务 5.11 已实现 Component Pack v2 模板和 Compiler 确定性展开；本报告中的 Compiler 拒绝描述仅对应 5.9 步骤，正式 Compiler 现按已注册 Pack 展开，Renderer 对未展开 RenderSpec 的防御性拒绝仍保留。
 >
 > 进一步进展：任务 5.12 已将 Composition Schema 升级到 v3，增加组件 Slot/Data 手工锁与 `SetComponentSlot`/`SetComponentDataRef`；v2 快照可读取并迁移到 v3。
+>
+> 数据集进展：任务 5.13 已让固定 `data_ref` 绑定不可变 DatasetSnapshot 并按受控模板展开；Composition Schema 保持 v3，Pack schema 升级到 v3。
 
 ## 实现
 

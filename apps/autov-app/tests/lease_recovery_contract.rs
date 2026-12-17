@@ -237,8 +237,10 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
             1_100,
         )
         .expect("apply commands");
+        let blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");
         let plan = create_production_plan(
             &mut uow,
+            &blobs,
             &project_id(),
             None,
             &ProductionCompileInput {
@@ -427,8 +429,10 @@ fn late_render_result_is_fenced_after_an_expired_lease_is_recovered() {
             1_100,
         )
         .expect("apply commands");
+        let blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");
         let plan = create_production_plan(
             &mut uow,
+            &blobs,
             &project_id(),
             None,
             &ProductionCompileInput {

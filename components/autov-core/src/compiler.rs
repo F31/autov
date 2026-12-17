@@ -11,7 +11,7 @@ use autov_contracts::capability::{
     MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
 };
 use autov_contracts::component_pack::ComponentPackManifest;
-use autov_contracts::content::ArtifactKind;
+use autov_contracts::content::{ArtifactKind, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
 use autov_contracts::plan::{
@@ -38,7 +38,7 @@ pub fn compile_production(
     revision: &Revision,
     input: &ProductionCompileInput,
 ) -> CoreResult<PlanContract> {
-    compile_production_with_packs(project, revision, input, &[])
+    compile_production_with_packs(project, revision, input, &[], &BTreeMap::new())
 }
 
 /// Compiles production after resolving component templates against the exact
@@ -49,6 +49,7 @@ pub fn compile_production_with_packs(
     revision: &Revision,
     input: &ProductionCompileInput,
     component_packs: &[ComponentPackManifest],
+    datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
 ) -> CoreResult<PlanContract> {
     if project.goal.validate().is_err() {
         return Err(CoreError::validation("project goal is invalid"));
@@ -74,9 +75,11 @@ pub fn compile_production_with_packs(
     }
     let source_composition = &revision.composition;
     source_composition.validate()?;
-    let expanded = component_expand::expand_composition(source_composition, component_packs)?;
+    let expanded =
+        component_expand::expand_composition(source_composition, component_packs, datasets)?;
     let composition = expanded.composition;
     let pack_hashes = expanded.pack_hashes;
+    let dataset_hashes = expanded.dataset_hashes;
     let timeline = composition.resolve_primary_timeline()?;
     if timeline.total_duration.ticks == 0 {
         return Err(CoreError::new(
@@ -185,6 +188,9 @@ pub fn compile_production_with_packs(
         input_asset_hashes.insert(format!("font:{}", font.family), font.sha256.clone());
     }
     for (key, hash) in pack_hashes {
+        input_asset_hashes.insert(key, hash);
+    }
+    for (key, hash) in dataset_hashes {
         input_asset_hashes.insert(key, hash);
     }
     let mut effects = BTreeSet::new();

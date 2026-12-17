@@ -1,23 +1,27 @@
 //! Deterministic component-template expansion for pure compilation.
 //!
 //! Expansion derives native 2D layers and animations from a fixed Revision,
-//! a fixed component instance and its pinned reviewed pack. It never reads
-//! storage, resolves latest versions or executes pack code. The derived
-//! composition keeps no component instances, so the existing 2D renderer keeps
-//! its fail-closed guard for unexpanded RenderSpecs.
+//! a fixed component instance, its pinned reviewed pack and the already
+//! resolved dataset snapshots. It never reads storage, resolves latest versions
+//! or executes pack code. The derived composition keeps no component instances,
+//! so the existing 2D renderer keeps its fail-closed guard for unexpanded
+//! RenderSpecs.
 
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::component::{ComponentInstance, ComponentSlotValue};
 use autov_contracts::component_pack::{ComponentDefinition, ComponentPackManifest};
 use autov_contracts::component_template::{
-    ComponentImageTemplate, ComponentLayerContent, ComponentRectTemplate, ComponentTextTemplate,
-    TemplateAsset, TemplateNumber, TemplateText,
+    ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentDatasetTextListTemplate,
+    ComponentDatasetTextStyle, ComponentImageTemplate, ComponentLayerContent,
+    ComponentRectTemplate, ComponentTextTemplate, TemplateAsset, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     Animation, AnimationProperty, Composition, ImageLayer, Keyframe, Layer, LayerContent,
     RectLayer, TextLayer, Transform,
 };
-use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::content::{
+    AssetRef, ContentHash, DatasetColumnSpec, DatasetSnapshot, DatasetValueKind,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{AnimationId, ComponentInstanceId, LayerId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,6 +31,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct ExpandedComposition {
     pub composition: Composition,
     pub pack_hashes: BTreeMap<String, ContentHash>,
+    pub dataset_hashes: BTreeMap<String, ContentHash>,
 }
 
 /// Expands every component instance into native scene layers and animations.
@@ -37,11 +42,13 @@ pub struct ExpandedComposition {
 pub fn expand_composition(
     composition: &Composition,
     packs: &[ComponentPackManifest],
+    datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
 ) -> CoreResult<ExpandedComposition> {
     if composition.components.is_empty() {
         return Ok(ExpandedComposition {
             composition: composition.clone(),
             pack_hashes: BTreeMap::new(),
+            dataset_hashes: BTreeMap::new(),
         });
     }
 
@@ -91,6 +98,7 @@ pub fn expand_composition(
         })
         .collect::<Vec<_>>();
     let mut used_pack_hashes = BTreeMap::new();
+    let mut used_dataset_hashes = BTreeMap::new();
 
     for instance in &composition.components {
         let key = (instance.pack_id.clone(), instance.pack_version.clone());
@@ -110,16 +118,6 @@ pub fn expand_composition(
             }))
         })?;
         manifest.validate_instance(instance)?;
-        if instance.data_ref.is_some() {
-            return Err(expand_error(
-                ErrorCode::UnsupportedOperation,
-                format!(
-                    "component instance {} binds a dataset, but dataset-driven expansion is not implemented",
-                    instance.instance_id
-                ),
-                "component_data_binding_unavailable",
-            ));
-        }
         let component = manifest.component(&instance.component_id).ok_or_else(|| {
             expand_error(
                 ErrorCode::NotFound,
@@ -140,6 +138,56 @@ pub fn expand_composition(
                 "component_template_missing",
             ));
         }
+        let dataset_input = match (&instance.data_ref, component.template.dataset.as_ref()) {
+            (None, None) => None,
+            (None, Some(_)) => {
+                return Err(expand_error(
+                    ErrorCode::MissingInput,
+                    format!(
+                        "component instance {} template binds a dataset but the instance has no data_ref",
+                        instance.instance_id
+                    ),
+                    "component_dataset_missing",
+                ));
+            }
+            (Some(_), None) => {
+                return Err(expand_error(
+                    ErrorCode::ValidationFailed,
+                    format!(
+                        "component instance {} binds a dataset but its template declares no dataset binding",
+                        instance.instance_id
+                    ),
+                    "component_dataset_template_missing",
+                ));
+            }
+            (Some(data_ref), Some(template)) => {
+                let snapshot = datasets.get(&data_ref.content_hash).ok_or_else(|| {
+                    expand_error(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "component instance {} dataset snapshot {} is not resolved",
+                            instance.instance_id,
+                            data_ref.content_hash.as_str()
+                        ),
+                        "component_dataset_snapshot_missing",
+                    )
+                })?;
+                snapshot.validate().map_err(|error| {
+                    CoreError::new(
+                        error.code,
+                        format!(
+                            "component instance {} dataset snapshot is invalid: {}",
+                            instance.instance_id, error.message
+                        ),
+                    )
+                    .with_stage("component.expand")
+                    .with_details(error.details.unwrap_or_else(
+                        || serde_json::json!({ "reason": "dataset_snapshot_invalid" }),
+                    ))
+                })?;
+                Some((template, snapshot, data_ref))
+            }
+        };
 
         let resolver = SlotResolver {
             instance,
@@ -201,6 +249,22 @@ pub fn expand_composition(
                 opacity: resolver.number(&template_layer.opacity, "opacity")?,
                 content: resolve_content(&resolver, &template_layer.content)?,
             });
+        }
+        if let Some((template, snapshot, data_ref)) = &dataset_input {
+            new_layers.extend(resolve_dataset_layers(
+                instance,
+                template,
+                snapshot,
+                &mut existing_layer_ids,
+            )?);
+            used_dataset_hashes.insert(
+                format!(
+                    "component-dataset:{}@{}",
+                    data_ref.asset_id.as_str(),
+                    data_ref.content_hash.as_str()
+                ),
+                data_ref.content_hash.clone(),
+            );
         }
 
         let scene_index = *scene_indices.get(&instance.scene_id).ok_or_else(|| {
@@ -265,6 +329,7 @@ pub fn expand_composition(
     Ok(ExpandedComposition {
         composition: expanded,
         pack_hashes: used_pack_hashes,
+        dataset_hashes: used_dataset_hashes,
     })
 }
 
@@ -376,6 +441,358 @@ fn resolve_image(
         width: resolver.number(&template.width, "image.width")?,
         height: resolver.number(&template.height, "image.height")?,
     }))
+}
+
+fn resolve_dataset_layers(
+    instance: &ComponentInstance,
+    template: &ComponentDatasetTemplate,
+    snapshot: &DatasetSnapshot,
+    existing_layer_ids: &mut BTreeSet<LayerId>,
+) -> CoreResult<Vec<Layer>> {
+    match template {
+        ComponentDatasetTemplate::BarChart(chart) => {
+            resolve_bar_chart_layers(instance, chart, snapshot, existing_layer_ids)
+        }
+        ComponentDatasetTemplate::TextList(list) => {
+            resolve_text_list_layers(instance, list, snapshot, existing_layer_ids)
+        }
+    }
+}
+
+fn resolve_bar_chart_layers(
+    instance: &ComponentInstance,
+    chart: &ComponentDatasetBarChartTemplate,
+    snapshot: &DatasetSnapshot,
+    existing_layer_ids: &mut BTreeSet<LayerId>,
+) -> CoreResult<Vec<Layer>> {
+    if snapshot.report.key != chart.key_column {
+        return Err(dataset_key_mismatch(
+            &chart.key_column,
+            &snapshot.report.key,
+        ));
+    }
+    require_dataset_column(snapshot, &chart.key_column, DatasetValueKind::String)?;
+    let value_column =
+        require_dataset_column(snapshot, &chart.value_column, DatasetValueKind::Number)?;
+    if value_column.unit.as_deref() != chart.unit.as_deref() {
+        return Err(dataset_unit_mismatch(
+            &chart.value_column,
+            chart.unit.as_deref(),
+            value_column.unit.as_deref(),
+        ));
+    }
+    if let Some(label) = &chart.label {
+        require_dataset_column(snapshot, &label.column, DatasetValueKind::String)?;
+    }
+    let row_count = u64::try_from(snapshot.rows.len()).unwrap_or(u64::MAX);
+    if row_count > u64::from(chart.max_rows) {
+        return Err(dataset_row_limit(row_count, u64::from(chart.max_rows)));
+    }
+
+    let mut rows = Vec::with_capacity(snapshot.rows.len());
+    for (index, row) in snapshot.rows.iter().enumerate() {
+        let row_number = u64::try_from(index + 1).unwrap_or(u64::MAX);
+        let key = dataset_row_key(row, row_number, &chart.key_column)?;
+        let value = dataset_row_number(row, row_number, &chart.value_column)?;
+        if value < 0.0 {
+            return Err(dataset_value_error(
+                row_number,
+                &chart.value_column,
+                "dataset_value_out_of_range",
+                "bar charts require non-negative values on the explicit zero baseline",
+            ));
+        }
+        let label = match &chart.label {
+            Some(label) => {
+                let text = dataset_row_text(row, row_number, &label.column)?;
+                if text.len() > label.style.max_text_bytes as usize {
+                    return Err(dataset_text_too_long(
+                        row_number,
+                        &label.column,
+                        label.style.max_text_bytes,
+                    ));
+                }
+                Some(text)
+            }
+            None => None,
+        };
+        rows.push((key, value, label));
+    }
+    let max_value = rows
+        .iter()
+        .map(|(_, value, _)| *value)
+        .fold(0.0_f64, f64::max);
+    let step = f64::from(chart.bar_width) + f64::from(chart.bar_gap);
+    let mut layers = Vec::new();
+    for (index, (key, value, _)) in rows.iter().enumerate() {
+        let height = if max_value > 0.0 {
+            f64::from(chart.max_height) * (*value / max_value)
+        } else {
+            0.0
+        };
+        let x = f64::from(chart.origin_x) + index as f64 * step;
+        let y = f64::from(chart.baseline_y) - height;
+        let layer_id =
+            expanded_dataset_layer_id(&instance.instance_id, &chart.bar_subobject_id, key)?;
+        if !existing_layer_ids.insert(layer_id.clone()) {
+            return Err(dataset_layer_collision(&layer_id));
+        }
+        layers.push(Layer {
+            id: layer_id,
+            parent: None,
+            transform: dataset_transform(x, y)?,
+            opacity: 1.0,
+            content: LayerContent::Rect(RectLayer {
+                width: chart.bar_width,
+                height: finite_f32(height, "dataset bar height")?,
+                color: chart.bar_color,
+                corner_radius: 0.0,
+            }),
+        });
+    }
+    if let Some(label) = &chart.label {
+        for (index, (key, _, label_text)) in rows.iter().enumerate() {
+            let text = label_text.as_deref().ok_or_else(|| {
+                internal_expand_error("dataset label row is missing its resolved text")
+            })?;
+            let x = f64::from(chart.origin_x) + index as f64 * step + f64::from(label.offset_x);
+            let y = f64::from(chart.baseline_y) + f64::from(label.offset_y);
+            let layer_id =
+                expanded_dataset_layer_id(&instance.instance_id, &label.subobject_id, key)?;
+            if !existing_layer_ids.insert(layer_id.clone()) {
+                return Err(dataset_layer_collision(&layer_id));
+            }
+            layers.push(Layer {
+                id: layer_id,
+                parent: None,
+                transform: dataset_transform(x, y)?,
+                opacity: 1.0,
+                content: resolve_dataset_text(text, &label.style),
+            });
+        }
+    }
+    Ok(layers)
+}
+
+fn resolve_text_list_layers(
+    instance: &ComponentInstance,
+    list: &ComponentDatasetTextListTemplate,
+    snapshot: &DatasetSnapshot,
+    existing_layer_ids: &mut BTreeSet<LayerId>,
+) -> CoreResult<Vec<Layer>> {
+    if snapshot.report.key != list.key_column {
+        return Err(dataset_key_mismatch(&list.key_column, &snapshot.report.key));
+    }
+    require_dataset_column(snapshot, &list.key_column, DatasetValueKind::String)?;
+    require_dataset_column(snapshot, &list.text_column, DatasetValueKind::String)?;
+    let row_count = u64::try_from(snapshot.rows.len()).unwrap_or(u64::MAX);
+    if row_count > u64::from(list.max_rows) {
+        return Err(dataset_row_limit(row_count, u64::from(list.max_rows)));
+    }
+    let mut layers = Vec::with_capacity(snapshot.rows.len());
+    for (index, row) in snapshot.rows.iter().enumerate() {
+        let row_number = u64::try_from(index + 1).unwrap_or(u64::MAX);
+        let key = dataset_row_key(row, row_number, &list.key_column)?;
+        let text = dataset_row_text(row, row_number, &list.text_column)?;
+        if text.len() > list.style.max_text_bytes as usize {
+            return Err(dataset_text_too_long(
+                row_number,
+                &list.text_column,
+                list.style.max_text_bytes,
+            ));
+        }
+        let x = f64::from(list.origin_x);
+        let y = f64::from(list.origin_y) + index as f64 * f64::from(list.row_height);
+        let layer_id =
+            expanded_dataset_layer_id(&instance.instance_id, &list.text_subobject_id, key)?;
+        if !existing_layer_ids.insert(layer_id.clone()) {
+            return Err(dataset_layer_collision(&layer_id));
+        }
+        layers.push(Layer {
+            id: layer_id,
+            parent: None,
+            transform: dataset_transform(x, y)?,
+            opacity: 1.0,
+            content: resolve_dataset_text(text, &list.style),
+        });
+    }
+    Ok(layers)
+}
+
+fn require_dataset_column<'a>(
+    snapshot: &'a DatasetSnapshot,
+    name: &str,
+    kind: DatasetValueKind,
+) -> CoreResult<&'a DatasetColumnSpec> {
+    let column = snapshot
+        .report
+        .columns
+        .iter()
+        .find(|column| column.name == name)
+        .ok_or_else(|| {
+            expand_error(
+                ErrorCode::ValidationFailed,
+                format!("dataset template references undeclared column {name:?}"),
+                "dataset_column_missing",
+            )
+        })?;
+    if column.kind != kind {
+        return Err(expand_error(
+            ErrorCode::ValidationFailed,
+            format!("dataset column {name:?} must have kind {kind:?} for this component template"),
+            "dataset_column_type_mismatch",
+        ));
+    }
+    Ok(column)
+}
+
+fn dataset_row_key<'a>(
+    row: &'a serde_json::Value,
+    row_number: u64,
+    column: &str,
+) -> CoreResult<&'a str> {
+    row.get(column)
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| {
+            dataset_value_error(
+                row_number,
+                column,
+                "dataset_missing_value",
+                "row is missing a string stable key",
+            )
+        })
+}
+
+fn dataset_row_number(row: &serde_json::Value, row_number: u64, column: &str) -> CoreResult<f64> {
+    row.get(column)
+        .and_then(serde_json::Value::as_f64)
+        .filter(|value| value.is_finite())
+        .ok_or_else(|| {
+            dataset_value_error(
+                row_number,
+                column,
+                "dataset_missing_value",
+                "row is missing a finite numeric value",
+            )
+        })
+}
+
+fn dataset_row_text<'a>(
+    row: &'a serde_json::Value,
+    row_number: u64,
+    column: &str,
+) -> CoreResult<&'a str> {
+    row.get(column)
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| {
+            dataset_value_error(
+                row_number,
+                column,
+                "dataset_missing_value",
+                "row is missing a string value",
+            )
+        })
+}
+
+fn resolve_dataset_text(text: &str, style: &ComponentDatasetTextStyle) -> LayerContent {
+    LayerContent::Text(TextLayer {
+        text: text.to_owned(),
+        font_family: style.font_family.clone(),
+        font_fallbacks: style.font_fallbacks.clone(),
+        font_size: style.font_size,
+        color: style.color,
+        max_width: style.max_width,
+        line_height: style.line_height,
+    })
+}
+
+fn dataset_transform(x: f64, y: f64) -> CoreResult<Transform> {
+    Ok(Transform {
+        x: finite_f32(x, "dataset layer x")?,
+        y: finite_f32(y, "dataset layer y")?,
+        scale_x: 1.0,
+        scale_y: 1.0,
+        rotation_deg: 0.0,
+    })
+}
+
+fn expanded_dataset_layer_id(
+    instance_id: &ComponentInstanceId,
+    subobject_id: &str,
+    row_key: &str,
+) -> CoreResult<LayerId> {
+    let digest =
+        sha256_hex(format!("{}\0{}\0{}", instance_id.as_str(), subobject_id, row_key).as_bytes());
+    LayerId::new(format!("component-row-{}", &digest[..32]))
+}
+
+fn dataset_key_mismatch(expected: &str, actual: &str) -> CoreError {
+    expand_error(
+        ErrorCode::ValidationFailed,
+        format!(
+            "dataset snapshot stable key {:?} does not match component binding key {:?}",
+            actual, expected
+        ),
+        "dataset_key_mismatch",
+    )
+}
+
+fn dataset_unit_mismatch(column: &str, expected: Option<&str>, actual: Option<&str>) -> CoreError {
+    expand_error(
+        ErrorCode::ValidationFailed,
+        format!(
+            "dataset column {:?} unit {:?} does not match component binding unit {:?}",
+            column, actual, expected
+        ),
+        "dataset_unit_mismatch",
+    )
+}
+
+fn dataset_row_limit(rows: u64, maximum: u64) -> CoreError {
+    expand_error(
+        ErrorCode::ValidationFailed,
+        format!(
+            "dataset snapshot has {rows} rows but the component binding allows at most {maximum}"
+        ),
+        "dataset_row_limit",
+    )
+}
+
+fn dataset_text_too_long(row: u64, column: &str, maximum: u32) -> CoreError {
+    CoreError::new(
+        ErrorCode::ValidationFailed,
+        format!(
+            "dataset row {row} column {column:?} exceeds the {maximum} byte component text limit"
+        ),
+    )
+    .with_stage("component.expand")
+    .with_details(serde_json::json!({
+        "reason": "dataset_text_too_long",
+        "row": row,
+        "column": column,
+        "maximum": maximum,
+    }))
+}
+
+fn dataset_value_error(row: u64, column: &str, reason: &str, message: &str) -> CoreError {
+    CoreError::new(
+        ErrorCode::ValidationFailed,
+        format!("dataset row {row} column {column:?}: {message}"),
+    )
+    .with_stage("component.expand")
+    .with_details(serde_json::json!({
+        "reason": reason,
+        "row": row,
+        "column": column,
+    }))
+}
+
+fn dataset_layer_collision(layer_id: &LayerId) -> CoreError {
+    expand_error(
+        ErrorCode::ValidationFailed,
+        format!("expanded dataset component layer {layer_id} collides with an existing layer"),
+        "layer_id_collision",
+    )
 }
 
 fn finite_f32(value: f64, field: &str) -> CoreResult<f32> {

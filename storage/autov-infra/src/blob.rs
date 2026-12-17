@@ -855,6 +855,43 @@ impl BlobStore for FileBlobStore {
         Ok(self.blob_path(content_hash))
     }
 
+    fn read(&self, content_hash: &ContentHash, max_bytes: u64) -> CoreResult<Vec<u8>> {
+        let path = self.blob_path(content_hash);
+        let metadata = match fs::metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Err(CoreError::new(
+                    ErrorCode::BlobMissing,
+                    format!("managed blob {} is missing", content_hash.as_str()),
+                )
+                .with_stage("storage.blob"));
+            }
+            Err(error) => return Err(io_error("read managed blob metadata", &path, error)),
+        };
+        if metadata.len() > max_bytes {
+            return Err(CoreError::new(
+                ErrorCode::ValidationFailed,
+                format!(
+                    "managed blob {} exceeds the {max_bytes} byte read limit",
+                    content_hash.as_str()
+                ),
+            )
+            .with_stage("storage.blob"));
+        }
+        let bytes = fs::read(&path).map_err(|error| io_error("read managed blob", &path, error))?;
+        if ContentHash::from_bytes(&bytes) != *content_hash {
+            return Err(CoreError::new(
+                ErrorCode::BlobCorrupt,
+                format!(
+                    "managed blob {} bytes do not match their content address",
+                    content_hash.as_str()
+                ),
+            )
+            .with_stage("storage.blob"));
+        }
+        Ok(bytes)
+    }
+
     fn validate(&self, content_hash: &ContentHash) -> CoreResult<bool> {
         Ok(matches!(
             self.inspect(content_hash)?,

@@ -13,26 +13,32 @@ use autov_contracts::component_pack::{
     COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
-    ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
-    ComponentTextTemplate, TemplateNumber, TemplateText,
+    ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentLayerContent,
+    ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
+    TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock, PlacementMode, Scene,
 };
-use autov_contracts::content::{Asset, AssetKind, AssetRef, ContentHash, RightsRecord};
+use autov_contracts::content::{
+    Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
+    DatasetValueKind, Representation, RepresentationKind, RightsRecord,
+    DATASET_SNAPSHOT_SCHEMA_VERSION,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
     AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
 };
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer, UnitOfWork,
+    BlobStore, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
+    UnitOfWork,
 };
 use autov_contracts::project::{
     ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
 use autov_contracts::time::{Fps, RationalTime};
-use autov_infra::SqliteUnitOfWork;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -227,6 +233,7 @@ fn manifest() -> ComponentPackManifest {
                     },
                 ],
                 animations: Vec::new(),
+                dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
         }],
@@ -1168,4 +1175,246 @@ fn component_slot_updates_validate_pack_and_respect_manual_locks() {
     assert_eq!(wrong_kind.code, ErrorCode::ValidationFailed);
     assert_eq!(wrong_kind.stage.as_deref(), Some("component.assets"));
     assert_eq!(project_head(&service, &project_id), data_set.revision_id);
+}
+
+fn dataset_snapshot() -> DatasetSnapshot {
+    DatasetSnapshot {
+        schema_version: DATASET_SNAPSHOT_SCHEMA_VERSION,
+        report: DatasetReport {
+            source: "inventory".to_owned(),
+            source_hash: ContentHash::from_bytes(b"inventory-source"),
+            key: "product_id".to_owned(),
+            row_count: 2,
+            columns: vec![
+                DatasetColumnSpec {
+                    name: "product_id".to_owned(),
+                    kind: DatasetValueKind::String,
+                    unit: None,
+                    required: true,
+                },
+                DatasetColumnSpec {
+                    name: "price".to_owned(),
+                    kind: DatasetValueKind::Number,
+                    unit: None,
+                    required: true,
+                },
+            ],
+            diagnostics: Vec::new(),
+        },
+        rows: vec![
+            serde_json::json!({ "product_id": "p1", "price": 10.0 }),
+            serde_json::json!({ "product_id": "p2", "price": 20.0 }),
+        ],
+    }
+}
+
+fn dataset_manifest() -> ComponentPackManifest {
+    let mut manifest = manifest();
+    manifest.components[0]
+        .stable_subobjects
+        .push("bar".to_owned());
+    manifest.components[0].template.dataset = Some(ComponentDatasetTemplate::BarChart(
+        ComponentDatasetBarChartTemplate {
+            key_column: "product_id".to_owned(),
+            value_column: "price".to_owned(),
+            unit: None,
+            max_rows: 8,
+            bar_subobject_id: "bar".to_owned(),
+            origin_x: 0.0,
+            baseline_y: 100.0,
+            bar_width: 10.0,
+            bar_gap: 5.0,
+            max_height: 50.0,
+            bar_color: Color::opaque(80, 160, 240),
+            label: None,
+        },
+    ));
+    manifest
+}
+
+fn insert_dataset_asset(
+    workspace: &TestDir,
+    hash: &ContentHash,
+    byte_len: u64,
+) -> Result<AssetRef, Box<dyn std::error::Error>> {
+    let asset = Asset {
+        asset_id: AssetId::new("dataset-1")?,
+        content_hash: hash.clone(),
+        media_type: "application/json".to_owned(),
+        byte_len,
+        original_name: Some("inventory.snapshot.json".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 1_000,
+        kind: AssetKind::DatasetAsset,
+    };
+    let representation = Representation {
+        representation_id: "dataset-1-original".to_owned(),
+        asset_id: asset.asset_id.clone(),
+        artifact_id: None,
+        content_hash: hash.clone(),
+        purpose: "original".to_owned(),
+        media_type: "application/json".to_owned(),
+        created_at_ms: 1_001,
+        representation_kind: RepresentationKind::Original,
+    };
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    uow.transaction(&mut |repositories| {
+        repositories.content().insert_asset(&asset)?;
+        repositories
+            .content()
+            .insert_representation(&representation)
+    })?;
+    Ok(AssetRef {
+        asset_id: asset.asset_id,
+        content_hash: hash.clone(),
+    })
+}
+
+fn setup_dataset_project(
+    workspace: &TestDir,
+    snapshot_bytes: &[u8],
+    write_blob: bool,
+) -> Result<(HostService, ProjectId, RevisionId, ContentHash), Box<dyn std::error::Error>> {
+    let service = service(workspace);
+    let manifest = dataset_manifest();
+    let manifest_path = write_manifest(workspace, "component-pack-dataset.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-card@1.0.0",
+        &std::env::current_exe()?,
+    )
+    .expect("dataset pack registered");
+    let (project_id, initial_revision) = create_project(&service)?;
+    let hash = ContentHash::from_bytes(snapshot_bytes);
+    if write_blob {
+        let source = workspace.path.join("dataset-snapshot.json");
+        std::fs::write(&source, snapshot_bytes)?;
+        let mut blobs = FileBlobStore::open(workspace.path.join(".autov"))?;
+        blobs.put_file(&source)?;
+    }
+    let data_ref = insert_dataset_asset(
+        workspace,
+        &hash,
+        u64::try_from(snapshot_bytes.len()).unwrap_or(u64::MAX),
+    )?;
+    let scene_id = SceneId::new("scene-1")?;
+    let instance = build_component_instance(
+        &manifest,
+        scene_id.clone(),
+        ComponentInstanceId::new("component-1")?,
+        "card",
+        valid_values(),
+        Some(data_ref),
+    )?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "instantiate-dataset",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1).expect("time"),
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id],
+                    constraints: Vec::new(),
+                },
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    Ok((service, project_id, applied.revision_id, hash))
+}
+
+#[test]
+fn production_plan_expands_dataset_rows_and_records_snapshot_dependency(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-dataset-plan")?;
+    let snapshot = dataset_snapshot();
+    let snapshot_bytes = serde_json::to_vec(&snapshot)?;
+    let (service, project_id, revision_id, dataset_hash) =
+        setup_dataset_project(&workspace, &snapshot_bytes, true)?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id,
+            revision_id: Some(revision_id),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("unexpected production plan response: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("render node");
+    assert!(render_spec.composition.components.is_empty());
+    let bar_color = Color::opaque(80, 160, 240);
+    assert_eq!(
+        render_spec.composition.scenes[0]
+            .layers
+            .iter()
+            .filter(|layer| matches!(
+                &layer.content,
+                autov_contracts::composition::LayerContent::Rect(rect)
+                    if rect.color == bar_color
+            ))
+            .count(),
+        2
+    );
+    assert_eq!(
+        plan.contract.input_asset_hashes.get(&format!(
+            "component-dataset:dataset-1@{}",
+            dataset_hash.as_str()
+        )),
+        Some(&dataset_hash)
+    );
+    assert!(plan
+        .contract
+        .input_asset_hashes
+        .contains_key("component-pack:pack-card@1.0.0"));
+    Ok(())
+}
+
+#[test]
+fn production_plan_rejects_missing_dataset_snapshot_blob() -> Result<(), Box<dyn std::error::Error>>
+{
+    let workspace = TestDir::new("component-dataset-missing-blob")?;
+    let snapshot = dataset_snapshot();
+    let snapshot_bytes = serde_json::to_vec(&snapshot)?;
+    let (service, project_id, revision_id, _) =
+        setup_dataset_project(&workspace, &snapshot_bytes, false)?;
+    let response = service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id,
+            revision_id: Some(revision_id),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    ));
+    match response {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::BlobMissing),
+        other => panic!("missing dataset blob must fail, got {other:?}"),
+    }
+    Ok(())
 }
