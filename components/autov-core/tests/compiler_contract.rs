@@ -1,11 +1,15 @@
 use autov_contracts::capability::FileSource;
 use autov_contracts::capability::FontResource;
+use autov_contracts::component::ComponentInstance;
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, Layer, LayerContent, PlacementMode, Scene, TextLayer,
-    Transform,
+    Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::ContentHash;
-use autov_contracts::ids::{LayerId, PlanId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::{
+    ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId, WorkspaceId,
+};
 use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use autov_contracts::time::{Fps, RationalTime};
@@ -18,7 +22,7 @@ fn sample_revision() -> (Project, Revision) {
     let scene_id = SceneId::new("scene-1").expect("scene");
     let layer_id = LayerId::new("title").expect("layer");
     let composition = Composition {
-        schema_version: 1,
+        schema_version: COMPOSITION_SCHEMA_VERSION,
         canvas: Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"),
         scenes: vec![Scene {
             id: scene_id.clone(),
@@ -51,6 +55,7 @@ fn sample_revision() -> (Project, Revision) {
             },
         },
         tracks: Vec::new(),
+        components: Vec::new(),
         manual_locks: Vec::new(),
     };
     let project = Project {
@@ -167,4 +172,36 @@ fn probe_compilation_is_workspace_operation_without_project() {
     };
     assert!(body.input_refs.len() == 1);
     assert!(contract.graph.edges.is_empty());
+}
+
+#[test]
+fn production_compilation_rejects_unexpanded_component_instances() {
+    let (project, mut revision) = sample_revision();
+    revision.composition.components.push(ComponentInstance {
+        instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
+        scene_id: SceneId::new("scene-1").expect("scene"),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack"),
+        pack_version: "1".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned()],
+        slot_values: Default::default(),
+        data_ref: None,
+    });
+    let error = compile_production(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )
+    .expect_err("component instances are not yet expanded by the compiler");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+    assert_eq!(error.stage.as_deref(), Some("compiler.composition"));
 }

@@ -52,8 +52,9 @@ pub fn create_project(
     let revision_id = revision_id_for(&project_id, 1)?;
     let composition = match &request.initial_composition {
         Some(composition) => {
+            let composition = composition.clone().migrate_to_current()?;
             composition.validate()?;
-            composition.clone()
+            composition
         }
         None => default_composition(&request.goal)?,
     };

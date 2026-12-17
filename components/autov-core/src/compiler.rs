@@ -60,6 +60,19 @@ pub fn compile_production(
     }
     let composition = &revision.composition;
     composition.validate()?;
+    if !composition.components.is_empty() {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            format!(
+                "production compilation does not expand {} component instance(s) yet",
+                composition.components.len()
+            ),
+        )
+        .with_stage("compiler.composition")
+        .with_details(serde_json::json!({
+            "component_count": composition.components.len(),
+        })));
+    }
     let timeline = composition.resolve_primary_timeline()?;
     if timeline.total_duration.ticks == 0 {
         return Err(CoreError::new(

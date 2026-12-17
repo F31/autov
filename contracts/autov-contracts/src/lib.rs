@@ -6,6 +6,7 @@ pub mod api;
 pub mod canonical;
 pub mod capability;
 pub mod capability_schema;
+pub mod component;
 pub mod composition;
 pub mod content;
 pub mod delivery;

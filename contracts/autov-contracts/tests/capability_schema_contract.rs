@@ -54,6 +54,8 @@ fn every_current_capability_exports_its_input_schema() {
     assert!(definitions.get("Scene").is_some());
     assert!(definitions.get("Layer").is_some());
     assert!(definitions.get("ResolvedTimeline").is_some());
+    assert!(definitions.get("ComponentInstance").is_some());
+    assert!(definitions.get("ComponentSlotValue").is_some());
     assert_eq!(property(&render, "revision_id")["type"], "string");
     assert_eq!(
         definitions

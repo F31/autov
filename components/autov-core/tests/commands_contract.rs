@@ -1,8 +1,11 @@
+use autov_contracts::component::ComponentInstance;
 use autov_contracts::composition::{
     Canvas, Color, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
-    TextLayer, Transform,
+    TextLayer, Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
 };
-use autov_contracts::ids::{LayerId, SceneId};
+use autov_contracts::content::ContentHash;
+use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::{ComponentInstanceId, LayerId, PackId, SceneId};
 use autov_contracts::project::CompositionCommand;
 use autov_contracts::time::RationalTime;
 use autov_core::commands::apply_composition_commands;
@@ -105,4 +108,59 @@ fn manual_lock_blocks_agent_or_ui_transform_without_partial_apply() {
     );
     assert!(result.is_err());
     assert_eq!(base.composition.scenes[0].layers[0].transform.x, 0.0);
+}
+
+#[test]
+fn legacy_composition_upgrades_on_the_next_command_batch() {
+    let mut base = base_composition();
+    base.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let applied = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddScene {
+            scene_id,
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        }],
+    )
+    .expect("legacy base accepts a normal command batch");
+    assert_eq!(
+        applied.composition.schema_version,
+        COMPOSITION_SCHEMA_VERSION
+    );
+}
+
+#[test]
+fn removing_a_scene_referenced_by_a_component_instance_is_rejected() {
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let mut base = apply_composition_commands(
+        &base_composition(),
+        &[CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        }],
+    )
+    .expect("base scene")
+    .composition;
+    base.components.push(ComponentInstance {
+        instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
+        scene_id: scene_id.clone(),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack"),
+        pack_version: "1".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned()],
+        slot_values: Default::default(),
+        data_ref: None,
+    });
+    base.validate().expect("valid component composition");
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::RemoveScene {
+            scene_id: scene_id.clone(),
+        }],
+    )
+    .expect_err("component-bound scene must not be removed");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert!(error.message.contains("component instance"));
+    assert!(base.scene(&scene_id).is_some());
 }

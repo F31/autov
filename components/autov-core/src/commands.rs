@@ -23,6 +23,7 @@ pub fn apply_composition_commands(
     for command in commands {
         apply_one(&mut composition, command, &mut changed)?;
     }
+    let composition = composition.migrate_to_current()?;
     composition.validate()?;
     Ok(AppliedComposition {
         composition,
@@ -63,6 +64,15 @@ fn apply_one(
             changed.push(changed_object("scene", scene_id));
         }
         CompositionCommand::RemoveScene { scene_id } => {
+            if composition
+                .components
+                .iter()
+                .any(|component| &component.scene_id == scene_id)
+            {
+                return Err(CoreError::validation(format!(
+                    "scene {scene_id} is still referenced by a component instance"
+                )));
+            }
             if composition
                 .manual_locks
                 .iter()

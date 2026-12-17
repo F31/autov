@@ -2,7 +2,7 @@ mod common;
 
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
-use autov_contracts::composition::{Canvas, Color, Composition};
+use autov_contracts::composition::{Canvas, Color, Composition, LEGACY_COMPOSITION_SCHEMA_VERSION};
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRelation, AssetRelationKind,
     AssetUsage, ContentHash, ImportSession, ImportSessionState, ImportSourceKind, Representation,
@@ -1157,6 +1157,31 @@ fn corrupt_revision_snapshot_is_rejected_on_read() -> CoreResult<()> {
         Err(error) => error,
     };
     assert_eq!(error.code, ErrorCode::Database);
+    Ok(())
+}
+
+#[test]
+fn legacy_v1_composition_snapshot_remains_readable() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-legacy-composition");
+    let database_path = temp.path().join("workspace.sqlite");
+    let project = sample_project();
+    let mut revision = sample_revision("rev-1", 1, None)?;
+    revision.composition.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    insert_project_and_initial_revision(&mut unit_of_work, &project, &revision)?;
+
+    let mut read = None;
+    unit_of_work.transaction(&mut |repositories| {
+        read = repositories
+            .revisions()
+            .get_revision(&revision.revision_id)?;
+        Ok(())
+    })?;
+    let read = read.expect("legacy revision must remain readable");
+    assert_eq!(
+        read.composition.schema_version,
+        LEGACY_COMPOSITION_SCHEMA_VERSION
+    );
     Ok(())
 }
 

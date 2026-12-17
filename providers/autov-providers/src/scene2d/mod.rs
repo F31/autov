@@ -395,6 +395,22 @@ fn validate_spec(spec: &RenderSpec) -> CoreResult<()> {
     }
     spec.fps.validate()?;
     spec.composition.validate()?;
+    if !spec.composition.components.is_empty() {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            format!(
+                "the 2D scene renderer does not expand component instances ({} present)",
+                spec.composition.components.len()
+            ),
+        )
+        .with_stage(RENDER_STAGE)
+        .with_details(serde_json::json!({
+            "component_count": spec.composition.components.len(),
+        }))
+        .with_suggestion(
+            "remove component instances or wait for the component expansion pipeline",
+        ));
+    }
     if !spec.composition.tracks.is_empty() {
         return Err(CoreError::new(
             ErrorCode::UnsupportedOperation,

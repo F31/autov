@@ -1,10 +1,17 @@
+use autov_contracts::component::{
+    ComponentInstance, ComponentSlotValue, MAX_COMPONENT_SLOT_TEXT_BYTES,
+};
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, PlacementMode, PrimarySceneTrack, Scene,
-    SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind,
+    SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind, COMPOSITION_SCHEMA_VERSION,
+    LEGACY_COMPOSITION_SCHEMA_VERSION,
 };
-use autov_contracts::ids::{SceneId, TrackId, TrackItemId};
+use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, SceneId, TrackId, TrackItemId};
 use autov_contracts::time::{compare_time, RationalTime, TimeInterval};
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 use std::fs;
 
 #[test]
@@ -129,4 +136,176 @@ fn track_item_source_range_is_validated_as_a_half_open_interval() {
         end: RationalTime::new(1, 1, 1).expect("end"),
     });
     composition.validate().expect("valid source range");
+}
+
+fn component_instance(instance_id: &str) -> ComponentInstance {
+    ComponentInstance {
+        instance_id: ComponentInstanceId::new(instance_id).expect("instance id"),
+        scene_id: SceneId::new("scene-a").expect("scene id"),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack id"),
+        pack_version: "1".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned(), "body".to_owned()],
+        slot_values: BTreeMap::from([(
+            "title".to_owned(),
+            ComponentSlotValue::Text {
+                text: "GPU".to_owned(),
+            },
+        )]),
+        data_ref: Some(AssetRef {
+            asset_id: AssetId::new("dataset-1").expect("asset id"),
+            content_hash: ContentHash::from_bytes(b"dataset-snapshot"),
+        }),
+    }
+}
+
+#[test]
+fn legacy_v1_composition_is_readable_and_migrates_losslessly() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v1_composition.json")
+        .expect("legacy fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy composition");
+    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION);
+    legacy.validate().expect("legacy snapshot remains readable");
+
+    let migrated = legacy
+        .clone()
+        .migrate_to_current()
+        .expect("v1 migrates to current");
+    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
+    assert!(migrated.components.is_empty());
+    assert_eq!(migrated.scenes, legacy.scenes);
+    migrated.validate().expect("migrated snapshot is valid");
+}
+
+#[test]
+fn component_instances_are_validated_in_the_composition() {
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.scenes = vec![scene("scene-a", 1)];
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![SceneId::new("scene-a").expect("scene id")],
+        constraints: Vec::new(),
+    };
+    let instance = component_instance("component-1");
+    composition.components.push(instance.clone());
+    composition
+        .validate()
+        .expect("component instance in an existing scene");
+    let encoded = serde_json::to_string(&composition).expect("serialize composition");
+    let decoded: Composition =
+        serde_json::from_str(&encoded).expect("deserialize composition with component");
+    assert_eq!(decoded, composition);
+    assert_eq!(
+        composition
+            .component(&instance.instance_id)
+            .expect("component lookup")
+            .component_id,
+        "card"
+    );
+
+    let mut duplicate_instance = composition.clone();
+    duplicate_instance.components.push(instance.clone());
+    let error = duplicate_instance
+        .validate()
+        .expect_err("duplicate instance id must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut duplicate_subobject = composition.clone();
+    duplicate_subobject.components[0]
+        .stable_subobject_ids
+        .push("title".to_owned());
+    let error = duplicate_subobject
+        .validate()
+        .expect_err("duplicate stable subobject must fail");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason")),
+        Some(&serde_json::json!("duplicate_stable_subobject"))
+    );
+
+    let mut missing_scene = composition;
+    missing_scene.components[0].scene_id = SceneId::new("scene-missing").expect("scene id");
+    let error = missing_scene
+        .validate()
+        .expect_err("component instance with unknown scene must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
+fn component_slot_values_are_typed_and_bounded() {
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.scenes = vec![scene("scene-a", 1)];
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![SceneId::new("scene-a").expect("scene id")],
+        constraints: Vec::new(),
+    };
+    composition
+        .components
+        .push(component_instance("component-1"));
+
+    let mut non_finite = composition.clone();
+    non_finite.components[0].slot_values.insert(
+        "title".to_owned(),
+        ComponentSlotValue::Number { value: f64::NAN },
+    );
+    let error = non_finite
+        .validate()
+        .expect_err("non-finite slot number must fail");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason")),
+        Some(&serde_json::json!("slot_number_not_finite"))
+    );
+
+    let mut too_long = composition;
+    too_long.components[0].slot_values.insert(
+        "body".to_owned(),
+        ComponentSlotValue::Text {
+            text: "x".repeat(MAX_COMPONENT_SLOT_TEXT_BYTES + 1),
+        },
+    );
+    let error = too_long
+        .validate()
+        .expect_err("overlong slot text must fail");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason")),
+        Some(&serde_json::json!("slot_text_too_long"))
+    );
+}
+
+#[test]
+fn legacy_snapshots_cannot_smuggle_components_into_version_one() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v1_composition.json")
+        .expect("legacy fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy composition");
+    let mut disguised = legacy.clone().migrate_to_current().expect("migration");
+    disguised.components.push(component_instance("component-1"));
+    disguised.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+
+    let error = disguised
+        .validate()
+        .expect_err("v1 must not carry component instances");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = disguised
+        .migrate_to_current()
+        .expect_err("v1 with components is not losslessly migratable");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+
+    let mut future = legacy.migrate_to_current().expect("migration");
+    future.schema_version = COMPOSITION_SCHEMA_VERSION + 1;
+    let error = future
+        .validate()
+        .expect_err("future composition schema must be rejected");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
 }

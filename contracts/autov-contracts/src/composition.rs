@@ -1,12 +1,15 @@
+use crate::component::ComponentInstance;
 use crate::content::AssetRef;
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{AnimationId, LayerId, SceneId, TrackId, TrackItemId};
+use crate::ids::{AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId};
 use crate::time::{compare_time, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 1;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 2;
+/// Version 1 remains readable and migrates losslessly to version 2.
+pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -359,6 +362,8 @@ pub struct Composition {
     #[serde(default)]
     pub tracks: Vec<Track>,
     #[serde(default)]
+    pub components: Vec<ComponentInstance>,
+    #[serde(default)]
     pub manual_locks: Vec<ManualLock>,
 }
 
@@ -378,6 +383,7 @@ impl Composition {
                 },
             },
             tracks: Vec::new(),
+            components: Vec::new(),
             manual_locks: Vec::new(),
         };
         composition.validate()?;
@@ -388,8 +394,47 @@ impl Composition {
         self.scenes.iter().find(|scene| &scene.id == scene_id)
     }
 
+    pub fn component(&self, instance_id: &ComponentInstanceId) -> Option<&ComponentInstance> {
+        self.components
+            .iter()
+            .find(|component| &component.instance_id == instance_id)
+    }
+
+    /// Migrates a readable snapshot to the current schema version. Version 1
+    /// snapshots have no component instances and therefore migrate losslessly.
+    pub fn migrate_to_current(self) -> CoreResult<Self> {
+        match self.schema_version {
+            COMPOSITION_SCHEMA_VERSION => Ok(self),
+            LEGACY_COMPOSITION_SCHEMA_VERSION => {
+                if !self.components.is_empty() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 1 cannot contain component instances",
+                    ));
+                }
+                Ok(Self {
+                    schema_version: COMPOSITION_SCHEMA_VERSION,
+                    ..self
+                })
+            }
+            other => Err(CoreError::new(
+                ErrorCode::UnsupportedSchemaVersion,
+                format!(
+                    "composition schema version {other} is not supported; expected {COMPOSITION_SCHEMA_VERSION}"
+                ),
+            )),
+        }
+    }
+
     pub fn validate(&self) -> CoreResult<()> {
-        if self.schema_version != COMPOSITION_SCHEMA_VERSION {
+        if self.schema_version == LEGACY_COMPOSITION_SCHEMA_VERSION {
+            if !self.components.is_empty() {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedSchemaVersion,
+                    "composition schema version 1 cannot contain component instances",
+                ));
+            }
+        } else if self.schema_version != COMPOSITION_SCHEMA_VERSION {
             return Err(CoreError::new(
                 ErrorCode::UnsupportedSchemaVersion,
                 format!(
@@ -458,6 +503,23 @@ impl Composition {
                 if let Some(last) = animation.keyframes.last() {
                     last.time.validate()?;
                 }
+            }
+        }
+
+        let mut component_ids = HashSet::new();
+        for component in &self.components {
+            component.validate()?;
+            if !component_ids.insert(component.instance_id.clone()) {
+                return Err(CoreError::validation(format!(
+                    "duplicate component instance id {}",
+                    component.instance_id
+                )));
+            }
+            if !scene_ids.contains(&component.scene_id) {
+                return Err(CoreError::validation(format!(
+                    "component instance {} references unknown scene {}",
+                    component.instance_id, component.scene_id
+                )));
             }
         }
 

@@ -428,4 +428,9 @@ fn collect_composition_hashes(composition: &Composition, roots: &mut BTreeSet<Co
             }
         }
     }
+    for component in &composition.components {
+        if let Some(data_ref) = &component.data_ref {
+            roots.insert(data_ref.content_hash.clone());
+        }
+    }
 }

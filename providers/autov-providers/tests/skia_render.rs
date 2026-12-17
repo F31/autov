@@ -4,6 +4,7 @@
 
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{FontResource, RenderSpec};
+use autov_contracts::component::ComponentInstance;
 use autov_contracts::composition::{
     Animation, AnimationProperty, Canvas, Color as ContractColor, Composition, DurationSpec,
     ExplicitPlacement, ImageLayer, Keyframe, Layer, LayerContent, PlacementMode, PrimarySceneTrack,
@@ -12,7 +13,8 @@ use autov_contracts::composition::{
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::{CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    AnimationId, AssetId, LayerId, RevisionId, SceneId, TrackId, TrackItemId,
+    AnimationId, AssetId, ComponentInstanceId, LayerId, PackId, RevisionId, SceneId, TrackId,
+    TrackItemId,
 };
 use autov_contracts::ports::{CancelToken, Scene2DRenderer};
 use autov_contracts::time::{Fps, FrameRange, RationalTime};
@@ -158,6 +160,7 @@ fn sequential_composition(canvas: Canvas, scenes: Vec<Scene>) -> Composition {
             },
         },
         tracks: Vec::new(),
+        components: Vec::new(),
         manual_locks: Vec::new(),
     }
 }
@@ -442,6 +445,7 @@ fn renders_free_placement_gap_background_and_parent_opacity() {
             },
         },
         tracks: Vec::new(),
+        components: Vec::new(),
         manual_locks: Vec::new(),
     };
     let spec = render_spec(
@@ -863,4 +867,31 @@ fn cancelled_and_inconsistent_specs_fail_without_output() {
         )
         .expect_err("canvas/spec dimension mismatch must fail");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
+fn component_instances_are_rejected_until_the_renderer_expands_them() {
+    let scene = fixed_scene("s1", 1, Vec::new(), Vec::new());
+    let mut composition =
+        sequential_composition(Canvas::new(32, 32, black()).expect("canvas"), vec![scene]);
+    composition.components.push(ComponentInstance {
+        instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
+        scene_id: scene_id("s1"),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack"),
+        pack_version: "1".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned()],
+        slot_values: Default::default(),
+        data_ref: None,
+    });
+    let spec = render_spec(composition, Fps::new(1, 1).expect("fps"), 0, 1, Vec::new());
+    let dir = TempDir::new("component-rejected");
+    let output_dir = dir.path().join("frames");
+    let error = SkiaSceneRenderer::new()
+        .render_frames(&spec, &output_dir, &CancelToken::new())
+        .expect_err("component instances are not yet expanded by the renderer");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+    assert_eq!(error.stage.as_deref(), Some("scene2d.render"));
+    assert!(!output_dir.exists());
 }

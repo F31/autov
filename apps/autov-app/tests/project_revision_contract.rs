@@ -1,5 +1,6 @@
 use autov_contracts::composition::{
-    Color, ImageLayer, Layer, LayerContent, PlacementMode, Transform,
+    Canvas, Color, Composition, ImageLayer, Layer, LayerContent, PlacementMode, Transform,
+    COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef, AssetRelationKind,
@@ -148,6 +149,33 @@ fn project_revision_cas_replay_and_conflict_are_enforced_by_sqlite() {
         .expect("revision read")
         .is_some());
     assert!(get_revision(&mut uow, &base).expect("base read").is_some());
+}
+
+#[test]
+fn project_creation_migrates_a_legacy_v1_initial_composition() {
+    let dir = TestDir::new("c02-legacy-composition").expect("temp dir");
+    let db = dir.database();
+    let mut uow = SqliteUnitOfWork::open(&db).expect("open sqlite");
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    let request = CreateProjectRequest {
+        initial_composition: Some(composition),
+        ..create_request()
+    };
+    let created = create_project(&mut uow, &request, 1_000).expect("create project");
+    assert_eq!(
+        created.initial_revision.composition.schema_version,
+        COMPOSITION_SCHEMA_VERSION
+    );
+    let stored = get_revision(&mut uow, &created.initial_revision.revision_id)
+        .expect("revision read")
+        .expect("stored revision");
+    assert_eq!(
+        stored.composition.schema_version,
+        COMPOSITION_SCHEMA_VERSION
+    );
 }
 
 #[test]

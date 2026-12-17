@@ -8,13 +8,14 @@
 use autov_contracts::composition::Composition;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::semantic::{
-    resolve_semantic_target, SemanticTargetDeclaration, SemanticTargetQuery,
-    SemanticTargetResolution, SemanticTargetScope, StableTargetRef,
+    resolve_semantic_target, SemanticContractVersion, SemanticTargetDeclaration,
+    SemanticTargetQuery, SemanticTargetResolution, SemanticTargetScope, StableTargetRef,
 };
 
 /// Resolves semantic declarations and checks every resolved target against the
-/// supplied Composition. Component, model and cue targets are rejected until
-/// those object models exist in the Base IR.
+/// supplied Composition. Component targets are checked against the fixed
+/// component instance and its pinned pack version. Model and cue targets are
+/// rejected until those object models exist in the Base IR.
 pub fn resolve_semantic_target_in_composition(
     composition: &Composition,
     query: &SemanticTargetQuery,
@@ -23,11 +24,21 @@ pub fn resolve_semantic_target_in_composition(
     let resolution = resolve_semantic_target(query, declarations)?;
     match &resolution {
         SemanticTargetResolution::Unique(target) => {
-            validate_target(composition, &query.scope, &target.target)?;
+            validate_target(
+                composition,
+                &query.scope,
+                &target.target,
+                &query.contract_version,
+            )?;
         }
         SemanticTargetResolution::Multiple(targets) => {
             for target in targets {
-                validate_target(composition, &query.scope, &target.target)?;
+                validate_target(
+                    composition,
+                    &query.scope,
+                    &target.target,
+                    &query.contract_version,
+                )?;
             }
         }
     }
@@ -38,6 +49,7 @@ fn validate_target(
     composition: &Composition,
     scope: &SemanticTargetScope,
     target: &StableTargetRef,
+    contract_version: &SemanticContractVersion,
 ) -> CoreResult<()> {
     match scope {
         SemanticTargetScope::Scene { scene_id } => match target {
@@ -92,12 +104,67 @@ fn validate_target(
                 "target_scope_mismatch",
             )),
         },
-        SemanticTargetScope::Component { .. } | SemanticTargetScope::Model { .. } => {
-            Err(unsupported(
-                "component and model semantic targets require their object models",
-                "component_model_target_unavailable",
-            ))
+        SemanticTargetScope::Component { instance_id } => {
+            let instance = composition.component(instance_id).ok_or_else(|| {
+                not_in_composition("component instance is not in the fixed Composition")
+            })?;
+            let SemanticContractVersion::ComponentPack {
+                pack_id,
+                version,
+                hash,
+            } = contract_version
+            else {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "component semantic targets require a pinned component pack version",
+                    "component_pack_mismatch",
+                ));
+            };
+            if &instance.pack_id != pack_id
+                || &instance.pack_version != version
+                || &instance.pack_hash != hash
+            {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "semantic query does not match the fixed component pack version",
+                    "component_pack_mismatch",
+                ));
+            }
+            match target {
+                StableTargetRef::ComponentSubobject {
+                    instance_id: target_instance_id,
+                    subobject_id,
+                } => {
+                    if target_instance_id != instance_id {
+                        return Err(rejected(
+                            ErrorCode::ValidationFailed,
+                            "component target does not match the query scope",
+                            "target_outside_scope",
+                        ));
+                    }
+                    if instance
+                        .stable_subobject_ids
+                        .iter()
+                        .any(|declared| declared == subobject_id)
+                    {
+                        Ok(())
+                    } else {
+                        Err(not_in_composition(
+                            "component subobject is not declared by the fixed instance",
+                        ))
+                    }
+                }
+                _ => Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "component semantic target must be a stable subobject of the scoped instance",
+                    "target_scope_mismatch",
+                )),
+            }
         }
+        SemanticTargetScope::Model { .. } => Err(unsupported(
+            "model semantic targets require a model entity in the Base IR",
+            "model_target_unavailable",
+        )),
     }
 }
 
