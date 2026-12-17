@@ -462,6 +462,83 @@ fn second_live_host_is_rejected_without_advancing_epoch() {
 }
 
 #[test]
+fn workspaces_have_isolated_locks_epochs_and_pipes() {
+    let first_workspace = TempWorkspace::new("isolation-first");
+    let second_workspace = TempWorkspace::new("isolation-second");
+    let first =
+        HostSession::acquire(first_workspace.path()).expect("first workspace acquires its lock");
+    let second =
+        HostSession::acquire(second_workspace.path()).expect("second workspace acquires its lock");
+
+    assert_eq!(first.epoch(), 1);
+    assert_eq!(second.epoch(), 1);
+    assert_ne!(first.workspace_dir(), second.workspace_dir());
+    assert_ne!(first.lock_path(), second.lock_path());
+    assert_ne!(first.epoch_path(), second.epoch_path());
+    assert_ne!(
+        workspace_pipe_name(first.workspace_dir()).expect("first workspace pipe"),
+        workspace_pipe_name(second.workspace_dir()).expect("second workspace pipe")
+    );
+    drop(second);
+    drop(first);
+}
+
+#[test]
+fn canonical_workspace_alias_contends_for_the_same_lock() {
+    let workspace = TempWorkspace::new("canonical-alias");
+    fs::create_dir_all(workspace.path().join("child")).expect("create alias child");
+    let alias = workspace.path().join("child").join("..");
+
+    let first = HostSession::acquire(workspace.path()).expect("canonical workspace acquires lock");
+    let error =
+        HostSession::acquire(&alias).expect_err("canonical alias must contend for the same lock");
+    assert!(matches!(error, HostError::AlreadyRunning { .. }));
+    assert_eq!(
+        workspace_pipe_name(workspace.path()).expect("canonical workspace pipe"),
+        workspace_pipe_name(&alias).expect("alias workspace pipe")
+    );
+    drop(first);
+
+    let second = HostSession::acquire(&alias).expect("alias acquires the released workspace");
+    assert_eq!(second.epoch(), 2);
+    assert_eq!(
+        second.workspace_dir(),
+        fs::canonicalize(workspace.path()).expect("canonical workspace path")
+    );
+}
+
+#[test]
+fn state_directory_junction_escaping_workspace_is_rejected() {
+    let root = TempWorkspace::new("state-escape");
+    let workspace = root.path().join("workspace");
+    let outside = root.path().join("outside");
+    fs::create_dir_all(&workspace).expect("create workspace");
+    fs::create_dir_all(&outside).expect("create outside directory");
+    let link = workspace.join(".autov");
+    let output = Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(&link)
+        .arg(&outside)
+        .output()
+        .expect("run mklink /J");
+    assert!(
+        output.status.success(),
+        "mklink /J failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let error = HostSession::acquire(&workspace)
+        .expect_err("a state-directory junction outside the workspace must fail closed");
+    assert!(
+        matches!(error, HostError::InvalidWorkspace(_)),
+        "unexpected error: {error:?}"
+    );
+    assert!(!outside.join("host.lock").exists());
+    assert!(!outside.join(INSTANCE_EPOCH_FILE_NAME).exists());
+    let _ = fs::remove_dir(&link);
+}
+
+#[test]
 fn corrupt_epoch_fails_closed_and_releases_lock() {
     let workspace = TempWorkspace::new("corrupt-epoch");
     let state_dir = workspace.path().join(".autov");

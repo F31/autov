@@ -11,7 +11,7 @@
 ## 工作区
 
 - `contracts/autov-contracts`：纯领域、协议、精确时间、Composition IR、Plan/Job/Policy 与 Ports。
-- `kernel/autov-kernel`：单写 Host 锁/epoch 与用户私有 IPC。
+- `kernel/autov-kernel`：单写 Host 锁/epoch、工作区 `.autov` 状态目录约束与用户私有 IPC。
 - `components/autov-core`：Project/Revision 用例、纯命令、编译器、Plan/Job、任务执行。
 - `storage/autov-infra`：SQLite UoW/仓储、受管 Blob、发布 journal、恢复、隔离与离线备份。
 - `providers/autov-providers`：rust-skia 二维渲染器、FFmpeg 探测/编码 Provider。

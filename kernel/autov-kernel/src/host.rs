@@ -203,9 +203,16 @@ impl HostSession {
             .map_err(|source| io_failure("create workspace directory", source))?;
         let workspace_dir = fs::canonicalize(workspace_dir)
             .map_err(|source| io_failure("canonicalize workspace directory", source))?;
-        let state_dir = workspace_dir.join(HOST_STATE_DIR_NAME);
-        fs::create_dir_all(&state_dir)
+        let state_dir_path = workspace_dir.join(HOST_STATE_DIR_NAME);
+        fs::create_dir_all(&state_dir_path)
             .map_err(|source| io_failure("create host state directory", source))?;
+        let state_dir = fs::canonicalize(&state_dir_path)
+            .map_err(|source| io_failure("canonicalize host state directory", source))?;
+        if !state_dir.starts_with(&workspace_dir) || state_dir == workspace_dir {
+            return Err(HostError::InvalidWorkspace(
+                "workspace state directory must resolve inside the workspace",
+            ));
+        }
 
         let lock_path = state_dir.join(HOST_LOCK_FILE_NAME);
         let lock = HostLock::try_acquire(&lock_path)?;
