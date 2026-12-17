@@ -150,6 +150,104 @@ impl Job {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RemoteOperationState {
+    Submitted,
+    Succeeded,
+    Failed,
+    Unknown,
+}
+
+impl RemoteOperationState {
+    pub const fn can_transition_to(self, next: Self) -> bool {
+        matches!(
+            (self, next),
+            (
+                Self::Submitted,
+                Self::Succeeded | Self::Failed | Self::Unknown
+            ) | (Self::Unknown, Self::Succeeded | Self::Failed)
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RemoteOperationResolution {
+    Retry,
+    Fail,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RemoteOperation {
+    pub operation_id: String,
+    pub job_id: JobId,
+    pub plan_node_id: NodeId,
+    pub attempt_no: u32,
+    pub lease_epoch: u64,
+    pub provider: String,
+    pub request_fingerprint: ContentHash,
+    #[serde(default)]
+    pub provider_task_id: Option<String>,
+    pub state: RemoteOperationState,
+    pub budget_entry_id: String,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+    #[serde(default)]
+    pub resolved_at_ms: Option<i64>,
+    #[serde(default)]
+    pub error: Option<CoreError>,
+}
+
+impl RemoteOperation {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.operation_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "remote operation id must not be empty",
+            ));
+        }
+        if self.attempt_no == 0 {
+            return Err(CoreError::validation(
+                "remote operation attempt number must be positive",
+            ));
+        }
+        if self.provider.trim().is_empty() {
+            return Err(CoreError::validation(
+                "remote operation provider must not be empty",
+            ));
+        }
+        if self.budget_entry_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "remote operation budget entry id must not be empty",
+            ));
+        }
+        if self.created_at_ms <= 0 || self.updated_at_ms < self.created_at_ms {
+            return Err(CoreError::validation(
+                "remote operation timestamps are invalid",
+            ));
+        }
+        if self
+            .provider_task_id
+            .as_deref()
+            .is_some_and(|task_id| task_id.trim().is_empty())
+        {
+            return Err(CoreError::validation(
+                "remote provider task id must not be empty",
+            ));
+        }
+        let resolved = matches!(
+            self.state,
+            RemoteOperationState::Succeeded | RemoteOperationState::Failed
+        );
+        if resolved != self.resolved_at_ms.is_some() {
+            return Err(CoreError::validation(
+                "remote operation resolved timestamp must match terminal state",
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct JobNodeAttempt {
     pub job_id: JobId,

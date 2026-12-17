@@ -41,5 +41,5 @@
 ## 边界
 
 - 任务 7.7 的 Worker 输入句柄与租约过期迟到结果围栏已由 [Worker 输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 补齐；OS ACL/网络沙箱和更严格的多 Worker 恢复矩阵仍未因 7.6 收口而完成。
-- 本报告是任务 7.6 的收口审计，不新增运行时功能；7.8 的未知远程对账仍未整体完成，7.3 的 PlanEstimate/RouteDecision/审批快照和 7.9 的能力注册分别由后续报告实现。
+- 本报告是任务 7.6 的收口审计，不新增运行时功能；7.8 的未知远程对账已由 [远程操作对账证据](S1-2026-12-17-remote-operation-reconciliation.md) 实现，7.3 的 PlanEstimate/RouteDecision/审批快照和 7.9 的能力注册分别由后续报告实现。
 - 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、8.x 桌面/MCP 与 12.x 发布验收仍未完成。

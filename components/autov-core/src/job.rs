@@ -1,18 +1,23 @@
 use crate::clock::Clock;
 use crate::ids::{artifact_id_for, asset_id_for, import_session_id_for, lease_id_for};
 use crate::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL};
+use crate::policy::{budget_entry_id_for_job, transition_budget_in_repositories};
 use crate::transaction::within_transaction;
-use autov_contracts::canonical::sha256_hex;
+use autov_contracts::canonical::{canonical_hash, sha256_hex};
 use autov_contracts::capability::{source_fetch_origin, MediaComposeRequest, RenderedFrames};
 use autov_contracts::content::{
-    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, ImportReport, ImportSession,
-    ImportSessionState, ImportSourceKind, Representation, RepresentationKind, RightsRecord,
-    RightsStatus,
+    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, ContentHash, ImportReport,
+    ImportSession, ImportSessionState, ImportSourceKind, Representation, RepresentationKind,
+    RightsRecord, RightsStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
-use autov_contracts::job::{AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease};
+use autov_contracts::job::{
+    AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease, RemoteOperation,
+    RemoteOperationResolution, RemoteOperationState,
+};
 use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope, ResourceLimits};
+use autov_contracts::policy::BudgetState;
 use autov_contracts::ports::{
     AttemptContext, BlobStore, CancelToken, Providers, Repositories, UnitOfWork,
 };
@@ -46,6 +51,7 @@ pub struct LeaseRecoveryReport {
     pub expired_leases: usize,
     pub requeued_job_ids: Vec<JobId>,
     pub cancelled_job_ids: Vec<JobId>,
+    pub reconciling_job_ids: Vec<JobId>,
 }
 
 /// Lease duration used for a claimed node attempt. The host renews active
@@ -121,6 +127,7 @@ pub fn run_job(
         fs::create_dir_all(&stage_dir).map_err(io_error)?;
         stage_dirs.push(stage_dir.clone());
         begin_import_session_if_needed(uow, &plan, node, &claim, clock.now_ms())?;
+        let remote_operation = begin_remote_operation(uow, &claim, &plan, node, clock.now_ms())?;
 
         let task = NodeTask {
             node,
@@ -158,6 +165,7 @@ pub fn run_job(
                     uow,
                     &claim,
                     NodeFinalization::Artifact(artifact),
+                    remote_operation.as_ref(),
                     clock.now_ms(),
                 ) {
                     Ok(()) => {}
@@ -177,6 +185,7 @@ pub fn run_job(
                     uow,
                     &claim,
                     NodeFinalization::Import(commit),
+                    remote_operation.as_ref(),
                     clock.now_ms(),
                 ) {
                     Ok(()) => {}
@@ -197,7 +206,21 @@ pub fn run_job(
                 return Ok(job);
             }
             Err(error) => {
-                if let Err(commit_error) = fail_attempt(uow, &claim, &error, clock.now_ms()) {
+                if error.code == ErrorCode::RemoteTimeout {
+                    if let Some(operation) = remote_operation.as_ref() {
+                        let job =
+                            mark_remote_unknown(uow, &claim, operation, &error, clock.now_ms())?;
+                        cleanup_dirs(&stage_dirs);
+                        return Ok(job);
+                    }
+                }
+                if let Err(commit_error) = fail_attempt(
+                    uow,
+                    &claim,
+                    &error,
+                    remote_operation.as_ref(),
+                    clock.now_ms(),
+                ) {
                     if commit_error.code == ErrorCode::Cancelled {
                         let job = finish_cancelled(uow, job_id, Some(&claim), clock.now_ms())?;
                         cleanup_dirs(&stage_dirs);
@@ -238,6 +261,82 @@ struct NodeTask<'a> {
     plan_id: &'a autov_contracts::ids::PlanId,
     stage_dir: &'a Path,
     is_final: bool,
+}
+
+fn remote_operation_id_for(claim: &ClaimedAttempt) -> String {
+    format!(
+        "remote-{}-{}-{}-{}",
+        claim.job_id.as_str(),
+        claim.node_id.as_str(),
+        claim.attempt_no,
+        claim.lease_epoch
+    )
+}
+
+fn begin_remote_operation(
+    uow: &mut dyn UnitOfWork,
+    claim: &ClaimedAttempt,
+    plan: &PlanEnvelope,
+    node: &GraphNode,
+    now_ms: i64,
+) -> CoreResult<Option<RemoteOperation>> {
+    if !matches!(node.parameters, NodeParameters::SourceFetch { .. }) {
+        return Ok(None);
+    }
+    let request_fingerprint = ContentHash::new(canonical_hash(&node.parameters)?)?;
+    let operation = RemoteOperation {
+        operation_id: remote_operation_id_for(claim),
+        job_id: claim.job_id.clone(),
+        plan_node_id: claim.node_id.clone(),
+        attempt_no: claim.attempt_no,
+        lease_epoch: claim.lease_epoch,
+        provider: node.capability.as_str().to_owned(),
+        request_fingerprint,
+        provider_task_id: None,
+        state: RemoteOperationState::Submitted,
+        budget_entry_id: budget_entry_id_for_job(&claim.job_id, &plan.canonical_plan_hash),
+        created_at_ms: now_ms,
+        updated_at_ms: now_ms,
+        resolved_at_ms: None,
+        error: None,
+    };
+    operation.validate()?;
+    within_transaction(uow, |repositories| {
+        repositories.jobs().insert_remote_operation(&operation)
+    })?;
+    Ok(Some(operation))
+}
+
+fn update_remote_operation_in_repositories(
+    repositories: &mut dyn Repositories,
+    operation: &RemoteOperation,
+    next_state: RemoteOperationState,
+    error: Option<&CoreError>,
+    now_ms: i64,
+) -> CoreResult<RemoteOperation> {
+    let mut updated = operation.clone();
+    if updated.state != next_state {
+        if !updated.state.can_transition_to(next_state) {
+            return Err(CoreError::validation(format!(
+                "invalid remote operation transition {:?} -> {:?}",
+                updated.state, next_state
+            )));
+        }
+        updated.state = next_state;
+    }
+    updated.updated_at_ms = now_ms;
+    updated.resolved_at_ms = if matches!(
+        next_state,
+        RemoteOperationState::Succeeded | RemoteOperationState::Failed
+    ) {
+        Some(now_ms)
+    } else {
+        None
+    };
+    updated.error = error.cloned();
+    updated.validate()?;
+    repositories.jobs().update_remote_operation(&updated)?;
+    Ok(updated)
 }
 
 fn execute_node(
@@ -938,6 +1037,7 @@ fn finalize_attempt(
     uow: &mut dyn UnitOfWork,
     claim: &ClaimedAttempt,
     finalization: NodeFinalization,
+    remote_operation: Option<&RemoteOperation>,
     now_ms: i64,
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
@@ -992,6 +1092,20 @@ fn finalize_attempt(
                 upsert_import_session_ready(repositories, &commit.report, now_ms)?;
             }
         }
+        if let Some(operation) = remote_operation {
+            let updated = update_remote_operation_in_repositories(
+                repositories,
+                operation,
+                RemoteOperationState::Succeeded,
+                None,
+                now_ms,
+            )?;
+            transition_budget_in_repositories(
+                repositories,
+                &updated.budget_entry_id,
+                BudgetState::Committed,
+            )?;
+        }
         attempt.state = AttemptState::Succeeded;
         attempt.ended_at_ms = Some(now_ms);
         attempt.validate()?;
@@ -1042,6 +1156,7 @@ fn fail_attempt(
     uow: &mut dyn UnitOfWork,
     claim: &ClaimedAttempt,
     error: &CoreError,
+    remote_operation: Option<&RemoteOperation>,
     now_ms: i64,
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
@@ -1067,6 +1182,20 @@ fn fail_attempt(
                 ErrorCode::LeaseFenced,
                 "attempt epoch does not match the claimed lease",
             ));
+        }
+        if let Some(operation) = remote_operation {
+            let updated = update_remote_operation_in_repositories(
+                repositories,
+                operation,
+                RemoteOperationState::Failed,
+                Some(error),
+                now_ms,
+            )?;
+            transition_budget_in_repositories(
+                repositories,
+                &updated.budget_entry_id,
+                BudgetState::Released,
+            )?;
         }
         attempt.state = AttemptState::Failed;
         attempt.ended_at_ms = Some(now_ms);
@@ -1098,6 +1227,74 @@ fn fail_attempt(
             now_ms,
         )?;
         Ok(())
+    })
+}
+
+fn mark_remote_unknown(
+    uow: &mut dyn UnitOfWork,
+    claim: &ClaimedAttempt,
+    operation: &RemoteOperation,
+    error: &CoreError,
+    now_ms: i64,
+) -> CoreResult<Job> {
+    within_transaction(uow, |repositories| {
+        let mut job = verify_claim(repositories, claim, now_ms)?;
+        if job.cancel_requested {
+            return Err(CoreError::new(
+                ErrorCode::Cancelled,
+                "job cancellation was requested before recording unknown remote state",
+            ));
+        }
+        let mut attempt = repositories
+            .jobs()
+            .get_attempt(&claim.job_id, &claim.node_id, claim.attempt_no)?
+            .ok_or_else(|| CoreError::new(ErrorCode::LeaseFenced, "claimed attempt disappeared"))?;
+        if attempt.state != AttemptState::Running {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt is no longer running",
+            ));
+        }
+        if attempt.lease_epoch != claim.lease_epoch {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "attempt epoch does not match the claimed lease",
+            ));
+        }
+        attempt.state = AttemptState::Failed;
+        attempt.ended_at_ms = Some(now_ms);
+        attempt.error = Some(error.clone());
+        attempt.validate()?;
+        repositories.jobs().update_attempt(&attempt)?;
+        let updated = update_remote_operation_in_repositories(
+            repositories,
+            operation,
+            RemoteOperationState::Unknown,
+            Some(error),
+            now_ms,
+        )?;
+        transition_budget_in_repositories(
+            repositories,
+            &updated.budget_entry_id,
+            BudgetState::Unknown,
+        )?;
+        let expected_version = job.aggregate_version;
+        job.transition(JobState::Reconciling)?;
+        job.updated_at_ms = now_ms;
+        if !repositories.jobs().update_job_cas(&job, expected_version)? {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job version changed while entering reconciling",
+            ));
+        }
+        mark_import_session_terminal_if_exists(
+            repositories,
+            claim,
+            ImportSessionState::Failed,
+            error.message.clone(),
+            now_ms,
+        )?;
+        Ok(job)
     })
 }
 
@@ -1279,6 +1476,18 @@ pub fn recover_expired_leases(
             if job.state != JobState::Running {
                 continue;
             }
+            let pending_remote = repositories
+                .jobs()
+                .list_remote_operations_for_job(&lease.job_id)?
+                .into_iter()
+                .find(|operation| {
+                    operation.plan_node_id == lease.plan_node_id
+                        && operation.attempt_no == lease.attempt_no
+                        && matches!(
+                            operation.state,
+                            RemoteOperationState::Submitted | RemoteOperationState::Unknown
+                        )
+                });
             attempt.state = AttemptState::Failed;
             attempt.ended_at_ms = Some(now_ms);
             attempt.error = Some(CoreError::new(
@@ -1287,6 +1496,44 @@ pub fn recover_expired_leases(
             ));
             attempt.validate()?;
             repositories.jobs().update_attempt(&attempt)?;
+            if let Some(operation) = pending_remote {
+                let remote_error = CoreError::new(
+                    ErrorCode::LeaseExpired,
+                    "worker lease expired while a remote operation was pending",
+                );
+                let updated = update_remote_operation_in_repositories(
+                    repositories,
+                    &operation,
+                    RemoteOperationState::Unknown,
+                    Some(&remote_error),
+                    now_ms,
+                )?;
+                transition_budget_in_repositories(
+                    repositories,
+                    &updated.budget_entry_id,
+                    BudgetState::Unknown,
+                )?;
+                let expected = job.aggregate_version;
+                job.transition(JobState::Reconciling)?;
+                job.updated_at_ms = now_ms;
+                if !repositories.jobs().update_job_cas(&job, expected)? {
+                    return Err(CoreError::new(
+                        ErrorCode::LeaseFenced,
+                        "job version changed while entering remote reconciliation",
+                    ));
+                }
+                mark_import_session_terminal_if_exists(
+                    repositories,
+                    &claim,
+                    ImportSessionState::Failed,
+                    remote_error.message.clone(),
+                    now_ms,
+                )?;
+                if !report.reconciling_job_ids.contains(&lease.job_id) {
+                    report.reconciling_job_ids.push(lease.job_id);
+                }
+                continue;
+            }
 
             // The runner is serial today; restarting from zero completed nodes
             // re-runs the same immutable graph and avoids relying on partial
@@ -1316,6 +1563,91 @@ pub fn recover_expired_leases(
             }
         }
         Ok(report)
+    })
+}
+
+/// Resolves one unknown remote operation after the caller has confirmed the
+/// remote outcome. `Retry` requires confirmation that the call was not
+/// executed; `Fail` closes the job. The budget entry is never released on an
+/// unknown operation until all unknown operations for the job are resolved.
+pub fn reconcile_remote_operation(
+    uow: &mut dyn UnitOfWork,
+    operation_id: &str,
+    resolution: RemoteOperationResolution,
+    now_ms: i64,
+) -> CoreResult<RemoteOperation> {
+    within_transaction(uow, |repositories| {
+        let operation = repositories
+            .jobs()
+            .get_remote_operation(operation_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("remote operation {operation_id} not found"))
+            })?;
+        if operation.state != RemoteOperationState::Unknown {
+            return Err(CoreError::validation(
+                "only an unknown remote operation can be reconciled",
+            ));
+        }
+        let mut job = repositories
+            .jobs()
+            .get_job(&operation.job_id)?
+            .ok_or_else(|| CoreError::not_found(format!("job {} not found", operation.job_id)))?;
+        if job.state != JobState::Reconciling {
+            return Err(CoreError::validation(
+                "job is not waiting for remote reconciliation",
+            ));
+        }
+        let operations = repositories
+            .jobs()
+            .list_remote_operations_for_job(&operation.job_id)?;
+        let other_unknown = operations.iter().any(|other| {
+            other.operation_id != operation.operation_id
+                && other.state == RemoteOperationState::Unknown
+        });
+        let updated = update_remote_operation_in_repositories(
+            repositories,
+            &operation,
+            RemoteOperationState::Failed,
+            operation.error.as_ref(),
+            now_ms,
+        )?;
+        if other_unknown {
+            return Ok(updated);
+        }
+        match resolution {
+            RemoteOperationResolution::Retry => {
+                let expected = job.aggregate_version;
+                job.progress.completed_nodes = 0;
+                job.progress.phase = None;
+                job.terminal_reason = None;
+                job.transition(JobState::Queued)?;
+                job.updated_at_ms = now_ms;
+                if !repositories.jobs().update_job_cas(&job, expected)? {
+                    return Err(CoreError::new(
+                        ErrorCode::LeaseFenced,
+                        "job version changed while reconciling to queued",
+                    ));
+                }
+            }
+            RemoteOperationResolution::Fail => {
+                let expected = job.aggregate_version;
+                job.transition(JobState::Failed)?;
+                job.terminal_reason = Some("remote operation confirmed failed".to_owned());
+                job.updated_at_ms = now_ms;
+                if !repositories.jobs().update_job_cas(&job, expected)? {
+                    return Err(CoreError::new(
+                        ErrorCode::LeaseFenced,
+                        "job version changed while reconciling to failed",
+                    ));
+                }
+                transition_budget_in_repositories(
+                    repositories,
+                    &updated.budget_entry_id,
+                    BudgetState::Released,
+                )?;
+            }
+        }
+        Ok(updated)
     })
 }
 

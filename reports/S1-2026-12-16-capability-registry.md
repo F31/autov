@@ -19,7 +19,7 @@
     - `current_registry_snapshot`：查询活动 Lease，经 Job/Plan 节点映射到能力后生成快照；
     - `persist_registry_snapshot`、`latest_registry_snapshot`、`list_registry_snapshots`。
 - **存储**
-  - [schema.rs](../storage/autov-infra/src/schema.rs) 升级到 Schema v13，新增 `capability_registry_snapshots`，按 snapshot hash 主键持久化。
+  - [schema.rs](../storage/autov-infra/src/schema.rs) 升级到 Schema v13（本任务收口时；任务 7.8 后当前为 v14），新增 `capability_registry_snapshots`，按 snapshot hash 主键持久化。
   - [ports.rs](../contracts/autov-contracts/src/ports.rs) 新增 `CapabilityRepository` 并加入共享 UoW。
   - [repositories.rs](../storage/autov-infra/src/sqlite/repositories.rs) 实现快照插入与 latest/list 查询，读取时重新校验 hash。
 - **Host / CLI**
@@ -53,5 +53,5 @@
 - 当前 Base 探测是宿主进程内注册表、活动 Lease 与 OS/ARCH/CPU 设备类别检查，不启动外部软件、不枚举 GPU、不执行 FFmpeg 版本探测；`ProbeCapabilities` 的可信渠道门已建立，未来具有副作用的探测必须沿用该门。
 - 能力 features 当前来自能力合同声明（如 cancel、network、frame_sequence），尚未做 Provider 实际特性自报与冲突协商；声明与实际 Provider 的交集已体现在健康/安装状态。
 - CapabilityRegistry 只登记和查询，不参与编译、调度评分、Policy 签发或项目写入；Plan 观察仍独立引用相关能力快照 hash。
-- 7.7 的 Worker 输入句柄、迟到结果矩阵、OS ACL/网络沙箱，7.8 的未知远程对账仍未完成。
+- 7.7 的 OS ACL/网络沙箱与更严格多 Worker 恢复矩阵仍未完成；7.8 的未知远程对账已由 [远程操作对账证据](S1-2026-12-17-remote-operation-reconciliation.md) 实现。
 - 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、8.x 桌面/MCP、9.x/10.x、11.2–11.6 与 12.x 发布验收仍未完成。

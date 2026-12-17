@@ -256,9 +256,9 @@ fn map_link_error(error: LinkError) -> CoreError {
         | LinkErrorCode::SizeLimitExceeded
         | LinkErrorCode::ConnectFailed
         | LinkErrorCode::TransportFailed
-        | LinkErrorCode::Timeout
         | LinkErrorCode::StagingFailed
         | LinkErrorCode::CommitFailed => CoreErrorCode::Io,
+        LinkErrorCode::Timeout => CoreErrorCode::RemoteTimeout,
         LinkErrorCode::TlsTrustNotConfigured => CoreErrorCode::UnsupportedCapability,
         LinkErrorCode::UnsupportedContentType
         | LinkErrorCode::UnsupportedSource
@@ -268,7 +268,7 @@ fn map_link_error(error: LinkError) -> CoreError {
     };
     let mut mapped = CoreError::new(code, error.message())
         .with_stage(format!("source.fetch.{}", error.stage().as_str()));
-    if error.retryable() {
+    if error.retryable() && mapped.code != CoreErrorCode::RemoteTimeout {
         mapped = mapped.with_retryable(true);
     }
     if !error.suggestion().is_empty() {
@@ -729,5 +729,17 @@ mod tests {
             "cancellation took too long: {elapsed:?}"
         );
         assert!(staging_is_empty(directory.path()));
+    }
+
+    #[test]
+    fn timeout_maps_to_remote_timeout_without_automatic_retry() {
+        let mapped = map_link_error(LinkError::new(
+            LinkErrorCode::Timeout,
+            crate::source_fetch::error::Stage::ResponseBody,
+            None,
+            "timed out",
+        ));
+        assert_eq!(mapped.code, CoreErrorCode::RemoteTimeout);
+        assert!(!mapped.retryable);
     }
 }

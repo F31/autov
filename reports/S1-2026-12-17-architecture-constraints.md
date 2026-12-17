@@ -8,7 +8,7 @@
 
 - **约束登记**
   - 新增 [constraint-checks.json](../docs/architecture/constraint-checks.json)，登记：
-    - 27 张 schema 表的所有权；
+    - 27 张 schema 表的所有权（3.6 收口时数量；任务 7.8 新增 `job_remote_operations` 后当前为 28 张，见[远程操作对账证据](S1-2026-12-17-remote-operation-reconciliation.md)）；
     - 10 个 Repository 实现的表范围；
     - 7 个 schema/API/SPI 版本常量；
     - Revision、Job、Policy 的唯一写入表；
@@ -44,7 +44,7 @@
 
 - `node tests/architecture/check-constraints.mjs --self-test`：通过，检测 7 个预期违规 fixture。
 - `node tests/architecture/check-constraints.mjs`：通过：
-  - 27 张 schema 表；
+  - 27 张 schema 表（3.6 收口时；当前为 28 张）；
   - 10 个 Repository；
   - 7 个版本面；
   - 5 个人工检查点。

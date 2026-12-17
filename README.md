@@ -53,6 +53,17 @@ Rust 质量门禁由 [quality workflow](.github/workflows/quality.yml) 执行，
 
 备份包含一致的 SQLite 快照、受管 Blob 清单与全部已提交 Blob；恢复会先校验数据库哈希和 Blob 清单，发现缺失或损坏时拒绝写入，并保留备份中仍可恢复的其他对象。
 
+远程调用超时进入 `reconciling` 后，可用离线对账工具查看并确认结果：
+
+```powershell
+# 先停止 Core Host
+.\target\debug\autov-reconcile.exe list --workspace C:\path\to\workspace
+# retry：确认远端未执行并重新排队；fail：确认失败并关闭 Job
+.\target\debug\autov-reconcile.exe resolve --workspace C:\path\to\workspace --operation <operation-id> --resolution retry
+```
+
+未知远程操作未确认前不会自动重试；未知预算保持 `unknown`，不会提前释放。
+
 ## M0 演示
 
 ```powershell

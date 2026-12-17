@@ -12,21 +12,26 @@ use autov_contracts::content::{
     DatasetValueKind, ImportSessionState, ImportSourceKind, RepresentationKind, RightsStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
-use autov_contracts::job::{Job, JobState};
+use autov_contracts::ids::{GrantId, JobId, LeaseId, WorkspaceId};
+use autov_contracts::job::{
+    AttemptState, Job, JobNodeAttempt, JobState, Lease, RemoteOperation, RemoteOperationResolution,
+    RemoteOperationState,
+};
 use autov_contracts::plan::{
     EffectKind, InputRef, OperationKind, PlanBody, PlanPurpose, PlanScope,
 };
-use autov_contracts::policy::AuthorizationAction;
+use autov_contracts::policy::{AuthorizationAction, BudgetState};
 use autov_contracts::ports::{
     CancelToken, LocalImportProvider, MediaComposeProvider, MediaProbeProvider, Providers,
     Scene2DRenderer, SourceFetchProvider,
 };
-use autov_core::plan::required_authorization_actions;
+use autov_core::job::{reconcile_remote_operation, recover_expired_leases};
+use autov_core::plan::{required_authorization_actions, start_job};
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use autov_providers::{LocalFileImportProvider, SafeSourceFetchProvider};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -99,6 +104,49 @@ impl MediaComposeProvider for UnusedComposer {
 
 struct FakeSourceFetchProvider {
     fail: bool,
+}
+
+struct TimeoutOnceSourceFetchProvider {
+    calls: Arc<AtomicUsize>,
+}
+
+impl SourceFetchProvider for TimeoutOnceSourceFetchProvider {
+    fn fetch(
+        &self,
+        request: &SourceFetchRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<SourceFetchResult> {
+        if cancel.is_cancelled() {
+            return Err(CoreError::new(ErrorCode::Cancelled, "cancelled"));
+        }
+        if self.calls.fetch_add(1, Ordering::SeqCst) == 0 {
+            return Err(
+                CoreError::new(ErrorCode::RemoteTimeout, "simulated remote timeout")
+                    .with_stage("fake.source_fetch"),
+            );
+        }
+        let destination = Path::new(&request.destination_dir);
+        std::fs::create_dir_all(destination).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!("create fake import staging: {error}"),
+            )
+        })?;
+        let bytes = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+        let output = destination.join("source.bin");
+        std::fs::write(&output, &bytes).map_err(|error| {
+            CoreError::new(ErrorCode::Io, format!("write fake import file: {error}"))
+        })?;
+        Ok(SourceFetchResult {
+            output_path: output.to_string_lossy().into_owned(),
+            content_hash: ContentHash::from_bytes(&bytes),
+            media_type: "image/png".to_owned(),
+            byte_len: bytes.len() as u64,
+            requested_url: "https://platform.example.invalid/clip.png?<redacted>".to_owned(),
+            final_url: "https://platform.example.invalid/clip.png?<redacted>".to_owned(),
+            redirect_count: 0,
+        })
+    }
 }
 
 impl SourceFetchProvider for FakeSourceFetchProvider {
@@ -363,6 +411,63 @@ fn wait_for_terminal(service: &HostService, job_id: &JobId) -> Job {
     }
 }
 
+fn wait_for_state(service: &HostService, job_id: &JobId, expected: JobState) -> Job {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let response = service.handle(HostRequest::GetJob {
+            job_id: job_id.clone(),
+        });
+        let job = match response {
+            HostResponse::Job(Some(job)) => job,
+            HostResponse::Job(None) => panic!("job {job_id} disappeared"),
+            HostResponse::Error(error) => panic!("get job failed: {error}"),
+            other => panic!("unexpected job response: {other:?}"),
+        };
+        if job.state == expected {
+            return job;
+        }
+        assert!(
+            !job.state.is_terminal(),
+            "job reached a terminal state before {expected:?}: {job:?}"
+        );
+        assert!(
+            Instant::now() < deadline,
+            "job did not reach {expected:?} in time: {job:?}"
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+struct TimedOutImport {
+    directory: TestDir,
+    service: HostService,
+    calls: Arc<AtomicUsize>,
+    job_id: JobId,
+}
+
+fn start_timeout_import(label: &str) -> Result<TimedOutImport, Box<dyn std::error::Error>> {
+    let directory = TestDir::new(label)?;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let service = service_with_providers(
+        &directory,
+        providers_with(Arc::new(TimeoutOnceSourceFetchProvider {
+            calls: Arc::clone(&calls),
+        })),
+    );
+    let trusted = trusted_path();
+    let plan = create_plan(&service, &trusted, import_request(true, true, now_ms()))?;
+    let grant_id = GrantId::new(format!("grant-{label}"))?;
+    issue_network_grant(&service, &trusted, &plan.plan_id, &grant_id);
+    let started = start_import(&service, &plan.plan_id, &grant_id);
+    let job = wait_for_state(&service, &started.job_id, JobState::Reconciling);
+    Ok(TimedOutImport {
+        directory,
+        service,
+        calls,
+        job_id: job.job_id,
+    })
+}
+
 fn service(workspace: &TestDir, fail: bool) -> HostService {
     service_with_providers(workspace, providers(fail))
 }
@@ -594,6 +699,254 @@ fn failed_import_registers_no_asset_or_report() -> Result<(), Box<dyn std::error
     assert_eq!(reports, 0);
     let blobs = FileBlobStore::open(directory.path.join(".autov"))?;
     assert_eq!(std::fs::read_dir(blobs.blobs_dir())?.count(), 0);
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let operations = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .list_remote_operations_for_job(&job.job_id)
+    })?;
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].state, RemoteOperationState::Failed);
+    let budget = within_transaction(&mut uow, |repositories| {
+        repositories
+            .policy()
+            .get_budget_entry(&operations[0].budget_entry_id)
+    })?
+    .expect("budget entry");
+    assert_eq!(budget.state, BudgetState::Released);
+    Ok(())
+}
+
+#[test]
+fn remote_timeout_waits_for_reconciliation_and_retry_does_not_duplicate_before_confirmation(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let timed = start_timeout_import("remote-timeout-retry")?;
+    let mut uow = SqliteUnitOfWork::open(timed.directory.database())?;
+    let operations = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .list_remote_operations_for_job(&timed.job_id)
+    })?;
+    assert_eq!(operations.len(), 1);
+    let operation = operations[0].clone();
+    assert_eq!(operation.state, RemoteOperationState::Unknown);
+    assert_eq!(operation.provider, "source.fetch");
+    assert_eq!(operation.request_fingerprint.as_str().len(), 64);
+    assert!(operation.provider_task_id.is_none());
+    assert_eq!(
+        operation.error.as_ref().map(|error| error.code),
+        Some(ErrorCode::RemoteTimeout)
+    );
+    let budget = within_transaction(&mut uow, |repositories| {
+        repositories
+            .policy()
+            .get_budget_entry(&operation.budget_entry_id)
+    })?
+    .expect("budget entry");
+    assert_eq!(budget.state, BudgetState::Unknown);
+    assert_eq!(timed.calls.load(Ordering::SeqCst), 1);
+    drop(uow);
+
+    timed.service.recover_on_start()?;
+    assert_eq!(timed.calls.load(Ordering::SeqCst), 1);
+    let still = wait_for_state(&timed.service, &timed.job_id, JobState::Reconciling);
+    assert_eq!(still.state, JobState::Reconciling);
+
+    let mut uow = SqliteUnitOfWork::open(timed.directory.database())?;
+    reconcile_remote_operation(
+        &mut uow,
+        &operation.operation_id,
+        RemoteOperationResolution::Retry,
+        now_ms(),
+    )?;
+    drop(uow);
+    timed.service.recover_on_start()?;
+    let job = wait_for_terminal(&timed.service, &timed.job_id);
+    assert_eq!(job.state, JobState::Succeeded, "{job:?}");
+    assert_eq!(timed.calls.load(Ordering::SeqCst), 2);
+
+    let mut uow = SqliteUnitOfWork::open(timed.directory.database())?;
+    let operations = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .list_remote_operations_for_job(&timed.job_id)
+    })?;
+    assert_eq!(operations.len(), 2);
+    assert_eq!(operations[0].state, RemoteOperationState::Failed);
+    assert_eq!(operations[1].state, RemoteOperationState::Succeeded);
+    let budget = within_transaction(&mut uow, |repositories| {
+        repositories
+            .policy()
+            .get_budget_entry(&operation.budget_entry_id)
+    })?
+    .expect("budget entry");
+    assert_eq!(budget.state, BudgetState::Committed);
+    Ok(())
+}
+
+#[test]
+fn remote_timeout_can_be_reconciled_to_failed_without_resubmission(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let timed = start_timeout_import("remote-timeout-fail")?;
+    let mut uow = SqliteUnitOfWork::open(timed.directory.database())?;
+    let operations = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .list_remote_operations_for_job(&timed.job_id)
+    })?;
+    assert_eq!(operations.len(), 1);
+    let operation = operations[0].clone();
+    assert_eq!(operation.state, RemoteOperationState::Unknown);
+    let budget = within_transaction(&mut uow, |repositories| {
+        repositories
+            .policy()
+            .get_budget_entry(&operation.budget_entry_id)
+    })?
+    .expect("budget entry");
+    assert_eq!(budget.state, BudgetState::Unknown);
+    drop(uow);
+
+    let mut uow = SqliteUnitOfWork::open(timed.directory.database())?;
+    reconcile_remote_operation(
+        &mut uow,
+        &operation.operation_id,
+        RemoteOperationResolution::Fail,
+        now_ms(),
+    )?;
+    drop(uow);
+    let job = wait_for_terminal(&timed.service, &timed.job_id);
+    assert_eq!(job.state, JobState::Failed, "{job:?}");
+    assert_eq!(timed.calls.load(Ordering::SeqCst), 1);
+    let mut uow = SqliteUnitOfWork::open(timed.directory.database())?;
+    let operations = within_transaction(&mut uow, |repositories| {
+        repositories
+            .jobs()
+            .list_remote_operations_for_job(&timed.job_id)
+    })?;
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].state, RemoteOperationState::Failed);
+    let budget = within_transaction(&mut uow, |repositories| {
+        repositories
+            .policy()
+            .get_budget_entry(&operation.budget_entry_id)
+    })?
+    .expect("budget entry");
+    assert_eq!(budget.state, BudgetState::Released);
+    Ok(())
+}
+
+#[test]
+fn startup_recovery_keeps_submitted_remote_operation_reconciling(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("remote-recovery")?;
+    let service = service(&directory, false);
+    let trusted = trusted_path();
+    let plan = create_plan(&service, &trusted, import_request(true, true, now_ms()))?;
+    let grant_id = GrantId::new("grant-remote-recovery")?;
+    issue_network_grant(&service, &trusted, &plan.plan_id, &grant_id);
+    let now = now_ms();
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let started = start_job(
+        &mut uow,
+        &plan.plan_id,
+        "cli",
+        "remote-recovery",
+        &[grant_id],
+        now,
+    )?;
+    let job_id = started.job.job_id.clone();
+    let node = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find(|node| node.node_id.as_str() == "source-1")
+        .expect("source fetch node");
+    let node_id = node.node_id.clone();
+    let fingerprint = ContentHash::new(autov_contracts::canonical::canonical_hash(
+        &node.parameters,
+    )?)?;
+    let budget_entry_id = format!(
+        "budget-{}-{}",
+        job_id,
+        &plan.canonical_plan_hash.as_str()[..16]
+    );
+    let lease_id = LeaseId::new("lease-remote-recovery")?;
+    within_transaction(&mut uow, |repositories| {
+        let mut job = repositories.jobs().get_job(&job_id)?.expect("job exists");
+        let expected_version = job.aggregate_version;
+        job.transition(JobState::Running)?;
+        job.updated_at_ms = now;
+        if !repositories.jobs().update_job_cas(&job, expected_version)? {
+            return Err(CoreError::new(
+                ErrorCode::LeaseFenced,
+                "job fixture version changed",
+            ));
+        }
+        repositories.jobs().insert_attempt(&JobNodeAttempt {
+            job_id: job_id.clone(),
+            plan_node_id: node_id.clone(),
+            attempt_no: 1,
+            state: AttemptState::Running,
+            lease_epoch: 1,
+            lease_ref: Some(lease_id.clone()),
+            checkpoint_ref: None,
+            result_refs: Vec::new(),
+            error: None,
+            started_at_ms: Some(now - 1_000),
+            ended_at_ms: None,
+        })?;
+        repositories.jobs().insert_lease(&Lease {
+            lease_id: lease_id.clone(),
+            job_id: job_id.clone(),
+            plan_node_id: node_id.clone(),
+            attempt_no: 1,
+            lease_epoch: 1,
+            expires_at_ms: now - 1,
+        })?;
+        repositories
+            .jobs()
+            .insert_remote_operation(&RemoteOperation {
+                operation_id: format!("remote-{job_id}-{node_id}-1-1"),
+                job_id: job_id.clone(),
+                plan_node_id: node_id.clone(),
+                attempt_no: 1,
+                lease_epoch: 1,
+                provider: "source.fetch".to_owned(),
+                request_fingerprint: fingerprint.clone(),
+                provider_task_id: None,
+                state: RemoteOperationState::Submitted,
+                budget_entry_id: budget_entry_id.clone(),
+                created_at_ms: now,
+                updated_at_ms: now,
+                resolved_at_ms: None,
+                error: None,
+            })?;
+        Ok(())
+    })?;
+    let report = recover_expired_leases(&mut uow, now)?;
+    assert!(report.reconciling_job_ids.contains(&job_id));
+    assert!(!report.requeued_job_ids.contains(&job_id));
+    let job = within_transaction(&mut uow, |repositories| {
+        repositories.jobs().get_job(&job_id)
+    })?
+    .expect("job");
+    assert_eq!(job.state, JobState::Reconciling);
+    let operations = within_transaction(&mut uow, |repositories| {
+        repositories.jobs().list_remote_operations_for_job(&job_id)
+    })?;
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].state, RemoteOperationState::Unknown);
+    let budget = within_transaction(&mut uow, |repositories| {
+        repositories.policy().get_budget_entry(&budget_entry_id)
+    })?
+    .expect("budget");
+    assert_eq!(budget.state, BudgetState::Unknown);
+    let attempt = within_transaction(&mut uow, |repositories| {
+        repositories.jobs().latest_attempt(&job_id, &node_id)
+    })?
+    .expect("attempt");
+    assert_eq!(attempt.state, AttemptState::Failed);
     Ok(())
 }
 

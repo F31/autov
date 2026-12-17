@@ -22,7 +22,12 @@
         "plan_estimates",
         "plan_route_decisions"
       ],
-      "JobRepository": ["job_jobs", "job_attempts", "job_leases"],
+      "JobRepository": [
+        "job_jobs",
+        "job_attempts",
+        "job_leases",
+        "job_remote_operations"
+      ],
       "PolicyRepository": [
         "policy_grants",
         "policy_budget_entries",
@@ -41,6 +46,7 @@
     "job_jobs": "JobRepository",
     "job_attempts": "JobRepository",
     "job_leases": "JobRepository",
+    "job_remote_operations": "JobRepository",
     "policy_grants": "PolicyRepository",
     "policy_budget_entries": "PolicyRepository",
     "policy_epochs": "PolicyRepository"

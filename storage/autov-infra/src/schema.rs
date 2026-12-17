@@ -8,7 +8,7 @@
 //! execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 13;
+pub const SCHEMA_VERSION: u32 = 14;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -74,6 +74,10 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 13,
         sql: SCHEMA_V13,
+    },
+    Migration {
+        version: 14,
+        sql: SCHEMA_V14,
     },
 ];
 
@@ -413,6 +417,31 @@ CREATE INDEX capability_registry_snapshots_captured_idx
     ON capability_registry_snapshots (captured_at_ms);
 "#;
 
+const SCHEMA_V14: &str = r#"
+CREATE TABLE job_remote_operations (
+    operation_id TEXT PRIMARY KEY NOT NULL,
+    job_id TEXT NOT NULL REFERENCES job_jobs (job_id),
+    plan_node_id TEXT NOT NULL,
+    attempt_no INTEGER NOT NULL CHECK (attempt_no > 0),
+    lease_epoch INTEGER NOT NULL CHECK (lease_epoch >= 0),
+    provider TEXT NOT NULL,
+    request_fingerprint TEXT NOT NULL CHECK (length(request_fingerprint) = 64),
+    provider_task_id TEXT,
+    state TEXT NOT NULL,
+    budget_entry_id TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    resolved_at_ms INTEGER,
+    error_json TEXT,
+    FOREIGN KEY (job_id, plan_node_id, attempt_no)
+        REFERENCES job_attempts (job_id, plan_node_id, attempt_no)
+);
+CREATE INDEX job_remote_operations_job_idx
+    ON job_remote_operations (job_id, created_at_ms);
+CREATE INDEX job_remote_operations_unknown_idx
+    ON job_remote_operations (state, updated_at_ms);
+"#;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -586,5 +615,19 @@ mod tests {
             )
             .expect("read sqlite_master");
         assert_eq!(count, 1, "missing capability registry snapshots table");
+        let migration = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == 14)
+            .expect("v14 migration");
+        connection.execute_batch(migration.sql).expect("apply v14");
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'table' AND name = 'job_remote_operations'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("read sqlite_master");
+        assert_eq!(count, 1, "missing remote operations table");
     }
 }

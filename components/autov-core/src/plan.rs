@@ -2,7 +2,7 @@ use crate::compiler::{
     compile_import, compile_local_import, compile_probe, compile_production, ProductionCompileInput,
 };
 use crate::ids::{job_id_for, plan_id_for_hash};
-use crate::policy::{consume_grant_use, AuthorizationCheck};
+use crate::policy::{budget_entry_id_for_job, consume_grant_use, AuthorizationCheck};
 use crate::transaction::within_transaction;
 use autov_contracts::capability::{FileSource, LocalImportRequest, SourceFetchRequest};
 use autov_contracts::composition::LayerContent;
@@ -417,11 +417,7 @@ fn authorize_start_grants(
         ));
     };
     let entry = BudgetEntry {
-        entry_id: format!(
-            "budget-{}-{}",
-            job_id,
-            &plan.canonical_plan_hash.as_str()[..16]
-        ),
+        entry_id: budget_entry_id_for_job(job_id, &plan.canonical_plan_hash),
         grant_id: budget_grant_id,
         plan_hash: plan.canonical_plan_hash.clone(),
         amount: plan.contract.cost_upper_bound,

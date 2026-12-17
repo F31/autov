@@ -1,7 +1,7 @@
 use crate::transaction::within_transaction;
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{GrantId, ProjectId, WorkspaceId};
+use autov_contracts::ids::{GrantId, JobId, ProjectId, WorkspaceId};
 use autov_contracts::policy::{
     ApprovalGrant, AuthorizationAction, BudgetEntry, BudgetState, GrantIssueRequest, PolicyDecision,
 };
@@ -270,28 +270,40 @@ fn transition_budget(
     next: BudgetState,
 ) -> CoreResult<BudgetEntry> {
     within_transaction(uow, |repositories| {
-        let mut entry = repositories
-            .policy()
-            .get_budget_entry(entry_id)?
-            .ok_or_else(|| CoreError::not_found(format!("budget entry {entry_id} not found")))?;
-        let allowed = matches!(
-            (entry.state, next),
-            (
-                BudgetState::Reserved,
-                BudgetState::Committed | BudgetState::Released | BudgetState::Unknown
-            ) | (
-                BudgetState::Unknown,
-                BudgetState::Committed | BudgetState::Released | BudgetState::Unknown
-            )
-        );
-        if !allowed {
-            return Err(CoreError::validation(format!(
-                "invalid budget transition {:?} -> {:?}",
-                entry.state, next
-            )));
-        }
-        entry.state = next;
-        repositories.policy().update_budget_entry(&entry)?;
-        Ok(entry)
+        transition_budget_in_repositories(repositories, entry_id, next)
     })
+}
+
+pub(crate) fn transition_budget_in_repositories(
+    repositories: &mut dyn Repositories,
+    entry_id: &str,
+    next: BudgetState,
+) -> CoreResult<BudgetEntry> {
+    let mut entry = repositories
+        .policy()
+        .get_budget_entry(entry_id)?
+        .ok_or_else(|| CoreError::not_found(format!("budget entry {entry_id} not found")))?;
+    let allowed = matches!(
+        (entry.state, next),
+        (
+            BudgetState::Reserved,
+            BudgetState::Committed | BudgetState::Released | BudgetState::Unknown
+        ) | (
+            BudgetState::Unknown,
+            BudgetState::Committed | BudgetState::Released | BudgetState::Unknown
+        )
+    );
+    if !allowed {
+        return Err(CoreError::validation(format!(
+            "invalid budget transition {:?} -> {:?}",
+            entry.state, next
+        )));
+    }
+    entry.state = next;
+    repositories.policy().update_budget_entry(&entry)?;
+    Ok(entry)
+}
+
+pub(crate) fn budget_entry_id_for_job(job_id: &JobId, plan_hash: &ContentHash) -> String {
+    format!("budget-{}-{}", job_id, &plan_hash.as_str()[..16])
 }

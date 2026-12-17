@@ -15,7 +15,7 @@ use crate::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
     PlanId, ProjectId, RevisionId, WorkspaceId,
 };
-use crate::job::{Job, JobNodeAttempt, Lease};
+use crate::job::{Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{Project, Revision};
@@ -215,6 +215,14 @@ pub trait JobRepository {
     fn list_queued_jobs(&mut self) -> CoreResult<Vec<Job>>;
     fn list_jobs(&mut self) -> CoreResult<Vec<Job>>;
     fn list_attempts_for_job(&mut self, job_id: &JobId) -> CoreResult<Vec<JobNodeAttempt>>;
+    fn insert_remote_operation(&mut self, operation: &RemoteOperation) -> CoreResult<()>;
+    fn get_remote_operation(&mut self, operation_id: &str) -> CoreResult<Option<RemoteOperation>>;
+    fn update_remote_operation(&mut self, operation: &RemoteOperation) -> CoreResult<()>;
+    fn list_remote_operations_for_job(
+        &mut self,
+        job_id: &JobId,
+    ) -> CoreResult<Vec<RemoteOperation>>;
+    fn list_unknown_remote_operations(&mut self, limit: usize) -> CoreResult<Vec<RemoteOperation>>;
 }
 
 pub trait PolicyRepository {

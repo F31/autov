@@ -28,7 +28,7 @@ use autov_contracts::ids::{
     PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
-    AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
+    AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease, RemoteOperation,
 };
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
@@ -1382,6 +1382,161 @@ impl JobRepository for SqliteRepositories<'_, '_> {
         Ok(attempts)
     }
 
+    fn insert_remote_operation(&mut self, operation: &RemoteOperation) -> CoreResult<()> {
+        operation.validate()?;
+        let state = encode_token(&operation.state, "remote operation state")?;
+        let error_json = operation
+            .error
+            .as_ref()
+            .map(|error| encode_json(error, "remote operation error"))
+            .transpose()?;
+        self.transaction
+            .execute(
+                "INSERT INTO job_remote_operations (
+                    operation_id, job_id, plan_node_id, attempt_no, lease_epoch, provider,
+                    request_fingerprint, provider_task_id, state, budget_entry_id,
+                    created_at_ms, updated_at_ms, resolved_at_ms, error_json
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                params![
+                    operation.operation_id,
+                    operation.job_id.as_str(),
+                    operation.plan_node_id.as_str(),
+                    operation.attempt_no,
+                    to_sql_unsigned(operation.lease_epoch, "lease_epoch")?,
+                    operation.provider,
+                    operation.request_fingerprint.as_str(),
+                    operation.provider_task_id.as_deref(),
+                    state.as_str(),
+                    operation.budget_entry_id,
+                    operation.created_at_ms,
+                    operation.updated_at_ms,
+                    operation.resolved_at_ms,
+                    error_json.as_deref(),
+                ],
+            )
+            .map_err(|error| sqlite_error("insert remote operation", error))?;
+        Ok(())
+    }
+
+    fn get_remote_operation(&mut self, operation_id: &str) -> CoreResult<Option<RemoteOperation>> {
+        let operation = self
+            .transaction
+            .query_row(
+                "SELECT operation_id, job_id, plan_node_id, attempt_no, lease_epoch, provider,
+                        request_fingerprint, provider_task_id, state, budget_entry_id,
+                        created_at_ms, updated_at_ms, resolved_at_ms, error_json
+                 FROM job_remote_operations
+                 WHERE operation_id = ?1",
+                params![operation_id],
+                remote_operation_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read remote operation", error))?;
+        if let Some(operation) = &operation {
+            operation.validate()?;
+        }
+        Ok(operation)
+    }
+
+    fn update_remote_operation(&mut self, operation: &RemoteOperation) -> CoreResult<()> {
+        operation.validate()?;
+        let state = encode_token(&operation.state, "remote operation state")?;
+        let error_json = operation
+            .error
+            .as_ref()
+            .map(|error| encode_json(error, "remote operation error"))
+            .transpose()?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE job_remote_operations
+                 SET provider_task_id = ?1,
+                     state = ?2,
+                     budget_entry_id = ?3,
+                     updated_at_ms = ?4,
+                     resolved_at_ms = ?5,
+                     error_json = ?6
+                 WHERE operation_id = ?7",
+                params![
+                    operation.provider_task_id.as_deref(),
+                    state.as_str(),
+                    operation.budget_entry_id,
+                    operation.updated_at_ms,
+                    operation.resolved_at_ms,
+                    error_json.as_deref(),
+                    operation.operation_id,
+                ],
+            )
+            .map_err(|error| sqlite_error("update remote operation", error))?;
+        if updated != 1 {
+            return Err(CoreError::not_found(format!(
+                "remote operation {} not found",
+                operation.operation_id
+            )));
+        }
+        Ok(())
+    }
+
+    fn list_remote_operations_for_job(
+        &mut self,
+        job_id: &JobId,
+    ) -> CoreResult<Vec<RemoteOperation>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT operation_id, job_id, plan_node_id, attempt_no, lease_epoch, provider,
+                        request_fingerprint, provider_task_id, state, budget_entry_id,
+                        created_at_ms, updated_at_ms, resolved_at_ms, error_json
+                 FROM job_remote_operations
+                 WHERE job_id = ?1
+                 ORDER BY created_at_ms, operation_id",
+            )
+            .map_err(|error| sqlite_error("prepare remote operation list", error))?;
+        let rows = statement
+            .query_map(params![job_id.as_str()], remote_operation_from_row)
+            .map_err(|error| sqlite_error("query remote operation list", error))?;
+        let mut operations = Vec::new();
+        for row in rows {
+            let operation =
+                row.map_err(|error| sqlite_error("read remote operation row", error))?;
+            operation.validate()?;
+            operations.push(operation);
+        }
+        Ok(operations)
+    }
+
+    fn list_unknown_remote_operations(&mut self, limit: usize) -> CoreResult<Vec<RemoteOperation>> {
+        let unknown = encode_token(
+            &autov_contracts::job::RemoteOperationState::Unknown,
+            "remote operation state",
+        )?;
+        let limit = i64::try_from(limit)
+            .map_err(|_| CoreError::invalid_input("remote operation list limit is out of range"))?;
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT operation_id, job_id, plan_node_id, attempt_no, lease_epoch, provider,
+                        request_fingerprint, provider_task_id, state, budget_entry_id,
+                        created_at_ms, updated_at_ms, resolved_at_ms, error_json
+                 FROM job_remote_operations
+                 WHERE state = ?1
+                 ORDER BY updated_at_ms, operation_id
+                 LIMIT ?2",
+            )
+            .map_err(|error| sqlite_error("prepare unknown remote operation list", error))?;
+        let rows = statement
+            .query_map(params![unknown.as_str(), limit], remote_operation_from_row)
+            .map_err(|error| sqlite_error("query unknown remote operation list", error))?;
+        let mut operations = Vec::new();
+        for row in rows {
+            let operation =
+                row.map_err(|error| sqlite_error("read unknown remote operation row", error))?;
+            operation.validate()?;
+            operations.push(operation);
+        }
+        Ok(operations)
+    }
+
     fn list_expired_active_leases(&mut self, now_ms: i64) -> CoreResult<Vec<Lease>> {
         let running_attempt = encode_token(&AttemptState::Running, "attempt state")?;
         let running_job = encode_token(&JobState::Running, "job state")?;
@@ -2453,6 +2608,43 @@ fn attempt_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<JobNodeAttempt>
         error,
         started_at_ms,
         ended_at_ms,
+    })
+}
+
+fn remote_operation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<RemoteOperation> {
+    let operation_id: String = row.get(0)?;
+    let job_id = parse_stored_id::<JobId>(row.get(1)?, 1)?;
+    let plan_node_id = parse_stored_id::<NodeId>(row.get(2)?, 2)?;
+    let attempt_no = parse_u32(row.get(3)?, 3)?;
+    let lease_epoch = parse_u64(row.get(4)?, 4)?;
+    let provider: String = row.get(5)?;
+    let request_fingerprint = parse_stored_hash(row.get(6)?, 6)?;
+    let provider_task_id: Option<String> = row.get(7)?;
+    let state: autov_contracts::job::RemoteOperationState = parse_stored_token(row.get(8)?, 8)?;
+    let budget_entry_id: String = row.get(9)?;
+    let created_at_ms: i64 = row.get(10)?;
+    let updated_at_ms: i64 = row.get(11)?;
+    let resolved_at_ms: Option<i64> = row.get(12)?;
+    let error_json: Option<String> = row.get(13)?;
+    let error = match error_json {
+        Some(text) => Some(parse_stored_json::<CoreError>(text, 13)?),
+        None => None,
+    };
+    Ok(RemoteOperation {
+        operation_id,
+        job_id,
+        plan_node_id,
+        attempt_no,
+        lease_epoch,
+        provider,
+        request_fingerprint,
+        provider_task_id,
+        state,
+        budget_entry_id,
+        created_at_ms,
+        updated_at_ms,
+        resolved_at_ms,
+        error,
     })
 }
 

@@ -58,7 +58,7 @@
 ## 未完成 / 边界
 
 - 当前本地导入支持 Base 媒体子集：PNG/JPEG、MP4/H.264、WAV/MP3、SRT/VTT；CSV/JSON 类型化数据导入已由任务 4.5 补充，见 [数据导入证据](S1-2026-12-16-data-import.md)；PPTX/PDF（4.3）仍属后续任务。
-- Proxy/Thumbnail 生成当前在 Host 侧 Provider 中运行，尚未接入独立 Worker 进程隔离/提交协议（7.7/7.8）；恢复覆盖与 Worker 崩溃矩阵不在本任务验证范围。
+- Proxy/Thumbnail 生成当前在 Host 侧 Provider 中运行，尚未接入独立 Worker 进程隔离（7.7）；恢复覆盖与 Worker 崩溃矩阵不在本任务验证范围。
 - 格式支持报告只在成功导入时写入 ImportReport；损坏、超限或不支持格式以失败 ImportSession 与 Job 错误记录，不生成成功报告。
 - 当前只生成图像 Thumbnail、视频 Proxy/Thumbnail；音频/字幕没有预览表示。视频/音频校验需要 FFprobe，视频 Proxy 需要 FFmpeg 与 libopenh264；工具不可用时明确失败，不伪造表示。
 - 导入进度、MediaAsset 派生采用与导入期间的完整 Rights/GC 协调仍属后续任务；GC 预览/执行本身已由任务 4.6 补齐。

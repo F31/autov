@@ -13,7 +13,7 @@
     3. 写入 `journal/<token>.commit.json`；
     4. 刷新目录并删除 intent/commit 记录。
   - 重复内容仍只校验并复用已发布 Blob；损坏的已存在内容不会被覆盖。
-  - 没有新的数据库 schema；当前 schema 仍为 v13。
+  - 没有新的数据库 schema；本任务收口时 schema 为 v13（后续任务 7.8 升级到 v14，见[远程操作对账证据](S1-2026-12-17-remote-operation-reconciliation.md)）。
 - **启动恢复**
   - 内容地址已有效时，残留 intent/commit 被清理并计入恢复报告；不会把有效 Blob 变成候选垃圾。
   - 内容地址缺失或损坏、以及尚未发布但 intent/staging 存在时，journal、staging 文件移动到 `quarantine/`，并记录在 `BlobRecoveryReport`。

@@ -26,6 +26,10 @@ path = "src/bin/autov-approve.rs"
 name = "autov-backup"
 path = "src/bin/autov-backup.rs"
 
+[[bin]]
+name = "autov-reconcile"
+path = "src/bin/autov-reconcile.rs"
+
 [dependencies]
 autov-contracts = { path = "../../contracts/autov-contracts" }
 autov-kernel = { path = "../../kernel/autov-kernel" }
