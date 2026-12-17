@@ -6,13 +6,11 @@
 //! declarations.
 
 use crate::transaction::within_transaction;
-use autov_contracts::component::ComponentInstance;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
-use autov_contracts::composition::Composition;
+use autov_contracts::composition::{Composition, LockedProperty};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::PackId;
 use autov_contracts::ports::{Repositories, UnitOfWork};
-use autov_contracts::project::CompositionCommand;
 use std::collections::BTreeMap;
 
 /// Registers one reviewed pack manifest. Re-registering identical content is
@@ -116,57 +114,110 @@ pub fn manifests_for_composition(
             pack.manifest.validate_instance(instance)?;
             manifests.insert(key, pack.manifest);
         }
+        validate_component_locks(&manifests, composition)?;
         Ok(manifests.into_values().collect())
     })
 }
 
-/// Validates every `InstantiateComponent` command against registered packs
-/// before a Revision is written.
-pub fn validate_component_commands(
-    repositories: &mut dyn Repositories,
-    commands: &[CompositionCommand],
-) -> CoreResult<()> {
-    for command in commands {
-        let CompositionCommand::InstantiateComponent { instance } = command else {
-            continue;
-        };
-        validate_registered_instance(repositories, instance)?;
-    }
-    Ok(())
-}
-
-/// Validates component instances supplied through project initialisation.
-pub fn validate_composition_instances(
+/// Validates every component instance and component-scoped manual lock in a
+/// composition against registered packs. Runs after pure command application,
+/// so batches can instantiate then edit the same component.
+pub fn validate_composition_component_state(
     repositories: &mut dyn Repositories,
     composition: &Composition,
 ) -> CoreResult<()> {
+    let mut manifests = BTreeMap::new();
     for instance in &composition.components {
-        validate_registered_instance(repositories, instance)?;
+        let key = (instance.pack_id.clone(), instance.pack_version.clone());
+        if !manifests.contains_key(&key) {
+            let pack = repositories
+                .content()
+                .get_component_pack(&instance.pack_id, &instance.pack_version)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "component pack {}@{} is not registered in this workspace",
+                            instance.pack_id, instance.pack_version
+                        ),
+                    )
+                    .with_stage("component.pack")
+                    .with_details(serde_json::json!({
+                        "reason": "component_pack_not_registered",
+                        "pack_id": instance.pack_id.as_str(),
+                        "version": instance.pack_version,
+                    }))
+                })?;
+            manifests.insert(key.clone(), pack.manifest);
+        }
+        let manifest = manifests.get(&key).ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::Internal,
+                "component pack manifest vanished during validation",
+            )
+            .with_stage("component.pack")
+        })?;
+        manifest.validate_instance(instance)?;
     }
+    validate_component_locks(&manifests, composition)?;
     Ok(())
 }
 
-fn validate_registered_instance(
-    repositories: &mut dyn Repositories,
-    instance: &ComponentInstance,
+fn validate_component_locks(
+    manifests: &BTreeMap<(PackId, String), ComponentPackManifest>,
+    composition: &Composition,
 ) -> CoreResult<()> {
-    let pack = repositories
-        .content()
-        .get_component_pack(&instance.pack_id, &instance.pack_version)?
-        .ok_or_else(|| {
+    for lock in &composition.manual_locks {
+        if lock.property != LockedProperty::ComponentSlot {
+            continue;
+        }
+        let Some(instance_id) = lock.component_instance_id.as_ref() else {
+            continue;
+        };
+        let instance = composition.component(instance_id).ok_or_else(|| {
             CoreError::new(
-                ErrorCode::MissingInput,
+                ErrorCode::ValidationFailed,
+                format!("component lock references unknown instance {instance_id}"),
+            )
+            .with_stage("component.pack")
+        })?;
+        let manifest = manifests
+            .get(&(instance.pack_id.clone(), instance.pack_version.clone()))
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::Internal,
+                    "component pack manifest vanished during lock validation",
+                )
+                .with_stage("component.pack")
+            })?;
+        let component = manifest.component(&instance.component_id).ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::NotFound,
                 format!(
-                    "component pack {}@{} is not registered in this workspace",
-                    instance.pack_id, instance.pack_version
+                    "component {} is not declared by pack {}@{}",
+                    instance.component_id, manifest.pack_id, manifest.version
+                ),
+            )
+            .with_stage("component.pack")
+        })?;
+        let Some(slot_name) = lock.slot_name.as_deref() else {
+            continue;
+        };
+        if !component.slots.iter().any(|slot| slot.name == slot_name) {
+            return Err(CoreError::new(
+                ErrorCode::ValidationFailed,
+                format!(
+                    "component slot manual lock references unknown slot {slot_name:?} for component {}",
+                    instance.component_id
                 ),
             )
             .with_stage("component.pack")
             .with_details(serde_json::json!({
-                "reason": "component_pack_not_registered",
-                "pack_id": instance.pack_id.as_str(),
-                "version": instance.pack_version,
-            }))
-        })?;
-    pack.manifest.validate_instance(instance)
+                "reason": "unknown_slot",
+                "slot": slot_name,
+                "instance_id": instance.instance_id.as_str(),
+            })));
+        }
+    }
+    Ok(())
 }

@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）
 > 范围：在不引入任意脚本、数据行映射、升级迁移或 2.5D 的前提下，为 Reviewed Component Pack v2 增加受控 Layer/动画/Slot 绑定模板，并在 Compiler 中确定性展开为派生 RenderSpec 原生层。
 > 结论：Component Pack schema v2 模板、Slot/默认值解析、父子与动画校验、层/动画 ID 生成、Compiler 展开与生产计划资产校验已实现；缺失 Pack、无模板 v1 Pack、`data_ref` 数据集绑定、非法模板和层 ID 碰撞均显式拒绝。任务 5.11 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.12 已加入组件 Slot/Data 参数更新命令与组件级手工锁，并将 Composition Schema 升级到 v3；本报告中的“Composition Schema v2”与“未改 Schema”描述仅对应 5.11 步骤。data_ref 数据集绑定在这种情况下可能由参数编辑设置，但 Compiler 仍显式拒绝未实现的数据行映射。
 
 ## 实现
 

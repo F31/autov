@@ -1,11 +1,11 @@
-use autov_contracts::component::ComponentInstance;
+use autov_contracts::component::{ComponentInstance, ComponentSlotValue};
 use autov_contracts::composition::{
     Canvas, Color, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
     TextLayer, Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
 };
-use autov_contracts::content::ContentHash;
+use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
-use autov_contracts::ids::{ComponentInstanceId, LayerId, PackId, SceneId};
+use autov_contracts::ids::{AssetId, ComponentInstanceId, LayerId, PackId, SceneId};
 use autov_contracts::project::CompositionCommand;
 use autov_contracts::time::RationalTime;
 use autov_core::commands::apply_composition_commands;
@@ -71,6 +71,8 @@ fn manual_lock_blocks_agent_or_ui_transform_without_partial_apply() {
     let lock = ManualLock {
         scene_id: scene_id.clone(),
         layer_id: Some(layer_id.clone()),
+        component_instance_id: None,
+        slot_name: None,
         property: LockedProperty::Transform,
     };
     let base = apply_composition_commands(
@@ -201,4 +203,292 @@ fn instantiate_component_adds_once_and_rejects_duplicate_ids() {
     )
     .expect_err("duplicate component instance must fail");
     assert_eq!(error.code, ErrorCode::AlreadyExists);
+}
+
+fn component_instance(scene_id: &SceneId) -> ComponentInstance {
+    ComponentInstance {
+        instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
+        scene_id: scene_id.clone(),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack"),
+        pack_version: "1.0.0".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned()],
+        slot_values: Default::default(),
+        data_ref: None,
+    }
+}
+
+fn component_base() -> Composition {
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    apply_composition_commands(
+        &base_composition(),
+        &[
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1).expect("time"),
+            },
+            CompositionCommand::InstantiateComponent {
+                instance: component_instance(&scene_id),
+            },
+        ],
+    )
+    .expect("component base")
+    .composition
+}
+
+#[test]
+fn component_slot_and_data_commands_update_the_instance() {
+    let base = component_base();
+    let instance_id = ComponentInstanceId::new("component-1").expect("component instance");
+    let asset = AssetRef {
+        asset_id: AssetId::new("dataset-1").expect("asset id"),
+        content_hash: ContentHash::from_bytes(b"dataset-v1"),
+    };
+    let applied = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::SetComponentSlot {
+                instance_id: instance_id.clone(),
+                slot_name: "title".to_owned(),
+                value: ComponentSlotValue::Text {
+                    text: "Updated".to_owned(),
+                },
+            },
+            CompositionCommand::SetComponentDataRef {
+                instance_id: instance_id.clone(),
+                data_ref: Some(asset.clone()),
+            },
+        ],
+    )
+    .expect("component parameter update");
+    let instance = applied
+        .composition
+        .component(&instance_id)
+        .expect("component");
+    assert_eq!(
+        instance.slot_values.get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Updated".to_owned(),
+        })
+    );
+    assert_eq!(instance.data_ref, Some(asset));
+    assert_eq!(applied.changed_objects.len(), 2);
+    assert_eq!(applied.changed_objects[0].kind, "component_slot");
+    assert_eq!(applied.changed_objects[0].id, "component-1:title");
+    assert_eq!(applied.changed_objects[1].kind, "component_data");
+
+    let cleared = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::SetComponentDataRef {
+            instance_id: instance_id.clone(),
+            data_ref: None,
+        }],
+    )
+    .expect("clear component data ref");
+    assert_eq!(
+        cleared
+            .composition
+            .component(&instance_id)
+            .expect("component")
+            .data_ref,
+        None
+    );
+
+    let missing = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetComponentSlot {
+            instance_id: ComponentInstanceId::new("missing").expect("component instance"),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "x".to_owned(),
+            },
+        }],
+    )
+    .expect_err("unknown component instance must fail");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+}
+
+#[test]
+fn component_manual_locks_block_slot_and_data_updates() {
+    let base = component_base();
+    let instance_id = ComponentInstanceId::new("component-1").expect("component instance");
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let slot_lock = ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: Some("title".to_owned()),
+        property: LockedProperty::ComponentSlot,
+    };
+    let data_lock = ManualLock {
+        scene_id,
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: None,
+        property: LockedProperty::ComponentData,
+    };
+    let locked = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::AddManualLock {
+                lock: slot_lock.clone(),
+            },
+            CompositionCommand::AddManualLock {
+                lock: data_lock.clone(),
+            },
+        ],
+    )
+    .expect("component locks");
+
+    let error = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Blocked".to_owned(),
+            },
+        }],
+    )
+    .expect_err("locked slot must reject updates");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_slot_locked")
+    );
+    assert!(locked
+        .composition
+        .component(&instance_id)
+        .expect("component")
+        .slot_values
+        .is_empty());
+
+    let error = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::SetComponentDataRef {
+            instance_id: instance_id.clone(),
+            data_ref: Some(AssetRef {
+                asset_id: AssetId::new("dataset-1").expect("asset id"),
+                content_hash: ContentHash::from_bytes(b"dataset-v1"),
+            }),
+        }],
+    )
+    .expect_err("locked data ref must reject updates");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_data_locked")
+    );
+
+    let unlocked = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::RemoveManualLock { lock: slot_lock }],
+    )
+    .expect("unlock slot");
+    let updated = apply_composition_commands(
+        &unlocked.composition,
+        &[CompositionCommand::SetComponentSlot {
+            instance_id,
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Allowed".to_owned(),
+            },
+        }],
+    )
+    .expect("unlocked slot update");
+    assert_eq!(
+        updated.composition.components[0].slot_values.get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Allowed".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn component_locks_reject_invalid_targets() {
+    let base = component_base();
+    let instance_id = ComponentInstanceId::new("component-1").expect("component instance");
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let missing_slot_name = ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: None,
+        property: LockedProperty::ComponentSlot,
+    };
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddManualLock {
+            lock: missing_slot_name,
+        }],
+    )
+    .expect_err("slot lock without a name must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let missing_instance = ManualLock {
+        scene_id,
+        layer_id: None,
+        component_instance_id: Some(
+            ComponentInstanceId::new("missing").expect("component instance"),
+        ),
+        slot_name: Some("title".to_owned()),
+        property: LockedProperty::ComponentSlot,
+    };
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddManualLock {
+            lock: missing_instance,
+        }],
+    )
+    .expect_err("lock for unknown component instance must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let native_with_component = ManualLock {
+        scene_id: SceneId::new("scene-1").expect("scene id"),
+        layer_id: None,
+        component_instance_id: Some(instance_id),
+        slot_name: None,
+        property: LockedProperty::Text,
+    };
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddManualLock {
+            lock: native_with_component,
+        }],
+    )
+    .expect_err("native lock must not reference a component instance");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
+fn legacy_composition_accepts_component_commands_after_migration() {
+    let mut base = base_composition();
+    base.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let applied = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1).expect("time"),
+            },
+            CompositionCommand::InstantiateComponent {
+                instance: component_instance(&scene_id),
+            },
+        ],
+    )
+    .expect("legacy base upgrades before component commands");
+    assert_eq!(
+        applied.composition.schema_version,
+        COMPOSITION_SCHEMA_VERSION
+    );
+    assert_eq!(applied.composition.components.len(), 1);
 }

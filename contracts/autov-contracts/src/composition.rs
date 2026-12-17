@@ -1,15 +1,19 @@
 use crate::component::ComponentInstance;
 use crate::content::AssetRef;
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId};
+use crate::ids::{
+    validate_identifier, AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId,
+};
 use crate::time::{compare_time, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 2;
-/// Version 1 remains readable and migrates losslessly to version 2.
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 3;
+/// Version 1 remains readable and migrates losslessly.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
+/// Version 2 added component instances but had no component-scoped manual locks.
+pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V2: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -352,7 +356,28 @@ pub struct ManualLock {
     pub scene_id: SceneId,
     #[serde(default)]
     pub layer_id: Option<LayerId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component_instance_id: Option<ComponentInstanceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot_name: Option<String>,
     pub property: LockedProperty,
+}
+
+impl ManualLock {
+    /// Stable identity used for duplicate detection and command change reports.
+    pub fn identity_key(&self) -> String {
+        format!(
+            "{}:{}:{}:{}:{:?}",
+            self.scene_id,
+            self.layer_id.as_ref().map(|id| id.as_str()).unwrap_or("-"),
+            self.component_instance_id
+                .as_ref()
+                .map(|id| id.as_str())
+                .unwrap_or("-"),
+            self.slot_name.as_deref().unwrap_or("-"),
+            self.property
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -363,6 +388,8 @@ pub enum LockedProperty {
     Opacity,
     Text,
     Geometry,
+    ComponentSlot,
+    ComponentData,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -414,15 +441,29 @@ impl Composition {
     }
 
     /// Migrates a readable snapshot to the current schema version. Version 1
-    /// snapshots have no component instances and therefore migrate losslessly.
+    /// has no component instances; version 2 has no component-scoped manual
+    /// locks. Both migrate losslessly because neither may contain those newer
+    /// fields.
     pub fn migrate_to_current(self) -> CoreResult<Self> {
         match self.schema_version {
             COMPOSITION_SCHEMA_VERSION => Ok(self),
             LEGACY_COMPOSITION_SCHEMA_VERSION => {
-                if !self.components.is_empty() {
+                if !self.components.is_empty() || self.has_component_lock() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 1 cannot contain component instances",
+                        "composition schema version 1 cannot contain component instances or component locks",
+                    ));
+                }
+                Ok(Self {
+                    schema_version: COMPOSITION_SCHEMA_VERSION,
+                    ..self
+                })
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
+                if self.has_component_lock() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 2 cannot contain component-scoped manual locks",
                     ));
                 }
                 Ok(Self {
@@ -440,21 +481,32 @@ impl Composition {
     }
 
     pub fn validate(&self) -> CoreResult<()> {
-        if self.schema_version == LEGACY_COMPOSITION_SCHEMA_VERSION {
-            if !self.components.is_empty() {
+        match self.schema_version {
+            COMPOSITION_SCHEMA_VERSION => {}
+            LEGACY_COMPOSITION_SCHEMA_VERSION => {
+                if !self.components.is_empty() || self.has_component_lock() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 1 cannot contain component instances or component locks",
+                    ));
+                }
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
+                if self.has_component_lock() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 2 cannot contain component-scoped manual locks",
+                    ));
+                }
+            }
+            other => {
                 return Err(CoreError::new(
                     ErrorCode::UnsupportedSchemaVersion,
-                    "composition schema version 1 cannot contain component instances",
+                    format!(
+                        "composition schema version {other} is not supported; expected {COMPOSITION_SCHEMA_VERSION}"
+                    ),
                 ));
             }
-        } else if self.schema_version != COMPOSITION_SCHEMA_VERSION {
-            return Err(CoreError::new(
-                ErrorCode::UnsupportedSchemaVersion,
-                format!(
-                    "composition schema version {} is not supported; expected {}",
-                    self.schema_version, COMPOSITION_SCHEMA_VERSION
-                ),
-            ));
         }
         self.canvas.validate()?;
 
@@ -557,6 +609,17 @@ impl Composition {
         self.validate_other_tracks(&scene_ids)?;
         self.validate_locks(&scene_ids, &layer_ids)?;
         Ok(())
+    }
+
+    fn has_component_lock(&self) -> bool {
+        self.manual_locks.iter().any(|lock| {
+            lock.component_instance_id.is_some()
+                || lock.slot_name.is_some()
+                || matches!(
+                    lock.property,
+                    LockedProperty::ComponentSlot | LockedProperty::ComponentData
+                )
+        })
     }
 
     pub fn resolve_primary_timeline(&self) -> CoreResult<ResolvedTimeline> {
@@ -790,20 +853,61 @@ impl Composition {
                     lock.scene_id
                 )));
             }
-            if let Some(layer_id) = &lock.layer_id {
-                if !layer_ids.contains(layer_id) {
-                    return Err(CoreError::validation(format!(
-                        "manual lock references unknown layer {}",
-                        layer_id
-                    )));
+            match lock.property {
+                LockedProperty::ComponentSlot | LockedProperty::ComponentData => {
+                    if lock.layer_id.is_some() {
+                        return Err(CoreError::validation(
+                            "component manual lock must not reference a layer",
+                        ));
+                    }
+                    let instance_id = lock.component_instance_id.as_ref().ok_or_else(|| {
+                        CoreError::validation(
+                            "component manual lock requires a component instance id",
+                        )
+                    })?;
+                    let instance = self.component(instance_id).ok_or_else(|| {
+                        CoreError::validation(format!(
+                            "manual lock references unknown component instance {instance_id}"
+                        ))
+                    })?;
+                    if instance.scene_id != lock.scene_id {
+                        return Err(CoreError::validation(format!(
+                            "manual lock scene {} does not match component instance {} scene {}",
+                            lock.scene_id, instance_id, instance.scene_id
+                        )));
+                    }
+                    if lock.property == LockedProperty::ComponentSlot {
+                        let slot_name = lock.slot_name.as_deref().ok_or_else(|| {
+                            CoreError::validation("component slot manual lock requires a slot name")
+                        })?;
+                        validate_identifier(slot_name).map_err(|_| {
+                            CoreError::validation(
+                                "component slot manual lock requires a bounded ASCII slot name",
+                            )
+                        })?;
+                    } else if lock.slot_name.is_some() {
+                        return Err(CoreError::validation(
+                            "component data manual lock must not name a slot",
+                        ));
+                    }
+                }
+                _ => {
+                    if lock.component_instance_id.is_some() || lock.slot_name.is_some() {
+                        return Err(CoreError::validation(
+                            "native manual lock must not reference a component instance or slot",
+                        ));
+                    }
+                    if let Some(layer_id) = &lock.layer_id {
+                        if !layer_ids.contains(layer_id) {
+                            return Err(CoreError::validation(format!(
+                                "manual lock references unknown layer {}",
+                                layer_id
+                            )));
+                        }
+                    }
                 }
             }
-            let key = format!(
-                "{}:{}:{:?}",
-                lock.scene_id,
-                lock.layer_id.as_ref().map(|id| id.as_str()).unwrap_or("-"),
-                lock.property
-            );
+            let key = lock.identity_key();
             if !seen.insert(key) {
                 return Err(CoreError::validation("duplicate manual lock"));
             }

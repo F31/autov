@@ -90,7 +90,7 @@ pub fn create_project(
                 format!("project {project_id} already exists"),
             ));
         }
-        component_packs::validate_composition_instances(
+        component_packs::validate_composition_component_state(
             repositories,
             &initial_revision.composition,
         )?;
@@ -187,8 +187,8 @@ pub fn apply_commands(
             )));
         }
 
-        component_packs::validate_component_commands(repositories, &request.commands)?;
         let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
+        component_packs::validate_composition_component_state(repositories, &applied.composition)?;
         let new_revision_number = base_revision.revision_number.saturating_add(1);
         let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
         let new_revision = Revision {
@@ -286,8 +286,8 @@ pub fn adopt_prepared_artifacts(
                 "base revision belongs to a different project",
             ));
         }
-        component_packs::validate_component_commands(repositories, &request.commands)?;
         let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
+        component_packs::validate_composition_component_state(repositories, &applied.composition)?;
         for artifact in &request.artifacts {
             let stored = repositories
                 .content()

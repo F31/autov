@@ -2,9 +2,10 @@ use autov_contracts::component::{
     ComponentInstance, ComponentSlotValue, MAX_COMPONENT_SLOT_TEXT_BYTES,
 };
 use autov_contracts::composition::{
-    Canvas, Color, Composition, DurationSpec, PlacementMode, PrimarySceneTrack, Scene,
-    SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind, COMPOSITION_SCHEMA_VERSION,
-    LEGACY_COMPOSITION_SCHEMA_VERSION,
+    Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock, PlacementMode,
+    PrimarySceneTrack, Scene, SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind,
+    COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
+    LEGACY_COMPOSITION_SCHEMA_VERSION_V2,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
@@ -179,6 +180,26 @@ fn legacy_v1_composition_is_readable_and_migrates_losslessly() {
 }
 
 #[test]
+fn legacy_v2_composition_with_components_migrates_losslessly() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v2_composition.json")
+        .expect("legacy v2 fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v2 composition");
+    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V2);
+    legacy
+        .validate()
+        .expect("legacy v2 snapshot remains readable");
+    assert_eq!(legacy.components.len(), 1);
+
+    let migrated = legacy
+        .clone()
+        .migrate_to_current()
+        .expect("v2 with components migrates to current");
+    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
+    assert_eq!(migrated.components, legacy.components);
+    migrated.validate().expect("migrated v2 snapshot is valid");
+}
+
+#[test]
 fn component_instances_are_validated_in_the_composition() {
     let mut composition =
         Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
@@ -307,5 +328,142 @@ fn legacy_snapshots_cannot_smuggle_components_into_version_one() {
     let error = future
         .validate()
         .expect_err("future composition schema must be rejected");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+}
+
+fn component_lock(
+    instance_id: &str,
+    slot_name: Option<&str>,
+    property: LockedProperty,
+) -> ManualLock {
+    ManualLock {
+        scene_id: SceneId::new("scene-a").expect("scene id"),
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new(instance_id).expect("instance id")),
+        slot_name: slot_name.map(str::to_owned),
+        property,
+    }
+}
+
+fn composition_with_component() -> Composition {
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.scenes = vec![scene("scene-a", 1)];
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![SceneId::new("scene-a").expect("scene id")],
+        constraints: Vec::new(),
+    };
+    composition
+        .components
+        .push(component_instance("component-1"));
+    composition
+}
+
+#[test]
+fn component_manual_locks_target_instances_and_slots_not_derived_layers() {
+    let mut composition = composition_with_component();
+    composition.manual_locks = vec![
+        component_lock("component-1", Some("title"), LockedProperty::ComponentSlot),
+        component_lock("component-1", None, LockedProperty::ComponentData),
+    ];
+    composition
+        .validate()
+        .expect("component slot and data locks are valid");
+    let encoded = serde_json::to_string(&composition).expect("serialize locks");
+    let decoded: Composition = serde_json::from_str(&encoded).expect("deserialize locks");
+    assert_eq!(decoded, composition);
+
+    let mut missing_instance = composition.clone();
+    missing_instance.manual_locks = vec![component_lock(
+        "missing",
+        Some("title"),
+        LockedProperty::ComponentSlot,
+    )];
+    let error = missing_instance
+        .validate()
+        .expect_err("component lock must reference an existing instance");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut missing_slot = composition.clone();
+    missing_slot.manual_locks = vec![component_lock(
+        "component-1",
+        None,
+        LockedProperty::ComponentSlot,
+    )];
+    let error = missing_slot
+        .validate()
+        .expect_err("component slot lock requires a slot name");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut data_with_slot = composition.clone();
+    data_with_slot.manual_locks = vec![component_lock(
+        "component-1",
+        Some("title"),
+        LockedProperty::ComponentData,
+    )];
+    let error = data_with_slot
+        .validate()
+        .expect_err("component data lock must not name a slot");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut native_with_component = composition.clone();
+    native_with_component.manual_locks = vec![component_lock(
+        "component-1",
+        Some("title"),
+        LockedProperty::Text,
+    )];
+    let error = native_with_component
+        .validate()
+        .expect_err("native lock must not target a component");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut scene_mismatch = composition.clone();
+    let mut other_scene = scene("scene-b", 1);
+    other_scene.layers.clear();
+    scene_mismatch.scenes.push(other_scene);
+    scene_mismatch.manual_locks[0].scene_id = SceneId::new("scene-b").expect("scene id");
+    let error = scene_mismatch
+        .validate()
+        .expect_err("lock scene must match the component instance scene");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut distinct_slots = composition;
+    distinct_slots.manual_locks.push(component_lock(
+        "component-1",
+        Some("body"),
+        LockedProperty::ComponentSlot,
+    ));
+    distinct_slots
+        .validate()
+        .expect("different slot locks are distinct");
+    let duplicate = component_lock("component-1", Some("title"), LockedProperty::ComponentSlot);
+    distinct_slots.manual_locks.push(duplicate);
+    let error = distinct_slots
+        .validate()
+        .expect_err("duplicate component slot lock must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
+fn legacy_v2_snapshots_cannot_smuggle_component_locks() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v2_composition.json")
+        .expect("legacy v2 fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v2 composition");
+    let mut disguised = legacy.migrate_to_current().expect("migration");
+    disguised.manual_locks.push(component_lock(
+        "component-1",
+        Some("title"),
+        LockedProperty::ComponentSlot,
+    ));
+    disguised.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V2;
+
+    let error = disguised
+        .validate()
+        .expect_err("v2 must not carry component locks");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = disguised
+        .migrate_to_current()
+        .expect_err("v2 with component locks is not losslessly migratable");
     assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
 }

@@ -1,8 +1,10 @@
-use crate::component::ComponentInstance;
+use crate::component::{ComponentInstance, ComponentSlotValue};
 use crate::composition::{Animation, Composition, Layer, ManualLock, PlacementMode, Transform};
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
-use crate::ids::{AnimationId, LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use crate::ids::{
+    AnimationId, ComponentInstanceId, LayerId, ProjectId, RevisionId, SceneId, WorkspaceId,
+};
 use crate::time::{Fps, RationalTime};
 use serde::{Deserialize, Serialize};
 
@@ -211,6 +213,15 @@ pub enum CompositionCommand {
     },
     InstantiateComponent {
         instance: ComponentInstance,
+    },
+    SetComponentSlot {
+        instance_id: ComponentInstanceId,
+        slot_name: String,
+        value: ComponentSlotValue,
+    },
+    SetComponentDataRef {
+        instance_id: ComponentInstanceId,
+        data_ref: Option<AssetRef>,
     },
 }
 

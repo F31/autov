@@ -17,7 +17,7 @@ use autov_contracts::component_template::{
     ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
-    Canvas, Color, Composition, DurationSpec, PlacementMode, Scene,
+    Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock, PlacementMode, Scene,
 };
 use autov_contracts::content::{Asset, AssetKind, AssetRef, ContentHash, RightsRecord};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -780,4 +780,392 @@ fn production_plan_expands_registered_component_pack() {
             .get("component-pack:pack-card@1.0.0"),
         Some(&manifest.content_hash().expect("pack hash"))
     );
+}
+
+fn project_head(service: &HostService, project_id: &ProjectId) -> RevisionId {
+    match service.handle(HostRequest::ProjectGet {
+        project_id: project_id.clone(),
+    }) {
+        HostResponse::Project(Some(project)) => project.head_revision_id,
+        other => panic!("unexpected project response: {other:?}"),
+    }
+}
+
+#[test]
+fn component_slot_updates_validate_pack_and_respect_manual_locks() {
+    let workspace = TestDir::new("component-slot-update").expect("temp dir");
+    let service = service(&workspace);
+    let manifest = manifest();
+    let manifest_path = write_manifest(&workspace, "component-pack.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-card@1.0.0",
+        &std::env::current_exe().expect("current executable"),
+    )
+    .expect("pack registered");
+    let (project_id, initial_revision) = create_project(&service).expect("project created");
+    let scene_id = SceneId::new("scene-1").expect("scene");
+    let instance_id = ComponentInstanceId::new("component-1").expect("instance");
+    let instance = build_component_instance(
+        &manifest,
+        scene_id.clone(),
+        instance_id.clone(),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("component instance");
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "instantiate-and-edit",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1).expect("time"),
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+            CompositionCommand::InstantiateComponent {
+                instance: instance.clone(),
+            },
+            CompositionCommand::SetComponentSlot {
+                instance_id: instance_id.clone(),
+                slot_name: "title".to_owned(),
+                value: ComponentSlotValue::Text {
+                    text: "Edited title".to_owned(),
+                },
+            },
+        ],
+    )
+    .expect("batch instantiates and edits a component");
+    let revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: applied.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        other => panic!("unexpected revision response: {other:?}"),
+    };
+    assert_eq!(
+        revision.composition.components[0].slot_values.get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Edited title".to_owned(),
+        })
+    );
+
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(applied.revision_id.clone()),
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("unexpected production plan response: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("render node");
+    assert!(render_spec.composition.scenes[0]
+        .layers
+        .iter()
+        .any(|layer| matches!(
+            &layer.content,
+            autov_contracts::composition::LayerContent::Text(text)
+                if text.text == "Edited title"
+        )));
+
+    let unknown_slot = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "unknown-slot",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "missing".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "x".to_owned(),
+            },
+        }],
+    )
+    .expect_err("unknown component slot must fail");
+    assert_eq!(unknown_slot.code, ErrorCode::ValidationFailed);
+    assert_eq!(unknown_slot.stage.as_deref(), Some("component.pack"));
+    assert_eq!(
+        unknown_slot
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("unknown_slot")
+    );
+    assert_eq!(project_head(&service, &project_id), applied.revision_id);
+
+    let wrong_type = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "wrong-slot-type",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "count".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "not a number".to_owned(),
+            },
+        }],
+    )
+    .expect_err("slot type mismatch must fail");
+    assert_eq!(
+        wrong_type
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("slot_type_mismatch")
+    );
+
+    let out_of_range = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "slot-range",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "count".to_owned(),
+            value: ComponentSlotValue::Number { value: 99.0 },
+        }],
+    )
+    .expect_err("slot range must be enforced");
+    assert_eq!(
+        out_of_range
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("slot_number_out_of_range")
+    );
+    assert_eq!(project_head(&service, &project_id), applied.revision_id);
+
+    let unknown_lock_slot = ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: Some("missing".to_owned()),
+        property: LockedProperty::ComponentSlot,
+    };
+    let lock_error = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "unknown-lock-slot",
+        vec![CompositionCommand::AddManualLock {
+            lock: unknown_lock_slot,
+        }],
+    )
+    .expect_err("lock for unknown slot must fail");
+    assert_eq!(
+        lock_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("unknown_slot")
+    );
+    assert_eq!(project_head(&service, &project_id), applied.revision_id);
+
+    let title_lock = ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: Some("title".to_owned()),
+        property: LockedProperty::ComponentSlot,
+    };
+    let locked = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "lock-title",
+        vec![CompositionCommand::AddManualLock {
+            lock: title_lock.clone(),
+        }],
+    )
+    .expect("valid slot lock");
+    let blocked = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "blocked-slot",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Blocked".to_owned(),
+            },
+        }],
+    )
+    .expect_err("locked slot update must fail");
+    assert_eq!(
+        blocked
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_slot_locked")
+    );
+    assert_eq!(project_head(&service, &project_id), locked.revision_id);
+
+    let unlocked = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "unlock-title",
+        vec![CompositionCommand::RemoveManualLock { lock: title_lock }],
+    )
+    .expect("unlock title");
+    let updated = apply_commands(
+        &service,
+        &project_id,
+        &unlocked.revision_id,
+        "update-unlocked-title",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "New title".to_owned(),
+            },
+        }],
+    )
+    .expect("unlocked slot update");
+
+    let dataset = Asset {
+        asset_id: AssetId::new("dataset-1").expect("asset"),
+        content_hash: ContentHash::from_bytes(b"dataset-snapshot"),
+        media_type: "application/json".to_owned(),
+        byte_len: 16,
+        original_name: Some("snapshot.json".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 1_000,
+        kind: AssetKind::DatasetAsset,
+    };
+    let source = Asset {
+        asset_id: AssetId::new("source-1").expect("asset"),
+        content_hash: ContentHash::from_bytes(b"source-media"),
+        media_type: "image/png".to_owned(),
+        byte_len: 12,
+        original_name: Some("source.png".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 1_000,
+        kind: AssetKind::SourceAsset,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database()).expect("sqlite");
+        uow.transaction(&mut |repositories| {
+            repositories.content().insert_asset(&dataset)?;
+            repositories.content().insert_asset(&source)
+        })
+        .expect("seed assets");
+    }
+    let data_lock = ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: None,
+        property: LockedProperty::ComponentData,
+    };
+    let data_locked = apply_commands(
+        &service,
+        &project_id,
+        &updated.revision_id,
+        "lock-data",
+        vec![CompositionCommand::AddManualLock {
+            lock: data_lock.clone(),
+        }],
+    )
+    .expect("data lock");
+    let dataset_ref = AssetRef {
+        asset_id: dataset.asset_id.clone(),
+        content_hash: dataset.content_hash.clone(),
+    };
+    let blocked_data = apply_commands(
+        &service,
+        &project_id,
+        &data_locked.revision_id,
+        "blocked-data",
+        vec![CompositionCommand::SetComponentDataRef {
+            instance_id: instance_id.clone(),
+            data_ref: Some(dataset_ref.clone()),
+        }],
+    )
+    .expect_err("locked data ref update must fail");
+    assert_eq!(
+        blocked_data
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_data_locked")
+    );
+
+    let data_unlocked = apply_commands(
+        &service,
+        &project_id,
+        &data_locked.revision_id,
+        "unlock-data",
+        vec![CompositionCommand::RemoveManualLock { lock: data_lock }],
+    )
+    .expect("unlock data");
+    let data_set = apply_commands(
+        &service,
+        &project_id,
+        &data_unlocked.revision_id,
+        "set-data",
+        vec![CompositionCommand::SetComponentDataRef {
+            instance_id: instance_id.clone(),
+            data_ref: Some(dataset_ref),
+        }],
+    )
+    .expect("set dataset ref");
+    let data_revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: data_set.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        other => panic!("unexpected revision response: {other:?}"),
+    };
+    assert!(data_revision.composition.components[0].data_ref.is_some());
+
+    let wrong_kind = apply_commands(
+        &service,
+        &project_id,
+        &data_set.revision_id,
+        "wrong-data-kind",
+        vec![CompositionCommand::SetComponentDataRef {
+            instance_id,
+            data_ref: Some(AssetRef {
+                asset_id: source.asset_id,
+                content_hash: source.content_hash,
+            }),
+        }],
+    )
+    .expect_err("data_ref must reference a dataset asset");
+    assert_eq!(wrong_kind.code, ErrorCode::ValidationFailed);
+    assert_eq!(wrong_kind.stage.as_deref(), Some("component.assets"));
+    assert_eq!(project_head(&service, &project_id), data_set.revision_id);
 }

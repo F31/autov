@@ -3,7 +3,7 @@ use autov_contracts::composition::{
     SequenceConstraint, TrackItemSource,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{LayerId, SceneId};
+use autov_contracts::ids::{ComponentInstanceId, LayerId, SceneId};
 use autov_contracts::project::{ChangedObject, CompositionCommand};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -18,12 +18,11 @@ pub fn apply_composition_commands(
     base: &Composition,
     commands: &[CompositionCommand],
 ) -> CoreResult<AppliedComposition> {
-    let mut composition = base.clone();
+    let mut composition = base.clone().migrate_to_current()?;
     let mut changed = Vec::new();
     for command in commands {
         apply_one(&mut composition, command, &mut changed)?;
     }
-    let composition = composition.migrate_to_current()?;
     composition.validate()?;
     Ok(AppliedComposition {
         composition,
@@ -331,6 +330,85 @@ fn apply_one(
             composition.components.push(instance.clone());
             changed.push(changed_object("component", &instance.instance_id));
         }
+        CompositionCommand::SetComponentSlot {
+            instance_id,
+            slot_name,
+            value,
+        } => {
+            check_component_slot_lock(composition, instance_id, slot_name)?;
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            instance
+                .slot_values
+                .insert(slot_name.clone(), value.clone());
+            changed.push(changed_object(
+                "component_slot",
+                format!("{instance_id}:{slot_name}"),
+            ));
+        }
+        CompositionCommand::SetComponentDataRef {
+            instance_id,
+            data_ref,
+        } => {
+            check_component_data_lock(composition, instance_id)?;
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            instance.data_ref = data_ref.clone();
+            changed.push(changed_object("component_data", instance_id));
+        }
+    }
+    Ok(())
+}
+
+fn check_component_slot_lock(
+    composition: &Composition,
+    instance_id: &ComponentInstanceId,
+    slot_name: &str,
+) -> CoreResult<()> {
+    if composition.manual_locks.iter().any(|lock| {
+        lock.component_instance_id.as_ref() == Some(instance_id)
+            && lock.property == LockedProperty::ComponentSlot
+            && lock.slot_name.as_deref() == Some(slot_name)
+    }) {
+        return Err(CoreError::validation(format!(
+            "component instance {instance_id} slot {slot_name:?} is manually locked"
+        ))
+        .with_stage("composition.component")
+        .with_details(serde_json::json!({
+            "reason": "component_slot_locked",
+            "instance_id": instance_id.as_str(),
+            "slot": slot_name,
+        })));
+    }
+    Ok(())
+}
+
+fn check_component_data_lock(
+    composition: &Composition,
+    instance_id: &ComponentInstanceId,
+) -> CoreResult<()> {
+    if composition.manual_locks.iter().any(|lock| {
+        lock.component_instance_id.as_ref() == Some(instance_id)
+            && lock.property == LockedProperty::ComponentData
+    }) {
+        return Err(CoreError::validation(format!(
+            "component instance {instance_id} data binding is manually locked"
+        ))
+        .with_stage("composition.component")
+        .with_details(serde_json::json!({
+            "reason": "component_data_locked",
+            "instance_id": instance_id.as_str(),
+        })));
     }
     Ok(())
 }
@@ -393,10 +471,5 @@ fn changed_object(kind: impl Into<String>, id: impl ToString) -> ChangedObject {
 }
 
 fn lock_key(lock: &ManualLock) -> String {
-    format!(
-        "{}:{}:{:?}",
-        lock.scene_id,
-        lock.layer_id.as_ref().map(|id| id.as_str()).unwrap_or("-"),
-        lock.property
-    )
+    lock.identity_key()
 }

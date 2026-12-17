@@ -5,6 +5,8 @@
 > 结论：Composition Schema v2 已加入最小组件实例、类型化 Slot 值与 Dataset 引用；v1 快照仍可读取并可无损迁移，v1 不能夹带组件，未来版本被拒绝。Compiler 与 2D Renderer 对未展开组件显式拒绝；组件语义目标可对固定实例与 Pack 版本做归属校验。任务 5.9 已勾选；5.5、5.6 与 13.1 仍未完成。
 >
 > 后续进展：任务 5.10 已实现受信任 Component Pack 注册与 InstantiateComponent，任务 5.11 已实现 Component Pack v2 模板和 Compiler 确定性展开；本报告中的 Compiler 拒绝描述仅对应 5.9 步骤，正式 Compiler 现按已注册 Pack 展开，Renderer 对未展开 RenderSpec 的防御性拒绝仍保留。
+>
+> 进一步进展：任务 5.12 已将 Composition Schema 升级到 v3，增加组件 Slot/Data 手工锁与 `SetComponentSlot`/`SetComponentDataRef`；v2 快照可读取并迁移到 v3。
 
 ## 实现
 
