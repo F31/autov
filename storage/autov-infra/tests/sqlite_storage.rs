@@ -1197,3 +1197,42 @@ fn tampered_plan_is_rejected_on_read() -> CoreResult<()> {
     assert_eq!(error.code, ErrorCode::PlanStructure);
     Ok(())
 }
+
+#[test]
+fn snapshot_to_writes_a_consistent_database_copy() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-snapshot");
+    let database_path = temp.path().join("workspace.sqlite");
+    let snapshot_path = temp.path().join("snapshot.sqlite");
+    let project = sample_project();
+    let initial = sample_revision("rev-snapshot", 1, None)?;
+    {
+        let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+        unit_of_work.transaction(&mut |repositories| {
+            repositories.projects().insert_project(&project)?;
+            repositories.revisions().insert_revision(&initial)?;
+            Ok(())
+        })?;
+        unit_of_work.snapshot_to(&snapshot_path)?;
+    }
+    let snapshot = SqliteUnitOfWork::open(&snapshot_path)?;
+    assert_eq!(snapshot.schema_version()?, SCHEMA_VERSION);
+    let mut snapshot = snapshot;
+    snapshot.transaction(&mut |repositories| {
+        assert_eq!(
+            repositories
+                .projects()
+                .get_project(&project.project_id)?
+                .map(|item| item.name),
+            Some(project.name.clone())
+        );
+        assert_eq!(
+            repositories
+                .revisions()
+                .get_revision(&initial.revision_id)?
+                .map(|item| item.revision_id),
+            Some(initial.revision_id.clone())
+        );
+        Ok(())
+    })?;
+    Ok(())
+}

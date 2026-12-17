@@ -11,7 +11,7 @@
 - `contracts/autov-contracts`：纯领域、协议、精确时间、Composition IR、Plan/Job/Policy 与 Ports。
 - `kernel/autov-kernel`：单写 Host 锁/epoch 与用户私有 IPC。
 - `components/autov-core`：Project/Revision 用例、纯命令、编译器、Plan/Job、任务执行。
-- `storage/autov-infra`：SQLite UoW/仓储、受管 Blob、恢复与隔离。
+- `storage/autov-infra`：SQLite UoW/仓储、受管 Blob、发布 journal、恢复、隔离与离线备份。
 - `providers/autov-providers`：rust-skia 二维渲染器、FFmpeg 探测/编码 Provider。
 - `apps/autov-app`：Core Host、CLI 与独立 `autov-worker` 进程（测试 fixture 位于 `tests/fixtures`）。
 - `tests/architecture`：生产工作区依赖边界检查。
@@ -28,6 +28,17 @@ npx -y @fission-ai/openspec@2.4.1 validate --all --strict
 ```
 
 真实媒体测试需要设置 `AUTOV_FFMPEG` / `AUTOV_FFPROBE`（FFmpeg 构建需提供已批准的 `libopenh264`），渲染测试需要可用的 Noto Sans SC 字体；未设置时相关测试会显式报告 `not_run`。
+
+## 离线备份与恢复
+
+```powershell
+# 先停止 Core Host；备份工具会取得单写 Host 锁
+.\target\debug\autov-backup.exe backup --workspace C:\path\to\workspace --target C:\path\to\backup
+# 恢复到新的工作区；目标 .autov 目录不能已存在
+.\target\debug\autov-backup.exe restore --backup C:\path\to\backup --workspace C:\path\to\new-workspace
+```
+
+备份包含一致的 SQLite 快照、受管 Blob 清单与全部已提交 Blob；恢复会先校验数据库哈希和 Blob 清单，发现缺失或损坏时拒绝写入，并保留备份中仍可恢复的其他对象。
 
 ## M0 演示
 

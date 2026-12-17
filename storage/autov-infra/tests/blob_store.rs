@@ -64,6 +64,7 @@ fn put_file_publishes_at_content_address() -> CoreResult<()> {
     );
     assert_eq!(store.staging_dir(), root.join("staging"));
     assert!(list_dir(store.staging_dir())?.is_empty());
+    assert!(list_dir(store.journal_dir())?.is_empty());
     assert!(
         source.is_file(),
         "publishing copies, it does not move the source"
@@ -236,5 +237,93 @@ fn recovery_quarantines_orphans_and_staging_without_deleting() -> CoreResult<()>
     assert!(store.validate(&committed.content_hash)?);
     assert_eq!(list_dir(store.blobs_dir())?.len(), 1);
     assert!(list_dir(store.staging_dir())?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn backup_and_restore_round_trip_preserves_committed_blobs() -> CoreResult<()> {
+    let temp = TempDir::new("blob-backup-round-trip");
+    let root = temp.path().join("managed");
+    let mut store = FileBlobStore::open(&root)?;
+    let first_source = write_source(temp.path(), "first.bin", b"first backup blob")?;
+    let second_source = write_source(temp.path(), "second.bin", b"second backup blob")?;
+    let first = store.put_file(&first_source)?;
+    let second = store.put_file(&second_source)?;
+
+    let backup_root = temp.path().join("backup");
+    let backup_report = store.backup_to(&backup_root)?;
+    assert_eq!(backup_report.blob_count, 2);
+    assert_eq!(backup_report.total_bytes, first.byte_len + second.byte_len);
+    assert!(backup_root.join("manifest.json").is_file());
+    assert!(list_dir(store.journal_dir())?.is_empty());
+
+    let restored_root = temp.path().join("restored");
+    let restore_report = FileBlobStore::restore_from(&backup_root, &restored_root)?;
+    assert_eq!(restore_report.blobs.len(), 2);
+    let restored = FileBlobStore::open(&restored_root)?;
+    assert_eq!(restored.list_blobs()?.len(), 2);
+    assert!(restored.validate(&first.content_hash)?);
+    assert!(restored.validate(&second.content_hash)?);
+    Ok(())
+}
+
+#[test]
+fn backup_refuses_pending_publish_journal() -> CoreResult<()> {
+    let temp = TempDir::new("blob-backup-journal");
+    let root = temp.path().join("managed");
+    let mut store = FileBlobStore::open(&root)?;
+    let source = write_source(temp.path(), "source.bin", b"pending")?;
+    store.put_file(&source)?;
+    fs::write(
+        store.journal_dir().join("pending.intent.json"),
+        b"not-a-journal-record",
+    )
+    .map_err(|error| CoreError::new(ErrorCode::Io, format!("write pending journal: {error}")))?;
+    let backup_root = temp.path().join("backup");
+    let error = store
+        .backup_to(&backup_root)
+        .expect_err("pending journal must refuse backup");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert!(!backup_root.exists());
+    Ok(())
+}
+
+#[test]
+fn restore_rejects_corrupt_backup_before_writing_destination() -> CoreResult<()> {
+    let temp = TempDir::new("blob-backup-corrupt-restore");
+    let root = temp.path().join("managed");
+    let mut store = FileBlobStore::open(&root)?;
+    let source = write_source(temp.path(), "source.bin", b"original backup bytes")?;
+    let committed = store.put_file(&source)?;
+    let backup_root = temp.path().join("backup");
+    store.backup_to(&backup_root)?;
+    let backup_blob = backup_root
+        .join("blobs")
+        .join(committed.content_hash.as_str());
+    fs::write(&backup_blob, b"corrupted backup bytes")
+        .map_err(|error| CoreError::new(ErrorCode::Io, format!("corrupt backup: {error}")))?;
+    let restored_root = temp.path().join("restored");
+    let error = FileBlobStore::restore_from(&backup_root, &restored_root)
+        .expect_err("corrupt backup must be rejected");
+    assert_eq!(error.code, ErrorCode::BlobCorrupt);
+    assert!(!restored_root.exists());
+    Ok(())
+}
+
+#[test]
+fn backup_rejects_corrupt_managed_blob_without_creating_destination() -> CoreResult<()> {
+    let temp = TempDir::new("blob-backup-corrupt-source");
+    let root = temp.path().join("managed");
+    let mut store = FileBlobStore::open(&root)?;
+    let source = write_source(temp.path(), "source.bin", b"healthy source bytes")?;
+    let committed = store.put_file(&source)?;
+    fs::write(&committed.path, b"tampered source bytes")
+        .map_err(|error| CoreError::new(ErrorCode::Io, format!("corrupt source blob: {error}")))?;
+    let backup_root = temp.path().join("backup");
+    let error = store
+        .backup_to(&backup_root)
+        .expect_err("corrupt source must refuse backup");
+    assert_eq!(error.code, ErrorCode::BlobCorrupt);
+    assert!(!backup_root.exists());
     Ok(())
 }

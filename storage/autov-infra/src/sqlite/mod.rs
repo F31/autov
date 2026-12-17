@@ -90,6 +90,78 @@ impl SqliteUnitOfWork {
         })
     }
 
+    /// Writes a consistent SQLite snapshot to a new file. The connection must
+    /// not be inside an active transaction; `VACUUM INTO` produces the backup
+    /// without mutating the live database.
+    pub fn snapshot_to(&self, path: impl AsRef<Path>) -> CoreResult<()> {
+        let path = path.as_ref();
+        if path.as_os_str().is_empty() {
+            return Err(
+                CoreError::invalid_input("sqlite snapshot path must not be empty")
+                    .with_stage("storage.sqlite"),
+            );
+        }
+        if path.exists() {
+            return Err(CoreError::new(
+                ErrorCode::AlreadyExists,
+                format!(
+                    "sqlite snapshot destination already exists: {}",
+                    path.display()
+                ),
+            )
+            .with_stage("storage.sqlite"));
+        }
+        if !self.connection.is_autocommit() {
+            return Err(CoreError::new(
+                ErrorCode::ValidationFailed,
+                "sqlite snapshot requires no active transaction",
+            )
+            .with_stage("storage.sqlite"));
+        }
+        if let Some(parent) = path.parent() {
+            if !parent.as_os_str().is_empty() {
+                std::fs::create_dir_all(parent).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::Io,
+                        format!(
+                            "failed to create sqlite snapshot directory {}: {error}",
+                            parent.display()
+                        ),
+                    )
+                    .with_stage("storage.sqlite")
+                })?;
+            }
+        }
+        self.connection
+            .execute(
+                "VACUUM INTO ?1",
+                params![path.to_string_lossy().to_string()],
+            )
+            .map_err(|error| sqlite_error("write sqlite snapshot", error))?;
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .map_err(|error| {
+                CoreError::new(
+                    ErrorCode::Io,
+                    format!("failed to open sqlite snapshot {}: {error}", path.display()),
+                )
+                .with_stage("storage.sqlite")
+            })?;
+        file.sync_all().map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!(
+                    "failed to flush sqlite snapshot {}: {error}",
+                    path.display()
+                ),
+            )
+            .with_stage("storage.sqlite")
+        })?;
+        Ok(())
+    }
+
     fn from_connection(connection: Connection) -> CoreResult<Self> {
         configure_connection(&connection)?;
         let mut unit_of_work = Self { connection };

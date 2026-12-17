@@ -27,7 +27,7 @@
 - [x] 3.1 建立 Rust 工作区与目录边界（apps、kernel、contracts、components、providers、adapters、storage、packs、tests）与静态组件登记；实现分层依赖、循环依赖、禁止反向依赖的自动化检查矩阵并接入 CI，为每类规则保留违规 fixture；验证：Domain 不依赖 Tauri/MCP/SQLite/Provider SDK，Provider 不依赖 UI，违规 fixture 使 CI 失败，规则与《技术架构约束》逐条对应。
 - [ ] 3.2 实现 Core Host 的 OS 独占锁、工作区目录隔离、用户私有 IPC 与握手（workspace、协议版本、实例 epoch），并让桌面/CLI/MCP 只代理连接；验证：并发启动只存在一个 writer，协议不兼容与残留锁场景均有测试。
 - [x] 3.3 实现 SQLite Schema、迁移、存储无关的 Unit of Work 与类型化 Repository 端口，组件共享实际事务且不能私自提交；验证：真实 SQLite 故障注入覆盖跨仓储回滚与提交一致性，Domain 单元测试不链接数据库。
-- [ ] 3.4 实现受管 Blob 存储、哈希去重边界、staging、原子移动、intent/commit journal、启动恢复与一致性备份/恢复；验证：崩溃点、磁盘不足、损坏与恢复测试通过，GC 不删除活动或保留对象。
+- [x] 3.4 实现受管 Blob 存储、哈希去重边界、staging、原子移动、intent/commit journal、启动恢复与一致性备份/恢复；验证：崩溃点、磁盘不足、损坏与恢复测试通过，GC 不删除活动或保留对象。
 - [x] 3.5 实现统一事件信封、事务 outbox、至少一次投递、event_id 去重与读取游标/快照回退；验证：重复投递不改变业务状态，过期游标返回完整快照提示，大媒体与凭据不进入 Payload。
 - [ ] 3.6 将《技术架构约束》中其余可机检条款落实为结构与自动化检查：禁止访问他者私有表、状态单主/禁止双写、Revision/Job/Policy 唯一写入、禁止第二事实来源、API/SPI/Schema 版本与迁移、OpenSpec 严格校验与文档链接；验证：每项规则有对应检查或架构测试，注入状态双写/越权表访问/破坏契约的 fixture 必须失败，无法自动化的条款登记人工检查点与负责人。
 - [ ] 3.7 建立 Rust 代码质量门禁：在 CI 中执行 rustfmt、Clippy、cargo check、cargo test，新增警告必须阻断且禁止全局 allow；检查生产路径无依据的 unwrap/expect/panic、unsafe 的安全不变量/注释/专项测试与有界异步/资源释放；验证：人为注入格式、Lint、类型、警告与测试失败均被阻断，局部例外有原因与评审，命令和版本可复现。

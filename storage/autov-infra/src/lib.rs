@@ -12,13 +12,18 @@
 //!   and an explicit startup recovery pass; it never invents Artifact or GC
 //!   policy.
 
+pub mod backup;
 pub mod blob;
 mod error;
 mod schema;
 pub mod sqlite;
 
+pub use backup::{
+    backup_workspace, restore_workspace, WorkspaceBackupReport, WorkspaceRestoreReport,
+};
 pub use blob::{
-    BlobRecoveryReport, BlobState, FileBlobStore, QUARANTINE_DIR_NAME, STAGING_DIR_NAME,
+    BlobBackupReport, BlobRecoveryReport, BlobRestoreReport, BlobState, FileBlobStore,
+    JOURNAL_DIR_NAME, QUARANTINE_DIR_NAME, STAGING_DIR_NAME,
 };
 pub use schema::SCHEMA_VERSION;
 pub use sqlite::{SqliteRepositories, SqliteUnitOfWork};
