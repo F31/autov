@@ -129,7 +129,7 @@
 
 ## 13. V0.9.3 收敛优化
 
-- [ ] 13.1 实现有限语义目标寻址（V093-C01）：基于 2.8 最小合同，在现有 Composition 查询/命令与 Compiler 中支持显式 ID 和已声明 Slot/Group/Role 语义键，固定 Revision、作用域与 Pack/Model 版本；只做有限查询，不新增标签数据库、任意表达式或语义引擎。现有 Scene/Layer/Track 归属校验由 13.5 先行，剩余 Host/Compiler/组件/模型接入待验收。验证：唯一命中提交具体 ID，空/歧义/越权/锁定/过期拒绝，多选预演，模型换版报告映射缺口，旧 Revision/Plan 不重定向，Worker 不动态解析；保留 V093-T01/V09-T02 证据。
+- [ ] 13.1 实现有限语义目标寻址（V093-C01）：基于 2.8 最小合同，在现有 Composition 查询/命令与 Compiler 中支持显式 ID 和已声明 Slot/Group/Role 语义键，固定 Revision、作用域与 Pack/Model 版本；只做有限查询，不新增标签数据库、任意表达式或语义引擎。现有 Scene/Layer/Track 归属校验由 13.5 先行，Component Pack/ModelManifest 语义声明源由 13.9 准备；剩余 Host/Compiler/组件实例/模型实体接入待验收。验证：唯一命中提交具体 ID，空/歧义/越权/锁定/过期拒绝，多选预演，模型换版报告映射缺口，旧 Revision/Plan 不重定向，Worker 不动态解析；保留 V093-T01/V09-T02 证据。
 - [ ] 13.2 实现三级渐进能力说明与紧凑结构化观察（V093-C02）：基于 2.8 最小合同，复用能力查询、组件 Schema、Playbook 与既有 Job/报告投影，提供 L0/L1/L2、actor/scope 摘要、截断标记、阻断/待审保留与完整报告入口；不新增 Observation 服务或第二状态机。当前能力目录 L0/L1 适配由 13.6 先行，Host/CLI 只读查询由 13.7 接入，L2 输入 Schema 由 13.8 补齐；剩余真实 recipe/Slot、紧凑报告投影与 ToolGateway 接入待验收。验证：按需加载与旧合同重取、外部 MCP 稳定目录、截断不隐藏阻断/待审、详情复验权限、预演/自评不替代机器证据；保留 V093-T02/V09-T34 证据。
 - [ ] 13.3 实现审核 recipe 必要前置复用（V093-C03）：在 M1/Compiler 内仅对同一权限域、输入 hash、规范参数、实现版本与合同相同的纯计算前置共享节点；副作用不合并、缓存不改变承诺图/Plan hash、不跳过验收。验证：共享前置输出一致、无副作用合并、缓存冷热不改 hash、无法证明相同保守执行；保留 V09-T07/T09 与 M1 证据。
 - [ ] 13.4 建立完整安装与运行资源口径（V093-C04）：分别记录压缩安装包、实际安装量、增量 Pack、模型/额外运行时/下载量、全进程树内存、冷/热启动、空闲与任务资源；验证 Base 无 3D/LLM 安装并完成 A/B，完成候选减法与净收益评审，未证明净收益的候选不进入发布包；保留 V09-T03/T11/T41、V091-T10 证据。
@@ -137,3 +137,4 @@
 - [x] 13.6 实现基于当前能力目录与 CapabilityRegistry 的 L0/L1 渐进说明适配（13.2 子集）：从声明 CapabilityDescriptor 与 registry entry 生成目的/可用性、输入输出与取消摘要，固定版本/build hash 并保留 health；L2 完整 Provider Schema 由后续 13.8 补齐。验证：L0/L1、版本/hash、未安装与目录不一致测试通过，不伪造 L2。
 - [x] 13.7 接入 Host 能力披露 L0/L1 接口与 CLI（13.2 子集）：新增只读 `GetCapabilityDisclosure`，复用 13.6 适配并固定版本/build hash；CLI 提供 `capability-disclosure` 查询并支持可选版本/hash；本步 L2 仍明确拒绝，后续由 13.8 补齐。验证：Host API L0/L1、版本/hash 测试通过；Host 协议版本升级为 2，无新状态或数据库写入。
 - [x] 13.8 导出当前 5 个 Capability 的 L2 输入 JSON Schema（13.2 子集）：使用与实际请求结构一致的 Rust 合同生成 Schema（固定 schemars 1.2.3，MIT），覆盖 RenderSpec/Composition 等嵌套类型、ID 与 ContentHash 的字符串语义；接入 L2 披露与 Host/CLI。验证：5 个 Schema 结构测试、L2 Host 测试与全量测试通过，不维护第二份手工 Schema。
+- [x] 13.9 准备 Component Pack / ModelManifest 语义声明源（13.1 子集）：定义最小 Reviewed Component Pack 语义视图、组件实例绑定与 Model 语义清单，按固定 Revision、Pack/Model 版本投影为 `SemanticTargetDeclaration`；验证 Slot/Group/Role、组件子对象/模型 part/anchor、版本/hash 绑定、未知/空/重复目标测试通过。不新增数据库或第二语义事实，未接入 Host/Compiler。

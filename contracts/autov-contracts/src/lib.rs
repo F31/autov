@@ -19,6 +19,7 @@ pub mod policy;
 pub mod ports;
 pub mod project;
 pub mod semantic;
+pub mod semantic_source;
 pub mod speech;
 pub mod time;
 pub mod worker;
