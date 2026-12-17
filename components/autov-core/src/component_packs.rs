@@ -8,10 +8,13 @@
 use crate::transaction::within_transaction;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
 use autov_contracts::composition::{Composition, LockedProperty};
+use autov_contracts::content::{
+    AssetKind, AssetRef, ContentHash, DatasetSnapshot, MAX_DATASET_SNAPSHOT_BYTES,
+};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::PackId;
-use autov_contracts::ports::{Repositories, UnitOfWork};
-use std::collections::BTreeMap;
+use autov_contracts::ports::{BlobStore, Repositories, UnitOfWork};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Registers one reviewed pack manifest. Re-registering identical content is
 /// idempotent; changing content under an existing pack version is rejected.
@@ -75,6 +78,154 @@ pub fn list_component_packs(uow: &mut dyn UnitOfWork) -> CoreResult<Vec<Register
     within_transaction(uow, |repositories| {
         repositories.content().list_component_packs()
     })
+}
+
+/// Loads registered manifests for a set of pinned pack id/version pairs.
+pub fn manifests_for_pins(
+    uow: &mut dyn UnitOfWork,
+    pins: &[(PackId, String)],
+) -> CoreResult<Vec<ComponentPackManifest>> {
+    within_transaction(uow, |repositories| {
+        let mut manifests = BTreeMap::new();
+        for (pack_id, version) in pins {
+            let key = (pack_id.clone(), version.clone());
+            if manifests.contains_key(&key) {
+                continue;
+            }
+            let pack = repositories
+                .content()
+                .get_component_pack(pack_id, version)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "component pack {}@{} is not registered in this workspace",
+                            pack_id, version
+                        ),
+                    )
+                    .with_stage("component.pack")
+                    .with_details(serde_json::json!({
+                        "reason": "component_pack_not_registered",
+                        "pack_id": pack_id.as_str(),
+                        "version": version,
+                    }))
+                })?;
+            manifests.insert(key, pack.manifest);
+        }
+        Ok(manifests.into_values().collect())
+    })
+}
+
+/// Resolves pinned dataset references through managed blobs. Asset identity,
+/// hash, kind and production representation are checked before a snapshot is
+/// returned to a pure compiler/command context.
+pub fn resolve_dataset_snapshots(
+    uow: &mut dyn UnitOfWork,
+    blobs: &dyn BlobStore,
+    data_refs: &[AssetRef],
+) -> CoreResult<BTreeMap<ContentHash, DatasetSnapshot>> {
+    if data_refs.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let mut hashes = BTreeSet::new();
+    within_transaction(uow, |repositories| {
+        for data_ref in data_refs {
+            let asset = repositories
+                .content()
+                .get_asset(&data_ref.asset_id)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!("component dataset asset {} is missing", data_ref.asset_id),
+                    )
+                    .with_stage("component.dataset")
+                    .with_details(serde_json::json!({
+                        "reason": "component_dataset_asset_missing",
+                        "asset_id": data_ref.asset_id.as_str(),
+                    }))
+                })?;
+            if asset.kind != AssetKind::DatasetAsset {
+                return Err(CoreError::validation(format!(
+                    "component dataset asset {} must be a DatasetAsset",
+                    data_ref.asset_id
+                ))
+                .with_stage("component.dataset")
+                .with_details(serde_json::json!({
+                    "reason": "component_dataset_asset_kind",
+                    "asset_id": data_ref.asset_id.as_str(),
+                })));
+            }
+            if asset.content_hash != data_ref.content_hash {
+                return Err(CoreError::validation(format!(
+                    "component dataset asset {} hash does not match its data_ref",
+                    data_ref.asset_id
+                ))
+                .with_stage("component.dataset")
+                .with_details(serde_json::json!({
+                    "reason": "component_dataset_asset_hash",
+                    "asset_id": data_ref.asset_id.as_str(),
+                })));
+            }
+            let representations = repositories
+                .content()
+                .list_representations(&data_ref.asset_id)?;
+            let production_ready = representations.iter().any(|representation| {
+                representation
+                    .representation_kind
+                    .production_input_allowed()
+                    && representation.content_hash == data_ref.content_hash
+            });
+            if !production_ready {
+                return Err(CoreError::validation(format!(
+                    "component dataset {} requires an Original or Mezzanine representation",
+                    data_ref.asset_id
+                ))
+                .with_stage("component.dataset")
+                .with_details(serde_json::json!({
+                    "reason": "component_dataset_representation",
+                    "asset_id": data_ref.asset_id.as_str(),
+                })));
+            }
+            hashes.insert(data_ref.content_hash.clone());
+        }
+        Ok(())
+    })?;
+    let mut datasets = BTreeMap::new();
+    for hash in hashes {
+        let bytes = blobs.read(&hash, MAX_DATASET_SNAPSHOT_BYTES)?;
+        let snapshot: DatasetSnapshot = serde_json::from_slice(&bytes).map_err(|error| {
+            CoreError::new(
+                ErrorCode::ValidationFailed,
+                format!(
+                    "component dataset snapshot {} is not valid JSON: {error}",
+                    hash.as_str()
+                ),
+            )
+            .with_stage("component.dataset")
+            .with_details(serde_json::json!({
+                "reason": "dataset_snapshot_invalid",
+                "content_hash": hash.as_str(),
+            }))
+        })?;
+        snapshot.validate().map_err(|error| {
+            CoreError::new(
+                error.code,
+                format!(
+                    "component dataset snapshot {} is invalid: {}",
+                    hash.as_str(),
+                    error.message
+                ),
+            )
+            .with_stage("component.dataset")
+            .with_details(
+                error
+                    .details
+                    .unwrap_or_else(|| serde_json::json!({ "reason": "dataset_snapshot_invalid" })),
+            )
+        })?;
+        datasets.insert(hash, snapshot);
+    }
+    Ok(datasets)
 }
 
 /// Resolves the unique registered manifests pinned by one composition. The

@@ -1,22 +1,26 @@
-use crate::commands::apply_composition_commands;
+use crate::commands::{
+    apply_composition_commands, apply_composition_commands_with_context, AppliedComposition,
+};
 use crate::component_packs;
 use crate::ids::revision_id_for;
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
 use autov_contracts::component::{ComponentInstance, ComponentSlotValue};
+use autov_contracts::component_pack::ComponentPackManifest;
 use autov_contracts::composition::{Canvas, Color, Composition, LayerContent};
 use autov_contracts::content::{
-    AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage, ContentHash,
+    AssetKind, AssetRef, AssetRelation, AssetRelationKind, AssetUsage, ContentHash, DatasetSnapshot,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
-use autov_contracts::ports::{Repositories, StoredIdempotency, UnitOfWork};
+use autov_contracts::ids::{LayerId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use autov_contracts::ports::{BlobStore, Repositories, StoredIdempotency, UnitOfWork};
 use autov_contracts::project::{
     validate_idempotency_key, AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult,
-    ApplyCommandsRequest, CommandResult, CreateProjectRequest, Project, ProjectCreateResult,
-    Revision, VideoGoalSpec,
+    ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest, Project,
+    ProjectCreateResult, Revision, VideoGoalSpec,
 };
 use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Serialize)]
 struct ApplyDigest<'a> {
@@ -118,6 +122,26 @@ pub fn apply_commands(
     request: &ApplyCommandsRequest,
     now_ms: i64,
 ) -> CoreResult<CommandResult> {
+    apply_commands_internal(uow, None, request, now_ms)
+}
+
+/// Same command use case as `apply_commands`, with the managed blob store
+/// available for detach previews that need fixed dataset snapshots.
+pub fn apply_commands_with_blobs(
+    uow: &mut dyn UnitOfWork,
+    blobs: &dyn BlobStore,
+    request: &ApplyCommandsRequest,
+    now_ms: i64,
+) -> CoreResult<CommandResult> {
+    apply_commands_internal(uow, Some(blobs), request, now_ms)
+}
+
+fn apply_commands_internal(
+    uow: &mut dyn UnitOfWork,
+    blobs: Option<&dyn BlobStore>,
+    request: &ApplyCommandsRequest,
+    now_ms: i64,
+) -> CoreResult<CommandResult> {
     request.validate_envelope()?;
     if request.actor.trim().is_empty() {
         return Err(CoreError::validation("command actor must not be empty"));
@@ -128,6 +152,21 @@ pub fn apply_commands(
         base_revision_id: &request.base_revision_id,
         commands: &request.commands,
     })?)?;
+    let detach_context = if request
+        .commands
+        .iter()
+        .any(|command| matches!(command, CompositionCommand::DetachComponent { .. }))
+    {
+        Some(resolve_detach_command_context(
+            uow,
+            blobs,
+            &request.project_id,
+            &request.base_revision_id,
+            &request.commands,
+        )?)
+    } else {
+        None
+    };
     within_transaction(uow, |repositories| {
         let project = repositories
             .projects()
@@ -160,7 +199,11 @@ pub fn apply_commands(
                     "idempotency key was reused with different command parameters",
                 ));
             }
-            let replay = apply_composition_commands(&base_revision.composition, &request.commands)?;
+            let replay = apply_command_batch(
+                &base_revision.composition,
+                &request.commands,
+                detach_context.as_ref(),
+            )?;
             let revision = repositories
                 .revisions()
                 .get_revision(&record.revision_id)?
@@ -187,7 +230,11 @@ pub fn apply_commands(
             )));
         }
 
-        let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
+        let applied = apply_command_batch(
+            &base_revision.composition,
+            &request.commands,
+            detach_context.as_ref(),
+        )?;
         component_packs::validate_composition_component_state(repositories, &applied.composition)?;
         let new_revision_number = base_revision.revision_number.saturating_add(1);
         let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
@@ -244,6 +291,101 @@ pub fn apply_commands(
     })
 }
 
+struct DetachCommandContext {
+    packs: Vec<ComponentPackManifest>,
+    datasets: BTreeMap<ContentHash, DatasetSnapshot>,
+}
+
+fn apply_command_batch(
+    base: &Composition,
+    commands: &[CompositionCommand],
+    context: Option<&DetachCommandContext>,
+) -> CoreResult<AppliedComposition> {
+    match context {
+        Some(context) => apply_composition_commands_with_context(
+            base,
+            commands,
+            &context.packs,
+            &context.datasets,
+        ),
+        None => apply_composition_commands(base, commands),
+    }
+}
+
+fn resolve_detach_command_context(
+    uow: &mut dyn UnitOfWork,
+    blobs: Option<&dyn BlobStore>,
+    project_id: &ProjectId,
+    base_revision_id: &RevisionId,
+    commands: &[CompositionCommand],
+) -> CoreResult<DetachCommandContext> {
+    let (pins, data_refs) = within_transaction(uow, |repositories| {
+        let base = repositories
+            .revisions()
+            .get_revision(base_revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("base revision {base_revision_id} not found"))
+            })?;
+        if &base.project_id != project_id {
+            return Err(CoreError::validation(
+                "base revision belongs to a different project",
+            ));
+        }
+        let mut pins = BTreeSet::new();
+        let mut data_refs = BTreeSet::new();
+        for instance in &base.composition.components {
+            pins.insert((instance.pack_id.clone(), instance.pack_version.clone()));
+            if let Some(data_ref) = &instance.data_ref {
+                data_refs.insert((data_ref.asset_id.clone(), data_ref.content_hash.clone()));
+            }
+        }
+        for command in commands {
+            match command {
+                CompositionCommand::InstantiateComponent { instance } => {
+                    pins.insert((instance.pack_id.clone(), instance.pack_version.clone()));
+                    if let Some(data_ref) = &instance.data_ref {
+                        data_refs
+                            .insert((data_ref.asset_id.clone(), data_ref.content_hash.clone()));
+                    }
+                }
+                CompositionCommand::SetComponentDataRef {
+                    data_ref: Some(data_ref),
+                    ..
+                } => {
+                    data_refs.insert((data_ref.asset_id.clone(), data_ref.content_hash.clone()));
+                }
+                _ => {}
+            }
+        }
+        Ok((pins, data_refs))
+    })?;
+    let pins = pins.into_iter().collect::<Vec<(PackId, String)>>();
+    let packs = component_packs::manifests_for_pins(uow, &pins)?;
+    let data_refs = data_refs
+        .into_iter()
+        .map(|(asset_id, content_hash)| AssetRef {
+            asset_id,
+            content_hash,
+        })
+        .collect::<Vec<_>>();
+    let datasets = if data_refs.is_empty() {
+        BTreeMap::new()
+    } else {
+        let blobs = blobs.ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::MissingInput,
+                "component detach with a dataset binding requires the managed blob store",
+            )
+            .with_stage("composition.component")
+            .with_details(serde_json::json!({
+                "reason": "component_dataset_blob_store_missing",
+            }))
+        })?;
+        component_packs::resolve_dataset_snapshots(uow, blobs, &data_refs)?
+    };
+    Ok(DetachCommandContext { packs, datasets })
+}
+
 pub fn adopt_prepared_artifacts(
     uow: &mut dyn UnitOfWork,
     request: &AdoptPreparedArtifactsRequest,
@@ -257,6 +399,19 @@ pub fn adopt_prepared_artifacts(
         return Err(CoreError::validation(
             "adoption must include at least one artifact or command",
         ));
+    }
+    if request
+        .commands
+        .iter()
+        .any(|command| matches!(command, CompositionCommand::DetachComponent { .. }))
+    {
+        return Err(CoreError::validation(
+            "DetachComponent must be submitted through ApplyCommands, not artifact adoption",
+        )
+        .with_stage("project.adopt")
+        .with_details(serde_json::json!({
+            "reason": "detach_requires_apply_commands",
+        })));
     }
     let digest = ContentHash::new(canonical_hash(&AdoptDigest {
         project_id: &request.project_id,

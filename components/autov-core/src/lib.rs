@@ -6,6 +6,7 @@ pub mod capability_registry;
 pub mod clock;
 pub mod commands;
 pub mod compiler;
+pub mod component_detach;
 pub mod component_expand;
 pub mod component_packs;
 pub mod delivery;

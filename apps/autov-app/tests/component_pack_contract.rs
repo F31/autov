@@ -1,12 +1,14 @@
 use autov_app::service::HostService;
 use autov_contracts::api::{
-    CreateProductionPlanRequest, HostRequest, HostResponse, RegisterComponentPackRequest,
+    CreateProductionPlanRequest, HostRequest, HostResponse, PreviewComponentDetachRequest,
+    RegisterComponentPackRequest,
 };
 use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
     RenderSpec, RenderedFrames,
 };
 use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component_detach::ComponentDetachLossKind;
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
     ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
@@ -35,7 +37,8 @@ use autov_contracts::ports::{
     UnitOfWork,
 };
 use autov_contracts::project::{
-    ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+    AdoptPreparedArtifactsRequest, ApplyCommandsRequest, CommandResult, CompositionCommand,
+    CreateProjectRequest, VideoGoalSpec,
 };
 use autov_contracts::time::{Fps, RationalTime};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
@@ -1415,6 +1418,115 @@ fn production_plan_rejects_missing_dataset_snapshot_blob() -> Result<(), Box<dyn
     match response {
         HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::BlobMissing),
         other => panic!("missing dataset blob must fail, got {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn preview_and_detach_component_preserve_old_revision_and_remove_parameterization(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-detach")?;
+    let snapshot = dataset_snapshot();
+    let snapshot_bytes = serde_json::to_vec(&snapshot)?;
+    let (service, project_id, revision_id, _) =
+        setup_dataset_project(&workspace, &snapshot_bytes, true)?;
+    let instance_id = ComponentInstanceId::new("component-1")?;
+    let preview = match service.handle(HostRequest::PreviewComponentDetach(
+        PreviewComponentDetachRequest {
+            revision_id: revision_id.clone(),
+            instance_id: instance_id.clone(),
+        },
+    )) {
+        HostResponse::ComponentDetachPreview(preview) => preview,
+        other => panic!("unexpected component detach preview response: {other:?}"),
+    };
+    assert_eq!(preview.layers.len(), 5);
+    assert!(preview
+        .losses
+        .iter()
+        .any(|loss| loss.kind == ComponentDetachLossKind::DatasetBinding));
+    assert!(!preview.losses.is_empty());
+
+    let detached = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "detach-component",
+        vec![CompositionCommand::DetachComponent {
+            instance_id: instance_id.clone(),
+            preview_hash: preview.preview_hash.clone(),
+        }],
+    )?;
+    let revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: detached.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        other => panic!("unexpected detached revision response: {other:?}"),
+    };
+    assert!(revision.composition.components.is_empty());
+    assert_eq!(
+        revision.composition.scenes[0]
+            .layers
+            .iter()
+            .filter(|layer| layer.id.as_str().starts_with("component-row-"))
+            .count(),
+        2
+    );
+    assert!(revision.composition.manual_locks.is_empty());
+
+    let old_revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        other => panic!("unexpected old revision response: {other:?}"),
+    };
+    assert_eq!(old_revision.composition.components.len(), 1);
+    assert!(old_revision.composition.components[0].data_ref.is_some());
+
+    let adopt = service.handle(HostRequest::AdoptPreparedArtifacts(
+        AdoptPreparedArtifactsRequest {
+            project_id: project_id.clone(),
+            base_revision_id: revision_id.clone(),
+            idempotency_key: "detach-adopt".to_owned(),
+            artifacts: Vec::new(),
+            commands: vec![CompositionCommand::DetachComponent {
+                instance_id: instance_id.clone(),
+                preview_hash: preview.preview_hash.clone(),
+            }],
+            actor: "test".to_owned(),
+        },
+    ));
+    match adopt {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert_eq!(
+                error
+                    .details
+                    .as_ref()
+                    .and_then(|details| details.get("reason"))
+                    .and_then(|reason| reason.as_str()),
+                Some("detach_requires_apply_commands")
+            );
+        }
+        other => panic!("detach through adoption must be rejected: {other:?}"),
+    }
+
+    let old_plan = service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id,
+            revision_id: Some(revision_id),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    ));
+    match old_plan {
+        HostResponse::Plan(_) => {}
+        other => panic!("old component revision must remain expandable: {other:?}"),
     }
     Ok(())
 }

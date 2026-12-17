@@ -9,6 +9,8 @@
 > 进一步进展：任务 5.12 已将 Composition Schema 升级到 v3，增加组件 Slot/Data 手工锁与 `SetComponentSlot`/`SetComponentDataRef`；v2 快照可读取并迁移到 v3。
 >
 > 数据集进展：任务 5.13 已让固定 `data_ref` 绑定不可变 DatasetSnapshot 并按受控模板展开；Composition Schema 保持 v3，Pack schema 升级到 v3。
+>
+> Detach 进展：任务 5.14 已实现 `DetachComponent` 预览/损失报告与原生层固化；旧 Revision 仍保留 ComponentInstance，新 Revision 只保存原生对象。
 
 ## 实现
 

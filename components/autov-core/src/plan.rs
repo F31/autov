@@ -8,9 +8,6 @@ use crate::policy::{budget_entry_id_for_job, consume_grant_use, AuthorizationChe
 use crate::transaction::within_transaction;
 use autov_contracts::capability::{FileSource, LocalImportRequest, SourceFetchRequest};
 use autov_contracts::composition::{Composition, LayerContent};
-use autov_contracts::content::{
-    AssetKind, ContentHash, DatasetSnapshot, MAX_DATASET_SNAPSHOT_BYTES,
-};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
 use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
@@ -76,7 +73,13 @@ pub fn create_production_plan(
         CoreError::not_found(format!("revision {selected_revision_id} not found"))
     })?;
     let packs = component_packs::manifests_for_composition(uow, &revision.composition)?;
-    let datasets = resolve_component_datasets(uow, blobs, &revision.composition)?;
+    let data_refs = revision
+        .composition
+        .components
+        .iter()
+        .filter_map(|instance| instance.data_ref.clone())
+        .collect::<Vec<_>>();
+    let datasets = component_packs::resolve_dataset_snapshots(uow, blobs, &data_refs)?;
     let contract = compile_production_with_packs(&project, &revision, input, &packs, &datasets)?;
     let render_composition = contract
         .graph
@@ -95,106 +98,6 @@ pub fn create_production_plan(
         })?;
     validate_production_asset_representations(uow, render_composition)?;
     create_plan(uow, contract)
-}
-
-fn resolve_component_datasets(
-    uow: &mut dyn UnitOfWork,
-    blobs: &dyn BlobStore,
-    composition: &Composition,
-) -> CoreResult<BTreeMap<ContentHash, DatasetSnapshot>> {
-    if composition
-        .components
-        .iter()
-        .all(|instance| instance.data_ref.is_none())
-    {
-        return Ok(BTreeMap::new());
-    }
-    let hashes = within_transaction(uow, |repositories| {
-        let mut hashes = BTreeSet::new();
-        for instance in &composition.components {
-            let Some(data_ref) = &instance.data_ref else {
-                continue;
-            };
-            let asset = repositories
-                .content()
-                .get_asset(&data_ref.asset_id)?
-                .ok_or_else(|| {
-                    CoreError::new(
-                        ErrorCode::MissingInput,
-                        format!(
-                            "component instance {} data_ref asset {} is missing",
-                            instance.instance_id, data_ref.asset_id
-                        ),
-                    )
-                    .with_stage("plan.production.assets")
-                })?;
-            if asset.kind != AssetKind::DatasetAsset {
-                return Err(CoreError::validation(format!(
-                    "component instance {} data_ref {} must reference a DatasetAsset",
-                    instance.instance_id, data_ref.asset_id
-                ))
-                .with_stage("plan.production.assets"));
-            }
-            if asset.content_hash != data_ref.content_hash {
-                return Err(CoreError::validation(format!(
-                    "component instance {} data_ref {} hash does not match its asset",
-                    instance.instance_id, data_ref.asset_id
-                ))
-                .with_stage("plan.production.assets"));
-            }
-            let representations = repositories
-                .content()
-                .list_representations(&data_ref.asset_id)?;
-            let production_ready = representations.iter().any(|representation| {
-                representation
-                    .representation_kind
-                    .production_input_allowed()
-                    && representation.content_hash == data_ref.content_hash
-            });
-            if !production_ready {
-                return Err(CoreError::validation(format!(
-                    "component dataset {} requires an Original or Mezzanine representation",
-                    data_ref.asset_id
-                ))
-                .with_stage("plan.production.assets"));
-            }
-            hashes.insert(data_ref.content_hash.clone());
-        }
-        Ok(hashes)
-    })?;
-    let mut datasets = BTreeMap::new();
-    for hash in hashes {
-        let bytes = blobs.read(&hash, MAX_DATASET_SNAPSHOT_BYTES)?;
-        let snapshot: DatasetSnapshot = serde_json::from_slice(&bytes).map_err(|error| {
-            CoreError::new(
-                ErrorCode::ValidationFailed,
-                format!(
-                    "component dataset snapshot {} is not valid JSON: {error}",
-                    hash.as_str()
-                ),
-            )
-            .with_stage("plan.production.datasets")
-            .with_details(serde_json::json!({ "reason": "dataset_snapshot_invalid" }))
-        })?;
-        snapshot.validate().map_err(|error| {
-            CoreError::new(
-                error.code,
-                format!(
-                    "component dataset snapshot {} is invalid: {}",
-                    hash.as_str(),
-                    error.message
-                ),
-            )
-            .with_stage("plan.production.datasets")
-            .with_details(
-                error
-                    .details
-                    .unwrap_or_else(|| serde_json::json!({ "reason": "dataset_snapshot_invalid" })),
-            )
-        })?;
-        datasets.insert(hash, snapshot);
-    }
-    Ok(datasets)
 }
 
 fn validate_production_asset_representations(

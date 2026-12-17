@@ -29,8 +29,8 @@ use autov_core::plan_support::{
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
-    capability_disclosure, capability_registry, component_packs, delivery, events, job, knowledge,
-    plan, plan_observation, policy, retention,
+    capability_disclosure, capability_registry, component_detach, component_packs, delivery,
+    events, job, knowledge, plan, plan_observation, policy, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -332,12 +332,27 @@ impl HostService {
                 )?))
             }
             HostRequest::ApplyCommands(request) => {
+                let blobs = self.blob_store()?;
                 let mut uow = self.open_uow()?;
-                Ok(HostResponse::CommandsApplied(project::apply_commands(
+                Ok(HostResponse::CommandsApplied(
+                    project::apply_commands_with_blobs(
+                        &mut uow,
+                        &blobs,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
+            HostRequest::PreviewComponentDetach(request) => {
+                let mut uow = self.open_uow()?;
+                let blobs = self.blob_store()?;
+                let preview = component_detach::preview_component_detach_for_revision(
                     &mut uow,
-                    &request,
-                    SystemClock.now_ms(),
-                )?))
+                    &blobs,
+                    &request.revision_id,
+                    &request.instance_id,
+                )?;
+                Ok(HostResponse::ComponentDetachPreview(preview))
             }
             HostRequest::AdoptPreparedArtifacts(request) => {
                 let mut uow = self.open_uow()?;

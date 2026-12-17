@@ -1,4 +1,5 @@
 use crate::capability::{CapabilityRegistrySnapshot, FontResource, SourceFetchPurpose};
+use crate::component_detach::ComponentDetachPreview;
 use crate::component_pack::RegisteredComponentPack;
 use crate::content::{
     Artifact, ArtifactKind, Asset, AssetRelation, AssetUsage, ContentGcExecution, ContentGcPreview,
@@ -9,8 +10,8 @@ use crate::delivery::{AcceptanceReport, ExportReceipt, ReviewDecision};
 use crate::error::CoreError;
 use crate::events::{EventCursor, EventPage};
 use crate::ids::{
-    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PackId, PlanId, ProjectId, RevisionId,
-    WorkspaceId,
+    ArtifactId, AssetId, ComponentInstanceId, GrantId, JobId, KnowledgeEntryId, PackId, PlanId,
+    ProjectId, RevisionId, WorkspaceId,
 };
 use crate::job::{CancelOutcome, Job};
 use crate::observation::{CapabilityDisclosure, CapabilityDisclosureRequest};
@@ -23,7 +24,7 @@ use crate::project::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 3;
+pub const HOST_PROTOCOL_VERSION: u32 = 4;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -150,6 +151,13 @@ pub struct RemoveContentRetentionRootRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct PreviewComponentDetachRequest {
+    pub revision_id: RevisionId,
+    pub instance_id: ComponentInstanceId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExecuteContentGcRequest {
     pub preview_hash: ContentHash,
 }
@@ -270,6 +278,7 @@ pub enum HostRequest {
         revision_id: RevisionId,
     },
     ApplyCommands(ApplyCommandsRequest),
+    PreviewComponentDetach(PreviewComponentDetachRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
     CreateProbePlan(CreateProbePlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
@@ -373,6 +382,7 @@ pub enum HostResponse {
     Projects(Vec<Project>),
     Revision(Option<Revision>),
     CommandsApplied(CommandResult),
+    ComponentDetachPreview(ComponentDetachPreview),
     ArtifactsAdopted(AdoptPreparedArtifactsResult),
     Plan(PlanEnvelope),
     Grant(ApprovalGrant),

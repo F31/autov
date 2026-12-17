@@ -1,10 +1,14 @@
+use crate::component_detach;
+use autov_contracts::component_pack::ComponentPackManifest;
 use autov_contracts::composition::{
     Canvas, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
     SequenceConstraint, TrackItemSource,
 };
+use autov_contracts::content::{ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ComponentInstanceId, LayerId, SceneId};
 use autov_contracts::project::{ChangedObject, CompositionCommand};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppliedComposition {
@@ -18,10 +22,22 @@ pub fn apply_composition_commands(
     base: &Composition,
     commands: &[CompositionCommand],
 ) -> CoreResult<AppliedComposition> {
+    apply_composition_commands_with_context(base, commands, &[], &BTreeMap::new())
+}
+
+/// Applies a command batch with already resolved component pack manifests and
+/// dataset snapshots. Only detach needs this context; other commands keep the
+/// same pure behavior as `apply_composition_commands`.
+pub fn apply_composition_commands_with_context(
+    base: &Composition,
+    commands: &[CompositionCommand],
+    packs: &[ComponentPackManifest],
+    datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
+) -> CoreResult<AppliedComposition> {
     let mut composition = base.clone().migrate_to_current()?;
     let mut changed = Vec::new();
     for command in commands {
-        apply_one(&mut composition, command, &mut changed)?;
+        apply_one(&mut composition, command, &mut changed, packs, datasets)?;
     }
     composition.validate()?;
     Ok(AppliedComposition {
@@ -34,6 +50,8 @@ fn apply_one(
     composition: &mut Composition,
     command: &CompositionCommand,
     changed: &mut Vec<ChangedObject>,
+    packs: &[ComponentPackManifest],
+    datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
 ) -> CoreResult<()> {
     match command {
         CompositionCommand::SetCanvas {
@@ -365,6 +383,19 @@ fn apply_one(
                 })?;
             instance.data_ref = data_ref.clone();
             changed.push(changed_object("component_data", instance_id));
+        }
+        CompositionCommand::DetachComponent {
+            instance_id,
+            preview_hash,
+        } => {
+            let applied = component_detach::detach_component_in_composition(
+                composition,
+                instance_id,
+                preview_hash,
+                packs,
+                datasets,
+            )?;
+            changed.extend(applied.changed_objects);
         }
     }
     Ok(())

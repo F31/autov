@@ -223,6 +223,10 @@ pub enum CompositionCommand {
         instance_id: ComponentInstanceId,
         data_ref: Option<AssetRef>,
     },
+    DetachComponent {
+        instance_id: ComponentInstanceId,
+        preview_hash: ContentHash,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

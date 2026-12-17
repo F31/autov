@@ -5,6 +5,8 @@
 > 结论：组件 Slot 与 data_ref 可通过 Composition 命令做参数级编辑；更新值按固定 Pack 的 Slot Schema 校验（类型、必填、文本上限、数值范围），未注册 Pack、未知 Slot、错误类型/范围和不存在的组件实例均被拒绝；组件 Slot/Data 手工锁可阻止后续更新，移除锁后可继续编辑。任务 5.12 已勾选；5.5、5.6 与 13.1 仍未完成。
 >
 > 后续进展：任务 5.13 已实现固定 DatasetSnapshot 的受控数据绑定（柱状图/文本列表）与 Plan/Blob 解析；本报告“Compiler 仍拒绝 data_ref”的边界仅对应 5.12 步骤，正式 Compiler 现对已声明数据集模板展开，未声明模板或未解析快照仍失败关闭。
+>
+> 进一步进展：任务 5.14 已实现 Component Detach 预览与原生固化，Slot/Data 手工锁会被移除并作为损失展示；旧 Revision 保留原组件与锁。
 
 ## 实现
 
