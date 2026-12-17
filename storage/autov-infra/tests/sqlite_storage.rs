@@ -16,6 +16,7 @@ use autov_contracts::content::{
     AssetUsage, ContentHash, ImportSession, ImportSessionState, ImportSourceKind, Representation,
     RepresentationKind, RightsRecord,
 };
+use autov_contracts::editability::{ComponentEditability, EditabilityLevel};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, ImportSessionId, JobId, LeaseId, NodeId, PackId, PlanId,
@@ -129,6 +130,10 @@ fn sample_component_pack() -> CoreResult<RegisteredComponentPack> {
                     dataset: None,
                 },
                 required_features: BTreeSet::from(["2d".to_owned()]),
+                editability: Some(ComponentEditability {
+                    levels: BTreeSet::from([EditabilityLevel::E2]),
+                    operations: BTreeSet::new(),
+                }),
             }],
         },
         "review:pack-card@1.0.0",

@@ -17,6 +17,9 @@ use autov_contracts::content::{
     AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot, DatasetValueKind,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
+use autov_contracts::editability::{
+    ComponentEditOperation, ComponentEditability, EditabilityLevel,
+};
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{
     AssetId, ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId,
@@ -238,6 +241,17 @@ fn component_pack_manifest() -> ComponentPackManifest {
                 dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
+                operations: BTreeSet::from([
+                    ComponentEditOperation::SetSlot,
+                    ComponentEditOperation::SetDataRef,
+                    ComponentEditOperation::OverrideTransform,
+                    ComponentEditOperation::OverrideOpacity,
+                    ComponentEditOperation::OverrideText,
+                    ComponentEditOperation::OverrideColor,
+                ]),
+            }),
         }],
     }
 }
@@ -255,6 +269,7 @@ fn production_compilation_requires_resolved_component_packs() {
         stable_subobject_ids: vec!["subtitle".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        manual_override: BTreeMap::new(),
     });
     let error = compile_production(
         &project,

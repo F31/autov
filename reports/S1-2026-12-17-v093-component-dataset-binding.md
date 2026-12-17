@@ -5,6 +5,8 @@
 > 结论：DatasetSnapshot 校验、Component Pack schema v3 数据集模板、确定性行映射与稳定键派生层 ID、Compiler 数据集哈希依赖、Plan 的 Blob 校验读取与缺失失败均已实现。任务 5.13 已勾选；5.5、5.6 与 13.1 仍未完成。
 >
 > 后续进展：任务 5.14 已加入 Component Detach 预览/损失报告与原生固化；数据集绑定可以随组件 Detach 冻结为原生层，旧 Revision 保留数据绑定并可继续展开。Detach 不实现数据集交互编辑、人工子对象覆盖或 2.5D。
+>
+> 进一步进展：任务 5.15 已加入静态子对象人工覆盖与 E1/E2 Editability 声明；Dataset 行仍不可覆盖，Slot 更新与覆盖冲突会结构化拒绝。
 
 ## 实现
 

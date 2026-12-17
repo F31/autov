@@ -98,6 +98,7 @@ fn component_instance() -> ComponentInstance {
         stable_subobject_ids: vec!["title-layer".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        manual_override: Default::default(),
     }
 }
 

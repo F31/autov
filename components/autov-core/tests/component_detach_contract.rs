@@ -1,4 +1,4 @@
-use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component::{ComponentManualOverride, ComponentSlotValue};
 use autov_contracts::component_detach::ComponentDetachLossKind;
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
@@ -16,6 +16,9 @@ use autov_contracts::composition::{
 use autov_contracts::content::{
     ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot, DatasetValueKind,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
+};
+use autov_contracts::editability::{
+    ComponentEditOperation, ComponentEditability, EditabilityLevel,
 };
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, SceneId};
@@ -105,6 +108,20 @@ fn manifest() -> ComponentPackManifest {
                 dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
+                operations: BTreeSet::from([
+                    ComponentEditOperation::SetSlot,
+                    ComponentEditOperation::SetDataRef,
+                    ComponentEditOperation::OverrideTransform,
+                    ComponentEditOperation::OverrideOpacity,
+                    ComponentEditOperation::OverrideText,
+                    ComponentEditOperation::OverrideColor,
+                    ComponentEditOperation::OverrideWidth,
+                    ComponentEditOperation::OverrideHeight,
+                    ComponentEditOperation::OverrideCornerRadius,
+                ]),
+            }),
         }],
     }
 }
@@ -115,6 +132,13 @@ fn dataset_manifest() -> ComponentPackManifest {
     component.stable_subobjects = vec!["bar".to_owned()];
     component.template.layers.clear();
     component.template.animations.clear();
+    component.editability = Some(ComponentEditability {
+        levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
+        operations: BTreeSet::from([
+            ComponentEditOperation::SetSlot,
+            ComponentEditOperation::SetDataRef,
+        ]),
+    });
     component.template.dataset = Some(ComponentDatasetTemplate::BarChart(
         ComponentDatasetBarChartTemplate {
             key_column: "product_id".to_owned(),
@@ -440,4 +464,63 @@ fn detach_materializes_dataset_layers_and_reports_the_frozen_binding() {
         .composition
         .validate()
         .expect("detached dataset layers");
+}
+
+#[test]
+fn detach_reports_and_materializes_manual_subobject_overrides() {
+    let manifest = manifest();
+    let mut composition = composition_with(&manifest, None);
+    composition.components[0].manual_override.insert(
+        "title".to_owned(),
+        ComponentManualOverride {
+            text: Some("Manual title".to_owned()),
+            color: Some(Color::opaque(9, 8, 7)),
+            ..Default::default()
+        },
+    );
+    composition
+        .validate()
+        .expect("composition with manual override");
+    let preview = preview_component_detach(
+        &composition,
+        &instance_id(),
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("override detach preview");
+    assert!(preview
+        .losses
+        .iter()
+        .any(|loss| loss.kind == ComponentDetachLossKind::ManualOverrides));
+    let title = preview
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Text(text) if text.text == "Manual title"
+            )
+        })
+        .expect("preview contains overridden title");
+    match &title.content {
+        LayerContent::Text(text) => assert_eq!(text.color, Color::opaque(9, 8, 7)),
+        other => panic!("expected overridden text, got {other:?}"),
+    }
+
+    let applied = apply_composition_commands_with_context(
+        &composition,
+        &[CompositionCommand::DetachComponent {
+            instance_id: instance_id(),
+            preview_hash: preview.preview_hash.clone(),
+        }],
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("override detach");
+    assert!(applied.composition.scenes[0].layers.iter().any(|layer| {
+        matches!(
+            &layer.content,
+            LayerContent::Text(text) if text.text == "Manual title"
+        )
+    }));
 }

@@ -2,13 +2,15 @@
 //!
 //! Expansion derives native 2D layers and animations from a fixed Revision,
 //! a fixed component instance, its pinned reviewed pack and the already
-//! resolved dataset snapshots. It never reads storage, resolves latest versions
-//! or executes pack code. The derived composition keeps no component instances,
-//! so the existing 2D renderer keeps its fail-closed guard for unexpanded
-//! RenderSpecs.
+//! resolved dataset snapshots, including schema-permitted manual subobject
+//! overrides. It never reads storage, resolves latest versions or executes pack
+//! code. The derived composition keeps no component instances, so the existing
+//! 2D renderer keeps its fail-closed guard for unexpanded RenderSpecs.
 
 use autov_contracts::canonical::sha256_hex;
-use autov_contracts::component::{ComponentInstance, ComponentSlotValue};
+use autov_contracts::component::{
+    ComponentInstance, ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
+};
 use autov_contracts::component_pack::{ComponentDefinition, ComponentPackManifest};
 use autov_contracts::component_template::{
     ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentDatasetTextListTemplate,
@@ -242,13 +244,17 @@ pub fn expand_composition(
                     "transform.rotation_deg",
                 )?,
             };
-            new_layers.push(Layer {
+            let mut layer = Layer {
                 id: layer_id,
                 parent,
                 transform,
                 opacity: resolver.number(&template_layer.opacity, "opacity")?,
                 content: resolve_content(&resolver, &template_layer.content)?,
-            });
+            };
+            if let Some(manual) = instance.manual_override.get(&template_layer.subobject_id) {
+                layer = apply_manual_override(layer, manual, instance)?;
+            }
+            new_layers.push(layer);
         }
         if let Some((template, snapshot, data_ref)) = &dataset_input {
             new_layers.extend(resolve_dataset_layers(
@@ -457,6 +463,110 @@ fn resolve_dataset_layers(
             resolve_text_list_layers(instance, list, snapshot, existing_layer_ids)
         }
     }
+}
+
+fn apply_manual_override(
+    mut layer: Layer,
+    manual: &ComponentManualOverride,
+    instance: &ComponentInstance,
+) -> CoreResult<Layer> {
+    if let Some(transform) = manual.transform {
+        layer.transform = transform;
+    }
+    if let Some(opacity) = manual.opacity {
+        layer.opacity = opacity;
+    }
+    if let Some(text) = &manual.text {
+        match &mut layer.content {
+            LayerContent::Text(spec) => spec.text = text.clone(),
+            _ => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::Text,
+                ))
+            }
+        }
+    }
+    if let Some(color) = manual.color {
+        match &mut layer.content {
+            LayerContent::Text(spec) => spec.color = color,
+            LayerContent::Rect(spec) => spec.color = color,
+            LayerContent::Image(_) => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::Color,
+                ))
+            }
+        }
+    }
+    if let Some(width) = manual.width {
+        match &mut layer.content {
+            LayerContent::Rect(spec) => spec.width = width,
+            LayerContent::Image(spec) => spec.width = width,
+            LayerContent::Text(_) => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::Width,
+                ))
+            }
+        }
+    }
+    if let Some(height) = manual.height {
+        match &mut layer.content {
+            LayerContent::Rect(spec) => spec.height = height,
+            LayerContent::Image(spec) => spec.height = height,
+            LayerContent::Text(_) => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::Height,
+                ))
+            }
+        }
+    }
+    if let Some(radius) = manual.corner_radius {
+        match &mut layer.content {
+            LayerContent::Rect(spec) => spec.corner_radius = radius,
+            LayerContent::Text(_) | LayerContent::Image(_) => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::CornerRadius,
+                ))
+            }
+        }
+    }
+    if let Some(asset) = &manual.asset {
+        match &mut layer.content {
+            LayerContent::Image(spec) => spec.asset = asset.clone(),
+            LayerContent::Text(_) | LayerContent::Rect(_) => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::Asset,
+                ))
+            }
+        }
+    }
+    Ok(layer)
+}
+
+fn override_property_error(
+    instance: &ComponentInstance,
+    layer_id: &LayerId,
+    property: ComponentOverrideProperty,
+) -> CoreError {
+    expand_error(
+        ErrorCode::ValidationFailed,
+        format!(
+            "component instance {} layer {} does not support manual override property {:?}",
+            instance.instance_id, layer_id, property
+        ),
+        "component_override_property_unsupported",
+    )
 }
 
 fn resolve_bar_chart_layers(

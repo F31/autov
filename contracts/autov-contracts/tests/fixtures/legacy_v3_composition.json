@@ -1,0 +1,63 @@
+{
+  "schema_version": 3,
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "background": {
+      "r": 0,
+      "g": 0,
+      "b": 0,
+      "a": 255
+    }
+  },
+  "scenes": [
+    {
+      "id": "scene-a",
+      "duration": {
+        "kind": "fixed",
+        "duration": {
+          "ticks": 1,
+          "timebase_num": 1,
+          "timebase_den": 1
+        }
+      },
+      "layers": [],
+      "animations": []
+    }
+  ],
+  "primary_scene_track": {
+    "id": "primary",
+    "placement": {
+      "mode": "sequential",
+      "ordered_refs": ["scene-a"],
+      "constraints": []
+    }
+  },
+  "components": [
+    {
+      "instance_id": "component-1",
+      "scene_id": "scene-a",
+      "component_id": "card",
+      "pack_id": "pack-card",
+      "pack_version": "1.0.0",
+      "pack_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "stable_subobject_ids": ["title"],
+      "slot_values": {
+        "title": {
+          "kind": "text",
+          "text": "GPU"
+        }
+      },
+      "data_ref": null
+    }
+  ],
+  "manual_locks": [
+    {
+      "scene_id": "scene-a",
+      "layer_id": null,
+      "component_instance_id": "component-1",
+      "slot_name": "title",
+      "property": "component_slot"
+    }
+  ]
+}

@@ -1,9 +1,11 @@
-use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component::{
+    ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
+};
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
     ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
-    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2,
+    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
@@ -11,8 +13,11 @@ use autov_contracts::component_template::{
     ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
     TemplateNumber, TemplateText,
 };
-use autov_contracts::composition::{AnimationProperty, Color};
+use autov_contracts::composition::{AnimationProperty, Color, Transform};
 use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::editability::{
+    ComponentEditOperation, ComponentEditability, EditabilityLevel,
+};
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, RevisionId, SceneId};
 use autov_contracts::semantic::{SemanticTargetKey, StableTargetRef};
@@ -171,6 +176,20 @@ fn manifest() -> ComponentPackManifest {
                 dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
+                operations: BTreeSet::from([
+                    ComponentEditOperation::SetSlot,
+                    ComponentEditOperation::SetDataRef,
+                    ComponentEditOperation::OverrideTransform,
+                    ComponentEditOperation::OverrideOpacity,
+                    ComponentEditOperation::OverrideText,
+                    ComponentEditOperation::OverrideColor,
+                    ComponentEditOperation::OverrideWidth,
+                    ComponentEditOperation::OverrideHeight,
+                    ComponentEditOperation::OverrideCornerRadius,
+                ]),
+            }),
         }],
     }
 }
@@ -245,6 +264,14 @@ fn manifest_round_trips_and_hash_covers_declarations() {
         text: "Different default".to_owned(),
     });
     assert_ne!(slot_changed.content_hash().expect("hash"), hash);
+
+    let mut editability_changed = manifest.clone();
+    if let Some(editability) = &mut editability_changed.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideText);
+    }
+    assert_ne!(editability_changed.content_hash().expect("hash"), hash);
 
     let mut feature_changed = manifest;
     feature_changed.allowed_features.insert("3d".to_owned());
@@ -496,6 +523,7 @@ fn manifest_validates_templates_and_legacy_schema() {
     let mut legacy = manifest();
     legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION;
     legacy.components[0].template = ComponentTemplate::default();
+    legacy.components[0].editability = None;
     legacy
         .validate()
         .expect("legacy schema without a template remains readable");
@@ -646,6 +674,7 @@ fn manifest_validates_dataset_templates_and_legacy_v2_schema() {
 
     let mut legacy = manifest();
     legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2;
+    legacy.components[0].editability = None;
     legacy
         .validate()
         .expect("v2 template without a dataset remains readable");
@@ -665,6 +694,7 @@ fn manifest_validates_dataset_templates_and_legacy_v2_schema() {
 
     let mut v2_dataset = bound.clone();
     v2_dataset.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2;
+    v2_dataset.components[0].editability = None;
     let error = v2_dataset
         .validate()
         .expect_err("v2 must not carry dataset bindings");
@@ -729,4 +759,217 @@ fn manifest_validates_dataset_templates_and_legacy_v2_schema() {
         .validate()
         .expect_err("dataset rows are not animatable template layers");
     assert_eq!(reason(&error), Some("dataset_animation_unsupported"));
+}
+
+#[test]
+fn manifest_validates_editability_levels_and_legacy_v3_schema() {
+    let mut v3 = manifest();
+    v3.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3;
+    v3.components[0].editability = None;
+    v3.components[0]
+        .stable_subobjects
+        .extend(["bar".to_owned(), "bar_label".to_owned()]);
+    v3.components[0].template.dataset = Some(dataset_binding());
+    v3.validate()
+        .expect("v3 dataset template without editability remains readable");
+    let legacy_editability = v3.components[0].effective_editability();
+    assert!(legacy_editability.has_operation(ComponentEditOperation::SetSlot));
+    assert!(legacy_editability.has_operation(ComponentEditOperation::SetDataRef));
+    assert!(!legacy_editability.has_operation(ComponentEditOperation::OverrideText));
+
+    let mut v3_editability = v3.clone();
+    v3_editability.components[0].editability = manifest().components[0].editability.clone();
+    let error = v3_editability
+        .validate()
+        .expect_err("v3 must not carry an editability declaration");
+    assert_eq!(
+        reason(&error),
+        Some("editability_not_allowed_in_legacy_schema")
+    );
+
+    let mut missing = manifest();
+    missing.components[0].editability = None;
+    let error = missing
+        .validate()
+        .expect_err("current schema requires editability");
+    assert_eq!(reason(&error), Some("missing_component_editability"));
+
+    let mut missing_e2 = manifest();
+    if let Some(editability) = &mut missing_e2.components[0].editability {
+        editability.levels = BTreeSet::from([EditabilityLevel::E1]);
+    }
+    let error = missing_e2
+        .validate()
+        .expect_err("component editability requires E2");
+    assert_eq!(reason(&error), Some("editability_missing_e2"));
+
+    let mut e3 = manifest();
+    if let Some(editability) = &mut e3.components[0].editability {
+        editability.levels.insert(EditabilityLevel::E3);
+    }
+    let error = e3.validate().expect_err("component packs cannot claim E3");
+    assert_eq!(reason(&error), Some("editability_level_unsupported"));
+
+    let mut level_mismatch = manifest();
+    if let Some(editability) = &mut level_mismatch.components[0].editability {
+        editability.levels.remove(&EditabilityLevel::E1);
+    }
+    let error = level_mismatch
+        .validate()
+        .expect_err("E1 operations require the E1 level");
+    assert_eq!(reason(&error), Some("editability_level_mismatch"));
+
+    let mut unsupported = manifest();
+    if let Some(editability) = &mut unsupported.components[0].editability {
+        editability
+            .operations
+            .insert(ComponentEditOperation::OverrideAsset);
+    }
+    let error = unsupported
+        .validate()
+        .expect_err("edit operation must be supported by the template");
+    assert_eq!(reason(&error), Some("editability_operation_unsupported"));
+
+    let mut unsupported_slot = manifest();
+    unsupported_slot.components[0].slots.clear();
+    for layer in &mut unsupported_slot.components[0].template.layers {
+        if let ComponentLayerContent::Text(text) = &mut layer.content {
+            if matches!(text.text, TemplateText::Slot { .. }) {
+                text.text = TemplateText::Literal {
+                    value: "Literal".to_owned(),
+                };
+            }
+        }
+    }
+    let error = unsupported_slot
+        .validate()
+        .expect_err("set-slot edit operation requires slots");
+    assert_eq!(reason(&error), Some("editability_operation_unsupported"));
+}
+
+#[test]
+fn manifest_validates_schema_permitted_manual_overrides() {
+    let manifest = manifest();
+    let mut instance = build_component_instance(
+        &manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("valid component instance");
+    instance.manual_override.insert(
+        "title".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 10.0,
+                y: 20.0,
+                scale_x: 1.0,
+                scale_y: 1.0,
+                rotation_deg: 0.0,
+            }),
+            text: Some("Manual".to_owned()),
+            color: Some(Color::opaque(10, 20, 30)),
+            ..Default::default()
+        },
+    );
+    instance.manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            opacity: Some(0.5),
+            width: Some(300.0),
+            corner_radius: Some(12.0),
+            ..Default::default()
+        },
+    );
+    manifest
+        .validate_instance(&instance)
+        .expect("schema-permitted overrides");
+    assert!(instance.manual_override["title"]
+        .properties()
+        .contains(&ComponentOverrideProperty::Text));
+
+    let mut unsupported_property = instance.clone();
+    unsupported_property.manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            text: Some("Not a text layer".to_owned()),
+            ..Default::default()
+        },
+    );
+    let error = manifest
+        .validate_instance(&unsupported_property)
+        .expect_err("text override on a rect must fail");
+    assert_eq!(
+        reason(&error),
+        Some("component_override_property_unsupported")
+    );
+
+    let mut animated = instance.clone();
+    animated
+        .manual_override
+        .get_mut("title")
+        .expect("title override")
+        .opacity = Some(0.25);
+    let error = manifest
+        .validate_instance(&animated)
+        .expect_err("animated opacity cannot be overridden");
+    assert_eq!(reason(&error), Some("component_override_animated_property"));
+
+    let mut undeclared = manifest.clone();
+    if let Some(editability) = &mut undeclared.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideText);
+    }
+    let mut undeclared_instance = build_component_instance(
+        &undeclared,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("instance for undeclared editability");
+    undeclared_instance.manual_override.insert(
+        "title".to_owned(),
+        ComponentManualOverride {
+            text: Some("Manual".to_owned()),
+            ..Default::default()
+        },
+    );
+    let error = undeclared
+        .validate_instance(&undeclared_instance)
+        .expect_err("undeclared override operation must fail");
+    assert_eq!(reason(&error), Some("component_override_not_declared"));
+
+    let mut dataset_manifest = manifest.clone();
+    dataset_manifest.components[0]
+        .stable_subobjects
+        .extend(["bar".to_owned(), "bar_label".to_owned()]);
+    dataset_manifest.components[0].template.dataset = Some(dataset_binding());
+    let mut dataset_instance = build_component_instance(
+        &dataset_manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("dataset component instance");
+    dataset_instance.manual_override.insert(
+        "bar".to_owned(),
+        ComponentManualOverride {
+            opacity: Some(0.5),
+            ..Default::default()
+        },
+    );
+    let error = dataset_manifest
+        .validate_instance(&dataset_instance)
+        .expect_err("dataset rows are not static override targets");
+    assert_eq!(
+        reason(&error),
+        Some("component_override_target_not_static_layer")
+    );
 }

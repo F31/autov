@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）
 > 范围：为 ComponentInstance 实现受控 `DetachComponent`：先预览将生成的原生层/动画与损失，确认后以新 Revision 固化；旧 Revision 保留组件、Pack 版本与数据绑定，并可继续独立展开。不实现人工子对象覆盖、style/animation intent、2.5D 或 Pack 升级迁移。
 > 结论：Detach 预览、损失清单、预览哈希确认、固定 Pack/数据集上下文、原生层/动画固化、组件级手工锁移除与旧 Revision 保留已实现；任务 5.14 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.15 已加入 `manual_override` 与 E1/E2 Editability 声明；Detach 会固化人工覆盖并新增 `ManualOverrides` 损失。style_override、animation_intent、覆盖属性独立锁与 2.5D 仍未实现。
 
 ## 实现
 

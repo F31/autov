@@ -1,4 +1,6 @@
-use autov_contracts::component::{ComponentInstance, ComponentSlotValue};
+use autov_contracts::component::{
+    ComponentInstance, ComponentOverrideProperty, ComponentOverrideValue, ComponentSlotValue,
+};
 use autov_contracts::composition::{
     Canvas, Color, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
     TextLayer, Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
@@ -153,6 +155,7 @@ fn removing_a_scene_referenced_by_a_component_instance_is_rejected() {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        manual_override: Default::default(),
     });
     base.validate().expect("valid component composition");
     let error = apply_composition_commands(
@@ -180,6 +183,7 @@ fn instantiate_component_adds_once_and_rejects_duplicate_ids() {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        manual_override: Default::default(),
     };
     let commands = vec![
         CompositionCommand::AddScene {
@@ -216,6 +220,7 @@ fn component_instance(scene_id: &SceneId) -> ComponentInstance {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        manual_override: Default::default(),
     }
 }
 
@@ -491,4 +496,110 @@ fn legacy_composition_accepts_component_commands_after_migration() {
         COMPOSITION_SCHEMA_VERSION
     );
     assert_eq!(applied.composition.components.len(), 1);
+}
+
+#[test]
+fn component_override_commands_set_and_clear_values_and_reject_invalid_usage() {
+    let base = component_base();
+    let instance_id = ComponentInstanceId::new("component-1").expect("component instance");
+    let applied = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::SetComponentOverride {
+                instance_id: instance_id.clone(),
+                subobject_id: "title".to_owned(),
+                property: ComponentOverrideProperty::Text,
+                value: ComponentOverrideValue::Text {
+                    text: "Manual".to_owned(),
+                },
+            },
+            CompositionCommand::SetComponentOverride {
+                instance_id: instance_id.clone(),
+                subobject_id: "title".to_owned(),
+                property: ComponentOverrideProperty::Opacity,
+                value: ComponentOverrideValue::Opacity { opacity: 0.5 },
+            },
+        ],
+    )
+    .expect("component override commands");
+    let manual = applied.composition.components[0]
+        .manual_override
+        .get("title")
+        .expect("title override");
+    assert_eq!(manual.text.as_deref(), Some("Manual"));
+    assert_eq!(manual.opacity, Some(0.5));
+    assert_eq!(applied.changed_objects.len(), 2);
+    assert_eq!(applied.changed_objects[0].kind, "component_override");
+    assert_eq!(applied.changed_objects[0].id, "component-1:title:text");
+
+    let cleared = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::ClearComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+        }],
+    )
+    .expect("clear text override");
+    let manual = cleared.composition.components[0]
+        .manual_override
+        .get("title")
+        .expect("remaining opacity override");
+    assert!(manual.text.is_none());
+    assert_eq!(manual.opacity, Some(0.5));
+    let cleared = apply_composition_commands(
+        &cleared.composition,
+        &[CompositionCommand::ClearComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Opacity,
+        }],
+    )
+    .expect("clear opacity override");
+    assert!(cleared.composition.components[0].manual_override.is_empty());
+
+    let missing = apply_composition_commands(
+        &base,
+        &[CompositionCommand::ClearComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+        }],
+    )
+    .expect_err("clearing a missing override must fail");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+
+    let unknown = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "missing".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Text {
+                text: "x".to_owned(),
+            },
+        }],
+    )
+    .expect_err("override on unknown subobject must fail");
+    assert_eq!(unknown.code, ErrorCode::NotFound);
+
+    let mismatch = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetComponentOverride {
+            instance_id,
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Opacity { opacity: 0.5 },
+        }],
+    )
+    .expect_err("override value must match property");
+    assert_eq!(mismatch.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        mismatch
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_value_mismatch")
+    );
 }

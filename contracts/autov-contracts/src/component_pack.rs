@@ -10,11 +10,15 @@
 
 use crate::canonical::canonical_hash;
 use crate::component::{
-    ComponentInstance, ComponentSlotValue, MAX_COMPONENT_PACK_VERSION_BYTES,
-    MAX_COMPONENT_SLOT_TEXT_BYTES,
+    ComponentInstance, ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
+    MAX_COMPONENT_PACK_VERSION_BYTES, MAX_COMPONENT_SLOT_TEXT_BYTES,
 };
-use crate::component_template::ComponentTemplate;
+use crate::component_template::{
+    ComponentAnimationTemplate, ComponentLayerContent, ComponentTemplate, TemplateAsset,
+    TemplateNumber, TemplateText,
+};
 use crate::content::{AssetRef, ContentHash};
+use crate::editability::{ComponentEditOperation, ComponentEditability};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{validate_identifier, ComponentInstanceId, PackId, SceneId};
 use crate::semantic_source::{
@@ -24,10 +28,12 @@ use crate::semantic_source::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 3;
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 4;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added expansion templates but had no dataset-driven bindings.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
+/// Version 3 added dataset bindings but had no editability declaration.
+pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3: u32 = 3;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -65,6 +71,8 @@ pub struct ComponentDefinition {
     pub slots: Vec<ComponentSlotDefinition>,
     #[serde(default, skip_serializing_if = "ComponentTemplate::is_empty")]
     pub template: ComponentTemplate,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub editability: Option<ComponentEditability>,
     #[serde(default)]
     pub required_features: BTreeSet<String>,
 }
@@ -112,6 +120,7 @@ impl ComponentPackManifest {
             COMPONENT_PACK_SCHEMA_VERSION => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION => false,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2 => true,
+            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3 => true,
             version => {
                 return Err(pack_error(
                     ErrorCode::UnsupportedSchemaVersion,
@@ -123,7 +132,11 @@ impl ComponentPackManifest {
                 ));
             }
         };
-        let dataset_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
+        let dataset_allowed = matches!(
+            self.schema_version,
+            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3
+        );
+        let editability_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -167,6 +180,7 @@ impl ComponentPackManifest {
             )?;
             component.validate_slots()?;
             component.validate_template(template_required, dataset_allowed)?;
+            component.validate_editability(editability_allowed)?;
             for feature in &component.required_features {
                 validate_pack_identifier(
                     feature,
@@ -189,8 +203,8 @@ impl ComponentPackManifest {
 
     /// Canonical identity of the declarative manifest. The hash covers the
     /// pack version, license, allowed features, components, semantics, slot
-    /// schemas, expansion templates and dataset bindings. It does not assert
-    /// that external payload bytes exist.
+    /// schemas, expansion templates, dataset bindings and editability
+    /// declarations. It does not assert that external payload bytes exist.
     pub fn content_hash(&self) -> CoreResult<ContentHash> {
         self.validate()?;
         self.canonical_hash()
@@ -268,7 +282,8 @@ impl ComponentPackManifest {
                 "stable_subobject_mismatch",
             ));
         }
-        component.validate_slot_values(&instance.slot_values)
+        component.validate_slot_values(&instance.slot_values)?;
+        component.validate_manual_overrides(&instance.manual_override)
     }
 
     fn canonical_hash(&self) -> CoreResult<ContentHash> {
@@ -379,6 +394,241 @@ impl ComponentDefinition {
             slot.validate()?;
         }
         Ok(())
+    }
+
+    fn validate_editability(&self, allowed: bool) -> CoreResult<()> {
+        match (&self.editability, allowed) {
+            (Some(_), false) => {
+                return Err(validation_error(
+                    format!(
+                        "component {} declares editability but the pack schema version is legacy",
+                        self.component_id
+                    ),
+                    "editability_not_allowed_in_legacy_schema",
+                ));
+            }
+            (None, true) => {
+                return Err(validation_error(
+                    format!(
+                        "component {} must declare editability in the current pack schema",
+                        self.component_id
+                    ),
+                    "missing_component_editability",
+                ));
+            }
+            _ => {}
+        }
+        let Some(editability) = &self.editability else {
+            return Ok(());
+        };
+        editability.validate()?;
+        for operation in &editability.operations {
+            if !self.supports_edit_operation(*operation) {
+                return Err(validation_error(
+                    format!(
+                        "component {} declares edit operation {:?} that its template cannot support",
+                        self.component_id, operation
+                    ),
+                    "editability_operation_unsupported",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn supports_edit_operation(&self, operation: ComponentEditOperation) -> bool {
+        match operation {
+            ComponentEditOperation::SetSlot => !self.slots.is_empty(),
+            // Data binding is an editable instance operation even when the
+            // current template has no data binding; the compiler still rejects
+            // a data_ref that the template cannot expand.
+            ComponentEditOperation::SetDataRef => true,
+            ComponentEditOperation::OverrideTransform | ComponentEditOperation::OverrideOpacity => {
+                !self.template.layers.is_empty()
+            }
+            ComponentEditOperation::OverrideText => self
+                .template
+                .layers
+                .iter()
+                .any(|layer| matches!(&layer.content, ComponentLayerContent::Text(_))),
+            ComponentEditOperation::OverrideColor => self.template.layers.iter().any(|layer| {
+                matches!(
+                    &layer.content,
+                    ComponentLayerContent::Text(_) | ComponentLayerContent::Rect(_)
+                )
+            }),
+            ComponentEditOperation::OverrideWidth | ComponentEditOperation::OverrideHeight => {
+                self.template.layers.iter().any(|layer| {
+                    matches!(
+                        &layer.content,
+                        ComponentLayerContent::Rect(_) | ComponentLayerContent::Image(_)
+                    )
+                })
+            }
+            ComponentEditOperation::OverrideCornerRadius => self
+                .template
+                .layers
+                .iter()
+                .any(|layer| matches!(&layer.content, ComponentLayerContent::Rect(_))),
+            ComponentEditOperation::OverrideAsset => self
+                .template
+                .layers
+                .iter()
+                .any(|layer| matches!(&layer.content, ComponentLayerContent::Image(_))),
+        }
+    }
+
+    /// Effective editability for legacy manifests that predate the declaration:
+    /// preserve the previously available slot/data operations and grant no new
+    /// manual-override operations.
+    pub fn effective_editability(&self) -> ComponentEditability {
+        if let Some(editability) = &self.editability {
+            return editability.clone();
+        }
+        let mut operations = BTreeSet::new();
+        if !self.template.is_empty() {
+            if !self.slots.is_empty() {
+                operations.insert(ComponentEditOperation::SetSlot);
+            }
+            if self.template.dataset.is_some() {
+                operations.insert(ComponentEditOperation::SetDataRef);
+            }
+        }
+        ComponentEditability::legacy(operations)
+    }
+
+    fn validate_manual_overrides(
+        &self,
+        overrides: &BTreeMap<String, ComponentManualOverride>,
+    ) -> CoreResult<()> {
+        let editability = self.effective_editability();
+        for (subobject_id, manual) in overrides {
+            self.validate_manual_override(subobject_id, manual, &editability)?;
+        }
+        Ok(())
+    }
+
+    fn validate_manual_override(
+        &self,
+        subobject_id: &str,
+        manual: &ComponentManualOverride,
+        editability: &ComponentEditability,
+    ) -> CoreResult<()> {
+        manual.validate()?;
+        let Some(layer) = self
+            .template
+            .layers
+            .iter()
+            .find(|layer| layer.subobject_id == subobject_id)
+        else {
+            return Err(validation_error(
+                format!(
+                    "component {} manual override targets non-static subobject {subobject_id:?}",
+                    self.component_id
+                ),
+                "component_override_target_not_static_layer",
+            ));
+        };
+        for property in manual.properties() {
+            let operation = override_property_operation(property);
+            if !editability.has_operation(operation) {
+                return Err(validation_error(
+                    format!(
+                        "component {} did not declare manual override operation for property {:?}",
+                        self.component_id, property
+                    ),
+                    "component_override_not_declared",
+                ));
+            }
+            if !layer_supports_override(&layer.content, property) {
+                return Err(validation_error(
+                    format!(
+                        "component {} subobject {subobject_id:?} does not support override property {:?}",
+                        self.component_id, property
+                    ),
+                    "component_override_property_unsupported",
+                ));
+            }
+            if override_conflicts_with_animation(&self.template.animations, subobject_id, property)
+            {
+                return Err(validation_error(
+                    format!(
+                        "component {} subobject {subobject_id:?} property {:?} is animated and cannot be manually overridden",
+                        self.component_id, property
+                    ),
+                    "component_override_animated_property",
+                ));
+            }
+            if matches!(
+                property,
+                ComponentOverrideProperty::Width | ComponentOverrideProperty::Height
+            ) && matches!(&layer.content, ComponentLayerContent::Image(_))
+            {
+                let value = if property == ComponentOverrideProperty::Width {
+                    manual.width
+                } else {
+                    manual.height
+                };
+                if value.is_some_and(|value| value <= 0.0) {
+                    return Err(validation_error(
+                        format!(
+                            "component {} image override geometry must be positive",
+                            self.component_id
+                        ),
+                        "invalid_component_override_geometry",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether the template binds one overridden property to a named slot.
+    pub fn override_uses_slot(
+        &self,
+        subobject_id: &str,
+        property: ComponentOverrideProperty,
+        slot_name: &str,
+    ) -> bool {
+        let Some(layer) = self
+            .template
+            .layers
+            .iter()
+            .find(|layer| layer.subobject_id == subobject_id)
+        else {
+            return false;
+        };
+        match property {
+            ComponentOverrideProperty::Transform => {
+                number_uses_slot(&layer.transform.x, slot_name)
+                    || number_uses_slot(&layer.transform.y, slot_name)
+                    || number_uses_slot(&layer.transform.scale_x, slot_name)
+                    || number_uses_slot(&layer.transform.scale_y, slot_name)
+                    || number_uses_slot(&layer.transform.rotation_deg, slot_name)
+            }
+            ComponentOverrideProperty::Opacity => number_uses_slot(&layer.opacity, slot_name),
+            ComponentOverrideProperty::Text => match &layer.content {
+                ComponentLayerContent::Text(text) => text_binding_uses_slot(&text.text, slot_name),
+                _ => false,
+            },
+            ComponentOverrideProperty::Color | ComponentOverrideProperty::CornerRadius => false,
+            ComponentOverrideProperty::Width => match &layer.content {
+                ComponentLayerContent::Rect(rect) => number_uses_slot(&rect.width, slot_name),
+                ComponentLayerContent::Image(image) => number_uses_slot(&image.width, slot_name),
+                _ => false,
+            },
+            ComponentOverrideProperty::Height => match &layer.content {
+                ComponentLayerContent::Rect(rect) => number_uses_slot(&rect.height, slot_name),
+                ComponentLayerContent::Image(image) => number_uses_slot(&image.height, slot_name),
+                _ => false,
+            },
+            ComponentOverrideProperty::Asset => match &layer.content {
+                ComponentLayerContent::Image(image) => {
+                    asset_binding_uses_slot(&image.asset, slot_name)
+                }
+                _ => false,
+            },
+        }
     }
 
     fn validate_slot_values(
@@ -635,6 +885,7 @@ pub fn build_component_instance(
         stable_subobject_ids: component.stable_subobjects.clone(),
         slot_values,
         data_ref,
+        manual_override: BTreeMap::new(),
     };
     manifest.validate_instance_validated(&instance)?;
     Ok(instance)
@@ -644,6 +895,80 @@ fn validate_pack_identifier(value: &str, reason: &str, message: &str) -> CoreRes
     validate_identifier(value)
         .map_err(|_| validation_error(message, reason))
         .map(|_| ())
+}
+
+fn override_property_operation(property: ComponentOverrideProperty) -> ComponentEditOperation {
+    match property {
+        ComponentOverrideProperty::Transform => ComponentEditOperation::OverrideTransform,
+        ComponentOverrideProperty::Opacity => ComponentEditOperation::OverrideOpacity,
+        ComponentOverrideProperty::Text => ComponentEditOperation::OverrideText,
+        ComponentOverrideProperty::Color => ComponentEditOperation::OverrideColor,
+        ComponentOverrideProperty::Width => ComponentEditOperation::OverrideWidth,
+        ComponentOverrideProperty::Height => ComponentEditOperation::OverrideHeight,
+        ComponentOverrideProperty::CornerRadius => ComponentEditOperation::OverrideCornerRadius,
+        ComponentOverrideProperty::Asset => ComponentEditOperation::OverrideAsset,
+    }
+}
+
+fn layer_supports_override(
+    content: &ComponentLayerContent,
+    property: ComponentOverrideProperty,
+) -> bool {
+    match property {
+        ComponentOverrideProperty::Transform | ComponentOverrideProperty::Opacity => true,
+        ComponentOverrideProperty::Text => matches!(content, ComponentLayerContent::Text(_)),
+        ComponentOverrideProperty::Color => matches!(
+            content,
+            ComponentLayerContent::Text(_) | ComponentLayerContent::Rect(_)
+        ),
+        ComponentOverrideProperty::Width | ComponentOverrideProperty::Height => matches!(
+            content,
+            ComponentLayerContent::Rect(_) | ComponentLayerContent::Image(_)
+        ),
+        ComponentOverrideProperty::CornerRadius => {
+            matches!(content, ComponentLayerContent::Rect(_))
+        }
+        ComponentOverrideProperty::Asset => matches!(content, ComponentLayerContent::Image(_)),
+    }
+}
+
+fn override_conflicts_with_animation(
+    animations: &[ComponentAnimationTemplate],
+    subobject_id: &str,
+    property: ComponentOverrideProperty,
+) -> bool {
+    animations.iter().any(|animation| {
+        animation.target_subobject == subobject_id
+            && match property {
+                ComponentOverrideProperty::Transform => matches!(
+                    animation.property,
+                    crate::composition::AnimationProperty::X
+                        | crate::composition::AnimationProperty::Y
+                        | crate::composition::AnimationProperty::ScaleX
+                        | crate::composition::AnimationProperty::ScaleY
+                        | crate::composition::AnimationProperty::RotationDeg
+                ),
+                ComponentOverrideProperty::Opacity => {
+                    matches!(
+                        animation.property,
+                        crate::composition::AnimationProperty::Opacity
+                    )
+                }
+                _ => false,
+            }
+    })
+}
+
+fn number_uses_slot(binding: &TemplateNumber, slot_name: &str) -> bool {
+    matches!(binding, TemplateNumber::Slot { name } if name == slot_name)
+}
+
+fn text_binding_uses_slot(binding: &TemplateText, slot_name: &str) -> bool {
+    matches!(binding, TemplateText::Slot { name } if name == slot_name)
+}
+
+fn asset_binding_uses_slot(binding: &TemplateAsset, slot_name: &str) -> bool {
+    matches!(binding, TemplateAsset::Slot { name } if name == slot_name)
 }
 
 fn contains_control(value: &str) -> bool {

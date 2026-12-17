@@ -884,6 +884,7 @@ fn component_instances_are_rejected_until_the_renderer_expands_them() {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        manual_override: Default::default(),
     });
     let spec = render_spec(composition, Fps::new(1, 1).expect("fps"), 0, 1, Vec::new());
     let dir = TempDir::new("component-rejected");

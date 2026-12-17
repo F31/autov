@@ -7,6 +7,8 @@
 > 后续进展：任务 5.13 已实现固定 DatasetSnapshot 的受控数据绑定（柱状图/文本列表）与 Plan/Blob 解析；本报告“Compiler 仍拒绝 data_ref”的边界仅对应 5.12 步骤，正式 Compiler 现对已声明数据集模板展开，未声明模板或未解析快照仍失败关闭。
 >
 > 进一步进展：任务 5.14 已实现 Component Detach 预览与原生固化，Slot/Data 手工锁会被移除并作为损失展示；旧 Revision 保留原组件与锁。
+>
+> 覆盖进展：任务 5.15 已加入 `manual_override` 与 E1/E2 Editability 声明；Slot 锁保护被覆盖属性，Slot 更新若会改变被覆盖属性则拒绝。
 
 ## 实现
 

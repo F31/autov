@@ -1,11 +1,12 @@
 use autov_contracts::component::{
-    ComponentInstance, ComponentSlotValue, MAX_COMPONENT_SLOT_TEXT_BYTES,
+    ComponentInstance, ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
+    MAX_COMPONENT_SLOT_TEXT_BYTES,
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock, PlacementMode,
     PrimarySceneTrack, Scene, SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind,
-    COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
-    LEGACY_COMPOSITION_SCHEMA_VERSION_V2,
+    Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
+    LEGACY_COMPOSITION_SCHEMA_VERSION_V2, LEGACY_COMPOSITION_SCHEMA_VERSION_V3,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
@@ -158,6 +159,7 @@ fn component_instance(instance_id: &str) -> ComponentInstance {
             asset_id: AssetId::new("dataset-1").expect("asset id"),
             content_hash: ContentHash::from_bytes(b"dataset-snapshot"),
         }),
+        manual_override: BTreeMap::new(),
     }
 }
 
@@ -466,4 +468,132 @@ fn legacy_v2_snapshots_cannot_smuggle_component_locks() {
         .migrate_to_current()
         .expect_err("v2 with component locks is not losslessly migratable");
     assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+}
+
+#[test]
+fn legacy_v3_composition_with_locks_migrates_and_rejects_manual_overrides() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v3_composition.json")
+        .expect("legacy v3 fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v3 composition");
+    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V3);
+    legacy
+        .validate()
+        .expect("legacy v3 snapshot remains readable");
+    assert_eq!(legacy.components.len(), 1);
+    assert_eq!(legacy.manual_locks.len(), 1);
+
+    let migrated = legacy
+        .clone()
+        .migrate_to_current()
+        .expect("v3 with component locks migrates to current");
+    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
+    assert_eq!(migrated.components, legacy.components);
+    assert_eq!(migrated.manual_locks, legacy.manual_locks);
+    migrated
+        .validate()
+        .expect("migrated v3 composition is valid");
+
+    let mut disguised = migrated;
+    disguised.components[0].manual_override.insert(
+        "title".to_owned(),
+        ComponentManualOverride {
+            text: Some("Manual".to_owned()),
+            ..Default::default()
+        },
+    );
+    disguised.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V3;
+    let error = disguised
+        .validate()
+        .expect_err("v3 must not carry manual overrides");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = disguised
+        .migrate_to_current()
+        .expect_err("v3 with manual overrides is not losslessly migratable");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+}
+
+#[test]
+fn component_manual_overrides_are_bounded_and_consistent() {
+    let mut composition = composition_with_component();
+    composition.components[0].manual_override.insert(
+        "title".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 12.0,
+                y: 8.0,
+                scale_x: 1.0,
+                scale_y: 1.0,
+                rotation_deg: 0.0,
+            }),
+            opacity: Some(0.5),
+            text: Some("Manual title".to_owned()),
+            color: Some(Color::opaque(10, 20, 30)),
+            ..Default::default()
+        },
+    );
+    composition
+        .validate()
+        .expect("manual override composition is valid");
+    let manual = &composition.components[0].manual_override["title"];
+    assert!(manual
+        .properties()
+        .contains(&ComponentOverrideProperty::Text));
+    assert!(manual
+        .properties()
+        .contains(&ComponentOverrideProperty::Opacity));
+    let encoded = serde_json::to_string(&composition).expect("serialize override");
+    let decoded: Composition = serde_json::from_str(&encoded).expect("deserialize override");
+    assert_eq!(decoded, composition);
+
+    let mut unknown = composition.clone();
+    unknown.components[0].manual_override.insert(
+        "missing".to_owned(),
+        ComponentManualOverride {
+            text: Some("x".to_owned()),
+            ..Default::default()
+        },
+    );
+    let error = unknown
+        .validate()
+        .expect_err("override on unknown subobject must fail");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_unknown_subobject")
+    );
+
+    let mut empty = composition.clone();
+    empty.components[0]
+        .manual_override
+        .insert("title".to_owned(), ComponentManualOverride::default());
+    let error = empty.validate().expect_err("empty override must fail");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("empty_component_override")
+    );
+
+    let mut invalid = composition;
+    invalid.components[0]
+        .manual_override
+        .get_mut("title")
+        .expect("override entry")
+        .opacity = Some(2.0);
+    let error = invalid
+        .validate()
+        .expect_err("out-of-range override opacity must fail");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("invalid_component_override")
+    );
 }

@@ -1,4 +1,6 @@
-use crate::component::{ComponentInstance, ComponentSlotValue};
+use crate::component::{
+    ComponentInstance, ComponentOverrideProperty, ComponentOverrideValue, ComponentSlotValue,
+};
 use crate::composition::{Animation, Composition, Layer, ManualLock, PlacementMode, Transform};
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
@@ -226,6 +228,17 @@ pub enum CompositionCommand {
     DetachComponent {
         instance_id: ComponentInstanceId,
         preview_hash: ContentHash,
+    },
+    SetComponentOverride {
+        instance_id: ComponentInstanceId,
+        subobject_id: String,
+        property: ComponentOverrideProperty,
+        value: ComponentOverrideValue,
+    },
+    ClearComponentOverride {
+        instance_id: ComponentInstanceId,
+        subobject_id: String,
+        property: ComponentOverrideProperty,
     },
 }
 

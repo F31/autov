@@ -236,6 +236,11 @@ fn apply_commands_internal(
             detach_context.as_ref(),
         )?;
         component_packs::validate_composition_component_state(repositories, &applied.composition)?;
+        component_packs::validate_component_edit_changes(
+            repositories,
+            &base_revision.composition,
+            &applied.composition,
+        )?;
         let new_revision_number = base_revision.revision_number.saturating_add(1);
         let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
         let new_revision = Revision {
@@ -443,6 +448,11 @@ pub fn adopt_prepared_artifacts(
         }
         let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
         component_packs::validate_composition_component_state(repositories, &applied.composition)?;
+        component_packs::validate_component_edit_changes(
+            repositories,
+            &base_revision.composition,
+            &applied.composition,
+        )?;
         for artifact in &request.artifacts {
             let stored = repositories
                 .content()

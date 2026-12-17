@@ -13,6 +13,7 @@ pub mod component_template;
 pub mod composition;
 pub mod content;
 pub mod delivery;
+pub mod editability;
 pub mod error;
 pub mod events;
 pub mod ids;

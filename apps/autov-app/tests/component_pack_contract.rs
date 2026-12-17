@@ -7,7 +7,9 @@ use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
     RenderSpec, RenderedFrames,
 };
-use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component::{
+    ComponentOverrideProperty, ComponentOverrideValue, ComponentSlotValue,
+};
 use autov_contracts::component_detach::ComponentDetachLossKind;
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
@@ -26,6 +28,9 @@ use autov_contracts::content::{
     Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
     DatasetValueKind, Representation, RepresentationKind, RightsRecord,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
+};
+use autov_contracts::editability::{
+    ComponentEditOperation, ComponentEditability, EditabilityLevel,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
@@ -239,6 +244,20 @@ fn manifest() -> ComponentPackManifest {
                 dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
+                operations: BTreeSet::from([
+                    ComponentEditOperation::SetSlot,
+                    ComponentEditOperation::SetDataRef,
+                    ComponentEditOperation::OverrideTransform,
+                    ComponentEditOperation::OverrideOpacity,
+                    ComponentEditOperation::OverrideText,
+                    ComponentEditOperation::OverrideColor,
+                    ComponentEditOperation::OverrideWidth,
+                    ComponentEditOperation::OverrideHeight,
+                    ComponentEditOperation::OverrideCornerRadius,
+                ]),
+            }),
         }],
     }
 }
@@ -1332,6 +1351,51 @@ fn setup_dataset_project(
     Ok((service, project_id, applied.revision_id, hash))
 }
 
+fn setup_component_project(
+    workspace: &TestDir,
+    manifest: &ComponentPackManifest,
+) -> Result<(HostService, ProjectId, RevisionId), Box<dyn std::error::Error>> {
+    let service = service(workspace);
+    let manifest_path = write_manifest(workspace, "component-pack.json", manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-card@1.0.0",
+        &std::env::current_exe()?,
+    )
+    .expect("component pack registered");
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("scene-1")?;
+    let instance = build_component_instance(
+        manifest,
+        scene_id.clone(),
+        ComponentInstanceId::new("component-1")?,
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "instantiate-component",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1).expect("time"),
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id],
+                    constraints: Vec::new(),
+                },
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    Ok((service, project_id, applied.revision_id))
+}
+
 #[test]
 fn production_plan_expands_dataset_rows_and_records_snapshot_dependency(
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -1528,5 +1592,235 @@ fn preview_and_detach_component_preserve_old_revision_and_remove_parameterizatio
         HostResponse::Plan(_) => {}
         other => panic!("old component revision must remain expandable: {other:?}"),
     }
+    Ok(())
+}
+
+#[test]
+fn component_overrides_compile_and_conflict_with_slot_updates_and_locks(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-overrides")?;
+    let manifest = manifest();
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let instance_id = ComponentInstanceId::new("component-1")?;
+    let overridden = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "override-title",
+        vec![
+            CompositionCommand::SetComponentOverride {
+                instance_id: instance_id.clone(),
+                subobject_id: "title".to_owned(),
+                property: ComponentOverrideProperty::Text,
+                value: ComponentOverrideValue::Text {
+                    text: "Manual title".to_owned(),
+                },
+            },
+            CompositionCommand::SetComponentOverride {
+                instance_id: instance_id.clone(),
+                subobject_id: "title".to_owned(),
+                property: ComponentOverrideProperty::Opacity,
+                value: ComponentOverrideValue::Opacity { opacity: 0.7 },
+            },
+        ],
+    )?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(overridden.revision_id.clone()),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("unexpected production plan response: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("render node");
+    let title = render_spec.composition.scenes[0]
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                autov_contracts::composition::LayerContent::Text(text)
+                    if text.text == "Manual title"
+            )
+        })
+        .expect("overridden title layer");
+    assert_eq!(title.opacity, 0.7);
+
+    let slot_conflict = apply_commands(
+        &service,
+        &project_id,
+        &overridden.revision_id,
+        "slot-conflict",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: instance_id.clone(),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Slot title".to_owned(),
+            },
+        }],
+    )
+    .expect_err("slot update must not mask a manual override");
+    assert_eq!(slot_conflict.code, ErrorCode::ValidationFailed);
+    assert_eq!(slot_conflict.stage.as_deref(), Some("component.edit"));
+    assert_eq!(
+        slot_conflict
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_slot_overridden")
+    );
+    assert_eq!(project_head(&service, &project_id), overridden.revision_id);
+
+    let lock = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: Some("title".to_owned()),
+        property: LockedProperty::ComponentSlot,
+    };
+    let lock_conflict = apply_commands(
+        &service,
+        &project_id,
+        &overridden.revision_id,
+        "lock-overridden-slot",
+        vec![CompositionCommand::AddManualLock { lock: lock.clone() }],
+    )
+    .expect_err("locking a slot that drives an override must fail");
+    assert_eq!(lock_conflict.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        lock_conflict
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked_slot")
+    );
+    assert_eq!(project_head(&service, &project_id), overridden.revision_id);
+
+    let cleared = apply_commands(
+        &service,
+        &project_id,
+        &overridden.revision_id,
+        "clear-title-override",
+        vec![CompositionCommand::ClearComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+        }],
+    )?;
+    let updated = apply_commands(
+        &service,
+        &project_id,
+        &cleared.revision_id,
+        "slot-after-clear",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id,
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Slot title".to_owned(),
+            },
+        }],
+    )?;
+    let updated_revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: updated.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        other => panic!("unexpected updated revision response: {other:?}"),
+    };
+    assert_eq!(
+        updated_revision.composition.components[0]
+            .slot_values
+            .get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Slot title".to_owned(),
+        })
+    );
+    let locked = apply_commands(
+        &service,
+        &project_id,
+        &updated.revision_id,
+        "lock-title-slot",
+        vec![CompositionCommand::AddManualLock { lock }],
+    )?;
+    let override_after_lock = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "override-locked-slot",
+        vec![CompositionCommand::SetComponentOverride {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Text {
+                text: "Locked manual title".to_owned(),
+            },
+        }],
+    )
+    .expect_err("override must not bypass a locked slot");
+    assert_eq!(
+        override_after_lock
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked_slot")
+    );
+    assert_eq!(project_head(&service, &project_id), locked.revision_id);
+    Ok(())
+}
+
+#[test]
+fn component_editability_declaration_restricts_slot_edits() -> Result<(), Box<dyn std::error::Error>>
+{
+    let workspace = TestDir::new("component-editability")?;
+    let mut manifest = manifest();
+    manifest.components[0].editability = Some(ComponentEditability {
+        levels: BTreeSet::from([EditabilityLevel::E2]),
+        operations: BTreeSet::new(),
+    });
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "undeclared-slot-edit",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Blocked".to_owned(),
+            },
+        }],
+    )
+    .expect_err("undeclared edit operation must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(error.stage.as_deref(), Some("component.edit"));
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_edit_operation_not_declared")
+    );
+    assert_eq!(project_head(&service, &project_id), revision_id);
     Ok(())
 }

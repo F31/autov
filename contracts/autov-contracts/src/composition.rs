@@ -9,11 +9,13 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 3;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 4;
 /// Version 1 remains readable and migrates losslessly.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added component instances but had no component-scoped manual locks.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V2: u32 = 2;
+/// Version 3 added component-scoped manual locks but had no manual overrides.
+pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V3: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -442,8 +444,8 @@ impl Composition {
 
     /// Migrates a readable snapshot to the current schema version. Version 1
     /// has no component instances; version 2 has no component-scoped manual
-    /// locks. Both migrate losslessly because neither may contain those newer
-    /// fields.
+    /// locks; version 3 has no manual subobject overrides. They migrate
+    /// losslessly because they may not contain those newer fields.
     pub fn migrate_to_current(self) -> CoreResult<Self> {
         match self.schema_version {
             COMPOSITION_SCHEMA_VERSION => Ok(self),
@@ -460,10 +462,22 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
-                if self.has_component_lock() {
+                if self.has_component_lock() || self.has_component_override() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 2 cannot contain component-scoped manual locks",
+                        "composition schema version 2 cannot contain component-scoped manual locks or manual overrides",
+                    ));
+                }
+                Ok(Self {
+                    schema_version: COMPOSITION_SCHEMA_VERSION,
+                    ..self
+                })
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
+                if self.has_component_override() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 3 cannot contain manual component overrides",
                     ));
                 }
                 Ok(Self {
@@ -484,18 +498,29 @@ impl Composition {
         match self.schema_version {
             COMPOSITION_SCHEMA_VERSION => {}
             LEGACY_COMPOSITION_SCHEMA_VERSION => {
-                if !self.components.is_empty() || self.has_component_lock() {
+                if !self.components.is_empty()
+                    || self.has_component_lock()
+                    || self.has_component_override()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 1 cannot contain component instances or component locks",
+                        "composition schema version 1 cannot contain component instances, component locks or manual overrides",
                     ));
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
-                if self.has_component_lock() {
+                if self.has_component_lock() || self.has_component_override() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 2 cannot contain component-scoped manual locks",
+                        "composition schema version 2 cannot contain component-scoped manual locks or manual overrides",
+                    ));
+                }
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
+                if self.has_component_override() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 3 cannot contain manual component overrides",
                     ));
                 }
             }
@@ -620,6 +645,12 @@ impl Composition {
                     LockedProperty::ComponentSlot | LockedProperty::ComponentData
                 )
         })
+    }
+
+    fn has_component_override(&self) -> bool {
+        self.components
+            .iter()
+            .any(|component| !component.manual_override.is_empty())
     }
 
     pub fn resolve_primary_timeline(&self) -> CoreResult<ResolvedTimeline> {

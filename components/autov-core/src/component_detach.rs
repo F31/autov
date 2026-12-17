@@ -344,5 +344,19 @@ fn detach_losses(
             ),
         });
     }
+    if !instance.manual_override.is_empty() {
+        losses.push(ComponentDetachLoss {
+            kind: ComponentDetachLossKind::ManualOverrides,
+            detail: format!(
+                "manual overrides for subobjects [{}] were materialized into native layer properties",
+                instance
+                    .manual_override
+                    .keys()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        });
+    }
     losses
 }

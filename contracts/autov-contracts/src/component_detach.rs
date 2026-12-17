@@ -38,4 +38,5 @@ pub enum ComponentDetachLossKind {
     PackVersionPin,
     StableSubobjectMapping,
     ComponentManualLocks,
+    ManualOverrides,
 }

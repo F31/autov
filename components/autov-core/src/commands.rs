@@ -397,6 +397,76 @@ fn apply_one(
             )?;
             changed.extend(applied.changed_objects);
         }
+        CompositionCommand::SetComponentOverride {
+            instance_id,
+            subobject_id,
+            property,
+            value,
+        } => {
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            if !instance
+                .stable_subobject_ids
+                .iter()
+                .any(|id| id == subobject_id)
+            {
+                return Err(CoreError::not_found(format!(
+                    "component instance {instance_id} has no subobject {subobject_id:?}"
+                )));
+            }
+            let manual = instance
+                .manual_override
+                .entry(subobject_id.clone())
+                .or_default();
+            manual.set(*property, value.clone())?;
+            changed.push(changed_object(
+                "component_override",
+                format!("{instance_id}:{subobject_id}:{}", property.as_str()),
+            ));
+        }
+        CompositionCommand::ClearComponentOverride {
+            instance_id,
+            subobject_id,
+            property,
+        } => {
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            let remove;
+            {
+                let manual = instance
+                    .manual_override
+                    .get_mut(subobject_id)
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "component instance {instance_id} has no manual override for subobject {subobject_id:?}"
+                        ))
+                    })?;
+                if !manual.clear(*property) {
+                    return Err(CoreError::not_found(format!(
+                        "component instance {instance_id} subobject {subobject_id:?} has no {:?} override",
+                        property
+                    )));
+                }
+                remove = manual.is_empty();
+            }
+            if remove {
+                instance.manual_override.remove(subobject_id);
+            }
+            changed.push(changed_object(
+                "component_override",
+                format!("{instance_id}:{subobject_id}:{}", property.as_str()),
+            ));
+        }
     }
     Ok(())
 }

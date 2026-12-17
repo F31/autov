@@ -1,4 +1,4 @@
-use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component::{ComponentManualOverride, ComponentSlotValue};
 use autov_contracts::component_pack::{
     build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
     ComponentSlotDefinition, ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
@@ -18,6 +18,9 @@ use autov_contracts::composition::{
 use autov_contracts::content::{
     AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot, DatasetValueKind,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
+};
+use autov_contracts::editability::{
+    ComponentEditOperation, ComponentEditability, EditabilityLevel,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{AssetId, ComponentInstanceId, LayerId, PackId, SceneId};
@@ -184,6 +187,21 @@ fn manifest() -> ComponentPackManifest {
                 dataset: None,
             },
             required_features: BTreeSet::from(["2d".to_owned()]),
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
+                operations: BTreeSet::from([
+                    ComponentEditOperation::SetSlot,
+                    ComponentEditOperation::SetDataRef,
+                    ComponentEditOperation::OverrideTransform,
+                    ComponentEditOperation::OverrideOpacity,
+                    ComponentEditOperation::OverrideText,
+                    ComponentEditOperation::OverrideColor,
+                    ComponentEditOperation::OverrideWidth,
+                    ComponentEditOperation::OverrideHeight,
+                    ComponentEditOperation::OverrideCornerRadius,
+                    ComponentEditOperation::OverrideAsset,
+                ]),
+            }),
         }],
     }
 }
@@ -503,6 +521,123 @@ fn expansion_uses_slot_defaults_when_instance_omits_values() {
 }
 
 #[test]
+fn expansion_applies_schema_permitted_manual_subobject_overrides() {
+    let manifest = manifest();
+    let image = asset("image-explicit", b"image-explicit");
+    let mut composition = composition_with(&manifest, explicit_values(&image), None);
+    composition.components[0].manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 5.0,
+                y: 6.0,
+                scale_x: 1.5,
+                scale_y: 1.25,
+                rotation_deg: 10.0,
+            }),
+            opacity: Some(0.4),
+            color: Some(Color::opaque(200, 10, 20)),
+            width: Some(400.0),
+            height: Some(200.0),
+            corner_radius: Some(16.0),
+            ..Default::default()
+        },
+    );
+    composition.components[0].manual_override.insert(
+        "title".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 44.0,
+                y: 12.0,
+                scale_x: 1.0,
+                scale_y: 1.0,
+                rotation_deg: 0.0,
+            }),
+            text: Some("Manual title".to_owned()),
+            color: Some(Color::opaque(1, 2, 3)),
+            ..Default::default()
+        },
+    );
+    let overridden_image = asset("image-overridden", b"image-overridden");
+    composition.components[0].manual_override.insert(
+        "badge".to_owned(),
+        ComponentManualOverride {
+            width: Some(64.0),
+            height: Some(48.0),
+            asset: Some(overridden_image.clone()),
+            ..Default::default()
+        },
+    );
+    composition
+        .validate()
+        .expect("composition with manual overrides is valid");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("override expansion");
+    let scene = &expanded.composition.scenes[0];
+    let background = scene
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == Color::opaque(200, 10, 20)
+            )
+        })
+        .expect("overridden background");
+    assert_eq!(background.transform.x, 5.0);
+    assert_eq!(background.transform.y, 6.0);
+    assert_eq!(background.transform.scale_x, 1.5);
+    assert_eq!(background.transform.scale_y, 1.25);
+    assert_eq!(background.transform.rotation_deg, 10.0);
+    assert_eq!(background.opacity, 0.4);
+    match &background.content {
+        LayerContent::Rect(rect) => {
+            assert_eq!(rect.width, 400.0);
+            assert_eq!(rect.height, 200.0);
+            assert_eq!(rect.corner_radius, 16.0);
+        }
+        other => panic!("expected overridden rectangle, got {other:?}"),
+    }
+    let title = scene
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Text(text) if text.text == "Manual title"
+            )
+        })
+        .expect("overridden title");
+    assert_eq!(title.transform.x, 44.0);
+    assert_eq!(title.transform.y, 12.0);
+    match &title.content {
+        LayerContent::Text(text) => assert_eq!(text.color, Color::opaque(1, 2, 3)),
+        other => panic!("expected overridden text, got {other:?}"),
+    }
+    let badge = scene
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Image(image) if image.asset == overridden_image
+            )
+        })
+        .expect("overridden badge");
+    match &badge.content {
+        LayerContent::Image(image) => {
+            assert_eq!(image.width, 64.0);
+            assert_eq!(image.height, 48.0);
+        }
+        other => panic!("expected overridden image, got {other:?}"),
+    }
+}
+
+#[test]
 fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
     let manifest = manifest();
     let composition = composition_with(&manifest, BTreeMap::new(), None);
@@ -521,6 +656,7 @@ fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
     let mut legacy = manifest.clone();
     legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION;
     legacy.components[0].template = ComponentTemplate::default();
+    legacy.components[0].editability = None;
     let legacy_composition = composition_with(&legacy, BTreeMap::new(), None);
     let error = expand_composition(
         &legacy_composition,
