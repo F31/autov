@@ -36,6 +36,36 @@ ContextBuilder SHALL 只读当前 Goal/Revision、授权知识/Skill/组件、�
 - **THEN** 系统返回能力不可用或缺口，不伪造工具
 - **AND** 不自动安装或下载任何 Provider
 
+### Requirement: 三级渐进能力说明
+系统 SHALL 复用能力查询、组件 Schema 与 Playbook/Skill，按 L0 高层能力与可用性、L1 审核 recipe/输入输出限制与 Slot 摘要、L2 完整调用 Schema/版本/哈希/错误/取消/授权规则提供说明；高层说明 MUST NOT 改变合同、权限或版本。未加载或失效合同必须重取或拒绝；外部 MCP 保持稳定高层目录，不依赖宿主动态清单。
+
+#### Scenario: Agent 逐级按需加载
+- **GIVEN** Agent 需要从已安装能力中选择路线
+- **WHEN** 它依次读取 L0、L1 并准备调用
+- **THEN** 只有候选需要时才加载 L2 完整参数 Schema，并记录说明/输入/输出/重试 token
+- **AND** 未安装或版本不匹配的能力返回缺口，不生成伪工具
+
+#### Scenario: 版本变化重取合同
+- **GIVEN** ContextBundle 缓存了旧能力的 L1 或 L2
+- **WHEN** 能力包版本或 hash 已变化
+- **THEN** 系统重新获取当前合同或拒绝调用
+- **AND** 不按缓存提示词绕过 ToolGateway 校验
+
+### Requirement: 紧凑结构化观察
+Job、ExecutionRecord、IssueRecord、ChangeImpactPreview、ArtifactManifest、ImportReport 与 AcceptanceReport SHALL 按 actor/scope 返回必要摘要，保留原领域状态、对象与证据引用、诊断/建议及完整报告入口；分页/截断必须标明未显示内容，且不得隐藏阻断错误、授权/未检查缺口或待人工审阅状态，详情 MUST 复验权限。系统 MUST NOT 为观察创建新服务、日志副本、第二状态机或知识库。
+
+#### Scenario: 摘要截断不能隐藏阻断项
+- **GIVEN** 一个 Job 或报告包含大量诊断并存在严重失败或待审状态
+- **WHEN** Agent 读取紧凑摘要
+- **THEN** 摘要标明截断范围，仍保留阻断错误、未检查缺口与审阅状态，并提供完整报告入口
+- **AND** 明细二次读取仍校验权限
+
+#### Scenario: 预演与模型自评不是机器证据
+- **GIVEN** Agent 根据预演估计或模型自评声称成片已通过
+- **WHEN** 系统生成验收或交付状态
+- **THEN** 预演、模型文字与缓存估计不替代真实 Job/报告证据
+- **AND** 不由此标记 accepted
+
 ### Requirement: AgentRun 与 Job 责任分离
 AgentRun 中断 MUST NOT 自动取消已授权的 Job，Agent 的自然语言“已完成” MUST NOT 替代 Job 状态与 AcceptanceReport；Agent 写操作 MUST 经 ToolGateway 与 Composition/Project 命令，且受最大步数、时间、费用与重复失败阈值限制；工作记忆恢复 MUST 重新核对当前 Revision、授权与 Job 状态。
 
@@ -52,7 +82,7 @@ AgentRun 中断 MUST NOT 自动取消已授权的 Job，Agent 的自然语言“
 - **AND** 旧引用不能直接用于写入或启动新 Job
 
 ### Requirement: M1 受控智能组合
-Base Agent MUST 从已审核 recipe 中检索候选，结合目标、分镜与显式用户偏好填写 Slot，并由 Compiler 按固定能力快照完成类型、特性、权限与默认绑定；Base 不得提交任意 DAG。至少要能对两种场景和同一素材的不同目标产生真实可编辑且可成片的组合；无合格路线时必须返回结构化缺口与真实替代，不得伪造素材或静默语义降级。
+Base Agent MUST 从已审核 recipe 中检索候选，结合目标、分镜与显式用户偏好填写 Slot，并由 Compiler 按固定能力快照完成类型、特性、权限与默认绑定；按确认目标选择 recipe，优先复用已有合法资产与已声明可选分支，仅对缺口产生 Preparation 提案，准备产物先采用再编译。Base 不得提交任意 DAG；至少要能对两种场景和同一素材的不同目标产生真实可编辑且可成片的组合；无合格路线时必须返回结构化缺口与真实替代，不得伪造素材或静默语义降级。
 
 #### Scenario: 同一素材的两个目标产生不同路线
 - **GIVEN** 同一份授权产品资料分别要求面向研发培训与客户营销
@@ -65,6 +95,12 @@ Base Agent MUST 从已审核 recipe 中检索候选，结合目标、分镜与�
 - **WHEN** Agent 生成 CreationProposal
 - **THEN** 提案列出缺失能力、素材、候选替代与转换损失
 - **AND** 不伪造模型、不把 2D 方案记为 3D 已实现
+
+#### Scenario: 已有旁白不触发 TTS
+- **GIVEN** 用户已采用旁白与字幕，审核 recipe 声明了已有旁白分支
+- **WHEN** M1 生成 ProductionPlan
+- **THEN** 直接复用已采用音频与 Cue，不启动 TTS 准备
+- **AND** 只有真实缺失输入才产生结构化缺口或 Preparation 提案
 
 ### Requirement: 最小知识检索与来源
 Base SHALL 支持授权文档的标签、关键词与直接引用检索，结果 MUST 包含来源与页/段/时码定位；T0 模型推断、T1 外部待核验、T2 用户/审核确认与 T3 实测证据 SHALL 标识各自适用性，未授权、撤销或冲突内容 MUST 提示核查或不使用；FTS、向量索引与自动摘要 MUST NOT 成为 Base 必需条件。

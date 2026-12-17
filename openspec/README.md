@@ -1,10 +1,23 @@
 # 多场景动画视频工具 OpenSpec 功能规划
 
-本目录把 [V0.9.2 完整技术设计方案](../docs/多场景动画视频工具_V0.9.2完整技术设计方案.md) 转换为可执行的 OpenSpec 规格与任务。当前状态是**规划基线**：所有 change 均未实现、所有验收项均为 `not_run`，任务复选框全部未勾选。
+本目录把 [V0.9.3 完整技术设计方案](<../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) 转换为可执行的 OpenSpec 规格与任务；[V0.9.2 完整技术设计方案](../docs/多场景动画视频工具_V0.9.2完整技术设计方案.md) 作为上一版历史基线保留。当前设计基线为 V0.9.3，历史 change 目录名保留 `*-v092` 创建批次标识。Base 已形成生产 Rust 垂直切片、Schema v14 与部分任务证据，不再把整个目录视为“未实现规划”。
 
-范围与验收只认原方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档。
+范围与验收只认原方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D（含可选 P1 子能力 MG01）、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档；MG01 仅在拟发布时适用 V093-T03，不阻塞 D 或 Base。
 
-当前规划规模：8 个独立 change、17 个能力规格、83 条 Requirement、153 个 Scenario、180 个可执行任务；全部处于未实现状态，所有发布门禁均为 `not_run`。规划结构已通过 OpenSpec 2.4.1 `validate --all --strict` 校验，但格式通过不代表功能或验收通过。
+当前规划规模：8 个独立 change、17 个能力规格、93 条 Requirement、190 个 Scenario、188 个可执行任务；其中 Base **37/94** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-17 最新代码基线为 226 passed / 2 ignored，Schema v14，28 张表；任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
+
+当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)。
+
+### V0.9.3 收敛优化映射
+
+| 优化 ID | 内容 | Base/Technical 3D 落点 | 任务 |
+|---|---|---|---|
+| V093-C01 | 人机共用接口、有限语义目标解析、稳定引用 | `composition-authoring`，验收 V093-T01/V09-T02 | 13.1 |
+| V093-C02 | 三级渐进说明、紧凑真实反馈、权限与版本 | `agent-knowledge`、`interfaces-distribution`，验收 V093-T02/V09-T34 | 13.2 |
+| V093-C03 | 目标驱动审核 recipe、必要前置复用，不新增规划器 | `planning-execution`、`agent-knowledge`，验收 V09-T07/T09 | 13.3 |
+| V093-C04 | 完整包体/进程树成本、可选包、候选减法 | `delivery-quality`，验收 V09-T03/T11/T41、V091-T10 | 13.4 |
+| V093-C05 | 建模/动画/渲染分责，MG01 可选且不依赖 D304 | `technical-3d`（条件），验收 V093-T03 | 2.5、7.1–7.3（Technical 3D） |
+| V093-C06 | Sculta 许可、独立验证、关联项目有限参考 | `technical-3d`（条件），验收 V093-T03 | 2.5、7.1–7.3（Technical 3D） |
 
 ## 工程规范
 
@@ -21,7 +34,7 @@
 |---|---|---|---|
 | Base | `changes/build-base-v092` | `platform-runtime`、`content-management`、`composition-authoring`、`rendering-media`、`planning-execution`、`policy-security`、`agent-knowledge`、`analysis-repurpose`、`delivery-quality`、`interfaces-distribution` | §30.1 B01–B10、§31.1–31.2/31.5、§39.3 B |
 | Speech 语音增强 S | `changes/add-speech-v092` | `speech-enhanced` | §30.1.1 S01–S02、§33.2、§38.2 |
-| Technical 3D Pack D | `changes/add-technical-3d-v092` | `technical-3d` | §30.2 D301–D304、§31.3、§37 |
+| Technical 3D Pack D | `changes/add-technical-3d-v092` | `technical-3d` | §30.2 D301–D304、§31.3、§37；MG01 条件项 |
 | GenAI 图像生成 G01 | `changes/add-generative-image-v092` | `generative-image` | §30.3 G01、§38.1 |
 | 高级三维 DA01 | `changes/add-advanced-3d-v092` | `advanced-3d` | §30.3 DA01、§37 |
 | AI 三维资产 DG01 | `changes/add-generative-3d-v092` | `generative-3d-assets` | §30.3 DG01、§37.3.3、§38.1.1 |
@@ -38,10 +51,10 @@
 | B04 主 2D Renderer、FFmpeg、导入旁白/作者字幕/Cue、精确音频与同步、无模型路径 | `rendering-media`、`content-management` | 6、4 |
 | B05 黄金 A/B、主题/脚本转二维、16:9/9:16、PublishKit | `analysis-repurpose`、`delivery-quality`、`interfaces-distribution` | 9、11、12 |
 | B06 有限 L2 组件、数据组件、2.5D 等距/叠层/拆解示意 | `composition-authoring`、`content-management` | 4、5、6 |
-| B07 单 Agent、M1 受控组合、缺口与批准等价编码替代 | `agent-knowledge`、`planning-execution`、`rendering-media` | 6、7、10 |
-| B08 ContextBuilder、来源、最小知识、显式偏好、工作记忆与基础统计 | `agent-knowledge`、`content-management` | 4、10 |
+| B07 单 Agent、M1 受控组合、有限语义目标寻址、必要前置复用、缺口与批准等价编码替代 | `agent-knowledge`、`planning-execution`、`rendering-media` | 6、7、10、13 |
+| B08 ContextBuilder、渐进能力说明、紧凑诊断、来源、最小知识、显式偏好、工作记忆与基础统计 | `agent-knowledge`、`content-management` | 4、10、13 |
 | B09 Tauri/CLI/MCP、宿主 Plugin/Skill、Job 轮询、普通/专家交互、包管理 | `interfaces-distribution` | 8 |
-| B10 保守段缓存、Q0/Q1、来源/示意审阅、等价备用、恢复/安全/许可/资源隔离 | `rendering-media`、`planning-execution`、`policy-security`、`delivery-quality` | 6、7、11、12 |
+| B10 保守段缓存、Q0/Q1、来源/示意审阅、等价备用、恢复/安全/许可/资源隔离与完整安装/运行资源口径 | `rendering-media`、`planning-execution`、`policy-security`、`delivery-quality` | 6、7、11、12、13 |
 
 ## 依赖与推进顺序
 

@@ -60,6 +60,21 @@ Scene、Timeline、Storyboard 与 Script 视图 SHALL 是同一 Revision 的只�
 - **THEN** 命令预演标记受影响对象并拒绝或要求显式解锁
 - **AND** 其他未锁定场景可正常提出局部修改
 
+### Requirement: 有限语义目标寻址
+Composition 查询 SHALL 仅支持显式存在的对象 ID、组件 stable_subobject_ids、ModelManifest part_id/anchor_id 及作用域内已声明 Slot/Group/Role 语义键，绑定固定 Revision、scope 与模型/Pack 版本；单对象命令 MUST 唯一命中，多选必须合同许可并预演。空、歧义、越权、锁定、过期或不支持的目标 MUST 结构化拒绝，机器匹配成功不得改变权限或成为结构真实性的证明。
+
+#### Scenario: 语义键解析后仍提交具体 ID
+- **GIVEN** 一个审核组件声明 slot=title 且当前 Revision 解析到 layer_17
+- **WHEN** Agent 与用户分别发起标题颜色修改
+- **THEN** 两侧先解析到同一稳定 ID，再提交同一原子命令并经过 CAS 与预演
+- **AND** IR 不保存第二份可写目标结果
+
+#### Scenario: 歧义或换版映射缺口被拒绝
+- **GIVEN** 查询命中多个对象，或模型换版后旧部件 ID 无法证明为同一对象
+- **WHEN** 用户或 Agent 请求单对象修改
+- **THEN** 系统返回结构化歧义或映射缺口并保留旧 Revision/Plan
+- **AND** 不猜测对象、不把旧 ID 分配给不同对象，也不在 Worker 中动态解析
+
 ### Requirement: 可编辑性合同
 每个场景或对象 SHALL 声明可执行操作集合与 E1/E2/E3 可编辑性；已采用生成媒体的固定像素为 E3、再生成配方为 E2；从 E1/E2 退化为仅 E3 等语义退化 MUST 经确认并创建新 Revision；Detach、升级与迁移 MUST 展示损失，历史 Revision 保持原解释。
 

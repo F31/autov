@@ -22,7 +22,7 @@ Tauri、CLI 与 MCP MUST 经 ToolGateway/Application Services 进入业务，统
 - **AND** 可附相关 project/revision/plan/job ID，而不泄露凭据
 
 ### Requirement: MCP 高层工具与 Job 轮询
-MCP MUST 暴露 Base 需要的高层应用工具子集，并保持普通 Job 轮询为默认稳定回退；只有协商成功的请求可使用标准 Tasks，协议 handle MUST NOT 进入领域状态机。断线 MUST NOT 取消 Job，外部请求 MUST NOT 自行签发批准、读取私有会话或传输大媒体；工具描述不得承诺未安装能力。
+MCP MUST 暴露 Base 需要的高层应用工具子集，并保持普通 Job 轮询为默认稳定回退；只有协商成功的请求可使用标准 Tasks，协议 handle MUST NOT 进入领域状态机。工具数量以真实任务为准，内部函数与执行能力无需逐一对应外部工具；外部 MCP 保持稳定高层目录，不依赖宿主动态清单，不新增重复 inspect/execute 入口。断线 MUST NOT 取消 Job，外部请求 MUST NOT 自行签发批准、读取私有会话或传输大媒体；工具描述不得承诺未安装能力。
 
 #### Scenario: 普通轮询连续查询
 - **GIVEN** 外部 Agent 调用一个长任务工具
@@ -35,6 +35,12 @@ MCP MUST 暴露 Base 需要的高层应用工具子集，并保持普通 Job 轮
 - **WHEN** 它使用工具或资源读取
 - **THEN** 服务返回受权限约束的资源引用或分页信息
 - **AND** 不通过 JSON/Base64 传送完整视频或分析文件
+
+#### Scenario: 内部实现变化不膨胀外部目录
+- **GIVEN** 内核增加了内部函数或多种等价执行实现
+- **WHEN** 外部 MCP 宿主获取工具目录
+- **THEN** 目录仍保持 Base 审核的稳定高层工具，不逐一暴露内部函数
+- **AND** 不创建重复 inspect/execute 入口，按需查询资源与完整合同
 
 ### Requirement: 桌面渐进式交互
 桌面 SHALL 提供“你想创作什么视频”的自然语言/附件入口与场景入口，并在同一项目工作台联动素材、故事板、画布、预览、时间轴、属性与任务；普通模式隐藏 Provider、IR 等技术细节，专家模式可查路线、授权、缓存与执行证据。错误 UI MUST 显示发生什么、影响哪些镜头/产物与下一步，支持关闭/崩溃/断线后定位最近 Revision 与 Job。
