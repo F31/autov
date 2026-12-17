@@ -27,8 +27,8 @@ use autov_core::plan_support::{
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
-    capability_registry, delivery, events, job, knowledge, plan, plan_observation, policy,
-    retention,
+    capability_disclosure, capability_registry, delivery, events, job, knowledge, plan,
+    plan_observation, policy, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -830,6 +830,13 @@ impl HostService {
             HostRequest::GetCapabilityRegistry => {
                 let snapshot = self.current_capability_registry()?;
                 Ok(HostResponse::CapabilityRegistry(snapshot))
+            }
+            HostRequest::GetCapabilityDisclosure(request) => {
+                let declared = all_capability_snapshot()?;
+                let registry = self.current_capability_registry()?;
+                Ok(HostResponse::CapabilityDisclosure(
+                    capability_disclosure::capability_disclosure(&declared, &registry, &request)?,
+                ))
             }
             HostRequest::ProbeCapabilities => {
                 let snapshot = self.current_capability_registry()?;

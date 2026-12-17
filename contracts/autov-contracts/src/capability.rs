@@ -33,6 +33,23 @@ impl CapabilityId {
     }
 }
 
+impl std::str::FromStr for CapabilityId {
+    type Err = CoreError;
+
+    fn from_str(value: &str) -> CoreResult<Self> {
+        match value {
+            "scene2d.render" => Ok(Self::Scene2DRender),
+            "media.probe" => Ok(Self::MediaProbe),
+            "media.compose" => Ok(Self::MediaCompose),
+            "source.fetch" => Ok(Self::SourceFetch),
+            "content.import" => Ok(Self::ContentImport),
+            other => Err(CoreError::invalid_input(format!(
+                "unknown capability id {other:?}"
+            ))),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CapabilityDescriptor {
     pub capability_id: CapabilityId,

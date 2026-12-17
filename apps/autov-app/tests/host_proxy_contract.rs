@@ -4,11 +4,14 @@ use autov_app::host_connect::connect_or_start;
 use autov_app::service::HostService;
 use autov_contracts::api::{HostRequest, HostResponse, HOST_PROTOCOL_VERSION};
 use autov_contracts::capability::{
-    MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
-    RenderedFrames,
+    CapabilityId, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
+    RenderSpec, RenderedFrames,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::WorkspaceId;
+use autov_contracts::observation::{
+    CapabilityDisclosureBody, CapabilityDisclosureLevel, CapabilityDisclosureRequest,
+};
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
 };
@@ -150,5 +153,69 @@ fn connect_or_start_reuses_the_live_host_and_keeps_one_writer(
     let session = HostSession::acquire(workspace.path())?;
     assert_eq!(session.epoch(), epoch + 1);
     drop(session);
+    Ok(())
+}
+
+#[test]
+fn capability_disclosure_host_api_exposes_l0_l1_and_rejects_l2(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TempWorkspace::new("capability-disclosure");
+    let service = HostService::new(
+        workspace.path().to_path_buf(),
+        WorkspaceId::default_workspace()?,
+        1,
+        providers(),
+    );
+    let l0 = match service.handle(HostRequest::GetCapabilityDisclosure(
+        CapabilityDisclosureRequest {
+            capability_id: CapabilityId::SourceFetch,
+            level: CapabilityDisclosureLevel::L0,
+            expected_version: None,
+            expected_build_hash: None,
+        },
+    )) {
+        HostResponse::CapabilityDisclosure(disclosure) => disclosure,
+        HostResponse::Error(error) => panic!("L0 disclosure failed: {error}"),
+        other => panic!("unexpected L0 response: {other:?}"),
+    };
+    assert_eq!(l0.contract.capability_id, CapabilityId::SourceFetch);
+    assert!(matches!(l0.body, CapabilityDisclosureBody::L0 { .. }));
+    let version = l0.contract.version.clone();
+    let build_hash = l0.contract.build_hash.clone();
+
+    let l1 = match service.handle(HostRequest::GetCapabilityDisclosure(
+        CapabilityDisclosureRequest {
+            capability_id: CapabilityId::SourceFetch,
+            level: CapabilityDisclosureLevel::L1,
+            expected_version: Some(version),
+            expected_build_hash: Some(build_hash),
+        },
+    )) {
+        HostResponse::CapabilityDisclosure(disclosure) => disclosure,
+        HostResponse::Error(error) => panic!("L1 disclosure failed: {error}"),
+        other => panic!("unexpected L1 response: {other:?}"),
+    };
+    assert!(matches!(l1.body, CapabilityDisclosureBody::L1 { .. }));
+
+    match service.handle(HostRequest::GetCapabilityDisclosure(
+        CapabilityDisclosureRequest {
+            capability_id: CapabilityId::SourceFetch,
+            level: CapabilityDisclosureLevel::L2,
+            expected_version: None,
+            expected_build_hash: None,
+        },
+    )) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+            assert_eq!(
+                error
+                    .details
+                    .as_ref()
+                    .and_then(|details| details.get("reason")),
+                Some(&serde_json::json!("l2_schema_unavailable"))
+            );
+        }
+        other => panic!("expected structured L2 error, got {other:?}"),
+    }
     Ok(())
 }

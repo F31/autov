@@ -5,11 +5,13 @@ use autov_contracts::api::{
     SearchKnowledgeRequest, StartJobRequest,
 };
 use autov_contracts::canonical::sha256_hex;
-use autov_contracts::capability::FontResource;
+use autov_contracts::capability::{CapabilityId, FontResource};
+use autov_contracts::content::ContentHash;
 use autov_contracts::ids::{
     AssetId, JobId, KnowledgeEntryId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{Job, JobState};
+use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
@@ -41,6 +43,9 @@ const VALUE_FLAGS: &[&str] = &[
     "--grant-id",
     "--query",
     "--reference",
+    "--level",
+    "--version",
+    "--build-hash",
 ];
 const BOOL_FLAGS: &[&str] = &["--no-wait", "--help", "-h"];
 const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
@@ -170,6 +175,7 @@ fn execute(
             let response = client.request(&HostRequest::GetCapabilityRegistry)?;
             print_response(response)
         }
+        "capability-disclosure" => execute_capability_disclosure(client, parsed),
         "capability-snapshots" => {
             let response = client.request(&HostRequest::ListCapabilitySnapshots)?;
             print_response(response)
@@ -179,6 +185,37 @@ fn execute(
         "job" => execute_job(client, parsed),
         other => Err(format!("unknown command {other:?}").into()),
     }
+}
+
+fn execute_capability_disclosure(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let capability_id = parsed
+        .positional(1)
+        .ok_or("usage: autov capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]")?
+        .parse::<CapabilityId>()?;
+    let level = match parsed.required("--level")?.to_ascii_lowercase().as_str() {
+        "l0" => CapabilityDisclosureLevel::L0,
+        "l1" => CapabilityDisclosureLevel::L1,
+        "l2" => CapabilityDisclosureLevel::L2,
+        other => return Err(format!("unknown capability disclosure level {other:?}").into()),
+    };
+    let expected_version = parsed.single("--version")?.map(str::to_owned);
+    let expected_build_hash = parsed
+        .single("--build-hash")?
+        .map(str::to_owned)
+        .map(ContentHash::new)
+        .transpose()?;
+    let response = client.request(&HostRequest::GetCapabilityDisclosure(
+        CapabilityDisclosureRequest {
+            capability_id,
+            level,
+            expected_version,
+            expected_build_hash,
+        },
+    ))?;
+    print_response(response)
 }
 
 fn execute_asset(
@@ -753,6 +790,7 @@ fn print_help() {
            policy epoch\n\
            plan estimate|estimates|route|routes|approvals <plan-id>\n\
            capabilities\n\
+           capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]\n\
            capability-snapshots\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\

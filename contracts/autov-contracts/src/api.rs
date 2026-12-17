@@ -12,6 +12,7 @@ use crate::ids::{
     WorkspaceId,
 };
 use crate::job::{CancelOutcome, Job};
+use crate::observation::{CapabilityDisclosure, CapabilityDisclosureRequest};
 use crate::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use crate::policy::{ApprovalGrant, ApprovalSnapshot, AuthorizationAction};
 use crate::project::{
@@ -21,7 +22,7 @@ use crate::project::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 1;
+pub const HOST_PROTOCOL_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -340,6 +341,7 @@ pub enum HostRequest {
         plan_id: PlanId,
     },
     GetCapabilityRegistry,
+    GetCapabilityDisclosure(CapabilityDisclosureRequest),
     ProbeCapabilities,
     ListCapabilitySnapshots,
 }
@@ -386,6 +388,7 @@ pub enum HostResponse {
     RouteDecisions(Vec<RouteDecision>),
     ApprovalSnapshot(ApprovalSnapshot),
     CapabilityRegistry(CapabilityRegistrySnapshot),
+    CapabilityDisclosure(CapabilityDisclosure),
     CapabilitySnapshots(Vec<CapabilityRegistrySnapshot>),
     Error(CoreError),
 }

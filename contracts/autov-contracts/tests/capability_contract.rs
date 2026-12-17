@@ -79,6 +79,27 @@ fn capability_ids_and_snapshot_hash_are_stable() {
 }
 
 #[test]
+fn capability_ids_parse_from_their_canonical_names() {
+    for capability_id in [
+        CapabilityId::Scene2DRender,
+        CapabilityId::MediaProbe,
+        CapabilityId::MediaCompose,
+        CapabilityId::SourceFetch,
+        CapabilityId::ContentImport,
+    ] {
+        let parsed = capability_id
+            .as_str()
+            .parse::<CapabilityId>()
+            .expect("parse canonical capability id");
+        assert_eq!(parsed, capability_id);
+    }
+    assert!(
+        "unknown.capability".parse::<CapabilityId>().is_err(),
+        "unknown capability id must be rejected"
+    );
+}
+
+#[test]
 fn source_fetch_fixture_and_contract_validation_are_real() {
     let request = fetch_fixture();
     request.validate().expect("fixture is valid");
