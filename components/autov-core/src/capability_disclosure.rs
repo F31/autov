@@ -1,9 +1,9 @@
 //! Adapters that project the current declared capability catalog and registry
-//! entries into L0/L1 disclosure contracts. L2 remains unavailable until a
-//! provider exports its complete parameter schema; this adapter never
-//! fabricates one from type names.
+//! entries into L0/L1/L2 disclosure contracts. L2 schemas come from the same
+//! Rust request contracts used by the providers.
 
 use autov_contracts::capability::{CapabilityId, CapabilityRegistrySnapshot, CapabilitySnapshot};
+use autov_contracts::capability_schema::capability_input_schema;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::observation::{
     CapabilityContractRef, CapabilityDisclosure, CapabilityDisclosureBody,
@@ -63,13 +63,9 @@ pub fn capability_disclosure(
             output_type: descriptor.output_type.clone(),
             supports_cancel: descriptor.supports_cancel,
         },
-        CapabilityDisclosureLevel::L2 => {
-            return Err(rejected(
-                ErrorCode::UnsupportedOperation,
-                "L2 full parameter schema is not exported by the current provider contract",
-                "l2_schema_unavailable",
-            ));
-        }
+        CapabilityDisclosureLevel::L2 => CapabilityDisclosureBody::L2 {
+            full_schema: capability_input_schema(request.capability_id)?,
+        },
     };
     let disclosure = CapabilityDisclosure { contract, body };
     disclosure.validate()?;

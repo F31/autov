@@ -9,5 +9,5 @@ description = "Autov Base M0 contracts: identifiers, exact time, Composition IR,
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+schemars.workspace = true
 sha2.workspace = true
-

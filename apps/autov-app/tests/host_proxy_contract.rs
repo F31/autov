@@ -157,8 +157,7 @@ fn connect_or_start_reuses_the_live_host_and_keeps_one_writer(
 }
 
 #[test]
-fn capability_disclosure_host_api_exposes_l0_l1_and_rejects_l2(
-) -> Result<(), Box<dyn std::error::Error>> {
+fn capability_disclosure_host_api_exposes_l0_l1_and_l2() -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TempWorkspace::new("capability-disclosure");
     let service = HostService::new(
         workspace.path().to_path_buf(),
@@ -197,7 +196,7 @@ fn capability_disclosure_host_api_exposes_l0_l1_and_rejects_l2(
     };
     assert!(matches!(l1.body, CapabilityDisclosureBody::L1 { .. }));
 
-    match service.handle(HostRequest::GetCapabilityDisclosure(
+    let l2 = match service.handle(HostRequest::GetCapabilityDisclosure(
         CapabilityDisclosureRequest {
             capability_id: CapabilityId::SourceFetch,
             level: CapabilityDisclosureLevel::L2,
@@ -205,17 +204,16 @@ fn capability_disclosure_host_api_exposes_l0_l1_and_rejects_l2(
             expected_build_hash: None,
         },
     )) {
-        HostResponse::Error(error) => {
-            assert_eq!(error.code, ErrorCode::UnsupportedOperation);
-            assert_eq!(
-                error
-                    .details
-                    .as_ref()
-                    .and_then(|details| details.get("reason")),
-                Some(&serde_json::json!("l2_schema_unavailable"))
-            );
+        HostResponse::CapabilityDisclosure(disclosure) => disclosure,
+        HostResponse::Error(error) => panic!("L2 disclosure failed: {error}"),
+        other => panic!("unexpected L2 response: {other:?}"),
+    };
+    match l2.body {
+        CapabilityDisclosureBody::L2 { full_schema } => {
+            assert!(full_schema.is_object());
+            assert!(full_schema.get("properties").is_some());
         }
-        other => panic!("expected structured L2 error, got {other:?}"),
+        other => panic!("expected L2 body, got {other:?}"),
     }
     Ok(())
 }

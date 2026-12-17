@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 use std::fmt;
 
 /// Rational frame rate. Frame times are never accumulated as floats.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Fps {
     pub num: u64,
     pub den: u64,
@@ -50,7 +50,7 @@ impl Fps {
 /// A time value in `ticks * timebase_num / timebase_den` seconds. Times in
 /// Base are non-negative; negative source PTS are rejected rather than
 /// silently clamped.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct RationalTime {
     pub ticks: i64,
     pub timebase_num: u64,
@@ -150,7 +150,7 @@ impl Default for RationalTime {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct TimeInterval {
     pub start: RationalTime,
     pub end: RationalTime,
@@ -171,27 +171,27 @@ impl TimeInterval {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct FrameRange {
     pub first_frame: u64,
     pub end_frame_exclusive: u64,
     pub frame_count: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SampleRange {
     pub first_sample: u64,
     pub end_sample_exclusive: u64,
     pub sample_count: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DisplayFrame {
     pub pts: RationalTime,
     pub display_end: RationalTime,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct AudioPulse {
     pub start_sample: u64,
     pub length_samples: u32,
@@ -199,7 +199,7 @@ pub struct AudioPulse {
 
 pub const PULSE_AMPLITUDE: i16 = 28_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, schemars::JsonSchema)]
 pub enum TimeError {
     InvalidFps,
     InvalidTimebase,

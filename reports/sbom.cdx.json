@@ -283,6 +283,18 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/dyn-clone@1.0.20",
+      "name": "dyn-clone",
+      "version": "1.0.20",
+      "purl": "pkg:cargo/dyn-clone@1.0.20",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/equivalent@1.0.3",
       "name": "equivalent",
       "version": "1.0.3",
@@ -703,6 +715,30 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/ref-cast@1.0.27",
+      "name": "ref-cast",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/ref-cast@1.0.27",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ref-cast-impl@1.0.27",
+      "name": "ref-cast-impl",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/ref-cast-impl@1.0.27",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/regex@1.13.2",
       "name": "regex",
       "version": "1.13.2",
@@ -871,6 +907,30 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cargo/schemars@1.2.3",
+      "name": "schemars",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/schemars@1.2.3",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/schemars_derive@1.2.3",
+      "name": "schemars_derive",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/schemars_derive@1.2.3",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cargo/security-framework@3.7.0",
       "name": "security-framework",
       "version": "3.7.0",
@@ -923,6 +983,18 @@
       "name": "serde_derive",
       "version": "1.0.230",
       "purl": "pkg:cargo/serde_derive@1.0.230",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/serde_derive_internals@0.30.0",
+      "name": "serde_derive_internals",
+      "version": "0.30.0",
+      "purl": "pkg:cargo/serde_derive_internals@0.30.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"

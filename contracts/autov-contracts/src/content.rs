@@ -7,7 +7,9 @@ use crate::ids::{
 use serde::{Deserialize, Serialize};
 
 /// Immutable SHA-256 content hash rendered as 64 lowercase hex characters.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, schemars::JsonSchema,
+)]
 pub struct ContentHash(String);
 
 impl ContentHash {
@@ -31,25 +33,27 @@ impl ContentHash {
 }
 
 /// Managed blob metadata exposed by the content-addressed store.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct StoredBlob {
     pub content_hash: ContentHash,
     pub byte_len: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct AssetRef {
     pub asset_id: AssetId,
     pub content_hash: ContentHash,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ArtifactRef {
     pub artifact_id: ArtifactId,
     pub content_hash: ContentHash,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum RightsStatus {
     #[default]
@@ -65,7 +69,7 @@ impl RightsStatus {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RightsUse {
     Access,
@@ -76,7 +80,7 @@ pub enum RightsUse {
 }
 
 /// Rights stay conservative until a user or trusted source supplies evidence.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct RightsRecord {
     pub status: RightsStatus,
     pub commercial_use: bool,
@@ -172,7 +176,9 @@ impl RightsRecord {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum AssetKind {
     #[default]
@@ -181,7 +187,7 @@ pub enum AssetKind {
     DatasetAsset,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Asset {
     pub asset_id: AssetId,
     pub content_hash: ContentHash,
@@ -197,7 +203,7 @@ pub struct Asset {
 /// Result of one successful direct-link source import. Failed imports retain
 /// their attempt error on the Job and never create this report or a ready
 /// asset.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ImportReport {
     pub import_id: ImportSessionId,
     pub job_id: JobId,
@@ -266,7 +272,9 @@ impl ImportReport {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportSourceKind {
     #[default]
@@ -274,7 +282,7 @@ pub enum ImportSourceKind {
     LocalFile,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ImportFormatReport {
     pub detected_format: String,
     pub media_type: String,
@@ -285,7 +293,7 @@ pub struct ImportFormatReport {
     pub warnings: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum DatasetValueKind {
     String,
@@ -293,7 +301,7 @@ pub enum DatasetValueKind {
     Boolean,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DatasetColumnSpec {
     pub name: String,
     pub kind: DatasetValueKind,
@@ -303,7 +311,7 @@ pub struct DatasetColumnSpec {
     pub required: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DatasetImportSpec {
     pub source: String,
     pub key: String,
@@ -328,7 +336,7 @@ impl DatasetImportSpec {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum DatasetDiagnosticCode {
     InvalidFormat,
@@ -344,7 +352,7 @@ pub enum DatasetDiagnosticCode {
     RowCountMismatch,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DatasetDiagnostic {
     pub code: DatasetDiagnosticCode,
     #[serde(default)]
@@ -354,7 +362,7 @@ pub struct DatasetDiagnostic {
     pub message: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DatasetReport {
     pub source: String,
     pub source_hash: ContentHash,
@@ -376,7 +384,7 @@ impl DatasetReport {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DatasetSnapshot {
     pub schema_version: u32,
     pub report: DatasetReport,
@@ -436,7 +444,7 @@ const fn default_true() -> bool {
     true
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ImportSessionState {
     Running,
@@ -445,7 +453,7 @@ pub enum ImportSessionState {
     Cancelled,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ImportSession {
     pub import_id: ImportSessionId,
     pub job_id: JobId,
@@ -513,7 +521,7 @@ impl ImportSession {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ArtifactKind {
     RenderSpec,
@@ -524,7 +532,7 @@ pub enum ArtifactKind {
     Other,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Artifact {
     pub artifact_id: ArtifactId,
     pub content_hash: ContentHash,
@@ -534,7 +542,7 @@ pub struct Artifact {
     pub created_at_ms: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Representation {
     pub representation_id: String,
     pub asset_id: AssetId,
@@ -547,7 +555,7 @@ pub struct Representation {
     pub representation_kind: RepresentationKind,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RepresentationKind {
     Original,
@@ -578,7 +586,7 @@ impl Representation {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct AssetUsage {
     pub usage_id: String,
     pub asset_id: AssetId,
@@ -609,7 +617,7 @@ impl AssetUsage {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum AssetRelationKind {
     DerivedFrom,
@@ -618,7 +626,7 @@ pub enum AssetRelationKind {
     ReboundFrom,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct AssetRelation {
     pub relation_id: String,
     pub from_asset_id: AssetId,
@@ -671,7 +679,7 @@ pub fn ensure_non_empty_media_type(media_type: &str) -> CoreResult<()> {
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum KnowledgeKind {
     DomainFact,
@@ -680,14 +688,14 @@ pub enum KnowledgeKind {
     Experience,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum KnowledgeScope {
     Workspace,
     Project,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum KnowledgeStatus {
     Candidate,
@@ -696,7 +704,7 @@ pub enum KnowledgeStatus {
     Revoked,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema)]
 pub struct KnowledgeApplicability {
     #[serde(default)]
     pub capability_id: Option<String>,
@@ -723,7 +731,7 @@ impl KnowledgeApplicability {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct KnowledgeEntry {
     pub knowledge_id: KnowledgeEntryId,
     pub kind: KnowledgeKind,
@@ -841,7 +849,7 @@ impl KnowledgeEntry {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct KnowledgePackEntry {
     pub knowledge_id: KnowledgeEntryId,
     pub kind: KnowledgeKind,
@@ -894,7 +902,7 @@ impl KnowledgePackEntry {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct KnowledgePack {
     pub source_ref: String,
     pub rights_ref: String,
@@ -957,7 +965,7 @@ fn rights_use_label(rights_use: RightsUse) -> &'static str {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum RetentionTarget {
     Asset { asset_id: AssetId },
@@ -980,14 +988,14 @@ impl RetentionTarget {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum RetentionRootKind {
     UserLock,
     DeliveredArtifact,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ContentRetentionRoot {
     pub target: RetentionTarget,
     pub kind: RetentionRootKind,
@@ -1024,7 +1032,7 @@ impl ContentRetentionRoot {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ContentGcPreview {
     pub generated_at_ms: i64,
     pub preview_hash: ContentHash,
@@ -1034,13 +1042,13 @@ pub struct ContentGcPreview {
     pub candidate_blobs: Vec<StoredBlob>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ContentGcBlobFailure {
     pub content_hash: ContentHash,
     pub message: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ContentGcExecution {
     pub preview_hash: ContentHash,
     pub artifacts_removed: u64,

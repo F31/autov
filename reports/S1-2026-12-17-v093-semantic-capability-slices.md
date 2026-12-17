@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）  
 > 范围：在不引入缺失的 Component/Model/Recipe/报告前置模型的前提下，推进 V093-C01/C02 的 Core 子集：现有 Composition 语义目标归属校验与当前 CapabilityRegistry 的 L0/L1 说明适配。  
 > 结论：已实现两个可复用 Core 切片并新增 9 项测试；任务 13.1/13.2 仍保持未勾选，Host/Compiler/组件/模型、L2 完整 Schema、真实 recipe/Slot 与紧凑报告投影仍需后续实现。
+>
+> 后续进展：L2 输入 Schema 已由任务 13.8 补齐；本报告中的 L2 不可用边界仅描述当时步骤。
 
 ## 实现
 

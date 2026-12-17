@@ -2,7 +2,7 @@
 
 ## Context
 
-设计来源为 [V0.9.3 完整技术设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>)，V0.9.2 原文与既有 ADR 包继续作为历史基线；§30.1 是 Base 唯一范围，§39.3 是 Base 唯一验收矩阵。工程实现还受 [技术架构约束](../../../docs/architecture/constraints.md)、[开发规范](../../../docs/development/standards.md) 与 [编码质量标准](../../../docs/development/coding-standards.md) 约束；本文的设计决策、规格与任务不得违反这些规范，规范冲突按前者基线处理。当前仓库已有生产 Rust 实现、Schema v14、28 张表、249 项测试与 41 项已勾选 Base 任务；未完成项及其证据边界保持在 tasks.md 与报告中。V0.9.3 不新增架构层、数据库、服务或默认引擎，其优化落到现有组件与规格增量。
+设计来源为 [V0.9.3 完整技术设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>)，V0.9.2 原文与既有 ADR 包继续作为历史基线；§30.1 是 Base 唯一范围，§39.3 是 Base 唯一验收矩阵。工程实现还受 [技术架构约束](../../../docs/architecture/constraints.md)、[开发规范](../../../docs/development/standards.md) 与 [编码质量标准](../../../docs/development/coding-standards.md) 约束；本文的设计决策、规格与任务不得违反这些规范，规范冲突按前者基线处理。当前仓库已有生产 Rust 实现、Schema v14、28 张表、250 项测试与 42 项已勾选 Base 任务；未完成项及其证据边界保持在 tasks.md 与报告中。V0.9.3 不新增架构层、数据库、服务或默认引擎，其优化落到现有组件与规格增量。
 
 实现目标是先形成一条可运行、可证伪的本地垂直链路：目标/素材 → 上下文 → 人工或 Agent 提案 → Composition Revision → 准备与采用 → 编译 → 授权 → Job/Worker → 质量检查 → PublishKit。Base 不能依赖 Speech S、Technical 3D Pack 或任何生成模型；无 LLM、无独显的向导路径也必须可以完成真实成片。
 

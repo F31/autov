@@ -11,7 +11,19 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum CapabilityId {
     Scene2DRender,
@@ -50,7 +62,7 @@ impl std::str::FromStr for CapabilityId {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CapabilityDescriptor {
     pub capability_id: CapabilityId,
     pub version: String,
@@ -59,14 +71,14 @@ pub struct CapabilityDescriptor {
     pub supports_cancel: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ProviderBuild {
     pub provider_id: String,
     pub version: String,
     pub build_hash: ContentHash,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CapabilitySnapshot {
     pub schema_version: u32,
     pub capabilities: Vec<CapabilityDescriptor>,
@@ -81,7 +93,7 @@ impl CapabilitySnapshot {
 
 pub const CAPABILITY_REGISTRY_SCHEMA_VERSION: u32 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum CapabilityHealth {
     Available,
@@ -90,7 +102,7 @@ pub enum CapabilityHealth {
     Unverified,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CapabilityRegistryEntry {
     pub capability_id: CapabilityId,
     pub provider_id: String,
@@ -143,7 +155,7 @@ impl CapabilityRegistryEntry {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CapabilityRegistrySnapshot {
     pub schema_version: u32,
     pub captured_at_ms: i64,
@@ -189,7 +201,7 @@ impl CapabilityRegistrySnapshot {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct FontResource {
     pub family: String,
     pub path: String,
@@ -199,7 +211,7 @@ pub struct FontResource {
 /// Complete, self-contained input to the selected 2D renderer. The composition
 /// and resolved timeline are immutable inputs; local time is derived from the
 /// exact frame index, never from accumulated wall clock.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct RenderSpec {
     pub schema_version: u32,
     pub revision_id: RevisionId,
@@ -212,7 +224,7 @@ pub struct RenderSpec {
     pub fonts: Vec<FontResource>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct RenderedFrames {
     pub output_dir: String,
     pub frame_pattern: String,
@@ -222,19 +234,19 @@ pub struct RenderedFrames {
     pub height: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct FileSource {
     pub path: String,
     pub content_hash: ContentHash,
     pub byte_len: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaProbeRequest {
     pub source: FileSource,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaProbeResult {
     pub has_video: bool,
     pub has_audio: bool,
@@ -247,7 +259,7 @@ pub struct MediaProbeResult {
     pub sample_rate: Option<u32>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaComposeRequest {
     pub frames_dir: String,
     pub frame_pattern: String,
@@ -262,7 +274,7 @@ pub struct MediaComposeRequest {
 
 /// Plan-time part of a media compose node. Runtime-only staging and output
 /// paths are resolved by the host and never enter plan identity.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaEncodeSpec {
     pub first_frame: u64,
     pub frame_count: u64,
@@ -273,7 +285,7 @@ pub struct MediaEncodeSpec {
     pub output_media_type: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaComposeResult {
     pub output_path: String,
     pub media_type: String,
@@ -282,7 +294,7 @@ pub struct MediaComposeResult {
     pub height: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SourceFetchRequest {
     pub url: String,
     pub destination_dir: String,
@@ -300,7 +312,9 @@ pub struct SourceFetchRequest {
     pub acquired_at_ms: Option<i64>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum SourceFetchPurpose {
     #[default]
@@ -308,7 +322,7 @@ pub enum SourceFetchPurpose {
     Archive,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SourceFetchResult {
     pub output_path: String,
     pub content_hash: ContentHash,
@@ -322,7 +336,7 @@ pub struct SourceFetchResult {
     pub redirect_count: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct LocalImportRequest {
     pub source: FileSource,
     pub destination_dir: String,
@@ -376,7 +390,7 @@ impl LocalImportRequest {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ImportDerivative {
     pub representation_kind: RepresentationKind,
     pub output_path: String,
@@ -385,7 +399,7 @@ pub struct ImportDerivative {
     pub byte_len: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct LocalImportResult {
     pub output_path: String,
     pub content_hash: ContentHash,

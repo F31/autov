@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）  
 > 范围：将 V0.9.3 能力披露子集接入现有 Core Host API 与 CLI：只读 `GetCapabilityDisclosure`、L0/L1 查询、版本/build hash 固定、L2 不可用显式拒绝。  
 > 结论：Host 协议版本升级到 2；Host API 与 CLI 均使用 13.6 的核心适配，L0/L1 可用，L2 因 Provider 完整参数 Schema 未导出仍明确拒绝。任务 13.7 已勾选，13.2 仍保持未勾选。
+>
+> 后续进展：任务 13.8 已补齐 5 个 Capability 的 L2 输入 Schema；本报告中“L2 不可用”仅描述任务 13.7 当时的边界。最新证据见 [L2 输入 Schema 导出](S1-2026-12-17-v093-capability-schema-l2.md)。
 
 ## 实现
 

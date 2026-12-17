@@ -69,7 +69,7 @@ fn request(
 }
 
 #[test]
-fn l0_and_l1_disclose_the_current_catalog_without_fabricating_l2() {
+fn l0_l1_and_l2_disclose_the_current_catalog() {
     let declared = declared();
     let registry = registry(&declared, CapabilityHealth::Available);
     let l0 = capability_disclosure(
@@ -107,20 +107,23 @@ fn l0_and_l1_disclose_the_current_catalog_without_fabricating_l2() {
         other => panic!("expected L1 body, got {other:?}"),
     }
 
-    let error = capability_disclosure(
+    let l2 = capability_disclosure(
         &declared,
         &registry,
         &request(CapabilityDisclosureLevel::L2, None, None),
     )
-    .expect_err("L2 full schema is not available");
-    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
-    assert_eq!(
-        error
-            .details
-            .as_ref()
-            .and_then(|details| details.get("reason")),
-        Some(&serde_json::json!("l2_schema_unavailable"))
-    );
+    .expect("L2 disclosure");
+    match l2.body {
+        CapabilityDisclosureBody::L2 { full_schema } => {
+            assert!(full_schema.is_object());
+            assert!(full_schema.get("properties").is_some());
+            assert!(full_schema
+                .get("properties")
+                .and_then(|properties| properties.get("url"))
+                .is_some());
+        }
+        other => panic!("expected L2 body, got {other:?}"),
+    }
 }
 
 #[test]
