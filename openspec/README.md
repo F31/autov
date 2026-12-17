@@ -4,9 +4,9 @@
 
 范围与验收只认原方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D（含可选 P1 子能力 MG01）、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档；MG01 仅在拟发布时适用 V093-T03，不阻塞 D 或 Base。
 
-当前规划规模：8 个独立 change、17 个能力规格、93 条 Requirement、190 个 Scenario、188 个可执行任务；其中 Base **37/94** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-17 最新代码基线为 226 passed / 2 ignored，Schema v14，28 张表；任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
+当前规划规模：8 个独立 change、17 个能力规格、93 条 Requirement、190 个 Scenario、189 个可执行任务；其中 Base **38/95** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-17 最新代码基线为 238 passed / 2 ignored，Schema v14，28 张表；任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
 
-当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)。
+当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)，最小接口合同证据见 [V0.9.3 最小合同与测试向量](../reports/S1-2026-12-17-v093-s05-minimal-contracts.md)。
 
 ### V0.9.3 收敛优化映射
 

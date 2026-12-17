@@ -73,7 +73,7 @@ macro_rules! id_type {
     };
 }
 
-fn validate_identifier(value: &str) -> CoreResult<()> {
+pub(crate) fn validate_identifier(value: &str) -> CoreResult<()> {
     if value.is_empty() || value.len() > 128 {
         return Err(CoreError::validation(
             "identifiers must be 1..=128 bytes and non-empty",
@@ -108,6 +108,9 @@ id_type!(LayerId);
 id_type!(TrackId);
 id_type!(TrackItemId);
 id_type!(AnimationId);
+id_type!(ComponentInstanceId);
+id_type!(PackId);
+id_type!(CueId);
 id_type!(ImportSessionId);
 id_type!(LeaseId);
 id_type!(KnowledgeEntryId);

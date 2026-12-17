@@ -1,6 +1,6 @@
 //! Base M0 contracts. This crate is pure: it must not depend on SQLite, the
 //! host, renderers, FFmpeg or UI. The S0.5 contract freeze is tracked by
-//! `build-base-v092` tasks 2.1-2.7.
+//! `build-base-v092` tasks 2.1-2.8.
 
 pub mod api;
 pub mod canonical;
@@ -12,10 +12,12 @@ pub mod error;
 pub mod events;
 pub mod ids;
 pub mod job;
+pub mod observation;
 pub mod plan;
 pub mod policy;
 pub mod ports;
 pub mod project;
+pub mod semantic;
 pub mod speech;
 pub mod time;
 pub mod worker;
