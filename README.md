@@ -6,6 +6,8 @@
 
 架构边界由 [component-registry.json](docs/architecture/component-registry.json) 登记，依赖、循环、反向依赖与实验隔离检查由 [check-dependencies.mjs](tests/architecture/check-dependencies.mjs) 执行，并已配置 [architecture CI](.github/workflows/architecture.yml)。本地等价命令见下方“构建与检查”。
 
+表所有权、唯一写入、单一权威列、版本与迁移连续性由 [constraint-checks.json](docs/architecture/constraint-checks.json) 和 [check-constraints.mjs](tests/architecture/check-constraints.mjs) 约束；无法完全自动化的条款登记为带负责人和评审日期的人工检查点。相对文档链接由 [check-docs.mjs](tests/architecture/check-docs.mjs) 校验。
+
 ## 工作区
 
 - `contracts/autov-contracts`：纯领域、协议、精确时间、Composition IR、Plan/Job/Policy 与 Ports。
@@ -23,6 +25,8 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 node tests/architecture/check-dependencies.mjs
+node tests/architecture/check-constraints.mjs
+node tests/architecture/check-docs.mjs
 node tests/quality/check-rust-quality.mjs
 node experiments/tools/check-boundary.mjs
 npx -y @fission-ai/openspec@2.4.1 validate --all --strict

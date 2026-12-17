@@ -22,5 +22,11 @@ jobs:
         run: node tests/architecture/check-dependencies.mjs
       - name: Experiment boundary check
         run: node experiments/tools/check-boundary.mjs
+      - name: Architecture constraint self-test
+        run: node tests/architecture/check-constraints.mjs --self-test
+      - name: Architecture constraint check
+        run: node tests/architecture/check-constraints.mjs
+      - name: Document link check
+        run: node tests/architecture/check-docs.mjs
       - name: OpenSpec strict validation
         run: npx -y @fission-ai/openspec@2.4.1 validate --all --strict

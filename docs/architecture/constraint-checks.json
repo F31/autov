@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "table_ownership": {
+    "internal_tables": ["schema_migrations"],
+    "repositories": {
+      "ProjectRepository": ["project_projects"],
+      "RevisionRepository": ["project_revisions"],
+      "IdempotencyRepository": ["project_idempotency"],
+      "ContentRepository": [
+        "content_assets",
+        "content_artifacts",
+        "content_import_reports",
+        "content_representations",
+        "content_asset_usages",
+        "content_asset_relations",
+        "content_import_sessions",
+        "content_knowledge_entries",
+        "content_retention_roots"
+      ],
+      "PlanRepository": [
+        "plan_plans",
+        "plan_estimates",
+        "plan_route_decisions"
+      ],
+      "JobRepository": ["job_jobs", "job_attempts", "job_leases"],
+      "PolicyRepository": [
+        "policy_grants",
+        "policy_budget_entries",
+        "policy_epochs"
+      ],
+      "DeliveryRepository": [
+        "delivery_acceptance_reports",
+        "delivery_export_receipts"
+      ],
+      "CapabilityRepository": ["capability_registry_snapshots"],
+      "OutboxRepository": ["event_outbox", "event_deliveries"]
+    }
+  },
+  "unique_writer_tables": {
+    "project_revisions": "RevisionRepository",
+    "job_jobs": "JobRepository",
+    "job_attempts": "JobRepository",
+    "job_leases": "JobRepository",
+    "policy_grants": "PolicyRepository",
+    "policy_budget_entries": "PolicyRepository",
+    "policy_epochs": "PolicyRepository"
+  },
+  "single_authority_columns": {
+    "composition_json": "project_revisions",
+    "plan_json": "plan_plans",
+    "goal_json": "project_projects",
+    "grant_json": "policy_grants",
+    "entry_json": "policy_budget_entries",
+    "event_json": "event_outbox"
+  },
+  "schema": {
+    "file": "storage/autov-infra/src/schema.rs",
+    "version_constant": "SCHEMA_VERSION",
+    "migrations_constant": "MIGRATIONS",
+    "repository_file": "storage/autov-infra/src/sqlite/repositories.rs",
+    "sql_allowed_files": [
+      "storage/autov-infra/src/schema.rs",
+      "storage/autov-infra/src/sqlite/repositories.rs",
+      "storage/autov-infra/src/sqlite/mod.rs"
+    ]
+  },
+  "version_constants": [
+    {
+      "surface": "host_protocol",
+      "file": "contracts/autov-contracts/src/api.rs",
+      "constant": "HOST_PROTOCOL_VERSION"
+    },
+    {
+      "surface": "worker_protocol",
+      "file": "contracts/autov-contracts/src/worker.rs",
+      "constant": "WORKER_PROTOCOL_VERSION"
+    },
+    {
+      "surface": "composition_schema",
+      "file": "contracts/autov-contracts/src/composition.rs",
+      "constant": "COMPOSITION_SCHEMA_VERSION"
+    },
+    {
+      "surface": "plan_schema",
+      "file": "contracts/autov-contracts/src/plan.rs",
+      "constant": "PLAN_SCHEMA_VERSION"
+    },
+    {
+      "surface": "event_schema",
+      "file": "contracts/autov-contracts/src/events.rs",
+      "constant": "EVENT_SCHEMA_VERSION"
+    },
+    {
+      "surface": "capability_registry_schema",
+      "file": "contracts/autov-contracts/src/capability.rs",
+      "constant": "CAPABILITY_REGISTRY_SCHEMA_VERSION"
+    },
+    {
+      "surface": "sqlite_schema",
+      "file": "storage/autov-infra/src/schema.rs",
+      "constant": "SCHEMA_VERSION"
+    }
+  ],
+  "manual_checkpoints": [
+    {
+      "id": "state-transaction-boundary",
+      "requirement": "Cross-component state writes must go through an Application UseCase and share one SQLite transaction; domain objects must not commit or hold SQL.",
+      "owner": "architecture",
+      "reviewed_at": "2026-12-17",
+      "automation": "Table ownership, repository isolation, unique-writer checks and UoW rollback tests cover structure; cross-component use-case semantics need review.",
+      "evidence": "SQLite/UoW tests, lease/fencing tests and the constraint checks in tests/architecture/check-constraints.mjs."
+    },
+    {
+      "id": "second-source-of-truth",
+      "requirement": "Caches, UI, summaries, knowledge, memory and history must not overwrite Revision, Plan, Policy, Job or capability facts.",
+      "owner": "architecture",
+      "reviewed_at": "2026-12-17",
+      "automation": "Single-authority columns, table ownership, dependency checks and tests cover persisted structure; derived projections need review when introduced.",
+      "evidence": "Constraint registry, architecture tests and the Base review checklist."
+    },
+    {
+      "id": "policy-trust-boundary",
+      "requirement": "Policy, approval, trusted-channel and budget boundaries require semantic security review in addition to persistence ownership checks.",
+      "owner": "security",
+      "reviewed_at": "2026-12-17",
+      "automation": "Typed start/approval entry points and negative tests exist; semantic authorization review remains manual.",
+      "evidence": "Policy/approval contract tests and security review checklist."
+    },
+    {
+      "id": "schema-compatibility-policy",
+      "requirement": "Schema/API changes require a version, migration and compatibility/rollback decision; automated continuity checks do not replace the ADR decision.",
+      "owner": "architecture",
+      "reviewed_at": "2026-12-17",
+      "automation": "Version constants and contiguous migration checks are automated; compatibility policy and rollback acceptance are reviewed with the ADR.",
+      "evidence": "ADR V09-ADR03 and Schema migration tests."
+    },
+    {
+      "id": "release-evidence-consistency",
+      "requirement": "Task checkmarks, validation evidence, reports and actual test runs must agree; an unexecuted remote workflow must not be reported as passed.",
+      "owner": "release",
+      "reviewed_at": "2026-12-17",
+      "automation": "OpenSpec strict validation, Markdown link checks and task reports are automated; final release evidence review is manual.",
+      "evidence": "OpenSpec validation, reports and release checklist."
+    }
+  ]
+}
