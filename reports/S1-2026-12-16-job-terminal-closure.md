@@ -2,7 +2,7 @@
 
 > 日期：2026-12-16（UTC+08:00）  
 > 范围：任务 7.6 的 Job/JobNodeAttempt 状态机、唯一 Plan 引用、CAS/Lease/epoch/心跳、取消/提交单终态、恢复重试不改图，以及技术成功与审阅分离。  
-> 结论：任务 7.6 的现有验收项均有生产代码和自动化测试证据。Job 只引用 Plan 的不可变 ID/hash 与运行状态；Claim 通过 CAS/Lease epoch 约束；取消与提交竞争由 Job 组件单终态裁定；恢复产生新 attempt 而不改 Plan；技术成功与 acceptance 审阅通过已彻底分离。因此勾选任务 7.6。Worker 输入句柄、迟到结果矩阵、OS ACL/网络沙箱与更严格恢复矩阵仍归任务 7.7，未在本轮宣称完成。
+> 结论：任务 7.6 的现有验收项均有生产代码和自动化测试证据。Job 只引用 Plan 的不可变 ID/hash 与运行状态；Claim 通过 CAS/Lease epoch 约束；取消与提交竞争由 Job 组件单终态裁定；恢复产生新 attempt 而不改 Plan；技术成功与 acceptance 审阅通过已彻底分离。因此勾选任务 7.6。Worker 输入句柄与租约过期迟到结果围栏已由 [Worker 输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 补齐；OS ACL/网络沙箱与更严格恢复矩阵仍归任务 7.7，未在本轮宣称完成。
 
 ## 实现与证据
 
@@ -40,6 +40,6 @@
 
 ## 边界
 
-- 任务 7.7 仍包含 Worker 输入句柄、迟到结果矩阵、OS ACL/网络沙箱和更严格的多 Worker 恢复矩阵；这些未因 7.6 收口而完成。
+- 任务 7.7 的 Worker 输入句柄与租约过期迟到结果围栏已由 [Worker 输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 补齐；OS ACL/网络沙箱和更严格的多 Worker 恢复矩阵仍未因 7.6 收口而完成。
 - 本报告是任务 7.6 的收口审计，不新增运行时功能；7.8 的未知远程对账仍未整体完成，7.3 的 PlanEstimate/RouteDecision/审批快照和 7.9 的能力注册分别由后续报告实现。
 - 4.3（PPTX/PDF）、5.x 创作、6.x 媒体/编译器、8.x 桌面/MCP 与 12.x 发布验收仍未完成。

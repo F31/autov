@@ -19,8 +19,8 @@ use autov_contracts::ports::{
     Scene2DRenderer,
 };
 use autov_contracts::worker::{
-    WorkerRequest, WorkerResponse, WorkerResult, WorkerTask, MAX_WORKER_REQUEST_BYTES,
-    WORKER_PROTOCOL_VERSION,
+    WorkerInputHandle, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
+    MAX_WORKER_REQUEST_BYTES, WORKER_PROTOCOL_VERSION,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -164,8 +164,10 @@ impl WorkerProcessClient {
             .with_stage(WORKER_STAGE));
         }
         let expected = expected_worker_result(&task);
+        let (task, input_handles) = task_with_input_handles(task);
         let request = WorkerRequest {
             protocol_version: WORKER_PROTOCOL_VERSION,
+            input_handles,
             task,
         };
         let encoded = serde_json::to_vec(&request).map_err(|error| {
@@ -238,6 +240,54 @@ enum ExpectedWorkerResult {
     Render(String),
     Probe,
     Compose(String),
+}
+
+fn canonical_input_path(path: &str) -> String {
+    fs::canonicalize(path)
+        .map(|canonical| canonical.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| path.to_owned())
+}
+
+fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHandle>) {
+    let mut handles = Vec::new();
+    match task {
+        WorkerTask::Probe { mut request } => {
+            let handle = "input-source".to_owned();
+            handles.push(WorkerInputHandle::File {
+                handle: handle.clone(),
+                path: canonical_input_path(&request.source.path),
+                content_hash: request.source.content_hash.clone(),
+                byte_len: Some(request.source.byte_len),
+            });
+            request.source.path = handle;
+            (WorkerTask::Probe { request }, handles)
+        }
+        WorkerTask::Render {
+            mut spec,
+            output_dir,
+        } => {
+            for (index, font) in spec.fonts.iter_mut().enumerate() {
+                let handle = format!("input-font-{index}");
+                handles.push(WorkerInputHandle::File {
+                    handle: handle.clone(),
+                    path: canonical_input_path(&font.path),
+                    content_hash: font.sha256.clone(),
+                    byte_len: None,
+                });
+                font.path = handle;
+            }
+            (WorkerTask::Render { spec, output_dir }, handles)
+        }
+        WorkerTask::Compose { mut request } => {
+            let handle = "input-frames".to_owned();
+            handles.push(WorkerInputHandle::Directory {
+                handle: handle.clone(),
+                path: canonical_input_path(&request.frames_dir),
+            });
+            request.frames_dir = handle;
+            (WorkerTask::Compose { request }, handles)
+        }
+    }
 }
 
 fn expected_worker_result(task: &WorkerTask) -> ExpectedWorkerResult {
@@ -660,5 +710,42 @@ mod tests {
         let error = validate_worker_result(&render_expected, forged_render)
             .expect_err("forged render output directory must be rejected");
         assert_eq!(error.code, ErrorCode::WorkerFailed);
+    }
+
+    #[test]
+    fn task_with_input_handles_rewrites_probe_source() {
+        let source_hash = autov_contracts::content::ContentHash::from_bytes(b"probe source");
+        let task = WorkerTask::Probe {
+            request: MediaProbeRequest {
+                source: autov_contracts::capability::FileSource {
+                    path: "fixture.mp4".to_owned(),
+                    content_hash: source_hash.clone(),
+                    byte_len: 12,
+                },
+            },
+        };
+        let (task, handles) = task_with_input_handles(task);
+        assert_eq!(handles.len(), 1);
+        match &handles[0] {
+            WorkerInputHandle::File {
+                handle,
+                path,
+                content_hash,
+                byte_len,
+            } => {
+                assert_eq!(handle, "input-source");
+                assert_eq!(path, "fixture.mp4");
+                assert_eq!(content_hash, &source_hash);
+                assert_eq!(*byte_len, Some(12));
+            }
+            other => panic!("unexpected handle: {other:?}"),
+        }
+        match task {
+            WorkerTask::Probe { request } => {
+                assert_eq!(request.source.path, "input-source");
+                assert_eq!(request.source.content_hash, source_hash);
+            }
+            other => panic!("unexpected task: {other:?}"),
+        }
     }
 }

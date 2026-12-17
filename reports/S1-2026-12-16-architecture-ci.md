@@ -51,5 +51,5 @@
 
 - CI workflow 已在仓库中配置，但本环境没有 GitHub 托管 runner，未声称远程 CI 已运行；本地等价命令与 fixture 已通过。
 - 任务 3.8 的前端门禁仍未完成；3.6 的架构约束、3.7 的 Rust 质量门禁与 3.9 的供应链/安全基线已由 [架构约束证据](S1-2026-12-17-architecture-constraints.md)、[Rust 质量证据](S1-2026-12-17-rust-quality-gate.md) 与 [供应链与安全证据](S1-2026-12-17-supply-chain-security.md) 补齐。
-- 7.7 的 Worker 输入句柄/迟到结果矩阵/OS ACL/网络沙箱与 7.8 的未知远程对账仍未完成。
+- 7.7 的 Worker 输入句柄与租约过期迟到结果围栏已由 [Worker 输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 补齐；OS ACL/网络沙箱、更严格多 Worker 恢复矩阵与 7.8 的未知远程对账仍未完成。
 - 4.3、5.x、6.x、8.x、9.x、10.x、11.2–11.6 与 12.x 仍有未完成项。

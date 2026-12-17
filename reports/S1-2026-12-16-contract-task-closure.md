@@ -49,5 +49,5 @@
 
 - 任务 3.3 的 Schema 包含当前领域表；3.4 的 Blob journal/一致性备份恢复已由 [Blob journal 与备份证据](S1-2026-12-17-blob-journal-backup.md) 补齐。
 - 架构静态检查、组件登记 CI、架构约束、Rust 质量与供应链安全门禁已补齐；3.8 的前端门禁仍未完成。
-- 7.7 的 Worker 输入句柄/迟到结果矩阵/OS ACL/网络沙箱、7.8 的未知远程对账仍未完成；7.9 的 CapabilityRegistry 已由 [CapabilityRegistry 证据](S1-2026-12-16-capability-registry.md) 实现。
+- 7.7 的 Worker 输入句柄与租约过期迟到结果围栏已由 [Worker 输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 补齐；OS ACL/网络沙箱与更严格多 Worker 恢复矩阵、7.8 的未知远程对账仍未完成；7.9 的 CapabilityRegistry 已由 [CapabilityRegistry 证据](S1-2026-12-16-capability-registry.md) 实现。
 - 4.3（PPTX/PDF）与 5.x/6.x/8.x/9.x/10.x/11.2–11.6/12.x 仍未完成。

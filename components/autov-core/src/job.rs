@@ -112,7 +112,10 @@ pub fn run_job(
                 cleanup_dirs(&stage_dirs);
                 return Ok(job);
             }
-            Err(error) => return Err(error),
+            Err(error) => {
+                cleanup_dirs(&stage_dirs);
+                return Err(error);
+            }
         };
         let stage_dir = attempt_staging_dir(blobs, &claim)?;
         fs::create_dir_all(&stage_dir).map_err(io_error)?;
@@ -144,7 +147,10 @@ pub fn run_job(
                         cleanup_dirs(&stage_dirs);
                         return Ok(job);
                     }
-                    Err(error) => return Err(error),
+                    Err(error) => {
+                        cleanup_dirs(&stage_dirs);
+                        return Err(error);
+                    }
                 }
             }
             Ok(NodeExecution::Final { artifact }) => {
@@ -160,7 +166,10 @@ pub fn run_job(
                         cleanup_dirs(&stage_dirs);
                         return Ok(job);
                     }
-                    Err(error) => return Err(error),
+                    Err(error) => {
+                        cleanup_dirs(&stage_dirs);
+                        return Err(error);
+                    }
                 }
             }
             Ok(NodeExecution::FinalImport(commit)) => {
@@ -176,7 +185,10 @@ pub fn run_job(
                         cleanup_dirs(&stage_dirs);
                         return Ok(job);
                     }
-                    Err(error) => return Err(error),
+                    Err(error) => {
+                        cleanup_dirs(&stage_dirs);
+                        return Err(error);
+                    }
                 }
             }
             Err(error) if error.code == ErrorCode::Cancelled || cancel.is_cancelled() => {

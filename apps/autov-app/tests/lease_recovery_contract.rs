@@ -17,14 +17,15 @@ use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
 use autov_contracts::time::Fps;
+use autov_core::clock::{Clock, ManualClock};
 use autov_core::compiler::ProductionCompileInput;
-use autov_core::job::load_job;
+use autov_core::job::{load_job, recover_expired_leases, run_job, ATTEMPT_LEASE_DURATION_MS};
 use autov_core::plan::{create_production_plan, start_job};
 use autov_core::project::{apply_commands, create_project};
 use autov_core::transaction::within_transaction;
-use autov_infra::SqliteUnitOfWork;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 struct TestDir {
@@ -58,6 +59,39 @@ impl Scene2DRenderer for SuccessRenderer {
         output_dir: &Path,
         _cancel: &CancelToken,
     ) -> CoreResult<RenderedFrames> {
+        Ok(RenderedFrames {
+            output_dir: output_dir.to_string_lossy().into_owned(),
+            frame_pattern: "frame-%06d.png".to_owned(),
+            first_frame: spec.frame_range.first_frame,
+            frame_count: spec.frame_range.frame_count,
+            width: spec.width,
+            height: spec.height,
+        })
+    }
+}
+
+struct BlockingRenderer {
+    started: Arc<(Mutex<bool>, Condvar)>,
+    release: Arc<(Mutex<bool>, Condvar)>,
+}
+
+impl Scene2DRenderer for BlockingRenderer {
+    fn render_frames(
+        &self,
+        spec: &RenderSpec,
+        output_dir: &Path,
+        _cancel: &CancelToken,
+    ) -> CoreResult<RenderedFrames> {
+        let (started_lock, started_signal) = &*self.started;
+        let mut started = started_lock.lock().expect("started mutex");
+        *started = true;
+        started_signal.notify_all();
+        drop(started);
+        let (release_lock, release_signal) = &*self.release;
+        let mut released = release_lock.lock().expect("release mutex");
+        while !*released {
+            released = release_signal.wait(released).expect("release wait");
+        }
         Ok(RenderedFrames {
             output_dir: output_dir.to_string_lossy().into_owned(),
             frame_pattern: "frame-%06d.png".to_owned(),
@@ -357,4 +391,139 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
     assert_eq!(observed_context.attempt_no, encode_lease.attempt_no);
     assert_eq!(observed_context.lease_epoch, encode_lease.lease_epoch);
     assert_eq!(observed_context.lease_id, encode_lease.lease_id);
+}
+
+#[test]
+fn late_render_result_is_fenced_after_an_expired_lease_is_recovered() {
+    let dir = TestDir::new("late-result").expect("temp dir");
+    let job_id;
+    {
+        let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+        let created = create_project(
+            &mut uow,
+            &CreateProjectRequest {
+                workspace_id: workspace_id(),
+                project_id: Some(project_id()),
+                name: "Late result".to_owned(),
+                goal: VideoGoalSpec::new("late result"),
+                initial_composition: None,
+                actor: "test".to_owned(),
+            },
+            1_000,
+        )
+        .expect("project");
+        let commands: Vec<CompositionCommand> =
+            serde_json::from_str(include_str!("../../../examples/m0-demo-commands.json"))
+                .expect("demo commands");
+        apply_commands(
+            &mut uow,
+            &ApplyCommandsRequest {
+                project_id: project_id(),
+                base_revision_id: created.initial_revision.revision_id.clone(),
+                idempotency_key: "late-result".to_owned(),
+                commands,
+                actor: "test".to_owned(),
+            },
+            1_100,
+        )
+        .expect("apply commands");
+        let plan = create_production_plan(
+            &mut uow,
+            &project_id(),
+            None,
+            &ProductionCompileInput {
+                fps: Fps::new(30, 1).expect("fps"),
+                fonts: vec![FontResource {
+                    family: "Test Sans".to_owned(),
+                    path: "C:/fixtures/TestSans.ttf".to_owned(),
+                    sha256: ContentHash::from_bytes(b"late-result-font"),
+                }],
+                video_codec: None,
+            },
+        )
+        .expect("production plan");
+        let started =
+            start_job(&mut uow, &plan.plan_id, "test", "late-result", &[], 2_000).expect("start");
+        job_id = started.job.job_id.clone();
+    }
+
+    let clock = Arc::new(ManualClock::new(2_000));
+    let renderer_started = Arc::new((Mutex::new(false), Condvar::new()));
+    let renderer_release = Arc::new((Mutex::new(false), Condvar::new()));
+    let providers = Arc::new(Providers {
+        renderer: Arc::new(BlockingRenderer {
+            started: Arc::clone(&renderer_started),
+            release: Arc::clone(&renderer_release),
+        }),
+        media_probe: Arc::new(UnusedProbe),
+        media_compose: Arc::new(SuccessComposer {
+            limits: Arc::new(Mutex::new(None)),
+            context: Arc::new(Mutex::new(None)),
+        }),
+        source_fetch: None,
+        local_import: None,
+    });
+    let thread_job = job_id.clone();
+    let thread_clock = Arc::clone(&clock);
+    let thread_providers = Arc::clone(&providers);
+    let database = dir.database();
+    let workspace = dir.path.clone();
+    let runner = std::thread::spawn(move || -> CoreResult<Job> {
+        let mut uow = SqliteUnitOfWork::open(database)?;
+        let mut blobs = FileBlobStore::open(workspace.join(".autov"))?;
+        run_job(
+            &mut uow,
+            &thread_providers,
+            &mut blobs,
+            thread_clock.as_ref(),
+            &thread_job,
+            &CancelToken::new(),
+        )
+    });
+
+    let (started_lock, started_signal) = &*renderer_started;
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut started = started_lock.lock().expect("started mutex");
+    while !*started {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        assert!(!remaining.is_zero(), "renderer did not start in time");
+        let (guard, _) = started_signal
+            .wait_timeout(started, remaining)
+            .expect("started wait");
+        started = guard;
+    }
+    drop(started);
+
+    clock.set(2_000 + ATTEMPT_LEASE_DURATION_MS + 1);
+    let mut recovery = SqliteUnitOfWork::open(dir.database()).expect("recovery sqlite");
+    let report = recover_expired_leases(&mut recovery, clock.now_ms()).expect("recovery");
+    assert!(report.expired_leases >= 1);
+    assert!(report.requeued_job_ids.contains(&job_id));
+
+    let (release_lock, release_signal) = &*renderer_release;
+    *release_lock.lock().expect("release mutex") = true;
+    release_signal.notify_all();
+
+    let error = runner
+        .join()
+        .expect("runner thread")
+        .expect_err("a late render result must be fenced");
+    assert_eq!(error.code, ErrorCode::LeaseExpired);
+
+    let mut uow = SqliteUnitOfWork::open(dir.database()).expect("sqlite");
+    let render_node = NodeId::new("n1-render").expect("render node");
+    let attempt = within_transaction(&mut uow, |repositories| {
+        repositories.jobs().latest_attempt(&job_id, &render_node)
+    })
+    .expect("attempt read")
+    .expect("render attempt");
+    assert_eq!(attempt.state, AttemptState::Failed);
+    assert_eq!(
+        attempt.error.as_ref().map(|error| error.code),
+        Some(ErrorCode::LeaseExpired)
+    );
+    assert_eq!(
+        load_job(&mut uow, &job_id).expect("job").state,
+        JobState::Queued
+    );
 }

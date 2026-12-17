@@ -7,7 +7,7 @@
 ## 实现
 
 - **Worker 协议**
-  - [worker.rs](../contracts/autov-contracts/src/worker.rs) 定义 `WorkerRequest/WorkerResponse`、`WorkerTask`（render/probe/compose）与 `WorkerResult`，当前协议版本 3（多请求会话 + 心跳事件 + 最终响应）；请求和响应均设大小上限。
+  - [worker.rs](../contracts/autov-contracts/src/worker.rs) 定义 `WorkerRequest/WorkerResponse`、`WorkerTask`（render/probe/compose）与 `WorkerResult`；协议版本已由后续 [输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 升级到 4，并加入显式 `input_handles`。请求和响应均设大小上限。
 - **Worker 进程**
   - [autov-worker.rs](../apps/autov-app/src/bin/autov-worker.rs)：从 stdin 读取一个请求，只按请求使用 rust-skia / FFmpeg Provider；stdout 只输出一个有界 JSON 响应；不打开 SQLite、不接收 workspace 数据库路径。
   - [worker_fixture.rs](../apps/autov-app/tests/fixtures/worker_fixture.rs) 是仅用于集成测试的故障注入源码（进程树、无效 JSON、伪造输出路径、非零退出），由测试运行时编译，不进入发布产物，也不被 Host 运行时引用。
@@ -39,6 +39,6 @@
 
 - Worker 自报心跳已由 [Worker 心跳证据](S1-2026-12-16-worker-heartbeat.md) 实现；常驻/复用 Worker 会话池已由 [Worker 会话池证据](S1-2026-12-16-worker-session-pool.md) 实现。
 - Job Object 提供生命周期/进程树边界与 kill-on-close，不是文件系统或网络沙箱；OS ACL/网络限制仍需后续。
-- 资源配额已由后续 [Worker 资源限制证据](S1-2026-12-16-worker-resource-limits.md) 补入；输入句柄传递、迟到结果矩阵与更严格 OS 沙箱仍属后续。
+- 资源配额已由后续 [Worker 资源限制证据](S1-2026-12-16-worker-resource-limits.md) 补入；输入句柄传递与租约过期迟到结果围栏已由 [Worker 输入句柄与迟到结果证据](S1-2026-12-17-worker-input-handles-late-result.md) 补齐；OS ACL/网络沙箱与更严格多 Worker 恢复矩阵仍属后续。
 - Worker 输出校验覆盖路径与协议形状；完整媒体输出验证仍由 Job/Provider 合同与后续测试覆盖。
 - 测试 fixture 源码不进入发布产物；正式部署只需 `autov-core-host`/`autov-worker`。
