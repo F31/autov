@@ -1,6 +1,7 @@
 //! Application and pure domain logic. Infrastructure is injected only through
 //! ports defined by `autov-contracts`.
 
+pub mod capability_disclosure;
 pub mod capability_registry;
 pub mod clock;
 pub mod commands;
@@ -16,4 +17,5 @@ pub mod plan_support;
 pub mod policy;
 pub mod project;
 pub mod retention;
+pub mod semantic_targets;
 pub mod transaction;

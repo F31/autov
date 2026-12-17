@@ -4,16 +4,16 @@
 
 范围与验收只认原方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D（含可选 P1 子能力 MG01）、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档；MG01 仅在拟发布时适用 V093-T03，不阻塞 D 或 Base。
 
-当前规划规模：8 个独立 change、17 个能力规格、93 条 Requirement、190 个 Scenario、189 个可执行任务；其中 Base **38/95** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-17 最新代码基线为 238 passed / 2 ignored，Schema v14，28 张表；任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
+当前规划规模：8 个独立 change、17 个能力规格、93 条 Requirement、190 个 Scenario、191 个可执行任务；其中 Base **40/97** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-17 最新代码基线为 247 passed / 2 ignored，Schema v14，28 张表；任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
 
-当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)，最小接口合同证据见 [V0.9.3 最小合同与测试向量](../reports/S1-2026-12-17-v093-s05-minimal-contracts.md)。
+当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)，最小接口合同证据见 [V0.9.3 最小合同与测试向量](../reports/S1-2026-12-17-v093-s05-minimal-contracts.md)，语义/能力说明子集见 [V0.9.3 语义目标与能力说明子集](../reports/S1-2026-12-17-v093-semantic-capability-slices.md)。
 
 ### V0.9.3 收敛优化映射
 
 | 优化 ID | 内容 | Base/Technical 3D 落点 | 任务 |
 |---|---|---|---|
-| V093-C01 | 人机共用接口、有限语义目标解析、稳定引用 | `composition-authoring`，验收 V093-T01/V09-T02 | 13.1 |
-| V093-C02 | 三级渐进说明、紧凑真实反馈、权限与版本 | `agent-knowledge`、`interfaces-distribution`，验收 V093-T02/V09-T34 | 13.2 |
+| V093-C01 | 人机共用接口、有限语义目标解析、稳定引用 | `composition-authoring`，验收 V093-T01/V09-T02 | 13.1（13.5 子集） |
+| V093-C02 | 三级渐进说明、紧凑真实反馈、权限与版本 | `agent-knowledge`、`interfaces-distribution`，验收 V093-T02/V09-T34 | 13.2（13.6 子集） |
 | V093-C03 | 目标驱动审核 recipe、必要前置复用，不新增规划器 | `planning-execution`、`agent-knowledge`，验收 V09-T07/T09 | 13.3 |
 | V093-C04 | 完整包体/进程树成本、可选包、候选减法 | `delivery-quality`，验收 V09-T03/T11/T41、V091-T10 | 13.4 |
 | V093-C05 | 建模/动画/渲染分责，MG01 可选且不依赖 D304 | `technical-3d`（条件），验收 V093-T03 | 2.5、7.1–7.3（Technical 3D） |
