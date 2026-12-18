@@ -6,7 +6,9 @@ use autov_contracts::api::{
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{CapabilityId, FontResource};
-use autov_contracts::checks::{CheckScope, ListChecksRequest, RecheckRequest};
+use autov_contracts::checks::{
+    CheckScope, CheckTarget, ListChecksRequest, RecheckRequest, RevalidateCheckIssueRequest,
+};
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::content_library::{
     AssetAccessScope, AssetReferencePurpose, AttachAssetRequest, DetachAssetRequest,
@@ -892,6 +894,14 @@ fn execute_checks(
         .collect::<Result<Vec<_>, _>>()?;
     let workspace_id = WorkspaceId::default_workspace()?;
     let request = match parsed.positional(1) {
+        Some("detail") => HostRequest::RevalidateCheckIssue(RevalidateCheckIssueRequest {
+            workspace_id,
+            project_id: project_option(parsed)?,
+            actor_id: actor_arg(parsed)?,
+            revision_id,
+            issue_id: parsed.required("--issue")?.to_owned(),
+            target: serde_json::from_str::<CheckTarget>(parsed.required("--target")?)?,
+        }),
         Some("list") => HostRequest::ListChecks(ListChecksRequest {
             workspace_id,
             project_id: project_option(parsed)?,
@@ -908,7 +918,7 @@ fn execute_checks(
         }),
         _ => {
             return Err(
-                "usage: autov checks <list|recheck> --project <id> [--revision <revision-id>] [--scope <composition|assets|policy|jobs|delivery|drafts|analysis> ...] [--actor <actor>]".into(),
+                "usage: autov checks <list|recheck|detail> --project <id> [--revision <revision-id>] [--scope <...> ...] [--issue <issue-id> --target <json>] [--actor <actor>]".into(),
             )
         }
     };
@@ -1403,6 +1413,7 @@ fn print_help() {
            resume get --project <id> [--actor <actor>]\n\
            resume save --project <id> --revision <revision-id> --view brief|storyboard|animation|timeline --selection <json> --playhead <json> [--actor <actor>]\n\
            checks list|recheck --project <id> [--revision <revision-id>] [--scope <composition|assets|policy|jobs|delivery|drafts|analysis> ...] [--actor <actor>]\n\
+           checks detail --project <id> --issue <issue-id> --target <json> [--revision <revision-id>] [--actor <actor>]\n\
            export prepare --project <id> [--actor <actor>]\n\
            export confirm --project <id> --revision <revision-id> --expected-head <revision-id> [--continue-with-drafts] [--actor <actor>]\n\
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\

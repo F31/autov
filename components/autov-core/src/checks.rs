@@ -6,9 +6,9 @@ use crate::plan::required_authorization_actions;
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::{canonical_hash, sha256_hex};
 use autov_contracts::checks::{
-    CheckCounts, CheckCoverage, CheckIssue, CheckPhase, CheckScope, CheckScopeStatus,
-    CheckSeverity, CheckSnapshot, CheckTarget, ListChecksRequest, RecheckRequest,
-    CHECK_RULE_SET_VERSION,
+    CheckCounts, CheckCoverage, CheckIssue, CheckIssueDisposition, CheckIssueRevalidation,
+    CheckPhase, CheckScope, CheckScopeStatus, CheckSeverity, CheckSnapshot, CheckTarget,
+    ListChecksRequest, RecheckRequest, RevalidateCheckIssueRequest, CHECK_RULE_SET_VERSION,
 };
 use autov_contracts::composition::LayerContent;
 use autov_contracts::content::{ContentHash, RightsUse};
@@ -62,6 +62,140 @@ pub fn recheck(
         &request.scopes,
         now_ms,
     )
+}
+
+pub fn revalidate_check_issue(
+    uow: &mut dyn UnitOfWork,
+    request: &RevalidateCheckIssueRequest,
+    now_ms: i64,
+) -> CoreResult<CheckIssueRevalidation> {
+    request.validate()?;
+    let snapshot = build_snapshot(
+        uow,
+        &request.workspace_id,
+        &request.project_id,
+        &request.actor_id,
+        request.revision_id.as_ref(),
+        &[],
+        now_ms,
+    )?;
+    let target_exists = within_transaction(uow, |repositories| {
+        target_exists(
+            repositories,
+            &request.workspace_id,
+            &request.project_id,
+            &request.actor_id,
+            &request.target,
+        )
+    })?;
+    let issue = snapshot
+        .issues
+        .iter()
+        .chain(snapshot.draft_issues.iter())
+        .find(|issue| issue.issue_id == request.issue_id)
+        .filter(|issue| issue.target == request.target)
+        .cloned();
+    let disposition = if !target_exists {
+        CheckIssueDisposition::TargetMissing
+    } else if snapshot.stale {
+        CheckIssueDisposition::Stale
+    } else if issue.is_some() {
+        CheckIssueDisposition::Present
+    } else {
+        CheckIssueDisposition::Resolved
+    };
+    Ok(CheckIssueRevalidation {
+        issue_id: request.issue_id.clone(),
+        target: request.target.clone(),
+        revision_id: snapshot.revision_id,
+        head_revision_id: snapshot.head_revision_id,
+        disposition,
+        issue,
+        target_exists,
+        stale: snapshot.stale,
+        snapshot_id: snapshot.snapshot_id,
+        rule_set_version: snapshot.rule_set_version,
+        rechecked_at_ms: now_ms,
+    })
+}
+
+fn target_exists(
+    repositories: &mut dyn Repositories,
+    workspace_id: &autov_contracts::ids::WorkspaceId,
+    project_id: &autov_contracts::ids::ProjectId,
+    actor_id: &str,
+    target: &CheckTarget,
+) -> CoreResult<bool> {
+    match target {
+        CheckTarget::Project {
+            project_id: target_project,
+        } => Ok(target_project == project_id
+            && repositories.projects().get_project(project_id)?.is_some()),
+        CheckTarget::Revision { revision_id } => Ok(repositories
+            .revisions()
+            .get_revision(revision_id)?
+            .is_some_and(|revision| &revision.project_id == project_id)),
+        CheckTarget::Scene {
+            revision_id,
+            scene_id,
+        } => {
+            let Some(revision) = repositories.revisions().get_revision(revision_id)? else {
+                return Ok(false);
+            };
+            Ok(&revision.project_id == project_id
+                && revision
+                    .composition
+                    .scenes
+                    .iter()
+                    .any(|scene| &scene.id == scene_id))
+        }
+        CheckTarget::Layer {
+            revision_id,
+            scene_id,
+            layer_id,
+        } => {
+            let Some(revision) = repositories.revisions().get_revision(revision_id)? else {
+                return Ok(false);
+            };
+            Ok(&revision.project_id == project_id
+                && revision.composition.scenes.iter().any(|scene| {
+                    &scene.id == scene_id
+                        && scene
+                            .layers
+                            .iter()
+                            .any(|layer| layer.id.as_str() == layer_id)
+                }))
+        }
+        CheckTarget::Asset {
+            asset_id,
+            content_hash,
+        } => Ok(repositories
+            .content()
+            .get_asset(asset_id)?
+            .is_some_and(|asset| &asset.content_hash == content_hash)),
+        CheckTarget::Draft { draft_id } => Ok(repositories
+            .projects()
+            .list_editing_drafts(workspace_id, project_id, actor_id)?
+            .iter()
+            .any(|draft| &draft.draft_id == draft_id)),
+        CheckTarget::Plan { plan_id } => {
+            Ok(repositories.plans().list_plans()?.iter().any(|plan| {
+                &plan.plan_id == plan_id
+                    && plan.contract.scope.project_id() == Some(project_id)
+                    && plan.contract.scope.workspace_id() == workspace_id
+            }))
+        }
+        CheckTarget::Job { job_id } => Ok(repositories
+            .jobs()
+            .list_jobs()?
+            .iter()
+            .any(|job| &job.job_id == job_id)),
+        CheckTarget::Acceptance { acceptance_id } => Ok(repositories
+            .delivery()
+            .list_acceptance_reports()?
+            .iter()
+            .any(|report| &report.acceptance_id == acceptance_id)),
+    }
 }
 
 fn build_snapshot(

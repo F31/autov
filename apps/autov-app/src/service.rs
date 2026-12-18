@@ -646,6 +646,18 @@ impl HostService {
                     SystemClock.now_ms(),
                 )?))
             }
+            HostRequest::RevalidateCheckIssue(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "check detail targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::CheckIssueRevalidated(
+                    checks::revalidate_check_issue(&mut uow, &request, SystemClock.now_ms())?,
+                ))
+            }
             HostRequest::PrepareExport(request) => {
                 if request.workspace_id != self.workspace_id {
                     return Err(CoreError::new(

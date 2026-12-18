@@ -1,5 +1,8 @@
 use crate::capability::{CapabilityRegistrySnapshot, FontResource, SourceFetchPurpose};
-use crate::checks::{CheckSnapshot, ListChecksRequest, RecheckRequest};
+use crate::checks::{
+    CheckIssueRevalidation, CheckSnapshot, ListChecksRequest, RecheckRequest,
+    RevalidateCheckIssueRequest,
+};
 use crate::component_detach::ComponentDetachPreview;
 use crate::component_pack::RegisteredComponentPack;
 use crate::content::{
@@ -45,7 +48,7 @@ use crate::proposal::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 9;
+pub const HOST_PROTOCOL_VERSION: u32 = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -336,6 +339,7 @@ pub enum HostRequest {
     RevokeAssetAccess(RevokeAssetAccessRequest),
     ListChecks(ListChecksRequest),
     Recheck(RecheckRequest),
+    RevalidateCheckIssue(RevalidateCheckIssueRequest),
     PrepareExport(PrepareExportRequest),
     ConfirmExport(ConfirmExportRequest),
     ApplyCommands(ApplyCommandsRequest),
@@ -463,6 +467,7 @@ pub enum HostResponse {
     AssetAccess(AssetAccess),
     AssetRevoked(Asset),
     Checks(CheckSnapshot),
+    CheckIssueRevalidated(CheckIssueRevalidation),
     ExportPrepared(PreparedExport),
     ExportBound(ExportBinding),
     Revision(Option<Revision>),

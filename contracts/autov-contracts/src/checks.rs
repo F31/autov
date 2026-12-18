@@ -187,3 +187,56 @@ impl RecheckRequest {
         Ok(())
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckIssueDisposition {
+    Present,
+    Resolved,
+    Stale,
+    TargetMissing,
+}
+
+/// Re-evaluates one issue by stable target instead of trusting a list index
+/// from an earlier snapshot. The caller must state the target it is opening.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevalidateCheckIssueRequest {
+    pub workspace_id: crate::ids::WorkspaceId,
+    pub project_id: ProjectId,
+    pub actor_id: String,
+    #[serde(default)]
+    pub revision_id: Option<RevisionId>,
+    pub issue_id: String,
+    pub target: CheckTarget,
+}
+
+impl RevalidateCheckIssueRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.actor_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "check detail actor must not be empty",
+            ));
+        }
+        if self.issue_id.trim().is_empty() {
+            return Err(CoreError::validation("check issue id must not be empty"));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CheckIssueRevalidation {
+    pub issue_id: String,
+    pub target: CheckTarget,
+    pub revision_id: RevisionId,
+    pub head_revision_id: RevisionId,
+    pub disposition: CheckIssueDisposition,
+    #[serde(default)]
+    pub issue: Option<CheckIssue>,
+    pub target_exists: bool,
+    pub stale: bool,
+    pub snapshot_id: String,
+    pub rule_set_version: String,
+    pub rechecked_at_ms: i64,
+}

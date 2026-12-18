@@ -3,8 +3,8 @@ use autov_contracts::api::{
 };
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::checks::{
-    CheckCounts, CheckCoverage, CheckScope, CheckScopeStatus, CheckSnapshot, ListChecksRequest,
-    RecheckRequest, CHECK_RULE_SET_VERSION,
+    CheckCounts, CheckCoverage, CheckScope, CheckScopeStatus, CheckSnapshot, CheckTarget,
+    ListChecksRequest, RecheckRequest, RevalidateCheckIssueRequest, CHECK_RULE_SET_VERSION,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::content_library::{
@@ -114,6 +114,23 @@ fn check_requests_round_trip() {
         let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
         assert_eq!(decoded, request);
     }
+}
+
+#[test]
+fn revalidate_check_issue_request_round_trip() {
+    let workspace_id = WorkspaceId::default_workspace().expect("workspace id");
+    let project_id = ProjectId::new("project-1").expect("project id");
+    let request = HostRequest::RevalidateCheckIssue(RevalidateCheckIssueRequest {
+        workspace_id,
+        project_id: project_id.clone(),
+        actor_id: "test".to_owned(),
+        revision_id: None,
+        issue_id: "issue-1".to_owned(),
+        target: CheckTarget::Project { project_id },
+    });
+    let json = serde_json::to_string(&request).expect("request serializes");
+    let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+    assert_eq!(decoded, request);
 }
 
 #[test]

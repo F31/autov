@@ -6,7 +6,10 @@ use autov_contracts::capability::{
 };
 use autov_contracts::checks::ListChecksRequest;
 use autov_contracts::checks::RecheckRequest;
-use autov_contracts::checks::{CheckCoverage, CheckPhase, CheckScope, CheckSeverity};
+use autov_contracts::checks::{
+    CheckCoverage, CheckIssueDisposition, CheckPhase, CheckScope, CheckSeverity, CheckTarget,
+    RevalidateCheckIssueRequest,
+};
 use autov_contracts::composition::{ImageLayer, Layer, LayerContent, PlacementMode, Transform};
 use autov_contracts::content::{
     Asset, AssetKind, AssetRef, ContentHash, Representation, RepresentationKind, RightsRecord,
@@ -564,5 +567,201 @@ fn missing_delivery_evidence_blocks_check_pass() -> Result<(), Box<dyn std::erro
         .find(|status| status.scope == CheckScope::Policy)
         .expect("policy scope");
     assert_eq!(policy.coverage, CheckCoverage::Executed);
+    Ok(())
+}
+
+#[test]
+fn revalidate_check_issue_uses_stable_target_and_actor_scope(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("check-revalidate")?;
+    let service = service(&directory);
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let project = create_project(&service, "check-revalidate")?;
+    let project_id = project.project.project_id.clone();
+    let asset = seed_asset(&mut uow, &directory, "revalidate-asset", b"revalidate")?;
+    let scene_id = SceneId::new("scene-1")?;
+    let applied = apply_commands(
+        &service,
+        &project,
+        add_image(&scene_id, &asset),
+        "add-image",
+    )?;
+    let draft = service.handle(HostRequest::SaveDraft(SaveDraftRequest {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+        actor_id: "alice".to_owned(),
+        kind: DraftKind::Script,
+        target: DraftTarget::ProjectRoot,
+        base_revision_id: applied.revision_id.clone(),
+        expected_seq: 0,
+        payload: serde_json::json!({"text": "draft"}),
+        asset_refs: Vec::new(),
+        request_key: "revalidate-draft-1".to_owned(),
+    }));
+    let draft_id = match draft {
+        HostResponse::DraftSaved(receipt) => receipt.draft_id,
+        other => panic!("draft save failed: {other:?}"),
+    };
+    let head = match service.handle(HostRequest::ApplyCommands(ApplyCommandsRequest {
+        project_id: project_id.clone(),
+        base_revision_id: applied.revision_id.clone(),
+        idempotency_key: "advance-head".to_owned(),
+        commands: add_scene(&SceneId::new("scene-2")?),
+        actor: "test".to_owned(),
+    })) {
+        HostResponse::CommandsApplied(result) => result.revision_id,
+        other => panic!("advance head failed: {other:?}"),
+    };
+    assert!(matches!(
+        service.handle(HostRequest::RevokeAssetAccess(
+            autov_contracts::content_library::RevokeAssetAccessRequest {
+                workspace_id: workspace_id(),
+                asset_id: asset.asset_id.clone(),
+                actor: "test".to_owned(),
+            }
+        )),
+        HostResponse::AssetRevoked(_)
+    ));
+    let snapshot = match list_checks(&service, &project_id, "alice", None) {
+        HostResponse::Checks(snapshot) => snapshot,
+        other => panic!("list checks failed: {other:?}"),
+    };
+    let asset_issue = snapshot
+        .issues
+        .iter()
+        .find(|issue| issue.rule_id == "asset.revoked")
+        .expect("revoked asset issue")
+        .clone();
+    let revalidate = |service: &HostService,
+                      actor: &str,
+                      revision: Option<autov_contracts::ids::RevisionId>,
+                      issue_id: &str,
+                      target: CheckTarget|
+     -> HostResponse {
+        service.handle(HostRequest::RevalidateCheckIssue(
+            RevalidateCheckIssueRequest {
+                workspace_id: workspace_id(),
+                project_id: project_id.clone(),
+                actor_id: actor.to_owned(),
+                revision_id: revision,
+                issue_id: issue_id.to_owned(),
+                target,
+            },
+        ))
+    };
+    let present = match revalidate(
+        &service,
+        "alice",
+        None,
+        &asset_issue.issue_id,
+        asset_issue.target.clone(),
+    ) {
+        HostResponse::CheckIssueRevalidated(result) => result,
+        other => panic!("revalidate failed: {other:?}"),
+    };
+    assert_eq!(present.disposition, CheckIssueDisposition::Present);
+    assert!(present.target_exists);
+    assert!(!present.stale);
+    assert_eq!(
+        present.issue.as_ref().map(|issue| &issue.issue_id),
+        Some(&asset_issue.issue_id)
+    );
+    let missing_target = CheckTarget::Scene {
+        revision_id: applied.revision_id.clone(),
+        scene_id: SceneId::new("missing-scene")?,
+    };
+    let missing = match revalidate(
+        &service,
+        "alice",
+        None,
+        &asset_issue.issue_id,
+        missing_target,
+    ) {
+        HostResponse::CheckIssueRevalidated(result) => result,
+        other => panic!("revalidate failed: {other:?}"),
+    };
+    assert_eq!(missing.disposition, CheckIssueDisposition::TargetMissing);
+    assert!(!missing.target_exists);
+    assert!(missing.issue.is_none());
+    let stale_draft_snapshot = match list_checks(&service, &project_id, "alice", None) {
+        HostResponse::Checks(snapshot) => snapshot,
+        other => panic!("list checks failed: {other:?}"),
+    };
+    let stale_draft_issue = stale_draft_snapshot
+        .draft_issues
+        .iter()
+        .find(|issue| issue.rule_id == "draft.base_stale")
+        .expect("stale draft issue")
+        .clone();
+    let draft_target = CheckTarget::Draft {
+        draft_id: draft_id.clone(),
+    };
+    let draft_present = match revalidate(
+        &service,
+        "alice",
+        None,
+        &stale_draft_issue.issue_id,
+        draft_target.clone(),
+    ) {
+        HostResponse::CheckIssueRevalidated(result) => result,
+        other => panic!("revalidate failed: {other:?}"),
+    };
+    assert_eq!(draft_present.disposition, CheckIssueDisposition::Present);
+    let other_actor = match revalidate(
+        &service,
+        "bob",
+        None,
+        &stale_draft_issue.issue_id,
+        draft_target.clone(),
+    ) {
+        HostResponse::CheckIssueRevalidated(result) => result,
+        other => panic!("revalidate failed: {other:?}"),
+    };
+    assert_eq!(
+        other_actor.disposition,
+        CheckIssueDisposition::TargetMissing
+    );
+    assert!(other_actor.issue.is_none());
+    assert!(matches!(
+        service.handle(HostRequest::SaveDraft(SaveDraftRequest {
+            workspace_id: workspace_id(),
+            project_id: project_id.clone(),
+            actor_id: "alice".to_owned(),
+            kind: DraftKind::Script,
+            target: DraftTarget::ProjectRoot,
+            base_revision_id: head.clone(),
+            expected_seq: 1,
+            payload: serde_json::json!({"text": "draft updated"}),
+            asset_refs: Vec::new(),
+            request_key: "revalidate-draft-2".to_owned(),
+        })),
+        HostResponse::DraftSaved(_)
+    ));
+    let resolved = match revalidate(
+        &service,
+        "alice",
+        None,
+        &stale_draft_issue.issue_id,
+        draft_target,
+    ) {
+        HostResponse::CheckIssueRevalidated(result) => result,
+        other => panic!("revalidate failed: {other:?}"),
+    };
+    assert_eq!(resolved.disposition, CheckIssueDisposition::Resolved);
+    assert!(resolved.target_exists);
+    assert!(resolved.issue.is_none());
+    let historical = match revalidate(
+        &service,
+        "alice",
+        Some(applied.revision_id.clone()),
+        &asset_issue.issue_id,
+        asset_issue.target.clone(),
+    ) {
+        HostResponse::CheckIssueRevalidated(result) => result,
+        other => panic!("revalidate failed: {other:?}"),
+    };
+    assert!(historical.stale);
+    assert_eq!(historical.disposition, CheckIssueDisposition::Stale);
+    assert!(historical.issue.is_some());
     Ok(())
 }
