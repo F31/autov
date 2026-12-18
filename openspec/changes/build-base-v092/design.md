@@ -2,7 +2,7 @@
 
 ## Context
 
-设计来源为 [V0.9.6 完整技术设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>)、[R4 UI/UE 设计及开发指南](<../../../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>) 与 [R4 交互原型](<../../../docs/映序_V0.9.5_UI交互原型_R4.html>)；V0.9.2/V0.9.3 原文与既有 ADR 包作为历史基线保留。§30.1 是 Base 唯一范围，§39.3 是 Base 唯一验收矩阵；V0.9.6 增加 V096-T01～T08，R4 对 B01/B02/B03/B05/B07/B08/B09/B10 的交互正确性约束均为 blocking。工程实现还受 [技术架构约束](../../../docs/architecture/constraints.md)、[开发规范](../../../docs/development/standards.md) 与 [编码质量标准](../../../docs/development/coding-standards.md) 约束；本文的设计决策、规格与任务不得违反这些规范，规范冲突按前者基线处理。当前仓库已有生产 Rust 实现、SQLite Schema v15（29 张表）、Composition Schema v7、Component Pack Schema v7、Host API 协议 4、344 项测试与 54/124 项已勾选 Base 任务；未完成项及其证据边界保持在 tasks.md 与报告中。V0.9.6 不新增架构层、数据库服务或默认引擎，其优化落到现有组件与规格增量；任务 14–15 的实现将新增必要的本地表、应用用例、协议与工作台界面。
+设计来源为 [V0.9.6 完整技术设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>)、[R4 UI/UE 设计及开发指南](<../../../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>) 与 [R4 交互原型](<../../../docs/映序_V0.9.5_UI交互原型_R4.html>)；V0.9.2/V0.9.3 原文与既有 ADR 包作为历史基线保留。§30.1 是 Base 唯一范围，§39.3 是 Base 唯一验收矩阵；V0.9.6 增加 V096-T01～T08，R4 对 B01/B02/B03/B05/B07/B08/B09/B10 的交互正确性约束均为 blocking。工程实现还受 [技术架构约束](../../../docs/architecture/constraints.md)、[开发规范](../../../docs/development/standards.md) 与 [编码质量标准](../../../docs/development/coding-standards.md) 约束；本文的设计决策、规格与任务不得违反这些规范，规范冲突按前者基线处理。当前仓库已有生产 Rust 实现、SQLite Schema v15（29 张表，单一基线 DDL）、Composition Schema v7、Component Pack Schema v7、Host API 协议 4、340 项测试与 55/124 项已勾选 Base 任务；任务 14.1 已完成当前基线重构与旧版兼容链清理，未完成项及其证据边界保持在 tasks.md 与报告中。V0.9.6 不新增架构层、数据库服务或默认引擎，其优化落到现有组件与规格增量；其余任务 14–15 的实现将新增必要的本地表、应用用例、协议与工作台界面。
 
 实现目标是先形成一条可运行、可证伪的本地垂直链路：目标/素材 → 上下文 → 人工或 Agent 提案 → Composition Revision → 准备与采用 → 编译 → 授权 → Job/Worker → 质量检查 → PublishKit。Base 不能依赖 Speech S、Technical 3D Pack 或任何生成模型；无 LLM、无独显的向导路径也必须可以完成真实成片。
 
@@ -106,6 +106,8 @@ EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者�
 
 用户明确要求后续按重构方式推进，不把旧版本兼容作为实现约束。活跃的 Composition、Component Pack、SQLite、Host API 与前端协议收敛为 V0.9.6 当前基线；新增/修改的任务不得为旧字段、旧协议或旧 Schema 保留长期运行时兼容分支、双写解释与逐版本兼容测试。已有工作区升级前备份，通过一次性版本化迁移器转换或保留原文件只读；迁移失败回滚并保留可读备份；历史 Revision 的读取不要求当前运行时同时维护多版本执行路径。旧浏览器原型（含 localStorage 演示数据）不自动导入正式工作区。此决策不降低历史不可变性与审计要求：已交付 Blob、审计记录与历史 Revision 仍以只读方式保留，但不再为“旧运行时兼容”增加产品范围。
 
+2026-12-18 任务 14.1 已落实该决策：删除 Composition v1–v6、Component Pack v1–v6 与 SQLite v1–v14 的运行时兼容/迁移代码和 fixture；SQLite 改由单一 `schema_baseline.sql` 创建；RightsRecord 旧布尔字段移除；Host/Worker 仅接受当前协议；旧数据库/旧快照返回 `UnsupportedSchemaVersion`。完整测试为 340 passed / 2 ignored；离线迁移器仍待按用户确认的数据迁移需求实现，证据见 [基线重构报告](../../../reports/S1-2026-12-18-v096-baseline-refactor.md)。
+
 ## 验证策略
 
 - 架构/契约：依赖图检查、状态所有权、SQLite 同事务故障注入、幂等与 CAS 测试。
@@ -127,7 +129,7 @@ EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者�
 - AI 价值可能不足 → 固定向导与手工路径为底线，自动模式仅在授权和真实证据内启用；不预设效率优势。
 - 3D/生成/Speech 易反向阻塞 Base → 能力、规格、任务与门禁分离，Release 清单逐项核对。
 - R4 工作台涉及多状态与异步预览，容易出现旧帧/旧候选泄露或 UI 缓存成为第二事实 → 统一以 Host/Revision 为权威，EditorContext 仅会话态，迟到结果按代次丢弃，所有写入走应用用例。
-- 基线重构会删除旧兼容代码/测试并提升协议版本 → 在任务 14.1 统一设计离线迁移/备份恢复与 ADR，避免在多个任务中零散保留旧分支。
+- 基线重构已删除旧兼容代码/测试（任务 14.1）；剩余风险是旧数据离线迁移器尚未实现，历史数据只能运行时拒绝或由用户以备份/只读方式处理，须在真实验收数据迁移需求出现前补齐方案。
 
 ## 待冻结决策
 
@@ -146,4 +148,4 @@ EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者�
 | 草稿防抖/保存阈值、冲突恢复副本与最近位置范围 | S0/S0.5 与 G06（参考 350ms 起测，不作固定门禁） | Base 14.x、15.4 |
 | 视频检查规则集版本、检查阶段与复用证明 | S0.5/S2 契约测试 | Base 15.1、15.6 |
 | R4 四视图/抽屉断点与可达性基线 | 桌面交互评审与 V096-T05/T06 | Base 15.3、15.4 |
-| 基线重构的离线迁移器与只读保留策略 | 任务 14.1 + ADR | Base 全部实现 |
+| 离线迁移器与历史数据迁移策略 | 任务 14.1 已完成运行时拒绝与只读保留 + ADR；离线迁移器待用户确认的数据迁移需求 | Base 发布前按需 |

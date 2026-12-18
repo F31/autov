@@ -5,10 +5,7 @@ use autov_contracts::component::{
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock, PlacementMode,
     PrimarySceneTrack, Scene, SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind,
-    Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
-    LEGACY_COMPOSITION_SCHEMA_VERSION_V2, LEGACY_COMPOSITION_SCHEMA_VERSION_V3,
-    LEGACY_COMPOSITION_SCHEMA_VERSION_V4, LEGACY_COMPOSITION_SCHEMA_VERSION_V5,
-    LEGACY_COMPOSITION_SCHEMA_VERSION_V6,
+    Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
@@ -169,41 +166,18 @@ fn component_instance(instance_id: &str) -> ComponentInstance {
 }
 
 #[test]
-fn legacy_v1_composition_is_readable_and_migrates_losslessly() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v1_composition.json")
-        .expect("legacy fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy composition");
-    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION);
-    legacy.validate().expect("legacy snapshot remains readable");
-
-    let migrated = legacy
-        .clone()
-        .migrate_to_current()
-        .expect("v1 migrates to current");
-    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
-    assert!(migrated.components.is_empty());
-    assert_eq!(migrated.scenes, legacy.scenes);
-    migrated.validate().expect("migrated snapshot is valid");
-}
-
-#[test]
-fn legacy_v2_composition_with_components_migrates_losslessly() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v2_composition.json")
-        .expect("legacy v2 fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v2 composition");
-    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V2);
-    legacy
-        .validate()
-        .expect("legacy v2 snapshot remains readable");
-    assert_eq!(legacy.components.len(), 1);
-
-    let migrated = legacy
-        .clone()
-        .migrate_to_current()
-        .expect("v2 with components migrates to current");
-    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
-    assert_eq!(migrated.components, legacy.components);
-    migrated.validate().expect("migrated v2 snapshot is valid");
+fn legacy_composition_schema_versions_are_rejected() {
+    let fixture = fs::read_to_string("tests/fixtures/valid_free_composition.json")
+        .expect("valid fixture must exist");
+    for legacy_version in 1..COMPOSITION_SCHEMA_VERSION {
+        let mut legacy: Composition =
+            serde_json::from_str(&fixture).expect("valid composition fixture");
+        legacy.schema_version = legacy_version;
+        let error = legacy
+            .validate()
+            .expect_err("legacy composition schema must be rejected");
+        assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    }
 }
 
 #[test]
@@ -313,24 +287,11 @@ fn component_slot_values_are_typed_and_bounded() {
 }
 
 #[test]
-fn legacy_snapshots_cannot_smuggle_components_into_version_one() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v1_composition.json")
-        .expect("legacy fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy composition");
-    let mut disguised = legacy.clone().migrate_to_current().expect("migration");
-    disguised.components.push(component_instance("component-1"));
-    disguised.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
-
-    let error = disguised
-        .validate()
-        .expect_err("v1 must not carry component instances");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = disguised
-        .migrate_to_current()
-        .expect_err("v1 with components is not losslessly migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-
-    let mut future = legacy.migrate_to_current().expect("migration");
+fn future_composition_schema_version_is_rejected() {
+    let fixture = fs::read_to_string("tests/fixtures/valid_free_composition.json")
+        .expect("valid fixture must exist");
+    let mut future: Composition =
+        serde_json::from_str(&fixture).expect("valid composition fixture");
     future.schema_version = COMPOSITION_SCHEMA_VERSION + 1;
     let error = future
         .validate()
@@ -455,71 +416,6 @@ fn component_manual_locks_target_instances_and_slots_not_derived_layers() {
 }
 
 #[test]
-fn legacy_v2_snapshots_cannot_smuggle_component_locks() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v2_composition.json")
-        .expect("legacy v2 fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v2 composition");
-    let mut disguised = legacy.migrate_to_current().expect("migration");
-    disguised.manual_locks.push(component_lock(
-        "component-1",
-        Some("title"),
-        LockedProperty::ComponentSlot,
-    ));
-    disguised.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V2;
-
-    let error = disguised
-        .validate()
-        .expect_err("v2 must not carry component locks");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = disguised
-        .migrate_to_current()
-        .expect_err("v2 with component locks is not losslessly migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-}
-
-#[test]
-fn legacy_v3_composition_with_locks_migrates_and_rejects_manual_overrides() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v3_composition.json")
-        .expect("legacy v3 fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v3 composition");
-    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V3);
-    legacy
-        .validate()
-        .expect("legacy v3 snapshot remains readable");
-    assert_eq!(legacy.components.len(), 1);
-    assert_eq!(legacy.manual_locks.len(), 1);
-
-    let migrated = legacy
-        .clone()
-        .migrate_to_current()
-        .expect("v3 with component locks migrates to current");
-    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
-    assert_eq!(migrated.components, legacy.components);
-    assert_eq!(migrated.manual_locks, legacy.manual_locks);
-    migrated
-        .validate()
-        .expect("migrated v3 composition is valid");
-
-    let mut disguised = migrated;
-    disguised.components[0].manual_override.insert(
-        "title".to_owned(),
-        ComponentManualOverride {
-            text: Some("Manual".to_owned()),
-            ..Default::default()
-        },
-    );
-    disguised.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V3;
-    let error = disguised
-        .validate()
-        .expect_err("v3 must not carry manual overrides");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = disguised
-        .migrate_to_current()
-        .expect_err("v3 with manual overrides is not losslessly migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-}
-
-#[test]
 fn component_manual_overrides_are_bounded_and_consistent() {
     let mut composition = composition_with_component();
     composition.components[0].manual_override.insert(
@@ -606,60 +502,6 @@ fn component_manual_overrides_are_bounded_and_consistent() {
 }
 
 #[test]
-fn legacy_v4_composition_with_manual_override_migrates_and_rejects_style_intent() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v4_composition.json")
-        .expect("legacy v4 fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v4 composition");
-    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V4);
-    legacy
-        .validate()
-        .expect("legacy v4 snapshot remains readable");
-    assert_eq!(legacy.components.len(), 1);
-    assert!(legacy.manual_locks.is_empty());
-    assert_eq!(
-        legacy.components[0].manual_override["title"]
-            .text
-            .as_deref(),
-        Some("Manual")
-    );
-
-    let migrated = legacy
-        .clone()
-        .migrate_to_current()
-        .expect("v4 with manual override migrates");
-    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
-    assert_eq!(migrated.components, legacy.components);
-    assert_eq!(migrated.manual_locks, legacy.manual_locks);
-    migrated
-        .validate()
-        .expect("migrated v4 composition is valid");
-
-    let mut styled = migrated.clone();
-    styled.components[0].style_override = Some("dark".to_owned());
-    styled.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V4;
-    let error = styled
-        .validate()
-        .expect_err("v4 must not carry style overrides");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = styled
-        .migrate_to_current()
-        .expect_err("v4 with style override is not migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-
-    let mut animated = migrated;
-    animated.components[0].animation_intent = Some("fade_in".to_owned());
-    animated.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V4;
-    let error = animated
-        .validate()
-        .expect_err("v4 must not carry animation intents");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = animated
-        .migrate_to_current()
-        .expect_err("v4 with animation intent is not migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-}
-
-#[test]
 fn component_style_and_animation_intents_are_bounded() {
     let mut composition = composition_with_component();
     composition.components[0].style_override = Some("dark".to_owned());
@@ -711,55 +553,6 @@ fn override_lock(subobject_id: &str, property: ComponentOverrideProperty) -> Man
         override_property: Some(property),
         property: LockedProperty::ComponentOverride,
     }
-}
-
-#[test]
-fn legacy_v5_composition_with_style_and_intent_migrates_and_rejects_override_locks() {
-    let fixture = fs::read_to_string("tests/fixtures/legacy_v5_composition.json")
-        .expect("legacy v5 fixture must exist");
-    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v5 composition");
-    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V5);
-    legacy
-        .validate()
-        .expect("legacy v5 snapshot remains readable");
-    assert_eq!(legacy.components.len(), 1);
-    assert!(legacy.manual_locks.is_empty());
-    assert_eq!(legacy.components[0].style_override.as_deref(), Some("dark"));
-    assert_eq!(
-        legacy.components[0].animation_intent.as_deref(),
-        Some("slide")
-    );
-    assert_eq!(
-        legacy.components[0].manual_override["title"]
-            .text
-            .as_deref(),
-        Some("Manual")
-    );
-
-    let migrated = legacy
-        .clone()
-        .migrate_to_current()
-        .expect("v5 composition migrates");
-    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
-    assert_eq!(migrated.components, legacy.components);
-    assert_eq!(migrated.manual_locks, legacy.manual_locks);
-    migrated
-        .validate()
-        .expect("migrated v5 composition is valid");
-
-    let mut locked = migrated;
-    locked
-        .manual_locks
-        .push(override_lock("title", ComponentOverrideProperty::Text));
-    locked.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V5;
-    let error = locked
-        .validate()
-        .expect_err("v5 must not carry override-property locks");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = locked
-        .migrate_to_current()
-        .expect_err("v5 with override lock is not migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
 }
 
 #[test]
@@ -846,43 +639,16 @@ fn component_override_locks_are_scoped_validated_and_unique() {
 }
 
 #[test]
-fn legacy_v6_composition_with_override_lock_migrates_and_rejects_illustration() {
+fn illustration_marker_round_trips_on_current_schema() {
     let mut composition = composition_with_component();
     composition
         .manual_locks
         .push(override_lock("title", ComponentOverrideProperty::Text));
-    composition.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V6;
+    composition.illustration = Some(IllustrationKind::Isometric2p5d);
     composition
         .validate()
-        .expect("v6 composition with override lock remains readable");
-    let migrated = composition
-        .clone()
-        .migrate_to_current()
-        .expect("v6 composition migrates");
-    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
-    assert_eq!(migrated.manual_locks, composition.manual_locks);
-    assert!(migrated.illustration.is_none());
-    migrated.validate().expect("migrated composition is valid");
-
-    let mut illustrated = migrated;
-    illustrated.illustration = Some(IllustrationKind::Isometric2p5d);
-    illustrated.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V6;
-    let error = illustrated
-        .validate()
-        .expect_err("v6 must not carry an illustration marker");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-    let error = illustrated
-        .clone()
-        .migrate_to_current()
-        .expect_err("v6 with illustration marker is not migratable");
-    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
-
-    let mut current = illustrated;
-    current.schema_version = COMPOSITION_SCHEMA_VERSION;
-    current
-        .validate()
         .expect("current composition accepts the illustration marker");
-    let encoded = serde_json::to_string(&current).expect("serialize illustration marker");
+    let encoded = serde_json::to_string(&composition).expect("serialize illustration marker");
     let decoded: Composition = serde_json::from_str(&encoded).expect("deserialize illustration");
-    assert_eq!(decoded, current);
+    assert_eq!(decoded, composition);
 }

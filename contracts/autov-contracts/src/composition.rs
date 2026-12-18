@@ -11,18 +11,6 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 pub const COMPOSITION_SCHEMA_VERSION: u32 = 7;
-/// Version 1 remains readable and migrates losslessly.
-pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
-/// Version 2 added component instances but had no component-scoped manual locks.
-pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V2: u32 = 2;
-/// Version 3 added component-scoped manual locks but had no manual overrides.
-pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V3: u32 = 3;
-/// Version 4 added manual overrides but had no style override or animation intent.
-pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V4: u32 = 4;
-/// Version 5 added style overrides and animation intents but had no override-property locks.
-pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V5: u32 = 5;
-/// Version 6 added override-property locks but had no presentation illustration marker.
-pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V6: u32 = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -459,186 +447,15 @@ impl Composition {
             .find(|component| &component.instance_id == instance_id)
     }
 
-    /// Migrates a readable snapshot to the current schema version. Version 1
-    /// has no component instances; version 2 has no component-scoped manual
-    /// locks; version 3 has no manual subobject overrides; version 4 has no
-    /// style override or animation intent. They migrate losslessly because
-    /// they may not contain those newer fields.
-    pub fn migrate_to_current(self) -> CoreResult<Self> {
-        match self.schema_version {
-            COMPOSITION_SCHEMA_VERSION => Ok(self),
-            LEGACY_COMPOSITION_SCHEMA_VERSION => {
-                if !self.components.is_empty()
-                    || self.has_component_lock()
-                    || self.has_component_override()
-                    || self.has_style_or_animation_intent()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 1 cannot contain component instances or newer component fields",
-                    ));
-                }
-                Ok(Self {
-                    schema_version: COMPOSITION_SCHEMA_VERSION,
-                    ..self
-                })
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
-                if self.has_component_lock()
-                    || self.has_component_override()
-                    || self.has_style_or_animation_intent()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 2 cannot contain component-scoped manual locks or newer component fields",
-                    ));
-                }
-                Ok(Self {
-                    schema_version: COMPOSITION_SCHEMA_VERSION,
-                    ..self
-                })
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
-                if self.has_component_override()
-                    || self.has_style_or_animation_intent()
-                    || self.has_component_override_lock()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 3 cannot contain manual overrides, style overrides, animation intents or override locks",
-                    ));
-                }
-                Ok(Self {
-                    schema_version: COMPOSITION_SCHEMA_VERSION,
-                    ..self
-                })
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
-                if self.has_style_or_animation_intent()
-                    || self.has_component_override_lock()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 4 cannot contain style overrides, animation intents or override locks",
-                    ));
-                }
-                Ok(Self {
-                    schema_version: COMPOSITION_SCHEMA_VERSION,
-                    ..self
-                })
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V5 => {
-                if self.has_component_override_lock() || self.illustration.is_some() {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 5 cannot contain override-property locks or illustration markers",
-                    ));
-                }
-                Ok(Self {
-                    schema_version: COMPOSITION_SCHEMA_VERSION,
-                    ..self
-                })
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V6 => {
-                if self.illustration.is_some() {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 6 cannot contain illustration markers",
-                    ));
-                }
-                Ok(Self {
-                    schema_version: COMPOSITION_SCHEMA_VERSION,
-                    ..self
-                })
-            }
-            other => Err(CoreError::new(
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.schema_version != COMPOSITION_SCHEMA_VERSION {
+            return Err(CoreError::new(
                 ErrorCode::UnsupportedSchemaVersion,
                 format!(
-                    "composition schema version {other} is not supported; expected {COMPOSITION_SCHEMA_VERSION}"
+                    "composition schema version {} is not supported; expected {COMPOSITION_SCHEMA_VERSION}",
+                    self.schema_version
                 ),
-            )),
-        }
-    }
-
-    pub fn validate(&self) -> CoreResult<()> {
-        match self.schema_version {
-            COMPOSITION_SCHEMA_VERSION => {}
-            LEGACY_COMPOSITION_SCHEMA_VERSION => {
-                if !self.components.is_empty()
-                    || self.has_component_lock()
-                    || self.has_component_override()
-                    || self.has_style_or_animation_intent()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 1 cannot contain component instances or newer component fields",
-                    ));
-                }
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
-                if self.has_component_lock()
-                    || self.has_component_override()
-                    || self.has_style_or_animation_intent()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 2 cannot contain component-scoped manual locks or newer component fields",
-                    ));
-                }
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
-                if self.has_component_override()
-                    || self.has_style_or_animation_intent()
-                    || self.has_component_override_lock()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 3 cannot contain manual overrides, style overrides, animation intents or override locks",
-                    ));
-                }
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
-                if self.has_style_or_animation_intent()
-                    || self.has_component_override_lock()
-                    || self.illustration.is_some()
-                {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 4 cannot contain style overrides, animation intents or override locks",
-                    ));
-                }
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V5 => {
-                if self.has_component_override_lock() || self.illustration.is_some() {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 5 cannot contain override-property locks or illustration markers",
-                    ));
-                }
-            }
-            LEGACY_COMPOSITION_SCHEMA_VERSION_V6 => {
-                if self.illustration.is_some() {
-                    return Err(CoreError::new(
-                        ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 6 cannot contain illustration markers",
-                    ));
-                }
-            }
-            other => {
-                return Err(CoreError::new(
-                    ErrorCode::UnsupportedSchemaVersion,
-                    format!(
-                        "composition schema version {other} is not supported; expected {COMPOSITION_SCHEMA_VERSION}"
-                    ),
-                ));
-            }
+            ));
         }
         self.canvas.validate()?;
 
@@ -741,41 +558,6 @@ impl Composition {
         self.validate_other_tracks(&scene_ids)?;
         self.validate_locks(&scene_ids, &layer_ids)?;
         Ok(())
-    }
-
-    fn has_component_lock(&self) -> bool {
-        self.manual_locks.iter().any(|lock| {
-            lock.component_instance_id.is_some()
-                || lock.slot_name.is_some()
-                || lock.subobject_id.is_some()
-                || lock.override_property.is_some()
-                || matches!(
-                    lock.property,
-                    LockedProperty::ComponentSlot
-                        | LockedProperty::ComponentData
-                        | LockedProperty::ComponentOverride
-                )
-        })
-    }
-
-    fn has_component_override_lock(&self) -> bool {
-        self.manual_locks.iter().any(|lock| {
-            lock.property == LockedProperty::ComponentOverride
-                || lock.subobject_id.is_some()
-                || lock.override_property.is_some()
-        })
-    }
-
-    fn has_component_override(&self) -> bool {
-        self.components
-            .iter()
-            .any(|component| !component.manual_override.is_empty())
-    }
-
-    fn has_style_or_animation_intent(&self) -> bool {
-        self.components.iter().any(|component| {
-            component.style_override.is_some() || component.animation_intent.is_some()
-        })
     }
 
     pub fn resolve_primary_timeline(&self) -> CoreResult<ResolvedTimeline> {

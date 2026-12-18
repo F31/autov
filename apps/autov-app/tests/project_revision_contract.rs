@@ -1,6 +1,6 @@
 use autov_contracts::composition::{
     Canvas, Color, Composition, ImageLayer, Layer, LayerContent, PlacementMode, Transform,
-    COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
+    COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef, AssetRelationKind,
@@ -152,30 +152,21 @@ fn project_revision_cas_replay_and_conflict_are_enforced_by_sqlite() {
 }
 
 #[test]
-fn project_creation_migrates_a_legacy_v1_initial_composition() {
+fn project_creation_rejects_a_legacy_initial_composition() {
     let dir = TestDir::new("c02-legacy-composition").expect("temp dir");
     let db = dir.database();
     let mut uow = SqliteUnitOfWork::open(&db).expect("open sqlite");
     let mut composition =
         Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
             .expect("composition");
-    composition.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    composition.schema_version = COMPOSITION_SCHEMA_VERSION - 1;
     let request = CreateProjectRequest {
         initial_composition: Some(composition),
         ..create_request()
     };
-    let created = create_project(&mut uow, &request, 1_000).expect("create project");
-    assert_eq!(
-        created.initial_revision.composition.schema_version,
-        COMPOSITION_SCHEMA_VERSION
-    );
-    let stored = get_revision(&mut uow, &created.initial_revision.revision_id)
-        .expect("revision read")
-        .expect("stored revision");
-    assert_eq!(
-        stored.composition.schema_version,
-        COMPOSITION_SCHEMA_VERSION
-    );
+    let error = create_project(&mut uow, &request, 1_000)
+        .expect_err("legacy initial composition must be rejected");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
 }
 
 #[test]

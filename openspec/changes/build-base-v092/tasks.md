@@ -25,6 +25,8 @@
 
 ## 3. 平台底座与单写宿主
 
+> V0.9.6 任务 14.1 已移除 SQLite v1–v14 运行时迁移链；3.3 等历史任务中的“迁移”记录只说明当时的切片，当前活跃 Schema 仅由 v15 单一基线创建，旧数据库需一次性离线迁移或只读备份恢复。
+
 - [x] 3.1 建立 Rust 工作区与目录边界（apps、kernel、contracts、components、providers、adapters、storage、packs、tests）与静态组件登记；实现分层依赖、循环依赖、禁止反向依赖的自动化检查矩阵并接入 CI，为每类规则保留违规 fixture；验证：Domain 不依赖 Tauri/MCP/SQLite/Provider SDK，Provider 不依赖 UI，违规 fixture 使 CI 失败，规则与《技术架构约束》逐条对应。
 - [x] 3.2 实现 Core Host 的 OS 独占锁、工作区目录隔离、用户私有 IPC 与握手（workspace、协议版本、实例 epoch），并让桌面/CLI/MCP 只代理连接；验证：并发启动只存在一个 writer，协议不兼容与残留锁场景均有测试。
 - [x] 3.3 实现 SQLite Schema、迁移、存储无关的 Unit of Work 与类型化 Repository 端口，组件共享实际事务且不能私自提交；验证：真实 SQLite 故障注入覆盖跨仓储回滚与提交一致性，Domain 单元测试不链接数据库。
@@ -46,6 +48,8 @@
 - [x] 4.7 实现 Base 最小 KnowledgeEntry、授权文档登记、标签/关键词/直接引用检索、权限过滤与撤销状态；验证：固定中文术语样例有召回与来源定位，跨项目访问被拒绝，索引可重建。
 
 ## 5. 创作 IR、Revision 与创作包
+
+> V0.9.6 任务 14.1 已移除 Composition v1–v6、Component Pack v1–v6 的运行时读取与迁移；5.9–5.19 中“保持只读兼容/迁移”的描述仅记录当时切片，当前运行时只接受当前 Schema，历史数据需一次性离线迁移或只读备份处理。
 
 - [ ] 5.1 实现 Project、VideoGoalSpec、Revision、分支头与 `apply_commands`/`preview_commands`：单写、CAS、幂等、原子批次、结构化 diff、撤销/重做与手工锁；验证：V09-T01/T02 与 CAS/回滚/重放测试通过，非法命令无部分提交。
 - [ ] 5.2 实现 C01 当前基线 Schema：Scene 不存可写顺序/placement_mode，主场景轨使用 Sequential/Free tagged union，Scene/Track/字幕/口播引用完整且投影确定；验证：当前基线拒绝旧式冗余字段，一次性离线迁移/只读保留 fixture 通过，无损切换与不可表达拒绝测试通过。
@@ -152,7 +156,7 @@
 
 ## 14. V0.9.6 基线重构与编辑状态（R4 基础）
 
-- [ ] 14.1 重构到 V0.9.6 唯一活跃基线，不保留旧版兼容链：将 Composition、Component Pack、SQLite、Host API 与前端口径收敛为当前基线单一 Schema/协议；删除 legacy 字段、逐版本迁移分支、旧协议兼容与逐版本兼容测试，历史数据仅由一次性离线迁移或备份恢复处理；同步架构约束、迁移说明与 ADR。验证：当前基线合同/全量测试通过；旧快照在运行时被拒绝或仅只读/离线迁移，不再要求逐版本运行时兼容；质量与依赖检查通过。
+- [x] 14.1 重构到 V0.9.6 唯一活跃基线，不保留旧版兼容链：将 Composition、Component Pack、SQLite、Host API 与前端口径收敛为当前基线单一 Schema/协议；删除 legacy 字段、逐版本迁移分支、旧协议兼容与逐版本兼容测试，历史数据仅由一次性离线迁移或备份恢复处理；同步架构约束、迁移说明与 ADR。验证：当前基线合同/全量测试通过；旧快照在运行时被拒绝或仅只读/离线迁移，不再要求逐版本运行时兼容；质量与依赖检查通过。已完成：Composition/Pack 旧版本与迁移 fixture 删除、SQLite 改为单一基线 DDL、RightsRecord 旧布尔字段移除、Host 旧/未来协议握手拒绝；340 passed / 2 ignored，fmt/clippy/架构约束/安全扫描通过；证据见 [基线重构报告](../../../reports/S1-2026-12-18-v096-baseline-refactor.md)。
 - [ ] 14.2 实现项目元数据、状态与生命周期：active/archived/recycled 状态、独立 metadata_version、改名、复制、从命名版本恢复、归档、移入回收站与恢复命令/用例；归档与回收站只读，在途任务按原授权继续，恢复重验权限与引用，不继承未采用草稿、授权、Job、审批、验收或交付。验证：V096-T03 的副本/归档/恢复/迁移测试通过，非法状态转换与越权拒绝。
 - [ ] 14.3 实现 EditingDraft 合同、SQLite 存储与保存回执：按工作区/项目/作者/类别/目标/base_revision 保存，draft_seq 条件写入，事务提交后返回回执；支持查询“有草稿”、恢复位置、内容/大小/权限校验与禁止可执行代码/凭据/任意路径；失败保留调用方输入。验证：V096-T01/T02 的重启恢复、双窗口冲突、磁盘满、迟到回执、事务回滚与同键重试测试通过。
 - [ ] 14.4 实现 CreationProposal、preview_change 与 adopt_proposal 原子采用：绑定目标、base_revision 与输入草稿序号/摘要，维护 pending/adopted/dismissed/superseded；采用在同一 UoW 复验权限/head/目标/锁/草稿序号与幂等，只创建一个 Revision、只消费匹配草稿并保留手稿。验证：V096-T02 的陈旧/锁定/事务中断/回执丢失/同键重试与仅消费匹配草稿测试通过。

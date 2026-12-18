@@ -519,8 +519,6 @@ fn execute_node(
             let now_ms = clock.now_ms();
             let rights = RightsRecord {
                 status: RightsStatus::Declared,
-                commercial_use: false,
-                distribution: false,
                 attribution: None,
                 note: Some(
                     "access/use confirmed for direct-link import; commercial/distribution rights not declared"
@@ -637,8 +635,6 @@ fn execute_node(
                 .to_owned();
             let rights = RightsRecord {
                 status: RightsStatus::Declared,
-                commercial_use: false,
-                distribution: false,
                 attribution: None,
                 note: Some(
                     "access/use confirmed for local import; commercial/distribution rights not declared"

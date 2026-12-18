@@ -5,10 +5,7 @@ use autov_contracts::component_pack::{
     build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
     ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
     ComponentStyleDefinition, ComponentStyleOverride, RegisteredComponentPack,
-    COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
-    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3,
-    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5,
-    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6,
+    COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
@@ -513,6 +510,15 @@ fn manifest_rejects_invalid_schema_license_features_and_semantics() {
     let error = wrong_version.validate().expect_err("unsupported schema");
     assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
     assert_eq!(reason(&error), Some("unsupported_schema_version"));
+    for legacy_version in 1..COMPONENT_PACK_SCHEMA_VERSION {
+        let mut legacy = manifest();
+        legacy.schema_version = legacy_version;
+        let error = legacy
+            .validate()
+            .expect_err("legacy component pack schema must be rejected");
+        assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+        assert_eq!(reason(&error), Some("unsupported_schema_version"));
+    }
 
     let mut empty = manifest();
     empty.components.clear();
@@ -605,27 +611,7 @@ fn registered_component_pack_requires_matching_hash_and_review() {
 }
 
 #[test]
-fn manifest_validates_templates_and_legacy_schema() {
-    let mut legacy = manifest();
-    legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION;
-    legacy.components[0].template = ComponentTemplate::default();
-    legacy.components[0].editability = None;
-    legacy
-        .validate()
-        .expect("legacy schema without a template remains readable");
-    let serialized = serde_json::to_value(&legacy).expect("serialize legacy manifest");
-    assert!(serialized["components"][0].get("template").is_none());
-
-    let mut legacy_with_template = legacy;
-    legacy_with_template.components[0].template = manifest().components[0].template.clone();
-    let error = legacy_with_template
-        .validate()
-        .expect_err("legacy schema must not carry a template");
-    assert_eq!(
-        reason(&error),
-        Some("template_not_allowed_in_legacy_schema")
-    );
-
+fn manifest_validates_templates() {
     let mut empty_template = manifest();
     empty_template.components[0].template = ComponentTemplate::default();
     let error = empty_template
@@ -751,40 +737,25 @@ fn dataset_binding() -> ComponentDatasetTemplate {
 }
 
 #[test]
-fn manifest_validates_dataset_templates_and_legacy_v2_schema() {
+fn manifest_validates_dataset_templates() {
     let base = manifest();
     let base_serialized = serde_json::to_value(&base).expect("serialize base");
     assert!(base_serialized["components"][0]["template"]
         .get("dataset")
         .is_none());
 
-    let mut legacy = manifest();
-    legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2;
-    legacy.components[0].editability = None;
-    legacy
-        .validate()
-        .expect("v2 template without a dataset remains readable");
-
     let mut bound = manifest();
     bound.components[0]
         .stable_subobjects
         .extend(["bar".to_owned(), "bar_label".to_owned()]);
     bound.components[0].template.dataset = Some(dataset_binding());
-    bound.validate().expect("v3 dataset template is valid");
+    bound.validate().expect("dataset template is valid");
     assert_ne!(
         base.content_hash().expect("base hash"),
         bound.content_hash().expect("bound hash")
     );
     let serialized = serde_json::to_value(&bound).expect("serialize bound");
     assert!(serialized["components"][0]["template"]["dataset"].is_object());
-
-    let mut v2_dataset = bound.clone();
-    v2_dataset.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2;
-    v2_dataset.components[0].editability = None;
-    let error = v2_dataset
-        .validate()
-        .expect_err("v2 must not carry dataset bindings");
-    assert_eq!(reason(&error), Some("dataset_not_allowed_in_legacy_schema"));
 
     let mut missing_subobject = bound.clone();
     missing_subobject.components[0].stable_subobjects.pop();
@@ -848,31 +819,7 @@ fn manifest_validates_dataset_templates_and_legacy_v2_schema() {
 }
 
 #[test]
-fn manifest_validates_editability_levels_and_legacy_v3_schema() {
-    let mut v3 = manifest();
-    v3.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3;
-    v3.components[0].editability = None;
-    v3.components[0]
-        .stable_subobjects
-        .extend(["bar".to_owned(), "bar_label".to_owned()]);
-    v3.components[0].template.dataset = Some(dataset_binding());
-    v3.validate()
-        .expect("v3 dataset template without editability remains readable");
-    let legacy_editability = v3.components[0].effective_editability();
-    assert!(legacy_editability.has_operation(ComponentEditOperation::SetSlot));
-    assert!(legacy_editability.has_operation(ComponentEditOperation::SetDataRef));
-    assert!(!legacy_editability.has_operation(ComponentEditOperation::OverrideText));
-
-    let mut v3_editability = v3.clone();
-    v3_editability.components[0].editability = manifest().components[0].editability.clone();
-    let error = v3_editability
-        .validate()
-        .expect_err("v3 must not carry an editability declaration");
-    assert_eq!(
-        reason(&error),
-        Some("editability_not_allowed_in_legacy_schema")
-    );
-
+fn manifest_validates_editability_levels() {
     let mut missing = manifest();
     missing.components[0].editability = None;
     let error = missing
@@ -1061,27 +1008,11 @@ fn manifest_validates_schema_permitted_manual_overrides() {
 }
 
 #[test]
-fn manifest_validates_styles_animation_intents_and_legacy_v4() {
-    let base_manifest = manifest();
+fn manifest_validates_styles_and_animation_intents() {
     let manifest = style_and_intent_manifest();
     manifest
         .validate()
         .expect("style definitions and animation intents validate");
-
-    let mut v4 = base_manifest;
-    v4.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4;
-    v4.validate()
-        .expect("v4 pack with editability remains readable");
-
-    let mut v4_styled = manifest.clone();
-    v4_styled.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4;
-    let error = v4_styled
-        .validate()
-        .expect_err("v4 must not carry styles or animation intents");
-    assert_eq!(
-        reason(&error),
-        Some("style_or_intent_not_allowed_in_legacy_schema")
-    );
 
     let mut unsupported_style = manifest.clone();
     unsupported_style.components[0].styles.clear();
@@ -1257,13 +1188,8 @@ fn manifest_validates_instance_style_and_animation_selection() {
 }
 
 #[test]
-fn manifest_validates_illustration_marker_and_legacy_v5() {
+fn manifest_validates_illustration_marker() {
     let base = manifest();
-    let mut v5 = base.clone();
-    v5.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5;
-    v5.validate()
-        .expect("v5 pack with editability, styles and intents remains readable");
-
     let illustrative = illustrative_manifest();
     illustrative
         .validate()
@@ -1271,16 +1197,6 @@ fn manifest_validates_illustration_marker_and_legacy_v5() {
     assert!(illustrative.components[0]
         .required_features
         .contains(FEATURE_2_5D));
-
-    let mut v5_illustrative = illustrative.clone();
-    v5_illustrative.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5;
-    let error = v5_illustrative
-        .validate()
-        .expect_err("v5 must not carry an illustration marker");
-    assert_eq!(
-        reason(&error),
-        Some("illustration_not_allowed_in_legacy_schema")
-    );
 
     let mut missing_feature = illustrative.clone();
     missing_feature.components[0]
@@ -1320,7 +1236,7 @@ fn manifest_validates_illustration_marker_and_legacy_v5() {
 }
 
 #[test]
-fn manifest_validates_isometric_stack_templates_and_legacy_v6() {
+fn manifest_validates_isometric_stack_templates() {
     let stack = iso_stack_manifest();
     stack
         .validate()
@@ -1328,21 +1244,6 @@ fn manifest_validates_isometric_stack_templates_and_legacy_v6() {
     assert_eq!(
         stack.components[0].illustration,
         Some(IllustrationKind::Isometric2p5d)
-    );
-
-    let mut v6 = illustrative_manifest();
-    v6.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6;
-    v6.validate()
-        .expect("v6 pack with the illustration marker remains readable");
-
-    let mut legacy_stack = stack.clone();
-    legacy_stack.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6;
-    let error = legacy_stack
-        .validate()
-        .expect_err("v6 must not carry an isometric stack template");
-    assert_eq!(
-        reason(&error),
-        Some("isometric_stack_not_allowed_in_legacy_schema")
     );
 
     let mut missing_illustration = iso_stack_manifest();

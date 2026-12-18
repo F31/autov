@@ -29,11 +29,12 @@ pub struct SqliteUnitOfWork {
 }
 
 impl SqliteUnitOfWork {
-    /// Opens and migrates a file-backed workspace database.
+    /// Opens a file-backed workspace database.
     ///
-    /// The parent directory is created when missing. A database whose recorded
-    /// schema version is newer than [`SCHEMA_VERSION`] is rejected with
-    /// `UnsupportedSchemaVersion`.
+    /// The parent directory is created when missing. A fresh database receives
+    /// the single active baseline schema. A database whose recorded schema
+    /// version is older or newer than [`SCHEMA_VERSION`] is rejected with
+    /// `UnsupportedSchemaVersion`; older databases require offline migration.
     pub fn open(path: impl AsRef<Path>) -> CoreResult<Self> {
         let path = path.as_ref();
         if path.as_os_str().is_empty() {
@@ -235,36 +236,29 @@ fn migrate(connection: &mut Connection) -> CoreResult<()> {
         )
         .with_stage("storage.sqlite"));
     }
-    for (index, version) in applied_versions.iter().enumerate() {
-        let expected = i64::try_from(index + 1).map_err(|_| {
-            CoreError::new(ErrorCode::Database, "schema migration count overflow")
-                .with_stage("storage.sqlite")
-        })?;
-        if *version != expected {
-            return Err(CoreError::new(
-                ErrorCode::Database,
-                format!(
-                    "schema migration history is not contiguous: expected version {expected}, found {version}"
-                ),
-            )
-            .with_stage("storage.sqlite"));
-        }
+    if current_version != 0 && current_version != supported_version {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedSchemaVersion,
+            format!(
+                "database schema version {current_version} requires offline migration to the active version {supported_version}"
+            ),
+        )
+        .with_stage("storage.sqlite"));
     }
 
-    for migration in crate::schema::MIGRATIONS {
-        let version = i64::from(migration.version);
-        if version <= current_version {
-            continue;
+    if current_version == 0 {
+        for migration in crate::schema::MIGRATIONS {
+            let version = i64::from(migration.version);
+            transaction
+                .execute_batch(migration.sql)
+                .map_err(|error| sqlite_error("apply baseline schema", error))?;
+            transaction
+                .execute(
+                    "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                    params![version, unix_time_ms()],
+                )
+                .map_err(|error| sqlite_error("record schema migration", error))?;
         }
-        transaction
-            .execute_batch(migration.sql)
-            .map_err(|error| sqlite_error("apply schema migration", error))?;
-        transaction
-            .execute(
-                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
-                params![version, unix_time_ms()],
-            )
-            .map_err(|error| sqlite_error("record schema migration", error))?;
     }
 
     let recorded_version: i64 = transaction

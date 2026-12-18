@@ -90,10 +90,9 @@ pub enum RightsUse {
 
 /// Rights stay conservative until a user or trusted source supplies evidence.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct RightsRecord {
     pub status: RightsStatus,
-    pub commercial_use: bool,
-    pub distribution: bool,
     pub attribution: Option<String>,
     pub note: Option<String>,
     #[serde(default)]
@@ -118,8 +117,6 @@ impl Default for RightsRecord {
     fn default() -> Self {
         Self {
             status: RightsStatus::Unknown,
-            commercial_use: false,
-            distribution: false,
             attribution: None,
             note: None,
             access_right: RightsStatus::Unknown,
@@ -152,16 +149,16 @@ impl RightsRecord {
     }
 
     /// Conservative per-use permission check. Unknown values never grant a
-    /// right, and the legacy commercial/distribution booleans still have to be
-    /// explicitly true alongside their per-right status.
+    /// right; attribution additionally requires a usable notice.
     pub fn permits(&self, rights_use: RightsUse) -> bool {
         if !self.right_status(rights_use).is_granted() {
             return false;
         }
         match rights_use {
-            RightsUse::Access | RightsUse::Use => true,
-            RightsUse::Commercial => self.commercial_use,
-            RightsUse::Distribution => self.distribution,
+            RightsUse::Access
+            | RightsUse::Use
+            | RightsUse::Commercial
+            | RightsUse::Distribution => true,
             RightsUse::Attribution => self.attribution_notice().is_some(),
         }
     }

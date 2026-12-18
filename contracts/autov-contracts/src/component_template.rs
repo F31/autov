@@ -57,7 +57,6 @@ impl ComponentTemplate {
     pub(crate) fn validate(
         &self,
         slots: &BTreeMap<&str, &ComponentSlotDefinition>,
-        iso_stack_allowed: bool,
     ) -> CoreResult<()> {
         let mut parents = BTreeMap::new();
         let mut subobjects = BTreeSet::new();
@@ -90,15 +89,6 @@ impl ComponentTemplate {
                 parents.insert(layer.subobject_id.as_str(), parent.as_str());
             }
             if matches!(layer.content, ComponentLayerContent::IsoStack(_)) {
-                if !iso_stack_allowed {
-                    return Err(template_error(
-                        format!(
-                            "template layer {:?} uses an isometric stack but the pack schema version is legacy",
-                            layer.subobject_id
-                        ),
-                        "isometric_stack_not_allowed_in_legacy_schema",
-                    ));
-                }
                 if layer.parent.is_some() {
                     return Err(template_error(
                         format!(

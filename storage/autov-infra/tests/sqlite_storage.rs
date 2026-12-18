@@ -10,7 +10,7 @@ use autov_contracts::component_template::{
     ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
     TemplateNumber,
 };
-use autov_contracts::composition::{Canvas, Color, Composition, LEGACY_COMPOSITION_SCHEMA_VERSION};
+use autov_contracts::composition::{Canvas, Color, Composition, COMPOSITION_SCHEMA_VERSION};
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRelation, AssetRelationKind,
     AssetUsage, ContentHash, ImportSession, ImportSessionState, ImportSourceKind, Representation,
@@ -389,7 +389,7 @@ fn open_migrates_and_is_idempotent() -> CoreResult<()> {
         })
         .map_err(|error| database_error("count migrations", error))?;
     assert_eq!(max_version, i64::from(SCHEMA_VERSION));
-    assert_eq!(migration_count, i64::from(SCHEMA_VERSION));
+    assert_eq!(migration_count, 1);
     Ok(())
 }
 
@@ -413,6 +413,35 @@ fn future_schema_version_is_rejected() -> CoreResult<()> {
             return Err(CoreError::new(
                 ErrorCode::Internal,
                 "a future schema version must not be opened",
+            ));
+        }
+        Err(error) => error,
+    };
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    Ok(())
+}
+
+#[test]
+fn legacy_schema_version_requires_offline_migration() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-legacy-schema");
+    let database_path = temp.path().join("workspace.sqlite");
+    {
+        let connection = open_raw(&database_path)?;
+        connection
+            .execute_batch(
+                "CREATE TABLE schema_migrations (
+                    version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
+                    applied_at_ms INTEGER NOT NULL
+                );
+                INSERT INTO schema_migrations (version, applied_at_ms) VALUES (14, 1);",
+            )
+            .map_err(|error| database_error("create legacy schema version", error))?;
+    }
+    let error = match SqliteUnitOfWork::open(&database_path) {
+        Ok(_) => {
+            return Err(CoreError::new(
+                ErrorCode::Internal,
+                "a legacy schema version must not be opened without offline migration",
             ));
         }
         Err(error) => error,
@@ -1217,27 +1246,42 @@ fn corrupt_revision_snapshot_is_rejected_on_read() -> CoreResult<()> {
 }
 
 #[test]
-fn legacy_v1_composition_snapshot_remains_readable() -> CoreResult<()> {
+fn legacy_composition_snapshot_is_rejected_by_validation() -> CoreResult<()> {
     let temp = TempDir::new("sqlite-legacy-composition");
     let database_path = temp.path().join("workspace.sqlite");
     let project = sample_project();
-    let mut revision = sample_revision("rev-1", 1, None)?;
-    revision.composition.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    let revision = sample_revision("rev-1", 1, None)?;
     let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
     insert_project_and_initial_revision(&mut unit_of_work, &project, &revision)?;
 
-    let mut read = None;
-    unit_of_work.transaction(&mut |repositories| {
-        read = repositories
+    let mut legacy = revision.composition.clone();
+    legacy.schema_version = COMPOSITION_SCHEMA_VERSION - 1;
+    let legacy_json = serde_json::to_string(&legacy).expect("serialize legacy composition");
+    let connection = open_raw(&database_path)?;
+    connection
+        .execute(
+            "UPDATE project_revisions SET composition_json = ?1 WHERE revision_id = ?2",
+            rusqlite::params![legacy_json, revision.revision_id.as_str()],
+        )
+        .map_err(|error| database_error("store legacy revision snapshot", error))?;
+    drop(connection);
+
+    let outcome = unit_of_work.transaction(&mut |repositories| {
+        let _ = repositories
             .revisions()
             .get_revision(&revision.revision_id)?;
         Ok(())
-    })?;
-    let read = read.expect("legacy revision must remain readable");
-    assert_eq!(
-        read.composition.schema_version,
-        LEGACY_COMPOSITION_SCHEMA_VERSION
-    );
+    });
+    let error = match outcome {
+        Ok(_) => {
+            return Err(CoreError::new(
+                ErrorCode::Internal,
+                "a legacy composition snapshot must be rejected on read",
+            ));
+        }
+        Err(error) => error,
+    };
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
     Ok(())
 }
 

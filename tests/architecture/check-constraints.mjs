@@ -26,18 +26,21 @@ function lineNumber(source, index) {
   return source.slice(0, index).split('\n').length;
 }
 
-function parseSchema(source) {
+function parseSchema(source, tableSource = source) {
   const versionMatch = source.match(/pub\s+const\s+SCHEMA_VERSION:\s*u32\s*=\s*(\d+)\s*;/);
   const migrationsMatch = source.match(
     /const\s+MIGRATIONS\b[\s\S]*?=\s*&\[([\s\S]*?)\];/,
   );
+  const declaredVersion = versionMatch ? Number(versionMatch[1]) : null;
   const migrations = migrationsMatch
-    ? [...migrationsMatch[1].matchAll(/version:\s*(\d+)/g)].map((match) => Number(match[1]))
+    ? [...migrationsMatch[1].matchAll(/version:\s*(\d+|SCHEMA_VERSION)/g)].map((match) =>
+        match[1] === 'SCHEMA_VERSION' ? declaredVersion : Number(match[1]),
+      )
     : [];
   const tables = new Map();
   const tablePattern = /CREATE TABLE(?: IF NOT EXISTS)?\s+([A-Za-z0-9_]+)\s*\(([\s\S]*?)\n\);/g;
   let tableMatch;
-  while ((tableMatch = tablePattern.exec(source)) !== null) {
+  while ((tableMatch = tablePattern.exec(tableSource)) !== null) {
     const columns = new Set(
       [...tableMatch[2].matchAll(/^\s*([a-z_][a-z0-9_]*)\s+(?:TEXT|INTEGER|REAL|BLOB|NUMERIC)\b/gm)]
         .map((match) => match[1]),
@@ -45,7 +48,7 @@ function parseSchema(source) {
     tables.set(tableMatch[1], columns);
   }
   return {
-    version: versionMatch ? Number(versionMatch[1]) : null,
+    version: declaredVersion,
     migrations,
     tables,
   };
@@ -149,6 +152,16 @@ function versionIssues(registry, schema, versionValues) {
   const issues = [];
   if (!Number.isInteger(schema.version) || schema.version <= 0) {
     issues.push('schema version constant is missing or not positive');
+  } else if ((registry.schema?.migration_mode ?? 'chain') === 'baseline') {
+    if (schema.migrations.length !== 1) {
+      issues.push(
+        `baseline schema must contain exactly one migration; found ${schema.migrations.length}`,
+      );
+    } else if (schema.migrations[0] !== schema.version) {
+      issues.push(
+        `baseline migration version ${schema.migrations[0]} must match schema version ${schema.version}`,
+      );
+    }
   } else {
     const expectedVersion = schema.version;
     if (schema.migrations.length !== expectedVersion) {
@@ -224,6 +237,12 @@ function registryShapeIssues(registry) {
   if (!Array.isArray(registry.schema?.sql_allowed_files)) {
     issues.push('schema.sql_allowed_files must be an array');
   }
+  if (registry.schema?.migration_mode && !['baseline', 'chain'].includes(registry.schema.migration_mode)) {
+    issues.push('schema.migration_mode must be baseline or chain');
+  }
+  if (registry.schema?.migration_mode === 'baseline' && !registry.schema?.baseline_file) {
+    issues.push('baseline schema mode requires schema.baseline_file');
+  }
   return issues;
 }
 
@@ -292,7 +311,12 @@ function readVersionValues(registry) {
 function auditRepository(registry) {
   const issues = registryShapeIssues(registry);
   const schemaSource = readRelative(registry.schema.file);
-  const schema = parseSchema(schemaSource);
+  const baselineFile = registry.schema.baseline_file;
+  const tableSource =
+    registry.schema.migration_mode === 'baseline' && baselineFile
+      ? `${schemaSource}\n${readRelative(baselineFile)}`
+      : schemaSource;
+  const schema = parseSchema(schemaSource, tableSource);
   if (schema.tables.size === 0) issues.push('schema parser found no tables');
   const repositorySource = readRelative(registry.schema.repository_file);
   const repositories = parseRepositoryTables(repositorySource, schema.tables);
@@ -419,6 +443,43 @@ function selfTest() {
   ) {
     throw new Error('constraint self-test failed to detect a migration version gap');
   }
+  const baselineRegistry = structuredClone(baseRegistry);
+  baselineRegistry.schema.migration_mode = 'baseline';
+  baselineRegistry.schema.baseline_file = 'synthetic-schema.sql';
+  const baselineSchema = structuredClone(baseSchema);
+  baselineSchema.version = 15;
+  baselineSchema.migrations = [15];
+  if (
+    versionIssues(
+      baselineRegistry,
+      baselineSchema,
+      new Map([['sqlite_schema', 15]]),
+    ).length > 0
+  ) {
+    throw new Error('constraint self-test rejected a valid single baseline migration');
+  }
+  const baselineChain = structuredClone(baselineSchema);
+  baselineChain.migrations = [14, 15];
+  if (
+    !versionIssues(
+      baselineRegistry,
+      baselineChain,
+      new Map([['sqlite_schema', 15]]),
+    ).some((issue) => issue.includes('exactly one migration'))
+  ) {
+    throw new Error('constraint self-test failed to detect a baseline migration chain');
+  }
+  const baselineMismatch = structuredClone(baselineSchema);
+  baselineMismatch.migrations = [14];
+  if (
+    !versionIssues(
+      baselineRegistry,
+      baselineMismatch,
+      new Map([['sqlite_schema', 15]]),
+    ).some((issue) => issue.includes('baseline migration version'))
+  ) {
+    throw new Error('constraint self-test failed to detect a baseline version mismatch');
+  }
   const missingOwner = structuredClone(baseRegistry);
   delete missingOwner.manual_checkpoints[0].owner;
   if (!manualCheckpointIssues(missingOwner).some((issue) => issue.includes('missing owner'))) {
@@ -433,7 +494,7 @@ function selfTest() {
     throw new Error('constraint self-test failed to detect production SQL outside infrastructure');
   }
   console.log(
-    'constraint self-test: detected 7 expected fixture violations and passed the owned baseline',
+    'constraint self-test: detected 9 expected fixture violations and passed the owned baseline',
   );
 }
 

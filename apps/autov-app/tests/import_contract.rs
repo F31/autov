@@ -581,8 +581,6 @@ fn authorized_import_registers_asset_rights_and_report() -> Result<(), Box<dyn s
     assert!(!report.requested_url.contains("signed-secret"));
     assert_eq!(report.rights.access_right, RightsStatus::Declared);
     assert_eq!(report.rights.use_right, RightsStatus::Declared);
-    assert!(!report.rights.commercial_use);
-    assert!(!report.rights.distribution);
     assert_eq!(report.rights.commercial_right, RightsStatus::Unknown);
     assert_eq!(report.rights.distribution_right, RightsStatus::Unknown);
     assert_eq!(report.rights.attribution_right, RightsStatus::Unknown);
@@ -620,7 +618,6 @@ fn authorized_import_registers_asset_rights_and_report() -> Result<(), Box<dyn s
     assert_eq!(asset.byte_len, report.byte_len);
     assert_eq!(asset.rights.access_right, RightsStatus::Declared);
     assert_eq!(asset.rights.use_right, RightsStatus::Declared);
-    assert!(!asset.rights.commercial_use);
     assert_eq!(asset.rights.declarant.as_deref(), Some("local-user"));
     assert_eq!(asset.kind, AssetKind::SourceAsset);
     let detail = match service.handle(HostRequest::GetAsset {

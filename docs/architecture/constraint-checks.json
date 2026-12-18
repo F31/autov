@@ -65,9 +65,12 @@
     "file": "storage/autov-infra/src/schema.rs",
     "version_constant": "SCHEMA_VERSION",
     "migrations_constant": "MIGRATIONS",
+    "migration_mode": "baseline",
+    "baseline_file": "storage/autov-infra/src/schema_baseline.sql",
     "repository_file": "storage/autov-infra/src/sqlite/repositories.rs",
     "sql_allowed_files": [
       "storage/autov-infra/src/schema.rs",
+      "storage/autov-infra/src/schema_baseline.sql",
       "storage/autov-infra/src/sqlite/repositories.rs",
       "storage/autov-infra/src/sqlite/mod.rs"
     ]
@@ -136,11 +139,11 @@
     },
     {
       "id": "schema-compatibility-policy",
-      "requirement": "Schema/API changes require a version, migration and compatibility/rollback decision; automated continuity checks do not replace the ADR decision.",
+      "requirement": "Schema/API changes require a version, a single active baseline or one-time offline migration/read-only decision and an ADR; runtime migration chains are not required.",
       "owner": "architecture",
-      "reviewed_at": "2026-12-17",
-      "automation": "Version constants and contiguous migration checks are automated; compatibility policy and rollback acceptance are reviewed with the ADR.",
-      "evidence": "ADR V09-ADR03 and Schema migration tests."
+      "reviewed_at": "2026-12-18",
+      "automation": "Version constants and single-baseline migration checks are automated; legacy-data migration or read-only recovery acceptance is reviewed with the ADR.",
+      "evidence": "ADR V09-ADR03, schema baseline tests and the V0.9.6/R4 design review."
     },
     {
       "id": "release-evidence-consistency",

@@ -19,7 +19,7 @@ use crate::component_template::{
 };
 use crate::composition::Color;
 use crate::content::{AssetRef, ContentHash};
-use crate::editability::{ComponentEditOperation, ComponentEditability};
+use crate::editability::{ComponentEditOperation, ComponentEditability, EditabilityLevel};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{validate_identifier, ComponentInstanceId, PackId, SceneId};
 use crate::illustration::{IllustrationKind, FEATURE_2_5D};
@@ -31,17 +31,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 7;
-pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
-/// Version 2 added expansion templates but had no dataset-driven bindings.
-pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
-/// Version 3 added dataset bindings but had no editability declaration.
-pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3: u32 = 3;
-/// Version 4 added editability declarations but had no style or animation intents.
-pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4: u32 = 4;
-/// Version 5 added named styles and animation intents but had no illustration marker.
-pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5: u32 = 5;
-/// Version 6 added the 2.5D illustration marker but had no isometric stack template.
-pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6: u32 = 6;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -172,51 +161,16 @@ pub struct RegisteredComponentPack {
 
 impl ComponentPackManifest {
     pub fn validate(&self) -> CoreResult<()> {
-        let template_required = match self.schema_version {
-            COMPONENT_PACK_SCHEMA_VERSION => true,
-            LEGACY_COMPONENT_PACK_SCHEMA_VERSION => false,
-            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2 => true,
-            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3 => true,
-            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4 => true,
-            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5 => true,
-            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6 => true,
-            version => {
-                return Err(pack_error(
-                    ErrorCode::UnsupportedSchemaVersion,
-                    format!(
-                        "component pack schema version {version} is not supported; expected {}",
-                        COMPONENT_PACK_SCHEMA_VERSION
-                    ),
-                    "unsupported_schema_version",
-                ));
-            }
-        };
-        let dataset_allowed = matches!(
-            self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
-        );
-        let editability_allowed = matches!(
-            self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
-        );
-        let styles_allowed = matches!(
-            self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
-                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
-        );
-        let illustration_allowed = matches!(
-            self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
-        );
-        let iso_stack_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
+        if self.schema_version != COMPONENT_PACK_SCHEMA_VERSION {
+            return Err(pack_error(
+                ErrorCode::UnsupportedSchemaVersion,
+                format!(
+                    "component pack schema version {} is not supported; expected {}",
+                    self.schema_version, COMPONENT_PACK_SCHEMA_VERSION
+                ),
+                "unsupported_schema_version",
+            ));
+        }
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -259,10 +213,10 @@ impl ComponentPackManifest {
                 &component.semantics,
             )?;
             component.validate_slots()?;
-            component.validate_template(template_required, dataset_allowed, iso_stack_allowed)?;
-            component.validate_editability(editability_allowed)?;
-            component.validate_styles_and_intents(styles_allowed)?;
-            component.validate_illustration(illustration_allowed)?;
+            component.validate_template()?;
+            component.validate_editability()?;
+            component.validate_styles_and_intents()?;
+            component.validate_illustration()?;
             for feature in &component.required_features {
                 validate_pack_identifier(
                     feature,
@@ -426,24 +380,7 @@ impl ComponentPackLicense {
 }
 
 impl ComponentDefinition {
-    fn validate_template(
-        &self,
-        required: bool,
-        dataset_allowed: bool,
-        iso_stack_allowed: bool,
-    ) -> CoreResult<()> {
-        if !required {
-            if !self.template.is_empty() {
-                return Err(validation_error(
-                    format!(
-                        "component {} uses a template but the pack schema version is legacy",
-                        self.component_id
-                    ),
-                    "template_not_allowed_in_legacy_schema",
-                ));
-            }
-            return Ok(());
-        }
+    fn validate_template(&self) -> CoreResult<()> {
         if self.template.is_empty() {
             return Err(validation_error(
                 format!(
@@ -453,21 +390,12 @@ impl ComponentDefinition {
                 "empty_component_template",
             ));
         }
-        if !dataset_allowed && self.template.dataset.is_some() {
-            return Err(validation_error(
-                format!(
-                    "component {} binds a dataset but the pack schema version is legacy",
-                    self.component_id
-                ),
-                "dataset_not_allowed_in_legacy_schema",
-            ));
-        }
         let slots = self
             .slots
             .iter()
             .map(|slot| (slot.name.as_str(), slot))
             .collect::<BTreeMap<_, _>>();
-        self.template.validate(&slots, iso_stack_allowed)?;
+        self.template.validate(&slots)?;
         let template_subobjects = self
             .template
             .subobject_ids()
@@ -509,30 +437,15 @@ impl ComponentDefinition {
         Ok(())
     }
 
-    fn validate_editability(&self, allowed: bool) -> CoreResult<()> {
-        match (&self.editability, allowed) {
-            (Some(_), false) => {
-                return Err(validation_error(
-                    format!(
-                        "component {} declares editability but the pack schema version is legacy",
-                        self.component_id
-                    ),
-                    "editability_not_allowed_in_legacy_schema",
-                ));
-            }
-            (None, true) => {
-                return Err(validation_error(
-                    format!(
-                        "component {} must declare editability in the current pack schema",
-                        self.component_id
-                    ),
-                    "missing_component_editability",
-                ));
-            }
-            _ => {}
-        }
+    fn validate_editability(&self) -> CoreResult<()> {
         let Some(editability) = &self.editability else {
-            return Ok(());
+            return Err(validation_error(
+                format!(
+                    "component {} must declare editability in the current pack schema",
+                    self.component_id
+                ),
+                "missing_component_editability",
+            ));
         };
         editability.validate()?;
         for operation in &editability.operations {
@@ -596,19 +509,7 @@ impl ComponentDefinition {
         }
     }
 
-    fn validate_styles_and_intents(&self, allowed: bool) -> CoreResult<()> {
-        if !allowed && (!self.styles.is_empty() || !self.animation_intents.is_empty()) {
-            return Err(validation_error(
-                format!(
-                    "component {} declares style or animation intents but the pack schema version is legacy",
-                    self.component_id
-                ),
-                "style_or_intent_not_allowed_in_legacy_schema",
-            ));
-        }
-        if !allowed {
-            return Ok(());
-        }
+    fn validate_styles_and_intents(&self) -> CoreResult<()> {
         let static_subobjects = self
             .template
             .layers
@@ -747,16 +648,7 @@ impl ComponentDefinition {
         Ok(())
     }
 
-    fn validate_illustration(&self, allowed: bool) -> CoreResult<()> {
-        if self.illustration.is_some() && !allowed {
-            return Err(validation_error(
-                format!(
-                    "component {} declares an illustration marker but the pack schema version is legacy",
-                    self.component_id
-                ),
-                "illustration_not_allowed_in_legacy_schema",
-            ));
-        }
+    fn validate_illustration(&self) -> CoreResult<()> {
         let requires_2_5d = self.required_features.contains(FEATURE_2_5D);
         let uses_iso_stack = self
             .template
@@ -821,23 +713,15 @@ impl ComponentDefinition {
         }
     }
 
-    /// Effective editability for legacy manifests that predate the declaration:
-    /// preserve the previously available slot/data operations and grant no new
-    /// manual-override operations.
+    /// Editability declared by a validated manifest. An unvalidated manifest
+    /// without a declaration is treated as granting no operations.
     pub fn effective_editability(&self) -> ComponentEditability {
-        if let Some(editability) = &self.editability {
-            return editability.clone();
-        }
-        let mut operations = BTreeSet::new();
-        if !self.template.is_empty() {
-            if !self.slots.is_empty() {
-                operations.insert(ComponentEditOperation::SetSlot);
-            }
-            if self.template.dataset.is_some() {
-                operations.insert(ComponentEditOperation::SetDataRef);
-            }
-        }
-        ComponentEditability::legacy(operations)
+        self.editability
+            .clone()
+            .unwrap_or_else(|| ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E2]),
+                operations: BTreeSet::new(),
+            })
     }
 
     fn validate_manual_overrides(

@@ -3,7 +3,6 @@ use autov_contracts::component_pack::{
     build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
     ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
     ComponentStyleDefinition, ComponentStyleOverride, COMPONENT_PACK_SCHEMA_VERSION,
-    LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
@@ -814,7 +813,7 @@ fn expansion_marks_isometric_illustrative_components() {
 }
 
 #[test]
-fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
+fn expansion_rejects_missing_packs_and_invalid_data_bindings() {
     let manifest = manifest();
     let composition = composition_with(&manifest, BTreeMap::new(), None);
     let error = expand_composition(&composition, &[], &BTreeMap::new())
@@ -830,25 +829,14 @@ fn expansion_rejects_missing_packs_legacy_templates_and_data_bindings() {
     );
 
     let mut legacy = manifest.clone();
-    legacy.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION;
-    legacy.components[0].template = ComponentTemplate::default();
-    legacy.components[0].editability = None;
-    let legacy_composition = composition_with(&legacy, BTreeMap::new(), None);
+    legacy.schema_version = COMPONENT_PACK_SCHEMA_VERSION - 1;
     let error = expand_composition(
-        &legacy_composition,
+        &composition,
         std::slice::from_ref(&legacy),
         &BTreeMap::new(),
     )
-    .expect_err("legacy pack has no template");
-    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
-    assert_eq!(
-        error
-            .details
-            .as_ref()
-            .and_then(|details| details.get("reason"))
-            .and_then(|reason| reason.as_str()),
-        Some("component_template_missing")
-    );
+    .expect_err("legacy pack schema version must be rejected");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
 
     let data_ref = asset("dataset-1", b"dataset");
     let data_composition = composition_with(&manifest, BTreeMap::new(), Some(data_ref));

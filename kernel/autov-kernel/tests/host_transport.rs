@@ -738,6 +738,11 @@ fn handshake_rejects_workspace_protocol_and_stale_epoch() {
     );
     assert_handshake_rejected(
         workspace.path(),
+        &handshake_request(&workspace_id, HOST_PROTOCOL_VERSION - 1, None),
+        ErrorCode::ProtocolMismatch,
+    );
+    assert_handshake_rejected(
+        workspace.path(),
         &handshake_request(&workspace_id, HOST_PROTOCOL_VERSION, Some(epoch - 1)),
         ErrorCode::StaleEpoch,
     );

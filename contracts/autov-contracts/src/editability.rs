@@ -106,19 +106,6 @@ impl ComponentEditability {
         }
         Ok(())
     }
-
-    /// Effective operations for legacy manifests that predate the declaration:
-    /// only previously available parameter/data edits are granted, never the
-    /// newer manual-override operations.
-    pub fn legacy(operations: impl IntoIterator<Item = ComponentEditOperation>) -> Self {
-        let operations = operations.into_iter().collect::<BTreeSet<_>>();
-        let mut levels = BTreeSet::new();
-        levels.insert(EditabilityLevel::E2);
-        if operations.iter().any(|operation| operation.is_e1()) {
-            levels.insert(EditabilityLevel::E1);
-        }
-        Self { levels, operations }
-    }
 }
 
 fn editability_error(message: &str, reason: &str) -> CoreError {

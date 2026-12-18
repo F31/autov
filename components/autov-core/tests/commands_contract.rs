@@ -3,7 +3,7 @@ use autov_contracts::component::{
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
-    TextLayer, Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
+    TextLayer, Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
@@ -117,22 +117,19 @@ fn manual_lock_blocks_agent_or_ui_transform_without_partial_apply() {
 }
 
 #[test]
-fn legacy_composition_upgrades_on_the_next_command_batch() {
+fn legacy_composition_is_rejected_before_command_application() {
     let mut base = base_composition();
-    base.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
+    base.schema_version = COMPOSITION_SCHEMA_VERSION - 1;
     let scene_id = SceneId::new("scene-1").expect("scene id");
-    let applied = apply_composition_commands(
+    let error = apply_composition_commands(
         &base,
         &[CompositionCommand::AddScene {
             scene_id,
             duration: RationalTime::new(1, 1, 1).expect("time"),
         }],
     )
-    .expect("legacy base accepts a normal command batch");
-    assert_eq!(
-        applied.composition.schema_version,
-        COMPOSITION_SCHEMA_VERSION
-    );
+    .expect_err("legacy composition must be rejected");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
 }
 
 #[test]
@@ -489,31 +486,6 @@ fn component_locks_reject_invalid_targets() {
     )
     .expect_err("native lock must not reference a component instance");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
-}
-
-#[test]
-fn legacy_composition_accepts_component_commands_after_migration() {
-    let mut base = base_composition();
-    base.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION;
-    let scene_id = SceneId::new("scene-1").expect("scene id");
-    let applied = apply_composition_commands(
-        &base,
-        &[
-            CompositionCommand::AddScene {
-                scene_id: scene_id.clone(),
-                duration: RationalTime::new(1, 1, 1).expect("time"),
-            },
-            CompositionCommand::InstantiateComponent {
-                instance: component_instance(&scene_id),
-            },
-        ],
-    )
-    .expect("legacy base upgrades before component commands");
-    assert_eq!(
-        applied.composition.schema_version,
-        COMPOSITION_SCHEMA_VERSION
-    );
-    assert_eq!(applied.composition.components.len(), 1);
 }
 
 #[test]

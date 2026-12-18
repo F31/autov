@@ -87,7 +87,7 @@ Content SHALL 以 SourceAsset、MediaAsset、DatasetAsset、Artifact、Represent
 #### Scenario: 按用途检查权利并保持保守
 - **GIVEN** 一个 RightsRecord 只确认访问与使用，商用/分发/署名仍为 unknown
 - **WHEN** 系统检查商用、分发或署名用途
-- **THEN** 这些用途被拒绝，不会因旧布尔字段或未知值自动放行
+- **THEN** 这些用途被拒绝，未知值不会自动放行，包含旧布尔字段的 RightsRecord 被拒绝
 - **AND** 署名用途还要求提供非空署名文本
 
 #### Scenario: 清理不删除活动引用

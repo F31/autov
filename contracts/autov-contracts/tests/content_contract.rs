@@ -33,8 +33,6 @@ fn content_hash_requires_sha256_shape_and_normalizes_case() {
 fn rights_are_conservative_by_default_and_refs_bind_identity_to_hash() {
     let rights = RightsRecord::default();
     assert_eq!(rights.status, RightsStatus::Unknown);
-    assert!(!rights.commercial_use);
-    assert!(!rights.distribution);
     let asset_a = AssetRef {
         asset_id: AssetId::new("asset-1").expect("id"),
         content_hash: ContentHash::from_bytes(b"a"),
@@ -53,6 +51,20 @@ fn rights_are_conservative_by_default_and_refs_bind_identity_to_hash() {
         ContentHash::from_bytes(b"a"),
     );
     assert_ne!(artifact_a, artifact_b);
+}
+
+#[test]
+fn legacy_rights_fields_are_rejected() {
+    let legacy = json!({
+        "status": "unknown",
+        "commercial_use": true,
+        "distribution": true
+    });
+    let result: Result<RightsRecord, _> = serde_json::from_value(legacy);
+    assert!(
+        result.is_err(),
+        "legacy commercial/distribution booleans must not be accepted"
+    );
 }
 
 #[test]
@@ -216,15 +228,10 @@ fn rights_unknown_values_and_use_constraints_are_conservative() {
     };
     assert!(rights.permits(RightsUse::Access));
     assert!(rights.permits(RightsUse::Use));
-    assert!(!rights.permits(RightsUse::Commercial));
-    assert!(!rights.permits(RightsUse::Distribution));
-    assert!(!rights.permits(RightsUse::Attribution));
-
-    rights.commercial_use = true;
-    rights.distribution = true;
     assert!(rights.permits(RightsUse::Commercial));
     assert!(rights.permits(RightsUse::Distribution));
     assert!(!rights.permits(RightsUse::Attribution));
+
     rights.attribution = Some("Credit: Example".to_owned());
     assert!(rights.permits(RightsUse::Attribution));
     rights

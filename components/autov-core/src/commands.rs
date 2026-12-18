@@ -35,7 +35,8 @@ pub fn apply_composition_commands_with_context(
     packs: &[ComponentPackManifest],
     datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
 ) -> CoreResult<AppliedComposition> {
-    let mut composition = base.clone().migrate_to_current()?;
+    let mut composition = base.clone();
+    composition.validate()?;
     let mut changed = Vec::new();
     for command in commands {
         apply_one(&mut composition, command, &mut changed, packs, datasets)?;
