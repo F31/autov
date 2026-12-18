@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-main",
+  "description": "Minimal capability for the local workbench window; only custom host_request and workbench_context commands are exposed, with no shell, filesystem, dialog or network permissions.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

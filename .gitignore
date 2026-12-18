@@ -6,6 +6,7 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+apps/desktop/src-tauri/gen/
 
 # Environment and secrets
 .env

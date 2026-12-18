@@ -301,14 +301,29 @@ export function createWorkbench({ bridge, document, actorId }) {
   };
 }
 
+async function bootstrap() {
+  const internals = window.__TAURI_INTERNALS__;
+  const invoke = internals?.invoke;
+  if (window.__AUTOV_HOST__) {
+    createWorkbench({ bridge: window.__AUTOV_HOST__, document, actorId: window.__AUTOV_ACTOR__ }).load();
+    return;
+  }
+  if (typeof invoke === "function") {
+    try {
+      const context = await invoke.call(internals, "workbench_context");
+      const bridge = createTauriBridge(
+        (command, args) => invoke.call(internals, command, args),
+        { workspaceId: context.workspace_id }
+      );
+      createWorkbench({ bridge, document, actorId: context.actor_id }).load();
+      return;
+    } catch {
+      // Fall through to the localized Host-missing state.
+    }
+  }
+  createWorkbench({ bridge: undefined, document, actorId: window.__AUTOV_ACTOR__ }).load();
+}
+
 if (typeof document !== "undefined" && typeof window !== "undefined") {
-  const invoke = window.__TAURI_INTERNALS__?.invoke;
-  const bridge =
-    window.__AUTOV_HOST__ ??
-    (typeof invoke === "function" && window.__AUTOV_WORKSPACE__
-      ? createTauriBridge((command, args) => invoke.call(window.__TAURI_INTERNALS__, command, args), {
-          workspaceId: window.__AUTOV_WORKSPACE__
-        })
-      : undefined);
-  createWorkbench({ bridge, document, actorId: window.__AUTOV_ACTOR__ }).load();
+  void bootstrap();
 }
