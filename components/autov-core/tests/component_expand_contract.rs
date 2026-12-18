@@ -8,9 +8,9 @@ use autov_contracts::component_pack::{
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
     ComponentDatasetTemplate, ComponentDatasetTextListTemplate, ComponentDatasetTextStyle,
-    ComponentImageTemplate, ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate,
-    ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, ComponentTransformTemplate,
-    TemplateAsset, TemplateNumber, TemplateText,
+    ComponentImageTemplate, ComponentIsoStackTemplate, ComponentKeyframe, ComponentLayerContent,
+    ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
+    ComponentTransformTemplate, TemplateAsset, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     AnimationProperty, Canvas, Color, Composition, DurationSpec, Layer, LayerContent,
@@ -269,6 +269,33 @@ fn illustrative_manifest() -> ComponentPackManifest {
     component.template.layers[0].transform.scale_y = TemplateNumber::Literal {
         value: 0.577_350_26,
     };
+    manifest
+}
+
+fn iso_stack_manifest() -> ComponentPackManifest {
+    let mut manifest = illustrative_manifest();
+    manifest.components[0].template.layers[0].transform = ComponentTransformTemplate::default();
+    manifest.components[0].template.layers[0].content =
+        ComponentLayerContent::IsoStack(ComponentIsoStackTemplate {
+            plate_count: TemplateNumber::Literal { value: 3.0 },
+            plate_width: TemplateNumber::Literal { value: 200.0 },
+            plate_height: TemplateNumber::Literal { value: 80.0 },
+            plate_gap: TemplateNumber::Literal { value: 10.0 },
+            color: Color::opaque(40, 80, 160),
+        });
+    if let Some(badge) = manifest.components[0]
+        .template
+        .layers
+        .iter_mut()
+        .find(|layer| layer.subobject_id == "badge")
+    {
+        badge.parent = None;
+    }
+    if let Some(editability) = &mut manifest.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideCornerRadius);
+    }
     manifest
 }
 
@@ -1134,4 +1161,146 @@ fn expansion_rejects_dataset_layer_id_collisions() {
     let error = expand_composition(&composition, &[manifest], &datasets)
         .expect_err("generated dataset layer id collision must fail");
     assert_eq!(reason(&error), Some("layer_id_collision"));
+}
+
+#[test]
+fn expansion_expands_isometric_stack_into_plate_layers() {
+    let manifest = iso_stack_manifest();
+    let image = asset("image-stack", b"image-stack");
+    let composition = composition_with(&manifest, explicit_values(&image), None);
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("isometric stack expansion");
+    let scene = &expanded.composition.scenes[0];
+    let plates: Vec<_> = scene
+        .layers
+        .iter()
+        .filter(|layer| layer.id.as_str().starts_with("component-iso-"))
+        .collect();
+    assert_eq!(plates.len(), 3);
+    for (index, plate) in plates.iter().enumerate() {
+        assert_eq!(plate.parent, None);
+        assert_eq!(plate.transform.x, 0.0);
+        assert_eq!(plate.transform.y, -(index as f32) * 10.0);
+        assert_eq!(plate.transform.scale_x, 1.0);
+        assert!((plate.transform.scale_y - 0.577_350_26).abs() < 1e-5);
+        assert_eq!(plate.transform.rotation_deg, 45.0);
+        assert_eq!(plate.opacity, 1.0);
+        match &plate.content {
+            LayerContent::Rect(rect) => {
+                assert_eq!(rect.width, 200.0);
+                assert_eq!(rect.height, 80.0);
+                assert_eq!(rect.color, Color::opaque(40, 80, 160));
+                assert_eq!(rect.corner_radius, 0.0);
+            }
+            other => panic!("expected isometric plate rect, got {other:?}"),
+        }
+    }
+    assert_ne!(plates[0].id, plates[1].id);
+    assert_ne!(plates[1].id, plates[2].id);
+    assert_eq!(composition.components.len(), 1);
+    assert_eq!(
+        expanded.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+}
+
+#[test]
+fn expansion_applies_style_and_manual_override_to_isometric_stack() {
+    let mut manifest = iso_stack_manifest();
+    let component = &mut manifest.components[0];
+    component.styles = vec![ComponentStyleDefinition {
+        style_id: "dark".to_owned(),
+        overrides: BTreeMap::from([(
+            "background".to_owned(),
+            ComponentStyleOverride {
+                color: Some(Color::opaque(1, 2, 3)),
+                opacity: Some(0.6),
+            },
+        )]),
+    }];
+    if let Some(editability) = &mut component.editability {
+        editability
+            .operations
+            .insert(ComponentEditOperation::SetStyleOverride);
+    }
+    let image = asset("image-style-stack", b"image-style-stack");
+    let mut composition = composition_with(&manifest, explicit_values(&image), None);
+    composition.components[0].style_override = Some("dark".to_owned());
+    composition.validate().expect("styled stack composition");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("styled isometric stack expansion");
+    let styled_plates: Vec<_> = expanded.composition.scenes[0]
+        .layers
+        .iter()
+        .filter(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == Color::opaque(1, 2, 3)
+            )
+        })
+        .collect();
+    assert_eq!(styled_plates.len(), 3);
+    assert!(styled_plates.iter().all(|layer| layer.opacity == 0.6));
+
+    composition.components[0].manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 5.0,
+                y: 7.0,
+                scale_x: 2.0,
+                scale_y: 3.0,
+                rotation_deg: 10.0,
+            }),
+            opacity: Some(0.5),
+            color: Some(Color::opaque(9, 8, 7)),
+            width: Some(240.0),
+            height: Some(96.0),
+            ..Default::default()
+        },
+    );
+    composition
+        .validate()
+        .expect("overridden stack composition");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("overridden isometric stack expansion");
+    let overridden: Vec<_> = expanded.composition.scenes[0]
+        .layers
+        .iter()
+        .filter(|layer| matches!(&layer.content, LayerContent::Rect(_)))
+        .filter(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == Color::opaque(9, 8, 7)
+            )
+        })
+        .collect();
+    assert_eq!(overridden.len(), 3);
+    for (index, plate) in overridden.iter().enumerate() {
+        assert_eq!(plate.transform.x, 5.0);
+        assert_eq!(plate.transform.y, 7.0 - (index as f32) * 10.0);
+        assert_eq!(plate.transform.scale_x, 2.0);
+        assert!((plate.transform.scale_y - 3.0 * 0.577_350_26).abs() < 1e-5);
+        assert_eq!(plate.transform.rotation_deg, 55.0);
+        assert_eq!(plate.opacity, 0.5);
+        match &plate.content {
+            LayerContent::Rect(rect) => {
+                assert_eq!(rect.width, 240.0);
+                assert_eq!(rect.height, 96.0);
+            }
+            other => panic!("expected overridden plate rect, got {other:?}"),
+        }
+    }
 }

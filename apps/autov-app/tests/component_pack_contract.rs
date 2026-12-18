@@ -19,8 +19,8 @@ use autov_contracts::component_pack::{
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetTemplate,
-    ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate,
-    ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
+    ComponentIsoStackTemplate, ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate,
+    ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     AnimationProperty, Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock,
@@ -38,6 +38,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
     AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
 };
+use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::ports::{
     BlobStore, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
@@ -2397,5 +2398,73 @@ fn component_override_lock_targets_require_pack_permission_and_static_layers(
             .and_then(|reason| reason.as_str()),
         Some("component_override_not_declared")
     );
+    Ok(())
+}
+
+#[test]
+fn production_plan_expands_isometric_stack_plates() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-iso-stack")?;
+    let mut manifest = manifest();
+    manifest.allowed_features.insert(FEATURE_2_5D.to_owned());
+    let component = &mut manifest.components[0];
+    component.illustration = Some(IllustrationKind::Isometric2p5d);
+    component.required_features.insert(FEATURE_2_5D.to_owned());
+    component.template.layers[0].content =
+        ComponentLayerContent::IsoStack(ComponentIsoStackTemplate {
+            plate_count: TemplateNumber::Literal { value: 4.0 },
+            plate_width: TemplateNumber::Literal { value: 180.0 },
+            plate_height: TemplateNumber::Literal { value: 64.0 },
+            plate_gap: TemplateNumber::Literal { value: 8.0 },
+            color: Color::opaque(24, 48, 72),
+        });
+    if let Some(editability) = &mut component.editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideCornerRadius);
+    }
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(revision_id),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("unexpected production plan response: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("render node");
+    assert_eq!(
+        render_spec.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+    let plates: Vec<_> = render_spec.composition.scenes[0]
+        .layers
+        .iter()
+        .filter(|layer| layer.id.as_str().starts_with("component-iso-"))
+        .collect();
+    assert_eq!(plates.len(), 4);
+    assert!(plates.iter().all(|layer| matches!(
+        &layer.content,
+        autov_contracts::composition::LayerContent::Rect(rect)
+            if rect.width == 180.0
+                && rect.height == 64.0
+                && rect.color == Color::opaque(24, 48, 72)
+    )));
     Ok(())
 }

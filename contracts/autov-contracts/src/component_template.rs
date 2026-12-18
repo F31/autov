@@ -22,6 +22,9 @@ pub const MAX_COMPONENT_DATASET_ROWS: u32 = 64;
 pub const MAX_COMPONENT_DATASET_TEXT_BYTES: u32 = 4096;
 pub const MAX_COMPONENT_DATASET_COLUMN_NAME_BYTES: usize = 128;
 pub const MAX_COMPONENT_DATASET_UNIT_BYTES: usize = 64;
+pub const MAX_ISO_STACK_PLATES: u32 = 8;
+pub const ISO_STACK_ROTATION_DEG: f32 = 45.0;
+pub const ISO_STACK_SCALE_Y: f32 = 0.577_350_26;
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,10 +57,12 @@ impl ComponentTemplate {
     pub(crate) fn validate(
         &self,
         slots: &BTreeMap<&str, &ComponentSlotDefinition>,
+        iso_stack_allowed: bool,
     ) -> CoreResult<()> {
         let mut parents = BTreeMap::new();
         let mut subobjects = BTreeSet::new();
         let mut static_subobjects = BTreeSet::new();
+        let mut iso_stacks = BTreeSet::new();
         for layer in &self.layers {
             validate_template_identifier(
                 &layer.subobject_id,
@@ -84,6 +89,27 @@ impl ComponentTemplate {
                 }
                 parents.insert(layer.subobject_id.as_str(), parent.as_str());
             }
+            if matches!(layer.content, ComponentLayerContent::IsoStack(_)) {
+                if !iso_stack_allowed {
+                    return Err(template_error(
+                        format!(
+                            "template layer {:?} uses an isometric stack but the pack schema version is legacy",
+                            layer.subobject_id
+                        ),
+                        "isometric_stack_not_allowed_in_legacy_schema",
+                    ));
+                }
+                if layer.parent.is_some() {
+                    return Err(template_error(
+                        format!(
+                            "isometric stack template layer {:?} must not declare a parent",
+                            layer.subobject_id
+                        ),
+                        "isometric_stack_parent_unsupported",
+                    ));
+                }
+                iso_stacks.insert(layer.subobject_id.as_str());
+            }
             layer.validate(slots)?;
         }
         for (subobject_id, parent_id) in &parents {
@@ -94,6 +120,15 @@ impl ComponentTemplate {
                         subobject_id, parent_id
                     ),
                     "unknown_template_parent",
+                ));
+            }
+            if iso_stacks.contains(parent_id) {
+                return Err(template_error(
+                    format!(
+                        "template layer {:?} cannot be parented to an isometric stack",
+                        subobject_id
+                    ),
+                    "isometric_stack_child_unsupported",
                 ));
             }
         }
@@ -134,6 +169,7 @@ impl ComponentTemplate {
             &self.animations,
             &static_subobjects,
             self.dataset.as_ref(),
+            &iso_stacks,
             slots,
         )?;
         Ok(())
@@ -144,6 +180,7 @@ pub(crate) fn validate_animation_templates(
     animations: &[ComponentAnimationTemplate],
     static_subobjects: &BTreeSet<&str>,
     dataset: Option<&ComponentDatasetTemplate>,
+    non_animatable_subobjects: &BTreeSet<&str>,
     slots: &BTreeMap<&str, &ComponentSlotDefinition>,
 ) -> CoreResult<()> {
     let dataset_targets = dataset
@@ -163,6 +200,15 @@ pub(crate) fn validate_animation_templates(
                 } else {
                     "unknown_animation_target"
                 },
+            ));
+        }
+        if non_animatable_subobjects.contains(animation.target_subobject.as_str()) {
+            return Err(template_error(
+                format!(
+                    "component animation target {:?} is an isometric stack and cannot be animated as one layer",
+                    animation.target_subobject
+                ),
+                "isometric_stack_animation_unsupported",
             ));
         }
         if !animation_targets.insert((
@@ -273,6 +319,7 @@ pub enum ComponentLayerContent {
     Text(ComponentTextTemplate),
     Rect(ComponentRectTemplate),
     Image(ComponentImageTemplate),
+    IsoStack(ComponentIsoStackTemplate),
 }
 
 impl ComponentLayerContent {
@@ -281,6 +328,7 @@ impl ComponentLayerContent {
             Self::Text(text) => text.validate(slots),
             Self::Rect(rect) => rect.validate(slots),
             Self::Image(image) => image.validate(slots),
+            Self::IsoStack(stack) => stack.validate(slots),
         }
     }
 }
@@ -360,6 +408,72 @@ impl ComponentRectTemplate {
                 "component rectangle corner_radius must be non-negative and finite",
                 "invalid_template_rect",
             ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentIsoStackTemplate {
+    pub plate_count: TemplateNumber,
+    pub plate_width: TemplateNumber,
+    pub plate_height: TemplateNumber,
+    #[serde(default = "default_iso_stack_gap")]
+    pub plate_gap: TemplateNumber,
+    pub color: Color,
+}
+
+fn default_iso_stack_gap() -> TemplateNumber {
+    TemplateNumber::Literal { value: 0.0 }
+}
+
+impl ComponentIsoStackTemplate {
+    fn validate(&self, slots: &BTreeMap<&str, &ComponentSlotDefinition>) -> CoreResult<()> {
+        for binding in [
+            &self.plate_count,
+            &self.plate_width,
+            &self.plate_height,
+            &self.plate_gap,
+        ] {
+            check_number_binding(binding, slots)?;
+        }
+        if let TemplateNumber::Literal { value } = &self.plate_count {
+            if !value.is_finite()
+                || value.fract() != 0.0
+                || *value < 1.0
+                || *value > MAX_ISO_STACK_PLATES as f64
+            {
+                return Err(template_error(
+                    format!(
+                        "isometric stack plate_count must be an integer from 1 to {MAX_ISO_STACK_PLATES}"
+                    ),
+                    "invalid_isometric_stack_template",
+                ));
+            }
+        }
+        for (name, binding, positive) in [
+            ("plate_width", &self.plate_width, true),
+            ("plate_height", &self.plate_height, true),
+            ("plate_gap", &self.plate_gap, false),
+        ] {
+            if let TemplateNumber::Literal { value } = binding {
+                let invalid = !value.is_finite()
+                    || if positive {
+                        *value <= 0.0
+                    } else {
+                        *value < 0.0
+                    };
+                if invalid {
+                    return Err(template_error(
+                        format!(
+                            "isometric stack {name} must be finite and {}",
+                            if positive { "positive" } else { "non-negative" }
+                        ),
+                        "invalid_isometric_stack_template",
+                    ));
+                }
+            }
         }
         Ok(())
     }

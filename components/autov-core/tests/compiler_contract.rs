@@ -6,8 +6,9 @@ use autov_contracts::component_pack::{
     ComponentSlotDefinition, ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
-    ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentLayerContent,
-    ComponentLayerTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
+    ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentIsoStackTemplate,
+    ComponentLayerContent, ComponentLayerTemplate, ComponentTemplate, ComponentTextTemplate,
+    TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, Layer, LayerContent, PlacementMode, Scene, TextLayer,
@@ -408,6 +409,82 @@ fn production_compilation_marks_isometric_illustration_in_render_spec() {
         render_spec.composition.illustration,
         Some(IllustrationKind::Isometric2p5d)
     );
+}
+
+#[test]
+fn production_compilation_expands_isometric_stack_plates() {
+    let (project, mut revision) = sample_revision();
+    let mut pack = component_pack_manifest();
+    pack.allowed_features.insert(FEATURE_2_5D.to_owned());
+    pack.components[0].illustration = Some(IllustrationKind::Isometric2p5d);
+    pack.components[0]
+        .required_features
+        .insert(FEATURE_2_5D.to_owned());
+    pack.components[0].template.layers[0].content =
+        ComponentLayerContent::IsoStack(ComponentIsoStackTemplate {
+            plate_count: TemplateNumber::Literal { value: 3.0 },
+            plate_width: TemplateNumber::Literal { value: 140.0 },
+            plate_height: TemplateNumber::Literal { value: 56.0 },
+            plate_gap: TemplateNumber::Literal { value: 9.0 },
+            color: Color::opaque(20, 40, 60),
+        });
+    if let Some(editability) = &mut pack.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideText);
+    }
+    let instance = build_component_instance(
+        &pack,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("component instance"),
+        "card",
+        BTreeMap::new(),
+        None,
+    )
+    .expect("component instance");
+    revision.composition.components.push(instance);
+    let contract = compile_production_with_packs(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+        std::slice::from_ref(&pack),
+        &BTreeMap::new(),
+    )
+    .expect("isometric stack component compiles");
+    let render_spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("render node");
+    assert_eq!(
+        render_spec.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+    let plates: Vec<_> = render_spec.composition.scenes[0]
+        .layers
+        .iter()
+        .filter(|layer| layer.id.as_str().starts_with("component-iso-"))
+        .collect();
+    assert_eq!(plates.len(), 3);
+    assert!(plates.iter().all(|layer| matches!(
+        &layer.content,
+        LayerContent::Rect(rect)
+            if rect.width == 140.0
+                && rect.height == 56.0
+                && rect.color == Color::opaque(20, 40, 60)
+    )));
 }
 
 #[test]

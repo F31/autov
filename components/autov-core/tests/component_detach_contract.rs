@@ -9,8 +9,8 @@ use autov_contracts::component_pack::{
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetTemplate,
-    ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate,
-    ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
+    ComponentIsoStackTemplate, ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate,
+    ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
     AnimationProperty, Canvas, Color, Composition, DurationSpec, Layer, LayerContent,
@@ -726,4 +726,74 @@ fn detach_preserves_isometric_illustration_marker() {
         Some(IllustrationKind::Isometric2p5d)
     );
     assert!(composition.illustration.is_none());
+}
+
+#[test]
+fn detach_materializes_isometric_stack_plates() {
+    let mut manifest = manifest();
+    manifest.allowed_features.insert(FEATURE_2_5D.to_owned());
+    let component = &mut manifest.components[0];
+    component.illustration = Some(IllustrationKind::Isometric2p5d);
+    component.required_features.insert(FEATURE_2_5D.to_owned());
+    if let Some(editability) = &mut component.editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideCornerRadius);
+    }
+    component.template.layers[0].content =
+        ComponentLayerContent::IsoStack(ComponentIsoStackTemplate {
+            plate_count: TemplateNumber::Literal { value: 3.0 },
+            plate_width: TemplateNumber::Literal { value: 120.0 },
+            plate_height: TemplateNumber::Literal { value: 48.0 },
+            plate_gap: TemplateNumber::Literal { value: 8.0 },
+            color: Color::opaque(30, 60, 90),
+        });
+    let composition = composition_with(&manifest, None);
+    let preview = preview_component_detach(
+        &composition,
+        &instance_id(),
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("isometric stack detach preview");
+    let plates: Vec<_> = preview
+        .layers
+        .iter()
+        .filter(|layer| layer.id.as_str().starts_with("component-iso-"))
+        .collect();
+    assert_eq!(plates.len(), 3);
+    assert!(plates.iter().all(|layer| matches!(
+        &layer.content,
+        LayerContent::Rect(rect)
+            if rect.width == 120.0
+                && rect.height == 48.0
+                && rect.color == Color::opaque(30, 60, 90)
+    )));
+    assert!(plates
+        .iter()
+        .all(|layer| (layer.transform.rotation_deg - 45.0).abs() < 1e-6));
+    assert_eq!(preview.illustration, Some(IllustrationKind::Isometric2p5d));
+
+    let applied = apply_composition_commands_with_context(
+        &composition,
+        &[CompositionCommand::DetachComponent {
+            instance_id: instance_id(),
+            preview_hash: preview.preview_hash.clone(),
+        }],
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("isometric stack detach");
+    assert_eq!(
+        applied.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+    assert_eq!(
+        applied.composition.scenes[0]
+            .layers
+            .iter()
+            .filter(|layer| layer.id.as_str().starts_with("component-iso-"))
+            .count(),
+        3
+    );
 }

@@ -30,7 +30,7 @@ use crate::semantic_source::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 6;
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 7;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added expansion templates but had no dataset-driven bindings.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
@@ -40,6 +40,8 @@ pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3: u32 = 3;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4: u32 = 4;
 /// Version 5 added named styles and animation intents but had no illustration marker.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5: u32 = 5;
+/// Version 6 added the 2.5D illustration marker but had no isometric stack template.
+pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6: u32 = 6;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -177,6 +179,7 @@ impl ComponentPackManifest {
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3 => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4 => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5 => true,
+            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6 => true,
             version => {
                 return Err(pack_error(
                     ErrorCode::UnsupportedSchemaVersion,
@@ -194,18 +197,26 @@ impl ComponentPackManifest {
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
         );
         let editability_allowed = matches!(
             self.schema_version,
             COMPONENT_PACK_SCHEMA_VERSION
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
         );
         let styles_allowed = matches!(
             self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
+            COMPONENT_PACK_SCHEMA_VERSION
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
         );
-        let illustration_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
+        let illustration_allowed = matches!(
+            self.schema_version,
+            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6
+        );
+        let iso_stack_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -248,7 +259,7 @@ impl ComponentPackManifest {
                 &component.semantics,
             )?;
             component.validate_slots()?;
-            component.validate_template(template_required, dataset_allowed)?;
+            component.validate_template(template_required, dataset_allowed, iso_stack_allowed)?;
             component.validate_editability(editability_allowed)?;
             component.validate_styles_and_intents(styles_allowed)?;
             component.validate_illustration(illustration_allowed)?;
@@ -415,7 +426,12 @@ impl ComponentPackLicense {
 }
 
 impl ComponentDefinition {
-    fn validate_template(&self, required: bool, dataset_allowed: bool) -> CoreResult<()> {
+    fn validate_template(
+        &self,
+        required: bool,
+        dataset_allowed: bool,
+        iso_stack_allowed: bool,
+    ) -> CoreResult<()> {
         if !required {
             if !self.template.is_empty() {
                 return Err(validation_error(
@@ -451,7 +467,7 @@ impl ComponentDefinition {
             .iter()
             .map(|slot| (slot.name.as_str(), slot))
             .collect::<BTreeMap<_, _>>();
-        self.template.validate(&slots)?;
+        self.template.validate(&slots, iso_stack_allowed)?;
         let template_subobjects = self
             .template
             .subobject_ids()
@@ -542,9 +558,8 @@ impl ComponentDefinition {
             ComponentEditOperation::SetDataRef => true,
             ComponentEditOperation::SetStyleOverride => !self.styles.is_empty(),
             ComponentEditOperation::SetAnimationIntent => !self.animation_intents.is_empty(),
-            ComponentEditOperation::OverrideTransform | ComponentEditOperation::OverrideOpacity => {
-                !self.template.layers.is_empty()
-            }
+            ComponentEditOperation::OverrideTransform => !self.template.layers.is_empty(),
+            ComponentEditOperation::OverrideOpacity => !self.template.layers.is_empty(),
             ComponentEditOperation::OverrideText => self
                 .template
                 .layers
@@ -553,14 +568,18 @@ impl ComponentDefinition {
             ComponentEditOperation::OverrideColor => self.template.layers.iter().any(|layer| {
                 matches!(
                     &layer.content,
-                    ComponentLayerContent::Text(_) | ComponentLayerContent::Rect(_)
+                    ComponentLayerContent::Text(_)
+                        | ComponentLayerContent::Rect(_)
+                        | ComponentLayerContent::IsoStack(_)
                 )
             }),
             ComponentEditOperation::OverrideWidth | ComponentEditOperation::OverrideHeight => {
                 self.template.layers.iter().any(|layer| {
                     matches!(
                         &layer.content,
-                        ComponentLayerContent::Rect(_) | ComponentLayerContent::Image(_)
+                        ComponentLayerContent::Rect(_)
+                            | ComponentLayerContent::Image(_)
+                            | ComponentLayerContent::IsoStack(_)
                     )
                 })
             }
@@ -594,6 +613,13 @@ impl ComponentDefinition {
             .template
             .layers
             .iter()
+            .map(|layer| layer.subobject_id.as_str())
+            .collect::<BTreeSet<_>>();
+        let iso_stacks = self
+            .template
+            .layers
+            .iter()
+            .filter(|layer| matches!(layer.content, ComponentLayerContent::IsoStack(_)))
             .map(|layer| layer.subobject_id.as_str())
             .collect::<BTreeSet<_>>();
         let slots = self
@@ -679,7 +705,9 @@ impl ComponentDefinition {
                 if style_override.color.is_some()
                     && !matches!(
                         &layer.content,
-                        ComponentLayerContent::Text(_) | ComponentLayerContent::Rect(_)
+                        ComponentLayerContent::Text(_)
+                            | ComponentLayerContent::Rect(_)
+                            | ComponentLayerContent::IsoStack(_)
                     )
                 {
                     return Err(validation_error(
@@ -708,7 +736,13 @@ impl ComponentDefinition {
                     "duplicate_animation_intent",
                 ));
             }
-            validate_animation_templates(&intent.animations, &static_subobjects, None, &slots)?;
+            validate_animation_templates(
+                &intent.animations,
+                &static_subobjects,
+                None,
+                &iso_stacks,
+                &slots,
+            )?;
         }
         Ok(())
     }
@@ -724,6 +758,20 @@ impl ComponentDefinition {
             ));
         }
         let requires_2_5d = self.required_features.contains(FEATURE_2_5D);
+        let uses_iso_stack = self
+            .template
+            .layers
+            .iter()
+            .any(|layer| matches!(layer.content, ComponentLayerContent::IsoStack(_)));
+        if uses_iso_stack && self.illustration.is_none() {
+            return Err(validation_error(
+                format!(
+                    "component {} uses an isometric stack but declares no 2.5D illustration marker",
+                    self.component_id
+                ),
+                "isometric_stack_illustration_required",
+            ));
+        }
         match (self.illustration, requires_2_5d) {
             (Some(IllustrationKind::Isometric2p5d), false) => {
                 return Err(validation_error(
@@ -959,11 +1007,17 @@ impl ComponentDefinition {
             ComponentOverrideProperty::Width => match &layer.content {
                 ComponentLayerContent::Rect(rect) => number_uses_slot(&rect.width, slot_name),
                 ComponentLayerContent::Image(image) => number_uses_slot(&image.width, slot_name),
+                ComponentLayerContent::IsoStack(stack) => {
+                    number_uses_slot(&stack.plate_width, slot_name)
+                }
                 _ => false,
             },
             ComponentOverrideProperty::Height => match &layer.content {
                 ComponentLayerContent::Rect(rect) => number_uses_slot(&rect.height, slot_name),
                 ComponentLayerContent::Image(image) => number_uses_slot(&image.height, slot_name),
+                ComponentLayerContent::IsoStack(stack) => {
+                    number_uses_slot(&stack.plate_height, slot_name)
+                }
                 _ => false,
             },
             ComponentOverrideProperty::Asset => match &layer.content {
@@ -1252,11 +1306,15 @@ fn layer_supports_override(
         ComponentOverrideProperty::Text => matches!(content, ComponentLayerContent::Text(_)),
         ComponentOverrideProperty::Color => matches!(
             content,
-            ComponentLayerContent::Text(_) | ComponentLayerContent::Rect(_)
+            ComponentLayerContent::Text(_)
+                | ComponentLayerContent::Rect(_)
+                | ComponentLayerContent::IsoStack(_)
         ),
         ComponentOverrideProperty::Width | ComponentOverrideProperty::Height => matches!(
             content,
-            ComponentLayerContent::Rect(_) | ComponentLayerContent::Image(_)
+            ComponentLayerContent::Rect(_)
+                | ComponentLayerContent::Image(_)
+                | ComponentLayerContent::IsoStack(_)
         ),
         ComponentOverrideProperty::CornerRadius => {
             matches!(content, ComponentLayerContent::Rect(_))

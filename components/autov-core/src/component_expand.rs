@@ -16,8 +16,10 @@ use autov_contracts::component_pack::{
 };
 use autov_contracts::component_template::{
     ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentDatasetTextListTemplate,
-    ComponentDatasetTextStyle, ComponentImageTemplate, ComponentLayerContent,
-    ComponentRectTemplate, ComponentTextTemplate, TemplateAsset, TemplateNumber, TemplateText,
+    ComponentDatasetTextStyle, ComponentImageTemplate, ComponentIsoStackTemplate,
+    ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTextTemplate,
+    TemplateAsset, TemplateNumber, TemplateText, ISO_STACK_ROTATION_DEG, ISO_STACK_SCALE_Y,
+    MAX_ISO_STACK_PLATES,
 };
 use autov_contracts::composition::{
     Animation, AnimationProperty, Composition, ImageLayer, Keyframe, Layer, LayerContent,
@@ -238,6 +240,21 @@ pub fn expand_composition(
             .collect::<CoreResult<BTreeMap<_, _>>>()?;
         let mut new_layers = Vec::with_capacity(component.template.layers.len());
         for template_layer in &component.template.layers {
+            if let ComponentLayerContent::IsoStack(stack) = &template_layer.content {
+                let style_override =
+                    style.and_then(|style| style.overrides.get(&template_layer.subobject_id));
+                let manual = instance.manual_override.get(&template_layer.subobject_id);
+                new_layers.extend(resolve_iso_stack_layers(
+                    &resolver,
+                    instance,
+                    template_layer,
+                    stack,
+                    style_override,
+                    manual,
+                    &mut existing_layer_ids,
+                )?);
+                continue;
+            }
             let layer_id = layer_ids_by_subobject
                 .get(template_layer.subobject_id.as_str())
                 .cloned()
@@ -445,7 +462,120 @@ fn resolve_content(
         ComponentLayerContent::Text(template) => resolve_text(resolver, template),
         ComponentLayerContent::Rect(template) => resolve_rect(resolver, template),
         ComponentLayerContent::Image(template) => resolve_image(resolver, template),
+        ComponentLayerContent::IsoStack(_) => Err(expand_error(
+            ErrorCode::Internal,
+            "isometric stack must expand into native plate layers".to_owned(),
+            "isometric_stack_expansion_unsupported",
+        )),
     }
+}
+
+fn resolve_iso_stack_layers(
+    resolver: &SlotResolver<'_>,
+    instance: &ComponentInstance,
+    template_layer: &ComponentLayerTemplate,
+    stack: &ComponentIsoStackTemplate,
+    style: Option<&ComponentStyleOverride>,
+    manual: Option<&ComponentManualOverride>,
+    existing_layer_ids: &mut BTreeSet<LayerId>,
+) -> CoreResult<Vec<Layer>> {
+    let plate_count = resolver.number(&stack.plate_count, "iso_stack.plate_count")?;
+    if !plate_count.is_finite()
+        || plate_count.fract() != 0.0
+        || !(1.0..=MAX_ISO_STACK_PLATES as f32).contains(&plate_count)
+    {
+        return Err(expand_error(
+            ErrorCode::ValidationFailed,
+            format!(
+                "isometric stack plate_count must be an integer from 1 to {MAX_ISO_STACK_PLATES}"
+            ),
+            "invalid_isometric_stack",
+        ));
+    }
+    let plate_count = plate_count as u32;
+    let mut plate_width = resolver.number(&stack.plate_width, "iso_stack.plate_width")?;
+    let mut plate_height = resolver.number(&stack.plate_height, "iso_stack.plate_height")?;
+    let plate_gap = resolver.number(&stack.plate_gap, "iso_stack.plate_gap")?;
+    if plate_width <= 0.0 || plate_height <= 0.0 || plate_gap < 0.0 {
+        return Err(expand_error(
+            ErrorCode::ValidationFailed,
+            "isometric stack plate dimensions must be positive and the gap non-negative".to_owned(),
+            "invalid_isometric_stack",
+        ));
+    }
+    let mut color = stack.color;
+    let mut opacity = resolver.number(&template_layer.opacity, "opacity")?;
+    let mut base = Transform {
+        x: resolver.number(&template_layer.transform.x, "transform.x")?,
+        y: resolver.number(&template_layer.transform.y, "transform.y")?,
+        scale_x: resolver.number(&template_layer.transform.scale_x, "transform.scale_x")?,
+        scale_y: resolver.number(&template_layer.transform.scale_y, "transform.scale_y")?,
+        rotation_deg: resolver.number(
+            &template_layer.transform.rotation_deg,
+            "transform.rotation_deg",
+        )?,
+    };
+    if let Some(style) = style {
+        if let Some(value) = style.opacity {
+            opacity = value;
+        }
+        if let Some(value) = style.color {
+            color = value;
+        }
+    }
+    if let Some(manual) = manual {
+        if let Some(value) = manual.transform {
+            base = value;
+        }
+        if let Some(value) = manual.opacity {
+            opacity = value;
+        }
+        if let Some(value) = manual.color {
+            color = value;
+        }
+        if let Some(value) = manual.width {
+            plate_width = value;
+        }
+        if let Some(value) = manual.height {
+            plate_height = value;
+        }
+    }
+    let mut layers = Vec::with_capacity(plate_count as usize);
+    for index in 0..plate_count {
+        let plate_id = expanded_iso_stack_layer_id(
+            &instance.instance_id,
+            &template_layer.subobject_id,
+            index,
+        )?;
+        if !existing_layer_ids.insert(plate_id.clone()) {
+            return Err(expand_error(
+                ErrorCode::ValidationFailed,
+                format!(
+                    "expanded isometric stack layer {plate_id} collides with an existing layer"
+                ),
+                "layer_id_collision",
+            ));
+        }
+        layers.push(Layer {
+            id: plate_id,
+            parent: None,
+            transform: Transform {
+                x: base.x,
+                y: base.y - (index as f32) * plate_gap,
+                scale_x: base.scale_x,
+                scale_y: base.scale_y * ISO_STACK_SCALE_Y,
+                rotation_deg: base.rotation_deg + ISO_STACK_ROTATION_DEG,
+            },
+            opacity,
+            content: LayerContent::Rect(RectLayer {
+                width: plate_width,
+                height: plate_height,
+                color,
+                corner_radius: 0.0,
+            }),
+        });
+    }
+    Ok(layers)
 }
 
 fn resolve_text(
@@ -997,6 +1127,23 @@ fn expanded_animation_id(
         .as_bytes(),
     );
     AnimationId::new(format!("component-anim-{}", &digest[..32]))
+}
+
+fn expanded_iso_stack_layer_id(
+    instance_id: &ComponentInstanceId,
+    subobject_id: &str,
+    plate_index: u32,
+) -> CoreResult<LayerId> {
+    let digest = sha256_hex(
+        format!(
+            "{}\0{}\0iso-stack\0{}",
+            instance_id.as_str(),
+            subobject_id,
+            plate_index
+        )
+        .as_bytes(),
+    );
+    LayerId::new(format!("component-iso-{}", &digest[..32]))
 }
 
 fn slot_type_error(instance: &ComponentInstance, slot: &str, expected: &str) -> CoreError {

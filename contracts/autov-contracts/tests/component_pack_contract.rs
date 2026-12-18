@@ -8,12 +8,13 @@ use autov_contracts::component_pack::{
     COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
     LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3,
     LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5,
+    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
-    ComponentDatasetTemplate, ComponentDatasetTextStyle, ComponentKeyframe, ComponentLayerContent,
-    ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
-    TemplateNumber, TemplateText,
+    ComponentDatasetTemplate, ComponentDatasetTextStyle, ComponentIsoStackTemplate,
+    ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate,
+    ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{AnimationProperty, Color, Transform};
 use autov_contracts::content::{AssetRef, ContentHash};
@@ -273,6 +274,24 @@ fn illustrative_manifest() -> ComponentPackManifest {
     component.template.layers[0].transform.scale_y = TemplateNumber::Literal {
         value: 0.577_350_26,
     };
+    manifest
+}
+
+fn iso_stack_manifest() -> ComponentPackManifest {
+    let mut manifest = illustrative_manifest();
+    manifest.components[0].template.layers[0].content =
+        ComponentLayerContent::IsoStack(ComponentIsoStackTemplate {
+            plate_count: TemplateNumber::Literal { value: 3.0 },
+            plate_width: TemplateNumber::Literal { value: 200.0 },
+            plate_height: TemplateNumber::Literal { value: 80.0 },
+            plate_gap: TemplateNumber::Literal { value: 10.0 },
+            color: Color::opaque(40, 80, 160),
+        });
+    if let Some(editability) = &mut manifest.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideCornerRadius);
+    }
     manifest
 }
 
@@ -1290,4 +1309,265 @@ fn manifest_validates_illustration_marker_and_legacy_v5() {
         .validate()
         .expect_err("2.5D feature must be allowed by the pack");
     assert_eq!(reason(&error), Some("feature_not_allowed"));
+    assert_eq!(
+        IllustrationKind::Isometric2p5d.label(),
+        "2.5D isometric illustration"
+    );
+    assert!(IllustrationKind::Isometric2p5d
+        .notice()
+        .contains("not real 3D"));
+    assert!(!IllustrationKind::Isometric2p5d.is_real_3d());
+}
+
+#[test]
+fn manifest_validates_isometric_stack_templates_and_legacy_v6() {
+    let stack = iso_stack_manifest();
+    stack
+        .validate()
+        .expect("isometric stack template validates");
+    assert_eq!(
+        stack.components[0].illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+
+    let mut v6 = illustrative_manifest();
+    v6.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6;
+    v6.validate()
+        .expect("v6 pack with the illustration marker remains readable");
+
+    let mut legacy_stack = stack.clone();
+    legacy_stack.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V6;
+    let error = legacy_stack
+        .validate()
+        .expect_err("v6 must not carry an isometric stack template");
+    assert_eq!(
+        reason(&error),
+        Some("isometric_stack_not_allowed_in_legacy_schema")
+    );
+
+    let mut missing_illustration = iso_stack_manifest();
+    missing_illustration.components[0].illustration = None;
+    let error = missing_illustration
+        .validate()
+        .expect_err("isometric stack requires the 2.5D illustration marker");
+    assert_eq!(
+        reason(&error),
+        Some("isometric_stack_illustration_required")
+    );
+
+    for (label, content) in [
+        (
+            "zero plates",
+            ComponentIsoStackTemplate {
+                plate_count: TemplateNumber::Literal { value: 0.0 },
+                plate_width: TemplateNumber::Literal { value: 100.0 },
+                plate_height: TemplateNumber::Literal { value: 40.0 },
+                plate_gap: TemplateNumber::Literal { value: 6.0 },
+                color: Color::opaque(10, 20, 30),
+            },
+        ),
+        (
+            "too many plates",
+            ComponentIsoStackTemplate {
+                plate_count: TemplateNumber::Literal { value: 9.0 },
+                plate_width: TemplateNumber::Literal { value: 100.0 },
+                plate_height: TemplateNumber::Literal { value: 40.0 },
+                plate_gap: TemplateNumber::Literal { value: 6.0 },
+                color: Color::opaque(10, 20, 30),
+            },
+        ),
+        (
+            "fractional plates",
+            ComponentIsoStackTemplate {
+                plate_count: TemplateNumber::Literal { value: 1.5 },
+                plate_width: TemplateNumber::Literal { value: 100.0 },
+                plate_height: TemplateNumber::Literal { value: 40.0 },
+                plate_gap: TemplateNumber::Literal { value: 6.0 },
+                color: Color::opaque(10, 20, 30),
+            },
+        ),
+        (
+            "zero width",
+            ComponentIsoStackTemplate {
+                plate_count: TemplateNumber::Literal { value: 2.0 },
+                plate_width: TemplateNumber::Literal { value: 0.0 },
+                plate_height: TemplateNumber::Literal { value: 40.0 },
+                plate_gap: TemplateNumber::Literal { value: 6.0 },
+                color: Color::opaque(10, 20, 30),
+            },
+        ),
+        (
+            "negative height",
+            ComponentIsoStackTemplate {
+                plate_count: TemplateNumber::Literal { value: 2.0 },
+                plate_width: TemplateNumber::Literal { value: 100.0 },
+                plate_height: TemplateNumber::Literal { value: -40.0 },
+                plate_gap: TemplateNumber::Literal { value: 6.0 },
+                color: Color::opaque(10, 20, 30),
+            },
+        ),
+        (
+            "negative gap",
+            ComponentIsoStackTemplate {
+                plate_count: TemplateNumber::Literal { value: 2.0 },
+                plate_width: TemplateNumber::Literal { value: 100.0 },
+                plate_height: TemplateNumber::Literal { value: 40.0 },
+                plate_gap: TemplateNumber::Literal { value: -1.0 },
+                color: Color::opaque(10, 20, 30),
+            },
+        ),
+    ] {
+        let mut invalid = iso_stack_manifest();
+        invalid.components[0].template.layers[0].content = ComponentLayerContent::IsoStack(content);
+        let error = invalid
+            .validate()
+            .expect_err(&format!("{label} must be rejected"));
+        assert_eq!(
+            reason(&error),
+            Some("invalid_isometric_stack_template"),
+            "{label}"
+        );
+    }
+
+    let mut parented_stack = iso_stack_manifest();
+    parented_stack.components[0].template.layers[0].parent = Some("title".to_owned());
+    let error = parented_stack
+        .validate()
+        .expect_err("isometric stack cannot declare a parent");
+    assert_eq!(reason(&error), Some("isometric_stack_parent_unsupported"));
+
+    let mut child_of_stack = iso_stack_manifest();
+    child_of_stack.components[0].template.layers[1].parent = Some("background".to_owned());
+    let error = child_of_stack
+        .validate()
+        .expect_err("no layer can be parented to an isometric stack");
+    assert_eq!(reason(&error), Some("isometric_stack_child_unsupported"));
+
+    let mut animated_stack = iso_stack_manifest();
+    animated_stack.components[0].template.animations[0].target_subobject = "background".to_owned();
+    let error = animated_stack
+        .validate()
+        .expect_err("isometric stack cannot be targeted as one animated layer");
+    assert_eq!(
+        reason(&error),
+        Some("isometric_stack_animation_unsupported")
+    );
+
+    let mut intent_animated_stack = iso_stack_manifest();
+    intent_animated_stack.components[0].animation_intents.push(
+        ComponentAnimationIntentDefinition {
+            intent_id: "stack".to_owned(),
+            animations: vec![ComponentAnimationTemplate {
+                target_subobject: "background".to_owned(),
+                property: AnimationProperty::Opacity,
+                keyframes: vec![ComponentKeyframe {
+                    time: RationalTime::new(0, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 1.0 },
+                }],
+            }],
+        },
+    );
+    if let Some(editability) = &mut intent_animated_stack.components[0].editability {
+        editability
+            .operations
+            .insert(ComponentEditOperation::SetAnimationIntent);
+    }
+    let error = intent_animated_stack
+        .validate()
+        .expect_err("animation intents cannot target isometric stack layers");
+    assert_eq!(
+        reason(&error),
+        Some("isometric_stack_animation_unsupported")
+    );
+}
+
+#[test]
+fn manifest_validates_isometric_stack_overrides_and_slot_bindings() {
+    let manifest = iso_stack_manifest();
+    let mut instance = build_component_instance(
+        &manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("valid component instance");
+    instance.manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 5.0,
+                y: 6.0,
+                scale_x: 1.0,
+                scale_y: 1.0,
+                rotation_deg: 10.0,
+            }),
+            opacity: Some(0.5),
+            color: Some(Color::opaque(1, 2, 3)),
+            width: Some(120.0),
+            height: Some(48.0),
+            ..Default::default()
+        },
+    );
+    manifest
+        .validate_instance(&instance)
+        .expect("isometric stack supports transform, opacity, color, width and height");
+
+    for (label, property, value, expected_reason) in [
+        (
+            "text",
+            ComponentOverrideProperty::Text,
+            autov_contracts::component::ComponentOverrideValue::Text {
+                text: "nope".to_owned(),
+            },
+            "component_override_property_unsupported",
+        ),
+        (
+            "asset",
+            ComponentOverrideProperty::Asset,
+            autov_contracts::component::ComponentOverrideValue::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("asset-1").expect("asset"),
+                    content_hash: ContentHash::from_bytes(b"asset"),
+                },
+            },
+            "component_override_not_declared",
+        ),
+        (
+            "corner radius",
+            ComponentOverrideProperty::CornerRadius,
+            autov_contracts::component::ComponentOverrideValue::CornerRadius { corner_radius: 4.0 },
+            "component_override_not_declared",
+        ),
+    ] {
+        let mut unsupported = component_for_override(&manifest);
+        unsupported
+            .manual_override
+            .insert("background".to_owned(), ComponentManualOverride::default());
+        unsupported
+            .manual_override
+            .get_mut("background")
+            .expect("override")
+            .set(property, value)
+            .expect("value matches property");
+        let error = manifest
+            .validate_instance(&unsupported)
+            .expect_err(&format!("isometric stack must reject {label} overrides"));
+        assert_eq!(reason(&error), Some(expected_reason));
+    }
+}
+
+fn component_for_override(
+    manifest: &ComponentPackManifest,
+) -> autov_contracts::component::ComponentInstance {
+    build_component_instance(
+        manifest,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("instance"),
+        "card",
+        valid_values(),
+        None,
+    )
+    .expect("valid component instance")
 }

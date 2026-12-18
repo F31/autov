@@ -3,6 +3,8 @@
 > 日期：2026-12-18（UTC+08:00）
 > 范围：为 Reviewed Component Pack 增加 2.5D 等距示意的显式声明，为 Composition/Compiler/RenderSpec 传播展示标记，并用唯一主 2D Renderer 验证等距旋转/缩放几何实际出帧；不新增三维引擎、相机、深度、遮挡、自由透视、专用叠层/路径模板或 UI 展示。
 > 结论：2.5D 作为唯一主 2D Renderer 的有限示意子集；Pack v6 的 `illustration` 与 `2.5d` 特性一致，Composition v7 保存展示标记，Compiler/Detach 传播并保留，Skia 主 2D Renderer 对等距旋转/缩放板卡真实出帧。任务 5.18 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.19 将 Component Pack 升至 v7，增加 `IsoStack` 叠层/拆解示意模板并展开为多张原生 Rect 板卡；路径/流模板、UI 徽章/样片水印与完整视觉 golden 仍未实现。
 
 ## 实现
 
