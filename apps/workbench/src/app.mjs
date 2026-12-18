@@ -11,6 +11,12 @@ import {
 import { createHostBridge, loadWorkbench } from "./host-adapter.mjs";
 import { createTauriBridge } from "./tauri-bridge.mjs";
 
+let requestCounter = 0;
+function requestNonce() {
+  requestCounter += 1;
+  return `${Date.now()}-${requestCounter}`;
+}
+
 function element(document, tag, text = "") {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -31,6 +37,9 @@ export function createWorkbench({ bridge, document, actorId }) {
   let exportPrepared = null;
   let exportBound = null;
   let interactionError = null;
+  let drafts = [];
+  let draftText = "";
+  let saveState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -106,6 +115,30 @@ export function createWorkbench({ bridge, document, actorId }) {
         const project = projects.find((item) => item.projectId === context.projectId);
         const draftCount = project?.draftSummary?.draft_count;
         main.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
+        main.append(element(document, "h3", copy("drafts.label")));
+        if (drafts.length === 0) {
+          main.append(element(document, "p", copy("drafts.none")));
+        } else {
+          for (const draft of drafts) {
+            main.append(element(document, "p", copy("drafts.item", { id: draft.draft_id, seq: draft.draft_seq })));
+          }
+        }
+        const draftInput = element(document, "textarea");
+        draftInput.setAttribute("aria-label", copy("drafts.inputLabel"));
+        draftInput.placeholder = copy("drafts.placeholder");
+        draftInput.value = draftText;
+        draftInput.addEventListener("input", () => {
+          draftText = draftInput.value;
+        });
+        main.append(draftInput);
+        const saveButton = element(document, "button", copy("drafts.save"));
+        saveButton.type = "button";
+        saveButton.disabled = saveState === "saving" || draftText.trim().length === 0;
+        saveButton.addEventListener("click", () => void saveDraftNow());
+        main.append(saveButton);
+        if (saveState === "saving") main.append(element(document, "p", copy("drafts.saving")));
+        if (saveState === "saved") main.append(element(document, "p", copy("drafts.savedUnadopted")));
+        if (saveState === "failed") main.append(element(document, "p", copy("drafts.saveFailed")));
         if (interactionError) main.append(element(document, "p", copy(interactionError)));
         const checkButton = element(document, "button", copy("checks.refresh"));
         checkButton.type = "button";
@@ -215,7 +248,64 @@ export function createWorkbench({ bridge, document, actorId }) {
     exportPrepared = null;
     exportBound = null;
     interactionError = null;
+    drafts = [];
+    draftText = "";
+    saveState = "idle";
     render();
+    void loadDrafts();
+  }
+
+  async function loadDrafts() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const loaded = await bridge.listEditingDrafts({ actorId, projectId });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      drafts = Array.isArray(loaded) ? loaded : [];
+      render();
+    } catch {
+      // Keep the localized empty state; draft loading errors do not discard input.
+    }
+  }
+
+  async function saveDraftNow() {
+    if (!context.projectId || !bridge || draftText.trim().length === 0) return;
+    const payload = draftText;
+    const baseRevisionId = context.revisionId;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    if (!baseRevisionId) {
+      saveState = "failed";
+      render();
+      return;
+    }
+    const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
+    const expectedSeq = existing?.draft_seq ?? 0;
+    saveState = "saving";
+    render();
+    try {
+      const reloaded = await (async () => {
+        await bridge.saveDraft({
+          actorId,
+          projectId,
+          kind: "script",
+          target: { kind: "project_root" },
+          baseRevisionId,
+          expectedSeq,
+          payload: { text: payload },
+          requestKey: `workbench-draft-${requestNonce()}`
+        });
+        return await bridge.listEditingDrafts({ actorId, projectId });
+      })();
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      drafts = reloaded;
+      draftText = "";
+      saveState = "saved";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) saveState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function loadChecks() {
@@ -296,6 +386,8 @@ export function createWorkbench({ bridge, document, actorId }) {
     revalidateIssue,
     prepareExport,
     confirmExport,
+    loadDrafts,
+    saveDraftNow,
     setLocale,
     destroy: () => root?.replaceChildren()
   };

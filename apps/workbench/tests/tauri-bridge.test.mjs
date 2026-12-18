@@ -113,3 +113,30 @@ test("Tauri bridge revalidates check details by stable target", async () => {
   assert.deepEqual(observed.target, target);
   assert.equal(observed.actor_id, "alice");
 });
+
+test("Tauri bridge saves drafts with expected sequence and idempotency key", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return { response: "draft_saved", content: { draft_id: "d1", draft_seq: 3 } };
+  }, { workspaceId: "ws-session" });
+  const receipt = await bridge.saveDraft({
+    actorId: "alice",
+    projectId: "p1",
+    kind: "script",
+    target: { kind: "project_root" },
+    baseRevisionId: "r4",
+    expectedSeq: 2,
+    payload: { text: "unadopted" },
+    assetRefs: [],
+    requestKey: "workbench-draft-1"
+  });
+  assert.equal(receipt.draft_seq, 3);
+  assert.equal(observed.method, "save_draft");
+  assert.equal(observed.base_revision_id, "r4");
+  assert.equal(observed.expected_seq, 2);
+  assert.equal(observed.request_key, "workbench-draft-1");
+  assert.deepEqual(observed.payload, { text: "unadopted" });
+  assert.equal(observed.kind, "script");
+  assert.deepEqual(observed.target, { kind: "project_root" });
+});

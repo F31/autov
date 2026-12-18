@@ -52,3 +52,10 @@
 - `tauri-bridge.mjs` 新增 `revalidateCheckIssue`，映射 Host `revalidate_check_issue` 与 `check_issue_revalidated` 信封，携带 project/actor/revision/issue_id 与稳定 target。
 - 最小工作台壳在检查快照下列出 `issues` 与 `draft_issues`，每条按规则 ID、稳定目标类型与“复查此项”按钮展示；点击后调用详情复验并显示本地化的 `Present/Resolved/Stale/TargetMissing` 结果，不按列表序号定位。
 - i18n 新增检查定位、复查与目标类型文案（zh-CN/en）；新增桥接测试，Node 测试合计 **15 passed / 0 failed**。仍无完整画布定位跳转、Tauri 原生窗口与桌面验收。
+
+## 补记：动态草稿保存与状态
+
+- `tauri-bridge.mjs` 新增 `saveDraft` 映射 Host `save_draft`，传递 kind/target/base_revision_id/expected_seq/payload/asset_refs/request_key，并解包 `draft_saved` 回执。
+- 工作台在选定项目后通过 Host 读取当前 actor 的草稿列表；提供未采用草稿输入与“保存草稿”按钮，按已有 script/project_root 草稿序号计算 expected_seq，以 request_key 保证保存幂等。
+- 保存过程显示“保存中”“草稿已存本机·未采用”与失败提示；保存失败不会清空本机输入，切项目/迟到响应按 generation 隔离。i18n zh-CN/en 补齐草稿相关文案。
+- 新增桥接测试，Node 测试合计 **16 passed / 0 failed**。仍缺恢复副本、候选交互、完整界面与桌面验收；15.4 保持未完成。
