@@ -936,7 +936,7 @@ pub fn get_revision(
 const MAX_PROJECT_NAME_BYTES: usize = 256;
 const MAX_NAMED_VERSION_LABEL_BYTES: usize = 256;
 
-fn validate_project_name(name: &str) -> CoreResult<()> {
+pub(crate) fn validate_project_name(name: &str) -> CoreResult<()> {
     if name.trim().is_empty() {
         return Err(CoreError::validation("project name must not be empty"));
     }

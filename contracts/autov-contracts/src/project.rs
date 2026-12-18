@@ -160,6 +160,7 @@ pub struct NamedVersion {
 pub enum ProjectOriginKind {
     Copy,
     NamedVersion,
+    Backup,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

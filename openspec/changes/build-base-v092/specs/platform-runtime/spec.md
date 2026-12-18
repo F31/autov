@@ -67,7 +67,7 @@ Host SHALL 通过 intent/commit journal 协调 Blob 与 SQLite，启动时核对
 - **AND** 保留可恢复的其他数据，不静默删除
 
 ### Requirement: 草稿、版本与项目状态持久化
-SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、EditingDraft、ProposalRecord、NamedVersion 与个人恢复位置提供权威存储与查询索引；草稿写入 MUST 经 Unit of Work 与 draft_seq 条件更新，request_key 幂等重试返回原回执，回执只在事务提交后返回。备份与恢复 MUST 覆盖项目状态、命名版本与显式选择的草稿并校验引用，恢复到新项目时 MUST NOT 继承来源的授权、运行租约、Job、费用或交付记录。
+SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、EditingDraft、ProposalRecord、NamedVersion 与个人恢复位置提供权威存储与查询索引；草稿写入 MUST 经 Unit of Work 与 draft_seq 条件更新，request_key 幂等重试返回原回执，回执只在事务提交后返回。备份与恢复 MUST 覆盖项目状态、历史、命名版本与显式选择的草稿、校验引用哈希，恢复为新项目并记录来源项目/Revision，MUST NOT 继承来源的授权、运行租约、Job、费用、审批或交付记录。
 
 #### Scenario: 草稿条件写入与故障回滚
 - **GIVEN** 某草稿当前序号为 4
@@ -90,8 +90,8 @@ SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、Editi
 #### Scenario: 备份包含命名版本与所选草稿
 - **GIVEN** 项目具有命名版本、选定草稿与交付记录
 - **WHEN** 用户执行一致性备份并恢复到新项目
-- **THEN** 命名版本、所选草稿与引用在哈希校验后恢复，原项目保持不变
-- **AND** 恢复不包含可用授权、运行租约、自动继续的付费任务或未选择的草稿
+- **THEN** 项目状态、历史、命名版本、所选草稿与引用在哈希校验后恢复，并记录来源项目/Revision，原项目保持不变
+- **AND** 恢复不包含可用授权、运行租约、Job、审批、交付、自动继续的付费任务或未选择的草稿
 
 #### Scenario: 项目状态与元数据版本 CAS
 - **GIVEN** 项目元数据版本为 7

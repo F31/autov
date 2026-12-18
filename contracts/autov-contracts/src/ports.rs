@@ -148,6 +148,7 @@ pub trait ProjectRepository {
         workspace_id: &WorkspaceId,
         actor_id: &str,
     ) -> CoreResult<Vec<EditingDraft>>;
+    fn list_all_editing_drafts(&mut self) -> CoreResult<Vec<EditingDraft>>;
     fn get_editing_draft_by_id(&mut self, draft_id: &DraftId) -> CoreResult<Option<EditingDraft>>;
     fn delete_editing_draft(&mut self, draft_id: &DraftId, expected_seq: u64) -> CoreResult<bool>;
     fn get_draft_request(
@@ -171,6 +172,10 @@ pub trait ProjectRepository {
         workspace_id: &WorkspaceId,
         project_id: &ProjectId,
         actor_id: &str,
+        disposition: Option<ProposalDisposition>,
+    ) -> CoreResult<Vec<ProposalRecord>>;
+    fn list_all_proposals(
+        &mut self,
         disposition: Option<ProposalDisposition>,
     ) -> CoreResult<Vec<ProposalRecord>>;
     fn update_proposal(
@@ -199,6 +204,7 @@ pub trait RevisionRepository {
     fn get_revision(&mut self, revision_id: &RevisionId) -> CoreResult<Option<Revision>>;
     fn insert_revision(&mut self, revision: &Revision) -> CoreResult<()>;
     fn list_revisions(&mut self) -> CoreResult<Vec<Revision>>;
+    fn list_project_revisions(&mut self, project_id: &ProjectId) -> CoreResult<Vec<Revision>>;
 }
 
 pub trait IdempotencyRepository {
@@ -344,6 +350,8 @@ pub trait DeliveryRepository {
     fn update_acceptance_report(&mut self, report: &AcceptanceReport) -> CoreResult<()>;
     fn insert_export_receipt(&mut self, receipt: &ExportReceipt) -> CoreResult<()>;
     fn list_export_receipts(&mut self, job_id: &JobId) -> CoreResult<Vec<ExportReceipt>>;
+    fn list_acceptance_reports(&mut self) -> CoreResult<Vec<AcceptanceReport>>;
+    fn list_all_export_receipts(&mut self) -> CoreResult<Vec<ExportReceipt>>;
 }
 
 pub trait CapabilityRepository {

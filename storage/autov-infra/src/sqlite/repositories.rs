@@ -532,6 +532,27 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
         Ok(drafts)
     }
 
+    fn list_all_editing_drafts(&mut self) -> CoreResult<Vec<EditingDraft>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT draft_id, workspace_id, project_id, actor_id, kind, target_key,
+                        target_json, base_revision_id, draft_seq, schema_version,
+                        payload_json, asset_refs_json, updated_at_ms
+                 FROM project_editing_drafts
+                 ORDER BY workspace_id, project_id, actor_id, kind, target_key",
+            )
+            .map_err(|error| sqlite_error("prepare all editing drafts", error))?;
+        let rows = statement
+            .query_map([], editing_draft_from_row)
+            .map_err(|error| sqlite_error("read all editing drafts", error))?;
+        let mut drafts = Vec::new();
+        for row in rows {
+            drafts.push(row.map_err(|error| sqlite_error("read editing draft", error))?);
+        }
+        Ok(drafts)
+    }
+
     fn get_editing_draft_by_id(&mut self, draft_id: &DraftId) -> CoreResult<Option<EditingDraft>> {
         self.transaction
             .query_row(
@@ -824,6 +845,54 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
         Ok(proposals)
     }
 
+    fn list_all_proposals(
+        &mut self,
+        disposition: Option<ProposalDisposition>,
+    ) -> CoreResult<Vec<ProposalRecord>> {
+        let mut proposals = Vec::new();
+        let sql = if disposition.is_some() {
+            "SELECT proposal_id, workspace_id, project_id, actor_id, base_revision_id,
+                    targets_json, input_drafts_json, commands_json, command_digest,
+                    changed_objects_json, affected_scene_ids_json, warnings_json,
+                    missing_requirements_json, disposition, adopted_revision_id,
+                    adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
+                    created_at_ms, updated_at_ms
+             FROM project_proposals
+             WHERE disposition = ?1
+             ORDER BY workspace_id, project_id, actor_id, created_at_ms, proposal_id"
+        } else {
+            "SELECT proposal_id, workspace_id, project_id, actor_id, base_revision_id,
+                    targets_json, input_drafts_json, commands_json, command_digest,
+                    changed_objects_json, affected_scene_ids_json, warnings_json,
+                    missing_requirements_json, disposition, adopted_revision_id,
+                    adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
+                    created_at_ms, updated_at_ms
+             FROM project_proposals
+             ORDER BY workspace_id, project_id, actor_id, created_at_ms, proposal_id"
+        };
+        let mut statement = self
+            .transaction
+            .prepare(sql)
+            .map_err(|error| sqlite_error("prepare all proposals", error))?;
+        if let Some(disposition) = disposition {
+            let token = encode_token(&disposition, "proposal disposition")?;
+            let rows = statement
+                .query_map(params![token], proposal_from_row)
+                .map_err(|error| sqlite_error("read all proposals", error))?;
+            for row in rows {
+                proposals.push(row.map_err(|error| sqlite_error("read proposal", error))?);
+            }
+        } else {
+            let rows = statement
+                .query_map([], proposal_from_row)
+                .map_err(|error| sqlite_error("read all proposals", error))?;
+            for row in rows {
+                proposals.push(row.map_err(|error| sqlite_error("read proposal", error))?);
+            }
+        }
+        Ok(proposals)
+    }
+
     fn update_proposal(
         &mut self,
         proposal: &ProposalRecord,
@@ -990,6 +1059,30 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
         let mut revisions = Vec::new();
         for row in rows {
             let revision = row.map_err(|error| sqlite_error("read revision row", error))?;
+            revision.composition.validate()?;
+            revisions.push(revision);
+        }
+        Ok(revisions)
+    }
+
+    fn list_project_revisions(&mut self, project_id: &ProjectId) -> CoreResult<Vec<Revision>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT revision_id, project_id, revision_number, parent_revision_id,
+                        composition_json, adopted_artifacts_json, command_digest,
+                        idempotency_key, created_at_ms, actor
+                 FROM project_revisions
+                 WHERE project_id = ?1
+                 ORDER BY revision_number",
+            )
+            .map_err(|error| sqlite_error("prepare project revision list", error))?;
+        let rows = statement
+            .query_map(params![project_id.as_str()], revision_from_row)
+            .map_err(|error| sqlite_error("query project revision list", error))?;
+        let mut revisions = Vec::new();
+        for row in rows {
+            let revision = row.map_err(|error| sqlite_error("read project revision row", error))?;
             revision.composition.validate()?;
             revisions.push(revision);
         }
@@ -2964,6 +3057,50 @@ impl DeliveryRepository for SqliteRepositories<'_, '_> {
                     receipt.receipt_id
                 )));
             }
+            receipts.push(receipt);
+        }
+        Ok(receipts)
+    }
+
+    fn list_acceptance_reports(&mut self) -> CoreResult<Vec<AcceptanceReport>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT report_json
+                 FROM delivery_acceptance_reports
+                 ORDER BY created_at_ms, acceptance_id",
+            )
+            .map_err(|error| sqlite_error("prepare acceptance reports query", error))?;
+        let rows = statement
+            .query_map([], |row| {
+                parse_stored_json::<AcceptanceReport>(row.get(0)?, 0)
+            })
+            .map_err(|error| sqlite_error("query acceptance reports", error))?;
+        let mut reports = Vec::new();
+        for row in rows {
+            let report = row.map_err(|error| sqlite_error("read acceptance report", error))?;
+            report.validate()?;
+            reports.push(report);
+        }
+        Ok(reports)
+    }
+
+    fn list_all_export_receipts(&mut self) -> CoreResult<Vec<ExportReceipt>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT receipt_json
+                 FROM delivery_export_receipts
+                 ORDER BY exported_at_ms, receipt_id",
+            )
+            .map_err(|error| sqlite_error("prepare all export receipts query", error))?;
+        let rows = statement
+            .query_map([], |row| parse_stored_json::<ExportReceipt>(row.get(0)?, 0))
+            .map_err(|error| sqlite_error("query all export receipts", error))?;
+        let mut receipts = Vec::new();
+        for row in rows {
+            let receipt = row.map_err(|error| sqlite_error("read export receipt", error))?;
+            receipt.validate()?;
             receipts.push(receipt);
         }
         Ok(receipts)

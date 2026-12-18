@@ -44,7 +44,7 @@ CREATE TABLE project_origins (
     project_id TEXT PRIMARY KEY NOT NULL REFERENCES project_projects (project_id),
     source_project_id TEXT NOT NULL REFERENCES project_projects (project_id),
     source_revision_id TEXT NOT NULL REFERENCES project_revisions (revision_id),
-    source_kind TEXT NOT NULL CHECK (source_kind IN ('copy', 'named_version')),
+    source_kind TEXT NOT NULL CHECK (source_kind IN ('copy', 'named_version', 'backup')),
     source_named_version_id TEXT REFERENCES project_named_versions (version_id),
     created_at_ms INTEGER NOT NULL
 );

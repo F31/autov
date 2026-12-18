@@ -5,10 +5,10 @@
 //! roots. Only artifacts/blobs outside that root set become candidates, and an
 //! execution must match a freshly recomputed preview hash.
 
+use crate::content_refs::{command_asset_refs, composition_asset_refs};
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
-use autov_contracts::component::ComponentSlotValue;
-use autov_contracts::composition::{Composition, LayerContent, TrackItemSource};
+use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ContentGcBlobFailure, ContentGcExecution, ContentGcPreview, ContentHash, ContentRetentionRoot,
     RepresentationKind, RetentionRootKind, RetentionTarget, StoredBlob,
@@ -18,6 +18,7 @@ use autov_contracts::ids::ArtifactId;
 use autov_contracts::plan::{InputRef, NodeParameters, PlanBody, PlanEnvelope};
 use autov_contracts::ports::{BlobStore, Repositories, UnitOfWork};
 use autov_contracts::project::Revision;
+use autov_contracts::proposal::ProposalDisposition;
 use serde::Serialize;
 use std::collections::BTreeSet;
 
@@ -215,6 +216,8 @@ fn select_gc(
             root_hashes.insert(representation.content_hash.clone());
         }
     }
+    // Retained project history is a root: this includes revisions referenced by
+    // named versions and revisions belonging to archived or recycled projects.
     for revision in &revisions {
         collect_revision_hashes(revision, &mut root_hashes);
     }
@@ -246,6 +249,48 @@ fn select_gc(
                 root_hashes.insert(result.content_hash);
             }
         }
+    }
+
+    let drafts = repositories.projects().list_all_editing_drafts()?;
+    let pending_proposals = repositories
+        .projects()
+        .list_all_proposals(Some(ProposalDisposition::Pending))?;
+    let acceptance_reports = repositories.delivery().list_acceptance_reports()?;
+    let export_receipts = repositories.delivery().list_all_export_receipts()?;
+    let mut protected_asset_ids = BTreeSet::new();
+    let mut protected_hashes = BTreeSet::new();
+    for draft in &drafts {
+        for asset in &draft.asset_refs {
+            protected_asset_ids.insert(asset.asset_id.clone());
+            protected_hashes.insert(asset.content_hash.clone());
+        }
+    }
+    for proposal in &pending_proposals {
+        for asset in command_asset_refs(&proposal.commands) {
+            protected_asset_ids.insert(asset.asset_id);
+            protected_hashes.insert(asset.content_hash);
+        }
+    }
+    for content_hash in protected_hashes {
+        root_hashes.insert(content_hash);
+    }
+    for representation in &representations {
+        if protected_asset_ids.contains(&representation.asset_id) {
+            root_hashes.insert(representation.content_hash.clone());
+        }
+    }
+    for report in &acceptance_reports {
+        for output in &report.required_outputs {
+            for artifact in &output.artifacts {
+                root_hashes.insert(artifact.content_hash.clone());
+            }
+        }
+        for evidence in &report.evidence_refs {
+            root_hashes.insert(evidence.clone());
+        }
+    }
+    for receipt in &export_receipts {
+        root_hashes.insert(receipt.content_hash.clone());
     }
 
     for root in &retention_roots {
@@ -415,28 +460,7 @@ fn collect_input_ref_hashes(input_refs: &[InputRef], roots: &mut BTreeSet<Conten
 }
 
 fn collect_composition_hashes(composition: &Composition, roots: &mut BTreeSet<ContentHash>) {
-    for scene in &composition.scenes {
-        for layer in &scene.layers {
-            if let LayerContent::Image(image) = &layer.content {
-                roots.insert(image.asset.content_hash.clone());
-            }
-        }
-    }
-    for track in &composition.tracks {
-        for item in &track.items {
-            if let TrackItemSource::Asset { asset } = &item.source {
-                roots.insert(asset.content_hash.clone());
-            }
-        }
-    }
-    for component in &composition.components {
-        if let Some(data_ref) = &component.data_ref {
-            roots.insert(data_ref.content_hash.clone());
-        }
-        for value in component.slot_values.values() {
-            if let ComponentSlotValue::Asset { asset } = value {
-                roots.insert(asset.content_hash.clone());
-            }
-        }
+    for asset in composition_asset_refs(composition) {
+        roots.insert(asset.content_hash);
     }
 }

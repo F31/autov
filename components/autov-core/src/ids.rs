@@ -7,6 +7,7 @@ use autov_contracts::ids::{
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static PROPOSAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+static RESTORED_PROJECT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 fn short_hash(parts: &[&str], hex_chars: usize) -> String {
     let joined = parts.join("\u{1f}");
@@ -109,6 +110,29 @@ pub fn proposal_id_for(
                 actor_id,
                 base_revision_id.as_str(),
                 command_digest,
+                timestamp.as_str(),
+                sequence.as_str(),
+            ],
+            24
+        )
+    ))
+}
+
+pub fn restored_project_id_for(
+    source_project_id: &ProjectId,
+    actor_id: &str,
+    now_ms: i64,
+) -> CoreResult<ProjectId> {
+    let timestamp = now_ms.to_string();
+    let sequence = RESTORED_PROJECT_SEQUENCE
+        .fetch_add(1, Ordering::Relaxed)
+        .to_string();
+    ProjectId::new(format!(
+        "project-restore-{}",
+        short_hash(
+            &[
+                source_project_id.as_str(),
+                actor_id,
                 timestamp.as_str(),
                 sequence.as_str(),
             ],

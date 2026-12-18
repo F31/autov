@@ -106,7 +106,7 @@ Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草�
 - **AND** 新项目不继承来源的未采用草稿、运行任务、审批、费用授权、验收或交付记录
 
 ### Requirement: 项目生命周期与版本恢复
-Project SHALL 管理 active/archived/recycled 状态与独立 metadata_version；改名、归档、移入回收站与恢复 MUST 以 expected metadata_version 条件写入且不得推进 Composition aggregate_version。复制与从命名版本恢复 MUST 记录来源项目/Revision 关系。归档或回收站 MUST 阻止新的项目写入与生产，在途任务按原授权继续；回收前 MUST 检查活动任务与未知远端状态，存在时拒绝并保留数据；恢复 MUST 重新校验权限、引用与外部文件。复制或恢复 MUST NOT 继承来源项目的未采用草稿（显式选择除外）、运行任务、审批、费用授权、验收或交付记录。
+Project SHALL 管理 active/archived/recycled 状态与独立 metadata_version；改名、归档、移入回收站与恢复 MUST 以 expected metadata_version 条件写入且不得推进 Composition aggregate_version。复制、从命名版本恢复与从项目备份恢复 MUST 记录来源项目/Revision 关系。归档或回收站 MUST 阻止新的项目写入与生产，在途任务按原授权继续；回收前 MUST 检查活动任务与未知远端状态，存在时拒绝并保留数据；恢复 MUST 重新校验权限、引用与外部文件。复制或恢复 MUST NOT 继承来源项目的未采用草稿（显式选择除外）、运行任务、审批、费用授权、验收或交付记录。
 
 #### Scenario: 复制项目生成独立引用
 - **GIVEN** 项目 A 有一个已采用 Revision r3、草稿、运行中任务与已交付记录

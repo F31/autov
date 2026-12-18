@@ -7,23 +7,37 @@ use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames,
 };
+use autov_contracts::composition::{ImageLayer, Layer, LayerContent, PlacementMode, Transform};
 use autov_contracts::content::{
-    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, ContentGcExecution, ContentGcPreview,
-    ContentHash, ContentRetentionRoot, Representation, RepresentationKind, RetentionRootKind,
-    RetentionTarget, RightsRecord, StoredBlob,
+    Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef, ContentGcExecution,
+    ContentGcPreview, ContentHash, ContentRetentionRoot, Representation, RepresentationKind,
+    RetentionRootKind, RetentionTarget, RightsRecord, StoredBlob,
 };
+use autov_contracts::delivery::{
+    AcceptanceReport, DeliveryStatus, ExportReceipt, PolicyStatus, RequiredOutput, ReviewStatus,
+    TechnicalStatus,
+};
+use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    ArtifactId, AssetId, JobId, NodeId, ProjectId, RevisionId, WorkspaceId,
+    AcceptanceId, ArtifactId, AssetId, ExportId, JobId, LayerId, NodeId, ProjectId, RevisionId,
+    SceneId, WorkspaceId,
 };
 use autov_contracts::job::{AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState};
 use autov_contracts::plan::PlanEnvelope;
 use autov_contracts::ports::{
     BlobStore, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
 };
-use autov_contracts::project::{CreateProjectRequest, VideoGoalSpec};
+use autov_contracts::project::{
+    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+};
+use autov_contracts::proposal::{DismissProposalRequest, PreviewChangeRequest};
+use autov_core::draft::save_draft;
+use autov_core::project::apply_commands;
+use autov_core::proposal::{dismiss_proposal, preview_change};
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
+use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -644,5 +658,251 @@ fn gc_execution_requires_a_current_preview_and_removes_only_candidates(
     let next_preview = preview_gc(&service)?;
     assert!(next_preview.candidate_artifacts.is_empty());
     assert!(next_preview.candidate_blobs.is_empty());
+    Ok(())
+}
+
+#[test]
+fn draft_and_pending_proposal_representations_are_gc_roots(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("gc-draft-proposal-roots")?;
+    let service = service(&directory);
+    let now = now_ms();
+    let project_id = ProjectId::new("project-gc")?;
+    let base_revision = create_project_revision(&service)?;
+    let candidate = seed_asset_with_proxy(&directory, "draft-root", now)?;
+    let candidate_ref = AssetRef {
+        asset_id: candidate.asset.asset_id.clone(),
+        content_hash: candidate.asset.content_hash.clone(),
+    };
+    let scene_id = SceneId::new("gc-scene")?;
+    let layer_id = LayerId::new("gc-image")?;
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let applied = apply_commands(
+        &mut uow,
+        &ApplyCommandsRequest {
+            project_id: project_id.clone(),
+            base_revision_id: base_revision,
+            idempotency_key: "gc-scene".to_owned(),
+            commands: vec![
+                CompositionCommand::AddScene {
+                    scene_id: scene_id.clone(),
+                    duration: autov_contracts::time::RationalTime::new(1, 1, 1)?,
+                },
+                CompositionCommand::AddLayer {
+                    scene_id: scene_id.clone(),
+                    layer: Layer {
+                        id: layer_id.clone(),
+                        parent: None,
+                        transform: Transform::default(),
+                        opacity: 1.0,
+                        content: LayerContent::Image(ImageLayer {
+                            asset: candidate_ref.clone(),
+                            width: 320.0,
+                            height: 180.0,
+                        }),
+                    },
+                },
+                CompositionCommand::SetPrimaryPlacement {
+                    placement: PlacementMode::Sequential {
+                        ordered_refs: vec![scene_id.clone()],
+                        constraints: Vec::new(),
+                    },
+                },
+            ],
+            actor: "gc-test".to_owned(),
+        },
+        now + 1,
+    )?;
+    let draft = save_draft(
+        &mut uow,
+        &SaveDraftRequest {
+            workspace_id: workspace_id(),
+            project_id: project_id.clone(),
+            actor_id: "gc-test".to_owned(),
+            kind: DraftKind::Script,
+            target: DraftTarget::Scene {
+                scene_id: scene_id.clone(),
+            },
+            base_revision_id: applied.revision_id.clone(),
+            expected_seq: 0,
+            payload: json!({"text": "draft"}),
+            asset_refs: vec![candidate_ref.clone()],
+            request_key: "gc-draft".to_owned(),
+        },
+        now + 2,
+    )?;
+    let with_draft = preview_gc(&service)?;
+    assert!(with_draft
+        .root_hashes
+        .contains(&candidate.proxy.content_hash));
+    assert!(!with_draft
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == candidate.proxy.artifact_id));
+    let removed = within_transaction(&mut uow, |repositories| {
+        repositories
+            .projects()
+            .delete_editing_draft(&draft.draft_id, 1)
+    })?;
+    assert!(removed);
+    let without_draft = preview_gc(&service)?;
+    assert!(!without_draft
+        .root_hashes
+        .contains(&candidate.proxy.content_hash));
+    assert!(without_draft
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == candidate.proxy.artifact_id));
+
+    let proposal = preview_change(
+        &mut uow,
+        &PreviewChangeRequest {
+            workspace_id: workspace_id(),
+            project_id: project_id.clone(),
+            actor_id: "gc-test".to_owned(),
+            base_revision_id: applied.revision_id.clone(),
+            targets: vec![DraftTarget::Scene {
+                scene_id: scene_id.clone(),
+            }],
+            input_drafts: Vec::new(),
+            commands: vec![CompositionCommand::SetLayerAsset {
+                scene_id: scene_id.clone(),
+                layer_id: layer_id.clone(),
+                asset: candidate_ref.clone(),
+            }],
+        },
+        now + 3,
+    )?;
+    let with_proposal = preview_gc(&service)?;
+    assert!(with_proposal
+        .root_hashes
+        .contains(&candidate.proxy.content_hash));
+    assert!(!with_proposal
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == candidate.proxy.artifact_id));
+    dismiss_proposal(
+        &mut uow,
+        &DismissProposalRequest {
+            workspace_id: workspace_id(),
+            project_id,
+            actor_id: "gc-test".to_owned(),
+            proposal_id: proposal.proposal_id,
+        },
+        now + 4,
+    )?;
+    let after_dismiss = preview_gc(&service)?;
+    assert!(!after_dismiss
+        .root_hashes
+        .contains(&candidate.proxy.content_hash));
+    assert!(after_dismiss
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == candidate.proxy.artifact_id));
+    Ok(())
+}
+
+#[test]
+fn delivery_records_are_gc_roots() -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("gc-delivery-roots")?;
+    let service = service(&directory);
+    let now = now_ms();
+    let source = write_fixture(&directory, "gc-delivery-plan.bin", b"gc-delivery-plan")?;
+    let plan = create_probe_plan(&service, &source)?;
+    let job_artifact = seed_artifact(&directory, "job", "artifact-gc-job", b"gc-job-bytes", now)?;
+    insert_active_job(
+        &directory,
+        &plan,
+        ArtifactRef::new(
+            job_artifact.artifact_id.clone(),
+            job_artifact.content_hash.clone(),
+        ),
+        now,
+    )?;
+    let acceptance_artifact = seed_artifact(
+        &directory,
+        "acceptance",
+        "artifact-gc-acceptance",
+        b"gc-acceptance-bytes",
+        now,
+    )?;
+    let export_artifact = seed_artifact(
+        &directory,
+        "export",
+        "artifact-gc-export",
+        b"gc-export-bytes",
+        now,
+    )?;
+    let before = preview_gc(&service)?;
+    assert!(before
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == acceptance_artifact.artifact_id));
+    assert!(before
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == export_artifact.artifact_id));
+
+    let job_id = JobId::new("gc-active-job")?;
+    let acceptance_id = AcceptanceId::new("gc-acceptance")?;
+    let report = AcceptanceReport {
+        acceptance_id: acceptance_id.clone(),
+        job_id: job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: None,
+        revision_id: None,
+        goal: None,
+        required_outputs: vec![RequiredOutput {
+            node_id: NodeId::new("gc-delivery-output")?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: ArtifactKind::RenderedVideo,
+            satisfied: true,
+            artifacts: vec![ArtifactRef::new(
+                acceptance_artifact.artifact_id.clone(),
+                acceptance_artifact.content_hash.clone(),
+            )],
+        }],
+        technical_status: TechnicalStatus::Passed,
+        policy_status: PolicyStatus::NotRequired,
+        review_status: ReviewStatus::Pending,
+        delivery_status: DeliveryStatus::ReadyForReview,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: Vec::new(),
+        review: None,
+        created_at_ms: now + 1,
+        updated_at_ms: now + 1,
+    };
+    let receipt = ExportReceipt {
+        receipt_id: ExportId::new("gc-export")?,
+        job_id,
+        acceptance_id,
+        artifact_id: export_artifact.artifact_id.clone(),
+        content_hash: export_artifact.content_hash.clone(),
+        byte_len: export_artifact.byte_len,
+        target_redacted: "~/gc-export.mp4".to_owned(),
+        overwritten: false,
+        actor: "gc-test".to_owned(),
+        exported_at_ms: now + 2,
+    };
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    within_transaction(&mut uow, |repositories| {
+        repositories.delivery().insert_acceptance_report(&report)?;
+        repositories.delivery().insert_export_receipt(&receipt)
+    })?;
+    let after = preview_gc(&service)?;
+    assert!(after
+        .root_hashes
+        .contains(&acceptance_artifact.content_hash));
+    assert!(after.root_hashes.contains(&export_artifact.content_hash));
+    assert!(!after
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == acceptance_artifact.artifact_id));
+    assert!(!after
+        .candidate_artifacts
+        .iter()
+        .any(|artifact| artifact.artifact_id == export_artifact.artifact_id));
     Ok(())
 }
