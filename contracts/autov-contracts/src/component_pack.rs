@@ -14,9 +14,10 @@ use crate::component::{
     MAX_COMPONENT_PACK_VERSION_BYTES, MAX_COMPONENT_SLOT_TEXT_BYTES,
 };
 use crate::component_template::{
-    ComponentAnimationTemplate, ComponentLayerContent, ComponentTemplate, TemplateAsset,
-    TemplateNumber, TemplateText,
+    validate_animation_templates, ComponentAnimationTemplate, ComponentLayerContent,
+    ComponentTemplate, TemplateAsset, TemplateNumber, TemplateText,
 };
+use crate::composition::Color;
 use crate::content::{AssetRef, ContentHash};
 use crate::editability::{ComponentEditOperation, ComponentEditability};
 use crate::error::{CoreError, CoreResult, ErrorCode};
@@ -28,12 +29,14 @@ use crate::semantic_source::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 4;
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 5;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added expansion templates but had no dataset-driven bindings.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
 /// Version 3 added dataset bindings but had no editability declaration.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3: u32 = 3;
+/// Version 4 added editability declarations but had no style or animation intents.
+pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4: u32 = 4;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -73,8 +76,54 @@ pub struct ComponentDefinition {
     pub template: ComponentTemplate,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub editability: Option<ComponentEditability>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub styles: Vec<ComponentStyleDefinition>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub animation_intents: Vec<ComponentAnimationIntentDefinition>,
     #[serde(default)]
     pub required_features: BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentStyleDefinition {
+    pub style_id: String,
+    #[serde(default)]
+    pub overrides: BTreeMap<String, ComponentStyleOverride>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentStyleOverride {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<Color>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f32>,
+}
+
+impl ComponentStyleOverride {
+    pub fn is_empty(&self) -> bool {
+        self.color.is_none() && self.opacity.is_none()
+    }
+
+    pub fn properties(&self) -> BTreeSet<ComponentOverrideProperty> {
+        let mut properties = BTreeSet::new();
+        if self.color.is_some() {
+            properties.insert(ComponentOverrideProperty::Color);
+        }
+        if self.opacity.is_some() {
+            properties.insert(ComponentOverrideProperty::Opacity);
+        }
+        properties
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentAnimationIntentDefinition {
+    pub intent_id: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub animations: Vec<ComponentAnimationTemplate>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,6 +170,7 @@ impl ComponentPackManifest {
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION => false,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2 => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3 => true,
+            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4 => true,
             version => {
                 return Err(pack_error(
                     ErrorCode::UnsupportedSchemaVersion,
@@ -134,9 +184,15 @@ impl ComponentPackManifest {
         };
         let dataset_allowed = matches!(
             self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3
+            COMPONENT_PACK_SCHEMA_VERSION
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
         );
-        let editability_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
+        let editability_allowed = matches!(
+            self.schema_version,
+            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
+        );
+        let styles_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -181,6 +237,7 @@ impl ComponentPackManifest {
             component.validate_slots()?;
             component.validate_template(template_required, dataset_allowed)?;
             component.validate_editability(editability_allowed)?;
+            component.validate_styles_and_intents(styles_allowed)?;
             for feature in &component.required_features {
                 validate_pack_identifier(
                     feature,
@@ -283,7 +340,33 @@ impl ComponentPackManifest {
             ));
         }
         component.validate_slot_values(&instance.slot_values)?;
-        component.validate_manual_overrides(&instance.manual_override)
+        let style = match &instance.style_override {
+            Some(style_id) => Some(component.style_definition(style_id).ok_or_else(|| {
+                validation_error(
+                    format!(
+                        "component instance {} selects unknown style {style_id:?}",
+                        instance.instance_id
+                    ),
+                    "component_style_override_unknown",
+                )
+            })?),
+            None => None,
+        };
+        let animations = component
+            .effective_animations(instance.animation_intent.as_deref())
+            .ok_or_else(|| {
+                validation_error(
+                    format!(
+                        "component instance {} selects unknown animation intent {:?}",
+                        instance.instance_id, instance.animation_intent
+                    ),
+                    "component_animation_intent_unknown",
+                )
+            })?;
+        if let Some(style) = style {
+            component.validate_style_override(style, animations)?;
+        }
+        component.validate_manual_overrides(&instance.manual_override, animations)
     }
 
     fn canonical_hash(&self) -> CoreResult<ContentHash> {
@@ -443,6 +526,8 @@ impl ComponentDefinition {
             // current template has no data binding; the compiler still rejects
             // a data_ref that the template cannot expand.
             ComponentEditOperation::SetDataRef => true,
+            ComponentEditOperation::SetStyleOverride => !self.styles.is_empty(),
+            ComponentEditOperation::SetAnimationIntent => !self.animation_intents.is_empty(),
             ComponentEditOperation::OverrideTransform | ComponentEditOperation::OverrideOpacity => {
                 !self.template.layers.is_empty()
             }
@@ -478,6 +563,167 @@ impl ComponentDefinition {
         }
     }
 
+    fn validate_styles_and_intents(&self, allowed: bool) -> CoreResult<()> {
+        if !allowed && (!self.styles.is_empty() || !self.animation_intents.is_empty()) {
+            return Err(validation_error(
+                format!(
+                    "component {} declares style or animation intents but the pack schema version is legacy",
+                    self.component_id
+                ),
+                "style_or_intent_not_allowed_in_legacy_schema",
+            ));
+        }
+        if !allowed {
+            return Ok(());
+        }
+        let static_subobjects = self
+            .template
+            .layers
+            .iter()
+            .map(|layer| layer.subobject_id.as_str())
+            .collect::<BTreeSet<_>>();
+        let slots = self
+            .slots
+            .iter()
+            .map(|slot| (slot.name.as_str(), slot))
+            .collect::<BTreeMap<_, _>>();
+        let mut style_ids = BTreeSet::new();
+        for style in &self.styles {
+            validate_pack_identifier(
+                &style.style_id,
+                "invalid_component_style",
+                "component style ids must be bounded ASCII identifiers",
+            )?;
+            if !style_ids.insert(style.style_id.as_str()) {
+                return Err(validation_error(
+                    format!(
+                        "component {} declares duplicate style {:?}",
+                        self.component_id, style.style_id
+                    ),
+                    "duplicate_component_style",
+                ));
+            }
+            if style.overrides.is_empty() {
+                return Err(validation_error(
+                    format!(
+                        "component {} style {:?} must declare at least one override",
+                        self.component_id, style.style_id
+                    ),
+                    "empty_component_style",
+                ));
+            }
+            for (subobject_id, style_override) in &style.overrides {
+                validate_pack_identifier(
+                    subobject_id,
+                    "invalid_component_style_subobject",
+                    "component style subobjects must be bounded ASCII identifiers",
+                )?;
+                if !static_subobjects.contains(subobject_id.as_str()) {
+                    return Err(validation_error(
+                        format!(
+                            "component {} style {:?} targets non-static subobject {subobject_id:?}",
+                            self.component_id, style.style_id
+                        ),
+                        "component_style_target_not_static_layer",
+                    ));
+                }
+                if style_override.is_empty() {
+                    return Err(validation_error(
+                        format!(
+                            "component {} style {:?} has an empty override for subobject {subobject_id:?}",
+                            self.component_id, style.style_id
+                        ),
+                        "empty_component_style",
+                    ));
+                }
+                if style_override
+                    .opacity
+                    .is_some_and(|opacity| !opacity.is_finite() || !(0.0..=1.0).contains(&opacity))
+                {
+                    return Err(validation_error(
+                        format!(
+                            "component {} style {:?} opacity must be finite and in 0..=1",
+                            self.component_id, style.style_id
+                        ),
+                        "invalid_component_style_opacity",
+                    ));
+                }
+                let layer = self
+                    .template
+                    .layers
+                    .iter()
+                    .find(|layer| layer.subobject_id == *subobject_id)
+                    .ok_or_else(|| {
+                        validation_error(
+                            format!(
+                                "component {} style {:?} targets unknown static subobject {subobject_id:?}",
+                                self.component_id, style.style_id
+                            ),
+                            "component_style_target_not_static_layer",
+                        )
+                    })?;
+                if style_override.color.is_some()
+                    && !matches!(
+                        &layer.content,
+                        ComponentLayerContent::Text(_) | ComponentLayerContent::Rect(_)
+                    )
+                {
+                    return Err(validation_error(
+                        format!(
+                            "component {} style {:?} color is unsupported for subobject {subobject_id:?}",
+                            self.component_id, style.style_id
+                        ),
+                        "component_style_property_unsupported",
+                    ));
+                }
+            }
+        }
+        let mut intent_ids = BTreeSet::new();
+        for intent in &self.animation_intents {
+            validate_pack_identifier(
+                &intent.intent_id,
+                "invalid_animation_intent",
+                "component animation intent ids must be bounded ASCII identifiers",
+            )?;
+            if !intent_ids.insert(intent.intent_id.as_str()) {
+                return Err(validation_error(
+                    format!(
+                        "component {} declares duplicate animation intent {:?}",
+                        self.component_id, intent.intent_id
+                    ),
+                    "duplicate_animation_intent",
+                ));
+            }
+            validate_animation_templates(&intent.animations, &static_subobjects, None, &slots)?;
+        }
+        Ok(())
+    }
+
+    pub fn style_definition(&self, style_id: &str) -> Option<&ComponentStyleDefinition> {
+        self.styles.iter().find(|style| style.style_id == style_id)
+    }
+
+    pub fn animation_intent_definition(
+        &self,
+        intent_id: &str,
+    ) -> Option<&ComponentAnimationIntentDefinition> {
+        self.animation_intents
+            .iter()
+            .find(|intent| intent.intent_id == intent_id)
+    }
+
+    pub fn effective_animations(
+        &self,
+        animation_intent: Option<&str>,
+    ) -> Option<&[ComponentAnimationTemplate]> {
+        match animation_intent {
+            Some(intent_id) => self
+                .animation_intent_definition(intent_id)
+                .map(|intent| intent.animations.as_slice()),
+            None => Some(self.template.animations.as_slice()),
+        }
+    }
+
     /// Effective editability for legacy manifests that predate the declaration:
     /// preserve the previously available slot/data operations and grant no new
     /// manual-override operations.
@@ -500,10 +746,34 @@ impl ComponentDefinition {
     fn validate_manual_overrides(
         &self,
         overrides: &BTreeMap<String, ComponentManualOverride>,
+        animations: &[ComponentAnimationTemplate],
     ) -> CoreResult<()> {
         let editability = self.effective_editability();
         for (subobject_id, manual) in overrides {
-            self.validate_manual_override(subobject_id, manual, &editability)?;
+            self.validate_manual_override(subobject_id, manual, &editability, animations)?;
+        }
+        Ok(())
+    }
+
+    fn validate_style_override(
+        &self,
+        style: &ComponentStyleDefinition,
+        animations: &[ComponentAnimationTemplate],
+    ) -> CoreResult<()> {
+        for (subobject_id, style_override) in &style.overrides {
+            for property in style_override.properties() {
+                if property == ComponentOverrideProperty::Opacity
+                    && override_conflicts_with_animation(animations, subobject_id, property)
+                {
+                    return Err(validation_error(
+                        format!(
+                            "component {} style {:?} opacity conflicts with an animation of subobject {subobject_id:?}",
+                            self.component_id, style.style_id
+                        ),
+                        "component_style_animated_property",
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -513,6 +783,7 @@ impl ComponentDefinition {
         subobject_id: &str,
         manual: &ComponentManualOverride,
         editability: &ComponentEditability,
+        animations: &[ComponentAnimationTemplate],
     ) -> CoreResult<()> {
         manual.validate()?;
         let Some(layer) = self
@@ -549,8 +820,7 @@ impl ComponentDefinition {
                     "component_override_property_unsupported",
                 ));
             }
-            if override_conflicts_with_animation(&self.template.animations, subobject_id, property)
-            {
+            if override_conflicts_with_animation(animations, subobject_id, property) {
                 return Err(validation_error(
                     format!(
                         "component {} subobject {subobject_id:?} property {:?} is animated and cannot be manually overridden",
@@ -885,6 +1155,8 @@ pub fn build_component_instance(
         stable_subobject_ids: component.stable_subobjects.clone(),
         slot_values,
         data_ref,
+        style_override: None,
+        animation_intent: None,
         manual_override: BTreeMap::new(),
     };
     manifest.validate_instance_validated(&instance)?;

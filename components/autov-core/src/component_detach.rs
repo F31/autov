@@ -358,5 +358,21 @@ fn detach_losses(
             ),
         });
     }
+    if let Some(style_id) = &instance.style_override {
+        losses.push(ComponentDetachLoss {
+            kind: ComponentDetachLossKind::StyleOverride,
+            detail: format!(
+                "style override {style_id:?} was materialized into native layer properties"
+            ),
+        });
+    }
+    if let Some(intent_id) = &instance.animation_intent {
+        losses.push(ComponentDetachLoss {
+            kind: ComponentDetachLossKind::AnimationIntent,
+            detail: format!(
+                "animation intent {intent_id:?} was materialized into native animations"
+            ),
+        });
+    }
     losses
 }

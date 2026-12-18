@@ -9,13 +9,15 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 4;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 5;
 /// Version 1 remains readable and migrates losslessly.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added component instances but had no component-scoped manual locks.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V2: u32 = 2;
 /// Version 3 added component-scoped manual locks but had no manual overrides.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V3: u32 = 3;
+/// Version 4 added manual overrides but had no style override or animation intent.
+pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V4: u32 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -444,16 +446,21 @@ impl Composition {
 
     /// Migrates a readable snapshot to the current schema version. Version 1
     /// has no component instances; version 2 has no component-scoped manual
-    /// locks; version 3 has no manual subobject overrides. They migrate
-    /// losslessly because they may not contain those newer fields.
+    /// locks; version 3 has no manual subobject overrides; version 4 has no
+    /// style override or animation intent. They migrate losslessly because
+    /// they may not contain those newer fields.
     pub fn migrate_to_current(self) -> CoreResult<Self> {
         match self.schema_version {
             COMPOSITION_SCHEMA_VERSION => Ok(self),
             LEGACY_COMPOSITION_SCHEMA_VERSION => {
-                if !self.components.is_empty() || self.has_component_lock() {
+                if !self.components.is_empty()
+                    || self.has_component_lock()
+                    || self.has_component_override()
+                    || self.has_style_or_animation_intent()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 1 cannot contain component instances or component locks",
+                        "composition schema version 1 cannot contain component instances or newer component fields",
                     ));
                 }
                 Ok(Self {
@@ -462,10 +469,13 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
-                if self.has_component_lock() || self.has_component_override() {
+                if self.has_component_lock()
+                    || self.has_component_override()
+                    || self.has_style_or_animation_intent()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 2 cannot contain component-scoped manual locks or manual overrides",
+                        "composition schema version 2 cannot contain component-scoped manual locks or newer component fields",
                     ));
                 }
                 Ok(Self {
@@ -474,10 +484,22 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
-                if self.has_component_override() {
+                if self.has_component_override() || self.has_style_or_animation_intent() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 3 cannot contain manual component overrides",
+                        "composition schema version 3 cannot contain manual overrides, style overrides or animation intents",
+                    ));
+                }
+                Ok(Self {
+                    schema_version: COMPOSITION_SCHEMA_VERSION,
+                    ..self
+                })
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
+                if self.has_style_or_animation_intent() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 4 cannot contain style overrides or animation intents",
                     ));
                 }
                 Ok(Self {
@@ -501,26 +523,38 @@ impl Composition {
                 if !self.components.is_empty()
                     || self.has_component_lock()
                     || self.has_component_override()
+                    || self.has_style_or_animation_intent()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 1 cannot contain component instances, component locks or manual overrides",
+                        "composition schema version 1 cannot contain component instances or newer component fields",
                     ));
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V2 => {
-                if self.has_component_lock() || self.has_component_override() {
+                if self.has_component_lock()
+                    || self.has_component_override()
+                    || self.has_style_or_animation_intent()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 2 cannot contain component-scoped manual locks or manual overrides",
+                        "composition schema version 2 cannot contain component-scoped manual locks or newer component fields",
                     ));
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
-                if self.has_component_override() {
+                if self.has_component_override() || self.has_style_or_animation_intent() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 3 cannot contain manual component overrides",
+                        "composition schema version 3 cannot contain manual overrides, style overrides or animation intents",
+                    ));
+                }
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
+                if self.has_style_or_animation_intent() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 4 cannot contain style overrides or animation intents",
                     ));
                 }
             }
@@ -651,6 +685,12 @@ impl Composition {
         self.components
             .iter()
             .any(|component| !component.manual_override.is_empty())
+    }
+
+    fn has_style_or_animation_intent(&self) -> bool {
+        self.components.iter().any(|component| {
+            component.style_override.is_some() || component.animation_intent.is_some()
+        })
     }
 
     pub fn resolve_primary_timeline(&self) -> CoreResult<ResolvedTimeline> {

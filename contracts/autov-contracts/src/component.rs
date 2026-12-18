@@ -34,6 +34,10 @@ pub struct ComponentInstance {
     pub slot_values: BTreeMap<String, ComponentSlotValue>,
     #[serde(default)]
     pub data_ref: Option<AssetRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_override: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation_intent: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub manual_override: BTreeMap<String, ComponentManualOverride>,
 }
@@ -74,6 +78,20 @@ impl ComponentInstance {
                 "slot names must be bounded ASCII identifiers",
             )?;
             value.validate()?;
+        }
+        if let Some(style_id) = &self.style_override {
+            validate_component_identifier(
+                style_id,
+                "invalid_component_style_override",
+                "component style override must be a bounded ASCII identifier",
+            )?;
+        }
+        if let Some(intent_id) = &self.animation_intent {
+            validate_component_identifier(
+                intent_id,
+                "invalid_component_animation_intent",
+                "component animation intent must be a bounded ASCII identifier",
+            )?;
         }
         for (subobject_id, manual) in &self.manual_override {
             validate_component_identifier(

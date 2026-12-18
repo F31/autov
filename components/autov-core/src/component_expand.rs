@@ -11,7 +11,9 @@ use autov_contracts::canonical::sha256_hex;
 use autov_contracts::component::{
     ComponentInstance, ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
 };
-use autov_contracts::component_pack::{ComponentDefinition, ComponentPackManifest};
+use autov_contracts::component_pack::{
+    ComponentDefinition, ComponentPackManifest, ComponentStyleOverride,
+};
 use autov_contracts::component_template::{
     ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentDatasetTextListTemplate,
     ComponentDatasetTextStyle, ComponentImageTemplate, ComponentLayerContent,
@@ -195,6 +197,31 @@ pub fn expand_composition(
             instance,
             component,
         };
+        let style = match &instance.style_override {
+            Some(style_id) => Some(component.style_definition(style_id).ok_or_else(|| {
+                expand_error(
+                    ErrorCode::ValidationFailed,
+                    format!(
+                        "component instance {} selects unknown style {style_id:?}",
+                        instance.instance_id
+                    ),
+                    "component_style_override_unknown",
+                )
+            })?),
+            None => None,
+        };
+        let effective_animations = component
+            .effective_animations(instance.animation_intent.as_deref())
+            .ok_or_else(|| {
+                expand_error(
+                    ErrorCode::ValidationFailed,
+                    format!(
+                        "component instance {} selects unknown animation intent {:?}",
+                        instance.instance_id, instance.animation_intent
+                    ),
+                    "component_animation_intent_unknown",
+                )
+            })?;
         let layer_ids_by_subobject = component
             .template
             .layers
@@ -251,6 +278,11 @@ pub fn expand_composition(
                 opacity: resolver.number(&template_layer.opacity, "opacity")?,
                 content: resolve_content(&resolver, &template_layer.content)?,
             };
+            if let Some(style) = style {
+                if let Some(style_override) = style.overrides.get(&template_layer.subobject_id) {
+                    layer = apply_style_override(layer, style_override, instance)?;
+                }
+            }
             if let Some(manual) = instance.manual_override.get(&template_layer.subobject_id) {
                 layer = apply_manual_override(layer, manual, instance)?;
             }
@@ -283,8 +315,8 @@ pub fn expand_composition(
                 "target_not_in_composition",
             )
         })?;
-        let mut new_animations = Vec::with_capacity(component.template.animations.len());
-        for animation_template in &component.template.animations {
+        let mut new_animations = Vec::with_capacity(effective_animations.len());
+        for animation_template in effective_animations {
             let target_id = layer_ids_by_subobject
                 .get(animation_template.target_subobject.as_str())
                 .cloned()
@@ -463,6 +495,30 @@ fn resolve_dataset_layers(
             resolve_text_list_layers(instance, list, snapshot, existing_layer_ids)
         }
     }
+}
+
+fn apply_style_override(
+    mut layer: Layer,
+    style: &ComponentStyleOverride,
+    instance: &ComponentInstance,
+) -> CoreResult<Layer> {
+    if let Some(opacity) = style.opacity {
+        layer.opacity = opacity;
+    }
+    if let Some(color) = style.color {
+        match &mut layer.content {
+            LayerContent::Text(spec) => spec.color = color,
+            LayerContent::Rect(spec) => spec.color = color,
+            LayerContent::Image(_) => {
+                return Err(override_property_error(
+                    instance,
+                    &layer.id,
+                    ComponentOverrideProperty::Color,
+                ))
+            }
+        }
+    }
+    Ok(layer)
 }
 
 fn apply_manual_override(

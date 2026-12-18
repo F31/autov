@@ -155,6 +155,8 @@ fn removing_a_scene_referenced_by_a_component_instance_is_rejected() {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        style_override: None,
+        animation_intent: None,
         manual_override: Default::default(),
     });
     base.validate().expect("valid component composition");
@@ -183,6 +185,8 @@ fn instantiate_component_adds_once_and_rejects_duplicate_ids() {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        style_override: None,
+        animation_intent: None,
         manual_override: Default::default(),
     };
     let commands = vec![
@@ -220,6 +224,8 @@ fn component_instance(scene_id: &SceneId) -> ComponentInstance {
         stable_subobject_ids: vec!["title".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        style_override: None,
+        animation_intent: None,
         manual_override: Default::default(),
     }
 }
@@ -602,4 +608,82 @@ fn component_override_commands_set_and_clear_values_and_reject_invalid_usage() {
             .and_then(|reason| reason.as_str()),
         Some("component_override_value_mismatch")
     );
+}
+
+#[test]
+fn component_style_and_animation_intent_commands_set_and_clear() {
+    let base = component_base();
+    let instance_id = ComponentInstanceId::new("component-1").expect("component instance");
+    let applied = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::SetComponentStyleOverride {
+                instance_id: instance_id.clone(),
+                style_id: "dark".to_owned(),
+            },
+            CompositionCommand::SetComponentAnimationIntent {
+                instance_id: instance_id.clone(),
+                intent_id: "fade_in".to_owned(),
+            },
+        ],
+    )
+    .expect("style and intent commands");
+    assert_eq!(
+        applied.composition.components[0].style_override.as_deref(),
+        Some("dark")
+    );
+    assert_eq!(
+        applied.composition.components[0]
+            .animation_intent
+            .as_deref(),
+        Some("fade_in")
+    );
+    assert_eq!(applied.changed_objects.len(), 2);
+    assert_eq!(applied.changed_objects[0].kind, "component_style");
+    assert_eq!(
+        applied.changed_objects[1].kind,
+        "component_animation_intent"
+    );
+
+    let cleared_style = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::ClearComponentStyleOverride {
+            instance_id: instance_id.clone(),
+        }],
+    )
+    .expect("clear style override");
+    assert!(cleared_style.composition.components[0]
+        .style_override
+        .is_none());
+    assert_eq!(
+        cleared_style.composition.components[0]
+            .animation_intent
+            .as_deref(),
+        Some("fade_in")
+    );
+    let missing_style = apply_composition_commands(
+        &cleared_style.composition,
+        &[CompositionCommand::ClearComponentStyleOverride {
+            instance_id: instance_id.clone(),
+        }],
+    )
+    .expect_err("clearing a missing style override must fail");
+    assert_eq!(missing_style.code, ErrorCode::NotFound);
+
+    let cleared_intent = apply_composition_commands(
+        &cleared_style.composition,
+        &[CompositionCommand::ClearComponentAnimationIntent { instance_id }],
+    )
+    .expect("clear animation intent");
+    assert!(cleared_intent.composition.components[0]
+        .animation_intent
+        .is_none());
+    let missing_intent = apply_composition_commands(
+        &cleared_intent.composition,
+        &[CompositionCommand::ClearComponentAnimationIntent {
+            instance_id: ComponentInstanceId::new("component-1").expect("component instance"),
+        }],
+    )
+    .expect_err("clearing a missing animation intent must fail");
+    assert_eq!(missing_intent.code, ErrorCode::NotFound);
 }

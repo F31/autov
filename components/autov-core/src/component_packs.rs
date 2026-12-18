@@ -368,6 +368,22 @@ pub fn validate_component_edit_changes(
             .with_stage("component.edit")
         })?;
         let editability = definition.effective_editability();
+        if previous.style_override != component.style_override
+            && !editability.has_operation(ComponentEditOperation::SetStyleOverride)
+        {
+            return Err(edit_operation_error(
+                &component.instance_id,
+                "set_style_override",
+            ));
+        }
+        if previous.animation_intent != component.animation_intent
+            && !editability.has_operation(ComponentEditOperation::SetAnimationIntent)
+        {
+            return Err(edit_operation_error(
+                &component.instance_id,
+                "set_animation_intent",
+            ));
+        }
         let slot_values_changed = previous.slot_values != component.slot_values;
         if slot_values_changed {
             if !editability.has_operation(ComponentEditOperation::SetSlot) {
@@ -395,7 +411,33 @@ pub fn validate_component_edit_changes(
                                 "slot": slot,
                                 "subobject_id": subobject_id,
                                 "property": property.as_str(),
+                                "source": "manual_override",
                             })));
+                        }
+                    }
+                }
+            }
+            if let Some(style_id) = &component.style_override {
+                if let Some(style) = definition.style_definition(style_id) {
+                    for (subobject_id, style_override) in &style.overrides {
+                        for property in style_override.properties() {
+                            for slot in &changed_slots {
+                                if definition.override_uses_slot(subobject_id, property, slot) {
+                                    return Err(CoreError::validation(format!(
+                                        "component instance {} slot {:?} drives styled subobject {:?} property {:?}",
+                                        component.instance_id, slot, subobject_id, property
+                                    ))
+                                    .with_stage("component.edit")
+                                    .with_details(serde_json::json!({
+                                        "reason": "component_slot_overridden",
+                                        "instance_id": component.instance_id.as_str(),
+                                        "slot": slot,
+                                        "subobject_id": subobject_id,
+                                        "property": property.as_str(),
+                                        "source": "style_override",
+                                    })));
+                                }
+                            }
                         }
                     }
                 }
@@ -442,7 +484,7 @@ fn validate_component_override_locks(
         let Some(instance) = composition.component(instance_id) else {
             continue;
         };
-        if instance.manual_override.is_empty() {
+        if instance.manual_override.is_empty() && instance.style_override.is_none() {
             continue;
         }
         let key = (instance.pack_id.clone(), instance.pack_version.clone());
@@ -477,7 +519,31 @@ fn validate_component_override_locks(
                         "slot": slot_name,
                         "subobject_id": subobject_id,
                         "property": property.as_str(),
+                        "source": "manual_override",
                     })));
+                }
+            }
+        }
+        if let Some(style_id) = &instance.style_override {
+            if let Some(style) = definition.style_definition(style_id) {
+                for (subobject_id, style_override) in &style.overrides {
+                    for property in style_override.properties() {
+                        if definition.override_uses_slot(subobject_id, property, slot_name) {
+                            return Err(CoreError::validation(format!(
+                                "component instance {instance_id} slot {slot_name:?} is locked while subobject {subobject_id:?} property {:?} is styled",
+                                property
+                            ))
+                            .with_stage("component.edit")
+                            .with_details(serde_json::json!({
+                                "reason": "component_override_locked_slot",
+                                "instance_id": instance_id.as_str(),
+                                "slot": slot_name,
+                                "subobject_id": subobject_id,
+                                "property": property.as_str(),
+                                "source": "style_override",
+                            })));
+                        }
+                    }
                 }
             }
         }

@@ -467,6 +467,64 @@ fn apply_one(
                 format!("{instance_id}:{subobject_id}:{}", property.as_str()),
             ));
         }
+        CompositionCommand::SetComponentStyleOverride {
+            instance_id,
+            style_id,
+        } => {
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            instance.style_override = Some(style_id.clone());
+            changed.push(changed_object("component_style", instance_id));
+        }
+        CompositionCommand::ClearComponentStyleOverride { instance_id } => {
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            if instance.style_override.take().is_none() {
+                return Err(CoreError::not_found(format!(
+                    "component instance {instance_id} has no style override"
+                )));
+            }
+            changed.push(changed_object("component_style", instance_id));
+        }
+        CompositionCommand::SetComponentAnimationIntent {
+            instance_id,
+            intent_id,
+        } => {
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            instance.animation_intent = Some(intent_id.clone());
+            changed.push(changed_object("component_animation_intent", instance_id));
+        }
+        CompositionCommand::ClearComponentAnimationIntent { instance_id } => {
+            let instance = composition
+                .components
+                .iter_mut()
+                .find(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            if instance.animation_intent.take().is_none() {
+                return Err(CoreError::not_found(format!(
+                    "component instance {instance_id} has no animation intent"
+                )));
+            }
+            changed.push(changed_object("component_animation_intent", instance_id));
+        }
     }
     Ok(())
 }

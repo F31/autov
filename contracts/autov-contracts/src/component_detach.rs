@@ -39,4 +39,6 @@ pub enum ComponentDetachLossKind {
     StableSubobjectMapping,
     ComponentManualLocks,
     ManualOverrides,
+    StyleOverride,
+    AnimationIntent,
 }

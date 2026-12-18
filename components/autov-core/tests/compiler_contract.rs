@@ -240,6 +240,8 @@ fn component_pack_manifest() -> ComponentPackManifest {
                 animations: Vec::new(),
                 dataset: None,
             },
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
             editability: Some(ComponentEditability {
                 levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
@@ -269,6 +271,8 @@ fn production_compilation_requires_resolved_component_packs() {
         stable_subobject_ids: vec!["subtitle".to_owned()],
         slot_values: Default::default(),
         data_ref: None,
+        style_override: None,
+        animation_intent: None,
         manual_override: BTreeMap::new(),
     });
     let error = compile_production(

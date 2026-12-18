@@ -22,6 +22,8 @@ pub enum EditabilityLevel {
 pub enum ComponentEditOperation {
     SetSlot,
     SetDataRef,
+    SetStyleOverride,
+    SetAnimationIntent,
     OverrideTransform,
     OverrideOpacity,
     OverrideText,
@@ -51,7 +53,10 @@ impl ComponentEditOperation {
     }
 
     pub const fn is_e2(self) -> bool {
-        matches!(self, Self::SetSlot)
+        matches!(
+            self,
+            Self::SetSlot | Self::SetStyleOverride | Self::SetAnimationIntent
+        )
     }
 }
 

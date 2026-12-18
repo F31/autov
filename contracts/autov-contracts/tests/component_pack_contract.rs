@@ -2,10 +2,12 @@ use autov_contracts::component::{
     ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
 };
 use autov_contracts::component_pack::{
-    build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
-    ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
+    build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
+    ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
+    ComponentStyleDefinition, ComponentStyleOverride, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
     LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3,
+    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
@@ -175,6 +177,8 @@ fn manifest() -> ComponentPackManifest {
                 }],
                 dataset: None,
             },
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
             editability: Some(ComponentEditability {
                 levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
@@ -207,6 +211,54 @@ fn valid_values() -> BTreeMap<String, ComponentSlotValue> {
             ComponentSlotValue::Number { value: 5.0 },
         ),
     ])
+}
+
+fn style_and_intent_manifest() -> ComponentPackManifest {
+    let mut manifest = manifest();
+    let component = &mut manifest.components[0];
+    if let Some(editability) = &mut component.editability {
+        editability.operations.extend([
+            ComponentEditOperation::SetStyleOverride,
+            ComponentEditOperation::SetAnimationIntent,
+        ]);
+    }
+    component.styles = vec![ComponentStyleDefinition {
+        style_id: "dark".to_owned(),
+        overrides: BTreeMap::from([
+            (
+                "background".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(1, 2, 3)),
+                    opacity: None,
+                },
+            ),
+            (
+                "title".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(4, 5, 6)),
+                    opacity: None,
+                },
+            ),
+        ]),
+    }];
+    component.animation_intents = vec![ComponentAnimationIntentDefinition {
+        intent_id: "slide".to_owned(),
+        animations: vec![ComponentAnimationTemplate {
+            target_subobject: "background".to_owned(),
+            property: AnimationProperty::X,
+            keyframes: vec![
+                ComponentKeyframe {
+                    time: RationalTime::new(0, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 0.0 },
+                },
+                ComponentKeyframe {
+                    time: RationalTime::new(1, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 20.0 },
+                },
+            ],
+        }],
+    }];
+    manifest
 }
 
 fn reason(error: &CoreError) -> Option<&str> {
@@ -972,4 +1024,200 @@ fn manifest_validates_schema_permitted_manual_overrides() {
         reason(&error),
         Some("component_override_target_not_static_layer")
     );
+}
+
+#[test]
+fn manifest_validates_styles_animation_intents_and_legacy_v4() {
+    let base_manifest = manifest();
+    let manifest = style_and_intent_manifest();
+    manifest
+        .validate()
+        .expect("style definitions and animation intents validate");
+
+    let mut v4 = base_manifest;
+    v4.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4;
+    v4.validate()
+        .expect("v4 pack with editability remains readable");
+
+    let mut v4_styled = manifest.clone();
+    v4_styled.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4;
+    let error = v4_styled
+        .validate()
+        .expect_err("v4 must not carry styles or animation intents");
+    assert_eq!(
+        reason(&error),
+        Some("style_or_intent_not_allowed_in_legacy_schema")
+    );
+
+    let mut unsupported_style = manifest.clone();
+    unsupported_style.components[0].styles.clear();
+    let error = unsupported_style
+        .validate()
+        .expect_err("style edit operation requires declared styles");
+    assert_eq!(reason(&error), Some("editability_operation_unsupported"));
+
+    let mut unsupported_intent = manifest.clone();
+    unsupported_intent.components[0].animation_intents.clear();
+    let error = unsupported_intent
+        .validate()
+        .expect_err("animation intent operation requires declared intents");
+    assert_eq!(reason(&error), Some("editability_operation_unsupported"));
+
+    let mut duplicate_style = manifest.clone();
+    let duplicate = duplicate_style.components[0].styles[0].clone();
+    duplicate_style.components[0].styles.push(duplicate);
+    let error = duplicate_style
+        .validate()
+        .expect_err("style ids must be unique");
+    assert_eq!(reason(&error), Some("duplicate_component_style"));
+
+    let mut empty_style = manifest.clone();
+    empty_style.components[0].styles[0].overrides.clear();
+    let error = empty_style
+        .validate()
+        .expect_err("styles need at least one override");
+    assert_eq!(reason(&error), Some("empty_component_style"));
+
+    let mut unknown_style_target = manifest.clone();
+    unknown_style_target.components[0].styles[0]
+        .overrides
+        .insert(
+            "missing".to_owned(),
+            ComponentStyleOverride {
+                color: Some(Color::opaque(7, 8, 9)),
+                opacity: None,
+            },
+        );
+    let error = unknown_style_target
+        .validate()
+        .expect_err("styles target only static template subobjects");
+    assert_eq!(
+        reason(&error),
+        Some("component_style_target_not_static_layer")
+    );
+
+    let mut empty_style_override = manifest.clone();
+    empty_style_override.components[0].styles[0]
+        .overrides
+        .insert("background".to_owned(), ComponentStyleOverride::default());
+    let error = empty_style_override
+        .validate()
+        .expect_err("style overrides need at least one property");
+    assert_eq!(reason(&error), Some("empty_component_style"));
+
+    let mut bad_style_opacity = manifest.clone();
+    bad_style_opacity.components[0].styles[0].overrides.insert(
+        "title".to_owned(),
+        ComponentStyleOverride {
+            color: None,
+            opacity: Some(2.0),
+        },
+    );
+    let error = bad_style_opacity
+        .validate()
+        .expect_err("style opacity must be in range");
+    assert_eq!(reason(&error), Some("invalid_component_style_opacity"));
+
+    let mut duplicate_intent = manifest.clone();
+    let duplicate_intent_definition = duplicate_intent.components[0].animation_intents[0].clone();
+    duplicate_intent.components[0]
+        .animation_intents
+        .push(duplicate_intent_definition);
+    let error = duplicate_intent
+        .validate()
+        .expect_err("animation intent ids must be unique");
+    assert_eq!(reason(&error), Some("duplicate_animation_intent"));
+
+    let mut unknown_intent_target = manifest;
+    unknown_intent_target.components[0].animation_intents[0].animations[0].target_subobject =
+        "missing".to_owned();
+    let error = unknown_intent_target
+        .validate()
+        .expect_err("animation intents target static template subobjects");
+    assert_eq!(reason(&error), Some("unknown_animation_target"));
+}
+
+#[test]
+fn manifest_validates_instance_style_and_animation_selection() {
+    let manifest = style_and_intent_manifest();
+    let build = |manifest: &ComponentPackManifest| {
+        build_component_instance(
+            manifest,
+            SceneId::new("scene-1").expect("scene"),
+            ComponentInstanceId::new("component-1").expect("instance"),
+            "card",
+            valid_values(),
+            None,
+        )
+        .expect("component instance")
+    };
+    let mut styled = build(&manifest);
+    styled.style_override = Some("dark".to_owned());
+    styled.animation_intent = Some("slide".to_owned());
+    manifest
+        .validate_instance(&styled)
+        .expect("selected style and animation intent are valid");
+
+    let mut unknown_style = build(&manifest);
+    unknown_style.style_override = Some("missing".to_owned());
+    let error = manifest
+        .validate_instance(&unknown_style)
+        .expect_err("unknown style selection must fail");
+    assert_eq!(reason(&error), Some("component_style_override_unknown"));
+
+    let mut unknown_intent = build(&manifest);
+    unknown_intent.animation_intent = Some("missing".to_owned());
+    let error = manifest
+        .validate_instance(&unknown_intent)
+        .expect_err("unknown animation intent selection must fail");
+    assert_eq!(reason(&error), Some("component_animation_intent_unknown"));
+
+    let mut animated_style = manifest.clone();
+    animated_style.components[0]
+        .styles
+        .push(ComponentStyleDefinition {
+            style_id: "faded".to_owned(),
+            overrides: BTreeMap::from([(
+                "title".to_owned(),
+                ComponentStyleOverride {
+                    color: None,
+                    opacity: Some(0.5),
+                },
+            )]),
+        });
+    animated_style
+        .validate()
+        .expect("style definition itself is structurally valid");
+    let mut faded = build(&animated_style);
+    faded.style_override = Some("faded".to_owned());
+    let error = animated_style
+        .validate_instance(&faded)
+        .expect_err("style opacity cannot override an animated property");
+    assert_eq!(reason(&error), Some("component_style_animated_property"));
+
+    let mut selected_intent = build(&manifest);
+    selected_intent.animation_intent = Some("slide".to_owned());
+    selected_intent.manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            transform: Some(Transform {
+                x: 3.0,
+                y: 4.0,
+                scale_x: 1.0,
+                scale_y: 1.0,
+                rotation_deg: 0.0,
+            }),
+            ..Default::default()
+        },
+    );
+    let error = manifest
+        .validate_instance(&selected_intent)
+        .expect_err("manual transform conflicts with selected intent animation");
+    assert_eq!(reason(&error), Some("component_override_animated_property"));
+
+    let mut default_animations = selected_intent;
+    default_animations.animation_intent = None;
+    manifest
+        .validate_instance(&default_animations)
+        .expect("default animations do not animate the overridden transform");
 }

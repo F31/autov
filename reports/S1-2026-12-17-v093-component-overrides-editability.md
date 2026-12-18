@@ -3,6 +3,8 @@
 > 日期：2026-12-17（UTC+08:00）
 > 范围：在固定 Component Pack/Revision 下为静态模板子对象增加 Schema 许可的 `manual_override`，并把组件可编辑性声明升级为显式 E1/E2/E3 与操作集合；不含 style_override、animation_intent、覆盖属性独立手工锁、2.5D 或通用 Scene/Layer 编辑性模型。
 > 结论：Composition Schema v4 增加 `ComponentInstance.manual_override` 与 `SetComponentOverride`/`ClearComponentOverride`；Component Pack Schema v4 声明 E1/E2 与操作集合，并在固定模板、动画、原文 Slot/锁依赖下校验；Compiler 将覆盖应用到静态模板层；Detach 固化覆盖并报告 `ManualOverrides` 损失。任务 5.15 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.16 将 Composition 升至 v5、Component Pack 升至 v5，增加 `style_override`/`animation_intent`；manual_override 仍优先于 Style。覆盖属性独立手工锁、style 字体/几何/表达式、intent 参数化与 2.5D 仍未实现。
 
 ## 实现
 

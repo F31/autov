@@ -1,8 +1,9 @@
 use autov_contracts::component::{ComponentManualOverride, ComponentSlotValue};
 use autov_contracts::component_detach::ComponentDetachLossKind;
 use autov_contracts::component_pack::{
-    build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
-    ComponentSlotDefinition, ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
+    build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
+    ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
+    ComponentStyleDefinition, ComponentStyleOverride, COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetTemplate,
@@ -107,6 +108,8 @@ fn manifest() -> ComponentPackManifest {
                 }],
                 dataset: None,
             },
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
             editability: Some(ComponentEditability {
                 levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
@@ -523,4 +526,110 @@ fn detach_reports_and_materializes_manual_subobject_overrides() {
             LayerContent::Text(text) if text.text == "Manual title"
         )
     }));
+}
+
+#[test]
+fn detach_reports_and_materializes_style_and_animation_intent() {
+    let mut manifest = manifest();
+    let component = &mut manifest.components[0];
+    if let Some(editability) = &mut component.editability {
+        editability.operations.extend([
+            ComponentEditOperation::SetStyleOverride,
+            ComponentEditOperation::SetAnimationIntent,
+        ]);
+    }
+    component.styles = vec![ComponentStyleDefinition {
+        style_id: "dark".to_owned(),
+        overrides: BTreeMap::from([
+            (
+                "background".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(1, 2, 3)),
+                    opacity: None,
+                },
+            ),
+            (
+                "title".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(4, 5, 6)),
+                    opacity: None,
+                },
+            ),
+        ]),
+    }];
+    component.animation_intents = vec![ComponentAnimationIntentDefinition {
+        intent_id: "slide".to_owned(),
+        animations: vec![ComponentAnimationTemplate {
+            target_subobject: "background".to_owned(),
+            property: AnimationProperty::X,
+            keyframes: vec![
+                ComponentKeyframe {
+                    time: RationalTime::new(0, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 0.0 },
+                },
+                ComponentKeyframe {
+                    time: RationalTime::new(1, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 30.0 },
+                },
+            ],
+        }],
+    }];
+    let mut composition = composition_with(&manifest, None);
+    composition.components[0].style_override = Some("dark".to_owned());
+    composition.components[0].animation_intent = Some("slide".to_owned());
+    composition
+        .validate()
+        .expect("composition with style and intent");
+
+    let preview = preview_component_detach(
+        &composition,
+        &instance_id(),
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("style and intent detach preview");
+    assert!(preview
+        .losses
+        .iter()
+        .any(|loss| loss.kind == ComponentDetachLossKind::StyleOverride));
+    assert!(preview
+        .losses
+        .iter()
+        .any(|loss| loss.kind == ComponentDetachLossKind::AnimationIntent));
+    let background = preview
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == Color::opaque(1, 2, 3)
+            )
+        })
+        .expect("style color materialized");
+    assert!(preview.layers.iter().any(|layer| {
+        matches!(
+            &layer.content,
+            LayerContent::Text(text) if text.color == Color::opaque(4, 5, 6)
+        )
+    }));
+    assert_eq!(preview.animations.len(), 1);
+    assert_eq!(preview.animations[0].target_id, background.id);
+    assert_eq!(preview.animations[0].property, AnimationProperty::X);
+
+    let applied = apply_composition_commands_with_context(
+        &composition,
+        &[CompositionCommand::DetachComponent {
+            instance_id: instance_id(),
+            preview_hash: preview.preview_hash.clone(),
+        }],
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("style and intent detach");
+    assert!(applied.composition.components.is_empty());
+    assert_eq!(applied.composition.scenes[0].animations.len(), 1);
+    assert_eq!(
+        applied.composition.scenes[0].animations[0].property,
+        AnimationProperty::X
+    );
 }

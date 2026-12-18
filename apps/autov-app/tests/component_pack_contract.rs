@@ -12,17 +12,19 @@ use autov_contracts::component::{
 };
 use autov_contracts::component_detach::ComponentDetachLossKind;
 use autov_contracts::component_pack::{
-    build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
-    ComponentSlotDefinition, ComponentSlotKind, RegisteredComponentPack,
+    build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
+    ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
+    ComponentStyleDefinition, ComponentStyleOverride, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
-    ComponentDatasetBarChartTemplate, ComponentDatasetTemplate, ComponentLayerContent,
-    ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate,
-    TemplateNumber, TemplateText,
+    ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetTemplate,
+    ComponentKeyframe, ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate,
+    ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
-    Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock, PlacementMode, Scene,
+    AnimationProperty, Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock,
+    PlacementMode, Scene,
 };
 use autov_contracts::content::{
     Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
@@ -243,6 +245,8 @@ fn manifest() -> ComponentPackManifest {
                 animations: Vec::new(),
                 dataset: None,
             },
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
             editability: Some(ComponentEditability {
                 levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
@@ -1230,6 +1234,54 @@ fn dataset_snapshot() -> DatasetSnapshot {
     }
 }
 
+fn style_intent_manifest() -> ComponentPackManifest {
+    let mut manifest = manifest();
+    let component = &mut manifest.components[0];
+    if let Some(editability) = &mut component.editability {
+        editability.operations.extend([
+            ComponentEditOperation::SetStyleOverride,
+            ComponentEditOperation::SetAnimationIntent,
+        ]);
+    }
+    component.styles = vec![ComponentStyleDefinition {
+        style_id: "dark".to_owned(),
+        overrides: BTreeMap::from([
+            (
+                "background".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(1, 2, 3)),
+                    opacity: None,
+                },
+            ),
+            (
+                "title".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(4, 5, 6)),
+                    opacity: None,
+                },
+            ),
+        ]),
+    }];
+    component.animation_intents = vec![ComponentAnimationIntentDefinition {
+        intent_id: "slide".to_owned(),
+        animations: vec![ComponentAnimationTemplate {
+            target_subobject: "background".to_owned(),
+            property: AnimationProperty::X,
+            keyframes: vec![
+                ComponentKeyframe {
+                    time: RationalTime::new(0, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 0.0 },
+                },
+                ComponentKeyframe {
+                    time: RationalTime::new(1, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 20.0 },
+                },
+            ],
+        }],
+    }];
+    manifest
+}
+
 fn dataset_manifest() -> ComponentPackManifest {
     let mut manifest = manifest();
     manifest.components[0]
@@ -1822,5 +1874,269 @@ fn component_editability_declaration_restricts_slot_edits() -> Result<(), Box<dy
         Some("component_edit_operation_not_declared")
     );
     assert_eq!(project_head(&service, &project_id), revision_id);
+    Ok(())
+}
+
+#[test]
+fn component_style_and_animation_intent_compile_and_require_operations(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-style-intent")?;
+    let manifest = style_intent_manifest();
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "style-and-intent",
+        vec![
+            CompositionCommand::SetComponentStyleOverride {
+                instance_id: ComponentInstanceId::new("component-1")?,
+                style_id: "dark".to_owned(),
+            },
+            CompositionCommand::SetComponentAnimationIntent {
+                instance_id: ComponentInstanceId::new("component-1")?,
+                intent_id: "slide".to_owned(),
+            },
+        ],
+    )?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(applied.revision_id.clone()),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("unexpected production plan response: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("render node");
+    assert!(render_spec.composition.scenes[0]
+        .layers
+        .iter()
+        .any(|layer| {
+            matches!(
+                &layer.content,
+                autov_contracts::composition::LayerContent::Rect(rect)
+                    if rect.color == Color::opaque(1, 2, 3)
+            )
+        }));
+    assert!(render_spec.composition.scenes[0]
+        .layers
+        .iter()
+        .any(|layer| {
+            matches!(
+                &layer.content,
+                autov_contracts::composition::LayerContent::Text(text)
+                    if text.color == Color::opaque(4, 5, 6)
+            )
+        }));
+    assert_eq!(render_spec.composition.scenes[0].animations.len(), 1);
+    assert_eq!(
+        render_spec.composition.scenes[0].animations[0].property,
+        AnimationProperty::X
+    );
+
+    let restricted_workspace = TestDir::new("component-style-intent-restricted")?;
+    let mut restricted = style_intent_manifest();
+    if let Some(editability) = &mut restricted.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::SetStyleOverride);
+        editability
+            .operations
+            .remove(&ComponentEditOperation::SetAnimationIntent);
+    }
+    let (service, project_id, revision_id) =
+        setup_component_project(&restricted_workspace, &restricted)?;
+    let style_error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "undeclared-style",
+        vec![CompositionCommand::SetComponentStyleOverride {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            style_id: "dark".to_owned(),
+        }],
+    )
+    .expect_err("style override requires declared edit operation");
+    assert_eq!(
+        style_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_edit_operation_not_declared")
+    );
+    assert_eq!(
+        style_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("operation"))
+            .and_then(|operation| operation.as_str()),
+        Some("set_style_override")
+    );
+    let intent_error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "undeclared-intent",
+        vec![CompositionCommand::SetComponentAnimationIntent {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            intent_id: "slide".to_owned(),
+        }],
+    )
+    .expect_err("animation intent requires declared edit operation");
+    assert_eq!(
+        intent_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_edit_operation_not_declared")
+    );
+    assert_eq!(
+        intent_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("operation"))
+            .and_then(|operation| operation.as_str()),
+        Some("set_animation_intent")
+    );
+    assert_eq!(project_head(&service, &project_id), revision_id);
+    Ok(())
+}
+
+#[test]
+fn component_style_opacity_conflicts_with_slot_updates_and_locks(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut manifest = style_intent_manifest();
+    let component = &mut manifest.components[0];
+    component.slots.push(ComponentSlotDefinition {
+        name: "level".to_owned(),
+        kind: ComponentSlotKind::Number,
+        required: false,
+        max_text_bytes: None,
+        minimum: None,
+        maximum: None,
+        unit: None,
+        default: Some(ComponentSlotValue::Number { value: 1.0 }),
+    });
+    let title_layer = component
+        .template
+        .layers
+        .iter_mut()
+        .find(|layer| layer.subobject_id == "title")
+        .expect("title layer");
+    title_layer.opacity = TemplateNumber::Slot {
+        name: "level".to_owned(),
+    };
+    component.styles[0]
+        .overrides
+        .get_mut("title")
+        .expect("title style")
+        .opacity = Some(0.5);
+    manifest.validate().expect("slot-bound style manifest");
+
+    let workspace = TestDir::new("component-style-slot")?;
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let styled = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "style-over-slot",
+        vec![CompositionCommand::SetComponentStyleOverride {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            style_id: "dark".to_owned(),
+        }],
+    )?;
+    let slot_error = apply_commands(
+        &service,
+        &project_id,
+        &styled.revision_id,
+        "slot-under-style",
+        vec![CompositionCommand::SetComponentSlot {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            slot_name: "level".to_owned(),
+            value: ComponentSlotValue::Number { value: 0.7 },
+        }],
+    )
+    .expect_err("slot update must not be masked by a style override");
+    assert_eq!(
+        slot_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_slot_overridden")
+    );
+    assert_eq!(
+        slot_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("source"))
+            .and_then(|source| source.as_str()),
+        Some("style_override")
+    );
+    assert_eq!(project_head(&service, &project_id), styled.revision_id);
+
+    let lock_workspace = TestDir::new("component-style-lock")?;
+    let (service, project_id, revision_id) = setup_component_project(&lock_workspace, &manifest)?;
+    let lock = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new("component-1")?),
+        slot_name: Some("level".to_owned()),
+        property: LockedProperty::ComponentSlot,
+    };
+    let locked = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "lock-level",
+        vec![CompositionCommand::AddManualLock { lock }],
+    )?;
+    let style_error = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "style-locked-slot",
+        vec![CompositionCommand::SetComponentStyleOverride {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            style_id: "dark".to_owned(),
+        }],
+    )
+    .expect_err("style must not mask a locked slot");
+    assert_eq!(
+        style_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked_slot")
+    );
+    assert_eq!(
+        style_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("source"))
+            .and_then(|source| source.as_str()),
+        Some("style_override")
+    );
+    assert_eq!(project_head(&service, &project_id), locked.revision_id);
     Ok(())
 }

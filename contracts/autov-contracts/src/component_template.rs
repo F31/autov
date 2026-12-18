@@ -130,64 +130,78 @@ impl ComponentTemplate {
             }
         }
 
-        let mut animation_targets = BTreeSet::new();
-        for animation in &self.animations {
-            if !static_subobjects.contains(animation.target_subobject.as_str()) {
-                let targets_dataset = self.dataset.as_ref().is_some_and(|dataset| {
-                    dataset
-                        .subobject_ids()
-                        .contains(&animation.target_subobject.as_str())
-                });
-                return Err(template_error(
-                    format!(
-                        "component animation targets unknown subobject {:?}",
-                        animation.target_subobject
-                    ),
-                    if targets_dataset {
-                        "dataset_animation_unsupported"
-                    } else {
-                        "unknown_animation_target"
-                    },
-                ));
-            }
-            if !animation_targets.insert((
-                animation.target_subobject.as_str(),
-                animation.property.as_str(),
-            )) {
-                return Err(template_error(
-                    format!(
-                        "component animation repeats target {:?} property {:?}",
-                        animation.target_subobject,
-                        animation.property.as_str()
-                    ),
-                    "duplicate_animation",
-                ));
-            }
-            if animation.keyframes.is_empty() {
-                return Err(template_error(
-                    "component animations must declare at least one keyframe",
-                    "empty_animation_keyframes",
-                ));
-            }
-            for pair in animation.keyframes.windows(2) {
-                pair[0].time.validate()?;
-                pair[1].time.validate()?;
-                if compare_time(pair[0].time, pair[1].time)? != Ordering::Less {
-                    return Err(template_error(
-                        "component animation keyframes must be strictly ordered by time",
-                        "invalid_animation_keyframes",
-                    ));
-                }
-            }
-            if let Some(last) = animation.keyframes.last() {
-                last.time.validate()?;
-            }
-            for keyframe in &animation.keyframes {
-                check_number_binding(&keyframe.value, slots)?;
-            }
-        }
+        validate_animation_templates(
+            &self.animations,
+            &static_subobjects,
+            self.dataset.as_ref(),
+            slots,
+        )?;
         Ok(())
     }
+}
+
+pub(crate) fn validate_animation_templates(
+    animations: &[ComponentAnimationTemplate],
+    static_subobjects: &BTreeSet<&str>,
+    dataset: Option<&ComponentDatasetTemplate>,
+    slots: &BTreeMap<&str, &ComponentSlotDefinition>,
+) -> CoreResult<()> {
+    let dataset_targets = dataset
+        .map(ComponentDatasetTemplate::subobject_ids)
+        .unwrap_or_default();
+    let mut animation_targets = BTreeSet::new();
+    for animation in animations {
+        if !static_subobjects.contains(animation.target_subobject.as_str()) {
+            let targets_dataset = dataset_targets.contains(&animation.target_subobject.as_str());
+            return Err(template_error(
+                format!(
+                    "component animation targets unknown subobject {:?}",
+                    animation.target_subobject
+                ),
+                if targets_dataset {
+                    "dataset_animation_unsupported"
+                } else {
+                    "unknown_animation_target"
+                },
+            ));
+        }
+        if !animation_targets.insert((
+            animation.target_subobject.as_str(),
+            animation.property.as_str(),
+        )) {
+            return Err(template_error(
+                format!(
+                    "component animation repeats target {:?} property {:?}",
+                    animation.target_subobject,
+                    animation.property.as_str()
+                ),
+                "duplicate_animation",
+            ));
+        }
+        if animation.keyframes.is_empty() {
+            return Err(template_error(
+                "component animations must declare at least one keyframe",
+                "empty_animation_keyframes",
+            ));
+        }
+        for pair in animation.keyframes.windows(2) {
+            pair[0].time.validate()?;
+            pair[1].time.validate()?;
+            if compare_time(pair[0].time, pair[1].time)? != Ordering::Less {
+                return Err(template_error(
+                    "component animation keyframes must be strictly ordered by time",
+                    "invalid_animation_keyframes",
+                ));
+            }
+        }
+        if let Some(last) = animation.keyframes.last() {
+            last.time.validate()?;
+        }
+        for keyframe in &animation.keyframes {
+            check_number_binding(&keyframe.value, slots)?;
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

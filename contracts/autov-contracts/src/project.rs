@@ -240,6 +240,20 @@ pub enum CompositionCommand {
         subobject_id: String,
         property: ComponentOverrideProperty,
     },
+    SetComponentStyleOverride {
+        instance_id: ComponentInstanceId,
+        style_id: String,
+    },
+    ClearComponentStyleOverride {
+        instance_id: ComponentInstanceId,
+    },
+    SetComponentAnimationIntent {
+        instance_id: ComponentInstanceId,
+        intent_id: String,
+    },
+    ClearComponentAnimationIntent {
+        instance_id: ComponentInstanceId,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

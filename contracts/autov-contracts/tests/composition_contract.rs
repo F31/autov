@@ -7,6 +7,7 @@ use autov_contracts::composition::{
     PrimarySceneTrack, Scene, SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind,
     Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
     LEGACY_COMPOSITION_SCHEMA_VERSION_V2, LEGACY_COMPOSITION_SCHEMA_VERSION_V3,
+    LEGACY_COMPOSITION_SCHEMA_VERSION_V4,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
@@ -159,6 +160,8 @@ fn component_instance(instance_id: &str) -> ComponentInstance {
             asset_id: AssetId::new("dataset-1").expect("asset id"),
             content_hash: ContentHash::from_bytes(b"dataset-snapshot"),
         }),
+        style_override: None,
+        animation_intent: None,
         manual_override: BTreeMap::new(),
     }
 }
@@ -595,5 +598,101 @@ fn component_manual_overrides_are_bounded_and_consistent() {
             .and_then(|details| details.get("reason"))
             .and_then(|reason| reason.as_str()),
         Some("invalid_component_override")
+    );
+}
+
+#[test]
+fn legacy_v4_composition_with_manual_override_migrates_and_rejects_style_intent() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v4_composition.json")
+        .expect("legacy v4 fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v4 composition");
+    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V4);
+    legacy
+        .validate()
+        .expect("legacy v4 snapshot remains readable");
+    assert_eq!(legacy.components.len(), 1);
+    assert!(legacy.manual_locks.is_empty());
+    assert_eq!(
+        legacy.components[0].manual_override["title"]
+            .text
+            .as_deref(),
+        Some("Manual")
+    );
+
+    let migrated = legacy
+        .clone()
+        .migrate_to_current()
+        .expect("v4 with manual override migrates");
+    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
+    assert_eq!(migrated.components, legacy.components);
+    assert_eq!(migrated.manual_locks, legacy.manual_locks);
+    migrated
+        .validate()
+        .expect("migrated v4 composition is valid");
+
+    let mut styled = migrated.clone();
+    styled.components[0].style_override = Some("dark".to_owned());
+    styled.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V4;
+    let error = styled
+        .validate()
+        .expect_err("v4 must not carry style overrides");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = styled
+        .migrate_to_current()
+        .expect_err("v4 with style override is not migratable");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+
+    let mut animated = migrated;
+    animated.components[0].animation_intent = Some("fade_in".to_owned());
+    animated.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V4;
+    let error = animated
+        .validate()
+        .expect_err("v4 must not carry animation intents");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = animated
+        .migrate_to_current()
+        .expect_err("v4 with animation intent is not migratable");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+}
+
+#[test]
+fn component_style_and_animation_intents_are_bounded() {
+    let mut composition = composition_with_component();
+    composition.components[0].style_override = Some("dark".to_owned());
+    composition.components[0].animation_intent = Some("fade_in".to_owned());
+    composition
+        .validate()
+        .expect("style override and animation intent are valid");
+    let encoded = serde_json::to_string(&composition).expect("serialize style and intent");
+    let decoded: Composition =
+        serde_json::from_str(&encoded).expect("deserialize style and intent");
+    assert_eq!(decoded, composition);
+
+    let mut bad_style = composition.clone();
+    bad_style.components[0].style_override = Some("bad style".to_owned());
+    let error = bad_style
+        .validate()
+        .expect_err("style identifier must be bounded");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("invalid_component_style_override")
+    );
+
+    let mut bad_intent = composition;
+    bad_intent.components[0].animation_intent = Some(String::new());
+    let error = bad_intent
+        .validate()
+        .expect_err("animation intent identifier must be non-empty");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("invalid_component_animation_intent")
     );
 }

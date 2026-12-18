@@ -1,7 +1,8 @@
 use autov_contracts::component::{ComponentManualOverride, ComponentSlotValue};
 use autov_contracts::component_pack::{
-    build_component_instance, ComponentDefinition, ComponentPackLicense, ComponentPackManifest,
-    ComponentSlotDefinition, ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
+    build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
+    ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
+    ComponentStyleDefinition, ComponentStyleOverride, COMPONENT_PACK_SCHEMA_VERSION,
     LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
 };
 use autov_contracts::component_template::{
@@ -186,6 +187,8 @@ fn manifest() -> ComponentPackManifest {
                 }],
                 dataset: None,
             },
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
             editability: Some(ComponentEditability {
                 levels: BTreeSet::from([EditabilityLevel::E1, EditabilityLevel::E2]),
@@ -204,6 +207,54 @@ fn manifest() -> ComponentPackManifest {
             }),
         }],
     }
+}
+
+fn style_intent_manifest() -> ComponentPackManifest {
+    let mut manifest = manifest();
+    let component = &mut manifest.components[0];
+    if let Some(editability) = &mut component.editability {
+        editability.operations.extend([
+            ComponentEditOperation::SetStyleOverride,
+            ComponentEditOperation::SetAnimationIntent,
+        ]);
+    }
+    component.styles = vec![ComponentStyleDefinition {
+        style_id: "dark".to_owned(),
+        overrides: BTreeMap::from([
+            (
+                "background".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(1, 2, 3)),
+                    opacity: Some(0.6),
+                },
+            ),
+            (
+                "title".to_owned(),
+                ComponentStyleOverride {
+                    color: Some(Color::opaque(4, 5, 6)),
+                    opacity: None,
+                },
+            ),
+        ]),
+    }];
+    component.animation_intents = vec![ComponentAnimationIntentDefinition {
+        intent_id: "slide".to_owned(),
+        animations: vec![ComponentAnimationTemplate {
+            target_subobject: "background".to_owned(),
+            property: AnimationProperty::X,
+            keyframes: vec![
+                ComponentKeyframe {
+                    time: RationalTime::new(0, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 0.0 },
+                },
+                ComponentKeyframe {
+                    time: RationalTime::new(1, 1, 1).expect("time"),
+                    value: TemplateNumber::Literal { value: 25.0 },
+                },
+            ],
+        }],
+    }];
+    manifest
 }
 
 fn composition_with(
@@ -635,6 +686,60 @@ fn expansion_applies_schema_permitted_manual_subobject_overrides() {
         }
         other => panic!("expected overridden image, got {other:?}"),
     }
+}
+
+#[test]
+fn expansion_applies_style_override_and_animation_intent() {
+    let manifest = style_intent_manifest();
+    let image = asset("image-style", b"image-style");
+    let mut composition = composition_with(&manifest, explicit_values(&image), None);
+    composition.components[0].style_override = Some("dark".to_owned());
+    composition.components[0].animation_intent = Some("slide".to_owned());
+    composition.components[0].manual_override.insert(
+        "background".to_owned(),
+        ComponentManualOverride {
+            color: Some(Color::opaque(9, 9, 9)),
+            ..Default::default()
+        },
+    );
+    composition
+        .validate()
+        .expect("composition with style and intent is valid");
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("style and intent expansion");
+    let scene = &expanded.composition.scenes[0];
+    let background = scene
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Rect(rect) if rect.color == Color::opaque(9, 9, 9)
+            )
+        })
+        .expect("manual override wins over style color");
+    assert_eq!(background.opacity, 0.6);
+    let title = scene
+        .layers
+        .iter()
+        .find(|layer| {
+            matches!(
+                &layer.content,
+                LayerContent::Text(text) if text.color == Color::opaque(4, 5, 6)
+            )
+        })
+        .expect("style color applies to the text layer");
+    assert_eq!(scene.animations.len(), 1);
+    let animation = &scene.animations[0];
+    assert_eq!(animation.target_id, background.id);
+    assert_eq!(animation.property, AnimationProperty::X);
+    assert_eq!(animation.keyframes[0].value, 0.0);
+    assert_eq!(animation.keyframes[1].value, 25.0);
+    assert_ne!(animation.target_id, title.id);
 }
 
 #[test]
