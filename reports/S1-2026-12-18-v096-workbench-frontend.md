@@ -1,0 +1,34 @@
+# V0.9.6 任务 15.3 进展：工作台前端基础（动态 Host 数据 + i18n）
+
+> 日期：2026-12-18（UTC+08:00）
+> 任务：`build-base-v092` 15.3，保持未完成。
+> 结论：新增独立的 `apps/workbench` 前端基础，不复制未跟踪静态原型中的示例项目；项目/Revision 只来自 Host bridge，缺失桥接时结构化失败而不回落演示数据。新增 zh-CN/en 消息表与 EditorContext 纯模型，9 个 Node 测试通过。尚未接入 Tauri 2 桌面壳、IPC 代理、真实四视图渲染与 V096-T05 桌面验收。
+
+## 本次完成
+
+### 文件
+
+- `apps/workbench/package.json`：私有 ESM 包，`node --test` 命令，无第三方依赖；
+- `apps/workbench/index.html`：空应用挂载点，无硬编码项目名或文案；
+- `apps/workbench/src/i18n.mjs`：`SUPPORTED_LOCALES = ["zh-CN", "en"]`，两种语言同一组消息键，`t(locale, key, params)` 支持插值与中文回退；
+- `apps/workbench/src/editor-context.mjs`：四视图 `brief/storyboard/animation/timeline`、稳定选区、项目切换清理与请求代次（generation）；视图切换/选区/播放头变化只更新会话上下文，不写 Revision、不创建草稿；
+- `apps/workbench/src/host-adapter.mjs`：`createHostBridge` / `loadWorkbench` 强制 Host bridge，按真实 snake_case Host 字段归一化项目卡片；无项目返回空数组，响应畸形返回 `HostContractError`，bridge 缺失返回 `HostUnavailableError`，绝不使用示例数据兜底；
+- `apps/workbench/src/app.mjs`：最小动态工作台壳，所有项目名、Revision、空状态与按钮文案来自 Host 响应或 i18n 消息表；使用 `textContent` 构建 DOM，不使用 `innerHTML`。语言切换、项目切换、视图切换驱动 EditorContext 规则。
+
+### 测试
+
+`apps/workbench/tests` 三个测试文件、9 个 Node 测试全部通过：
+
+- i18n：两种语言的键集合完全一致，插值与未知键回退正确；
+- EditorContext：切视图/选区不改变项目与 Revision，切项目清空选区并重置视图，迟到响应按 generation/项目隔离，非法视图/选区被拒绝；
+- Host adapter：项目数据动态来自 bridge；缺失 bridge 或畸形响应不回落示例数据；扫描工作台源码与 HTML 确认不含静态原型项目名，也不使用 `innerHTML`。
+
+命令：`node --test tests/*.test.mjs`（工作目录 `apps/workbench`）→ **9 passed / 0 failed**。
+
+## 未完成与边界
+
+- 没有新增 Tauri 2 壳、受控 IPC 命令、capability、打包配置或桌面窗口；`window.__AUTOV_HOST__` bridge 需要后续 Tauri 代理实现（映射 HostRequest::ListProjects 等）。
+- `app.mjs` 是最小工作台壳，不包含完整四视图画布、右侧唯一编辑面板、辅助抽屉、真实预览/时间轴渲染与交互；任务 15.3 保持未完成。
+- 现有 `docs/autov.html` 仍是用户未跟踪的静态原型，未修改、未引用、未复制其中演示数据。
+- 尚未执行 TypeScript 严格类型检查、ESLint/Prettier 与前端构建门禁（任务 3.8 仍为未完成）；当前基础为无依赖 ESM，等待正式前端工程时接入。
+- 没有真实桌面/可访问性/焦点测试与 V096-T05 验收证据。
