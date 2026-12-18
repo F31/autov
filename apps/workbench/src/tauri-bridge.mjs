@@ -114,6 +114,20 @@ export function createTauriBridge(invoke, options = {}) {
         "checks"
       );
     },
+    async revalidateCheckIssue({ actorId, projectId, revisionId = null, issueId, target }) {
+      return await call(
+        {
+          method: "revalidate_check_issue",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          revision_id: revisionId,
+          issue_id: issueId,
+          target
+        },
+        "check_issue_revalidated"
+      );
+    },
     async prepareExport({ actorId, projectId }) {
       return await call(
         {

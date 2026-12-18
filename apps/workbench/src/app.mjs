@@ -27,6 +27,7 @@ export function createWorkbench({ bridge, document, actorId }) {
   let projects = [];
   let status = "loading";
   let checks = null;
+  let checkDetail = null;
   let exportPrepared = null;
   let exportBound = null;
   let interactionError = null;
@@ -120,6 +121,25 @@ export function createWorkbench({ bridge, document, actorId }) {
           main.append(element(document, "p", copy("checks.blocked")));
           main.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
         }
+        const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
+        if (issueList.length > 0) {
+          main.append(element(document, "h3", copy("checks.issuesTitle")));
+          for (const issue of issueList) {
+            const row = element(document, "p");
+            row.append(element(document, "span", issue.rule_id));
+            row.append(element(document, "span", ` · ${copy(`checks.target.${issue.target?.kind ?? "project"}`)} · `));
+            const recheckButton = element(document, "button", copy("checks.recheck"));
+            recheckButton.type = "button";
+            recheckButton.addEventListener("click", () => void revalidateIssue(issue));
+            row.append(recheckButton);
+            main.append(row);
+          }
+        }
+        if (checkDetail) {
+          main.append(element(document, "p", copy("checks.detail", {
+            disposition: copy(`checks.disposition.${checkDetail.disposition}`)
+          })));
+        }
         const exportButton = element(document, "button", copy("export.prepare"));
         exportButton.type = "button";
         exportButton.addEventListener("click", () => void prepareExport());
@@ -191,6 +211,7 @@ export function createWorkbench({ bridge, document, actorId }) {
   function switchProject(project) {
     context = switchProjectContext(context, project);
     checks = null;
+    checkDetail = null;
     exportPrepared = null;
     exportBound = null;
     interactionError = null;
@@ -201,9 +222,28 @@ export function createWorkbench({ bridge, document, actorId }) {
     if (!context.projectId || !bridge) return;
     try {
       checks = await bridge.listChecks({ actorId, projectId: context.projectId });
+      checkDetail = null;
       interactionError = null;
     } catch {
       interactionError = "checks.notRun";
+    }
+    render();
+  }
+
+  async function revalidateIssue(issue) {
+    if (!context.projectId || !bridge) return;
+    try {
+      checkDetail = await bridge.revalidateCheckIssue({
+        actorId,
+        projectId: context.projectId,
+        revisionId: checks?.revision_id ?? null,
+        issueId: issue.issue_id,
+        target: issue.target
+      });
+      interactionError = null;
+    } catch {
+      checkDetail = null;
+      interactionError = "checks.detailFailed";
     }
     render();
   }
@@ -253,6 +293,7 @@ export function createWorkbench({ bridge, document, actorId }) {
     select,
     switchProject,
     loadChecks,
+    revalidateIssue,
     prepareExport,
     confirmExport,
     setLocale,

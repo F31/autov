@@ -88,3 +88,28 @@ test("Tauri bridge maps checks and export version confirmation requests", async 
   assert.equal(requests[2].continue_with_drafts, true);
   await assert.rejects(() => bridge.listChecks({ actorId: "alice", projectId: "" }), HostContractError);
 });
+
+test("Tauri bridge revalidates check details by stable target", async () => {
+  let observed;
+  const target = { kind: "draft", target: { draft_id: "d1" } };
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "check_issue_revalidated",
+      content: { issue_id: "issue-1", disposition: "resolved", target_exists: true }
+    };
+  }, { workspaceId: "ws-session" });
+  const result = await bridge.revalidateCheckIssue({
+    actorId: "alice",
+    projectId: "p1",
+    revisionId: "r4",
+    issueId: "issue-1",
+    target
+  });
+  assert.equal(result.disposition, "resolved");
+  assert.equal(observed.method, "revalidate_check_issue");
+  assert.equal(observed.revision_id, "r4");
+  assert.equal(observed.issue_id, "issue-1");
+  assert.deepEqual(observed.target, target);
+  assert.equal(observed.actor_id, "alice");
+});

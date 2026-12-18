@@ -46,3 +46,9 @@
 - 最小工作台壳按当前项目动态显示检查快照的通过/阻断/过期/未运行状态与问题计数，以及“准备导出”返回的未采用草稿告警、查看草稿与继续导出已采用版按钮；错误使用本地化文案，不自动修复检查或采用草稿。
 - i18n `zh-CN`/`en` 同步补充检查与导出消息键，测试校验两语言键集合一致。
 - Node 测试新增 1 个桥接映射测试，合计 **14 passed / 0 failed**。仍缺保存状态/恢复副本、完整检查定位与复查界面、候选交互、焦点/可访问性、故障注入和桌面验收；15.3/15.4 保持未完成。
+
+## 补记：检查问题定位与复查
+
+- `tauri-bridge.mjs` 新增 `revalidateCheckIssue`，映射 Host `revalidate_check_issue` 与 `check_issue_revalidated` 信封，携带 project/actor/revision/issue_id 与稳定 target。
+- 最小工作台壳在检查快照下列出 `issues` 与 `draft_issues`，每条按规则 ID、稳定目标类型与“复查此项”按钮展示；点击后调用详情复验并显示本地化的 `Present/Resolved/Stale/TargetMissing` 结果，不按列表序号定位。
+- i18n 新增检查定位、复查与目标类型文案（zh-CN/en）；新增桥接测试，Node 测试合计 **15 passed / 0 failed**。仍无完整画布定位跳转、Tauri 原生窗口与桌面验收。
