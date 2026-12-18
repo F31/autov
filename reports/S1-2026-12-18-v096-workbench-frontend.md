@@ -71,3 +71,9 @@
 - `tauri-bridge.mjs` 新增 `previewChange`、`adoptProposal`、`dismissProposal` 映射，分别对应 Host `preview_change`/`adopt_proposal`/`dismiss_proposal` 与 `proposal_preview`/`proposal_adopted`/`proposal_dismissed` 信封。
 - 工作台最小候选区允许输入 CompositionCommand JSON，调用预览并显示影响对象数；采用时显式携带 proposal_id、expected base revision、expected input drafts 与幂等键；取消只调用 dismiss，不删除任何草稿。
 - i18n `zh-CN`/`en` 补齐候选相关文案；新增候选桥接映射测试，Node 测试合计 **20 passed / 0 failed**。仍无完整候选 diff/冲突可视化、焦点可访问性、故障注入与桌面验收；15.4 保持未完成。
+
+## 补记：重渲染焦点恢复
+
+- 新增 `src/focus.mjs`：交互控件以稳定 `data-focus-key` 标记，完整 DOM 重渲染前记录当前焦点，渲染后按同一 key 恢复焦点。
+- 已覆盖语言/项目选择、四视图按钮、草稿输入/保存、候选输入/预览/采用/取消、检查刷新/问题复查与导出准备/继续按钮；按钮重绘后不再无条件丢失键盘焦点。
+- 新增 2 个焦点往返测试，Node 测试合计 **22 passed / 0 failed**。仍缺完整键盘导航/读屏实测、故障注入和桌面验收；15.4 保持未完成。

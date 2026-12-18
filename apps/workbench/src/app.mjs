@@ -11,6 +11,7 @@ import {
 import { createHostBridge, loadWorkbench } from "./host-adapter.mjs";
 import { createTauriBridge } from "./tauri-bridge.mjs";
 import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recovery.mjs";
+import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -51,6 +52,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
 
   function render() {
     if (!root) return;
+    const activeFocusKey = getFocusKey(document.activeElement);
     root.replaceChildren();
     document.title = copy("app.title");
     document.documentElement.lang = context.locale;
@@ -58,6 +60,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     header.append(element(document, "h1", copy("app.title")), element(document, "p", copy("app.subtitle")));
 
     const language = element(document, "select");
+    markFocusable(language, "locale");
     language.setAttribute("aria-label", copy("language.label"));
     for (const locale of SUPPORTED_LOCALES) {
       const option = element(document, "option", locale);
@@ -69,6 +72,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     header.append(language);
 
     const projectSelect = element(document, "select");
+    markFocusable(projectSelect, "project");
     projectSelect.setAttribute("aria-label", copy("projects.label"));
     const placeholder = element(document, "option", projects.length ? copy("projects.choose") : copy("projects.none"));
     placeholder.value = "";
@@ -87,6 +91,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     const nav = element(document, "nav");
     for (const view of VIEWS) {
       const button = element(document, "button", copy(`nav.${view}`));
+      markFocusable(button, `view.${view}`);
       button.type = "button";
       button.setAttribute("aria-pressed", String(view === context.view));
       button.addEventListener("click", () => changeView(view));
@@ -130,6 +135,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           }
         }
         const draftInput = element(document, "textarea");
+        markFocusable(draftInput, "draft.input");
         draftInput.setAttribute("aria-label", copy("drafts.inputLabel"));
         draftInput.placeholder = copy("drafts.placeholder");
         draftInput.value = draftText;
@@ -143,6 +149,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         });
         main.append(draftInput);
         const saveButton = element(document, "button", copy("drafts.save"));
+        markFocusable(saveButton, "draft.save");
         saveButton.type = "button";
         saveButton.disabled = saveState === "saving" || draftText.trim().length === 0;
         saveButton.addEventListener("click", () => void saveDraftNow());
@@ -153,6 +160,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         if (recoveredNotice) main.append(element(document, "p", copy("drafts.recoveryFound")));
         main.append(element(document, "h3", copy("candidates.title")));
         const candidateInput = element(document, "textarea");
+        markFocusable(candidateInput, "candidate.input");
         candidateInput.setAttribute("aria-label", copy("candidates.commandsLabel"));
         candidateInput.placeholder = copy("candidates.commandsLabel");
         candidateInput.value = candidateCommandsJson;
@@ -161,6 +169,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         });
         main.append(candidateInput);
         const previewButton = element(document, "button", copy("candidates.preview"));
+        markFocusable(previewButton, "candidate.preview");
         previewButton.type = "button";
         previewButton.addEventListener("click", () => void previewCandidate());
         main.append(previewButton);
@@ -169,9 +178,11 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             count: candidatePreview.changed_objects?.length ?? 0
           })));
           const adoptButton = element(document, "button", copy("candidates.adopt"));
+          markFocusable(adoptButton, "candidate.adopt");
           adoptButton.type = "button";
           adoptButton.addEventListener("click", () => void adoptCandidate());
           const cancelButton = element(document, "button", copy("candidates.cancel"));
+          markFocusable(cancelButton, "candidate.cancel");
           cancelButton.type = "button";
           cancelButton.addEventListener("click", () => void dismissCandidate());
           main.append(adoptButton, cancelButton);
@@ -181,6 +192,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         }
         if (interactionError) main.append(element(document, "p", copy(interactionError)));
         const checkButton = element(document, "button", copy("checks.refresh"));
+        markFocusable(checkButton, "checks.refresh");
         checkButton.type = "button";
         checkButton.addEventListener("click", () => void loadChecks());
         main.append(checkButton);
@@ -202,6 +214,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             row.append(element(document, "span", issue.rule_id));
             row.append(element(document, "span", ` · ${copy(`checks.target.${issue.target?.kind ?? "project"}`)} · `));
             const recheckButton = element(document, "button", copy("checks.recheck"));
+            markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
             recheckButton.type = "button";
             recheckButton.addEventListener("click", () => void revalidateIssue(issue));
             row.append(recheckButton);
@@ -214,6 +227,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           })));
         }
         const exportButton = element(document, "button", copy("export.prepare"));
+        markFocusable(exportButton, "export.prepare");
         exportButton.type = "button";
         exportButton.addEventListener("click", () => void prepareExport());
         main.append(exportButton);
@@ -228,11 +242,13 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             });
             main.append(saveDrafts);
             const continueButton = element(document, "button", copy("export.continueAdopted"));
+            markFocusable(continueButton, "export.continue");
             continueButton.type = "button";
             continueButton.addEventListener("click", () => void confirmExport());
             main.append(continueButton);
           } else {
             const continueButton = element(document, "button", copy("export.continueAdopted"));
+            markFocusable(continueButton, "export.continue");
             continueButton.type = "button";
             continueButton.addEventListener("click", () => void confirmExport());
             main.append(continueButton);
@@ -244,6 +260,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       }
     }
     root.append(header, projectSelect, nav, main);
+    restoreFocus(root, activeFocusKey);
   }
 
   async function load() {
