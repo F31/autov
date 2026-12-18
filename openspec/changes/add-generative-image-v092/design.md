@@ -1,7 +1,7 @@
 # Design
 
 ## Context
-Base 已提供资产/Artifact、PreparationPlan、Policy、Job/Lease、采用命令、Revision 与发布。图像生成是准备侧副作用，不能绕过这些合同。来源：[设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) §14.1、§17.1、§38.1。
+Base 已提供资产/Artifact、PreparationPlan、Policy、Job/Lease、采用命令、Revision 与发布。图像生成是准备侧副作用，不能绕过这些合同。来源：[设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>) §14.1、§17.1、§38.1。
 
 ## Goals / Non-Goals
 

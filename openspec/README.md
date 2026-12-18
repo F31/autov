@@ -1,12 +1,23 @@
-# 多场景动画视频工具 OpenSpec 功能规划
+# 映序（多场景动画视频工具）OpenSpec 功能规划
 
-本目录把 [V0.9.3 完整技术设计方案](<../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) 转换为可执行的 OpenSpec 规格与任务；[V0.9.2 完整技术设计方案](../docs/多场景动画视频工具_V0.9.2完整技术设计方案.md) 作为上一版历史基线保留。当前设计基线为 V0.9.3，历史 change 目录名保留 `*-v092` 创建批次标识。Base 已形成生产 Rust 垂直切片、SQLite Schema v15 与部分任务证据，不再把整个目录视为“未实现规划”。
+本目录把 [V0.9.6 完整技术设计方案](<../docs/映序_V0.9.6_完整技术设计方案.md>) 与 [R4 UI/UE 设计及开发指南](<../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>)、[R4 交互原型](<../docs/映序_V0.9.5_UI交互原型_R4.html>) 转换为可执行的 OpenSpec 规格与任务。当前设计基线为 V0.9.6 + R4；历史 change 目录名保留 `*-v092` 创建批次标识，不再代表设计版本。Base 已形成生产 Rust 垂直切片、SQLite Schema v15 与部分任务证据，但 V0.9.6/R4 的草稿、候选、命名版本、项目生命周期、视频检查与 R4 工作台尚未实现，任务 14–15 保持未完成。
 
-范围与验收只认原方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D（含可选 P1 子能力 MG01）、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档；MG01 仅在拟发布时适用 V093-T03，不阻塞 D 或 Base。
+范围与验收只认新方案 §30 与 §39.3：Base 是 P0 主线；Speech S、Technical 3D Pack D（含可选 P1 子能力 MG01）、G01、A01、K01、DA01、DG01 是独立发布单元。独立单元不纳入 Base 门禁，也不能以 Base 未完成或失败为理由降低自身门禁。任何未运行的 blocking 项都会阻止其适用发布单元归档；MG01 仅在拟发布时适用 V093-T03，不阻塞 D 或 Base。V0.9.6 增加 V096-T01～T08，R4 对 B01/B02/B03/B05/B07/B08/B09/B10 的交互正确性约束均为 Base blocking。
 
-当前规划规模：8 个独立 change、17 个能力规格、93 条 Requirement、190 个 Scenario、205 个可执行任务；其中 Base **54/111** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-18 最新代码基线为 344 passed / 2 ignored，SQLite Schema v15（29 张表）、Composition Schema v7、Component Pack Schema v7、Host API 协议 4；任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
+当前规划规模：8 个独立 change、17 个能力规格、103 条 Requirement、226 个 Scenario、218 个可执行任务；其中 Base **54/124** 项已勾选并有实现/测试证据，其余任务尚未完成或未实现。2026-12-18 最新代码基线为 344 passed / 2 ignored，SQLite Schema v15（29 张表）、Composition Schema v7、Component Pack Schema v7、Host API 协议 4；V0.9.6/R4 新增能力尚无实现与测试证据，计划以重构方式推进：当前基线为唯一活跃 Schema/协议，不保留旧版本兼容链（任务 14.1）。任务勾选与测试通过不等同于 Base 完整发布，§39.3 的 blocking 与证据仍须按发布单元逐项记录。规划结构须持续通过 OpenSpec 2.4.1 `validate --all --strict`。
 
-当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)，最小接口合同证据见 [V0.9.3 最小合同与测试向量](../reports/S1-2026-12-17-v093-s05-minimal-contracts.md)，语义/能力说明子集见 [V0.9.3 语义目标与能力说明子集](../reports/S1-2026-12-17-v093-semantic-capability-slices.md)，Host/CLI 能力披露见 [Host 能力披露接口](../reports/S1-2026-12-17-v093-capability-disclosure-host.md)，L2 输入 Schema 见 [L2 Capability 输入 Schema 导出](../reports/S1-2026-12-17-v093-capability-schema-l2.md)，Component/Model 语义声明源见 [Component Pack / ModelManifest 语义声明源](../reports/S1-2026-12-17-v093-component-model-semantic-source.md)，ComponentInstance IR 见 [ComponentInstance 最小 IR 与 Composition Schema v2](../reports/S1-2026-12-17-v093-component-instance-ir.md)，Reviewed Component Pack 注册与实例化见 [Component Pack 最小清单、受信任注册与 InstantiateComponent](../reports/S1-2026-12-17-v093-component-pack-instantiate.md)，声明式模板与 Compiler 展开见 [Component Pack 模板与 Compiler 展开](../reports/S1-2026-12-17-v093-component-template-expansion.md)，组件参数编辑与手工锁见 [Component Slot 参数编辑与组件手工锁](../reports/S1-2026-12-17-v093-component-slot-editing.md)，受控数据绑定见 [Component 数据绑定与受控数据集展开](../reports/S1-2026-12-17-v093-component-dataset-binding.md)，Detach 预览与损失报告见 [Component Detach 预览、损失报告与原生固化](../reports/S1-2026-12-17-v093-component-detach.md)，人工覆盖与可编辑性声明见 [Component 人工子对象覆盖与 E1/E2 可编辑性声明](../reports/S1-2026-12-17-v093-component-overrides-editability.md)，样式覆盖与动画意图见 [组件级 Style Override 与 Animation Intent](../reports/S1-2026-12-18-v094-component-style-animation-intent.md)，覆盖属性独立手工锁见 [覆盖属性独立手工锁](../reports/S1-2026-12-18-v095-component-override-locks.md)，2.5D 示意与主 2D 渲染见 [2.5D 等距示意标记与主 2D Renderer 渲染](../reports/S1-2026-12-18-v096-isometric-illustration.md)，2.5D 叠层/拆解模板见 [2.5D 叠层/拆解示意模板](../reports/S1-2026-12-18-v097-isometric-stack-templates.md)。
+当前实现证据可参见 [M0 核心切片报告](../reports/M0-2026-12-16-runnable-core-slice.md)、[7.8 远程对账证据](../reports/S1-2026-12-17-remote-operation-reconciliation.md)、[3.2 Host 锁与 IPC 证据](../reports/S1-2026-12-17-host-lock-ipc-isolation.md)、[供应链与安全证据](../reports/S1-2026-12-17-supply-chain-security.md)；V0.9.6/R4 审视与本次 OpenSpec 更新见 [V0.9.6/R4 设计审视与 OpenSpec 更新](../reports/S1-2026-12-18-v096-design-review-openspec.md)，V0.9.3 设计审视见 [V0.9.3 审视与 OpenSpec 更新](../reports/S1-2026-12-17-v093-design-review-openspec.md)，最小接口合同证据见 [V0.9.3 最小合同与测试向量](../reports/S1-2026-12-17-v093-s05-minimal-contracts.md)，语义/能力说明子集见 [V0.9.3 语义目标与能力说明子集](../reports/S1-2026-12-17-v093-semantic-capability-slices.md)，Host/CLI 能力披露见 [Host 能力披露接口](../reports/S1-2026-12-17-v093-capability-disclosure-host.md)，L2 输入 Schema 见 [L2 Capability 输入 Schema 导出](../reports/S1-2026-12-17-v093-capability-schema-l2.md)，Component/Model 语义声明源见 [Component Pack / ModelManifest 语义声明源](../reports/S1-2026-12-17-v093-component-model-semantic-source.md)，ComponentInstance IR 见 [ComponentInstance 最小 IR 与 Composition Schema v2](../reports/S1-2026-12-17-v093-component-instance-ir.md)，Reviewed Component Pack 注册与实例化见 [Component Pack 最小清单、受信任注册与 InstantiateComponent](../reports/S1-2026-12-17-v093-component-pack-instantiate.md)，声明式模板与 Compiler 展开见 [Component Pack 模板与 Compiler 展开](../reports/S1-2026-12-17-v093-component-template-expansion.md)，组件参数编辑与手工锁见 [Component Slot 参数编辑与组件手工锁](../reports/S1-2026-12-17-v093-component-slot-editing.md)，受控数据绑定见 [Component 数据绑定与受控数据集展开](../reports/S1-2026-12-17-v093-component-dataset-binding.md)，Detach 预览与损失报告见 [Component Detach 预览、损失报告与原生固化](../reports/S1-2026-12-17-v093-component-detach.md)，人工覆盖与可编辑性声明见 [Component 人工子对象覆盖与 E1/E2 可编辑性声明](../reports/S1-2026-12-17-v093-component-overrides-editability.md)，样式覆盖与动画意图见 [组件级 Style Override 与 Animation Intent](../reports/S1-2026-12-18-v094-component-style-animation-intent.md)，覆盖属性独立手工锁见 [覆盖属性独立手工锁](../reports/S1-2026-12-18-v095-component-override-locks.md)，2.5D 示意与主 2D 渲染见 [2.5D 等距示意标记与主 2D Renderer 渲染](../reports/S1-2026-12-18-v096-isometric-illustration.md)，2.5D 叠层/拆解模板见 [2.5D 叠层/拆解示意模板](../reports/S1-2026-12-18-v097-isometric-stack-templates.md)。
+
+### V0.9.6 / R4 收敛映射
+
+| 变更 ID | 内容 | 能力/任务落点 | 验收 |
+|---|---|---|---|
+| V096-U01 | 草稿、候选、命名版本三种状态分离，保存回执与并发冲突 | `composition-authoring`、`platform-runtime`、`interfaces-distribution`；14.2–14.6 | V096-T01/T02/T03 |
+| V096-U02 | 项目生命周期、复制、归档、回收站与版本恢复 | `composition-authoring`、`content-management`；14.2、14.5、14.7 | V096-T03/T04 |
+| V096-U03 | 四视图工作台、右侧唯一编辑面板、统一抽屉、EditorContext | `interfaces-distribution`；15.3、15.4 | V096-T05/T06 |
+| V096-U04 | 内联 AI 与助手共享提案，迟到结果隔离 | `agent-knowledge`、`policy-security`；15.5 | V096-T06 |
+| V096-U05 | 视频检查快照、定位复查与导出版本绑定 | `delivery-quality`、`planning-execution`；15.1、15.2、15.4 | V096-T07/T08 |
+| V096-R01 | 不以旧版本兼容为约束，收敛为 V0.9.6 唯一活跃 Schema/协议 | `platform-runtime` 与全部能力；14.1 | 当前基线合同与重构证据 |
 
 ### V0.9.3 收敛优化映射
 
@@ -32,7 +43,7 @@
 
 | 发布单元 | OpenSpec change | 能力规格 | 源文档范围 |
 |---|---|---|---|
-| Base | `changes/build-base-v092` | `platform-runtime`、`content-management`、`composition-authoring`、`rendering-media`、`planning-execution`、`policy-security`、`agent-knowledge`、`analysis-repurpose`、`delivery-quality`、`interfaces-distribution` | §30.1 B01–B10、§31.1–31.2/31.5、§39.3 B |
+| Base | `changes/build-base-v092` | `platform-runtime`、`content-management`、`composition-authoring`、`rendering-media`、`planning-execution`、`policy-security`、`agent-knowledge`、`analysis-repurpose`、`delivery-quality`、`interfaces-distribution` | §30.1 B01–B10 与 R4 约束、§31.1–31.2/31.5、§39.3 B（含 V096-T01～T08） |
 | Speech 语音增强 S | `changes/add-speech-v092` | `speech-enhanced` | §30.1.1 S01–S02、§33.2、§38.2 |
 | Technical 3D Pack D | `changes/add-technical-3d-v092` | `technical-3d` | §30.2 D301–D304、§31.3、§37；MG01 条件项 |
 | GenAI 图像生成 G01 | `changes/add-generative-image-v092` | `generative-image` | §30.3 G01、§38.1 |
@@ -78,15 +89,17 @@ flowchart LR
 
 必须遵守的推进纪律：
 
-1. 先做 Base 的 S0 证伪与 S0.5 契约冻结；选型、阈值与失败证据未登记前，不进入对应实现。
-2. Base 的 S1（M0）、S2（黄金 A + M1）、S3（黄金 B + Base 验收）可先内部预览；只有 B01–B10、M1、§39 blocking 与 H0 安装/安全/许可证据齐备才发布 Base。
+1. 先做 Base 的 S0 证伪与 S0.5 契约冻结；选型、阈值与失败证据未登记前，不进入对应实现。V0.9.6 在 G05/G06 增加局部改写、找回草稿、草稿写入失败、回执丢失与切项目竞争观测；在 C02/C03/C05/C06 固定草稿序号、采用 CAS、引用保留、导出版本与 AI 范围（15.6）。
+2. Base 的 S1（M0）、S2（黄金 A + M1）、S3（黄金 B + Base 验收）可先内部预览；只有 B01–B10、R4 对 B01/B02/B03/B05/B07/B08/B09/B10 的约束、M1、§39 blocking（含 V096-T01～T08）与 H0 安装/安全/许可证据齐备才发布 Base。
 3. Speech S、D 与各 P1 单元可以先做独立尖刺，但不能互相或反向阻塞 Base；任何独立单元门禁未过不得宣称已交付。
 4. 禁止以 2.5D 或预录结果冒充真实 3D；禁止以手工截剪冒充黄金 B 的智能候选；禁止把未采用的准备结果藏进生产计划。
 5. 所有 change 在完成并满足对应发布清单后才归档；未实现前不把它们当作已部署能力。
+6. V0.9.6 起以当前基线为唯一活跃 Schema/协议，按重构方式推进；旧版本兼容不再是实现约束，历史数据只经一次性迁移或只读保留处理（任务 14.1）。
 
 ## 能力边界摘要
 
 - **唯一事实**：Project/Revision 是创作事实，Plan 是唯一执行图定义，Job/Attempt 是运行状态，Content 是资产事实，Delivery 是交付与验收事实。
+- **三种状态**：草稿（本机持久回执）、已采用 Revision（项目事实）、交付记录（产物与验收）必须分离；草稿与未采用提案不得进入正式 Plan。
 - **唯一宿主**：工作区只有一个可写 Core Host；桌面、CLI、MCP 通过 ToolGateway 与应用服务共享业务校验。
 - **采用与授权**：影响创作的准备结果经 `adopt_prepared_artifacts` 进入新 Revision；外发、收费、覆盖与发布在动作前授权；Agent/MCP/Skill/知识不能自授权。
 - **时间**：整数 Tick + 有理 Timebase、半开区间、整数帧号；精确模式零非预期帧偏差；音频按样本格对齐。

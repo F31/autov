@@ -1,8 +1,8 @@
 # 开发规范
 
-> 状态：现行工程规范。适用于 V0.9.2 的设计、规格、实现、评审、测试、发布与归档。
+> 状态：现行工程规范。适用于 V0.9.6 + R4 的设计、规格、实现、评审、测试、发布与归档。
 > 配套文件：[技术架构约束](../architecture/constraints.md)、[编码质量标准](coding-standards.md)、[OpenSpec 项目上下文](../../openspec/config.yaml)、[OpenSpec 项目总览](../../openspec/README.md)。
-> 设计来源：[多场景动画视频工具 V0.9.2 完整技术设计方案](../多场景动画视频工具_V0.9.2完整技术设计方案.md)。
+> 设计来源：[映序 V0.9.6 完整技术设计方案](../映序_V0.9.6_完整技术设计方案.md)。
 >
 > 本文不新增产品范围或验收门禁；产品范围以 §30 为准，验收以 §39.3 为准。本文规定“如何开发、如何评审、如何证明完成”。与设计原文冲突时，以设计原文为准并走 ADR 修订。
 
@@ -10,7 +10,7 @@
 
 | 规范 | 回答的问题 |
 |---|---|
-| V0.9.2 设计方案 | 产品范围、行为与验收是什么 |
+| V0.9.6 设计方案 | 产品范围、行为与验收是什么 |
 | [技术架构约束](../architecture/constraints.md) | 哪些架构边界不可违反 |
 | 本文（开发规范） | 如何组织工作、评审与交付 |
 | [编码质量标准](coding-standards.md) | 代码本身必须达到什么质量 |
@@ -42,7 +42,7 @@
 
 ## 3. 仓库结构、语言与工具链
 
-- 逻辑目录遵循 V0.9.2 §23：`apps/`（`core-host`、`desktop-tauri`、`cli`、`mcp-server`）、`kernel/`、`contracts/`、`components/`、`providers/`、`adapters/`、`storage/`、`packs/`、`tests/`。允许小 crate 初期合并，但依赖方向与模块边界必须保持。
+- 逻辑目录遵循 V0.9.6 §23：`apps/`（`core-host`、`desktop-tauri`、`cli`、`mcp-server`）、`kernel/`、`contracts/`、`components/`、`providers/`、`adapters/`、`storage/`、`packs/`、`tests/`。允许小 crate 初期合并，但依赖方向与模块边界必须保持。
 - 技术基线为 Rust Core、Tauri 2、Vue 3/TypeScript、SQLite/Blob 与独立 Worker。Rust/Node/Tauri/数据库/SQLite 扩展等具体版本、MSRV 和构建配置在 S0/S0.5 冻结并写入锁定文件；不得使用未登记的浮动版本。
 - Rust 的 `rustfmt`、Clippy、`cargo check`、`cargo test` 与 Vue/TS 的 ESLint、Prettier、`vue-tsc`、前端测试、正式构建等具体质量工具与执行要求，以 [编码质量标准](coding-standards.md) 为准并在仓库脚手架中落地。
 - 格式化、静态检查、构建、测试命令必须在首次创建代码时写入仓库并在 CI 中执行；所有合并必须通过这些检查。不得靠本地手工跳过或仅凭口头确认。
@@ -158,7 +158,7 @@
 
 | 阶段 | 必须动作 | 通过条件与证据 |
 |---|---|---|
-| 1. 需求理解 | 阅读 V0.9.2 相关范围/验收、当前 change 的 proposal/specs/design/tasks、用户目标与明确排除项；确认发布单元和审批边界 | 能写出该任务对应的 Requirement/验收条件、范围与非目标，无未解决的需求歧义 |
+| 1. 需求理解 | 阅读 V0.9.6 相关范围/验收、当前 change 的 proposal/specs/design/tasks、用户目标与明确排除项；确认发布单元和审批边界 | 能写出该任务对应的 Requirement/验收条件、范围与非目标，无未解决的需求歧义 |
 | 2. 设计核对 | 核对架构约束、状态所有权、依赖方向、契约/Schema、数据/迁移、安全/许可、替代方案与 ADR 触发条件 | 设计与架构约束一致；需要 ADR 的变化已形成或明确阻塞，否则不进入实现 |
 | 3. 现状分析 | 查看现有代码、测试、能力探测、Schema/数据、构建配置、已知失败与依赖；不得凭假设判断 | 明确现有可复用能力、缺口、风险与本次最小改动范围 |
 | 4. 实施计划 | 将工作映射到 OpenSpec 任务并补充必要验证；定义测试、fixture、回滚/清理与依赖顺序 | 任务有可执行验证方式；依赖、顺序、证据与完成标准清晰可执行 |

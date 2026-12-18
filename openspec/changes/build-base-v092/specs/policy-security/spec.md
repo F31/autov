@@ -21,6 +21,12 @@
 - **THEN** 系统仍要求新的外发与收费授权
 - **AND** 上限数值本身不被解释为目的地许可
 
+#### Scenario: 内容确认不构成外发或付费授权
+- **GIVEN** 用户确认了一次本地文本修改或草稿采用
+- **WHEN** 后续步骤可能调用远程模型、生成或收费服务
+- **THEN** 内容确认不视为外发、费用或新目的地授权，系统仍要求相应 Grant
+- **AND** 本地草稿保存、视图切换与预览不产生外发或收费
+
 ### Requirement: 可信签发与撤销
 ApprovalGrant MUST 由可信本地 UI 或用户预先配置的受限渠道签发，Agent、Skill、MCP、知识和记忆 MUST NOT 自行签发或扩大；执行前以及每次收费、外发或不可逆步骤 MUST 重新校验撤销、期限与权限 epoch。撤销只阻止未来副作用，不回滚已发生费用或已发送数据；预算 MUST 以 reserved、committed、released、unknown 记录。
 

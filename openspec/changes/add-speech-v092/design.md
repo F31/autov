@@ -1,7 +1,7 @@
 # Design
 
 ## Context
-Base（`build-base-v092`）已定义单写宿主、PreparationPlan、Policy 授权、Job/Lease、精确时间/样本、Caption/Cue、Revision 采用与最小记忆边界。Speech S 只新增 Provider 与领域行为，不能绕开这些合同；音频/字幕导入路径在没有任何语音模型时必须继续工作。来源：[V0.9.3 设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) §30.1.1、§33.2、§38.2。
+Base（`build-base-v092`）已定义单写宿主、PreparationPlan、Policy 授权、Job/Lease、精确时间/样本、Caption/Cue、Revision 采用与最小记忆边界。Speech S 只新增 Provider 与领域行为，不能绕开这些合同；音频/字幕导入路径在没有任何语音模型时必须继续工作。来源：[V0.9.6 设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>) §30.1.1、§33.2、§38.2。
 
 ## Goals / Non-Goals
 

@@ -1,10 +1,10 @@
 # 技术架构约束
 
-> 状态：现行工程约束。适用于 V0.9.2 的设计、实现、评审、测试与归档。
-> 设计基线：[多场景动画视频工具 V0.9.2 完整技术设计方案](../多场景动画视频工具_V0.9.2完整技术设计方案.md)。
+> 状态：现行工程约束。适用于 V0.9.6 + R4 的设计、实现、评审、测试与归档。
+> 设计基线：[映序 V0.9.6 完整技术设计方案](../映序_V0.9.6_完整技术设计方案.md)。
 > 配套规范：[开发规范](../development/standards.md)、[编码质量标准](../development/coding-standards.md)、[OpenSpec 项目上下文](../../openspec/config.yaml)。
 >
-> 优先级与边界：产品范围以 V0.9.2 §30 为唯一入口，验收以 §39.3 为唯一矩阵；本文不新增产品范围、功能门禁或独立发布单元，只把设计中的架构约束固化为工程执行规则。若本文与设计原文冲突，以设计原文为准，并按开发规范提交 ADR 与本文修订。
+> 优先级与边界：产品范围以 V0.9.6 §30 为唯一入口，验收以 §39.3 为唯一矩阵；本文不新增产品范围、功能门禁或独立发布单元，只把设计中的架构约束固化为工程执行规则。若本文与设计原文冲突，以设计原文为准，并按开发规范提交 ADR 与本文修订。
 >
 > 关键词约定：**必须/禁止/不得** 表示强制要求；**应当** 表示默认要求，偏离必须有记录；**可以** 表示允许的选择。架构约束必须由代码依赖检查、接口契约、权限校验和自动化测试落实，不能只写在文档、注释或提示词中。
 
@@ -119,10 +119,10 @@
 
 | 约束来源 | 本文章节 | 主要落实位置 |
 |---|---|---|
-| V0.9.2 §4–§9 | 1–4 | Base `platform-runtime`、`composition-authoring`、`planning-execution`、`policy-security`；Base 任务组 3、5、7 |
-| V0.9.2 §17–§21、§23–§24 | 3–7 | Base 任务组 6–8、架构测试与恢复/安全测试 |
-| V0.9.2 §27、§30、§39 | 6–7 | 各 release change 的 proposal/design/tasks；OpenSpec 发布门禁 |
-| V0.9.2 §37–§38 | 5–7 | Technical 3D、Speech、G01、DA01、DG01、A01、K01 独立 change |
+| V0.9.6 §4–§9 | 1–4 | Base `platform-runtime`、`composition-authoring`、`planning-execution`、`policy-security`；Base 任务组 3、5、7、14 |
+| V0.9.6 §17–§21、§23–§24 | 3–7 | Base 任务组 6–8、14–15、架构测试与恢复/安全测试 |
+| V0.9.6 §27、§30、§39 | 6–7 | 各 release change 的 proposal/design/tasks；OpenSpec 发布门禁 |
+| V0.9.6 §37–§38 | 5–7 | Technical 3D、Speech、G01、DA01、DG01、A01、K01 独立 change |
 | 项目架构宪章（本次补充） | 1–8 | 本文、开发规范、`openspec/config.yaml`、根目录 `AGENTS.md` |
 
 配套执行规则、任务完成自查清单和证据格式见 [开发规范](../development/standards.md)；代码级质量、工具检查与任务结束报告要求见 [编码质量标准](../development/coding-standards.md)。

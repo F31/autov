@@ -1,7 +1,7 @@
 # Design
 
 ## Context
-Base 已定义唯一 Composition Revision、Plan/Job、精确时间、2D Renderer、FFmpeg 与 PublishKit。D 必须复用这些机制，不建立三维专属项目库、Agent Runtime 或时间轴；2.5D 仍由 Base 的主 2D Renderer 完成，不得通过 C 门禁。来源：[设计方案](<../../../docs/多场景动画视频工具 V0.9.3 完整技术设计方案.md>) §10.3.3、§19、§30.2、§37。
+Base 已定义唯一 Composition Revision、Plan/Job、精确时间、2D Renderer、FFmpeg 与 PublishKit。D 必须复用这些机制，不建立三维专属项目库、Agent Runtime 或时间轴；2.5D 仍由 Base 的主 2D Renderer 完成，不得通过 C 门禁。来源：[设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>) §10.3.3、§19、§30.2、§37。
 
 ## Goals / Non-Goals
 

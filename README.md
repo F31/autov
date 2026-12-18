@@ -1,6 +1,6 @@
 # autov
 
-本地优先的多场景动画视频创作工具。唯一设计基线是 [V0.9.2 完整技术设计方案](docs/多场景动画视频工具_V0.9.2完整技术设计方案.md)，范围以 §30、验收以 §39.3 为准；工程约束见 [技术架构约束](docs/architecture/constraints.md)、[开发规范](docs/development/standards.md) 与 [编码质量标准](docs/development/coding-standards.md)。
+本地优先的多场景动画视频创作工具。当前设计基线是 [V0.9.6 完整技术设计方案](docs/映序_V0.9.6_完整技术设计方案.md)，交互基线为 [R4 UI/UE 设计及开发指南](docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md)；范围以 §30、验收以 §39.3 为准。工程约束见 [技术架构约束](docs/architecture/constraints.md)、[开发规范](docs/development/standards.md) 与 [编码质量标准](docs/development/coding-standards.md)。
 
 当前状态：S0 的 G01/G02/G03/G06/GLink 已有实验证据；G05 与 Agent Runtime PoC（任务 1.8）仍作为 Base 后续缺口。已按用户批准的 M0 核心范围建立生产 Rust 工作区，并跑通一个真实 Core Host → Revision 命令 → Plan/Job → rust-skia 渲染 → FFmpeg 编码/M0 探测的垂直切片。**这是 M0 核心技术预览，不是完整 Base 发布**；S0.5/S1 任务勾选仍在收口。详见 [M0 核心切片证据报告](reports/M0-2026-12-16-runnable-core-slice.md)。
 

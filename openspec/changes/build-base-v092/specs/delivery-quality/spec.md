@@ -57,6 +57,33 @@ AcceptanceReport SHALL 记录 goal、Revision、Plan、Job、必需产物、技�
 - **THEN** 审阅被拒绝，报告保持原有状态
 - **AND** 严重技术失败只能进入 rejected/blocked，不能通过人工或 Agent 声明变为 accepted
 
+### Requirement: 视频检查快照与验收证据
+CheckIssue/CheckSnapshot SHALL 聚合校验器、分析、Policy、Job 与 Delivery 的只读结果，记录规则集版本、输入摘要、已执行与缺项范围、严重度与覆盖情况、稳定目标、证据、建议与定位；顶部计数与清单 MUST 来自同一快照并去重，草稿预检 MUST 单列。检查范围为当前已采用 Revision，修改后旧结论 MUST 标为过期并重查；未执行、不可用、已过期与不适用须分开，必检项缺证据不得通过。AcceptanceReport MUST 记录每项 rule_id/版本、expected/actual、evidence_ref、severity、verifier、status 与 missing reason，并标注 measured/sourced/illustrative 与 review_required；零计数、人工接受或 Agent 声明不得替代证据，严重技术/许可/授权失败 MUST 阻止交付。
+
+#### Scenario: 检查计数与清单来自同一快照
+- **GIVEN** 多个校验器返回了不同严重度与覆盖范围的问题
+- **WHEN** 客户端读取视频检查
+- **THEN** 顶部计数与唯一清单来自同一快照，每项包含规则、版本、范围、目标与定位
+- **AND** 未执行、不适用与已过期分别显示，草稿预检不计入已采用版本计数
+
+#### Scenario: 修订后旧检查过期并重查
+- **GIVEN** r1 的视频检查曾全部通过
+- **WHEN** 用户创建 r2 或修改输入后请求交付
+- **THEN** r1 结论对 r2 标为过期并要求复查，不显示为全部通过
+- **AND** 只有规则、输入摘要与依赖一致且可证明无关的证据才可复用并关联新快照
+
+#### Scenario: 未生成首片不阻止首次渲染
+- **GIVEN** 项目尚未生成任何成片
+- **WHEN** 用户请求视频检查或成片后检查
+- **THEN** 成片后项显示为待生成，不反过来阻止首次正式渲染
+- **AND** 缺少生产所需资源或权限时阻止相应任务，不把未检查显示为通过
+
+#### Scenario: 示意标记进入验收证据
+- **GIVEN** 成片包含 2.5D 等距示意或生成媒体
+- **WHEN** 验收与知识审阅生成
+- **THEN** 相关 scene_checks/source_claim_reviews 标注 illustrative、sourced 或 measured 与 review_required
+- **AND** 未审阅不等于失败，但不得把示意内容标记为真实结构或已核实
+
 ### Requirement: 外部路径导出
 外部导出 SHALL 仅允许 accepted AcceptanceReport 中的必需产物；写入 MUST 使用目标目录内的临时文件、读写同步和原子替换，失败不得破坏已存在文件。目标位于受管 `.autov` 区域 MUST 被拒绝；覆盖已存在文件 MUST 由可信本地渠道显式确认。每次成功导出 SHOULD 记录包含产物 hash、字节数、覆盖标记、actor 与脱敏目标路径的 ExportReceipt，外部目录 MUST NOT 成为 Blob/Content 权威。
 

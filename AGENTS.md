@@ -1,13 +1,13 @@
 # AGENTS.md
 
-本仓库的设计与开发工作必须遵循 V0.9.2 设计基线及下列现行规范。本文件只作为入口，不复制或替代规范正文。
+本仓库的设计与开发工作必须遵循 V0.9.6 + R4 现行设计基线及下列现行规范。本文件只作为入口，不复制或替代规范正文。
 
 ## 必须阅读
 
 - [技术架构约束](docs/architecture/constraints.md)
 - [开发规范](docs/development/standards.md)
 - [编码质量标准](docs/development/coding-standards.md)
-- [V0.9.2 完整技术设计方案](docs/多场景动画视频工具_V0.9.2完整技术设计方案.md)
+- [V0.9.6 完整技术设计方案](docs/映序_V0.9.6_完整技术设计方案.md)
 - [OpenSpec 项目上下文](openspec/config.yaml)
 - 当前 OpenSpec change 的 `proposal.md`、`design.md`、`specs/` 与 `tasks.md`，以及相关 ADR 和主规格
 - 当前任务涉及的实际能力探测、Schema 与测试记录

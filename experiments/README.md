@@ -1,6 +1,6 @@
 # S0 实验工作区
 
-本目录只承载 [V0.9.2 设计方案](../docs/多场景动画视频工具_V0.9.2完整技术设计方案.md) 中 **Base S0 证伪实验** 的隔离 Harness、fixture、脚本与证据。
+本目录只承载 [V0.9.6 设计方案](../docs/映序_V0.9.6_完整技术设计方案.md) 中 **Base S0 证伪实验** 的隔离 Harness、fixture、脚本与证据。
 
 它不是正式 Runtime、正式 Job 执行器、项目数据库或第二套创作事实。实验代码不得被生产应用（`apps/`、`kernel/`、`contracts/`、`components/`、`providers/`、`adapters/`、`storage/`）引用，生产线也不得依赖本目录的包、数据库、脚本或本地路径。
 

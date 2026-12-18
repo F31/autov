@@ -66,6 +66,48 @@ Host SHALL 通过 intent/commit journal 协调 Blob 与 SQLite，启动时核对
 - **THEN** 系统明确报告损坏并拒绝把相关产物标为可用
 - **AND** 保留可恢复的其他数据，不静默删除
 
+### Requirement: 草稿、版本与项目状态持久化
+SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、EditingDraft、ProposalRecord、NamedVersion 与个人恢复位置提供权威存储与查询索引；草稿写入 MUST 经 Unit of Work 与 draft_seq 条件更新，回执只在事务提交后返回。备份与恢复 MUST 覆盖项目状态、命名版本与显式选择的草稿并校验引用，恢复到新项目时 MUST NOT 继承来源的授权、运行租约、Job、费用或交付记录。
+
+#### Scenario: 草稿条件写入与故障回滚
+- **GIVEN** 某草稿当前序号为 4
+- **WHEN** 客户端以 expected_seq 4 保存并在写入中注入存储故障
+- **THEN** 不产生新草稿、序号或成功回执，调用方保留输入并可显式重试
+- **AND** 成功重试后只新增一次序号，旧回执不能覆盖更新后的内容
+
+#### Scenario: 备份包含命名版本与所选草稿
+- **GIVEN** 项目具有命名版本、选定草稿与交付记录
+- **WHEN** 用户执行一致性备份并恢复到新项目
+- **THEN** 命名版本、所选草稿与引用在哈希校验后恢复，原项目保持不变
+- **AND** 恢复不包含可用授权、运行租约、自动继续的付费任务或未选择的草稿
+
+#### Scenario: 项目状态与元数据版本 CAS
+- **GIVEN** 项目元数据版本为 7
+- **WHEN** 一个基于版本 7 的改名/归档请求在版本已前进后提交
+- **THEN** 请求返回冲突且不改变状态，客户端可重新读取后重试
+- **AND** 归档或回收站状态阻止新写入与生产，在途任务按原授权处理
+
+### Requirement: 活跃 Schema 与一次性迁移
+后续重构 SHALL 以 V0.9.6 当前基线作为唯一活跃数据库/API/Composition/Pack Schema，不保留逐版本运行时兼容链或永久旧字段分支；升级 MUST 先备份，通过一次性版本化迁移或保留原文件只读处理，迁移失败 MUST 回滚并保留可读备份。浏览器原型的 localStorage 数据 MUST NOT 自动导入正式工作区。
+
+#### Scenario: 旧快照不再形成运行时兼容负担
+- **GIVEN** 一个早于当前基线的 Composition、Pack 或数据库快照
+- **WHEN** 当前基线运行时打开或校验它
+- **THEN** 运行时拒绝该旧版本，或仅由一次性离线迁移器转换/只读保留
+- **AND** 不保留逐版本兼容分支与双重字段解释，不静默改写历史 Revision
+
+#### Scenario: 迁移失败回滚并保留备份
+- **GIVEN** 一次工作区升级在 Schema 迁移中途失败
+- **WHEN** 系统执行回滚与恢复检查
+- **THEN** 原数据库与可读备份保留，项目不进入可用新版本状态
+- **AND** 用户可查看失败原因并以备份恢复或只读方式继续排查
+
+#### Scenario: 原型数据不自动进入正式工作区
+- **GIVEN** 浏览器原型中存在 localStorage 演示项目
+- **WHEN** 正式桌面端首次打开工作区
+- **THEN** 系统不自动导入这些演示数据，正式项目仍由 Core Host 管理
+- **AND** 原型状态不构成正式 Revision、草稿回执或交付记录
+
 ### Requirement: 事件与审计游标
 领域事件 SHALL 使用统一信封并携带关联与因果关系；事务 outbox MUST 以至少一次方式投递，消费者按 event_id 幂等，过期游标须返回完整快照提示，大型媒体与凭据 MUST NOT 进入事件 Payload。
 
