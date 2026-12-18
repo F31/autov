@@ -326,6 +326,16 @@ fn draft_content_digest(
     })?)
 }
 
+pub fn editing_draft_content_digest(draft: &EditingDraft) -> CoreResult<ContentHash> {
+    draft_content_digest(
+        draft.kind,
+        &draft.target,
+        &draft.base_revision_id,
+        &draft.payload,
+        &draft.asset_refs,
+    )
+}
+
 fn receipt_from_stored(
     request: &SaveDraftRequest,
     stored: &StoredDraftRequest,

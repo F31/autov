@@ -2,7 +2,7 @@
 
 ## Why
 
-V0.9.6 在 V0.9.3/V0.9.5 的基础上，把创作者最常遇到的三件事列为 Base 阻断要求：本机是否已保存草稿、修改是否已采用为 Revision、指定版本是否已交付；三者分别由草稿写入回执、Revision 提交回执和交付记录证明。R4 将工作台定为创作方案/脚本分镜/动画编辑/时间轴四视图与右侧唯一编辑面板；V0.9.6 增加 EditingDraft、CreationProposal、NamedVersion、项目生命周期、视频检查快照与导出版本绑定，并明确手工路径始终可用、关闭 AI 不阻塞创作。Base 仍是首个可独立发布的单元；当前仓库已有生产 Rust 垂直切片、SQLite Schema v18、Composition Schema v7 与 57/124 项 Base 任务证据（Core Host/IPC、Revision、Plan/Job、Policy、导入、恢复、远程对账与验收导出，以及任务 14.1–14.3 的当前基线重构、项目生命周期、草稿与个人恢复位置持久化），但 B01–B10 的完整产品、R4 工作台、草稿/候选/版本、视频检查、桌面/MCP、黄金 A/B、M1 与发布门禁仍未完成。详见 [V0.9.6 设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>) §10.6、§11.6、§16.5、§17.5、§22、§30.1、§39.3 与 [R4 UI/UE 指南](<../../../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>)。
+V0.9.6 在 V0.9.3/V0.9.5 的基础上，把创作者最常遇到的三件事列为 Base 阻断要求：本机是否已保存草稿、修改是否已采用为 Revision、指定版本是否已交付；三者分别由草稿写入回执、Revision 提交回执和交付记录证明。R4 将工作台定为创作方案/脚本分镜/动画编辑/时间轴四视图与右侧唯一编辑面板；V0.9.6 增加 EditingDraft、CreationProposal、NamedVersion、项目生命周期、视频检查快照与导出版本绑定，并明确手工路径始终可用、关闭 AI 不阻塞创作。Base 仍是首个可独立发布的单元；当前仓库已有生产 Rust 垂直切片、SQLite Schema v19、Composition Schema v7 与 58/124 项 Base 任务证据（Core Host/IPC、Revision、Plan/Job、Policy、导入、恢复、远程对账与验收导出，以及任务 14.1–14.4 的当前基线重构、项目生命周期、草稿与个人恢复位置持久化、候选预览/采用），但 B01–B10 的完整产品、R4 工作台、候选 UI/Agent、候选/版本体验、视频检查、桌面/MCP、黄金 A/B、M1 与发布门禁仍未完成。详见 [V0.9.6 设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>) §10.6、§11.6、§16.5、§17.5、§22、§30.1、§39.3 与 [R4 UI/UE 指南](<../../../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>)。
 
 Base 的产品价值不是“能导出视频”，而是用户能用自然语言或普通向导，在不理解 Provider、Job、IR 的情况下得到可编辑、可局部修改、可追溯的真实成片，并且清楚知道草稿、已采用版本与交付的区别。黄金 A（文档培训）与黄金 B（长转短）是这条路径的必要证据；同时无 LLM 路径必须与 Agent 路径使用同一 IR 与命令语义，M1 必须真实完成受控自动组合。V0.9.6 的 R4 交互正确性（草稿恢复、项目生命周期、四视图、检查定位、导出版本绑定）同为 Base blocking；变更目录名保留历史创建名 `build-base-v092`，当前设计基线以 V0.9.6 + R4 为准。
 
@@ -39,7 +39,7 @@ Base 的产品价值不是“能导出视频”，而是用户能用自然语言
 
 ## Impact
 
-- 当前已有生产 Rust 实现、Schema v18 与测试证据；任务 14.1 已按重构方式收敛当前基线，删除旧版 Composition/Pack/SQLite 运行时兼容链与兼容 fixture，并将 SQLite 改为单一基线 DDL；任务 14.2–14.3 已实现项目状态/metadata_version、NamedVersion/ProjectOrigin、fork/restore、归档只读、回收站忙碌检查、EditingDraft/保存回执、个人恢复位置及 v15 离线迁移，Host API 协议升至 5；其余任务 14–15 将新增候选表、Host API 请求/响应、Tauri 桌面工作台与可能的前端结构，并需同步契约、迁移、权限、错误码与测试；V096-T01～T08 尚无完整证据。
+- 当前已有生产 Rust 实现、Schema v19 与测试证据；任务 14.1 已按重构方式收敛当前基线，删除旧版 Composition/Pack/SQLite 运行时兼容链与兼容 fixture，并将 SQLite 改为单一基线 DDL；任务 14.2–14.4 已实现项目状态/metadata_version、NamedVersion/ProjectOrigin、fork/restore、归档只读、回收站忙碌检查、EditingDraft/保存回执、个人恢复位置、CreationProposal/preview_change/adopt_proposal 及 v15 离线迁移，Host API 协议升至 5；其余任务 14–15 将新增 Host API 请求/响应、Tauri 桌面工作台、候选 UI/Agent 与可能的前端结构，并需同步契约、迁移、权限、错误码与测试；V096-T01～T08 尚无完整证据。
 - 影响未来的 apps（`core-host`、`desktop-tauri`、`cli`、`mcp-server`）、kernel、contracts、components、providers、storage、packs 与测试目录，对应关系见 `design.md`。
 - Base 发布受独立门禁约束：必须在 H0 环境通过适用 blocking 项、形成 B01–B10 证据并验证无 Speech/3D/生成依赖的离线路径；S0 证伪失败或 S0.5 冻结不通过时不得进入受影响的实现阶段。
 - 预期外部依赖包括 FFmpeg 构建及许可、一个经 PoC 选定的主 2D Renderer、一个经 PoC 选定的内置 Agent Runtime、字体与示例素材许可。未取得证据与许可的候选不得进入发布包。

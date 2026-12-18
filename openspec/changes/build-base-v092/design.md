@@ -2,7 +2,7 @@
 
 ## Context
 
-设计来源为 [V0.9.6 完整技术设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>)、[R4 UI/UE 设计及开发指南](<../../../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>) 与 [R4 交互原型](<../../../docs/映序_V0.9.5_UI交互原型_R4.html>)；V0.9.2/V0.9.3 原文与既有 ADR 包作为历史基线保留。§30.1 是 Base 唯一范围，§39.3 是 Base 唯一验收矩阵；V0.9.6 增加 V096-T01～T08，R4 对 B01/B02/B03/B05/B07/B08/B09/B10 的交互正确性约束均为 blocking。工程实现还受 [技术架构约束](../../../docs/architecture/constraints.md)、[开发规范](../../../docs/development/standards.md) 与 [编码质量标准](../../../docs/development/coding-standards.md) 约束；本文的设计决策、规格与任务不得违反这些规范，规范冲突按前者基线处理。当前仓库已有生产 Rust 实现、SQLite Schema v18（34 张表，单一基线 DDL）、Composition Schema v7、Component Pack Schema v7、Host API 协议 5、352 项测试与 57/124 项已勾选 Base 任务；任务 14.1–14.3 已完成当前基线重构、项目生命周期、草稿与个人恢复位置持久化及 v15 离线迁移，未完成项及其证据边界保持在 tasks.md 与报告中。V0.9.6 不新增架构层、数据库服务或默认引擎，其优化落到现有组件与规格增量；其余任务 14–15 的实现将新增必要的本地表、应用用例、协议与工作台界面。
+设计来源为 [V0.9.6 完整技术设计方案](<../../../docs/映序_V0.9.6_完整技术设计方案.md>)、[R4 UI/UE 设计及开发指南](<../../../docs/映序_V0.9.5_UI-UE设计及开发指南_R4.md>) 与 [R4 交互原型](<../../../docs/映序_V0.9.5_UI交互原型_R4.html>)；V0.9.2/V0.9.3 原文与既有 ADR 包作为历史基线保留。§30.1 是 Base 唯一范围，§39.3 是 Base 唯一验收矩阵；V0.9.6 增加 V096-T01～T08，R4 对 B01/B02/B03/B05/B07/B08/B09/B10 的交互正确性约束均为 blocking。工程实现还受 [技术架构约束](../../../docs/architecture/constraints.md)、[开发规范](../../../docs/development/standards.md) 与 [编码质量标准](../../../docs/development/coding-standards.md) 约束；本文的设计决策、规格与任务不得违反这些规范，规范冲突按前者基线处理。当前仓库已有生产 Rust 实现、SQLite Schema v19（36 张表，单一基线 DDL）、Composition Schema v7、Component Pack Schema v7、Host API 协议 5、359 项测试与 58/124 项已勾选 Base 任务；任务 14.1–14.4 已完成当前基线重构、项目生命周期、草稿/个人恢复位置与候选采用及 v15 离线迁移，未完成项及其证据边界保持在 tasks.md 与报告中。V0.9.6 不新增架构层、数据库服务或默认引擎，其优化落到现有组件与规格增量；其余任务 14–15 的实现将新增必要的本地表、应用用例、协议与工作台界面。
 
 实现目标是先形成一条可运行、可证伪的本地垂直链路：目标/素材 → 上下文 → 人工或 Agent 提案 → Composition Revision → 准备与采用 → 编译 → 授权 → Job/Worker → 质量检查 → PublishKit。Base 不能依赖 Speech S、Technical 3D Pack 或任何生成模型；无 LLM、无独显的向导路径也必须可以完成真实成片。
 
@@ -96,7 +96,7 @@ V0.9.3 不改变单写 Host、唯一 Composition/Plan、Job/Worker 与独立发�
 
 ### D11. V0.9.6 编辑状态与项目生命周期
 
-EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者持有并进入同一 SQLite Unit of Work；草稿以 `(workspace, project, actor, kind, target)` 与 `draft_seq` 条件写入，只有事务提交后的回执才算“已保存”。`preview_change` 与 `adopt_proposal` 使用固定 base_revision、草稿序号/摘要、目标锁、权限与幂等键；采用只创建一个 Revision，只消费匹配草稿，失败全部回滚。NamedVersion 只引用不可变 Revision；复制或从命名版本恢复创建独立项目，不继承草稿、Job、审批、验收或交付。项目 active/archived/recycled 状态与 metadata_version 由 Project 管理，归档/回收站阻止新写入与生产但不取消已授权在途任务。EditorContext 仅属于桌面会话与个人恢复位置，不进入创作事实、Plan 或 MCP 私有工具。备选是把草稿/候选放进浏览器 localStorage 或在 UI 中直接修改 IR；前者无法满足本地单写与多窗口一致性，后者违反 Revision 唯一事实，拒绝。2026-12-18 任务 14.2–14.3 已实现 ProjectState/metadata_version、NamedVersion/ProjectOrigin、fork/restore、归档只读、回收站忙碌检查、EditingDraft/保存回执、个人恢复位置与 v15 离线迁移；候选与 R4 工作台仍待实现。
+EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者持有并进入同一 SQLite Unit of Work；草稿以 `(workspace, project, actor, kind, target)` 与 `draft_seq` 条件写入，只有事务提交后的回执才算“已保存”。`preview_change` 与 `adopt_proposal` 使用固定 base_revision、草稿序号/摘要、目标锁、权限与幂等键；采用只创建一个 Revision，只消费匹配草稿，失败全部回滚。NamedVersion 只引用不可变 Revision；复制或从命名版本恢复创建独立项目，不继承草稿、Job、审批、验收或交付。项目 active/archived/recycled 状态与 metadata_version 由 Project 管理，归档/回收站阻止新写入与生产但不取消已授权在途任务。EditorContext 仅属于桌面会话与个人恢复位置，不进入创作事实、Plan 或 MCP 私有工具。备选是把草稿/候选放进浏览器 localStorage 或在 UI 中直接修改 IR；前者无法满足本地单写与多窗口一致性，后者违反 Revision 唯一事实，拒绝。2026-12-18 任务 14.2–14.4 已实现 ProjectState/metadata_version、NamedVersion/ProjectOrigin、fork/restore、归档只读、回收站忙碌检查、EditingDraft/保存回执、个人恢复位置、CreationProposal/preview_change/adopt_proposal 与 v15 离线迁移；候选 UI/Agent 与 R4 工作台仍待实现。
 
 ### D12. R4 四视图、视频检查与导出版本绑定
 
@@ -106,7 +106,7 @@ EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者�
 
 用户明确要求后续按重构方式推进，不把旧版本兼容作为实现约束。活跃的 Composition、Component Pack、SQLite、Host API 与前端协议收敛为 V0.9.6 当前基线；新增/修改的任务不得为旧字段、旧协议或旧 Schema 保留长期运行时兼容分支、双写解释与逐版本兼容测试。已有工作区升级前备份，通过一次性版本化迁移器转换或保留原文件只读；迁移失败回滚并保留可读备份；历史 Revision 的读取不要求当前运行时同时维护多版本执行路径。旧浏览器原型（含 localStorage 演示数据）不自动导入正式工作区。此决策不降低历史不可变性与审计要求：已交付 Blob、审计记录与历史 Revision 仍以只读方式保留，但不再为“旧运行时兼容”增加产品范围。
 
-2026-12-18 任务 14.1 已落实该决策：删除 Composition v1–v6、Component Pack v1–v6 与 SQLite v1–v14 的运行时兼容/迁移代码和 fixture；SQLite 改由单一 `schema_baseline.sql` 创建；RightsRecord 旧布尔字段移除；Host/Worker 仅接受当前协议；旧数据库/旧快照返回 `UnsupportedSchemaVersion`。任务 14.2–14.3 已将当前基线推进到 SQLite Schema v18（34 张表，Host API 协议 5），并实现 v15→当前基线的离线迁移入口：先 `VACUUM INTO` 备份、拒绝活动任务/未知远端、单事务升级、失败回滚。完整测试为 352 passed / 2 ignored；更旧版本数据库仍不在迁移范围内，需按发布迁移策略补齐。证据见 [基线重构报告](../../../reports/S1-2026-12-18-v096-baseline-refactor.md)、[项目生命周期报告](../../../reports/S1-2026-12-18-v096-project-lifecycle.md) 与 [草稿与保存回执报告](../../../reports/S1-2026-12-18-v096-drafts.md)。
+2026-12-18 任务 14.1 已落实该决策：删除 Composition v1–v6、Component Pack v1–v6 与 SQLite v1–v14 的运行时兼容/迁移代码和 fixture；SQLite 改由单一 `schema_baseline.sql` 创建；RightsRecord 旧布尔字段移除；Host/Worker 仅接受当前协议；旧数据库/旧快照返回 `UnsupportedSchemaVersion`。任务 14.2–14.4 已将当前基线推进到 SQLite Schema v19（36 张表，Host API 协议 5），并实现 v15→当前基线的离线迁移入口：先 `VACUUM INTO` 备份、拒绝活动任务/未知远端、单事务升级、失败回滚。完整测试为 359 passed / 2 ignored；更旧版本数据库仍不在迁移范围内，需按发布迁移策略补齐。证据见 [基线重构报告](../../../reports/S1-2026-12-18-v096-baseline-refactor.md)、[项目生命周期报告](../../../reports/S1-2026-12-18-v096-project-lifecycle.md)、[草稿与保存回执报告](../../../reports/S1-2026-12-18-v096-drafts.md) 与 [候选与原子采用报告](../../../reports/S1-2026-12-18-v096-proposals.md)。
 
 ## 验证策略
 
@@ -129,7 +129,7 @@ EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者�
 - AI 价值可能不足 → 固定向导与手工路径为底线，自动模式仅在授权和真实证据内启用；不预设效率优势。
 - 3D/生成/Speech 易反向阻塞 Base → 能力、规格、任务与门禁分离，Release 清单逐项核对。
 - R4 工作台涉及多状态与异步预览，容易出现旧帧/旧候选泄露或 UI 缓存成为第二事实 → 统一以 Host/Revision 为权威，EditorContext 仅会话态，迟到结果按代次丢弃，所有写入走应用用例。
-- 基线重构已删除旧兼容代码/测试（任务 14.1）；v15→当前基线（v18）离线迁移已实现（任务 14.2–14.3），但更旧数据库、未来 Schema 变化与完整 Blob 升级流程仍需按发布策略继续验证。
+- 基线重构已删除旧兼容代码/测试（任务 14.1）；v15→当前基线（v19）离线迁移已实现（任务 14.2–14.4），但更旧数据库、未来 Schema 变化与完整 Blob 升级流程仍需按发布策略继续验证。
 
 ## 待冻结决策
 
@@ -148,4 +148,4 @@ EditingDraft、CreationProposal 与 NamedVersion 均由 project 状态所有者�
 | 草稿防抖/保存阈值、冲突恢复副本与最近位置范围 | S0/S0.5 与 G06（参考 350ms 起测，不作固定门禁） | Base 14.x、15.4 |
 | 视频检查规则集版本、检查阶段与复用证明 | S0.5/S2 契约测试 | Base 15.1、15.6 |
 | R4 四视图/抽屉断点与可达性基线 | 桌面交互评审与 V096-T05/T06 | Base 15.3、15.4 |
-| 离线迁移器与历史数据迁移策略 | 任务 14.2–14.3 已实现 v15→当前基线（v18）的数据库备份/迁移/回滚；更旧版本与后续 Schema 变化待发布迁移策略 | Base 发布前按需 |
+| 离线迁移器与历史数据迁移策略 | 任务 14.2–14.4 已实现 v15→当前基线（v19）的数据库备份/迁移/回滚；更旧版本与后续 Schema 变化待发布迁移策略 | Base 发布前按需 |

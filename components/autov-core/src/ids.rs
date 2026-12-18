@@ -2,8 +2,11 @@ use autov_contracts::canonical::sha256_hex;
 use autov_contracts::error::CoreResult;
 use autov_contracts::ids::{
     ArtifactId, AssetId, DraftId, ImportSessionId, JobId, LeaseId, NamedVersionId, NodeId, PlanId,
-    ProjectId, RevisionId,
+    ProjectId, ProposalId, RevisionId,
 };
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static PROPOSAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 fn short_hash(parts: &[&str], hex_chars: usize) -> String {
     let joined = parts.join("\u{1f}");
@@ -81,6 +84,33 @@ pub fn draft_id_for(
                 actor_id,
                 request_key,
                 timestamp.as_str()
+            ],
+            24
+        )
+    ))
+}
+
+pub fn proposal_id_for(
+    project_id: &ProjectId,
+    actor_id: &str,
+    base_revision_id: &RevisionId,
+    command_digest: &str,
+    now_ms: i64,
+) -> CoreResult<ProposalId> {
+    let timestamp = now_ms.to_string();
+    let sequence = PROPOSAL_SEQUENCE
+        .fetch_add(1, Ordering::Relaxed)
+        .to_string();
+    ProposalId::new(format!(
+        "proposal-{}",
+        short_hash(
+            &[
+                project_id.as_str(),
+                actor_id,
+                base_revision_id.as_str(),
+                command_digest,
+                timestamp.as_str(),
+                sequence.as_str(),
             ],
             24
         )

@@ -94,6 +94,42 @@ CREATE TABLE project_resume_positions (
     updated_at_ms INTEGER NOT NULL,
     PRIMARY KEY (workspace_id, project_id, actor_id)
 );
+CREATE TABLE project_proposals (
+    proposal_id TEXT PRIMARY KEY NOT NULL,
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    actor_id TEXT NOT NULL,
+    base_revision_id TEXT NOT NULL REFERENCES project_revisions (revision_id),
+    targets_json TEXT NOT NULL,
+    input_drafts_json TEXT NOT NULL,
+    commands_json TEXT NOT NULL,
+    command_digest TEXT NOT NULL CHECK (length(command_digest) = 64),
+    changed_objects_json TEXT NOT NULL,
+    affected_scene_ids_json TEXT NOT NULL,
+    warnings_json TEXT NOT NULL,
+    missing_requirements_json TEXT NOT NULL,
+    disposition TEXT NOT NULL CHECK (
+        disposition IN ('pending', 'adopted', 'dismissed', 'superseded')
+    ),
+    adopted_revision_id TEXT REFERENCES project_revisions (revision_id),
+    adopted_unchanged INTEGER NOT NULL CHECK (adopted_unchanged IN (0, 1)),
+    consumed_drafts_json TEXT NOT NULL,
+    adopted_changed_objects_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX project_proposals_scope_idx
+    ON project_proposals (workspace_id, project_id, actor_id, disposition, created_at_ms, proposal_id);
+CREATE TABLE project_proposal_adoptions (
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    actor_id TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    request_digest TEXT NOT NULL CHECK (length(request_digest) = 64),
+    proposal_id TEXT NOT NULL REFERENCES project_proposals (proposal_id),
+    created_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, project_id, actor_id, idempotency_key)
+);
 "#;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

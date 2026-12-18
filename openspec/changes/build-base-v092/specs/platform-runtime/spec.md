@@ -81,6 +81,12 @@ SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、Editi
 - **THEN** 返回该作者最后保存的视图、选区与播放头，其他作者和项目不可见
 - **AND** Revision、metadata_version 与生产指纹不因保存视图、选区或播放头而变化
 
+#### Scenario: 候选采用原子提交与回执丢失
+- **GIVEN** 一个待处理候选绑定输入草稿和基准 Revision
+- **WHEN** 采用在写入 Revision/head/草稿之后注入存储失败，或成功后回执丢失
+- **THEN** 失败时 head、Revision、候选状态与输入草稿均保持原样，不出现部分提交
+- **AND** 同幂等键重试只产生一个 Revision 并返回同一结果
+
 #### Scenario: 备份包含命名版本与所选草稿
 - **GIVEN** 项目具有命名版本、选定草稿与交付记录
 - **WHEN** 用户执行一致性备份并恢复到新项目

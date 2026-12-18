@@ -21,6 +21,7 @@ pub mod plan_observation;
 pub mod plan_support;
 pub mod policy;
 pub mod project;
+pub mod proposal;
 pub mod retention;
 pub mod semantic_targets;
 pub mod transaction;

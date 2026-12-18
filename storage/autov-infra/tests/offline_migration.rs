@@ -108,13 +108,15 @@ fn offline_migration_backs_up_then_upgrades_a_v15_workspace() {
                AND name IN (
                    'project_editing_drafts',
                    'project_draft_requests',
-                   'project_resume_positions'
+                   'project_resume_positions',
+                   'project_proposals',
+                   'project_proposal_adoptions'
                )",
             [],
             |row| row.get(0),
         )
         .expect("read draft and position tables");
-    assert_eq!(position_tables, 3);
+    assert_eq!(position_tables, 5);
     drop(connection);
     let project_id = ProjectId::new("legacy-project").expect("project id");
     let workspace_id = WorkspaceId::new("default").expect("workspace id");
@@ -180,7 +182,9 @@ fn failed_offline_migration_rolls_back_and_keeps_the_backup() {
                    'project_origins',
                    'project_editing_drafts',
                    'project_draft_requests',
-                   'project_resume_positions'
+                   'project_resume_positions',
+                   'project_proposals',
+                   'project_proposal_adoptions'
                )",
             [],
             |row| row.get(0),

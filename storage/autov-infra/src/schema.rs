@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 18;
+pub const SCHEMA_VERSION: u32 = 19;
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -55,7 +55,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("count schema tables");
-        assert_eq!(table_count, 34, "schema_migrations plus 33 active tables");
+        assert_eq!(table_count, 36, "schema_migrations plus 35 active tables");
 
         let asset_kind_column: i64 = connection
             .query_row(
@@ -75,6 +75,8 @@ mod tests {
             "project_editing_drafts",
             "project_draft_requests",
             "project_resume_positions",
+            "project_proposals",
+            "project_proposal_adoptions",
             "content_component_packs",
             "content_retention_roots",
             "job_remote_operations",

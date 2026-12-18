@@ -9,7 +9,9 @@
         "project_origins",
         "project_editing_drafts",
         "project_draft_requests",
-        "project_resume_positions"
+        "project_resume_positions",
+        "project_proposals",
+        "project_proposal_adoptions"
       ],
       "RevisionRepository": ["project_revisions"],
       "IdempotencyRepository": ["project_idempotency"],

@@ -28,7 +28,8 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
     ArtifactId, AssetId, DraftId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
-    NamedVersionId, NodeId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
+    NamedVersionId, NodeId, PackId, PlanId, ProjectId, ProposalId, RevisionId, SceneId,
+    WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease, RemoteOperation,
@@ -41,7 +42,11 @@ use autov_contracts::ports::{
     Repositories, RevisionRepository, StoredIdempotency,
 };
 use autov_contracts::project::{
-    NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec,
+    ChangedObject, CompositionCommand, NamedVersion, Project, ProjectOrigin, ProjectState,
+    Revision, VideoGoalSpec,
+};
+use autov_contracts::proposal::{
+    ProposalDisposition, ProposalInputDraft, ProposalRecord, StoredProposalAdoption,
 };
 use autov_contracts::time::RationalTime;
 use rusqlite::types::Value as SqlValue;
@@ -527,6 +532,36 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
         Ok(drafts)
     }
 
+    fn get_editing_draft_by_id(&mut self, draft_id: &DraftId) -> CoreResult<Option<EditingDraft>> {
+        self.transaction
+            .query_row(
+                "SELECT draft_id, workspace_id, project_id, actor_id, kind, target_key,
+                        target_json, base_revision_id, draft_seq, schema_version,
+                        payload_json, asset_refs_json, updated_at_ms
+                 FROM project_editing_drafts
+                 WHERE draft_id = ?1",
+                params![draft_id.as_str()],
+                editing_draft_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read editing draft by id", error))
+    }
+
+    fn delete_editing_draft(&mut self, draft_id: &DraftId, expected_seq: u64) -> CoreResult<bool> {
+        let deleted = self
+            .transaction
+            .execute(
+                "DELETE FROM project_editing_drafts
+                 WHERE draft_id = ?1 AND draft_seq = ?2",
+                params![
+                    draft_id.as_str(),
+                    to_sql_unsigned(expected_seq, "draft_seq")?
+                ],
+            )
+            .map_err(|error| sqlite_error("delete editing draft", error))?;
+        Ok(deleted == 1)
+    }
+
     fn get_draft_request(
         &mut self,
         workspace_id: &WorkspaceId,
@@ -631,6 +666,260 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("upsert resume position", error))?;
+        Ok(())
+    }
+
+    fn insert_proposal(&mut self, proposal: &ProposalRecord) -> CoreResult<()> {
+        proposal.validate()?;
+        let disposition = encode_token(&proposal.disposition, "proposal disposition")?;
+        let targets_json = encode_json(&proposal.targets, "proposal targets")?;
+        let input_drafts_json = encode_json(&proposal.input_drafts, "proposal input drafts")?;
+        let commands_json = encode_json(&proposal.commands, "proposal commands")?;
+        let changed_objects_json =
+            encode_json(&proposal.changed_objects, "proposal changed objects")?;
+        let affected_scene_ids_json =
+            encode_json(&proposal.affected_scene_ids, "proposal affected scenes")?;
+        let warnings_json = encode_json(&proposal.warnings, "proposal warnings")?;
+        let missing_requirements_json = encode_json(
+            &proposal.missing_requirements,
+            "proposal missing requirements",
+        )?;
+        let consumed_drafts_json =
+            encode_json(&proposal.consumed_drafts, "proposal consumed drafts")?;
+        let adopted_changed_objects_json = encode_json(
+            &proposal.adopted_changed_objects,
+            "proposal adopted changes",
+        )?;
+        self.transaction
+            .execute(
+                "INSERT INTO project_proposals (
+                    proposal_id, workspace_id, project_id, actor_id, base_revision_id,
+                    targets_json, input_drafts_json, commands_json, command_digest,
+                    changed_objects_json, affected_scene_ids_json, warnings_json,
+                    missing_requirements_json, disposition, adopted_revision_id,
+                    adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
+                    created_at_ms, updated_at_ms
+                 ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
+                    ?16, ?17, ?18, ?19, ?20
+                 )",
+                params![
+                    proposal.proposal_id.as_str(),
+                    proposal.workspace_id.as_str(),
+                    proposal.project_id.as_str(),
+                    proposal.actor_id.as_str(),
+                    proposal.base_revision_id.as_str(),
+                    targets_json,
+                    input_drafts_json,
+                    commands_json,
+                    proposal.command_digest.as_str(),
+                    changed_objects_json,
+                    affected_scene_ids_json,
+                    warnings_json,
+                    missing_requirements_json,
+                    disposition,
+                    proposal
+                        .adopted_revision_id
+                        .as_ref()
+                        .map(|revision_id| revision_id.as_str()),
+                    proposal.adopted_unchanged,
+                    consumed_drafts_json,
+                    adopted_changed_objects_json,
+                    proposal.created_at_ms,
+                    proposal.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert proposal", error))?;
+        Ok(())
+    }
+
+    fn get_proposal(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        proposal_id: &ProposalId,
+    ) -> CoreResult<Option<ProposalRecord>> {
+        self.transaction
+            .query_row(
+                "SELECT proposal_id, workspace_id, project_id, actor_id, base_revision_id,
+                        targets_json, input_drafts_json, commands_json, command_digest,
+                        changed_objects_json, affected_scene_ids_json, warnings_json,
+                        missing_requirements_json, disposition, adopted_revision_id,
+                        adopted_unchanged, consumed_drafts_json,
+                        adopted_changed_objects_json, created_at_ms, updated_at_ms
+                 FROM project_proposals
+                 WHERE workspace_id = ?1
+                   AND project_id = ?2
+                   AND actor_id = ?3
+                   AND proposal_id = ?4",
+                params![
+                    workspace_id.as_str(),
+                    project_id.as_str(),
+                    actor_id,
+                    proposal_id.as_str()
+                ],
+                proposal_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read proposal", error))
+    }
+
+    fn list_proposals(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        disposition: Option<ProposalDisposition>,
+    ) -> CoreResult<Vec<ProposalRecord>> {
+        let mut proposals = Vec::new();
+        let sql = if disposition.is_some() {
+            "SELECT proposal_id, workspace_id, project_id, actor_id, base_revision_id,
+                    targets_json, input_drafts_json, commands_json, command_digest,
+                    changed_objects_json, affected_scene_ids_json, warnings_json,
+                    missing_requirements_json, disposition, adopted_revision_id,
+                    adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
+                    created_at_ms, updated_at_ms
+             FROM project_proposals
+             WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3
+               AND disposition = ?4
+             ORDER BY created_at_ms, proposal_id"
+        } else {
+            "SELECT proposal_id, workspace_id, project_id, actor_id, base_revision_id,
+                    targets_json, input_drafts_json, commands_json, command_digest,
+                    changed_objects_json, affected_scene_ids_json, warnings_json,
+                    missing_requirements_json, disposition, adopted_revision_id,
+                    adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
+                    created_at_ms, updated_at_ms
+             FROM project_proposals
+             WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3
+             ORDER BY created_at_ms, proposal_id"
+        };
+        let mut statement = self
+            .transaction
+            .prepare(sql)
+            .map_err(|error| sqlite_error("prepare proposals", error))?;
+        if let Some(disposition) = disposition {
+            let token = encode_token(&disposition, "proposal disposition")?;
+            let rows = statement
+                .query_map(
+                    params![workspace_id.as_str(), project_id.as_str(), actor_id, token],
+                    proposal_from_row,
+                )
+                .map_err(|error| sqlite_error("read proposals", error))?;
+            for row in rows {
+                proposals.push(row.map_err(|error| sqlite_error("read proposal", error))?);
+            }
+        } else {
+            let rows = statement
+                .query_map(
+                    params![workspace_id.as_str(), project_id.as_str(), actor_id],
+                    proposal_from_row,
+                )
+                .map_err(|error| sqlite_error("read proposals", error))?;
+            for row in rows {
+                proposals.push(row.map_err(|error| sqlite_error("read proposal", error))?);
+            }
+        }
+        Ok(proposals)
+    }
+
+    fn update_proposal(
+        &mut self,
+        proposal: &ProposalRecord,
+        expected_disposition: ProposalDisposition,
+    ) -> CoreResult<bool> {
+        proposal.validate()?;
+        let disposition = encode_token(&proposal.disposition, "proposal disposition")?;
+        let expected = encode_token(&expected_disposition, "proposal disposition")?;
+        let consumed_drafts_json =
+            encode_json(&proposal.consumed_drafts, "proposal consumed drafts")?;
+        let adopted_changed_objects_json = encode_json(
+            &proposal.adopted_changed_objects,
+            "proposal adopted changes",
+        )?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE project_proposals
+                 SET disposition = ?1,
+                     adopted_revision_id = ?2,
+                     adopted_unchanged = ?3,
+                     consumed_drafts_json = ?4,
+                     adopted_changed_objects_json = ?5,
+                     updated_at_ms = ?6
+                 WHERE proposal_id = ?7
+                   AND workspace_id = ?8
+                   AND project_id = ?9
+                   AND actor_id = ?10
+                   AND disposition = ?11",
+                params![
+                    disposition,
+                    proposal
+                        .adopted_revision_id
+                        .as_ref()
+                        .map(|revision_id| revision_id.as_str()),
+                    proposal.adopted_unchanged,
+                    consumed_drafts_json,
+                    adopted_changed_objects_json,
+                    proposal.updated_at_ms,
+                    proposal.proposal_id.as_str(),
+                    proposal.workspace_id.as_str(),
+                    proposal.project_id.as_str(),
+                    proposal.actor_id.as_str(),
+                    expected,
+                ],
+            )
+            .map_err(|error| sqlite_error("update proposal", error))?;
+        Ok(updated == 1)
+    }
+
+    fn get_proposal_adoption(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        idempotency_key: &str,
+    ) -> CoreResult<Option<StoredProposalAdoption>> {
+        self.transaction
+            .query_row(
+                "SELECT workspace_id, project_id, actor_id, idempotency_key,
+                        request_digest, proposal_id, created_at_ms
+                 FROM project_proposal_adoptions
+                 WHERE workspace_id = ?1
+                   AND project_id = ?2
+                   AND actor_id = ?3
+                   AND idempotency_key = ?4",
+                params![
+                    workspace_id.as_str(),
+                    project_id.as_str(),
+                    actor_id,
+                    idempotency_key
+                ],
+                proposal_adoption_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read proposal adoption", error))
+    }
+
+    fn insert_proposal_adoption(&mut self, adoption: &StoredProposalAdoption) -> CoreResult<()> {
+        self.transaction
+            .execute(
+                "INSERT INTO project_proposal_adoptions (
+                    workspace_id, project_id, actor_id, idempotency_key,
+                    request_digest, proposal_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    adoption.workspace_id.as_str(),
+                    adoption.project_id.as_str(),
+                    adoption.actor_id.as_str(),
+                    adoption.idempotency_key.as_str(),
+                    adoption.request_digest.as_str(),
+                    adoption.proposal_id.as_str(),
+                    adoption.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert proposal adoption", error))?;
         Ok(())
     }
 }
@@ -2926,6 +3215,65 @@ fn resume_position_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project
     };
     position.validate().map_err(|error| row_error(0, error))?;
     Ok(position)
+}
+
+fn proposal_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProposalRecord> {
+    let proposal_id = parse_stored_id::<ProposalId>(row.get(0)?, 0)?;
+    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(1)?, 1)?;
+    let project_id = parse_stored_id::<ProjectId>(row.get(2)?, 2)?;
+    let actor_id: String = row.get(3)?;
+    let base_revision_id = parse_stored_id::<RevisionId>(row.get(4)?, 4)?;
+    let targets: Vec<DraftTarget> = parse_stored_json(row.get(5)?, 5)?;
+    let input_drafts: Vec<ProposalInputDraft> = parse_stored_json(row.get(6)?, 6)?;
+    let commands: Vec<CompositionCommand> = parse_stored_json(row.get(7)?, 7)?;
+    let command_digest = parse_stored_hash(row.get(8)?, 8)?;
+    let changed_objects: Vec<ChangedObject> = parse_stored_json(row.get(9)?, 9)?;
+    let affected_scene_ids: Vec<SceneId> = parse_stored_json(row.get(10)?, 10)?;
+    let warnings: Vec<String> = parse_stored_json(row.get(11)?, 11)?;
+    let missing_requirements: Vec<String> = parse_stored_json(row.get(12)?, 12)?;
+    let disposition: ProposalDisposition = parse_stored_token(row.get(13)?, 13)?;
+    let adopted_revision_id = parse_optional_stored_id::<RevisionId>(row.get(14)?, 14)?;
+    let adopted_unchanged: bool = row.get(15)?;
+    let consumed_drafts: Vec<ProposalInputDraft> = parse_stored_json(row.get(16)?, 16)?;
+    let adopted_changed_objects: Vec<ChangedObject> = parse_stored_json(row.get(17)?, 17)?;
+    let created_at_ms: i64 = row.get(18)?;
+    let updated_at_ms: i64 = row.get(19)?;
+    let proposal = ProposalRecord {
+        proposal_id,
+        workspace_id,
+        project_id,
+        actor_id,
+        base_revision_id,
+        targets,
+        input_drafts,
+        commands,
+        command_digest,
+        changed_objects,
+        affected_scene_ids,
+        warnings,
+        missing_requirements,
+        disposition,
+        adopted_revision_id,
+        adopted_unchanged,
+        consumed_drafts,
+        adopted_changed_objects,
+        created_at_ms,
+        updated_at_ms,
+    };
+    proposal.validate().map_err(|error| row_error(0, error))?;
+    Ok(proposal)
+}
+
+fn proposal_adoption_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredProposalAdoption> {
+    Ok(StoredProposalAdoption {
+        workspace_id: parse_stored_id::<WorkspaceId>(row.get(0)?, 0)?,
+        project_id: parse_stored_id::<ProjectId>(row.get(1)?, 1)?,
+        actor_id: row.get(2)?,
+        idempotency_key: row.get(3)?,
+        request_digest: parse_stored_hash(row.get(4)?, 4)?,
+        proposal_id: parse_stored_id::<ProposalId>(row.get(5)?, 5)?,
+        created_at_ms: row.get(6)?,
+    })
 }
 
 fn revision_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Revision> {

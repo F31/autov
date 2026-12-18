@@ -26,6 +26,7 @@ pub mod plan;
 pub mod policy;
 pub mod ports;
 pub mod project;
+pub mod proposal;
 pub mod semantic;
 pub mod semantic_source;
 pub mod speech;

@@ -15,13 +15,14 @@ use crate::editor::ProjectResumePosition;
 use crate::error::CoreResult;
 use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
-    NamedVersionId, NodeId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
+    ArtifactId, AssetId, DraftId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
+    NamedVersionId, NodeId, PackId, PlanId, ProjectId, ProposalId, RevisionId, WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision};
+use crate::proposal::{ProposalDisposition, ProposalRecord, StoredProposalAdoption};
 use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -147,6 +148,8 @@ pub trait ProjectRepository {
         workspace_id: &WorkspaceId,
         actor_id: &str,
     ) -> CoreResult<Vec<EditingDraft>>;
+    fn get_editing_draft_by_id(&mut self, draft_id: &DraftId) -> CoreResult<Option<EditingDraft>>;
+    fn delete_editing_draft(&mut self, draft_id: &DraftId, expected_seq: u64) -> CoreResult<bool>;
     fn get_draft_request(
         &mut self,
         workspace_id: &WorkspaceId,
@@ -155,6 +158,34 @@ pub trait ProjectRepository {
         request_key: &str,
     ) -> CoreResult<Option<StoredDraftRequest>>;
     fn insert_draft_request(&mut self, request: &StoredDraftRequest) -> CoreResult<()>;
+    fn insert_proposal(&mut self, proposal: &ProposalRecord) -> CoreResult<()>;
+    fn get_proposal(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        proposal_id: &ProposalId,
+    ) -> CoreResult<Option<ProposalRecord>>;
+    fn list_proposals(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        disposition: Option<ProposalDisposition>,
+    ) -> CoreResult<Vec<ProposalRecord>>;
+    fn update_proposal(
+        &mut self,
+        proposal: &ProposalRecord,
+        expected_disposition: ProposalDisposition,
+    ) -> CoreResult<bool>;
+    fn get_proposal_adoption(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        idempotency_key: &str,
+    ) -> CoreResult<Option<StoredProposalAdoption>>;
+    fn insert_proposal_adoption(&mut self, adoption: &StoredProposalAdoption) -> CoreResult<()>;
     fn get_resume_position(
         &mut self,
         workspace_id: &WorkspaceId,

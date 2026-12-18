@@ -61,7 +61,7 @@ Scene、Timeline、Storyboard 与 Script 视图 SHALL 是同一 Revision 的只�
 - **AND** 其他未锁定场景可正常提出局部修改
 
 ### Requirement: 草稿、提案与命名版本
-Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草稿按工作区/项目/作者/类别/目标与 base_revision 保存，使用 draft_seq 条件写入，保存请求以 request_key 幂等且同键重试返回原回执，只有事务提交回执后显示已保存；载荷 MUST 限制类型/大小并拒绝可执行代码、原始凭证与任意本地路径，保存失败 MUST 保留调用方输入和旧稿；提案绑定输入草稿序号/摘要、目标与 base_revision，处置为 pending/adopted/dismissed/superseded，取消提案 MUST NOT 删除手稿；命名版本只引用不可变 Revision，不包含未采用草稿。三者 MUST NOT 成为正式生产输入。
+Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草稿按工作区/项目/作者/类别/目标与 base_revision 保存，使用 draft_seq 条件写入，保存请求以 request_key 幂等且同键重试返回原回执，只有事务提交回执后显示已保存；载荷 MUST 限制类型/大小并拒绝可执行代码、原始凭证与任意本地路径，保存失败 MUST 保留调用方输入和旧稿；提案绑定输入草稿序号/摘要、目标与 base_revision，处置为 pending/adopted/dismissed/superseded，取消提案 MUST NOT 删除手稿；preview_change MUST 只登记候选而不创建 Revision；采用 MUST 在同一 UoW 复验 base/head、目标、锁与输入草稿序号/摘要，只创建一个 Revision，只消费匹配草稿，失败全部回滚，同键重试返回原结果；命名版本只引用不可变 Revision，不包含未采用草稿。三者 MUST NOT 成为正式生产输入。
 
 #### Scenario: 草稿回执与并发冲突
 - **GIVEN** 两个窗口同时编辑同一工作区、项目、作者、目标和类别的草稿
@@ -82,7 +82,7 @@ Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草�
 - **AND** 恢复代理不能把不安全内容当作可执行计划或正式生产输入
 
 #### Scenario: 陈旧或锁定目标拒绝采用
-- **GIVEN** 一个提案基于 r2、输入草稿序号 3，随后目标被锁定或 head 前进到 r3
+- **GIVEN** 一个提案基于 r2、输入草稿序号 3，随后目标被锁定、head 前进到 r3，或输入草稿序号前进到 4
 - **WHEN** 客户端调用 adopt_proposal
 - **THEN** 系统返回 stale_proposal、target_locked 或 target_missing 的结构化拒绝
 - **AND** 草稿和候选保持可取回，必须重新预演或重新选择目标
@@ -92,6 +92,12 @@ Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草�
 - **WHEN** 采用候选成功
 - **THEN** 系统只创建一个新 Revision 并只移除序号 5 的草稿，序列 6 保留
 - **AND** 同键重试返回原 Revision，不新增修订或重复清理草稿
+
+#### Scenario: 取消候选保留手稿并取代依赖它的待处理提案
+- **GIVEN** 同一输入草稿存在多个待处理候选和另一份未匹配手稿
+- **WHEN** 一个候选被显式取消，随后另一个候选被采用并消费匹配草稿
+- **THEN** 取消的候选处置为 dismissed，采用的候选为 adopted，依赖已消费草稿的其他待处理候选为 superseded
+- **AND** 未匹配手稿仍可取回，取消候选不创建 Revision 或生产输入
 
 #### Scenario: 命名版本恢复为独立副本
 - **GIVEN** 项目已有命名版本 V1，随后继续编辑到 r5 并保留了草稿与交付

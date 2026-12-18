@@ -101,6 +101,7 @@ id_type!(RevisionId);
 id_type!(NamedVersionId);
 id_type!(DraftId);
 id_type!(ScriptSegmentId);
+id_type!(ProposalId);
 id_type!(AssetId);
 id_type!(ArtifactId);
 id_type!(PlanId);

@@ -302,12 +302,12 @@ fn apply_commands_internal(
     })
 }
 
-struct DetachCommandContext {
+pub(crate) struct DetachCommandContext {
     packs: Vec<ComponentPackManifest>,
     datasets: BTreeMap<ContentHash, DatasetSnapshot>,
 }
 
-fn apply_command_batch(
+pub(crate) fn apply_command_batch(
     base: &Composition,
     commands: &[CompositionCommand],
     context: Option<&DetachCommandContext>,
@@ -323,7 +323,7 @@ fn apply_command_batch(
     }
 }
 
-fn resolve_detach_command_context(
+pub(crate) fn resolve_detach_command_context(
     uow: &mut dyn UnitOfWork,
     blobs: Option<&dyn BlobStore>,
     project_id: &ProjectId,
@@ -1240,7 +1240,7 @@ fn copy_project_from_revision(
     })
 }
 
-fn record_content_usage(
+pub(crate) fn record_content_usage(
     repositories: &mut dyn Repositories,
     base: &Composition,
     new: &Composition,
