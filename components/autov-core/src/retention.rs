@@ -204,6 +204,12 @@ fn select_gc(
     for asset in &assets {
         root_hashes.insert(asset.content_hash.clone());
     }
+    // Project asset references are roots independently of the conservative
+    // all-assets policy, so removing one project's reference never releases a
+    // version still held by another project.
+    for reference in repositories.content().list_all_asset_references()? {
+        root_hashes.insert(reference.content_hash);
+    }
     for representation in &representations {
         if representation.artifact_id.is_none()
             || matches!(

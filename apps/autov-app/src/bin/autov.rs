@@ -7,6 +7,11 @@ use autov_contracts::api::{
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{CapabilityId, FontResource};
 use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::content_library::{
+    AssetAccessScope, AssetReferencePurpose, AttachAssetRequest, DetachAssetRequest,
+    ListProjectAssetsRequest, RevokeAssetAccessRequest, SearchAssetLibraryRequest,
+    SetAssetAccessScopeRequest,
+};
 use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
 use autov_contracts::ids::{
@@ -76,8 +81,19 @@ const VALUE_FLAGS: &[&str] = &[
     "--view",
     "--selection",
     "--playhead",
+    "--asset",
+    "--hash",
+    "--purpose",
+    "--scope",
+    "--query",
 ];
-const BOOL_FLAGS: &[&str] = &["--no-wait", "--drafts-only", "--help", "-h"];
+const BOOL_FLAGS: &[&str] = &[
+    "--no-wait",
+    "--drafts-only",
+    "--include-unavailable",
+    "--help",
+    "-h",
+];
 const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
 const DEFAULT_ACTOR: &str = "cli";
@@ -270,7 +286,85 @@ fn execute_asset(
             })?;
             print_response(response)
         }
-        _ => Err("usage: autov asset <list|get <asset-id>>".into()),
+        Some("search") => {
+            let project_id = project_option(parsed)?;
+            let response = client.request(&HostRequest::SearchAssetLibrary(
+                SearchAssetLibraryRequest {
+                    workspace_id: WorkspaceId::default_workspace()?,
+                    project_id,
+                    query: parsed.single("--query")?.unwrap_or_default().to_owned(),
+                    include_unavailable: parsed.flag("--include-unavailable"),
+                },
+            ))?;
+            print_response(response)
+        }
+        Some("attach") => {
+            let request = AttachAssetRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                asset_id: AssetId::new(parsed.required("--asset")?)?,
+                content_hash: ContentHash::new(parsed.required("--hash")?)?,
+                purpose: parse_asset_reference_purpose(parsed.required("--purpose")?)?,
+                actor: actor_arg(parsed)?,
+                request_key: parsed.required("--key")?.to_owned(),
+            };
+            let response = client.request(&HostRequest::AttachAsset(request))?;
+            print_response(response)
+        }
+        Some("detach") => {
+            let request = DetachAssetRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                asset_id: AssetId::new(parsed.required("--asset")?)?,
+                content_hash: ContentHash::new(parsed.required("--hash")?)?,
+                purpose: parse_asset_reference_purpose(parsed.required("--purpose")?)?,
+                actor: actor_arg(parsed)?,
+            };
+            let response = client.request(&HostRequest::DetachAsset(request))?;
+            print_response(response)
+        }
+        Some("project") => {
+            let project_id = positional_project(parsed, "asset project")?;
+            let response = client.request(&HostRequest::ListProjectAssets(
+                ListProjectAssetsRequest {
+                    workspace_id: WorkspaceId::default_workspace()?,
+                    project_id,
+                },
+            ))?;
+            print_response(response)
+        }
+        Some("scope") => {
+            let scope = match parsed.required("--scope")? {
+                "workspace" => AssetAccessScope::Workspace,
+                "project" => AssetAccessScope::Project,
+                other => return Err(format!("unknown asset access scope {other:?}").into()),
+            };
+            let owner_project_id = parsed
+                .single("--project")?
+                .map(ProjectId::new)
+                .transpose()?;
+            let request = SetAssetAccessScopeRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                asset_id: AssetId::new(parsed.required("--asset")?)?,
+                scope,
+                owner_project_id,
+                actor: actor_arg(parsed)?,
+            };
+            let response = client.request(&HostRequest::SetAssetAccessScope(request))?;
+            print_response(response)
+        }
+        Some("revoke") => {
+            let request = RevokeAssetAccessRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                asset_id: AssetId::new(parsed.required("--asset")?)?,
+                actor: actor_arg(parsed)?,
+            };
+            let response = client.request(&HostRequest::RevokeAssetAccess(request))?;
+            print_response(response)
+        }
+        _ => Err(
+            "usage: autov asset <list|get <asset-id>|search --project <id> [--query <text>] [--include-unavailable]|attach --project <id> --asset <id> --hash <content-hash> --purpose <editing|production> --key <key> [--actor <actor>]|detach --project <id> --asset <id> --hash <content-hash> --purpose <editing|production> [--actor <actor>]|project <project-id>|scope --asset <id> --scope <workspace|project> [--project <id>]|revoke --asset <id>>".into(),
+        ),
     }
 }
 
@@ -1163,6 +1257,16 @@ fn parse_project_state(value: &str) -> Result<ProjectState, Box<dyn std::error::
     }
 }
 
+fn parse_asset_reference_purpose(
+    value: &str,
+) -> Result<AssetReferencePurpose, Box<dyn std::error::Error>> {
+    match value {
+        "editing" => Ok(AssetReferencePurpose::Editing),
+        "production" => Ok(AssetReferencePurpose::Production),
+        other => Err(format!("unknown asset reference purpose {other:?}").into()),
+    }
+}
+
 fn parse_editor_view(value: &str) -> Result<EditorView, Box<dyn std::error::Error>> {
     match value {
         "brief" => Ok(EditorView::Brief),
@@ -1220,6 +1324,12 @@ fn print_help() {
            import report <job-id>\n\
            import session <job-id>\n\
            asset list|get <asset-id>\n\
+           asset search --project <id> [--query <text>] [--include-unavailable]\n\
+           asset attach --project <id> --asset <id> --hash <content-hash> --purpose editing|production --key <key> [--actor <actor>]\n\
+           asset detach --project <id> --asset <id> --hash <content-hash> --purpose editing|production [--actor <actor>]\n\
+           asset project <project-id>\n\
+           asset scope --asset <id> --scope workspace|project [--project <id>] [--actor <actor>]\n\
+           asset revoke --asset <id> [--actor <actor>]\n\
            component-pack list|get <pack-id> <version>\n\
            knowledge search --query <text> [--reference <ref>] [--project <project-id>]\n\
            knowledge get <knowledge-id> [--project <project-id>]\n\

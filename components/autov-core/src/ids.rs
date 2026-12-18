@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static PROPOSAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 static RESTORED_PROJECT_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
-fn short_hash(parts: &[&str], hex_chars: usize) -> String {
+pub(crate) fn short_hash(parts: &[&str], hex_chars: usize) -> String {
     let joined = parts.join("\u{1f}");
     sha256_hex(joined.as_bytes())
         .chars()

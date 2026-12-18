@@ -1,17 +1,22 @@
 use crate::component_packs;
+use crate::content_library::{
+    asset_reference_id_for, effective_access, ensure_asset_reference_usable,
+};
 use crate::content_refs::composition_asset_refs;
 use crate::ids::{draft_id_for, named_version_id_for, restored_project_id_for, revision_id_for};
 use crate::project::{record_content_usage, validate_project_name};
 use crate::transaction::within_transaction;
-use autov_contracts::content::{ArtifactRef, AssetRef, ContentHash};
+use autov_contracts::content::{ArtifactRef, AssetRef, ContentHash, RightsUse};
+use autov_contracts::content_library::ProjectAssetReference;
 use autov_contracts::draft::EditingDraft;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ArtifactId, AssetId};
 use autov_contracts::ports::{BlobStore, Repositories, UnitOfWork};
 use autov_contracts::project::{NamedVersion, Project, ProjectOrigin, ProjectOriginKind, Revision};
 use autov_contracts::project_backup::{
-    BackupDraft, BackupNamedVersion, BackupRevision, ProjectBackup, ProjectBackupRequest,
-    RestoreProjectBackupRequest, RestoreProjectBackupResult, PROJECT_BACKUP_FORMAT_VERSION,
+    BackupAssetReference, BackupDraft, BackupNamedVersion, BackupRevision, ProjectBackup,
+    ProjectBackupRequest, RestoreProjectBackupRequest, RestoreProjectBackupResult,
+    PROJECT_BACKUP_FORMAT_VERSION,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -158,7 +163,20 @@ pub fn create_project_backup(
             });
         }
 
-        let required = collect_required_content(&revisions, &drafts);
+        let asset_references = repositories
+            .content()
+            .list_asset_references(&project.workspace_id, &project.project_id)?
+            .into_iter()
+            .map(|reference| BackupAssetReference {
+                source_reference_id: reference.reference_id,
+                asset_id: reference.asset_id,
+                content_hash: reference.content_hash,
+                purpose: reference.purpose,
+                attached_by: reference.attached_by,
+                created_at_ms: reference.created_at_ms,
+            })
+            .collect::<Vec<_>>();
+        let required = collect_required_content(&revisions, &drafts, &asset_references);
         validate_content_references(
             repositories,
             blobs,
@@ -189,6 +207,7 @@ pub fn create_project_backup(
             revisions,
             named_versions,
             drafts,
+            asset_references,
             required_assets: required.assets,
             required_artifacts: required.artifacts,
             required_content_hashes: required.content_hashes,
@@ -208,7 +227,11 @@ pub fn restore_project_backup(
 ) -> CoreResult<RestoreProjectBackupResult> {
     request.validate()?;
     request.backup.validate()?;
-    let required = collect_required_content(&request.backup.revisions, &request.backup.drafts);
+    let required = collect_required_content(
+        &request.backup.revisions,
+        &request.backup.drafts,
+        &request.backup.asset_references,
+    );
     if required.assets != request.backup.required_assets
         || required.artifacts != request.backup.required_artifacts
         || required.content_hashes != request.backup.required_content_hashes
@@ -422,6 +445,56 @@ pub fn restore_project_backup(
             restored_drafts.push(draft);
         }
 
+        let mut restored_asset_references =
+            Vec::with_capacity(request.backup.asset_references.len());
+        for backup_reference in &request.backup.asset_references {
+            let asset_ref = AssetRef {
+                asset_id: backup_reference.asset_id.clone(),
+                content_hash: backup_reference.content_hash.clone(),
+            };
+            ensure_asset_reference_usable(repositories, &project_id, &asset_ref)?;
+            let asset = repositories
+                .content()
+                .get_asset(&backup_reference.asset_id)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        format!(
+                            "project backup asset {} is missing",
+                            backup_reference.asset_id
+                        ),
+                    )
+                })?;
+            asset
+                .rights
+                .check_uses(&[RightsUse::Access, RightsUse::Use])?;
+            let access = effective_access(repositories, &backup_reference.asset_id)?;
+            let reference = ProjectAssetReference {
+                reference_id: asset_reference_id_for(
+                    &project_id,
+                    &backup_reference.asset_id,
+                    backup_reference.purpose,
+                ),
+                workspace_id: request.workspace_id.clone(),
+                project_id: project_id.clone(),
+                asset_id: backup_reference.asset_id.clone(),
+                content_hash: backup_reference.content_hash.clone(),
+                purpose: backup_reference.purpose,
+                access_scope: access.scope,
+                owner_project_id: access.owner_project_id,
+                attached_by: request.actor.clone(),
+                created_at_ms: now_ms,
+            };
+            if repositories
+                .content()
+                .get_asset_reference(&reference.reference_id)?
+                .is_none()
+            {
+                repositories.content().insert_asset_reference(&reference)?;
+            }
+            restored_asset_references.push(reference);
+        }
+
         let origin = ProjectOrigin {
             project_id: project_id.clone(),
             source_project_id: request.backup.source_project_id.clone(),
@@ -437,6 +510,7 @@ pub fn restore_project_backup(
             revisions: restored_revisions,
             named_versions: restored_named_versions,
             drafts: restored_drafts,
+            asset_references: restored_asset_references,
             origin,
         })
     })
@@ -445,6 +519,7 @@ pub fn restore_project_backup(
 fn collect_required_content(
     revisions: &[BackupRevision],
     drafts: &[BackupDraft],
+    asset_references: &[BackupAssetReference],
 ) -> RequiredContent {
     let mut assets = BTreeMap::<(AssetId, ContentHash), AssetRef>::new();
     let mut artifacts = BTreeMap::<(ArtifactId, ContentHash), ArtifactRef>::new();
@@ -466,6 +541,13 @@ fn collect_required_content(
                 asset.clone(),
             );
         }
+    }
+    for reference in asset_references {
+        let asset = AssetRef {
+            asset_id: reference.asset_id.clone(),
+            content_hash: reference.content_hash.clone(),
+        };
+        assets.insert((asset.asset_id.clone(), asset.content_hash.clone()), asset);
     }
     let mut hashes = BTreeSet::new();
     for asset in assets.values() {

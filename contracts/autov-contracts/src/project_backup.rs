@@ -1,11 +1,12 @@
 use crate::canonical::{canonical_json, sha256_hex};
 use crate::composition::Composition;
 use crate::content::{ArtifactRef, AssetRef, ContentHash};
+use crate::content_library::AssetReferencePurpose;
 use crate::draft::{
     validate_draft_payload, DraftKind, DraftTarget, DRAFT_SCHEMA_VERSION, MAX_DRAFT_ASSET_REFS,
 };
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{DraftId, NamedVersionId, ProjectId, RevisionId, WorkspaceId};
+use crate::ids::{AssetId, DraftId, NamedVersionId, ProjectId, RevisionId, WorkspaceId};
 use crate::project::{
     validate_idempotency_key, ProjectOrigin, ProjectState, Revision, VideoGoalSpec,
 };
@@ -107,6 +108,17 @@ pub struct BackupDraft {
     pub updated_at_ms: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackupAssetReference {
+    pub source_reference_id: String,
+    pub asset_id: AssetId,
+    pub content_hash: ContentHash,
+    pub purpose: AssetReferencePurpose,
+    pub attached_by: String,
+    pub created_at_ms: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProjectBackup {
@@ -127,6 +139,8 @@ pub struct ProjectBackup {
     pub revisions: Vec<BackupRevision>,
     pub named_versions: Vec<BackupNamedVersion>,
     pub drafts: Vec<BackupDraft>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub asset_references: Vec<BackupAssetReference>,
     pub required_assets: Vec<AssetRef>,
     pub required_artifacts: Vec<ArtifactRef>,
     pub required_content_hashes: Vec<ContentHash>,
@@ -191,6 +205,7 @@ impl ProjectBackup {
         validate_revision_history(self)?;
         validate_named_versions(self)?;
         validate_drafts(self)?;
+        validate_backup_asset_references(self)?;
         validate_required_content(self)
     }
 }
@@ -201,6 +216,8 @@ pub struct RestoreProjectBackupResult {
     pub revisions: Vec<Revision>,
     pub named_versions: Vec<crate::project::NamedVersion>,
     pub drafts: Vec<crate::draft::EditingDraft>,
+    #[serde(default)]
+    pub asset_references: Vec<crate::content_library::ProjectAssetReference>,
     pub origin: ProjectOrigin,
 }
 
@@ -327,6 +344,30 @@ fn validate_drafts(backup: &ProjectBackup) -> CoreResult<()> {
     Ok(())
 }
 
+fn validate_backup_asset_references(backup: &ProjectBackup) -> CoreResult<()> {
+    let mut keys = BTreeSet::new();
+    for reference in &backup.asset_references {
+        if reference.source_reference_id.trim().is_empty()
+            || reference.attached_by.trim().is_empty()
+            || reference.created_at_ms <= 0
+        {
+            return Err(CoreError::validation(
+                "project backup asset reference is incomplete",
+            ));
+        }
+        if !keys.insert((
+            reference.asset_id.clone(),
+            reference.content_hash.clone(),
+            reference.purpose,
+        )) {
+            return Err(CoreError::validation(
+                "project backup contains duplicate asset references",
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn validate_required_content(backup: &ProjectBackup) -> CoreResult<()> {
     let mut asset_keys = BTreeSet::new();
     let mut expected_hashes = BTreeSet::new();
@@ -337,6 +378,13 @@ fn validate_required_content(backup: &ProjectBackup) -> CoreResult<()> {
             ));
         }
         expected_hashes.insert(asset.content_hash.clone());
+    }
+    for reference in &backup.asset_references {
+        if !asset_keys.contains(&(reference.asset_id.clone(), reference.content_hash.clone())) {
+            return Err(CoreError::validation(
+                "project backup asset reference is missing from its required assets",
+            ));
+        }
     }
     let mut artifact_keys = BTreeSet::new();
     for artifact in &backup.required_artifacts {

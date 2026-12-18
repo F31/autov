@@ -110,13 +110,16 @@ fn offline_migration_backs_up_then_upgrades_a_v15_workspace() {
                    'project_draft_requests',
                    'project_resume_positions',
                    'project_proposals',
-                   'project_proposal_adoptions'
+                   'project_proposal_adoptions',
+                   'content_asset_access',
+                   'content_asset_references',
+                   'content_asset_reference_requests'
                )",
             [],
             |row| row.get(0),
         )
         .expect("read draft and position tables");
-    assert_eq!(position_tables, 5);
+    assert_eq!(position_tables, 8);
     drop(connection);
     let project_id = ProjectId::new("legacy-project").expect("project id");
     let workspace_id = WorkspaceId::new("default").expect("workspace id");

@@ -84,6 +84,12 @@ Base SHALL 提供 list_projects、resume_project、save_draft、preview_change�
 - **THEN** 错误包含原因、影响对象、可重试性与重新预演/重新选择/复查等下一步
 - **AND** 错误不包含凭据，也不自动覆盖旧输入或静默保存新版本
 
+#### Scenario: 项目资产引用幂等且拒绝越权
+- **GIVEN** 项目 A 持有私有资产，项目 B 不在该资产的访问范围内
+- **WHEN** 客户端以 request_key 调用 attach_asset 并以相同参数重试，随后项目 B 尝试引用该私有资产
+- **THEN** 项目 A 的引用幂等返回且不重复登记，项目 B 的请求返回结构化授权错误与受影响范围
+- **AND** 项目复制或恢复不继承私有资产权限
+
 ### Requirement: R4 四视图工作台与编辑上下文
 桌面工作台 SHALL 以创作方案、脚本分镜、动画编辑、时间轴四个视图共享同一 Composition Revision，右侧唯一编辑面板 MUST 跟随选区与目标类型，同一时刻至多打开一个辅助抽屉；项目名 ▾ MUST 打开保存与版本，汇总未采用内容、命名版本与本项目交付。EditorContext 只保存工作区/项目/Revision、视图、稳定选区、播放头与请求代次，MUST NOT 进入创作事实或 Plan；切换视图、选区或播放头 MUST NOT 创建 Revision 或使生产缓存失效。手工路径始终可用，AI 只在配置后出现，不设置 AI/手工模式开关。
 

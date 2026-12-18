@@ -30,8 +30,8 @@ use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
     backup, capability_disclosure, capability_registry, component_detach, component_packs,
-    delivery, draft, editor, events, job, knowledge, plan, plan_observation, policy, project_cards,
-    proposal, retention,
+    content_library, delivery, draft, editor, events, job, knowledge, plan, plan_observation,
+    policy, project_cards, proposal, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -538,6 +538,84 @@ impl HostService {
                         request.as_ref(),
                         SystemClock.now_ms(),
                     )?,
+                ))
+            }
+            HostRequest::SearchAssetLibrary(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "asset library search targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AssetLibrary(
+                    content_library::search_asset_library(&mut uow, &request)?,
+                ))
+            }
+            HostRequest::AttachAsset(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "asset attach targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AssetAttached(content_library::attach_asset(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::DetachAsset(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "asset detach targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AssetDetached(content_library::detach_asset(
+                    &mut uow, &request,
+                )?))
+            }
+            HostRequest::ListProjectAssets(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project asset list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectAssets(
+                    content_library::list_project_assets(&mut uow, &request)?,
+                ))
+            }
+            HostRequest::SetAssetAccessScope(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "asset access update targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AssetAccess(
+                    content_library::set_asset_access_scope(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
+            HostRequest::RevokeAssetAccess(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "asset revocation targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AssetRevoked(
+                    content_library::revoke_asset_access(&mut uow, &request)?,
                 ))
             }
             HostRequest::ApplyCommands(request) => {

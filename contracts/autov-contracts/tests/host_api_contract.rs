@@ -2,6 +2,12 @@ use autov_contracts::api::{
     CreateLocalImportPlanRequest, HostRequest, HostResponse, RegisterComponentPackRequest,
 };
 use autov_contracts::capability::SourceFetchPurpose;
+use autov_contracts::content::ContentHash;
+use autov_contracts::content_library::{
+    AssetAccess, AssetAccessScope, AssetReferencePurpose, AttachAssetRequest, DetachAssetRequest,
+    ListProjectAssetsRequest, RevokeAssetAccessRequest, SearchAssetLibraryRequest,
+    SetAssetAccessScopeRequest,
+};
 use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
 use autov_contracts::error::{CoreError, ErrorCode};
@@ -31,6 +37,8 @@ fn problematic_host_responses_round_trip_through_json() {
         HostResponse::ResumePosition(None),
         HostResponse::NamedVersions(Vec::new()),
         HostResponse::ProjectOrigin(None),
+        HostResponse::AssetLibrary(Vec::new()),
+        HostResponse::ProjectAssets(Vec::new()),
         HostResponse::Project(None),
         HostResponse::Revision(None),
         HostResponse::Job(None),
@@ -51,6 +59,70 @@ fn problematic_host_responses_round_trip_through_json() {
         let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
         assert_eq!(decoded, response);
     }
+}
+
+#[test]
+fn asset_library_requests_round_trip() {
+    let workspace_id = WorkspaceId::default_workspace().expect("workspace id");
+    let project_id = ProjectId::new("project-1").expect("project id");
+    let asset_id = AssetId::new("asset-1").expect("asset id");
+    let content_hash = ContentHash::new("a".repeat(64)).expect("content hash");
+    let requests = vec![
+        HostRequest::SearchAssetLibrary(SearchAssetLibraryRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            query: "shot.png".to_owned(),
+            include_unavailable: true,
+        }),
+        HostRequest::AttachAsset(AttachAssetRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            asset_id: asset_id.clone(),
+            content_hash: content_hash.clone(),
+            purpose: AssetReferencePurpose::Editing,
+            actor: "test".to_owned(),
+            request_key: "attach-1".to_owned(),
+        }),
+        HostRequest::DetachAsset(DetachAssetRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            asset_id: asset_id.clone(),
+            content_hash: content_hash.clone(),
+            purpose: AssetReferencePurpose::Production,
+            actor: "test".to_owned(),
+        }),
+        HostRequest::ListProjectAssets(ListProjectAssetsRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+        }),
+        HostRequest::SetAssetAccessScope(SetAssetAccessScopeRequest {
+            workspace_id: workspace_id.clone(),
+            asset_id: asset_id.clone(),
+            scope: AssetAccessScope::Project,
+            owner_project_id: Some(project_id.clone()),
+            actor: "test".to_owned(),
+        }),
+        HostRequest::RevokeAssetAccess(RevokeAssetAccessRequest {
+            workspace_id: workspace_id.clone(),
+            asset_id,
+            actor: "test".to_owned(),
+        }),
+    ];
+    for request in requests {
+        let json = serde_json::to_string(&request).expect("request serializes");
+        let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+        assert_eq!(decoded, request);
+    }
+    let access = AssetAccess {
+        asset_id: AssetId::new("asset-1").expect("asset id"),
+        scope: AssetAccessScope::Workspace,
+        owner_project_id: None,
+        updated_at_ms: 1,
+    };
+    let json = serde_json::to_string(&HostResponse::AssetAccess(access.clone()))
+        .expect("response serializes");
+    let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
+    assert_eq!(decoded, HostResponse::AssetAccess(access));
 }
 
 #[test]

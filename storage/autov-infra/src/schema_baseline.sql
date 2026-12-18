@@ -309,6 +309,48 @@ CREATE INDEX content_asset_relations_from_idx
 CREATE INDEX content_asset_relations_to_idx
     ON content_asset_relations (to_asset_id);
 
+CREATE TABLE content_asset_access (
+    asset_id TEXT PRIMARY KEY NOT NULL REFERENCES content_assets (asset_id),
+    access_scope TEXT NOT NULL CHECK (access_scope IN ('workspace', 'project')),
+    owner_project_id TEXT REFERENCES project_projects (project_id),
+    updated_at_ms INTEGER NOT NULL,
+    CHECK (
+        (access_scope = 'workspace' AND owner_project_id IS NULL)
+        OR (access_scope = 'project' AND owner_project_id IS NOT NULL)
+    )
+);
+CREATE INDEX content_asset_access_owner_idx
+    ON content_asset_access (owner_project_id);
+
+CREATE TABLE content_asset_references (
+    reference_id TEXT PRIMARY KEY NOT NULL,
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    asset_id TEXT NOT NULL REFERENCES content_assets (asset_id),
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    purpose TEXT NOT NULL CHECK (purpose IN ('editing', 'production')),
+    access_scope TEXT NOT NULL CHECK (access_scope IN ('workspace', 'project')),
+    owner_project_id TEXT REFERENCES project_projects (project_id),
+    attached_by TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    UNIQUE (workspace_id, project_id, asset_id, content_hash, purpose)
+);
+CREATE INDEX content_asset_references_project_idx
+    ON content_asset_references (workspace_id, project_id, created_at_ms, reference_id);
+CREATE INDEX content_asset_references_asset_idx
+    ON content_asset_references (asset_id);
+
+CREATE TABLE content_asset_reference_requests (
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    actor_id TEXT NOT NULL,
+    request_key TEXT NOT NULL,
+    request_digest TEXT NOT NULL CHECK (length(request_digest) = 64),
+    reference_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, project_id, actor_id, request_key)
+);
+
 
 CREATE TABLE content_import_sessions (
     import_id TEXT PRIMARY KEY NOT NULL,

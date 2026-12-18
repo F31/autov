@@ -6,6 +6,11 @@ use crate::content::{
     ContentHash, ContentRetentionRoot, DatasetImportSpec, ImportReport, ImportSession,
     KnowledgeEntry, Representation, RetentionRootKind, RetentionTarget,
 };
+use crate::content_library::{
+    AssetAccess, AssetLibraryEntry, AttachAssetRequest, AttachAssetResult, DetachAssetRequest,
+    DetachAssetResult, ListProjectAssetsRequest, ProjectAssetEntry, RevokeAssetAccessRequest,
+    SearchAssetLibraryRequest, SetAssetAccessScopeRequest,
+};
 use crate::delivery::{AcceptanceReport, ExportReceipt, ReviewDecision};
 use crate::draft::{DraftSaveReceipt, EditingDraft, SaveDraftRequest};
 use crate::editor::{ProjectResumePosition, SaveResumePositionRequest};
@@ -36,7 +41,7 @@ use crate::proposal::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 6;
+pub const HOST_PROTOCOL_VERSION: u32 = 7;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -319,6 +324,12 @@ pub enum HostRequest {
     },
     CreateProjectBackup(ProjectBackupRequest),
     RestoreProjectBackup(Box<RestoreProjectBackupRequest>),
+    SearchAssetLibrary(SearchAssetLibraryRequest),
+    AttachAsset(AttachAssetRequest),
+    DetachAsset(DetachAssetRequest),
+    ListProjectAssets(ListProjectAssetsRequest),
+    SetAssetAccessScope(SetAssetAccessScopeRequest),
+    RevokeAssetAccess(RevokeAssetAccessRequest),
     ApplyCommands(ApplyCommandsRequest),
     PreviewComponentDetach(PreviewComponentDetachRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
@@ -437,6 +448,12 @@ pub enum HostResponse {
     ProjectOrigin(Option<ProjectOrigin>),
     ProjectBackup(ProjectBackup),
     ProjectBackupRestored(RestoreProjectBackupResult),
+    AssetLibrary(Vec<AssetLibraryEntry>),
+    AssetAttached(AttachAssetResult),
+    AssetDetached(DetachAssetResult),
+    ProjectAssets(Vec<ProjectAssetEntry>),
+    AssetAccess(AssetAccess),
+    AssetRevoked(Asset),
     Revision(Option<Revision>),
     CommandsApplied(CommandResult),
     ComponentDetachPreview(ComponentDetachPreview),

@@ -3,6 +3,8 @@ use crate::compiler::{
     ProductionCompileInput,
 };
 use crate::component_packs;
+use crate::content_library::ensure_asset_reference_usable;
+use crate::content_refs::composition_asset_refs;
 use crate::ids::{job_id_for, plan_id_for_hash};
 use crate::policy::{budget_entry_id_for_job, consume_grant_use, AuthorizationCheck};
 use crate::transaction::within_transaction;
@@ -97,15 +99,19 @@ pub fn create_production_plan(
             )
             .with_stage("plan.production")
         })?;
-    validate_production_asset_representations(uow, render_composition)?;
+    validate_production_asset_representations(uow, project_id, render_composition)?;
     create_plan(uow, contract)
 }
 
 fn validate_production_asset_representations(
     uow: &mut dyn UnitOfWork,
+    project_id: &ProjectId,
     composition: &Composition,
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
+        for asset in composition_asset_refs(composition) {
+            ensure_asset_reference_usable(repositories, project_id, &asset)?;
+        }
         for scene in &composition.scenes {
             for layer in &scene.layers {
                 let LayerContent::Image(image) = &layer.content else {

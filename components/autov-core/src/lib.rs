@@ -10,6 +10,7 @@ pub mod compiler;
 pub mod component_detach;
 pub mod component_expand;
 pub mod component_packs;
+pub mod content_library;
 pub mod content_refs;
 pub mod delivery;
 pub mod draft;

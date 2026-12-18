@@ -21,6 +21,10 @@ use autov_contracts::content::{
     KnowledgeKind, KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind,
     RetentionRootKind, RetentionTarget, RightsRecord,
 };
+use autov_contracts::content_library::{
+    AssetAccess, AssetAccessScope, AssetReferencePurpose, ProjectAssetReference,
+    StoredAssetReferenceRequest,
+};
 use autov_contracts::delivery::{AcceptanceReport, ExportReceipt};
 use autov_contracts::draft::{DraftKind, DraftTarget, EditingDraft, StoredDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, ProjectResumePosition};
@@ -1239,6 +1243,255 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("insert asset", error))?;
+        Ok(())
+    }
+
+    fn update_asset(&mut self, asset: &Asset) -> CoreResult<bool> {
+        ensure_non_empty_media_type(&asset.media_type)?;
+        let rights_json = encode_json(&asset.rights, "rights record")?;
+        let changed = self
+            .transaction
+            .execute(
+                "UPDATE content_assets SET rights_json = ?2 WHERE asset_id = ?1",
+                params![asset.asset_id.as_str(), rights_json.as_str()],
+            )
+            .map_err(|error| sqlite_error("update asset", error))?;
+        Ok(changed > 0)
+    }
+
+    fn get_asset_access(&mut self, asset_id: &AssetId) -> CoreResult<Option<AssetAccess>> {
+        self.transaction
+            .query_row(
+                "SELECT asset_id, access_scope, owner_project_id, updated_at_ms
+                 FROM content_asset_access
+                 WHERE asset_id = ?1",
+                params![asset_id.as_str()],
+                asset_access_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read asset access", error))
+    }
+
+    fn upsert_asset_access(&mut self, access: &AssetAccess) -> CoreResult<()> {
+        access.validate()?;
+        let scope = encode_token(&access.scope, "asset access scope")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_asset_access (
+                    asset_id, access_scope, owner_project_id, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT (asset_id) DO UPDATE SET
+                    access_scope = excluded.access_scope,
+                    owner_project_id = excluded.owner_project_id,
+                    updated_at_ms = excluded.updated_at_ms",
+                params![
+                    access.asset_id.as_str(),
+                    scope.as_str(),
+                    access.owner_project_id.as_ref().map(ProjectId::as_str),
+                    access.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("upsert asset access", error))?;
+        Ok(())
+    }
+
+    fn get_asset_reference(
+        &mut self,
+        reference_id: &str,
+    ) -> CoreResult<Option<ProjectAssetReference>> {
+        self.transaction
+            .query_row(
+                "SELECT reference_id, workspace_id, project_id, asset_id, content_hash,
+                        purpose, access_scope, owner_project_id, attached_by, created_at_ms
+                 FROM content_asset_references
+                 WHERE reference_id = ?1",
+                params![reference_id],
+                asset_reference_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read asset reference", error))
+    }
+
+    fn get_asset_reference_by_key(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        asset_id: &AssetId,
+        content_hash: &ContentHash,
+        purpose: AssetReferencePurpose,
+    ) -> CoreResult<Option<ProjectAssetReference>> {
+        let purpose = encode_token(&purpose, "asset reference purpose")?;
+        self.transaction
+            .query_row(
+                "SELECT reference_id, workspace_id, project_id, asset_id, content_hash,
+                        purpose, access_scope, owner_project_id, attached_by, created_at_ms
+                 FROM content_asset_references
+                 WHERE workspace_id = ?1 AND project_id = ?2 AND asset_id = ?3
+                   AND content_hash = ?4 AND purpose = ?5",
+                params![
+                    workspace_id.as_str(),
+                    project_id.as_str(),
+                    asset_id.as_str(),
+                    content_hash.as_str(),
+                    purpose.as_str(),
+                ],
+                asset_reference_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read asset reference by key", error))
+    }
+
+    fn list_asset_references(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+    ) -> CoreResult<Vec<ProjectAssetReference>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT reference_id, workspace_id, project_id, asset_id, content_hash,
+                        purpose, access_scope, owner_project_id, attached_by, created_at_ms
+                 FROM content_asset_references
+                 WHERE workspace_id = ?1 AND project_id = ?2
+                 ORDER BY created_at_ms, reference_id",
+            )
+            .map_err(|error| sqlite_error("prepare asset reference list", error))?;
+        let rows = statement
+            .query_map(
+                params![workspace_id.as_str(), project_id.as_str()],
+                asset_reference_from_row,
+            )
+            .map_err(|error| sqlite_error("read asset reference list", error))?;
+        let mut references = Vec::new();
+        for row in rows {
+            references.push(row.map_err(|error| sqlite_error("read asset reference", error))?);
+        }
+        Ok(references)
+    }
+
+    fn list_all_asset_references(&mut self) -> CoreResult<Vec<ProjectAssetReference>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT reference_id, workspace_id, project_id, asset_id, content_hash,
+                        purpose, access_scope, owner_project_id, attached_by, created_at_ms
+                 FROM content_asset_references
+                 ORDER BY workspace_id, project_id, created_at_ms, reference_id",
+            )
+            .map_err(|error| sqlite_error("prepare all asset references", error))?;
+        let rows = statement
+            .query_map([], asset_reference_from_row)
+            .map_err(|error| sqlite_error("read all asset references", error))?;
+        let mut references = Vec::new();
+        for row in rows {
+            references.push(row.map_err(|error| sqlite_error("read asset reference", error))?);
+        }
+        Ok(references)
+    }
+
+    fn insert_asset_reference(&mut self, reference: &ProjectAssetReference) -> CoreResult<()> {
+        reference.validate()?;
+        let purpose = encode_token(&reference.purpose, "asset reference purpose")?;
+        let scope = encode_token(&reference.access_scope, "asset access scope")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_asset_references (
+                    reference_id, workspace_id, project_id, asset_id, content_hash, purpose,
+                    access_scope, owner_project_id, attached_by, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    reference.reference_id.as_str(),
+                    reference.workspace_id.as_str(),
+                    reference.project_id.as_str(),
+                    reference.asset_id.as_str(),
+                    reference.content_hash.as_str(),
+                    purpose.as_str(),
+                    scope.as_str(),
+                    reference.owner_project_id.as_ref().map(ProjectId::as_str),
+                    reference.attached_by.as_str(),
+                    reference.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert asset reference", error))?;
+        Ok(())
+    }
+
+    fn delete_asset_reference(&mut self, reference_id: &str) -> CoreResult<bool> {
+        let changed = self
+            .transaction
+            .execute(
+                "DELETE FROM content_asset_references WHERE reference_id = ?1",
+                params![reference_id],
+            )
+            .map_err(|error| sqlite_error("delete asset reference", error))?;
+        Ok(changed > 0)
+    }
+
+    fn get_asset_reference_request(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        request_key: &str,
+    ) -> CoreResult<Option<StoredAssetReferenceRequest>> {
+        self.transaction
+            .query_row(
+                "SELECT workspace_id, project_id, actor_id, request_key, request_digest,
+                        reference_json, created_at_ms
+                 FROM content_asset_reference_requests
+                 WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3
+                   AND request_key = ?4",
+                params![
+                    workspace_id.as_str(),
+                    project_id.as_str(),
+                    actor_id,
+                    request_key
+                ],
+                |row| {
+                    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(0)?, 0)?;
+                    let project_id = parse_stored_id::<ProjectId>(row.get(1)?, 1)?;
+                    let actor_id: String = row.get(2)?;
+                    let request_key: String = row.get(3)?;
+                    let request_digest = parse_stored_hash(row.get(4)?, 4)?;
+                    let reference: ProjectAssetReference = parse_stored_json(row.get(5)?, 5)?;
+                    let created_at_ms: i64 = row.get(6)?;
+                    Ok(StoredAssetReferenceRequest {
+                        workspace_id,
+                        project_id,
+                        actor_id,
+                        request_key,
+                        request_digest,
+                        reference,
+                        created_at_ms,
+                    })
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read asset reference request", error))
+    }
+
+    fn insert_asset_reference_request(
+        &mut self,
+        request: &StoredAssetReferenceRequest,
+    ) -> CoreResult<()> {
+        let reference_json = encode_json(&request.reference, "asset reference")?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_asset_reference_requests (
+                    workspace_id, project_id, actor_id, request_key, request_digest,
+                    reference_json, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    request.workspace_id.as_str(),
+                    request.project_id.as_str(),
+                    request.actor_id.as_str(),
+                    request.request_key.as_str(),
+                    request.request_digest.as_str(),
+                    reference_json.as_str(),
+                    request.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert asset reference request", error))?;
         Ok(())
     }
 
@@ -3486,6 +3739,44 @@ fn asset_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Asset> {
         rights,
         created_at_ms,
         kind,
+    })
+}
+
+fn asset_access_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<AssetAccess> {
+    let asset_id = parse_stored_id::<AssetId>(row.get(0)?, 0)?;
+    let scope: AssetAccessScope = parse_stored_token(row.get(1)?, 1)?;
+    let owner_project_id = parse_optional_stored_id::<ProjectId>(row.get(2)?, 2)?;
+    let updated_at_ms: i64 = row.get(3)?;
+    Ok(AssetAccess {
+        asset_id,
+        scope,
+        owner_project_id,
+        updated_at_ms,
+    })
+}
+
+fn asset_reference_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectAssetReference> {
+    let reference_id: String = row.get(0)?;
+    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(1)?, 1)?;
+    let project_id = parse_stored_id::<ProjectId>(row.get(2)?, 2)?;
+    let asset_id = parse_stored_id::<AssetId>(row.get(3)?, 3)?;
+    let content_hash = parse_stored_hash(row.get(4)?, 4)?;
+    let purpose: AssetReferencePurpose = parse_stored_token(row.get(5)?, 5)?;
+    let access_scope: AssetAccessScope = parse_stored_token(row.get(6)?, 6)?;
+    let owner_project_id = parse_optional_stored_id::<ProjectId>(row.get(7)?, 7)?;
+    let attached_by: String = row.get(8)?;
+    let created_at_ms: i64 = row.get(9)?;
+    Ok(ProjectAssetReference {
+        reference_id,
+        workspace_id,
+        project_id,
+        asset_id,
+        content_hash,
+        purpose,
+        access_scope,
+        owner_project_id,
+        attached_by,
+        created_at_ms,
     })
 }
 

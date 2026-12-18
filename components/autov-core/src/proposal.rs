@@ -1,4 +1,6 @@
 use crate::component_packs;
+use crate::content_library::ensure_asset_reference_usable;
+use crate::content_refs::composition_asset_refs;
 use crate::draft::editing_draft_content_digest;
 use crate::ids::{proposal_id_for, revision_id_for};
 use crate::project::{
@@ -132,6 +134,9 @@ fn preview_change_internal(
             detach_context.as_ref(),
         )?;
         component_packs::validate_composition_component_state(repositories, &composition)?;
+        for asset in composition_asset_refs(&composition) {
+            ensure_asset_reference_usable(repositories, &request.project_id, &asset)?;
+        }
         component_packs::validate_component_edit_changes(
             repositories,
             &base_revision.composition,
@@ -353,6 +358,9 @@ fn adopt_proposal_internal(
             detach_context.as_ref(),
         )?;
         component_packs::validate_composition_component_state(repositories, &composition)?;
+        for asset in composition_asset_refs(&composition) {
+            ensure_asset_reference_usable(repositories, &proposal.project_id, &asset)?;
+        }
         component_packs::validate_component_edit_changes(
             repositories,
             &base_revision.composition,

@@ -87,7 +87,7 @@ pub fn save_draft(
             ));
         }
         validate_target(&base_revision.composition, &request.target)?;
-        validate_draft_asset_refs(repositories, &request.asset_refs)?;
+        validate_draft_asset_refs(repositories, &request.project_id, &request.asset_refs)?;
 
         let target_key = request.target.key();
         let existing = repositories.projects().get_editing_draft(
@@ -397,6 +397,7 @@ fn validate_target(
 
 fn validate_draft_asset_refs(
     repositories: &mut dyn Repositories,
+    project_id: &ProjectId,
     asset_refs: &[AssetRef],
 ) -> CoreResult<()> {
     for asset in asset_refs {
@@ -417,6 +418,7 @@ fn validate_draft_asset_refs(
             ))
             .with_stage("draft.assets"));
         }
+        crate::content_library::ensure_asset_reference_usable(repositories, project_id, asset)?;
     }
     Ok(())
 }

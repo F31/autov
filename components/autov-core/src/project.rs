@@ -2,6 +2,8 @@ use crate::commands::{
     apply_composition_commands, apply_composition_commands_with_context, AppliedComposition,
 };
 use crate::component_packs;
+use crate::content_library::{copy_revision_asset_references, ensure_asset_reference_usable};
+use crate::content_refs::composition_asset_refs;
 use crate::ids::{copied_project_id_for, named_version_id_for, revision_id_for};
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
@@ -242,6 +244,11 @@ fn apply_commands_internal(
             detach_context.as_ref(),
         )?;
         component_packs::validate_composition_component_state(repositories, &applied.composition)?;
+        validate_composition_asset_usability(
+            repositories,
+            &request.project_id,
+            &applied.composition,
+        )?;
         component_packs::validate_component_edit_changes(
             repositories,
             &base_revision.composition,
@@ -454,6 +461,11 @@ pub fn adopt_prepared_artifacts(
         }
         let applied = apply_composition_commands(&base_revision.composition, &request.commands)?;
         component_packs::validate_composition_component_state(repositories, &applied.composition)?;
+        validate_composition_asset_usability(
+            repositories,
+            &request.project_id,
+            &applied.composition,
+        )?;
         component_packs::validate_component_edit_changes(
             repositories,
             &base_revision.composition,
@@ -1102,6 +1114,17 @@ fn validate_composition_asset_references(
     Ok(())
 }
 
+fn validate_composition_asset_usability(
+    repositories: &mut dyn Repositories,
+    project_id: &ProjectId,
+    composition: &Composition,
+) -> CoreResult<()> {
+    for asset in composition_asset_refs(composition) {
+        ensure_asset_reference_usable(repositories, project_id, &asset)?;
+    }
+    Ok(())
+}
+
 fn validate_asset_reference(
     repositories: &mut dyn Repositories,
     asset: &AssetRef,
@@ -1221,6 +1244,15 @@ fn copy_project_from_revision(
         created_at_ms: now_ms,
     };
     repositories.projects().insert_project(&project)?;
+    copy_revision_asset_references(
+        repositories,
+        &source_project.workspace_id,
+        &source_project.project_id,
+        &project_id,
+        &source_revision.composition,
+        actor,
+        now_ms,
+    )?;
     repositories
         .revisions()
         .insert_revision(&initial_revision)?;

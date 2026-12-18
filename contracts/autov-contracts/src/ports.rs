@@ -9,6 +9,9 @@ use crate::content::{
     ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
     RetentionTarget, StoredBlob,
 };
+use crate::content_library::{
+    AssetAccess, AssetReferencePurpose, ProjectAssetReference, StoredAssetReferenceRequest,
+};
 use crate::delivery::{AcceptanceReport, ExportReceipt};
 use crate::draft::{DraftKind, EditingDraft, StoredDraftRequest};
 use crate::editor::ProjectResumePosition;
@@ -226,6 +229,40 @@ pub trait ContentRepository {
     fn get_asset(&mut self, asset_id: &AssetId) -> CoreResult<Option<Asset>>;
     fn list_assets(&mut self) -> CoreResult<Vec<Asset>>;
     fn insert_asset(&mut self, asset: &Asset) -> CoreResult<()>;
+    fn update_asset(&mut self, asset: &Asset) -> CoreResult<bool>;
+    fn get_asset_access(&mut self, asset_id: &AssetId) -> CoreResult<Option<AssetAccess>>;
+    fn upsert_asset_access(&mut self, access: &AssetAccess) -> CoreResult<()>;
+    fn get_asset_reference(
+        &mut self,
+        reference_id: &str,
+    ) -> CoreResult<Option<ProjectAssetReference>>;
+    fn get_asset_reference_by_key(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        asset_id: &AssetId,
+        content_hash: &ContentHash,
+        purpose: AssetReferencePurpose,
+    ) -> CoreResult<Option<ProjectAssetReference>>;
+    fn list_asset_references(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+    ) -> CoreResult<Vec<ProjectAssetReference>>;
+    fn list_all_asset_references(&mut self) -> CoreResult<Vec<ProjectAssetReference>>;
+    fn insert_asset_reference(&mut self, reference: &ProjectAssetReference) -> CoreResult<()>;
+    fn delete_asset_reference(&mut self, reference_id: &str) -> CoreResult<bool>;
+    fn get_asset_reference_request(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        request_key: &str,
+    ) -> CoreResult<Option<StoredAssetReferenceRequest>>;
+    fn insert_asset_reference_request(
+        &mut self,
+        request: &StoredAssetReferenceRequest,
+    ) -> CoreResult<()>;
     fn get_component_pack(
         &mut self,
         pack_id: &PackId,
