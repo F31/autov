@@ -55,3 +55,36 @@ test("Tauri bridge rejects unexpected response variants", async () => {
   const bridge = createTauriBridge(async () => ({ response: "checks", content: [] }), { workspaceId: "ws-session" });
   await assert.rejects(() => bridge.listProjects({ actorId: "alice" }), HostContractError);
 });
+
+test("Tauri bridge maps checks and export version confirmation requests", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    if (args.request.method === "list_checks") {
+      return { response: "checks", content: { passed: false, counts: { total: 2 } } };
+    }
+    if (args.request.method === "prepare_export") {
+      return { response: "export_prepared", content: { head_revision_id: "r4", draft_count: 1 } };
+    }
+    return { response: "export_bound", content: { revision_id: "r4" } };
+  }, { workspaceId: "ws-session" });
+  const checks = await bridge.listChecks({ actorId: "alice", projectId: "p1" });
+  assert.equal(checks.counts.total, 2);
+  const prepared = await bridge.prepareExport({ actorId: "alice", projectId: "p1" });
+  assert.equal(prepared.draft_count, 1);
+  const bound = await bridge.confirmExport({
+    actorId: "alice",
+    projectId: "p1",
+    revisionId: "r4",
+    expectedHeadRevisionId: "r4",
+    continueWithDrafts: true
+  });
+  assert.equal(bound.revision_id, "r4");
+  assert.equal(requests[0].method, "list_checks");
+  assert.equal(requests[0].revision_id, null);
+  assert.deepEqual(requests[0].scopes, []);
+  assert.equal(requests[1].method, "prepare_export");
+  assert.equal(requests[2].expected_head_revision_id, "r4");
+  assert.equal(requests[2].continue_with_drafts, true);
+  await assert.rejects(() => bridge.listChecks({ actorId: "alice", projectId: "" }), HostContractError);
+});

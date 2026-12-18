@@ -26,6 +26,10 @@ export function createWorkbench({ bridge, document, actorId }) {
   let context = createEditorContext({ locale: "zh-CN" });
   let projects = [];
   let status = "loading";
+  let checks = null;
+  let exportPrepared = null;
+  let exportBound = null;
+  let interactionError = null;
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -101,6 +105,49 @@ export function createWorkbench({ bridge, document, actorId }) {
         const project = projects.find((item) => item.projectId === context.projectId);
         const draftCount = project?.draftSummary?.draft_count;
         main.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
+        if (interactionError) main.append(element(document, "p", copy(interactionError)));
+        const checkButton = element(document, "button", copy("checks.refresh"));
+        checkButton.type = "button";
+        checkButton.addEventListener("click", () => void loadChecks());
+        main.append(checkButton);
+        if (checks === null) {
+          main.append(element(document, "p", copy("checks.notRun")));
+        } else if (checks.stale) {
+          main.append(element(document, "p", copy("checks.stale")));
+        } else if (checks.passed) {
+          main.append(element(document, "p", copy("checks.passed")));
+        } else {
+          main.append(element(document, "p", copy("checks.blocked")));
+          main.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
+        }
+        const exportButton = element(document, "button", copy("export.prepare"));
+        exportButton.type = "button";
+        exportButton.addEventListener("click", () => void prepareExport());
+        main.append(exportButton);
+        if (exportPrepared) {
+          if (exportPrepared.draft_count > 0) {
+            main.append(element(document, "p", copy("export.draftWarning", { count: exportPrepared.draft_count })));
+            const saveDrafts = element(document, "button", copy("export.reviewDrafts"));
+            saveDrafts.type = "button";
+            saveDrafts.addEventListener("click", () => {
+              exportPrepared = null;
+              render();
+            });
+            main.append(saveDrafts);
+            const continueButton = element(document, "button", copy("export.continueAdopted"));
+            continueButton.type = "button";
+            continueButton.addEventListener("click", () => void confirmExport());
+            main.append(continueButton);
+          } else {
+            const continueButton = element(document, "button", copy("export.continueAdopted"));
+            continueButton.type = "button";
+            continueButton.addEventListener("click", () => void confirmExport());
+            main.append(continueButton);
+          }
+        }
+        if (exportBound) {
+          main.append(element(document, "p", copy("export.bound", { number: exportBound.revision_number })));
+        }
       }
     }
     root.append(header, projectSelect, nav, main);
@@ -143,6 +190,52 @@ export function createWorkbench({ bridge, document, actorId }) {
 
   function switchProject(project) {
     context = switchProjectContext(context, project);
+    checks = null;
+    exportPrepared = null;
+    exportBound = null;
+    interactionError = null;
+    render();
+  }
+
+  async function loadChecks() {
+    if (!context.projectId || !bridge) return;
+    try {
+      checks = await bridge.listChecks({ actorId, projectId: context.projectId });
+      interactionError = null;
+    } catch {
+      interactionError = "checks.notRun";
+    }
+    render();
+  }
+
+  async function prepareExport() {
+    if (!context.projectId || !bridge) return;
+    try {
+      exportPrepared = await bridge.prepareExport({ actorId, projectId: context.projectId });
+      exportBound = null;
+      interactionError = null;
+    } catch {
+      exportPrepared = null;
+      interactionError = "export.failed";
+    }
+    render();
+  }
+
+  async function confirmExport() {
+    if (!context.projectId || !bridge || !exportPrepared) return;
+    try {
+      exportBound = await bridge.confirmExport({
+        actorId,
+        projectId: context.projectId,
+        revisionId: exportPrepared.head_revision_id,
+        expectedHeadRevisionId: exportPrepared.head_revision_id,
+        continueWithDrafts: true
+      });
+      exportPrepared = null;
+      interactionError = null;
+    } catch {
+      interactionError = "export.confirmFailed";
+    }
     render();
   }
 
@@ -159,6 +252,9 @@ export function createWorkbench({ bridge, document, actorId }) {
     changeView,
     select,
     switchProject,
+    loadChecks,
+    prepareExport,
+    confirmExport,
     setLocale,
     destroy: () => root?.replaceChildren()
   };

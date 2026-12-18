@@ -63,6 +63,12 @@ export function createTauriBridge(invoke, options = {}) {
     }
     return actorId;
   }
+  function requireProject(projectId) {
+    if (typeof projectId !== "string" || !projectId) {
+      throw new HostContractError("Project id is required");
+    }
+    return projectId;
+  }
   return {
     async listProjects({ actorId, states = [], draftsOnly = false }) {
       const content = await call(
@@ -94,6 +100,50 @@ export function createTauriBridge(invoke, options = {}) {
         throw new HostContractError("Host drafts response must be an array");
       }
       return content;
+    },
+    async listChecks({ actorId, projectId, revisionId = null }) {
+      return await call(
+        {
+          method: "list_checks",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          revision_id: revisionId,
+          scopes: []
+        },
+        "checks"
+      );
+    },
+    async prepareExport({ actorId, projectId }) {
+      return await call(
+        {
+          method: "prepare_export",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId)
+        },
+        "export_prepared"
+      );
+    },
+    async confirmExport({
+      actorId,
+      projectId,
+      revisionId,
+      expectedHeadRevisionId,
+      continueWithDrafts = false
+    }) {
+      return await call(
+        {
+          method: "confirm_export",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          revision_id: revisionId,
+          expected_head_revision_id: expectedHeadRevisionId,
+          continue_with_drafts: continueWithDrafts
+        },
+        "export_bound"
+      );
     }
   };
 }
