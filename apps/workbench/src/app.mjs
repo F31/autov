@@ -10,6 +10,7 @@ import {
 } from "./editor-context.mjs";
 import { createHostBridge, loadWorkbench } from "./host-adapter.mjs";
 import { createTauriBridge } from "./tauri-bridge.mjs";
+import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recovery.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -27,7 +28,8 @@ function element(document, tag, text = "") {
  * Dynamic workbench shell. Every project name, revision and empty state comes
  * from the Host bridge; no project data is embedded in the frontend.
  */
-export function createWorkbench({ bridge, document, actorId }) {
+export function createWorkbench({ bridge, document, actorId, storage: storageOption }) {
+  const storage = storageOption ?? (typeof globalThis.localStorage !== "undefined" ? globalThis.localStorage : null);
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
   let projects = [];
@@ -40,6 +42,7 @@ export function createWorkbench({ bridge, document, actorId }) {
   let drafts = [];
   let draftText = "";
   let saveState = "idle";
+  let recoveredNotice = false;
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -129,6 +132,11 @@ export function createWorkbench({ bridge, document, actorId }) {
         draftInput.value = draftText;
         draftInput.addEventListener("input", () => {
           draftText = draftInput.value;
+          writeRecoveryCopy(storage, actorId, context.projectId, {
+            text: draftText,
+            baseRevisionId: context.revisionId,
+            savedAtMs: Date.now()
+          });
         });
         main.append(draftInput);
         const saveButton = element(document, "button", copy("drafts.save"));
@@ -139,6 +147,7 @@ export function createWorkbench({ bridge, document, actorId }) {
         if (saveState === "saving") main.append(element(document, "p", copy("drafts.saving")));
         if (saveState === "saved") main.append(element(document, "p", copy("drafts.savedUnadopted")));
         if (saveState === "failed") main.append(element(document, "p", copy("drafts.saveFailed")));
+        if (recoveredNotice) main.append(element(document, "p", copy("drafts.recoveryFound")));
         if (interactionError) main.append(element(document, "p", copy(interactionError)));
         const checkButton = element(document, "button", copy("checks.refresh"));
         checkButton.type = "button";
@@ -251,6 +260,7 @@ export function createWorkbench({ bridge, document, actorId }) {
     drafts = [];
     draftText = "";
     saveState = "idle";
+    recoveredNotice = false;
     render();
     void loadDrafts();
   }
@@ -263,6 +273,11 @@ export function createWorkbench({ bridge, document, actorId }) {
       const loaded = await bridge.listEditingDrafts({ actorId, projectId });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       drafts = Array.isArray(loaded) ? loaded : [];
+      const recovered = readRecoveryCopy(storage, actorId, projectId);
+      if (recovered && recovered.text.length > 0 && draftText.length === 0) {
+        draftText = recovered.text;
+        recoveredNotice = true;
+      }
       render();
     } catch {
       // Keep the localized empty state; draft loading errors do not discard input.
@@ -302,6 +317,8 @@ export function createWorkbench({ bridge, document, actorId }) {
       drafts = reloaded;
       draftText = "";
       saveState = "saved";
+      recoveredNotice = false;
+      clearRecoveryCopy(storage, actorId, projectId);
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) saveState = "failed";
     }
