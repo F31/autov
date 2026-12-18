@@ -35,5 +35,5 @@
 - 未运行真实 GUI 交互（四视图画布、右侧唯一编辑面板、辅助抽屉、窗口焦点/键盘可访问性）；未执行 V096-T05 桌面验收。
 - 未完成 Tauri release 构建、Windows 安装器/打包（bundle 仍 `active=false`）、代码签名、升级/回滚。
 - 未把 `autov-desktop.exe` 加入现有 `dist/` Core/CLI 部署包或 release workflow；发布包仍需补桌面组件、桌面依赖 SBOM/许可审计与 release 验证。
-- Tauri 独立 `Cargo.lock` 的 440 个包尚未纳入根 `reports/sbom.cdx.json` 与 `cargo audit` 报告；正式分发前必须单独审计并把桌面 SBOM/许可清单纳入发布物。
+- Tauri 独立 `Cargo.lock` 已有独立审计：`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 扫描 440 个包为 **0 漏洞**；桌面 SBOM 已生成到 `reports/sbom-desktop.cdx.json`。但许可门禁发现 5 个 `MPL-2.0` 包（`cssparser`、`cssparser-macros`、`dtoa-short`、`option-ext`、`selectors`）不在根 supply-chain 允许清单内，桌面壳仍不能纳入发布 zip，须先完成许可评审/例外批准或替代依赖；根工作区仍为 129 packages、SBOM current、许可通过。
 - 仍缺保存状态/恢复副本、候选交互、完整检查定位/复查 UI、故障注入与桌面可访问性。

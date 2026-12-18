@@ -4,6 +4,7 @@
 //   node tests/security/check-supply-chain.mjs
 //   node tests/security/check-supply-chain.mjs --write-sbom
 //   node tests/security/check-supply-chain.mjs --self-test
+//   node tests/security/check-supply-chain.mjs --manifest-path apps/desktop/src-tauri/Cargo.toml --sbom reports/sbom-desktop.cdx.json --write-sbom --write-sbom-with-issues
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -111,11 +112,18 @@ function loadPolicy() {
   return policy;
 }
 
-function metadata() {
+function option(name) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 && index + 1 < process.argv.length ? process.argv[index + 1] : null;
+}
+
+function metadata(manifestPath = null) {
+  const cargoArgs = ['metadata', '--locked', '--format-version', '1'];
+  if (manifestPath) cargoArgs.push('--manifest-path', manifestPath);
   return JSON.parse(
     execFileSync(
       'cargo',
-      ['metadata', '--locked', '--format-version', '1'],
+      cargoArgs,
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     ),
   );
@@ -234,13 +242,15 @@ function main() {
     selfTest();
     return;
   }
-  const graph = metadata();
+  const manifestPath = option('--manifest-path');
+  const graph = metadata(manifestPath);
   const packages = graph.packages ?? [];
   const issues = licenseIssues(packages, policy);
   const sbom = `${JSON.stringify(buildSbom(packages), null, 2)}\n`;
-  const sbomPath = path.join(ROOT, policy.sbom_path);
+  const sbomRelative = option('--sbom') ?? policy.sbom_path;
+  const sbomPath = path.join(ROOT, sbomRelative);
   if (process.argv.includes('--write-sbom')) {
-    if (issues.length > 0) {
+    if (issues.length > 0 && !process.argv.includes('--write-sbom-with-issues')) {
       console.error('supply-chain check has license issues; SBOM not written');
       for (const issue of issues) console.error(`- ${issue}`);
       process.exitCode = 1;
@@ -248,13 +258,18 @@ function main() {
     }
     fs.mkdirSync(path.dirname(sbomPath), { recursive: true });
     fs.writeFileSync(sbomPath, sbom);
-    console.log(`supply-chain: wrote SBOM for ${packages.length} packages to ${policy.sbom_path}`);
+    console.log(`supply-chain: wrote SBOM for ${packages.length} packages to ${sbomRelative}`);
+    if (issues.length > 0) {
+      console.error('FAIL: supply-chain policy (SBOM written as audit evidence)');
+      for (const issue of issues) console.error(`- ${issue}`);
+      process.exitCode = 1;
+    }
     return;
   }
   const existing = fs.existsSync(sbomPath) ? fs.readFileSync(sbomPath, 'utf8') : null;
   if (existing !== sbom) {
     issues.push(
-      `${policy.sbom_path}: SBOM is missing or stale; run node tests/security/check-supply-chain.mjs --write-sbom`,
+      `${sbomRelative}: SBOM is missing or stale; run node tests/security/check-supply-chain.mjs --write-sbom`,
     );
   }
   if (issues.length > 0) {
