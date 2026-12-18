@@ -10,6 +10,8 @@ pub mod component_detach;
 pub mod component_expand;
 pub mod component_packs;
 pub mod delivery;
+pub mod draft;
+pub mod editor;
 pub mod events;
 pub mod ids;
 pub mod job;

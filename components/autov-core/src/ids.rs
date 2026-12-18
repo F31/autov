@@ -1,7 +1,7 @@
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::error::CoreResult;
 use autov_contracts::ids::{
-    ArtifactId, AssetId, ImportSessionId, JobId, LeaseId, NamedVersionId, NodeId, PlanId,
+    ArtifactId, AssetId, DraftId, ImportSessionId, JobId, LeaseId, NamedVersionId, NodeId, PlanId,
     ProjectId, RevisionId,
 };
 
@@ -57,6 +57,29 @@ pub fn named_version_id_for(
                 revision_id.as_str(),
                 label,
                 created_by,
+                timestamp.as_str()
+            ],
+            24
+        )
+    ))
+}
+
+pub fn draft_id_for(
+    workspace_id: &str,
+    project_id: &ProjectId,
+    actor_id: &str,
+    request_key: &str,
+    now_ms: i64,
+) -> CoreResult<DraftId> {
+    let timestamp = now_ms.to_string();
+    DraftId::new(format!(
+        "draft-{}",
+        short_hash(
+            &[
+                workspace_id,
+                project_id.as_str(),
+                actor_id,
+                request_key,
                 timestamp.as_str()
             ],
             24

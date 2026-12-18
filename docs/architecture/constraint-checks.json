@@ -6,7 +6,10 @@
       "ProjectRepository": [
         "project_projects",
         "project_named_versions",
-        "project_origins"
+        "project_origins",
+        "project_editing_drafts",
+        "project_draft_requests",
+        "project_resume_positions"
       ],
       "RevisionRepository": ["project_revisions"],
       "IdempotencyRepository": ["project_idempotency"],

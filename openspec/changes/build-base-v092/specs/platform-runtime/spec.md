@@ -67,13 +67,19 @@ Host SHALL 通过 intent/commit journal 协调 Blob 与 SQLite，启动时核对
 - **AND** 保留可恢复的其他数据，不静默删除
 
 ### Requirement: 草稿、版本与项目状态持久化
-SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、EditingDraft、ProposalRecord、NamedVersion 与个人恢复位置提供权威存储与查询索引；草稿写入 MUST 经 Unit of Work 与 draft_seq 条件更新，回执只在事务提交后返回。备份与恢复 MUST 覆盖项目状态、命名版本与显式选择的草稿并校验引用，恢复到新项目时 MUST NOT 继承来源的授权、运行租约、Job、费用或交付记录。
+SQLite 活跃 Schema SHALL 为项目元数据/状态与 metadata_version、EditingDraft、ProposalRecord、NamedVersion 与个人恢复位置提供权威存储与查询索引；草稿写入 MUST 经 Unit of Work 与 draft_seq 条件更新，request_key 幂等重试返回原回执，回执只在事务提交后返回。备份与恢复 MUST 覆盖项目状态、命名版本与显式选择的草稿并校验引用，恢复到新项目时 MUST NOT 继承来源的授权、运行租约、Job、费用或交付记录。
 
 #### Scenario: 草稿条件写入与故障回滚
 - **GIVEN** 某草稿当前序号为 4
 - **WHEN** 客户端以 expected_seq 4 保存并在写入中注入存储故障
 - **THEN** 不产生新草稿、序号或成功回执，调用方保留输入并可显式重试
 - **AND** 成功重试后只新增一次序号，旧回执不能覆盖更新后的内容
+
+#### Scenario: 个人恢复位置可重启读取且不改创作事实
+- **GIVEN** 项目在 r2 上保存了作者的视图、稳定选区与播放头
+- **WHEN** 应用重启后按工作区/项目/作者读取恢复位置，或再次保存新位置
+- **THEN** 返回该作者最后保存的视图、选区与播放头，其他作者和项目不可见
+- **AND** Revision、metadata_version 与生产指纹不因保存视图、选区或播放头而变化
 
 #### Scenario: 备份包含命名版本与所选草稿
 - **GIVEN** 项目具有命名版本、选定草稿与交付记录

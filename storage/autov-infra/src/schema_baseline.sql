@@ -67,6 +67,53 @@ CREATE TABLE project_origins (
 CREATE INDEX project_origins_source_idx
     ON project_origins (source_project_id, source_kind);
 
+CREATE TABLE project_editing_drafts (
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    actor_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('brief', 'script', 'parameters', 'storyboard')),
+    target_key TEXT NOT NULL,
+    target_json TEXT NOT NULL,
+    draft_id TEXT NOT NULL UNIQUE,
+    base_revision_id TEXT NOT NULL REFERENCES project_revisions (revision_id),
+    draft_seq INTEGER NOT NULL CHECK (draft_seq >= 1),
+    schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+    payload_json TEXT NOT NULL,
+    asset_refs_json TEXT NOT NULL,
+    updated_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, project_id, actor_id, kind, target_key)
+);
+CREATE INDEX project_editing_drafts_actor_idx
+    ON project_editing_drafts (workspace_id, project_id, actor_id, updated_at_ms DESC);
+
+CREATE TABLE project_draft_requests (
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    actor_id TEXT NOT NULL,
+    request_key TEXT NOT NULL,
+    request_digest TEXT NOT NULL CHECK (length(request_digest) = 64),
+    draft_id TEXT NOT NULL,
+    draft_seq INTEGER NOT NULL CHECK (draft_seq >= 1),
+    schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+    saved_at_ms INTEGER NOT NULL,
+    stale INTEGER NOT NULL CHECK (stale IN (0, 1)),
+    content_digest TEXT NOT NULL CHECK (length(content_digest) = 64),
+    PRIMARY KEY (workspace_id, project_id, actor_id, request_key)
+);
+
+CREATE TABLE project_resume_positions (
+    workspace_id TEXT NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    actor_id TEXT NOT NULL,
+    revision_id TEXT NOT NULL REFERENCES project_revisions (revision_id),
+    view TEXT NOT NULL CHECK (view IN ('brief', 'storyboard', 'animation', 'timeline')),
+    selection_json TEXT NOT NULL,
+    playhead_json TEXT NOT NULL,
+    schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+    updated_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, project_id, actor_id)
+);
+
 CREATE TABLE content_assets (
     asset_id TEXT PRIMARY KEY NOT NULL,
     content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),

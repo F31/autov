@@ -61,13 +61,25 @@ Scene、Timeline、Storyboard 与 Script 视图 SHALL 是同一 Revision 的只�
 - **AND** 其他未锁定场景可正常提出局部修改
 
 ### Requirement: 草稿、提案与命名版本
-Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草稿按工作区/项目/作者/类别/目标与 base_revision 保存，使用 draft_seq 条件写入，只有事务提交回执后显示已保存；提案绑定输入草稿序号/摘要、目标与 base_revision，处置为 pending/adopted/dismissed/superseded，取消提案 MUST NOT 删除手稿；命名版本只引用不可变 Revision，不包含未采用草稿。三者 MUST NOT 成为正式生产输入。
+Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草稿按工作区/项目/作者/类别/目标与 base_revision 保存，使用 draft_seq 条件写入，保存请求以 request_key 幂等且同键重试返回原回执，只有事务提交回执后显示已保存；载荷 MUST 限制类型/大小并拒绝可执行代码、原始凭证与任意本地路径，保存失败 MUST 保留调用方输入和旧稿；提案绑定输入草稿序号/摘要、目标与 base_revision，处置为 pending/adopted/dismissed/superseded，取消提案 MUST NOT 删除手稿；命名版本只引用不可变 Revision，不包含未采用草稿。三者 MUST NOT 成为正式生产输入。
 
 #### Scenario: 草稿回执与并发冲突
 - **GIVEN** 两个窗口同时编辑同一工作区、项目、作者、目标和类别的草稿
 - **WHEN** 二者以同一 base_revision 和相同 draft_seq 写入
 - **THEN** 只有一个写入成功并获得新增序号的回执，另一个返回 draft_conflict 并保留本地输入
 - **AND** 保存失败或迟到回执不覆盖较新输入，界面不显示已保存
+
+#### Scenario: 重启恢复与同键重试
+- **GIVEN** A 项目已保存含中文、表情和空字段的草稿，B 项目另有独立草稿
+- **WHEN** 应用重启后按同工作区/项目/作者/目标读取，或用原 request_key 重试保存
+- **THEN** A 草稿恢复原内容、序号、目标和基版本，B 项目不出现 A 的内容
+- **AND** 同键重试返回相同回执，不新增序号、修订或草稿
+
+#### Scenario: 不安全载荷与缺失目标被拒绝
+- **GIVEN** 草稿载荷包含可执行代码、原始凭证、绝对本地路径或超限内容，或目标不存在于 base_revision
+- **WHEN** 客户端提交保存
+- **THEN** 系统返回验证失败或 target_missing，不写入新草稿，旧稿与调用方输入保持不变
+- **AND** 恢复代理不能把不安全内容当作可执行计划或正式生产输入
 
 #### Scenario: 陈旧或锁定目标拒绝采用
 - **GIVEN** 一个提案基于 r2、输入草稿序号 3，随后目标被锁定或 head 前进到 r3

@@ -10,6 +10,8 @@ use crate::content::{
     RetentionTarget, StoredBlob,
 };
 use crate::delivery::{AcceptanceReport, ExportReceipt};
+use crate::draft::{DraftKind, EditingDraft, StoredDraftRequest};
+use crate::editor::ProjectResumePosition;
 use crate::error::CoreResult;
 use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
@@ -123,6 +125,43 @@ pub trait ProjectRepository {
         version_id: &NamedVersionId,
     ) -> CoreResult<Option<NamedVersion>>;
     fn list_named_versions(&mut self, project_id: &ProjectId) -> CoreResult<Vec<NamedVersion>>;
+    fn get_editing_draft(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        kind: DraftKind,
+        target_key: &str,
+    ) -> CoreResult<Option<EditingDraft>>;
+    fn insert_editing_draft(&mut self, draft: &EditingDraft) -> CoreResult<()>;
+    fn update_editing_draft(&mut self, draft: &EditingDraft, expected_seq: u64)
+        -> CoreResult<bool>;
+    fn list_editing_drafts(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+    ) -> CoreResult<Vec<EditingDraft>>;
+    fn list_editing_drafts_for_actor(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        actor_id: &str,
+    ) -> CoreResult<Vec<EditingDraft>>;
+    fn get_draft_request(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        request_key: &str,
+    ) -> CoreResult<Option<StoredDraftRequest>>;
+    fn insert_draft_request(&mut self, request: &StoredDraftRequest) -> CoreResult<()>;
+    fn get_resume_position(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+    ) -> CoreResult<Option<ProjectResumePosition>>;
+    fn upsert_resume_position(&mut self, position: &ProjectResumePosition) -> CoreResult<()>;
 }
 
 pub trait RevisionRepository {

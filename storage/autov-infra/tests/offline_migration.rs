@@ -100,6 +100,22 @@ fn offline_migration_backs_up_then_upgrades_a_v15_workspace() {
         uow.schema_version().expect("schema version"),
         SCHEMA_VERSION
     );
+    let connection = Connection::open(&database).expect("open migrated database raw");
+    let position_tables: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type = 'table'
+               AND name IN (
+                   'project_editing_drafts',
+                   'project_draft_requests',
+                   'project_resume_positions'
+               )",
+            [],
+            |row| row.get(0),
+        )
+        .expect("read draft and position tables");
+    assert_eq!(position_tables, 3);
+    drop(connection);
     let project_id = ProjectId::new("legacy-project").expect("project id");
     let workspace_id = WorkspaceId::new("default").expect("workspace id");
     uow.transaction(&mut |repositories| {
@@ -158,7 +174,14 @@ fn failed_offline_migration_rolls_back_and_keeps_the_backup() {
     let new_tables: i64 = connection
         .query_row(
             "SELECT COUNT(*) FROM sqlite_master
-             WHERE type = 'table' AND name IN ('project_named_versions', 'project_origins')",
+             WHERE type = 'table'
+               AND name IN (
+                   'project_named_versions',
+                   'project_origins',
+                   'project_editing_drafts',
+                   'project_draft_requests',
+                   'project_resume_positions'
+               )",
             [],
             |row| row.get(0),
         )

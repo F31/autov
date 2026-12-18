@@ -15,17 +15,19 @@ use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
-    ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind,
+    ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef,
     AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ContentRetentionRoot, ImportReport,
     ImportSession, ImportSessionState, ImportSourceKind, KnowledgeApplicability, KnowledgeEntry,
     KnowledgeKind, KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind,
     RetentionRootKind, RetentionTarget, RightsRecord,
 };
 use autov_contracts::delivery::{AcceptanceReport, ExportReceipt};
+use autov_contracts::draft::{DraftKind, DraftTarget, EditingDraft, StoredDraftRequest};
+use autov_contracts::editor::{EditorSelection, EditorView, ProjectResumePosition};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
+    ArtifactId, AssetId, DraftId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
     NamedVersionId, NodeId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
@@ -41,6 +43,7 @@ use autov_contracts::ports::{
 use autov_contracts::project::{
     NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec,
 };
+use autov_contracts::time::RationalTime;
 use rusqlite::types::Value as SqlValue;
 use rusqlite::{params, OptionalExtension, Transaction};
 
@@ -349,6 +352,286 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
             versions.push(row.map_err(|error| sqlite_error("read named version", error))?);
         }
         Ok(versions)
+    }
+
+    fn get_editing_draft(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        kind: DraftKind,
+        target_key: &str,
+    ) -> CoreResult<Option<EditingDraft>> {
+        let kind = encode_token(&kind, "draft kind")?;
+        self.transaction
+            .query_row(
+                "SELECT draft_id, workspace_id, project_id, actor_id, kind, target_key,
+                        target_json, base_revision_id, draft_seq, schema_version,
+                        payload_json, asset_refs_json, updated_at_ms
+                 FROM project_editing_drafts
+                 WHERE workspace_id = ?1
+                   AND project_id = ?2
+                   AND actor_id = ?3
+                   AND kind = ?4
+                   AND target_key = ?5",
+                params![
+                    workspace_id.as_str(),
+                    project_id.as_str(),
+                    actor_id,
+                    kind,
+                    target_key
+                ],
+                editing_draft_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read editing draft", error))
+    }
+
+    fn insert_editing_draft(&mut self, draft: &EditingDraft) -> CoreResult<()> {
+        draft.validate()?;
+        let kind = encode_token(&draft.kind, "draft kind")?;
+        let target_json = encode_json(&draft.target, "draft target")?;
+        let target_key = draft.target.key();
+        let payload_json = encode_json(&draft.payload, "draft payload")?;
+        let asset_refs_json = encode_json(&draft.asset_refs, "draft asset refs")?;
+        self.transaction
+            .execute(
+                "INSERT INTO project_editing_drafts (
+                    workspace_id, project_id, actor_id, kind, target_key, target_json,
+                    draft_id, base_revision_id, draft_seq, schema_version, payload_json,
+                    asset_refs_json, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                params![
+                    draft.workspace_id.as_str(),
+                    draft.project_id.as_str(),
+                    draft.actor_id.as_str(),
+                    kind,
+                    target_key,
+                    target_json,
+                    draft.draft_id.as_str(),
+                    draft.base_revision_id.as_str(),
+                    to_sql_unsigned(draft.draft_seq, "draft_seq")?,
+                    i64::from(draft.schema_version),
+                    payload_json,
+                    asset_refs_json,
+                    draft.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert editing draft", error))?;
+        Ok(())
+    }
+
+    fn update_editing_draft(
+        &mut self,
+        draft: &EditingDraft,
+        expected_seq: u64,
+    ) -> CoreResult<bool> {
+        draft.validate()?;
+        let kind = encode_token(&draft.kind, "draft kind")?;
+        let target_key = draft.target.key();
+        let payload_json = encode_json(&draft.payload, "draft payload")?;
+        let asset_refs_json = encode_json(&draft.asset_refs, "draft asset refs")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE project_editing_drafts
+                 SET base_revision_id = ?1,
+                     draft_seq = ?2,
+                     schema_version = ?3,
+                     payload_json = ?4,
+                     asset_refs_json = ?5,
+                     updated_at_ms = ?6
+                 WHERE workspace_id = ?7
+                   AND project_id = ?8
+                   AND actor_id = ?9
+                   AND kind = ?10
+                   AND target_key = ?11
+                   AND draft_id = ?12
+                   AND draft_seq = ?13",
+                params![
+                    draft.base_revision_id.as_str(),
+                    to_sql_unsigned(draft.draft_seq, "draft_seq")?,
+                    i64::from(draft.schema_version),
+                    payload_json,
+                    asset_refs_json,
+                    draft.updated_at_ms,
+                    draft.workspace_id.as_str(),
+                    draft.project_id.as_str(),
+                    draft.actor_id.as_str(),
+                    kind,
+                    target_key,
+                    draft.draft_id.as_str(),
+                    to_sql_unsigned(expected_seq, "expected_seq")?,
+                ],
+            )
+            .map_err(|error| sqlite_error("update editing draft", error))?;
+        Ok(updated == 1)
+    }
+
+    fn list_editing_drafts(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+    ) -> CoreResult<Vec<EditingDraft>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT draft_id, workspace_id, project_id, actor_id, kind, target_key,
+                        target_json, base_revision_id, draft_seq, schema_version,
+                        payload_json, asset_refs_json, updated_at_ms
+                 FROM project_editing_drafts
+                 WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3
+                 ORDER BY updated_at_ms DESC, draft_id",
+            )
+            .map_err(|error| sqlite_error("prepare editing drafts", error))?;
+        let rows = statement
+            .query_map(
+                params![workspace_id.as_str(), project_id.as_str(), actor_id],
+                editing_draft_from_row,
+            )
+            .map_err(|error| sqlite_error("read editing drafts", error))?;
+        let mut drafts = Vec::new();
+        for row in rows {
+            drafts.push(row.map_err(|error| sqlite_error("read editing draft", error))?);
+        }
+        Ok(drafts)
+    }
+
+    fn list_editing_drafts_for_actor(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        actor_id: &str,
+    ) -> CoreResult<Vec<EditingDraft>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT draft_id, workspace_id, project_id, actor_id, kind, target_key,
+                        target_json, base_revision_id, draft_seq, schema_version,
+                        payload_json, asset_refs_json, updated_at_ms
+                 FROM project_editing_drafts
+                 WHERE workspace_id = ?1 AND actor_id = ?2
+                 ORDER BY project_id, updated_at_ms DESC, draft_id",
+            )
+            .map_err(|error| sqlite_error("prepare actor editing drafts", error))?;
+        let rows = statement
+            .query_map(
+                params![workspace_id.as_str(), actor_id],
+                editing_draft_from_row,
+            )
+            .map_err(|error| sqlite_error("read actor editing drafts", error))?;
+        let mut drafts = Vec::new();
+        for row in rows {
+            drafts.push(row.map_err(|error| sqlite_error("read actor editing draft", error))?);
+        }
+        Ok(drafts)
+    }
+
+    fn get_draft_request(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+        request_key: &str,
+    ) -> CoreResult<Option<StoredDraftRequest>> {
+        self.transaction
+            .query_row(
+                "SELECT workspace_id, project_id, actor_id, request_key, request_digest,
+                        draft_id, draft_seq, schema_version, saved_at_ms, stale,
+                        content_digest
+                 FROM project_draft_requests
+                 WHERE workspace_id = ?1
+                   AND project_id = ?2
+                   AND actor_id = ?3
+                   AND request_key = ?4",
+                params![
+                    workspace_id.as_str(),
+                    project_id.as_str(),
+                    actor_id,
+                    request_key
+                ],
+                draft_request_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read draft request", error))
+    }
+
+    fn insert_draft_request(&mut self, request: &StoredDraftRequest) -> CoreResult<()> {
+        self.transaction
+            .execute(
+                "INSERT INTO project_draft_requests (
+                    workspace_id, project_id, actor_id, request_key, request_digest,
+                    draft_id, draft_seq, schema_version, saved_at_ms, stale, content_digest
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    request.workspace_id.as_str(),
+                    request.project_id.as_str(),
+                    request.actor_id.as_str(),
+                    request.request_key.as_str(),
+                    request.request_digest.as_str(),
+                    request.draft_id.as_str(),
+                    to_sql_unsigned(request.draft_seq, "draft_seq")?,
+                    i64::from(request.schema_version),
+                    request.saved_at_ms,
+                    request.stale,
+                    request.content_digest.as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("insert draft request", error))?;
+        Ok(())
+    }
+
+    fn get_resume_position(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        project_id: &ProjectId,
+        actor_id: &str,
+    ) -> CoreResult<Option<ProjectResumePosition>> {
+        self.transaction
+            .query_row(
+                "SELECT workspace_id, project_id, actor_id, revision_id, view,
+                        selection_json, playhead_json, schema_version, updated_at_ms
+                 FROM project_resume_positions
+                 WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3",
+                params![workspace_id.as_str(), project_id.as_str(), actor_id],
+                resume_position_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read resume position", error))
+    }
+
+    fn upsert_resume_position(&mut self, position: &ProjectResumePosition) -> CoreResult<()> {
+        position.validate()?;
+        let view = encode_token(&position.view, "editor view")?;
+        let selection_json = encode_json(&position.selection, "editor selection")?;
+        let playhead_json = encode_json(&position.playhead, "editor playhead")?;
+        self.transaction
+            .execute(
+                "INSERT INTO project_resume_positions (
+                    workspace_id, project_id, actor_id, revision_id, view,
+                    selection_json, playhead_json, schema_version, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 ON CONFLICT (workspace_id, project_id, actor_id) DO UPDATE SET
+                    revision_id = excluded.revision_id,
+                    view = excluded.view,
+                    selection_json = excluded.selection_json,
+                    playhead_json = excluded.playhead_json,
+                    schema_version = excluded.schema_version,
+                    updated_at_ms = excluded.updated_at_ms",
+                params![
+                    position.workspace_id.as_str(),
+                    position.project_id.as_str(),
+                    position.actor_id.as_str(),
+                    position.revision_id.as_str(),
+                    view,
+                    selection_json,
+                    playhead_json,
+                    i64::from(position.schema_version),
+                    position.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("upsert resume position", error))?;
+        Ok(())
     }
 }
 
@@ -2543,6 +2826,106 @@ fn named_version_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<NamedVers
         created_by: row.get(4)?,
         created_at_ms: row.get(5)?,
     })
+}
+
+fn editing_draft_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<EditingDraft> {
+    let draft_id = parse_stored_id::<DraftId>(row.get(0)?, 0)?;
+    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(1)?, 1)?;
+    let project_id = parse_stored_id::<ProjectId>(row.get(2)?, 2)?;
+    let actor_id: String = row.get(3)?;
+    let kind: DraftKind = parse_stored_token(row.get(4)?, 4)?;
+    let target_key: String = row.get(5)?;
+    let target: DraftTarget = parse_stored_json(row.get(6)?, 6)?;
+    if target.key() != target_key {
+        return Err(row_error(
+            5,
+            CoreError::validation("stored draft target key does not match target JSON"),
+        ));
+    }
+    let base_revision_id = parse_stored_id::<RevisionId>(row.get(7)?, 7)?;
+    let draft_seq = parse_u64(row.get(8)?, 8)?;
+    let schema_version = parse_u32(row.get(9)?, 9)?;
+    let payload: serde_json::Value = parse_stored_json(row.get(10)?, 10)?;
+    let asset_refs: Vec<AssetRef> = parse_stored_json(row.get(11)?, 11)?;
+    let updated_at_ms: i64 = row.get(12)?;
+    let draft = EditingDraft {
+        draft_id,
+        workspace_id,
+        project_id,
+        actor_id,
+        kind,
+        target,
+        base_revision_id,
+        draft_seq,
+        schema_version,
+        payload,
+        asset_refs,
+        updated_at_ms,
+    };
+    draft.validate().map_err(|error| row_error(0, error))?;
+    Ok(draft)
+}
+
+fn draft_request_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredDraftRequest> {
+    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(0)?, 0)?;
+    let project_id = parse_stored_id::<ProjectId>(row.get(1)?, 1)?;
+    let actor_id: String = row.get(2)?;
+    let request_key: String = row.get(3)?;
+    let request_digest = parse_stored_hash(row.get(4)?, 4)?;
+    let draft_id = parse_stored_id::<DraftId>(row.get(5)?, 5)?;
+    let draft_seq = parse_u64(row.get(6)?, 6)?;
+    let schema_version = parse_u32(row.get(7)?, 7)?;
+    let saved_at_ms: i64 = row.get(8)?;
+    let stale_value: i64 = row.get(9)?;
+    let stale = match stale_value {
+        0 => false,
+        1 => true,
+        _ => {
+            return Err(row_error(
+                9,
+                CoreError::validation("stored draft request stale flag must be 0 or 1"),
+            ))
+        }
+    };
+    let content_digest = parse_stored_hash(row.get(10)?, 10)?;
+    Ok(StoredDraftRequest {
+        workspace_id,
+        project_id,
+        actor_id,
+        request_key,
+        request_digest,
+        draft_id,
+        draft_seq,
+        schema_version,
+        saved_at_ms,
+        stale,
+        content_digest,
+    })
+}
+
+fn resume_position_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectResumePosition> {
+    let workspace_id = parse_stored_id::<WorkspaceId>(row.get(0)?, 0)?;
+    let project_id = parse_stored_id::<ProjectId>(row.get(1)?, 1)?;
+    let actor_id: String = row.get(2)?;
+    let revision_id = parse_stored_id::<RevisionId>(row.get(3)?, 3)?;
+    let view: EditorView = parse_stored_token(row.get(4)?, 4)?;
+    let selection: EditorSelection = parse_stored_json(row.get(5)?, 5)?;
+    let playhead: RationalTime = parse_stored_json(row.get(6)?, 6)?;
+    let schema_version = parse_u32(row.get(7)?, 7)?;
+    let updated_at_ms: i64 = row.get(8)?;
+    let position = ProjectResumePosition {
+        workspace_id,
+        project_id,
+        actor_id,
+        revision_id,
+        view,
+        selection,
+        playhead,
+        schema_version,
+        updated_at_ms,
+    };
+    position.validate().map_err(|error| row_error(0, error))?;
+    Ok(position)
 }
 
 fn revision_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Revision> {
