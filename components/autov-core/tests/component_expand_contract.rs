@@ -25,6 +25,7 @@ use autov_contracts::editability::{
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{AssetId, ComponentInstanceId, LayerId, PackId, SceneId};
+use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::time::RationalTime;
 use autov_core::component_expand::{expand_composition, ExpandedComposition};
 use serde_json::json;
@@ -187,6 +188,7 @@ fn manifest() -> ComponentPackManifest {
                 }],
                 dataset: None,
             },
+            illustration: None,
             styles: Vec::new(),
             animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
@@ -254,6 +256,19 @@ fn style_intent_manifest() -> ComponentPackManifest {
             ],
         }],
     }];
+    manifest
+}
+
+fn illustrative_manifest() -> ComponentPackManifest {
+    let mut manifest = manifest();
+    manifest.allowed_features.insert(FEATURE_2_5D.to_owned());
+    let component = &mut manifest.components[0];
+    component.illustration = Some(IllustrationKind::Isometric2p5d);
+    component.required_features.insert(FEATURE_2_5D.to_owned());
+    component.template.layers[0].transform.rotation_deg = TemplateNumber::Literal { value: 45.0 };
+    component.template.layers[0].transform.scale_y = TemplateNumber::Literal {
+        value: 0.577_350_26,
+    };
     manifest
 }
 
@@ -740,6 +755,35 @@ fn expansion_applies_style_override_and_animation_intent() {
     assert_eq!(animation.keyframes[0].value, 0.0);
     assert_eq!(animation.keyframes[1].value, 25.0);
     assert_ne!(animation.target_id, title.id);
+}
+
+#[test]
+fn expansion_marks_isometric_illustrative_components() {
+    let manifest = illustrative_manifest();
+    let image = asset("image-iso", b"image-iso");
+    let composition = composition_with(&manifest, explicit_values(&image), None);
+    assert!(composition.illustration.is_none());
+    let expanded = expand_composition(
+        &composition,
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("2.5D illustrative expansion");
+    assert_eq!(
+        expanded.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+    assert!(expanded.composition.components.is_empty());
+
+    let mut native = composition;
+    native.components.clear();
+    native.illustration = Some(IllustrationKind::Isometric2p5d);
+    let expanded = expand_composition(&native, &[], &BTreeMap::new())
+        .expect("native illustrative composition passes through");
+    assert_eq!(
+        expanded.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
 }
 
 #[test]

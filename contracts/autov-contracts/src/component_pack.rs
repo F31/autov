@@ -22,6 +22,7 @@ use crate::content::{AssetRef, ContentHash};
 use crate::editability::{ComponentEditOperation, ComponentEditability};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{validate_identifier, ComponentInstanceId, PackId, SceneId};
+use crate::illustration::{IllustrationKind, FEATURE_2_5D};
 use crate::semantic_source::{
     validate_component_semantics, ComponentPackSemanticManifest, ComponentSemanticDefinition,
     ComponentSemanticEntry,
@@ -29,7 +30,7 @@ use crate::semantic_source::{
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 5;
+pub const COMPONENT_PACK_SCHEMA_VERSION: u32 = 6;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added expansion templates but had no dataset-driven bindings.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
@@ -37,6 +38,8 @@ pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2: u32 = 2;
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3: u32 = 3;
 /// Version 4 added editability declarations but had no style or animation intents.
 pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4: u32 = 4;
+/// Version 5 added named styles and animation intents but had no illustration marker.
+pub const LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5: u32 = 5;
 pub const MAX_COMPONENT_PACK_MANIFEST_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_COMPONENT_PACK_LICENSE_ID_BYTES: usize = 128;
 pub const MAX_COMPONENT_PACK_LICENSE_NOTICE_BYTES: usize = 4096;
@@ -76,6 +79,8 @@ pub struct ComponentDefinition {
     pub template: ComponentTemplate,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub editability: Option<ComponentEditability>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub illustration: Option<IllustrationKind>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub styles: Vec<ComponentStyleDefinition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -171,6 +176,7 @@ impl ComponentPackManifest {
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2 => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3 => true,
             LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4 => true,
+            LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5 => true,
             version => {
                 return Err(pack_error(
                     ErrorCode::UnsupportedSchemaVersion,
@@ -187,12 +193,19 @@ impl ComponentPackManifest {
             COMPONENT_PACK_SCHEMA_VERSION
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3
                 | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
         );
         let editability_allowed = matches!(
             self.schema_version,
-            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
+            COMPONENT_PACK_SCHEMA_VERSION
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4
+                | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
         );
-        let styles_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
+        let styles_allowed = matches!(
+            self.schema_version,
+            COMPONENT_PACK_SCHEMA_VERSION | LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5
+        );
+        let illustration_allowed = self.schema_version == COMPONENT_PACK_SCHEMA_VERSION;
         if self.version.trim().is_empty()
             || self.version.len() > MAX_COMPONENT_PACK_VERSION_BYTES
             || contains_control(&self.version)
@@ -238,6 +251,7 @@ impl ComponentPackManifest {
             component.validate_template(template_required, dataset_allowed)?;
             component.validate_editability(editability_allowed)?;
             component.validate_styles_and_intents(styles_allowed)?;
+            component.validate_illustration(illustration_allowed)?;
             for feature in &component.required_features {
                 validate_pack_identifier(
                     feature,
@@ -695,6 +709,41 @@ impl ComponentDefinition {
                 ));
             }
             validate_animation_templates(&intent.animations, &static_subobjects, None, &slots)?;
+        }
+        Ok(())
+    }
+
+    fn validate_illustration(&self, allowed: bool) -> CoreResult<()> {
+        if self.illustration.is_some() && !allowed {
+            return Err(validation_error(
+                format!(
+                    "component {} declares an illustration marker but the pack schema version is legacy",
+                    self.component_id
+                ),
+                "illustration_not_allowed_in_legacy_schema",
+            ));
+        }
+        let requires_2_5d = self.required_features.contains(FEATURE_2_5D);
+        match (self.illustration, requires_2_5d) {
+            (Some(IllustrationKind::Isometric2p5d), false) => {
+                return Err(validation_error(
+                    format!(
+                        "component {} declares isometric 2.5D illustration but does not require feature {FEATURE_2_5D:?}",
+                        self.component_id
+                    ),
+                    "illustration_feature_required",
+                ));
+            }
+            (None, true) => {
+                return Err(validation_error(
+                    format!(
+                        "component {} requires feature {FEATURE_2_5D:?} but declares no illustration marker",
+                        self.component_id
+                    ),
+                    "illustration_marker_required",
+                ));
+            }
+            _ => {}
         }
         Ok(())
     }

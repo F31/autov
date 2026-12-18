@@ -25,6 +25,7 @@ use autov_contracts::ids::{
     AssetId, ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId,
     WorkspaceId,
 };
+use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
 use autov_contracts::project::{Project, Revision, VideoGoalSpec};
 use autov_contracts::time::{Fps, RationalTime};
@@ -76,6 +77,7 @@ fn sample_revision() -> (Project, Revision) {
         tracks: Vec::new(),
         components: Vec::new(),
         manual_locks: Vec::new(),
+        illustration: None,
     };
     let project = Project {
         project_id: project_id.clone(),
@@ -240,6 +242,7 @@ fn component_pack_manifest() -> ComponentPackManifest {
                 animations: Vec::new(),
                 dataset: None,
             },
+            illustration: None,
             styles: Vec::new(),
             animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
@@ -354,6 +357,56 @@ fn production_compilation_expands_component_template_into_render_spec() {
             .input_asset_hashes
             .get("component-pack:pack-card@1.0.0"),
         Some(&pack.content_hash().expect("pack hash"))
+    );
+}
+
+#[test]
+fn production_compilation_marks_isometric_illustration_in_render_spec() {
+    let (project, mut revision) = sample_revision();
+    let mut pack = component_pack_manifest();
+    pack.allowed_features.insert(FEATURE_2_5D.to_owned());
+    pack.components[0].illustration = Some(IllustrationKind::Isometric2p5d);
+    pack.components[0]
+        .required_features
+        .insert(FEATURE_2_5D.to_owned());
+    let instance = build_component_instance(
+        &pack,
+        SceneId::new("scene-1").expect("scene"),
+        ComponentInstanceId::new("component-1").expect("component instance"),
+        "card",
+        BTreeMap::new(),
+        None,
+    )
+    .expect("component instance");
+    revision.composition.components.push(instance);
+    let contract = compile_production_with_packs(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+        std::slice::from_ref(&pack),
+        &BTreeMap::new(),
+    )
+    .expect("illustrative component compiles");
+    let render_spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("render node");
+    assert_eq!(
+        render_spec.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
     );
 }
 

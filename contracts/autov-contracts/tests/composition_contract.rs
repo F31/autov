@@ -8,10 +8,12 @@ use autov_contracts::composition::{
     Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
     LEGACY_COMPOSITION_SCHEMA_VERSION_V2, LEGACY_COMPOSITION_SCHEMA_VERSION_V3,
     LEGACY_COMPOSITION_SCHEMA_VERSION_V4, LEGACY_COMPOSITION_SCHEMA_VERSION_V5,
+    LEGACY_COMPOSITION_SCHEMA_VERSION_V6,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, SceneId, TrackId, TrackItemId};
+use autov_contracts::illustration::IllustrationKind;
 use autov_contracts::time::{compare_time, RationalTime, TimeInterval};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -841,4 +843,46 @@ fn component_override_locks_are_scoped_validated_and_unique() {
             .code,
         ErrorCode::ValidationFailed
     );
+}
+
+#[test]
+fn legacy_v6_composition_with_override_lock_migrates_and_rejects_illustration() {
+    let mut composition = composition_with_component();
+    composition
+        .manual_locks
+        .push(override_lock("title", ComponentOverrideProperty::Text));
+    composition.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V6;
+    composition
+        .validate()
+        .expect("v6 composition with override lock remains readable");
+    let migrated = composition
+        .clone()
+        .migrate_to_current()
+        .expect("v6 composition migrates");
+    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
+    assert_eq!(migrated.manual_locks, composition.manual_locks);
+    assert!(migrated.illustration.is_none());
+    migrated.validate().expect("migrated composition is valid");
+
+    let mut illustrated = migrated;
+    illustrated.illustration = Some(IllustrationKind::Isometric2p5d);
+    illustrated.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V6;
+    let error = illustrated
+        .validate()
+        .expect_err("v6 must not carry an illustration marker");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = illustrated
+        .clone()
+        .migrate_to_current()
+        .expect_err("v6 with illustration marker is not migratable");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+
+    let mut current = illustrated;
+    current.schema_version = COMPOSITION_SCHEMA_VERSION;
+    current
+        .validate()
+        .expect("current composition accepts the illustration marker");
+    let encoded = serde_json::to_string(&current).expect("serialize illustration marker");
+    let decoded: Composition = serde_json::from_str(&encoded).expect("deserialize illustration");
+    assert_eq!(decoded, current);
 }

@@ -10,6 +10,7 @@
 use crate::component::ComponentInstance;
 use crate::composition::{Animation, Layer, ManualLock};
 use crate::content::ContentHash;
+use crate::illustration::IllustrationKind;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -19,6 +20,8 @@ pub struct ComponentDetachPreview {
     pub animations: Vec<Animation>,
     #[serde(default)]
     pub removed_manual_locks: Vec<ManualLock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub illustration: Option<IllustrationKind>,
     #[serde(default)]
     pub losses: Vec<ComponentDetachLoss>,
     pub preview_hash: ContentHash,

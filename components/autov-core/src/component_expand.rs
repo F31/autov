@@ -103,6 +103,7 @@ pub fn expand_composition(
         .collect::<Vec<_>>();
     let mut used_pack_hashes = BTreeMap::new();
     let mut used_dataset_hashes = BTreeMap::new();
+    let mut illustration = composition.illustration;
 
     for instance in &composition.components {
         let key = (instance.pack_id.clone(), instance.pack_version.clone());
@@ -132,6 +133,9 @@ pub fn expand_composition(
                 "unknown_component",
             )
         })?;
+        if let Some(kind) = component.illustration {
+            illustration = Some(kind);
+        }
         if component.template.is_empty() {
             return Err(expand_error(
                 ErrorCode::UnsupportedOperation,
@@ -364,6 +368,7 @@ pub fn expand_composition(
     }
 
     expanded.validate()?;
+    expanded.illustration = illustration;
     Ok(ExpandedComposition {
         composition: expanded,
         pack_hashes: used_pack_hashes,

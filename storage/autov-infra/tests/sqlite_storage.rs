@@ -129,6 +129,7 @@ fn sample_component_pack() -> CoreResult<RegisteredComponentPack> {
                     animations: Vec::new(),
                     dataset: None,
                 },
+                illustration: None,
                 styles: Vec::new(),
                 animation_intents: Vec::new(),
                 required_features: BTreeSet::from(["2d".to_owned()]),

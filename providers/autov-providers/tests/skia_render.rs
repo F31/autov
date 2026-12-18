@@ -16,6 +16,7 @@ use autov_contracts::ids::{
     AnimationId, AssetId, ComponentInstanceId, LayerId, PackId, RevisionId, SceneId, TrackId,
     TrackItemId,
 };
+use autov_contracts::illustration::IllustrationKind;
 use autov_contracts::ports::{CancelToken, Scene2DRenderer};
 use autov_contracts::time::{Fps, FrameRange, RationalTime};
 use autov_providers::scene2d::{ImageResolver, SkiaSceneRenderer, FRAME_PATTERN};
@@ -162,6 +163,7 @@ fn sequential_composition(canvas: Canvas, scenes: Vec<Scene>) -> Composition {
         tracks: Vec::new(),
         components: Vec::new(),
         manual_locks: Vec::new(),
+        illustration: None,
     }
 }
 
@@ -251,6 +253,46 @@ fn decode_png(bytes: &[u8]) -> RgbaImage {
 
 fn frame_path(dir: &Path, index: u64) -> PathBuf {
     dir.join(format!("frame_{index:06}.png"))
+}
+
+#[test]
+fn isometric_2p5d_plate_renders_through_main_2d_renderer() {
+    let plate = rect_layer(
+        "plate",
+        None,
+        Transform {
+            x: 24.0,
+            y: 40.0,
+            scale_x: 1.0,
+            scale_y: 0.577_350_26,
+            rotation_deg: 45.0,
+        },
+        1.0,
+        80.0,
+        40.0,
+        red(),
+    );
+    let scene = fixed_scene("s1", 1, vec![plate], Vec::new());
+    let mut composition =
+        sequential_composition(Canvas::new(128, 128, black()).expect("canvas"), vec![scene]);
+    composition.illustration = Some(IllustrationKind::Isometric2p5d);
+    let spec = render_spec(composition, Fps::new(1, 1).expect("fps"), 0, 1, Vec::new());
+    assert_eq!(
+        spec.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+    let dir = TempDir::new("isometric-2p5d");
+    SkiaSceneRenderer::new()
+        .render_frames(&spec, dir.path(), &CancelToken::new())
+        .expect("2.5D isometric plate renders");
+    let frame = decode_png(&fs::read(frame_path(dir.path(), 0)).expect("read frame 0"));
+    // Rotated/scaled plate center: an unrotated 80x40 plate at (24,40) would
+    // also cover this point, so sample geometry below distinguishes the
+    // isometric transform from a plain rectangle.
+    assert_eq!(frame.pixel(44, 76), [255, 0, 0, 255]);
+    assert_eq!(frame.pixel(22, 65), [255, 0, 0, 255]);
+    assert_eq!(frame.pixel(90, 50), [0, 0, 0, 255]);
+    assert_eq!(frame.pixel(5, 5), [0, 0, 0, 255]);
 }
 
 fn font_resource(family: &str, path: &Path) -> FontResource {
@@ -447,6 +489,7 @@ fn renders_free_placement_gap_background_and_parent_opacity() {
         tracks: Vec::new(),
         components: Vec::new(),
         manual_locks: Vec::new(),
+        illustration: None,
     };
     let spec = render_spec(
         composition,

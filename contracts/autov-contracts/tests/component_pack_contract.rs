@@ -7,7 +7,7 @@ use autov_contracts::component_pack::{
     ComponentStyleDefinition, ComponentStyleOverride, RegisteredComponentPack,
     COMPONENT_PACK_SCHEMA_VERSION, LEGACY_COMPONENT_PACK_SCHEMA_VERSION,
     LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V2, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V3,
-    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4,
+    LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V4, LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
@@ -22,6 +22,7 @@ use autov_contracts::editability::{
 };
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, RevisionId, SceneId};
+use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::semantic::{SemanticTargetKey, StableTargetRef};
 use autov_contracts::semantic_source::{
     component_semantic_declarations, ComponentPackInstanceBinding, ComponentSemanticEntry,
@@ -177,6 +178,7 @@ fn manifest() -> ComponentPackManifest {
                 }],
                 dataset: None,
             },
+            illustration: None,
             styles: Vec::new(),
             animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
@@ -258,6 +260,19 @@ fn style_and_intent_manifest() -> ComponentPackManifest {
             ],
         }],
     }];
+    manifest
+}
+
+fn illustrative_manifest() -> ComponentPackManifest {
+    let mut manifest = manifest();
+    manifest.allowed_features.insert(FEATURE_2_5D.to_owned());
+    let component = &mut manifest.components[0];
+    component.illustration = Some(IllustrationKind::Isometric2p5d);
+    component.required_features.insert(FEATURE_2_5D.to_owned());
+    component.template.layers[0].transform.rotation_deg = TemplateNumber::Literal { value: 45.0 };
+    component.template.layers[0].transform.scale_y = TemplateNumber::Literal {
+        value: 0.577_350_26,
+    };
     manifest
 }
 
@@ -1220,4 +1235,59 @@ fn manifest_validates_instance_style_and_animation_selection() {
     manifest
         .validate_instance(&default_animations)
         .expect("default animations do not animate the overridden transform");
+}
+
+#[test]
+fn manifest_validates_illustration_marker_and_legacy_v5() {
+    let base = manifest();
+    let mut v5 = base.clone();
+    v5.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5;
+    v5.validate()
+        .expect("v5 pack with editability, styles and intents remains readable");
+
+    let illustrative = illustrative_manifest();
+    illustrative
+        .validate()
+        .expect("isometric 2.5D illustration marker validates");
+    assert!(illustrative.components[0]
+        .required_features
+        .contains(FEATURE_2_5D));
+
+    let mut v5_illustrative = illustrative.clone();
+    v5_illustrative.schema_version = LEGACY_COMPONENT_PACK_SCHEMA_VERSION_V5;
+    let error = v5_illustrative
+        .validate()
+        .expect_err("v5 must not carry an illustration marker");
+    assert_eq!(
+        reason(&error),
+        Some("illustration_not_allowed_in_legacy_schema")
+    );
+
+    let mut missing_feature = illustrative.clone();
+    missing_feature.components[0]
+        .required_features
+        .remove(FEATURE_2_5D);
+    let error = missing_feature
+        .validate()
+        .expect_err("illustration marker requires the 2.5D feature");
+    assert_eq!(reason(&error), Some("illustration_feature_required"));
+
+    let mut missing_marker = base;
+    missing_marker
+        .allowed_features
+        .insert(FEATURE_2_5D.to_owned());
+    missing_marker.components[0]
+        .required_features
+        .insert(FEATURE_2_5D.to_owned());
+    let error = missing_marker
+        .validate()
+        .expect_err("2.5D feature requires the illustration marker");
+    assert_eq!(reason(&error), Some("illustration_marker_required"));
+
+    let mut feature_not_allowed = illustrative;
+    feature_not_allowed.allowed_features.remove(FEATURE_2_5D);
+    let error = feature_not_allowed
+        .validate()
+        .expect_err("2.5D feature must be allowed by the pack");
+    assert_eq!(reason(&error), Some("feature_not_allowed"));
 }

@@ -25,6 +25,7 @@ use autov_contracts::editability::{
 };
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{AssetId, ComponentInstanceId, PackId, SceneId};
+use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::project::CompositionCommand;
 use autov_contracts::time::RationalTime;
 use autov_core::commands::{apply_composition_commands, apply_composition_commands_with_context};
@@ -110,6 +111,7 @@ fn manifest() -> ComponentPackManifest {
                 }],
                 dataset: None,
             },
+            illustration: None,
             styles: Vec::new(),
             animation_intents: Vec::new(),
             required_features: BTreeSet::from(["2d".to_owned()]),
@@ -686,4 +688,42 @@ fn detach_removes_override_property_locks_and_reports_component_locks() {
     .expect("override lock detach");
     assert!(applied.composition.manual_locks.is_empty());
     assert!(applied.composition.components.is_empty());
+}
+
+#[test]
+fn detach_preserves_isometric_illustration_marker() {
+    let mut manifest = manifest();
+    manifest.allowed_features.insert(FEATURE_2_5D.to_owned());
+    let component = &mut manifest.components[0];
+    component.illustration = Some(IllustrationKind::Isometric2p5d);
+    component.required_features.insert(FEATURE_2_5D.to_owned());
+    component.template.layers[0].transform.rotation_deg = TemplateNumber::Literal { value: 45.0 };
+    component.template.layers[0].transform.scale_y = TemplateNumber::Literal {
+        value: 0.577_350_26,
+    };
+    let composition = composition_with(&manifest, None);
+    assert!(composition.illustration.is_none());
+    let preview = preview_component_detach(
+        &composition,
+        &instance_id(),
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("illustrative detach preview");
+    assert_eq!(preview.illustration, Some(IllustrationKind::Isometric2p5d));
+    let applied = apply_composition_commands_with_context(
+        &composition,
+        &[CompositionCommand::DetachComponent {
+            instance_id: instance_id(),
+            preview_hash: preview.preview_hash.clone(),
+        }],
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("illustrative detach");
+    assert_eq!(
+        applied.composition.illustration,
+        Some(IllustrationKind::Isometric2p5d)
+    );
+    assert!(composition.illustration.is_none());
 }

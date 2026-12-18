@@ -323,6 +323,7 @@ fn scene_fixture(width: u32, height: u32) -> RenderSpec {
         tracks: Vec::new(),
         components: Vec::new(),
         manual_locks: Vec::new(),
+        illustration: None,
     };
     let timeline = composition
         .resolve_primary_timeline()

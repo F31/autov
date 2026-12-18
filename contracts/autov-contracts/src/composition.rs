@@ -4,12 +4,13 @@ use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{
     validate_identifier, AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId,
 };
+use crate::illustration::IllustrationKind;
 use crate::time::{compare_time, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 6;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 7;
 /// Version 1 remains readable and migrates losslessly.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added component instances but had no component-scoped manual locks.
@@ -20,6 +21,8 @@ pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V3: u32 = 3;
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V4: u32 = 4;
 /// Version 5 added style overrides and animation intents but had no override-property locks.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V5: u32 = 5;
+/// Version 6 added override-property locks but had no presentation illustration marker.
+pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V6: u32 = 6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -418,6 +421,8 @@ pub struct Composition {
     pub components: Vec<ComponentInstance>,
     #[serde(default)]
     pub manual_locks: Vec<ManualLock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub illustration: Option<IllustrationKind>,
 }
 
 impl Composition {
@@ -438,6 +443,7 @@ impl Composition {
             tracks: Vec::new(),
             components: Vec::new(),
             manual_locks: Vec::new(),
+            illustration: None,
         };
         composition.validate()?;
         Ok(composition)
@@ -466,6 +472,7 @@ impl Composition {
                     || self.has_component_lock()
                     || self.has_component_override()
                     || self.has_style_or_animation_intent()
+                    || self.illustration.is_some()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
@@ -481,6 +488,7 @@ impl Composition {
                 if self.has_component_lock()
                     || self.has_component_override()
                     || self.has_style_or_animation_intent()
+                    || self.illustration.is_some()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
@@ -496,6 +504,7 @@ impl Composition {
                 if self.has_component_override()
                     || self.has_style_or_animation_intent()
                     || self.has_component_override_lock()
+                    || self.illustration.is_some()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
@@ -508,7 +517,10 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
-                if self.has_style_or_animation_intent() || self.has_component_override_lock() {
+                if self.has_style_or_animation_intent()
+                    || self.has_component_override_lock()
+                    || self.illustration.is_some()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
                         "composition schema version 4 cannot contain style overrides, animation intents or override locks",
@@ -520,10 +532,22 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V5 => {
-                if self.has_component_override_lock() {
+                if self.has_component_override_lock() || self.illustration.is_some() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 5 cannot contain override-property locks",
+                        "composition schema version 5 cannot contain override-property locks or illustration markers",
+                    ));
+                }
+                Ok(Self {
+                    schema_version: COMPOSITION_SCHEMA_VERSION,
+                    ..self
+                })
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V6 => {
+                if self.illustration.is_some() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 6 cannot contain illustration markers",
                     ));
                 }
                 Ok(Self {
@@ -548,6 +572,7 @@ impl Composition {
                     || self.has_component_lock()
                     || self.has_component_override()
                     || self.has_style_or_animation_intent()
+                    || self.illustration.is_some()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
@@ -559,6 +584,7 @@ impl Composition {
                 if self.has_component_lock()
                     || self.has_component_override()
                     || self.has_style_or_animation_intent()
+                    || self.illustration.is_some()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
@@ -570,6 +596,7 @@ impl Composition {
                 if self.has_component_override()
                     || self.has_style_or_animation_intent()
                     || self.has_component_override_lock()
+                    || self.illustration.is_some()
                 {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
@@ -578,7 +605,10 @@ impl Composition {
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
-                if self.has_style_or_animation_intent() || self.has_component_override_lock() {
+                if self.has_style_or_animation_intent()
+                    || self.has_component_override_lock()
+                    || self.illustration.is_some()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
                         "composition schema version 4 cannot contain style overrides, animation intents or override locks",
@@ -586,10 +616,18 @@ impl Composition {
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V5 => {
-                if self.has_component_override_lock() {
+                if self.has_component_override_lock() || self.illustration.is_some() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 5 cannot contain override-property locks",
+                        "composition schema version 5 cannot contain override-property locks or illustration markers",
+                    ));
+                }
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V6 => {
+                if self.illustration.is_some() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 6 cannot contain illustration markers",
                     ));
                 }
             }

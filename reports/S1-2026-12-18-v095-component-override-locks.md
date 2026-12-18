@@ -3,6 +3,8 @@
 > 日期：2026-12-18（UTC+08:00）
 > 范围：为 ComponentInstance 的 `manual_override` 增加按实例/子对象/属性精确匹配的独立手工锁；目标校验按固定 Pack 的静态 Layer、属性支持、Editability 声明与当前生效动画执行；不含 style/animation 独立锁、2.5D、Pack 升级 diff 与通用 Scene/Layer 编辑性模型。
 > 结论：Composition Schema v6 为 ManualLock 增加 `ComponentOverride` 目标；`SetComponentOverride`/`ClearComponentOverride` 对被锁属性返回 `component_override_locked`；AddManualLock 在应用用例校验 Pack 目标能力；Detach 移除全部组件级锁并报告组件级锁损失。任务 5.17 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.18 将 Composition 升至 v7、Component Pack 升至 v6，增加 2.5D 等距示意标记与主 2D Renderer 渲染子集；2.5D 叠层/路径/拆解专用模板、完整视觉 golden 与真实三维仍未实现。
 
 ## 实现
 

@@ -17,6 +17,7 @@ pub mod editability;
 pub mod error;
 pub mod events;
 pub mod ids;
+pub mod illustration;
 pub mod job;
 pub mod observation;
 pub mod plan;

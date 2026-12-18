@@ -18,6 +18,7 @@ use autov_contracts::composition::{Composition, Layer, ManualLock};
 use autov_contracts::content::{AssetRef, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ComponentInstanceId, RevisionId};
+use autov_contracts::illustration::IllustrationKind;
 use autov_contracts::ports::{BlobStore, UnitOfWork};
 use autov_contracts::project::ChangedObject;
 use serde::Serialize;
@@ -36,6 +37,7 @@ struct DetachPreviewDigest<'a> {
     layers: &'a [Layer],
     animations: &'a [autov_contracts::composition::Animation],
     removed_manual_locks: &'a [ManualLock],
+    illustration: Option<IllustrationKind>,
     losses: &'a [ComponentDetachLoss],
 }
 
@@ -140,12 +142,14 @@ pub fn preview_component_detach(
         .filter(|lock| lock.component_instance_id.as_ref() == Some(instance_id))
         .cloned()
         .collect::<Vec<_>>();
+    let illustration = composition.illustration.or(component.illustration);
     let losses = detach_losses(instance, component, &removed_manual_locks);
     let digest = DetachPreviewDigest {
         instance,
         layers: &layers,
         animations: &animations,
         removed_manual_locks: &removed_manual_locks,
+        illustration,
         losses: &losses,
     };
     let digest = canonical_hash(&digest).map_err(|error| {
@@ -167,6 +171,7 @@ pub fn preview_component_detach(
         layers,
         animations,
         removed_manual_locks,
+        illustration,
         losses,
         preview_hash,
     })
@@ -212,6 +217,7 @@ pub fn detach_component_in_composition(
     composition
         .manual_locks
         .retain(|lock| lock.component_instance_id.as_ref() != Some(instance_id));
+    composition.illustration = preview.illustration;
     let scene = composition.scenes.get_mut(scene_index).ok_or_else(|| {
         CoreError::new(
             ErrorCode::Internal,
