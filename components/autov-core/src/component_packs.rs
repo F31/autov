@@ -556,7 +556,10 @@ fn validate_component_locks(
     composition: &Composition,
 ) -> CoreResult<()> {
     for lock in &composition.manual_locks {
-        if lock.property != LockedProperty::ComponentSlot {
+        if !matches!(
+            lock.property,
+            LockedProperty::ComponentSlot | LockedProperty::ComponentOverride
+        ) {
             continue;
         }
         let Some(instance_id) = lock.component_instance_id.as_ref() else {
@@ -588,23 +591,95 @@ fn validate_component_locks(
             )
             .with_stage("component.pack")
         })?;
-        let Some(slot_name) = lock.slot_name.as_deref() else {
-            continue;
-        };
-        if !component.slots.iter().any(|slot| slot.name == slot_name) {
-            return Err(CoreError::new(
-                ErrorCode::ValidationFailed,
-                format!(
-                    "component slot manual lock references unknown slot {slot_name:?} for component {}",
-                    instance.component_id
-                ),
-            )
-            .with_stage("component.pack")
-            .with_details(serde_json::json!({
-                "reason": "unknown_slot",
-                "slot": slot_name,
-                "instance_id": instance.instance_id.as_str(),
-            })));
+        if lock.property == LockedProperty::ComponentSlot {
+            let Some(slot_name) = lock.slot_name.as_deref() else {
+                continue;
+            };
+            if !component.slots.iter().any(|slot| slot.name == slot_name) {
+                return Err(CoreError::new(
+                    ErrorCode::ValidationFailed,
+                    format!(
+                        "component slot manual lock references unknown slot {slot_name:?} for component {}",
+                        instance.component_id
+                    ),
+                )
+                .with_stage("component.pack")
+                .with_details(serde_json::json!({
+                    "reason": "unknown_slot",
+                    "slot": slot_name,
+                    "instance_id": instance.instance_id.as_str(),
+                })));
+            }
+        } else {
+            let Some(subobject_id) = lock.subobject_id.as_deref() else {
+                continue;
+            };
+            let Some(property) = lock.override_property else {
+                continue;
+            };
+            match component.manual_override_support(subobject_id, property) {
+                None => {
+                    return Err(CoreError::validation(format!(
+                        "component override manual lock targets non-static subobject {subobject_id:?} for component {}",
+                        instance.component_id
+                    ))
+                    .with_stage("component.pack")
+                    .with_details(serde_json::json!({
+                        "reason": "component_override_target_not_static_layer",
+                        "instance_id": instance.instance_id.as_str(),
+                        "subobject_id": subobject_id,
+                        "property": property.as_str(),
+                    })));
+                }
+                Some(false) => {
+                    return Err(CoreError::validation(format!(
+                        "component override manual lock targets unsupported property {:?} for subobject {subobject_id:?}",
+                        property
+                    ))
+                    .with_stage("component.pack")
+                    .with_details(serde_json::json!({
+                        "reason": "component_override_property_unsupported",
+                        "instance_id": instance.instance_id.as_str(),
+                        "subobject_id": subobject_id,
+                        "property": property.as_str(),
+                    })));
+                }
+                Some(true) => {}
+            }
+            if !component
+                .effective_editability()
+                .has_operation(property.edit_operation())
+            {
+                return Err(CoreError::validation(format!(
+                    "component {} does not declare edit operation {:?} for override lock target",
+                    instance.component_id,
+                    property.edit_operation()
+                ))
+                .with_stage("component.pack")
+                .with_details(serde_json::json!({
+                    "reason": "component_override_not_declared",
+                    "instance_id": instance.instance_id.as_str(),
+                    "subobject_id": subobject_id,
+                    "property": property.as_str(),
+                })));
+            }
+            if component.override_animated(
+                instance.animation_intent.as_deref(),
+                subobject_id,
+                property,
+            ) {
+                return Err(CoreError::validation(format!(
+                    "component override manual lock targets animated property {:?} of subobject {subobject_id:?}",
+                    property
+                ))
+                .with_stage("component.pack")
+                .with_details(serde_json::json!({
+                    "reason": "component_override_animated_property",
+                    "instance_id": instance.instance_id.as_str(),
+                    "subobject_id": subobject_id,
+                    "property": property.as_str(),
+                })));
+            }
         }
     }
     Ok(())

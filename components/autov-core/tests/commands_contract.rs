@@ -75,6 +75,8 @@ fn manual_lock_blocks_agent_or_ui_transform_without_partial_apply() {
         layer_id: Some(layer_id.clone()),
         component_instance_id: None,
         slot_name: None,
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::Transform,
     };
     let base = apply_composition_commands(
@@ -330,6 +332,8 @@ fn component_manual_locks_block_slot_and_data_updates() {
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: Some("title".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let data_lock = ManualLock {
@@ -337,6 +341,8 @@ fn component_manual_locks_block_slot_and_data_updates() {
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: None,
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentData,
     };
     let locked = apply_composition_commands(
@@ -433,6 +439,8 @@ fn component_locks_reject_invalid_targets() {
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: None,
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let error = apply_composition_commands(
@@ -451,6 +459,8 @@ fn component_locks_reject_invalid_targets() {
             ComponentInstanceId::new("missing").expect("component instance"),
         ),
         slot_name: Some("title".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let error = apply_composition_commands(
@@ -467,6 +477,8 @@ fn component_locks_reject_invalid_targets() {
         layer_id: None,
         component_instance_id: Some(instance_id),
         slot_name: None,
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::Text,
     };
     let error = apply_composition_commands(
@@ -686,4 +698,101 @@ fn component_style_and_animation_intent_commands_set_and_clear() {
     )
     .expect_err("clearing a missing animation intent must fail");
     assert_eq!(missing_intent.code, ErrorCode::NotFound);
+}
+
+#[test]
+fn component_override_locks_block_matching_set_and_clear() {
+    let base = component_base();
+    let instance_id = ComponentInstanceId::new("component-1").expect("component instance");
+    let lock = ManualLock {
+        scene_id: SceneId::new("scene-1").expect("scene id"),
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: None,
+        subobject_id: Some("title".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Text),
+        property: LockedProperty::ComponentOverride,
+    };
+    let locked = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddManualLock { lock: lock.clone() }],
+    )
+    .expect("override lock");
+
+    let set_error = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::SetComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Text {
+                text: "Blocked".to_owned(),
+            },
+        }],
+    )
+    .expect_err("locked override property cannot be set");
+    assert_eq!(set_error.code, ErrorCode::ValidationFailed);
+    assert_eq!(set_error.stage.as_deref(), Some("composition.component"));
+    assert_eq!(
+        set_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked")
+    );
+
+    let clear_error = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::ClearComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+        }],
+    )
+    .expect_err("locked override property cannot be cleared");
+    assert_eq!(clear_error.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        clear_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked")
+    );
+
+    let other_property = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::SetComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Color,
+            value: ComponentOverrideValue::Color {
+                color: Color::opaque(1, 2, 3),
+            },
+        }],
+    )
+    .expect("lock is scoped to one subobject property");
+    assert_eq!(
+        other_property.composition.components[0].manual_override["title"].color,
+        Some(Color::opaque(1, 2, 3))
+    );
+
+    let unlocked = apply_composition_commands(
+        &locked.composition,
+        &[CompositionCommand::RemoveManualLock { lock }],
+    )
+    .expect("remove override lock");
+    apply_composition_commands(
+        &unlocked.composition,
+        &[CompositionCommand::SetComponentOverride {
+            instance_id,
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Text {
+                text: "Allowed".to_owned(),
+            },
+        }],
+    )
+    .expect("unlocked override property can be set");
 }

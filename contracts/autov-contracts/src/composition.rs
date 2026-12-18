@@ -1,4 +1,4 @@
-use crate::component::ComponentInstance;
+use crate::component::{ComponentInstance, ComponentOverrideProperty};
 use crate::content::AssetRef;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 5;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 6;
 /// Version 1 remains readable and migrates losslessly.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION: u32 = 1;
 /// Version 2 added component instances but had no component-scoped manual locks.
@@ -18,6 +18,8 @@ pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V2: u32 = 2;
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V3: u32 = 3;
 /// Version 4 added manual overrides but had no style override or animation intent.
 pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V4: u32 = 4;
+/// Version 5 added style overrides and animation intents but had no override-property locks.
+pub const LEGACY_COMPOSITION_SCHEMA_VERSION_V5: u32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -364,6 +366,10 @@ pub struct ManualLock {
     pub component_instance_id: Option<ComponentInstanceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slot_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subobject_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub override_property: Option<ComponentOverrideProperty>,
     pub property: LockedProperty,
 }
 
@@ -371,7 +377,7 @@ impl ManualLock {
     /// Stable identity used for duplicate detection and command change reports.
     pub fn identity_key(&self) -> String {
         format!(
-            "{}:{}:{}:{}:{:?}",
+            "{}:{}:{}:{}:{}:{:?}:{:?}",
             self.scene_id,
             self.layer_id.as_ref().map(|id| id.as_str()).unwrap_or("-"),
             self.component_instance_id
@@ -379,6 +385,8 @@ impl ManualLock {
                 .map(|id| id.as_str())
                 .unwrap_or("-"),
             self.slot_name.as_deref().unwrap_or("-"),
+            self.subobject_id.as_deref().unwrap_or("-"),
+            self.override_property,
             self.property
         )
     }
@@ -394,6 +402,7 @@ pub enum LockedProperty {
     Geometry,
     ComponentSlot,
     ComponentData,
+    ComponentOverride,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -484,10 +493,13 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
-                if self.has_component_override() || self.has_style_or_animation_intent() {
+                if self.has_component_override()
+                    || self.has_style_or_animation_intent()
+                    || self.has_component_override_lock()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 3 cannot contain manual overrides, style overrides or animation intents",
+                        "composition schema version 3 cannot contain manual overrides, style overrides, animation intents or override locks",
                     ));
                 }
                 Ok(Self {
@@ -496,10 +508,22 @@ impl Composition {
                 })
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
-                if self.has_style_or_animation_intent() {
+                if self.has_style_or_animation_intent() || self.has_component_override_lock() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 4 cannot contain style overrides or animation intents",
+                        "composition schema version 4 cannot contain style overrides, animation intents or override locks",
+                    ));
+                }
+                Ok(Self {
+                    schema_version: COMPOSITION_SCHEMA_VERSION,
+                    ..self
+                })
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V5 => {
+                if self.has_component_override_lock() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 5 cannot contain override-property locks",
                     ));
                 }
                 Ok(Self {
@@ -543,18 +567,29 @@ impl Composition {
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V3 => {
-                if self.has_component_override() || self.has_style_or_animation_intent() {
+                if self.has_component_override()
+                    || self.has_style_or_animation_intent()
+                    || self.has_component_override_lock()
+                {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 3 cannot contain manual overrides, style overrides or animation intents",
+                        "composition schema version 3 cannot contain manual overrides, style overrides, animation intents or override locks",
                     ));
                 }
             }
             LEGACY_COMPOSITION_SCHEMA_VERSION_V4 => {
-                if self.has_style_or_animation_intent() {
+                if self.has_style_or_animation_intent() || self.has_component_override_lock() {
                     return Err(CoreError::new(
                         ErrorCode::UnsupportedSchemaVersion,
-                        "composition schema version 4 cannot contain style overrides or animation intents",
+                        "composition schema version 4 cannot contain style overrides, animation intents or override locks",
+                    ));
+                }
+            }
+            LEGACY_COMPOSITION_SCHEMA_VERSION_V5 => {
+                if self.has_component_override_lock() {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedSchemaVersion,
+                        "composition schema version 5 cannot contain override-property locks",
                     ));
                 }
             }
@@ -674,10 +709,22 @@ impl Composition {
         self.manual_locks.iter().any(|lock| {
             lock.component_instance_id.is_some()
                 || lock.slot_name.is_some()
+                || lock.subobject_id.is_some()
+                || lock.override_property.is_some()
                 || matches!(
                     lock.property,
-                    LockedProperty::ComponentSlot | LockedProperty::ComponentData
+                    LockedProperty::ComponentSlot
+                        | LockedProperty::ComponentData
+                        | LockedProperty::ComponentOverride
                 )
+        })
+    }
+
+    fn has_component_override_lock(&self) -> bool {
+        self.manual_locks.iter().any(|lock| {
+            lock.property == LockedProperty::ComponentOverride
+                || lock.subobject_id.is_some()
+                || lock.override_property.is_some()
         })
     }
 
@@ -925,7 +972,9 @@ impl Composition {
                 )));
             }
             match lock.property {
-                LockedProperty::ComponentSlot | LockedProperty::ComponentData => {
+                LockedProperty::ComponentSlot
+                | LockedProperty::ComponentData
+                | LockedProperty::ComponentOverride => {
                     if lock.layer_id.is_some() {
                         return Err(CoreError::validation(
                             "component manual lock must not reference a layer",
@@ -951,21 +1000,65 @@ impl Composition {
                         let slot_name = lock.slot_name.as_deref().ok_or_else(|| {
                             CoreError::validation("component slot manual lock requires a slot name")
                         })?;
+                        if lock.subobject_id.is_some() || lock.override_property.is_some() {
+                            return Err(CoreError::validation(
+                                "component slot manual lock must not name an override target",
+                            ));
+                        }
                         validate_identifier(slot_name).map_err(|_| {
                             CoreError::validation(
                                 "component slot manual lock requires a bounded ASCII slot name",
                             )
                         })?;
-                    } else if lock.slot_name.is_some() {
-                        return Err(CoreError::validation(
-                            "component data manual lock must not name a slot",
-                        ));
+                    } else if lock.property == LockedProperty::ComponentData {
+                        if lock.slot_name.is_some()
+                            || lock.subobject_id.is_some()
+                            || lock.override_property.is_some()
+                        {
+                            return Err(CoreError::validation(
+                                "component data manual lock must not name a slot or override target",
+                            ));
+                        }
+                    } else {
+                        if lock.slot_name.is_some() {
+                            return Err(CoreError::validation(
+                                "component override manual lock must not name a slot",
+                            ));
+                        }
+                        let subobject_id = lock.subobject_id.as_deref().ok_or_else(|| {
+                            CoreError::validation(
+                                "component override manual lock requires a subobject id",
+                            )
+                        })?;
+                        validate_identifier(subobject_id).map_err(|_| {
+                            CoreError::validation(
+                                "component override manual lock requires a bounded ASCII subobject id",
+                            )
+                        })?;
+                        if !instance
+                            .stable_subobject_ids
+                            .iter()
+                            .any(|id| id == subobject_id)
+                        {
+                            return Err(CoreError::validation(format!(
+                                "component override manual lock references unknown subobject {subobject_id:?}"
+                            )));
+                        }
+                        if lock.override_property.is_none() {
+                            return Err(CoreError::validation(
+                                "component override manual lock requires an override property",
+                            ));
+                        }
                     }
                 }
                 _ => {
-                    if lock.component_instance_id.is_some() || lock.slot_name.is_some() {
+                    if lock.component_instance_id.is_some()
+                        || lock.slot_name.is_some()
+                        || lock.subobject_id.is_some()
+                        || lock.override_property.is_some()
+                    {
                         return Err(CoreError::validation(
-                            "native manual lock must not reference a component instance or slot",
+                            "native manual lock must not reference a component target",
                         ));
                     }
                     if let Some(layer_id) = &lock.layer_id {

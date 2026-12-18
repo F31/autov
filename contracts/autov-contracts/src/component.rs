@@ -11,6 +11,7 @@
 
 use crate::composition::{Color, Transform};
 use crate::content::{AssetRef, ContentHash};
+use crate::editability::ComponentEditOperation;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{validate_identifier, ComponentInstanceId, PackId, SceneId};
 use serde::{Deserialize, Serialize};
@@ -147,6 +148,19 @@ impl ComponentOverrideProperty {
             Self::Height => "height",
             Self::CornerRadius => "corner_radius",
             Self::Asset => "asset",
+        }
+    }
+
+    pub const fn edit_operation(self) -> ComponentEditOperation {
+        match self {
+            Self::Transform => ComponentEditOperation::OverrideTransform,
+            Self::Opacity => ComponentEditOperation::OverrideOpacity,
+            Self::Text => ComponentEditOperation::OverrideText,
+            Self::Color => ComponentEditOperation::OverrideColor,
+            Self::Width => ComponentEditOperation::OverrideWidth,
+            Self::Height => ComponentEditOperation::OverrideHeight,
+            Self::CornerRadius => ComponentEditOperation::OverrideCornerRadius,
+            Self::Asset => ComponentEditOperation::OverrideAsset,
         }
     }
 }

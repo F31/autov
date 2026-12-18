@@ -801,7 +801,7 @@ impl ComponentDefinition {
             ));
         };
         for property in manual.properties() {
-            let operation = override_property_operation(property);
+            let operation = property.edit_operation();
             if !editability.has_operation(operation) {
                 return Err(validation_error(
                     format!(
@@ -851,6 +851,31 @@ impl ComponentDefinition {
             }
         }
         Ok(())
+    }
+
+    /// Whether a static template layer supports the requested override property.
+    pub fn manual_override_support(
+        &self,
+        subobject_id: &str,
+        property: ComponentOverrideProperty,
+    ) -> Option<bool> {
+        self.template
+            .layers
+            .iter()
+            .find(|layer| layer.subobject_id == subobject_id)
+            .map(|layer| layer_supports_override(&layer.content, property))
+    }
+
+    pub fn override_animated(
+        &self,
+        animation_intent: Option<&str>,
+        subobject_id: &str,
+        property: ComponentOverrideProperty,
+    ) -> bool {
+        self.effective_animations(animation_intent)
+            .is_some_and(|animations| {
+                override_conflicts_with_animation(animations, subobject_id, property)
+            })
     }
 
     /// Whether the template binds one overridden property to a named slot.
@@ -1167,19 +1192,6 @@ fn validate_pack_identifier(value: &str, reason: &str, message: &str) -> CoreRes
     validate_identifier(value)
         .map_err(|_| validation_error(message, reason))
         .map(|_| ())
-}
-
-fn override_property_operation(property: ComponentOverrideProperty) -> ComponentEditOperation {
-    match property {
-        ComponentOverrideProperty::Transform => ComponentEditOperation::OverrideTransform,
-        ComponentOverrideProperty::Opacity => ComponentEditOperation::OverrideOpacity,
-        ComponentOverrideProperty::Text => ComponentEditOperation::OverrideText,
-        ComponentOverrideProperty::Color => ComponentEditOperation::OverrideColor,
-        ComponentOverrideProperty::Width => ComponentEditOperation::OverrideWidth,
-        ComponentOverrideProperty::Height => ComponentEditOperation::OverrideHeight,
-        ComponentOverrideProperty::CornerRadius => ComponentEditOperation::OverrideCornerRadius,
-        ComponentOverrideProperty::Asset => ComponentEditOperation::OverrideAsset,
-    }
 }
 
 fn layer_supports_override(

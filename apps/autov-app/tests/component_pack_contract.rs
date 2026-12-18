@@ -1002,6 +1002,8 @@ fn component_slot_updates_validate_pack_and_respect_manual_locks() {
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: Some("missing".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let lock_error = apply_commands(
@@ -1029,6 +1031,8 @@ fn component_slot_updates_validate_pack_and_respect_manual_locks() {
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: Some("title".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let locked = apply_commands(
@@ -1121,6 +1125,8 @@ fn component_slot_updates_validate_pack_and_respect_manual_locks() {
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: None,
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentData,
     };
     let data_locked = apply_commands(
@@ -1746,6 +1752,8 @@ fn component_overrides_compile_and_conflict_with_slot_updates_and_locks(
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: Some("title".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let lock_conflict = apply_commands(
@@ -2101,6 +2109,8 @@ fn component_style_opacity_conflicts_with_slot_updates_and_locks(
         layer_id: None,
         component_instance_id: Some(ComponentInstanceId::new("component-1")?),
         slot_name: Some("level".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     };
     let locked = apply_commands(
@@ -2138,5 +2148,253 @@ fn component_style_opacity_conflicts_with_slot_updates_and_locks(
         Some("style_override")
     );
     assert_eq!(project_head(&service, &project_id), locked.revision_id);
+    Ok(())
+}
+
+#[test]
+fn component_override_locks_protect_manual_overrides() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-override-lock")?;
+    let manifest = manifest();
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let instance_id = ComponentInstanceId::new("component-1")?;
+    let overridden = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "manual-title",
+        vec![CompositionCommand::SetComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Text {
+                text: "Manual".to_owned(),
+            },
+        }],
+    )?;
+    let lock = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: None,
+        subobject_id: Some("title".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Text),
+        property: LockedProperty::ComponentOverride,
+    };
+    let locked = apply_commands(
+        &service,
+        &project_id,
+        &overridden.revision_id,
+        "lock-manual-title",
+        vec![CompositionCommand::AddManualLock { lock: lock.clone() }],
+    )?;
+    let set_error = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "change-locked-title",
+        vec![CompositionCommand::SetComponentOverride {
+            instance_id: instance_id.clone(),
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+            value: ComponentOverrideValue::Text {
+                text: "Blocked".to_owned(),
+            },
+        }],
+    )
+    .expect_err("locked override property cannot be changed");
+    assert_eq!(set_error.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        set_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked")
+    );
+    let clear_error = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "clear-locked-title",
+        vec![CompositionCommand::ClearComponentOverride {
+            instance_id,
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+        }],
+    )
+    .expect_err("locked override property cannot be cleared");
+    assert_eq!(
+        clear_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_locked")
+    );
+    assert_eq!(project_head(&service, &project_id), locked.revision_id);
+
+    let unlocked = apply_commands(
+        &service,
+        &project_id,
+        &locked.revision_id,
+        "unlock-manual-title",
+        vec![CompositionCommand::RemoveManualLock { lock }],
+    )?;
+    let cleared = apply_commands(
+        &service,
+        &project_id,
+        &unlocked.revision_id,
+        "clear-unlocked-title",
+        vec![CompositionCommand::ClearComponentOverride {
+            instance_id: ComponentInstanceId::new("component-1")?,
+            subobject_id: "title".to_owned(),
+            property: ComponentOverrideProperty::Text,
+        }],
+    )?;
+    assert_eq!(project_head(&service, &project_id), cleared.revision_id);
+    Ok(())
+}
+
+#[test]
+fn component_override_lock_targets_require_pack_permission_and_static_layers(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let manifest = manifest();
+    let workspace = TestDir::new("component-override-lock-property")?;
+    let (service, project_id, revision_id) = setup_component_project(&workspace, &manifest)?;
+    let unsupported = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new("component-1")?),
+        slot_name: None,
+        subobject_id: Some("background".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Text),
+        property: LockedProperty::ComponentOverride,
+    };
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "unsupported-override-lock",
+        vec![CompositionCommand::AddManualLock { lock: unsupported }],
+    )
+    .expect_err("lock property must match layer support");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_property_unsupported")
+    );
+
+    let dataset_workspace = TestDir::new("component-override-lock-dataset")?;
+    let (service, project_id, revision_id) =
+        setup_component_project(&dataset_workspace, &dataset_manifest())?;
+    let non_static = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new("component-1")?),
+        slot_name: None,
+        subobject_id: Some("bar".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Color),
+        property: LockedProperty::ComponentOverride,
+    };
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "dataset-override-lock",
+        vec![CompositionCommand::AddManualLock { lock: non_static }],
+    )
+    .expect_err("dataset rows are not override lock targets");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_target_not_static_layer")
+    );
+
+    let mut animated = manifest.clone();
+    animated.components[0].template.animations = vec![ComponentAnimationTemplate {
+        target_subobject: "title".to_owned(),
+        property: AnimationProperty::Opacity,
+        keyframes: vec![
+            ComponentKeyframe {
+                time: RationalTime::new(0, 1, 1)?,
+                value: TemplateNumber::Literal { value: 0.0 },
+            },
+            ComponentKeyframe {
+                time: RationalTime::new(1, 1, 1)?,
+                value: TemplateNumber::Literal { value: 1.0 },
+            },
+        ],
+    }];
+    let animated_workspace = TestDir::new("component-override-lock-animated")?;
+    let (service, project_id, revision_id) =
+        setup_component_project(&animated_workspace, &animated)?;
+    let animated_lock = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new("component-1")?),
+        slot_name: None,
+        subobject_id: Some("title".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Opacity),
+        property: LockedProperty::ComponentOverride,
+    };
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "animated-override-lock",
+        vec![CompositionCommand::AddManualLock {
+            lock: animated_lock,
+        }],
+    )
+    .expect_err("lock cannot target an animated override property");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_animated_property")
+    );
+
+    let mut restricted = manifest;
+    if let Some(editability) = &mut restricted.components[0].editability {
+        editability
+            .operations
+            .remove(&ComponentEditOperation::OverrideText);
+    }
+    let restricted_workspace = TestDir::new("component-override-lock-operation")?;
+    let (service, project_id, revision_id) =
+        setup_component_project(&restricted_workspace, &restricted)?;
+    let undeclared = ManualLock {
+        scene_id: SceneId::new("scene-1")?,
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new("component-1")?),
+        slot_name: None,
+        subobject_id: Some("title".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Text),
+        property: LockedProperty::ComponentOverride,
+    };
+    let error = apply_commands(
+        &service,
+        &project_id,
+        &revision_id,
+        "undeclared-override-lock",
+        vec![CompositionCommand::AddManualLock { lock: undeclared }],
+    )
+    .expect_err("lock requires declared override operation");
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_override_not_declared")
+    );
     Ok(())
 }

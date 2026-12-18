@@ -1,4 +1,5 @@
 use crate::component_detach;
+use autov_contracts::component::ComponentOverrideProperty;
 use autov_contracts::component_pack::ComponentPackManifest;
 use autov_contracts::composition::{
     Canvas, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
@@ -403,6 +404,7 @@ fn apply_one(
             property,
             value,
         } => {
+            check_component_override_lock(composition, instance_id, subobject_id, *property)?;
             let instance = composition
                 .components
                 .iter_mut()
@@ -434,6 +436,7 @@ fn apply_one(
             subobject_id,
             property,
         } => {
+            check_component_override_lock(composition, instance_id, subobject_id, *property)?;
             let instance = composition
                 .components
                 .iter_mut()
@@ -567,6 +570,32 @@ fn check_component_data_lock(
         .with_details(serde_json::json!({
             "reason": "component_data_locked",
             "instance_id": instance_id.as_str(),
+        })));
+    }
+    Ok(())
+}
+
+fn check_component_override_lock(
+    composition: &Composition,
+    instance_id: &ComponentInstanceId,
+    subobject_id: &str,
+    property: ComponentOverrideProperty,
+) -> CoreResult<()> {
+    if composition.manual_locks.iter().any(|lock| {
+        lock.component_instance_id.as_ref() == Some(instance_id)
+            && lock.property == LockedProperty::ComponentOverride
+            && lock.subobject_id.as_deref() == Some(subobject_id)
+            && lock.override_property == Some(property)
+    }) {
+        return Err(CoreError::validation(format!(
+            "component instance {instance_id} subobject {subobject_id:?} override property {property:?} is manually locked"
+        ))
+        .with_stage("composition.component")
+        .with_details(serde_json::json!({
+            "reason": "component_override_locked",
+            "instance_id": instance_id.as_str(),
+            "subobject_id": subobject_id,
+            "property": property.as_str(),
         })));
     }
     Ok(())

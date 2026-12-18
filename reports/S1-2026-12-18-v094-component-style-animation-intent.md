@@ -3,6 +3,8 @@
 > 日期：2026-12-18（UTC+08:00）
 > 范围：为 ComponentInstance 增加受控 `style_override` 与 `animation_intent`；支持 Pack 声明命名 Style（静态子对象 Color/Opacity）与 animation intent（静态子对象关键帧集合）；不含 style 字体/几何/表达式、animation intent 参数化、2.5D、Dataset 行样式与覆盖属性独立手工锁。
 > 结论：Composition Schema v5 增加 `style_override`/`animation_intent` 与四个 Set/Clear 命令；Component Pack Schema v5 增加命名 Style 与 animation intent 声明及 E2 操作；Compiler 按“模板/Slot → Style → manual_override”展开，选择 intent 时替换模板默认动画；Slot 更新/锁与 Style 覆盖、manual 覆盖与选中 intent 动画冲突结构化拒绝；Detach 固化并报告 `StyleOverride`/`AnimationIntent` 损失。任务 5.16 已勾选；5.5、5.6 与 13.1 仍未完成。
+>
+> 后续进展：任务 5.17 将 Composition 升至 v6，增加 `manual_override` 的独立覆盖属性手工锁；style/animation 独立锁、2.5D 与 Pack 升级迁移仍未实现。
 
 ## 实现
 

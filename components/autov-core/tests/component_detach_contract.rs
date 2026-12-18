@@ -1,4 +1,6 @@
-use autov_contracts::component::{ComponentManualOverride, ComponentSlotValue};
+use autov_contracts::component::{
+    ComponentManualOverride, ComponentOverrideProperty, ComponentSlotValue,
+};
 use autov_contracts::component_detach::ComponentDetachLossKind;
 use autov_contracts::component_pack::{
     build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
@@ -250,6 +252,8 @@ fn composition_with(
         layer_id: None,
         component_instance_id: Some(instance_id.clone()),
         slot_name: Some("title".to_owned()),
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentSlot,
     });
     composition.manual_locks.push(ManualLock {
@@ -257,6 +261,8 @@ fn composition_with(
         layer_id: None,
         component_instance_id: Some(instance_id),
         slot_name: None,
+        subobject_id: None,
+        override_property: None,
         property: LockedProperty::ComponentData,
     });
     composition.validate().expect("composition with component");
@@ -632,4 +638,52 @@ fn detach_reports_and_materializes_style_and_animation_intent() {
         applied.composition.scenes[0].animations[0].property,
         AnimationProperty::X
     );
+}
+
+#[test]
+fn detach_removes_override_property_locks_and_reports_component_locks() {
+    let manifest = manifest();
+    let mut composition = composition_with(&manifest, None);
+    composition.manual_locks.push(ManualLock {
+        scene_id: SceneId::new("scene-1").expect("scene"),
+        layer_id: None,
+        component_instance_id: Some(instance_id()),
+        slot_name: None,
+        subobject_id: Some("title".to_owned()),
+        override_property: Some(ComponentOverrideProperty::Text),
+        property: LockedProperty::ComponentOverride,
+    });
+    composition
+        .validate()
+        .expect("composition with override lock");
+    let preview = preview_component_detach(
+        &composition,
+        &instance_id(),
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("override lock detach preview");
+    assert_eq!(preview.removed_manual_locks.len(), 3);
+    assert!(preview.removed_manual_locks.iter().any(|lock| {
+        lock.property == LockedProperty::ComponentOverride
+            && lock.subobject_id.as_deref() == Some("title")
+            && lock.override_property == Some(ComponentOverrideProperty::Text)
+    }));
+    assert!(preview
+        .losses
+        .iter()
+        .any(|loss| loss.kind == ComponentDetachLossKind::ComponentManualLocks));
+
+    let applied = apply_composition_commands_with_context(
+        &composition,
+        &[CompositionCommand::DetachComponent {
+            instance_id: instance_id(),
+            preview_hash: preview.preview_hash.clone(),
+        }],
+        std::slice::from_ref(&manifest),
+        &BTreeMap::new(),
+    )
+    .expect("override lock detach");
+    assert!(applied.composition.manual_locks.is_empty());
+    assert!(applied.composition.components.is_empty());
 }

@@ -7,7 +7,7 @@ use autov_contracts::composition::{
     PrimarySceneTrack, Scene, SequenceConstraint, Track, TrackItem, TrackItemSource, TrackKind,
     Transform, COMPOSITION_SCHEMA_VERSION, LEGACY_COMPOSITION_SCHEMA_VERSION,
     LEGACY_COMPOSITION_SCHEMA_VERSION_V2, LEGACY_COMPOSITION_SCHEMA_VERSION_V3,
-    LEGACY_COMPOSITION_SCHEMA_VERSION_V4,
+    LEGACY_COMPOSITION_SCHEMA_VERSION_V4, LEGACY_COMPOSITION_SCHEMA_VERSION_V5,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
@@ -346,6 +346,8 @@ fn component_lock(
         layer_id: None,
         component_instance_id: Some(ComponentInstanceId::new(instance_id).expect("instance id")),
         slot_name: slot_name.map(str::to_owned),
+        subobject_id: None,
+        override_property: None,
         property,
     }
 }
@@ -694,5 +696,149 @@ fn component_style_and_animation_intents_are_bounded() {
             .and_then(|details| details.get("reason"))
             .and_then(|reason| reason.as_str()),
         Some("invalid_component_animation_intent")
+    );
+}
+
+fn override_lock(subobject_id: &str, property: ComponentOverrideProperty) -> ManualLock {
+    ManualLock {
+        scene_id: SceneId::new("scene-a").expect("scene id"),
+        layer_id: None,
+        component_instance_id: Some(ComponentInstanceId::new("component-1").expect("instance id")),
+        slot_name: None,
+        subobject_id: Some(subobject_id.to_owned()),
+        override_property: Some(property),
+        property: LockedProperty::ComponentOverride,
+    }
+}
+
+#[test]
+fn legacy_v5_composition_with_style_and_intent_migrates_and_rejects_override_locks() {
+    let fixture = fs::read_to_string("tests/fixtures/legacy_v5_composition.json")
+        .expect("legacy v5 fixture must exist");
+    let legacy: Composition = serde_json::from_str(&fixture).expect("legacy v5 composition");
+    assert_eq!(legacy.schema_version, LEGACY_COMPOSITION_SCHEMA_VERSION_V5);
+    legacy
+        .validate()
+        .expect("legacy v5 snapshot remains readable");
+    assert_eq!(legacy.components.len(), 1);
+    assert!(legacy.manual_locks.is_empty());
+    assert_eq!(legacy.components[0].style_override.as_deref(), Some("dark"));
+    assert_eq!(
+        legacy.components[0].animation_intent.as_deref(),
+        Some("slide")
+    );
+    assert_eq!(
+        legacy.components[0].manual_override["title"]
+            .text
+            .as_deref(),
+        Some("Manual")
+    );
+
+    let migrated = legacy
+        .clone()
+        .migrate_to_current()
+        .expect("v5 composition migrates");
+    assert_eq!(migrated.schema_version, COMPOSITION_SCHEMA_VERSION);
+    assert_eq!(migrated.components, legacy.components);
+    assert_eq!(migrated.manual_locks, legacy.manual_locks);
+    migrated
+        .validate()
+        .expect("migrated v5 composition is valid");
+
+    let mut locked = migrated;
+    locked
+        .manual_locks
+        .push(override_lock("title", ComponentOverrideProperty::Text));
+    locked.schema_version = LEGACY_COMPOSITION_SCHEMA_VERSION_V5;
+    let error = locked
+        .validate()
+        .expect_err("v5 must not carry override-property locks");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+    let error = locked
+        .migrate_to_current()
+        .expect_err("v5 with override lock is not migratable");
+    assert_eq!(error.code, ErrorCode::UnsupportedSchemaVersion);
+}
+
+#[test]
+fn component_override_locks_are_scoped_validated_and_unique() {
+    let mut composition = composition_with_component();
+    let lock = override_lock("title", ComponentOverrideProperty::Text);
+    composition.manual_locks.push(lock.clone());
+    composition
+        .validate()
+        .expect("valid override-property lock");
+
+    let mut distinct = composition.clone();
+    distinct
+        .manual_locks
+        .push(override_lock("title", ComponentOverrideProperty::Color));
+    distinct
+        .validate()
+        .expect("different override properties are distinct locks");
+
+    let mut duplicate = composition.clone();
+    duplicate.manual_locks.push(lock.clone());
+    let error = duplicate
+        .validate()
+        .expect_err("duplicate override lock must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut missing_subobject = composition.clone();
+    missing_subobject.manual_locks[0].subobject_id = None;
+    assert_eq!(
+        missing_subobject
+            .validate()
+            .expect_err("override lock requires a subobject")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+
+    let mut missing_property = composition.clone();
+    missing_property.manual_locks[0].override_property = None;
+    assert_eq!(
+        missing_property
+            .validate()
+            .expect_err("override lock requires an override property")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+
+    let mut unknown_subobject = composition.clone();
+    unknown_subobject.manual_locks[0].subobject_id = Some("missing".to_owned());
+    assert_eq!(
+        unknown_subobject
+            .validate()
+            .expect_err("override lock target must be stable")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+
+    let mut slot_name = composition.clone();
+    slot_name.manual_locks[0].slot_name = Some("title".to_owned());
+    assert_eq!(
+        slot_name
+            .validate()
+            .expect_err("override lock must not name a slot")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+
+    let mut native = composition;
+    native.manual_locks.push(ManualLock {
+        scene_id: SceneId::new("scene-a").expect("scene id"),
+        layer_id: None,
+        component_instance_id: None,
+        slot_name: None,
+        subobject_id: Some("title".to_owned()),
+        override_property: None,
+        property: LockedProperty::Text,
+    });
+    assert_eq!(
+        native
+            .validate()
+            .expect_err("native lock must not carry a subobject target")
+            .code,
+        ErrorCode::ValidationFailed
     );
 }
