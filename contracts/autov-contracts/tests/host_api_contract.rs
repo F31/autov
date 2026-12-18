@@ -15,6 +15,7 @@ use autov_contracts::content_library::{
 use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
 use autov_contracts::error::{CoreError, ErrorCode};
+use autov_contracts::export_binding::{ConfirmExportRequest, ExportBinding, PrepareExportRequest};
 use autov_contracts::ids::{
     AssetId, DraftId, PackId, ProjectId, ProposalId, RevisionId, SceneId, WorkspaceId,
 };
@@ -113,6 +114,48 @@ fn check_requests_round_trip() {
         let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
         assert_eq!(decoded, request);
     }
+}
+
+#[test]
+fn export_binding_requests_round_trip() {
+    let workspace_id = WorkspaceId::default_workspace().expect("workspace id");
+    let project_id = ProjectId::new("project-1").expect("project id");
+    let revision_id = RevisionId::new("revision-1").expect("revision id");
+    for request in [
+        HostRequest::PrepareExport(PrepareExportRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+        }),
+        HostRequest::ConfirmExport(ConfirmExportRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            revision_id: revision_id.clone(),
+            expected_head_revision_id: revision_id.clone(),
+            continue_with_drafts: true,
+        }),
+    ] {
+        let json = serde_json::to_string(&request).expect("request serializes");
+        let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+        assert_eq!(decoded, request);
+    }
+    let binding = ExportBinding {
+        binding_id: "export-binding-1".to_owned(),
+        workspace_id,
+        project_id,
+        actor_id: "test".to_owned(),
+        revision_id,
+        revision_number: 1,
+        head_revision_id: RevisionId::new("revision-1").expect("revision id"),
+        ignored_draft_ids: Vec::new(),
+        drafts_acknowledged: false,
+        created_at_ms: 1,
+    };
+    let json = serde_json::to_string(&HostResponse::ExportBound(binding.clone()))
+        .expect("response serializes");
+    let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
+    assert_eq!(decoded, HostResponse::ExportBound(binding));
 }
 
 #[test]

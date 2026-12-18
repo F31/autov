@@ -17,6 +17,9 @@ use crate::draft::{DraftSaveReceipt, EditingDraft, SaveDraftRequest};
 use crate::editor::{ProjectResumePosition, SaveResumePositionRequest};
 use crate::error::CoreError;
 use crate::events::{EventCursor, EventPage};
+use crate::export_binding::{
+    ConfirmExportRequest, ExportBinding, PrepareExportRequest, PreparedExport,
+};
 use crate::ids::{
     ArtifactId, AssetId, ComponentInstanceId, GrantId, JobId, KnowledgeEntryId, PackId, PlanId,
     ProjectId, RevisionId, WorkspaceId,
@@ -42,7 +45,7 @@ use crate::proposal::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 8;
+pub const HOST_PROTOCOL_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -333,6 +336,8 @@ pub enum HostRequest {
     RevokeAssetAccess(RevokeAssetAccessRequest),
     ListChecks(ListChecksRequest),
     Recheck(RecheckRequest),
+    PrepareExport(PrepareExportRequest),
+    ConfirmExport(ConfirmExportRequest),
     ApplyCommands(ApplyCommandsRequest),
     PreviewComponentDetach(PreviewComponentDetachRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
@@ -458,6 +463,8 @@ pub enum HostResponse {
     AssetAccess(AssetAccess),
     AssetRevoked(Asset),
     Checks(CheckSnapshot),
+    ExportPrepared(PreparedExport),
+    ExportBound(ExportBinding),
     Revision(Option<Revision>),
     CommandsApplied(CommandResult),
     ComponentDetachPreview(ComponentDetachPreview),

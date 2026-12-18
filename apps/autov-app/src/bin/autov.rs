@@ -15,6 +15,7 @@ use autov_contracts::content_library::{
 };
 use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
+use autov_contracts::export_binding::{ConfirmExportRequest, PrepareExportRequest};
 use autov_contracts::ids::{
     AssetId, DraftId, JobId, KnowledgeEntryId, NamedVersionId, PackId, PlanId, ProjectId,
     ProposalId, RevisionId, WorkspaceId,
@@ -87,11 +88,13 @@ const VALUE_FLAGS: &[&str] = &[
     "--purpose",
     "--scope",
     "--query",
+    "--expected-head",
 ];
 const BOOL_FLAGS: &[&str] = &[
     "--no-wait",
     "--drafts-only",
     "--include-unavailable",
+    "--continue-with-drafts",
     "--help",
     "-h",
 ];
@@ -210,6 +213,7 @@ fn execute(
         "proposal" => execute_proposal(client, parsed),
         "resume" => execute_resume(client, parsed),
         "checks" => execute_checks(client, parsed),
+        "export" => execute_export(client, parsed),
         "apply" => execute_apply(client, parsed),
         "render" => execute_render(client, parsed),
         "probe" => execute_probe(client, parsed),
@@ -912,6 +916,35 @@ fn execute_checks(
     print_response(response)
 }
 
+fn execute_export(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let workspace_id = WorkspaceId::default_workspace()?;
+    let request = match parsed.positional(1) {
+        Some("prepare") => HostRequest::PrepareExport(PrepareExportRequest {
+            workspace_id,
+            project_id: project_option(parsed)?,
+            actor_id: actor_arg(parsed)?,
+        }),
+        Some("confirm") => HostRequest::ConfirmExport(ConfirmExportRequest {
+            workspace_id,
+            project_id: project_option(parsed)?,
+            actor_id: actor_arg(parsed)?,
+            revision_id: RevisionId::new(parsed.required("--revision")?)?,
+            expected_head_revision_id: RevisionId::new(parsed.required("--expected-head")?)?,
+            continue_with_drafts: parsed.flag("--continue-with-drafts"),
+        }),
+        _ => {
+            return Err(
+                "usage: autov export prepare --project <id> [--actor <actor>]; autov export confirm --project <id> --revision <revision-id> --expected-head <revision-id> [--continue-with-drafts] [--actor <actor>]".into(),
+            )
+        }
+    };
+    let response = client.request(&request)?;
+    print_response(response)
+}
+
 fn execute_apply(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1370,6 +1403,8 @@ fn print_help() {
            resume get --project <id> [--actor <actor>]\n\
            resume save --project <id> --revision <revision-id> --view brief|storyboard|animation|timeline --selection <json> --playhead <json> [--actor <actor>]\n\
            checks list|recheck --project <id> [--revision <revision-id>] [--scope <composition|assets|policy|jobs|delivery|drafts|analysis> ...] [--actor <actor>]\n\
+           export prepare --project <id> [--actor <actor>]\n\
+           export confirm --project <id> --revision <revision-id> --expected-head <revision-id> [--continue-with-drafts] [--actor <actor>]\n\
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\

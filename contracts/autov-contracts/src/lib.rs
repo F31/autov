@@ -20,6 +20,7 @@ pub mod editability;
 pub mod editor;
 pub mod error;
 pub mod events;
+pub mod export_binding;
 pub mod ids;
 pub mod illustration;
 pub mod job;

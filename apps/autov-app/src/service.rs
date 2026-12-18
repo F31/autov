@@ -30,8 +30,8 @@ use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
     backup, capability_disclosure, capability_registry, checks, component_detach, component_packs,
-    content_library, delivery, draft, editor, events, job, knowledge, plan, plan_observation,
-    policy, project_cards, proposal, retention,
+    content_library, delivery, draft, editor, events, export_binding, job, knowledge, plan,
+    plan_observation, policy, project_cards, proposal, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -641,6 +641,32 @@ impl HostService {
                 }
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::Checks(checks::recheck(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::PrepareExport(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "export preparation targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ExportPrepared(
+                    export_binding::prepare_export(&mut uow, &request, SystemClock.now_ms())?,
+                ))
+            }
+            HostRequest::ConfirmExport(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "export confirmation targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ExportBound(export_binding::confirm_export(
                     &mut uow,
                     &request,
                     SystemClock.now_ms(),

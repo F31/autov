@@ -17,6 +17,7 @@ pub mod delivery;
 pub mod draft;
 pub mod editor;
 pub mod events;
+pub mod export_binding;
 pub mod ids;
 pub mod job;
 pub mod knowledge;
