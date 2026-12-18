@@ -1,0 +1,41 @@
+name: release-binary-package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify binary package
+        shell: pwsh
+        run: ./scripts/package-release.ps1
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: autov-binary-package
+          path: |
+            dist/autov-*.zip
+            dist/autov-*.zip.sha256
+      - name: Attach package to tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "映序 $tag" --generate-notes
+          }
+          Get-ChildItem dist -Filter 'autov-*.zip' | ForEach-Object {
+            gh release upload $tag $_.FullName --clobber
+            gh release upload $tag "$($_.FullName).sha256" --clobber
+          }
