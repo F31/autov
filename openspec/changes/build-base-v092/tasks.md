@@ -166,7 +166,7 @@
 
 ## 15. R4 工作台、视频检查与导出版本
 
-- [ ] 15.1 实现 CheckIssue/CheckSnapshot 与 list_checks/recheck：聚合校验器、分析、Policy、Job 与 Delivery 结果，记录规则集版本、输入摘要、执行/缺项范围、严重度/覆盖、稳定目标、证据、建议与定位；草稿预检单列，Revision 修改后过期重查，权限过滤与详情复验。验证：V096-T07 的计数一致、定位、过期重查、缺证据阻断与权限测试通过。
+- [ ] 15.1 实现 CheckIssue/CheckSnapshot 与 list_checks/recheck：聚合校验器、分析、Policy、Job 与 Delivery 结果，记录规则集版本、输入摘要、执行/缺项范围、严重度/覆盖、稳定目标、证据、建议与定位；草稿预检单列，Revision 修改后过期重查，权限过滤与详情复验。验证：V096-T07 的计数一致、定位、过期重查、缺证据阻断与权限测试通过。进展（2026-12-18）：新增 CheckIssue/CheckSnapshot、规则集版本、输入摘要、覆盖状态（Executed/NotExecuted/Unavailable/NotApplicable/NotGenerated/Stale）、稳定目标、证据/建议、草稿预检单列、旧 Revision 过期与 recheck 当前 head 语义；聚合 Composition/资产/Policy/Job/Delivery 的只读结果，列表/计数来自同一快照；Host API 协议 8 新增 list_checks/recheck，CLI 新增 checks list|recheck；373 passed / 2 ignored。未完成：真实 analysis 结果聚合（当前 analysis scope 为 NotApplicable）、检查详情再校验与完整权限投影、可证明无关证据的跨版本复用、UI 定位与 V096-T07 完整发布验收；任务保持未完成。证据见 [检查快照报告](../../../reports/S1-2026-12-18-v096-checks.md)。
 - [ ] 15.2 实现导出版本绑定与未采用内容隔离：导出等待在途提交、刷新 head/草稿并让用户确认固定 revision_id；有草稿时告警与“继续导出已采用版”，head 变化要求重选，空项目禁止成功任务，预览不登记交付，Plan 身份只含已采用内容与固定版本。验证：V096-T08 的 Plan 输入、成片对照、草稿保留与 V5 不继承验收测试通过。
 - [ ] 15.3 实现 R4 四视图 Tauri 工作台与 EditorContext：创作方案/脚本分镜/动画编辑/时间轴共享同一 Revision，右侧唯一编辑面板随选区变化，同一时刻一个辅助抽屉，项目名 ▾ 打开保存与版本；稳定 ID、迟到预览隔离、切项目清理、视图切换不写 Revision；手工路径始终可用且不设 AI/手工模式开关。验证：V096-T05 的四视图、目标失效、迟到预览与纯导航不改 Revision/缓存指纹的桌面测试通过。
 - [ ] 15.4 实现 R4 保存/候选/检查/导出交互：项目名保存状态（保存中/已保存/草稿已存本机·未采用）、保存失败与恢复副本、未采用内容/命名版本/交付汇总、检查计数/定位/复查、导出确认与错误下一步；取消候选保留草稿，不自动修复检查问题。验证：V096-T01/T02/T07/T08 的桌面交互、故障注入、焦点/可访问性与错误文案测试通过。

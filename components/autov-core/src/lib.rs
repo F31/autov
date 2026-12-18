@@ -4,6 +4,7 @@
 pub mod backup;
 pub mod capability_disclosure;
 pub mod capability_registry;
+pub mod checks;
 pub mod clock;
 pub mod commands;
 pub mod compiler;

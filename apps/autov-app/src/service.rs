@@ -29,7 +29,7 @@ use autov_core::plan_support::{
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
-    backup, capability_disclosure, capability_registry, component_detach, component_packs,
+    backup, capability_disclosure, capability_registry, checks, component_detach, component_packs,
     content_library, delivery, draft, editor, events, job, knowledge, plan, plan_observation,
     policy, project_cards, proposal, retention,
 };
@@ -617,6 +617,34 @@ impl HostService {
                 Ok(HostResponse::AssetRevoked(
                     content_library::revoke_asset_access(&mut uow, &request)?,
                 ))
+            }
+            HostRequest::ListChecks(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "check list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Checks(checks::list_checks(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::Recheck(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "recheck targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Checks(checks::recheck(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
             }
             HostRequest::ApplyCommands(request) => {
                 let blobs = self.blob_store()?;

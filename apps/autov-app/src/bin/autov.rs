@@ -6,6 +6,7 @@ use autov_contracts::api::{
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{CapabilityId, FontResource};
+use autov_contracts::checks::{CheckScope, ListChecksRequest, RecheckRequest};
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::content_library::{
     AssetAccessScope, AssetReferencePurpose, AttachAssetRequest, DetachAssetRequest,
@@ -208,6 +209,7 @@ fn execute(
         "draft" => execute_draft(client, parsed),
         "proposal" => execute_proposal(client, parsed),
         "resume" => execute_resume(client, parsed),
+        "checks" => execute_checks(client, parsed),
         "apply" => execute_apply(client, parsed),
         "render" => execute_render(client, parsed),
         "probe" => execute_probe(client, parsed),
@@ -871,6 +873,45 @@ fn execute_resume(
     }
 }
 
+fn execute_checks(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let revision_id = parsed
+        .single("--revision")?
+        .map(RevisionId::new)
+        .transpose()?;
+    let scopes = parsed
+        .values("--scope")
+        .iter()
+        .map(|value| parse_check_scope(value))
+        .collect::<Result<Vec<_>, _>>()?;
+    let workspace_id = WorkspaceId::default_workspace()?;
+    let request = match parsed.positional(1) {
+        Some("list") => HostRequest::ListChecks(ListChecksRequest {
+            workspace_id,
+            project_id: project_option(parsed)?,
+            actor_id: actor_arg(parsed)?,
+            revision_id,
+            scopes,
+        }),
+        Some("recheck") => HostRequest::Recheck(RecheckRequest {
+            workspace_id,
+            project_id: project_option(parsed)?,
+            actor_id: actor_arg(parsed)?,
+            revision_id,
+            scopes,
+        }),
+        _ => {
+            return Err(
+                "usage: autov checks <list|recheck> --project <id> [--revision <revision-id>] [--scope <composition|assets|policy|jobs|delivery|drafts|analysis> ...] [--actor <actor>]".into(),
+            )
+        }
+    };
+    let response = client.request(&request)?;
+    print_response(response)
+}
+
 fn execute_apply(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1267,6 +1308,19 @@ fn parse_asset_reference_purpose(
     }
 }
 
+fn parse_check_scope(value: &str) -> Result<CheckScope, Box<dyn std::error::Error>> {
+    match value {
+        "composition" => Ok(CheckScope::Composition),
+        "assets" => Ok(CheckScope::Assets),
+        "policy" => Ok(CheckScope::Policy),
+        "jobs" => Ok(CheckScope::Jobs),
+        "delivery" => Ok(CheckScope::Delivery),
+        "drafts" => Ok(CheckScope::Drafts),
+        "analysis" => Ok(CheckScope::Analysis),
+        other => Err(format!("unknown check scope {other:?}").into()),
+    }
+}
+
 fn parse_editor_view(value: &str) -> Result<EditorView, Box<dyn std::error::Error>> {
     match value {
         "brief" => Ok(EditorView::Brief),
@@ -1315,6 +1369,7 @@ fn print_help() {
            proposal dismiss <proposal-id> --project <id> [--actor <actor>]\n\
            resume get --project <id> [--actor <actor>]\n\
            resume save --project <id> --revision <revision-id> --view brief|storyboard|animation|timeline --selection <json> --playhead <json> [--actor <actor>]\n\
+           checks list|recheck --project <id> [--revision <revision-id>] [--scope <composition|assets|policy|jobs|delivery|drafts|analysis> ...] [--actor <actor>]\n\
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\

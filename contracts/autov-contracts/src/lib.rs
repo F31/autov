@@ -6,6 +6,7 @@ pub mod api;
 pub mod canonical;
 pub mod capability;
 pub mod capability_schema;
+pub mod checks;
 pub mod component;
 pub mod component_detach;
 pub mod component_pack;

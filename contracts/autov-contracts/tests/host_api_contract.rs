@@ -2,6 +2,10 @@ use autov_contracts::api::{
     CreateLocalImportPlanRequest, HostRequest, HostResponse, RegisterComponentPackRequest,
 };
 use autov_contracts::capability::SourceFetchPurpose;
+use autov_contracts::checks::{
+    CheckCounts, CheckCoverage, CheckScope, CheckScopeStatus, CheckSnapshot, ListChecksRequest,
+    RecheckRequest, CHECK_RULE_SET_VERSION,
+};
 use autov_contracts::content::ContentHash;
 use autov_contracts::content_library::{
     AssetAccess, AssetAccessScope, AssetReferencePurpose, AttachAssetRequest, DetachAssetRequest,
@@ -39,6 +43,30 @@ fn problematic_host_responses_round_trip_through_json() {
         HostResponse::ProjectOrigin(None),
         HostResponse::AssetLibrary(Vec::new()),
         HostResponse::ProjectAssets(Vec::new()),
+        HostResponse::Checks(CheckSnapshot {
+            snapshot_id: "check-1".to_owned(),
+            workspace_id: WorkspaceId::default_workspace().expect("workspace id"),
+            project_id: ProjectId::new("project-1").expect("project id"),
+            revision_id: RevisionId::new("revision-1").expect("revision id"),
+            head_revision_id: RevisionId::new("revision-1").expect("revision id"),
+            stale: false,
+            stale_reason: None,
+            rule_set_version: CHECK_RULE_SET_VERSION.to_owned(),
+            input_digest: ContentHash::new("a".repeat(64)).expect("content hash"),
+            generated_at_ms: 1,
+            scopes: vec![CheckScopeStatus {
+                scope: CheckScope::Composition,
+                coverage: CheckCoverage::Executed,
+                reason: None,
+                issue_count: 0,
+            }],
+            issues: Vec::new(),
+            counts: CheckCounts::default(),
+            draft_issues: Vec::new(),
+            draft_counts: CheckCounts::default(),
+            complete: true,
+            passed: true,
+        }),
         HostResponse::Project(None),
         HostResponse::Revision(None),
         HostResponse::Job(None),
@@ -58,6 +86,32 @@ fn problematic_host_responses_round_trip_through_json() {
         let json = serde_json::to_string(&response).expect("response serializes");
         let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
         assert_eq!(decoded, response);
+    }
+}
+
+#[test]
+fn check_requests_round_trip() {
+    let workspace_id = WorkspaceId::default_workspace().expect("workspace id");
+    let project_id = ProjectId::new("project-1").expect("project id");
+    for request in [
+        HostRequest::ListChecks(ListChecksRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            revision_id: Some(RevisionId::new("revision-1").expect("revision id")),
+            scopes: vec![CheckScope::Composition, CheckScope::Drafts],
+        }),
+        HostRequest::Recheck(RecheckRequest {
+            workspace_id,
+            project_id,
+            actor_id: "test".to_owned(),
+            revision_id: None,
+            scopes: Vec::new(),
+        }),
+    ] {
+        let json = serde_json::to_string(&request).expect("request serializes");
+        let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+        assert_eq!(decoded, request);
     }
 }
 

@@ -1,4 +1,5 @@
 use crate::capability::{CapabilityRegistrySnapshot, FontResource, SourceFetchPurpose};
+use crate::checks::{CheckSnapshot, ListChecksRequest, RecheckRequest};
 use crate::component_detach::ComponentDetachPreview;
 use crate::component_pack::RegisteredComponentPack;
 use crate::content::{
@@ -41,7 +42,7 @@ use crate::proposal::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 7;
+pub const HOST_PROTOCOL_VERSION: u32 = 8;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -330,6 +331,8 @@ pub enum HostRequest {
     ListProjectAssets(ListProjectAssetsRequest),
     SetAssetAccessScope(SetAssetAccessScopeRequest),
     RevokeAssetAccess(RevokeAssetAccessRequest),
+    ListChecks(ListChecksRequest),
+    Recheck(RecheckRequest),
     ApplyCommands(ApplyCommandsRequest),
     PreviewComponentDetach(PreviewComponentDetachRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
@@ -454,6 +457,7 @@ pub enum HostResponse {
     ProjectAssets(Vec<ProjectAssetEntry>),
     AssetAccess(AssetAccess),
     AssetRevoked(Asset),
+    Checks(CheckSnapshot),
     Revision(Option<Revision>),
     CommandsApplied(CommandResult),
     ComponentDetachPreview(ComponentDetachPreview),

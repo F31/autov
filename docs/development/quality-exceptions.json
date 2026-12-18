@@ -7,6 +7,13 @@
       "reason": "ProjectRepository::update_head_cas and update_metadata_cas keep each CAS tuple in one repository port method; splitting either would duplicate the same request state across traits and call sites.",
       "owner": "architecture",
       "reviewed_at": "2026-12-18"
+    },
+    {
+      "file": "components/autov-core/src/checks.rs",
+      "attribute": "clippy::too_many_arguments",
+      "reason": "push_issue is a private constructor-like helper that mirrors CheckIssue's immutable fields one-for-one; every call site explicitly states rule, scope, phase, severity, target and evidence instead of hiding them in a shared mutable builder.",
+      "owner": "architecture",
+      "reviewed_at": "2026-12-18"
     }
   ],
   "unsafe_files": [
