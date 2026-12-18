@@ -26,7 +26,7 @@
 | `cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml -j 1` | 通过；生成 `target/debug/autov-desktop.exe`（25,235,968 字节） |
 | `cargo fmt --manifest-path ... -- --check` | 通过 |
 | `cargo clippy --manifest-path ... -- -D warnings` | 通过 |
-| 前端 Node 测试（Tauri bootstrap 修改后） | 14 passed / 0 failed（既有桥接/上下文/i18n 测试） |
+| 前端 Node 测试（Tauri bootstrap 修改后） | 15 passed / 0 failed（既有桥接/上下文/i18n/检查复查测试） |
 | 桌面启动冒烟 | 设置 `AUTOV_WORKSPACE` 临时目录、`AUTOV_ACTOR=smoke-user`、`AUTOV_NO_AUTOSTART=1`，启动 `autov-desktop.exe`；5 秒后进程仍运行（`EXITED=False`），随后由脚本终止并清理临时目录 |
 | 声明式权限 | 仅 `core:default`；未授予 shell/fs/dialog/network 插件 |
 
