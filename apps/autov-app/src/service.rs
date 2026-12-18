@@ -29,8 +29,9 @@ use autov_core::plan_support::{
 use autov_core::project;
 use autov_core::transaction::within_transaction;
 use autov_core::{
-    capability_disclosure, capability_registry, component_detach, component_packs, delivery,
-    events, job, knowledge, plan, plan_observation, policy, retention,
+    backup, capability_disclosure, capability_registry, component_detach, component_packs,
+    delivery, draft, editor, events, job, knowledge, plan, plan_observation, policy, project_cards,
+    proposal, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -324,12 +325,220 @@ impl HostService {
                     &workspace_id,
                 )?))
             }
+            HostRequest::ListProjects(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project card list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectCards(
+                    project_cards::list_project_cards(&mut uow, &request)?,
+                ))
+            }
+            HostRequest::ResumeProject(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project resume targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectCard(project_cards::resume_project(
+                    &mut uow, &request,
+                )?))
+            }
             HostRequest::RevisionGet { revision_id } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::Revision(project::get_revision(
                     &mut uow,
                     &revision_id,
                 )?))
+            }
+            HostRequest::SaveDraft(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "draft save targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::DraftSaved(draft::save_draft(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::ListEditingDrafts {
+                workspace_id,
+                project_id,
+                actor_id,
+            } => {
+                if workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "draft list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::EditingDrafts(draft::list_editing_drafts(
+                    &mut uow,
+                    &workspace_id,
+                    &project_id,
+                    &actor_id,
+                )?))
+            }
+            HostRequest::SaveResumePosition(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "resume position targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ResumePosition(Some(
+                    editor::save_resume_position(&mut uow, &request, SystemClock.now_ms())?,
+                )))
+            }
+            HostRequest::GetResumePosition {
+                workspace_id,
+                project_id,
+                actor_id,
+            } => {
+                if workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "resume position read targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ResumePosition(editor::get_resume_position(
+                    &mut uow,
+                    &workspace_id,
+                    &project_id,
+                    &actor_id,
+                )?))
+            }
+            HostRequest::PreviewChange(request) => {
+                let blobs = self.blob_store()?;
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProposalPreview(
+                    proposal::preview_change_with_blobs(
+                        &mut uow,
+                        &blobs,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
+            HostRequest::AdoptProposal(request) => {
+                let blobs = self.blob_store()?;
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProposalAdopted(
+                    proposal::adopt_proposal_with_blobs(
+                        &mut uow,
+                        &blobs,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
+            HostRequest::DismissProposal(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProposalDismissed(proposal::dismiss_proposal(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::RenameProject(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Project(Some(project::rename_project(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?)))
+            }
+            HostRequest::NameRevision(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::NamedVersion(project::name_revision(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::ForkProject(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectCopied(project::fork_project(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::RestoreNamedVersion(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectCopied(project::restore_named_version(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::SetProjectState(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Project(Some(project::set_project_state(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?)))
+            }
+            HostRequest::ListNamedVersions { project_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::NamedVersions(project::list_named_versions(
+                    &mut uow,
+                    &project_id,
+                )?))
+            }
+            HostRequest::GetProjectOrigin { project_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectOrigin(project::get_project_origin(
+                    &mut uow,
+                    &project_id,
+                )?))
+            }
+            HostRequest::CreateProjectBackup(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project backup targets a different workspace",
+                    ));
+                }
+                let blobs = self.blob_store()?;
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectBackup(backup::create_project_backup(
+                    &mut uow,
+                    &blobs,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
+            HostRequest::RestoreProjectBackup(request) => {
+                if request.workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "project backup restore targets a different workspace",
+                    ));
+                }
+                let blobs = self.blob_store()?;
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ProjectBackupRestored(
+                    backup::restore_project_backup(
+                        &mut uow,
+                        &blobs,
+                        request.as_ref(),
+                        SystemClock.now_ms(),
+                    )?,
+                ))
             }
             HostRequest::ApplyCommands(request) => {
                 let blobs = self.blob_store()?;

@@ -6,18 +6,30 @@ use autov_contracts::api::{
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{CapabilityId, FontResource};
-use autov_contracts::content::ContentHash;
+use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
+use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
 use autov_contracts::ids::{
-    AssetId, JobId, KnowledgeEntryId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
+    AssetId, DraftId, JobId, KnowledgeEntryId, NamedVersionId, PackId, PlanId, ProjectId,
+    ProposalId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
 use autov_contracts::project::{
-    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
+    NameRevisionRequest, ProjectState, RenameProjectRequest, RestoreNamedVersionRequest,
+    SetProjectStateRequest, VideoGoalSpec,
+};
+use autov_contracts::project_backup::{
+    ProjectBackup, ProjectBackupRequest, RestoreProjectBackupRequest,
+};
+use autov_contracts::project_cards::{ListProjectsRequest, ResumeProjectRequest};
+use autov_contracts::proposal::{
+    AdoptProposalRequest, DismissProposalRequest, PreviewChangeRequest,
 };
 use autov_contracts::time::Fps;
 use autov_kernel::HostClient;
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -46,8 +58,26 @@ const VALUE_FLAGS: &[&str] = &[
     "--level",
     "--version",
     "--build-hash",
+    "--state",
+    "--draft",
+    "--output",
+    "--file",
+    "--kind",
+    "--target",
+    "--targets",
+    "--payload",
+    "--payload-file",
+    "--asset-ref",
+    "--input-draft",
+    "--expected-input-drafts",
+    "--expected",
+    "--expected-seq",
+    "--label",
+    "--view",
+    "--selection",
+    "--playhead",
 ];
-const BOOL_FLAGS: &[&str] = &["--no-wait", "--help", "-h"];
+const BOOL_FLAGS: &[&str] = &["--no-wait", "--drafts-only", "--help", "-h"];
 const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
 const DEFAULT_ACTOR: &str = "cli";
@@ -159,6 +189,9 @@ fn execute(
         }
         "project" => execute_project(client, parsed),
         "revision" => execute_revision(client, parsed),
+        "draft" => execute_draft(client, parsed),
+        "proposal" => execute_proposal(client, parsed),
+        "resume" => execute_resume(client, parsed),
         "apply" => execute_apply(client, parsed),
         "render" => execute_render(client, parsed),
         "probe" => execute_probe(client, parsed),
@@ -417,9 +450,17 @@ fn execute_project(
             print_response(response)
         }
         Some("list") => {
-            let response = client.request(&HostRequest::ProjectList {
+            let states = parsed
+                .values("--state")
+                .iter()
+                .map(|value| parse_project_state(value))
+                .collect::<Result<Vec<_>, _>>()?;
+            let response = client.request(&HostRequest::ListProjects(ListProjectsRequest {
                 workspace_id: WorkspaceId::default_workspace()?,
-            })?;
+                actor_id: actor_arg(parsed)?,
+                states,
+                drafts_only: parsed.flag("--drafts-only"),
+            }))?;
             print_response(response)
         }
         Some("get") => {
@@ -431,7 +472,144 @@ fn execute_project(
             })?;
             print_response(response)
         }
-        _ => Err("usage: autov project <create|list|get>".into()),
+        Some("resume") => {
+            let project_id = positional_project(parsed, "project resume")?;
+            let response = client.request(&HostRequest::ResumeProject(ResumeProjectRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id,
+                actor_id: actor_arg(parsed)?,
+            }))?;
+            print_response(response)
+        }
+        Some("rename") => {
+            let project_id = positional_project(parsed, "project rename")?;
+            let expected_metadata_version: u64 = parsed.required("--expected")?.parse()?;
+            let response = client.request(&HostRequest::RenameProject(RenameProjectRequest {
+                project_id,
+                expected_metadata_version,
+                name: parsed.required("--name")?.to_owned(),
+                actor: actor_arg(parsed)?,
+            }))?;
+            print_response(response)
+        }
+        Some("state") => {
+            let project_id = positional_project(parsed, "project state")?;
+            let expected_metadata_version: u64 = parsed.required("--expected")?.parse()?;
+            let response = client.request(&HostRequest::SetProjectState(
+                SetProjectStateRequest {
+                    project_id,
+                    expected_metadata_version,
+                    target_state: parse_project_state(parsed.required("--state")?)?,
+                    actor: actor_arg(parsed)?,
+                },
+            ))?;
+            print_response(response)
+        }
+        Some("name") => {
+            let project_id = positional_project(parsed, "project name")?;
+            let revision_id = parsed
+                .single("--revision")?
+                .map(RevisionId::new)
+                .transpose()?;
+            let response = client.request(&HostRequest::NameRevision(NameRevisionRequest {
+                project_id,
+                revision_id,
+                label: parsed.required("--label")?.to_owned(),
+                actor: actor_arg(parsed)?,
+            }))?;
+            print_response(response)
+        }
+        Some("versions") => {
+            let project_id = positional_project(parsed, "project versions")?;
+            let response = client.request(&HostRequest::ListNamedVersions { project_id })?;
+            print_response(response)
+        }
+        Some("origin") => {
+            let project_id = positional_project(parsed, "project origin")?;
+            let response = client.request(&HostRequest::GetProjectOrigin { project_id })?;
+            print_response(response)
+        }
+        Some("fork") => {
+            let source_project_id = positional_project(parsed, "project fork")?;
+            let source_revision_id = parsed
+                .single("--revision")?
+                .map(RevisionId::new)
+                .transpose()?;
+            let project_id = parsed
+                .single("--id")?
+                .map(ProjectId::new)
+                .transpose()?;
+            let response = client.request(&HostRequest::ForkProject(ForkProjectRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                source_project_id,
+                source_revision_id,
+                project_id,
+                name: parsed.single("--name")?.map(str::to_owned),
+                actor: actor_arg(parsed)?,
+            }))?;
+            print_response(response)
+        }
+        Some("restore-version") => {
+            let source_project_id = positional_project(parsed, "project restore-version")?;
+            let version_id = NamedVersionId::new(parsed.required("--version")?)?;
+            let project_id = parsed
+                .single("--id")?
+                .map(ProjectId::new)
+                .transpose()?;
+            let response = client.request(&HostRequest::RestoreNamedVersion(
+                RestoreNamedVersionRequest {
+                    workspace_id: WorkspaceId::default_workspace()?,
+                    source_project_id,
+                    version_id,
+                    project_id,
+                    name: parsed.single("--name")?.map(str::to_owned),
+                    actor: actor_arg(parsed)?,
+                },
+            ))?;
+            print_response(response)
+        }
+        Some("backup") => {
+            let project_id = positional_project(parsed, "project backup")?;
+            let selected_draft_ids = parsed
+                .values("--draft")
+                .iter()
+                .map(DraftId::new)
+                .collect::<Result<Vec<_>, _>>()?;
+            let response = client.request(&HostRequest::CreateProjectBackup(
+                ProjectBackupRequest {
+                    workspace_id: WorkspaceId::default_workspace()?,
+                    project_id,
+                    selected_draft_ids,
+                    actor: actor_arg(parsed)?,
+                },
+            ))?;
+            if let Some(path) = parsed.single("--output")? {
+                if let HostResponse::ProjectBackup(backup) = &response {
+                    std::fs::write(path, serde_json::to_vec_pretty(backup)?)?;
+                }
+            }
+            print_response(response)
+        }
+        Some("restore-backup") => {
+            let backup: ProjectBackup = parse_json_file(parsed.required("--file")?)?;
+            let project_id = parsed
+                .single("--id")?
+                .map(ProjectId::new)
+                .transpose()?;
+            let response = client.request(&HostRequest::RestoreProjectBackup(Box::new(
+                RestoreProjectBackupRequest {
+                    workspace_id: WorkspaceId::default_workspace()?,
+                    backup,
+                    project_id,
+                    name: parsed.single("--name")?.map(str::to_owned),
+                    actor: actor_arg(parsed)?,
+                },
+            )))?;
+            print_response(response)
+        }
+        _ => Err(
+            "usage: autov project <create|list|get|resume|rename|state|name|versions|origin|fork|restore-version|backup|restore-backup>".into(),
+        ),
     }
 }
 
@@ -450,6 +628,152 @@ fn execute_revision(
             print_response(response)
         }
         _ => Err("usage: autov revision get <revision-id>".into()),
+    }
+}
+
+fn execute_draft(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("save") => {
+            let payload: serde_json::Value = parse_draft_payload(parsed)?;
+            let asset_refs = parsed
+                .values("--asset-ref")
+                .iter()
+                .map(|value| parse_json_arg::<AssetRef>(value))
+                .collect::<Result<Vec<_>, _>>()?;
+            let request = SaveDraftRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+                kind: parse_draft_kind(parsed.required("--kind")?)?,
+                target: parse_json_arg(parsed.required("--target")?)?,
+                base_revision_id: RevisionId::new(parsed.required("--base")?)?,
+                expected_seq: parsed.required("--expected-seq")?.parse()?,
+                payload,
+                asset_refs,
+                request_key: parsed.required("--key")?.to_owned(),
+            };
+            let response = client.request(&HostRequest::SaveDraft(request))?;
+            print_response(response)
+        }
+        Some("list") => {
+            let response = client.request(&HostRequest::ListEditingDrafts {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+            })?;
+            print_response(response)
+        }
+        _ => Err(
+            "usage: autov draft save <--project> --kind <kind> --target <json> --base <rev> --expected-seq <n> --payload <json>|--payload-file <file> --key <key> [--asset-ref <json>...] [--actor <actor>]; autov draft list --project <id> [--actor <actor>]".into(),
+        ),
+    }
+}
+
+fn execute_proposal(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("preview") => {
+            let targets: Vec<DraftTarget> = parse_json_arg(parsed.required("--targets")?)?;
+            let commands: Vec<CompositionCommand> =
+                parse_json_file(parsed.required("--commands")?)?;
+            let input_drafts = parsed
+                .values("--input-draft")
+                .iter()
+                .map(DraftId::new)
+                .collect::<Result<Vec<_>, _>>()?;
+            let request = PreviewChangeRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+                base_revision_id: RevisionId::new(parsed.required("--base")?)?,
+                targets,
+                input_drafts,
+                commands,
+            };
+            let response = client.request(&HostRequest::PreviewChange(request))?;
+            print_response(response)
+        }
+        Some("adopt") => {
+            let proposal_id = ProposalId::new(
+                parsed
+                    .positional(2)
+                    .ok_or("proposal adopt requires a proposal id")?,
+            )?;
+            let expected_input_drafts: Vec<autov_contracts::proposal::ProposalInputDraft> =
+                match parsed.single("--expected-input-drafts")? {
+                    Some(value) => parse_json_arg(value)?,
+                    None => Vec::new(),
+                };
+            let request = AdoptProposalRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+                proposal_id,
+                expected_base_revision_id: RevisionId::new(parsed.required("--base")?)?,
+                expected_input_drafts,
+                idempotency_key: parsed.required("--key")?.to_owned(),
+            };
+            let response = client.request(&HostRequest::AdoptProposal(request))?;
+            print_response(response)
+        }
+        Some("dismiss") => {
+            let proposal_id = ProposalId::new(
+                parsed
+                    .positional(2)
+                    .ok_or("proposal dismiss requires a proposal id")?,
+            )?;
+            let request = DismissProposalRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+                proposal_id,
+            };
+            let response = client.request(&HostRequest::DismissProposal(request))?;
+            print_response(response)
+        }
+        _ => Err(
+            "usage: autov proposal preview --project <id> --targets <json> --commands <file> --base <rev> [--input-draft <id>...] [--actor <actor>]; autov proposal adopt <proposal-id> --project <id> --base <rev> --key <key> [--expected-input-drafts <json>] [--actor <actor>]; autov proposal dismiss <proposal-id> --project <id> [--actor <actor>]".into(),
+        ),
+    }
+}
+
+fn execute_resume(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("get") => {
+            let response = client.request(&HostRequest::GetResumePosition {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+            })?;
+            print_response(response)
+        }
+        Some("save") => {
+            let selection: EditorSelection = parse_json_arg(parsed.required("--selection")?)?;
+            let playhead: autov_contracts::time::RationalTime =
+                parse_json_arg(parsed.required("--playhead")?)?;
+            let request = SaveResumePositionRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+                actor_id: actor_arg(parsed)?,
+                revision_id: RevisionId::new(parsed.required("--revision")?)?,
+                view: parse_editor_view(parsed.required("--view")?)?,
+                selection,
+                playhead,
+            };
+            let response = client.request(&HostRequest::SaveResumePosition(request))?;
+            print_response(response)
+        }
+        _ => Err(
+            "usage: autov resume get --project <id> [--actor <actor>]; autov resume save --project <id> --revision <rev> --view <brief|storyboard|animation|timeline> --selection <json> --playhead <json> [--actor <actor>]".into(),
+        ),
     }
 }
 
@@ -787,6 +1111,76 @@ fn key_input(buffer: &mut Vec<u8>, project: &str, base_revision: &str) {
     buffer.extend_from_slice(base_revision.as_bytes());
 }
 
+fn actor_arg(parsed: &Parsed) -> Result<String, Box<dyn std::error::Error>> {
+    Ok(parsed
+        .single("--actor")?
+        .unwrap_or(DEFAULT_ACTOR)
+        .to_owned())
+}
+
+fn project_option(parsed: &Parsed) -> Result<ProjectId, Box<dyn std::error::Error>> {
+    Ok(ProjectId::new(parsed.required("--project")?)?)
+}
+
+fn positional_project(
+    parsed: &Parsed,
+    label: &str,
+) -> Result<ProjectId, Box<dyn std::error::Error>> {
+    let id = parsed
+        .positional(2)
+        .ok_or_else(|| format!("{label} requires a project id"))?;
+    Ok(ProjectId::new(id)?)
+}
+
+fn parse_draft_payload(parsed: &Parsed) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    match (
+        parsed.single("--payload")?,
+        parsed.single("--payload-file")?,
+    ) {
+        (Some(value), None) => parse_json_arg(value),
+        (None, Some(path)) => parse_json_file(path),
+        (Some(_), Some(_)) => Err("provide only one of --payload and --payload-file".into()),
+        (None, None) => Err("draft save requires --payload or --payload-file".into()),
+    }
+}
+
+fn parse_draft_kind(value: &str) -> Result<DraftKind, Box<dyn std::error::Error>> {
+    match value {
+        "brief" => Ok(DraftKind::Brief),
+        "script" => Ok(DraftKind::Script),
+        "parameters" => Ok(DraftKind::Parameters),
+        "storyboard" => Ok(DraftKind::Storyboard),
+        other => Err(format!("unknown draft kind {other:?}").into()),
+    }
+}
+
+fn parse_project_state(value: &str) -> Result<ProjectState, Box<dyn std::error::Error>> {
+    match value {
+        "active" => Ok(ProjectState::Active),
+        "archived" => Ok(ProjectState::Archived),
+        "recycled" => Ok(ProjectState::Recycled),
+        other => Err(format!("unknown project state {other:?}").into()),
+    }
+}
+
+fn parse_editor_view(value: &str) -> Result<EditorView, Box<dyn std::error::Error>> {
+    match value {
+        "brief" => Ok(EditorView::Brief),
+        "storyboard" => Ok(EditorView::Storyboard),
+        "animation" => Ok(EditorView::Animation),
+        "timeline" => Ok(EditorView::Timeline),
+        other => Err(format!("unknown editor view {other:?}").into()),
+    }
+}
+
+fn parse_json_arg<T: DeserializeOwned>(value: &str) -> Result<T, Box<dyn std::error::Error>> {
+    Ok(serde_json::from_str(value)?)
+}
+
+fn parse_json_file<T: DeserializeOwned>(path: &str) -> Result<T, Box<dyn std::error::Error>> {
+    Ok(serde_json::from_slice(&std::fs::read(path)?)?)
+}
+
 fn print_help() {
     println!(
         "autov — Base M0 local authoring CLI\n\
@@ -797,9 +1191,26 @@ fn print_help() {
          Commands:\n\
            info\n\
            project create --name <name> [--id <id>] [--title <title>] [--actor <actor>]\n\
-           project list\n\
+           project list [--state active|archived|recycled ...] [--drafts-only] [--actor <actor>]\n\
            project get <project-id>\n\
+           project resume <project-id> [--actor <actor>]\n\
+           project rename <project-id> --name <name> --expected <metadata-version> [--actor <actor>]\n\
+           project state <project-id> --state active|archived|recycled --expected <metadata-version> [--actor <actor>]\n\
+           project name <project-id> --label <label> [--revision <revision-id>] [--actor <actor>]\n\
+           project versions <project-id>\n\
+           project origin <project-id>\n\
+           project fork <project-id> [--revision <revision-id>] [--id <new-id>] [--name <name>] [--actor <actor>]\n\
+           project restore-version <project-id> --version <named-version-id> [--id <new-id>] [--name <name>] [--actor <actor>]\n\
+           project backup <project-id> [--draft <draft-id> ...] [--output <file>] [--actor <actor>]\n\
+           project restore-backup --file <backup.json> [--id <new-id>] [--name <name>] [--actor <actor>]\n\
            revision get <revision-id>\n\
+           draft save --project <id> --kind brief|script|parameters|storyboard --target <json> --base <revision-id> --expected-seq <n> --payload <json>|--payload-file <file> --key <key> [--asset-ref <json> ...] [--actor <actor>]\n\
+           draft list --project <id> [--actor <actor>]\n\
+           proposal preview --project <id> --targets <json> --commands <file> --base <revision-id> [--input-draft <draft-id> ...] [--actor <actor>]\n\
+           proposal adopt <proposal-id> --project <id> --base <revision-id> --key <key> [--expected-input-drafts <json>] [--actor <actor>]\n\
+           proposal dismiss <proposal-id> --project <id> [--actor <actor>]\n\
+           resume get --project <id> [--actor <actor>]\n\
+           resume save --project <id> --revision <revision-id> --view brief|storyboard|animation|timeline --selection <json> --playhead <json> [--actor <actor>]\n\
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\

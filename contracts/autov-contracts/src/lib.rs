@@ -27,6 +27,7 @@ pub mod policy;
 pub mod ports;
 pub mod project;
 pub mod project_backup;
+pub mod project_cards;
 pub mod proposal;
 pub mod semantic;
 pub mod semantic_source;

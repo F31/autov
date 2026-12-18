@@ -7,6 +7,8 @@ use crate::content::{
     KnowledgeEntry, Representation, RetentionRootKind, RetentionTarget,
 };
 use crate::delivery::{AcceptanceReport, ExportReceipt, ReviewDecision};
+use crate::draft::{DraftSaveReceipt, EditingDraft, SaveDraftRequest};
+use crate::editor::{ProjectResumePosition, SaveResumePositionRequest};
 use crate::error::CoreError;
 use crate::events::{EventCursor, EventPage};
 use crate::ids::{
@@ -19,12 +21,22 @@ use crate::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use crate::policy::{ApprovalGrant, ApprovalSnapshot, AuthorizationAction};
 use crate::project::{
     AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult, ApplyCommandsRequest,
-    CommandResult, CreateProjectRequest, Project, ProjectCreateResult, Revision,
+    CommandResult, CreateProjectRequest, ForkProjectRequest, NameRevisionRequest, NamedVersion,
+    Project, ProjectCopyResult, ProjectCreateResult, ProjectOrigin, RenameProjectRequest,
+    RestoreNamedVersionRequest, Revision, SetProjectStateRequest,
+};
+use crate::project_backup::{
+    ProjectBackup, ProjectBackupRequest, RestoreProjectBackupRequest, RestoreProjectBackupResult,
+};
+use crate::project_cards::{ListProjectsRequest, ProjectCard, ResumeProjectRequest};
+use crate::proposal::{
+    AdoptProposalRequest, AdoptProposalResult, DismissProposalRequest, PreviewChangeRequest,
+    PreviewChangeResult, ProposalRecord,
 };
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 5;
+pub const HOST_PROTOCOL_VERSION: u32 = 6;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -274,9 +286,39 @@ pub enum HostRequest {
     ProjectList {
         workspace_id: WorkspaceId,
     },
+    ListProjects(ListProjectsRequest),
+    ResumeProject(ResumeProjectRequest),
     RevisionGet {
         revision_id: RevisionId,
     },
+    SaveDraft(SaveDraftRequest),
+    ListEditingDrafts {
+        workspace_id: WorkspaceId,
+        project_id: ProjectId,
+        actor_id: String,
+    },
+    SaveResumePosition(SaveResumePositionRequest),
+    GetResumePosition {
+        workspace_id: WorkspaceId,
+        project_id: ProjectId,
+        actor_id: String,
+    },
+    PreviewChange(PreviewChangeRequest),
+    AdoptProposal(AdoptProposalRequest),
+    DismissProposal(DismissProposalRequest),
+    RenameProject(RenameProjectRequest),
+    NameRevision(NameRevisionRequest),
+    ForkProject(ForkProjectRequest),
+    RestoreNamedVersion(RestoreNamedVersionRequest),
+    SetProjectState(SetProjectStateRequest),
+    ListNamedVersions {
+        project_id: ProjectId,
+    },
+    GetProjectOrigin {
+        project_id: ProjectId,
+    },
+    CreateProjectBackup(ProjectBackupRequest),
+    RestoreProjectBackup(Box<RestoreProjectBackupRequest>),
     ApplyCommands(ApplyCommandsRequest),
     PreviewComponentDetach(PreviewComponentDetachRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
@@ -380,6 +422,21 @@ pub enum HostResponse {
     ProjectCreated(ProjectCreateResult),
     Project(Option<Project>),
     Projects(Vec<Project>),
+    ProjectCards(Vec<ProjectCard>),
+    ProjectCard(Option<ProjectCard>),
+    DraftSaved(DraftSaveReceipt),
+    EditingDraft(Option<EditingDraft>),
+    EditingDrafts(Vec<EditingDraft>),
+    ResumePosition(Option<ProjectResumePosition>),
+    ProposalPreview(PreviewChangeResult),
+    ProposalAdopted(AdoptProposalResult),
+    ProposalDismissed(ProposalRecord),
+    NamedVersion(NamedVersion),
+    NamedVersions(Vec<NamedVersion>),
+    ProjectCopied(ProjectCopyResult),
+    ProjectOrigin(Option<ProjectOrigin>),
+    ProjectBackup(ProjectBackup),
+    ProjectBackupRestored(RestoreProjectBackupResult),
     Revision(Option<Revision>),
     CommandsApplied(CommandResult),
     ComponentDetachPreview(ComponentDetachPreview),

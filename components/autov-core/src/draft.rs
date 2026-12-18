@@ -256,42 +256,50 @@ pub fn list_project_draft_summaries(
         let drafts = repositories
             .projects()
             .list_editing_drafts_for_actor(workspace_id, actor_id)?;
-        let mut summaries = BTreeMap::<ProjectId, ProjectDraftSummary>::new();
-        for draft in drafts {
-            match summaries.get_mut(&draft.project_id) {
-                Some(summary) => {
-                    summary.draft_count = summary.draft_count.saturating_add(1);
-                    if draft.updated_at_ms > summary.latest_updated_at_ms
-                        || (draft.updated_at_ms == summary.latest_updated_at_ms
-                            && draft.draft_id > summary.latest_draft_id)
-                    {
-                        summary.latest_draft_id = draft.draft_id;
-                        summary.latest_kind = draft.kind;
-                        summary.latest_target = draft.target;
-                        summary.latest_base_revision_id = draft.base_revision_id;
-                        summary.latest_updated_at_ms = draft.updated_at_ms;
-                    }
-                }
-                None => {
-                    summaries.insert(
-                        draft.project_id.clone(),
-                        ProjectDraftSummary {
-                            workspace_id: workspace_id.clone(),
-                            project_id: draft.project_id.clone(),
-                            actor_id: actor_id.to_owned(),
-                            draft_count: 1,
-                            latest_draft_id: draft.draft_id,
-                            latest_kind: draft.kind,
-                            latest_target: draft.target,
-                            latest_base_revision_id: draft.base_revision_id,
-                            latest_updated_at_ms: draft.updated_at_ms,
-                        },
-                    );
+        Ok(summarize_project_drafts(workspace_id, actor_id, drafts))
+    })
+}
+
+pub(crate) fn summarize_project_drafts(
+    workspace_id: &WorkspaceId,
+    actor_id: &str,
+    drafts: Vec<EditingDraft>,
+) -> Vec<ProjectDraftSummary> {
+    let mut summaries = BTreeMap::<ProjectId, ProjectDraftSummary>::new();
+    for draft in drafts {
+        match summaries.get_mut(&draft.project_id) {
+            Some(summary) => {
+                summary.draft_count = summary.draft_count.saturating_add(1);
+                if draft.updated_at_ms > summary.latest_updated_at_ms
+                    || (draft.updated_at_ms == summary.latest_updated_at_ms
+                        && draft.draft_id > summary.latest_draft_id)
+                {
+                    summary.latest_draft_id = draft.draft_id;
+                    summary.latest_kind = draft.kind;
+                    summary.latest_target = draft.target;
+                    summary.latest_base_revision_id = draft.base_revision_id;
+                    summary.latest_updated_at_ms = draft.updated_at_ms;
                 }
             }
+            None => {
+                summaries.insert(
+                    draft.project_id.clone(),
+                    ProjectDraftSummary {
+                        workspace_id: workspace_id.clone(),
+                        project_id: draft.project_id.clone(),
+                        actor_id: actor_id.to_owned(),
+                        draft_count: 1,
+                        latest_draft_id: draft.draft_id,
+                        latest_kind: draft.kind,
+                        latest_target: draft.target,
+                        latest_base_revision_id: draft.base_revision_id,
+                        latest_updated_at_ms: draft.updated_at_ms,
+                    },
+                );
+            }
         }
-        Ok(summaries.into_values().collect())
-    })
+    }
+    summaries.into_values().collect()
 }
 
 fn request_digest(request: &SaveDraftRequest) -> CoreResult<ContentHash> {

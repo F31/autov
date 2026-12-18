@@ -2,16 +2,35 @@ use autov_contracts::api::{
     CreateLocalImportPlanRequest, HostRequest, HostResponse, RegisterComponentPackRequest,
 };
 use autov_contracts::capability::SourceFetchPurpose;
+use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
+use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
 use autov_contracts::error::{CoreError, ErrorCode};
-use autov_contracts::ids::{AssetId, PackId, WorkspaceId};
+use autov_contracts::ids::{
+    AssetId, DraftId, PackId, ProjectId, ProposalId, RevisionId, SceneId, WorkspaceId,
+};
 use autov_contracts::job::CancelOutcome;
-use autov_contracts::project::CreateProjectRequest;
-use autov_contracts::project::VideoGoalSpec;
+use autov_contracts::project::{
+    CompositionCommand, CreateProjectRequest, NameRevisionRequest, ProjectState,
+    RenameProjectRequest, SetProjectStateRequest, VideoGoalSpec,
+};
+use autov_contracts::project_backup::ProjectBackupRequest;
+use autov_contracts::project_cards::{ListProjectsRequest, ResumeProjectRequest};
+use autov_contracts::proposal::{
+    AdoptProposalRequest, DismissProposalRequest, PreviewChangeRequest,
+};
+use autov_contracts::time::RationalTime;
 
 #[test]
 fn problematic_host_responses_round_trip_through_json() {
     let responses = vec![
         HostResponse::Projects(Vec::new()),
+        HostResponse::ProjectCards(Vec::new()),
+        HostResponse::ProjectCard(None),
+        HostResponse::EditingDraft(None),
+        HostResponse::EditingDrafts(Vec::new()),
+        HostResponse::ResumePosition(None),
+        HostResponse::NamedVersions(Vec::new()),
+        HostResponse::ProjectOrigin(None),
         HostResponse::Project(None),
         HostResponse::Revision(None),
         HostResponse::Job(None),
@@ -32,6 +51,193 @@ fn problematic_host_responses_round_trip_through_json() {
         let decoded: HostResponse = serde_json::from_str(&json).expect("response deserializes");
         assert_eq!(decoded, response);
     }
+}
+
+#[test]
+fn r4_project_editing_and_backup_requests_round_trip() {
+    let workspace_id = WorkspaceId::new("default").expect("workspace id");
+    let project_id = ProjectId::new("project-1").expect("project id");
+    let base_revision_id = RevisionId::new("revision-1").expect("revision id");
+    let requests = vec![
+        HostRequest::ListProjects(ListProjectsRequest {
+            workspace_id: workspace_id.clone(),
+            actor_id: "test".to_owned(),
+            states: vec![ProjectState::Active, ProjectState::Archived],
+            drafts_only: true,
+        }),
+        HostRequest::ResumeProject(ResumeProjectRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+        }),
+        HostRequest::SaveDraft(SaveDraftRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            kind: DraftKind::Script,
+            target: DraftTarget::ProjectRoot,
+            base_revision_id: base_revision_id.clone(),
+            expected_seq: 0,
+            payload: serde_json::json!({"text": "draft"}),
+            asset_refs: Vec::new(),
+            request_key: "draft-1".to_owned(),
+        }),
+        HostRequest::ListEditingDrafts {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+        },
+        HostRequest::SaveResumePosition(SaveResumePositionRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            revision_id: base_revision_id.clone(),
+            view: EditorView::Brief,
+            selection: EditorSelection::ProjectRoot,
+            playhead: RationalTime::new(0, 1, 30).expect("playhead"),
+        }),
+        HostRequest::GetResumePosition {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+        },
+        HostRequest::PreviewChange(PreviewChangeRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            base_revision_id: base_revision_id.clone(),
+            targets: vec![DraftTarget::ProjectRoot],
+            input_drafts: vec![DraftId::new("draft-1").expect("draft id")],
+            commands: Vec::new(),
+        }),
+        HostRequest::AdoptProposal(AdoptProposalRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            proposal_id: ProposalId::new("proposal-1").expect("proposal id"),
+            expected_base_revision_id: base_revision_id.clone(),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "adopt-1".to_owned(),
+        }),
+        HostRequest::DismissProposal(DismissProposalRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            proposal_id: ProposalId::new("proposal-1").expect("proposal id"),
+        }),
+        HostRequest::RenameProject(RenameProjectRequest {
+            project_id: project_id.clone(),
+            expected_metadata_version: 1,
+            name: "Renamed".to_owned(),
+            actor: "test".to_owned(),
+        }),
+        HostRequest::NameRevision(NameRevisionRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(base_revision_id),
+            label: "v1".to_owned(),
+            actor: "test".to_owned(),
+        }),
+        HostRequest::SetProjectState(SetProjectStateRequest {
+            project_id: project_id.clone(),
+            expected_metadata_version: 1,
+            target_state: ProjectState::Archived,
+            actor: "test".to_owned(),
+        }),
+        HostRequest::ListNamedVersions {
+            project_id: project_id.clone(),
+        },
+        HostRequest::GetProjectOrigin {
+            project_id: project_id.clone(),
+        },
+        HostRequest::CreateProjectBackup(ProjectBackupRequest {
+            workspace_id: workspace_id.clone(),
+            project_id: project_id.clone(),
+            selected_draft_ids: vec![DraftId::new("draft-1").expect("draft id")],
+            actor: "test".to_owned(),
+        }),
+        HostRequest::ListProjects(ListProjectsRequest {
+            workspace_id: workspace_id.clone(),
+            actor_id: "test".to_owned(),
+            states: Vec::new(),
+            drafts_only: false,
+        }),
+        HostRequest::ResumeProject(ResumeProjectRequest {
+            workspace_id,
+            project_id,
+            actor_id: "test".to_owned(),
+        }),
+        HostRequest::SaveDraft(SaveDraftRequest {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace id"),
+            project_id: ProjectId::new("project-2").expect("project id"),
+            actor_id: "test".to_owned(),
+            kind: DraftKind::Brief,
+            target: DraftTarget::ProjectRoot,
+            base_revision_id: RevisionId::new("revision-2").expect("revision id"),
+            expected_seq: 1,
+            payload: serde_json::json!({"text": "draft"}),
+            asset_refs: Vec::new(),
+            request_key: "draft-2".to_owned(),
+        }),
+        HostRequest::PreviewChange(PreviewChangeRequest {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace id"),
+            project_id: ProjectId::new("project-2").expect("project id"),
+            actor_id: "test".to_owned(),
+            base_revision_id: RevisionId::new("revision-2").expect("revision id"),
+            targets: vec![DraftTarget::ProjectRoot],
+            input_drafts: Vec::new(),
+            commands: vec![CompositionCommand::AddScene {
+                scene_id: SceneId::new("scene-1").expect("scene id"),
+                duration: RationalTime::new(1, 1, 1).expect("duration"),
+            }],
+        }),
+        HostRequest::AdoptProposal(AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace id"),
+            project_id: ProjectId::new("project-2").expect("project id"),
+            actor_id: "test".to_owned(),
+            proposal_id: ProposalId::new("proposal-2").expect("proposal id"),
+            expected_base_revision_id: RevisionId::new("revision-2").expect("revision id"),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "adopt-2".to_owned(),
+        }),
+        HostRequest::GetProjectOrigin {
+            project_id: ProjectId::new("project-2").expect("project id"),
+        },
+        HostRequest::ListNamedVersions {
+            project_id: ProjectId::new("project-2").expect("project id"),
+        },
+    ];
+    for request in requests {
+        let value = serde_json::to_value(&request).expect("request serializes");
+        let method = value["method"].as_str().expect("method name");
+        assert!(
+            !method.is_empty() && method.chars().all(|character| character != '-'),
+            "method {method} must use snake_case"
+        );
+        let decoded: HostRequest = serde_json::from_value(value).expect("request deserializes");
+        assert_eq!(decoded, request);
+    }
+    let method = serde_json::to_value(HostRequest::ListProjects(ListProjectsRequest {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace id"),
+        actor_id: "test".to_owned(),
+        states: Vec::new(),
+        drafts_only: false,
+    }))
+    .expect("request serializes")["method"]
+        .as_str()
+        .expect("method name")
+        .to_owned();
+    assert_eq!(method, "list_projects");
+    let method = serde_json::to_value(HostRequest::NameRevision(NameRevisionRequest {
+        project_id: ProjectId::new("project-1").expect("project id"),
+        revision_id: None,
+        label: "v1".to_owned(),
+        actor: "test".to_owned(),
+    }))
+    .expect("request serializes")["method"]
+        .as_str()
+        .expect("method name")
+        .to_owned();
+    assert_eq!(method, "name_revision");
 }
 
 #[test]

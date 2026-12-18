@@ -197,6 +197,11 @@ pub trait ProjectRepository {
         project_id: &ProjectId,
         actor_id: &str,
     ) -> CoreResult<Option<ProjectResumePosition>>;
+    fn list_resume_positions_for_actor(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        actor_id: &str,
+    ) -> CoreResult<Vec<ProjectResumePosition>>;
     fn upsert_resume_position(&mut self, position: &ProjectResumePosition) -> CoreResult<()>;
 }
 

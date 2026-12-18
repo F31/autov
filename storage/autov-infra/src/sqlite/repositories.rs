@@ -656,6 +656,36 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
             .map_err(|error| sqlite_error("read resume position", error))
     }
 
+    fn list_resume_positions_for_actor(
+        &mut self,
+        workspace_id: &WorkspaceId,
+        actor_id: &str,
+    ) -> CoreResult<Vec<ProjectResumePosition>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT workspace_id, project_id, actor_id, revision_id, view,
+                        selection_json, playhead_json, schema_version, updated_at_ms
+                 FROM project_resume_positions
+                 WHERE workspace_id = ?1 AND actor_id = ?2
+                 ORDER BY updated_at_ms DESC, project_id",
+            )
+            .map_err(|error| sqlite_error("prepare resume position list", error))?;
+        let rows = statement
+            .query_map(
+                params![workspace_id.as_str(), actor_id],
+                resume_position_from_row,
+            )
+            .map_err(|error| sqlite_error("query resume positions", error))?;
+        let mut positions = Vec::new();
+        for row in rows {
+            let position = row.map_err(|error| sqlite_error("read resume position", error))?;
+            position.validate()?;
+            positions.push(position);
+        }
+        Ok(positions)
+    }
+
     fn upsert_resume_position(&mut self, position: &ProjectResumePosition) -> CoreResult<()> {
         position.validate()?;
         let view = encode_token(&position.view, "editor view")?;
