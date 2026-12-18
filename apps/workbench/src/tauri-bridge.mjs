@@ -129,6 +129,62 @@ export function createTauriBridge(invoke, options = {}) {
         "draft_saved"
       );
     },
+    async previewChange({
+      actorId,
+      projectId,
+      baseRevisionId,
+      targets,
+      inputDrafts = [],
+      commands
+    }) {
+      return await call(
+        {
+          method: "preview_change",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          base_revision_id: baseRevisionId,
+          targets,
+          input_drafts: inputDrafts,
+          commands
+        },
+        "proposal_preview"
+      );
+    },
+    async adoptProposal({
+      actorId,
+      projectId,
+      proposalId,
+      expectedBaseRevisionId,
+      expectedInputDrafts = [],
+      idempotencyKey
+    }) {
+      return await call(
+        {
+          method: "adopt_proposal",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          proposal_id: proposalId,
+          expected_base_revision_id: expectedBaseRevisionId,
+          expected_input_drafts: expectedInputDrafts,
+          idempotency_key: idempotencyKey
+        },
+        "proposal_adopted"
+      );
+    },
+    async dismissProposal({ actorId, projectId, proposalId }) {
+      return await call(
+        {
+          method: "dismiss_proposal",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          proposal_id: proposalId
+        },
+        "proposal_dismissed"
+      );
+    },
     async listChecks({ actorId, projectId, revisionId = null }) {
       return await call(
         {

@@ -140,3 +140,51 @@ test("Tauri bridge saves drafts with expected sequence and idempotency key", asy
   assert.equal(observed.kind, "script");
   assert.deepEqual(observed.target, { kind: "project_root" });
 });
+
+test("Tauri bridge maps proposal preview, adopt and dismiss without dropping drafts", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    if (args.request.method === "preview_change") {
+      return {
+        response: "proposal_preview",
+        content: {
+          proposal_id: "proposal-1",
+          base_revision_id: "r4",
+          input_drafts: [],
+          changed_objects: [{ object_id: "o1" }]
+        }
+      };
+    }
+    if (args.request.method === "adopt_proposal") {
+      return { response: "proposal_adopted", content: { unchanged: false } };
+    }
+    return { response: "proposal_dismissed", content: { proposal_id: "proposal-1" } };
+  }, { workspaceId: "ws-session" });
+  const preview = await bridge.previewChange({
+    actorId: "alice",
+    projectId: "p1",
+    baseRevisionId: "r4",
+    targets: [{ kind: "project_root" }],
+    inputDrafts: [],
+    commands: [{ kind: "set_project_name" }]
+  });
+  assert.equal(preview.proposal_id, "proposal-1");
+  await bridge.adoptProposal({
+    actorId: "alice",
+    projectId: "p1",
+    proposalId: preview.proposal_id,
+    expectedBaseRevisionId: preview.base_revision_id,
+    expectedInputDrafts: preview.input_drafts,
+    idempotencyKey: "adopt-1"
+  });
+  await bridge.dismissProposal({ actorId: "alice", projectId: "p1", proposalId: preview.proposal_id });
+  assert.equal(requests[0].method, "preview_change");
+  assert.equal(requests[0].base_revision_id, "r4");
+  assert.deepEqual(requests[0].input_drafts, []);
+  assert.equal(requests[1].method, "adopt_proposal");
+  assert.equal(requests[1].expected_base_revision_id, "r4");
+  assert.equal(requests[1].idempotency_key, "adopt-1");
+  assert.equal(requests[2].method, "dismiss_proposal");
+  assert.equal(requests[2].proposal_id, "proposal-1");
+});

@@ -43,6 +43,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let draftText = "";
   let saveState = "idle";
   let recoveredNotice = false;
+  let candidateCommandsJson = "";
+  let candidatePreview = null;
+  let candidateState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -148,6 +151,34 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         if (saveState === "saved") main.append(element(document, "p", copy("drafts.savedUnadopted")));
         if (saveState === "failed") main.append(element(document, "p", copy("drafts.saveFailed")));
         if (recoveredNotice) main.append(element(document, "p", copy("drafts.recoveryFound")));
+        main.append(element(document, "h3", copy("candidates.title")));
+        const candidateInput = element(document, "textarea");
+        candidateInput.setAttribute("aria-label", copy("candidates.commandsLabel"));
+        candidateInput.placeholder = copy("candidates.commandsLabel");
+        candidateInput.value = candidateCommandsJson;
+        candidateInput.addEventListener("input", () => {
+          candidateCommandsJson = candidateInput.value;
+        });
+        main.append(candidateInput);
+        const previewButton = element(document, "button", copy("candidates.preview"));
+        previewButton.type = "button";
+        previewButton.addEventListener("click", () => void previewCandidate());
+        main.append(previewButton);
+        if (candidatePreview) {
+          main.append(element(document, "p", copy("candidates.changed", {
+            count: candidatePreview.changed_objects?.length ?? 0
+          })));
+          const adoptButton = element(document, "button", copy("candidates.adopt"));
+          adoptButton.type = "button";
+          adoptButton.addEventListener("click", () => void adoptCandidate());
+          const cancelButton = element(document, "button", copy("candidates.cancel"));
+          cancelButton.type = "button";
+          cancelButton.addEventListener("click", () => void dismissCandidate());
+          main.append(adoptButton, cancelButton);
+        }
+        for (const state of ["adopting", "adopted", "dismissed", "failed"]) {
+          if (candidateState === state) main.append(element(document, "p", copy(`candidates.${state}`)));
+        }
         if (interactionError) main.append(element(document, "p", copy(interactionError)));
         const checkButton = element(document, "button", copy("checks.refresh"));
         checkButton.type = "button";
@@ -261,6 +292,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     draftText = "";
     saveState = "idle";
     recoveredNotice = false;
+    candidateCommandsJson = "";
+    candidatePreview = null;
+    candidateState = "idle";
     render();
     void loadDrafts();
   }
@@ -321,6 +355,73 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       clearRecoveryCopy(storage, actorId, projectId);
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) saveState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function previewCandidate() {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const commands = JSON.parse(candidateCommandsJson);
+      if (!Array.isArray(commands) || commands.length === 0) {
+        throw new TypeError("candidate commands must be a non-empty array");
+      }
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function adoptCandidate() {
+    if (!context.projectId || !bridge || !candidatePreview) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    const preview = candidatePreview;
+    candidateState = "adopting";
+    render();
+    try {
+      await bridge.adoptProposal({
+        actorId,
+        projectId,
+        proposalId: preview.proposal_id,
+        expectedBaseRevisionId: preview.base_revision_id,
+        expectedInputDrafts: preview.input_drafts ?? [],
+        idempotencyKey: `workbench-adopt-${requestNonce()}`
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = null;
+      candidateState = "adopted";
+      void loadDrafts();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function dismissCandidate() {
+    if (!context.projectId || !bridge || !candidatePreview) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      await bridge.dismissProposal({ actorId, projectId, proposalId: candidatePreview.proposal_id });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = null;
+      candidateState = "dismissed";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -405,6 +506,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     confirmExport,
     loadDrafts,
     saveDraftNow,
+    previewCandidate,
+    adoptCandidate,
+    dismissCandidate,
     setLocale,
     destroy: () => root?.replaceChildren()
   };

@@ -65,3 +65,9 @@
 - 新增 `src/recovery.mjs`：按 actor/project 隔离的本地恢复副本，封装 localStorage 的写入/读取/清理；异常或损坏的存储不会产生权威草稿数据。
 - 工作台草稿输入变化时写入恢复副本；切回项目加载草稿时如存在恢复副本则回填并显示本地化“尚未被 Host 保存”提示；Host `save_draft` 成功后才清理恢复副本，失败时保留输入与恢复副本。
 - 新增 3 个恢复副本测试，Node 测试合计 **19 passed / 0 failed**。仍缺候选交互、完整检查/导出 UI、焦点可访问性、故障注入与桌面验收；15.4 保持未完成。
+
+## 补记：候选预览、采用与取消
+
+- `tauri-bridge.mjs` 新增 `previewChange`、`adoptProposal`、`dismissProposal` 映射，分别对应 Host `preview_change`/`adopt_proposal`/`dismiss_proposal` 与 `proposal_preview`/`proposal_adopted`/`proposal_dismissed` 信封。
+- 工作台最小候选区允许输入 CompositionCommand JSON，调用预览并显示影响对象数；采用时显式携带 proposal_id、expected base revision、expected input drafts 与幂等键；取消只调用 dismiss，不删除任何草稿。
+- i18n `zh-CN`/`en` 补齐候选相关文案；新增候选桥接映射测试，Node 测试合计 **20 passed / 0 failed**。仍无完整候选 diff/冲突可视化、焦点可访问性、故障注入与桌面验收；15.4 保持未完成。
