@@ -28,7 +28,7 @@ use autov_contracts::ids::{
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
-use autov_contracts::project::{Project, Revision, VideoGoalSpec};
+use autov_contracts::project::{Project, ProjectState, Revision, VideoGoalSpec};
 use autov_contracts::time::{Fps, RationalTime};
 use autov_core::compiler::{
     compile_probe, compile_production, compile_production_with_packs, ProductionCompileInput,
@@ -88,6 +88,9 @@ fn sample_revision() -> (Project, Revision) {
         head_revision_id: revision_id.clone(),
         head_revision_number: 1,
         aggregate_version: 1,
+        state: ProjectState::Active,
+        metadata_version: 1,
+        recycled_from_state: None,
         created_at_ms: 1,
         updated_at_ms: 1,
     };

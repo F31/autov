@@ -13,13 +13,13 @@ use crate::delivery::{AcceptanceReport, ExportReceipt};
 use crate::error::CoreResult;
 use crate::events::{EventCursor, EventEnvelope};
 use crate::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
-    PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
+    NamedVersionId, NodeId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use crate::job::{Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
-use crate::project::{Project, Revision};
+use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision};
 use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -105,6 +105,24 @@ pub trait ProjectRepository {
         new_revision_number: u64,
         updated_at_ms: i64,
     ) -> CoreResult<bool>;
+    #[allow(clippy::too_many_arguments)]
+    fn update_metadata_cas(
+        &mut self,
+        project_id: &ProjectId,
+        expected_metadata_version: u64,
+        name: &str,
+        state: ProjectState,
+        recycled_from_state: Option<ProjectState>,
+        updated_at_ms: i64,
+    ) -> CoreResult<bool>;
+    fn insert_origin(&mut self, origin: &ProjectOrigin) -> CoreResult<()>;
+    fn get_origin(&mut self, project_id: &ProjectId) -> CoreResult<Option<ProjectOrigin>>;
+    fn insert_named_version(&mut self, version: &NamedVersion) -> CoreResult<()>;
+    fn get_named_version(
+        &mut self,
+        version_id: &NamedVersionId,
+    ) -> CoreResult<Option<NamedVersion>>;
+    fn list_named_versions(&mut self, project_id: &ProjectId) -> CoreResult<Vec<NamedVersion>>;
 }
 
 pub trait RevisionRepository {

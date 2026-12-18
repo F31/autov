@@ -25,7 +25,7 @@
 
 ## 3. 平台底座与单写宿主
 
-> V0.9.6 任务 14.1 已移除 SQLite v1–v14 运行时迁移链；3.3 等历史任务中的“迁移”记录只说明当时的切片，当前活跃 Schema 仅由 v15 单一基线创建，旧数据库需一次性离线迁移或只读备份恢复。
+> V0.9.6 任务 14.1–14.2 已移除 SQLite v1–v14 运行时迁移链；3.3 等历史任务中的“迁移”记录只说明当时的切片，当前活跃 Schema 仅由 v16 单一基线创建，v15 通过显式离线迁移入口升级，其他旧数据库需一次性离线迁移或只读备份恢复。
 
 - [x] 3.1 建立 Rust 工作区与目录边界（apps、kernel、contracts、components、providers、adapters、storage、packs、tests）与静态组件登记；实现分层依赖、循环依赖、禁止反向依赖的自动化检查矩阵并接入 CI，为每类规则保留违规 fixture；验证：Domain 不依赖 Tauri/MCP/SQLite/Provider SDK，Provider 不依赖 UI，违规 fixture 使 CI 失败，规则与《技术架构约束》逐条对应。
 - [x] 3.2 实现 Core Host 的 OS 独占锁、工作区目录隔离、用户私有 IPC 与握手（workspace、协议版本、实例 epoch），并让桌面/CLI/MCP 只代理连接；验证：并发启动只存在一个 writer，协议不兼容与残留锁场景均有测试。
@@ -157,7 +157,7 @@
 ## 14. V0.9.6 基线重构与编辑状态（R4 基础）
 
 - [x] 14.1 重构到 V0.9.6 唯一活跃基线，不保留旧版兼容链：将 Composition、Component Pack、SQLite、Host API 与前端口径收敛为当前基线单一 Schema/协议；删除 legacy 字段、逐版本迁移分支、旧协议兼容与逐版本兼容测试，历史数据仅由一次性离线迁移或备份恢复处理；同步架构约束、迁移说明与 ADR。验证：当前基线合同/全量测试通过；旧快照在运行时被拒绝或仅只读/离线迁移，不再要求逐版本运行时兼容；质量与依赖检查通过。已完成：Composition/Pack 旧版本与迁移 fixture 删除、SQLite 改为单一基线 DDL、RightsRecord 旧布尔字段移除、Host 旧/未来协议握手拒绝；340 passed / 2 ignored，fmt/clippy/架构约束/安全扫描通过；证据见 [基线重构报告](../../../reports/S1-2026-12-18-v096-baseline-refactor.md)。
-- [ ] 14.2 实现项目元数据、状态与生命周期：active/archived/recycled 状态、独立 metadata_version、改名、复制、从命名版本恢复、归档、移入回收站与恢复命令/用例；归档与回收站只读，在途任务按原授权继续，恢复重验权限与引用，不继承未采用草稿、授权、Job、审批、验收或交付。验证：V096-T03 的副本/归档/恢复/迁移测试通过，非法状态转换与越权拒绝。
+- [x] 14.2 实现项目元数据、状态与生命周期：active/archived/recycled 状态、独立 metadata_version、改名、复制、从命名版本恢复、归档、移入回收站与恢复命令/用例；归档与回收站只读，在途任务按原授权继续，恢复重验权限与引用，不继承未采用草稿、授权、Job、审批、验收或交付。验证：V096-T03 的副本/归档/恢复/迁移测试通过，非法状态转换与越权拒绝。已完成：ProjectState/metadata_version CAS、NamedVersion/ProjectOrigin、fork/restore、归档只读门禁、活动任务/未知远端阻止回收、恢复引用校验、v15→v16 离线备份迁移；346 passed / 2 ignored；证据见 [项目生命周期报告](../../../reports/S1-2026-12-18-v096-project-lifecycle.md)。
 - [ ] 14.3 实现 EditingDraft 合同、SQLite 存储与保存回执：按工作区/项目/作者/类别/目标/base_revision 保存，draft_seq 条件写入，事务提交后返回回执；支持查询“有草稿”、恢复位置、内容/大小/权限校验与禁止可执行代码/凭据/任意路径；失败保留调用方输入。验证：V096-T01/T02 的重启恢复、双窗口冲突、磁盘满、迟到回执、事务回滚与同键重试测试通过。
 - [ ] 14.4 实现 CreationProposal、preview_change 与 adopt_proposal 原子采用：绑定目标、base_revision 与输入草稿序号/摘要，维护 pending/adopted/dismissed/superseded；采用在同一 UoW 复验权限/head/目标/锁/草稿序号与幂等，只创建一个 Revision、只消费匹配草稿并保留手稿。验证：V096-T02 的陈旧/锁定/事务中断/回执丢失/同键重试与仅消费匹配草稿测试通过。
 - [ ] 14.5 实现 NamedVersion、项目复制/备份与保留根：命名版本只引用不可变 Revision；备份覆盖项目状态、命名版本、选定草稿与引用哈希，恢复为新项目且不继承授权/Job/审批/交付；草稿、提案、命名版本、归档/回收站项目、有效计划与交付成为 GC 保留根。验证：V096-T03/T04 的备份恢复、命名版本副本、共享引用删除与 GC 根集测试通过。

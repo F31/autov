@@ -58,7 +58,7 @@ MCP MUST 暴露 Base 需要的高层应用工具子集，并保持普通 Job 轮
 - **AND** 不显示不可用的 AI 按钮或误导性状态，手工路径无需切换模式即可使用
 
 ### Requirement: R4 应用用例与错误语义
-Base SHALL 提供 list_projects、resume_project、save_draft、preview_change、adopt_proposal、name_revision、fork_project、set_project_state、attach_asset、list_checks 与 recheck 应用用例，并由 Tauri/CLI 映射到受权能力；save_draft MUST 使用 expected_seq，adopt_proposal MUST 使用预期基线与草稿序号；失败 MUST 返回 draft_conflict、stale_proposal、target_missing、target_locked、project_read_only、project_busy、storage_unavailable、check_stale 或 check_incomplete。私有草稿、回收站与最近位置 MUST NOT 注册为公开 MCP 工具。
+Base SHALL 提供 list_projects、resume_project、save_draft、preview_change、adopt_proposal、name_revision、fork_project、set_project_state、attach_asset、list_checks 与 recheck 应用用例，并由 Tauri/CLI 映射到受权能力；save_draft MUST 使用 expected_seq，adopt_proposal MUST 使用预期基线与草稿序号；失败 MUST 返回 draft_conflict、stale_proposal、target_missing、target_locked、project_read_only、project_busy、project_metadata_conflict、storage_unavailable、check_stale 或 check_incomplete。私有草稿、回收站与最近位置 MUST NOT 注册为公开 MCP 工具。
 
 #### Scenario: 草稿保存回执与冲突
 - **GIVEN** 一个已存在草稿序号 4 的项目目标

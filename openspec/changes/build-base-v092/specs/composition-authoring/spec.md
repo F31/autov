@@ -88,19 +88,25 @@ Project SHALL 唯一持有 EditingDraft、ProposalRecord 与 NamedVersion：草�
 - **AND** 新项目不继承来源的未采用草稿、运行任务、审批、费用授权、验收或交付记录
 
 ### Requirement: 项目生命周期与版本恢复
-Project SHALL 管理 active/archived/recycled 状态与独立 metadata_version，复制、归档、移入回收站、恢复与从命名版本恢复 MUST 经可信命令并记录状态转换。归档或回收站 MUST 阻止新的项目写入与生产，在途任务按原授权继续；恢复 MUST 重新校验权限、引用与外部文件。复制或恢复 MUST NOT 继承来源项目的未采用草稿（显式选择除外）、运行任务、审批、费用授权、验收或交付记录。
+Project SHALL 管理 active/archived/recycled 状态与独立 metadata_version；改名、归档、移入回收站与恢复 MUST 以 expected metadata_version 条件写入且不得推进 Composition aggregate_version。复制与从命名版本恢复 MUST 记录来源项目/Revision 关系。归档或回收站 MUST 阻止新的项目写入与生产，在途任务按原授权继续；回收前 MUST 检查活动任务与未知远端状态，存在时拒绝并保留数据；恢复 MUST 重新校验权限、引用与外部文件。复制或恢复 MUST NOT 继承来源项目的未采用草稿（显式选择除外）、运行任务、审批、费用授权、验收或交付记录。
 
 #### Scenario: 复制项目生成独立引用
 - **GIVEN** 项目 A 有一个已采用 Revision r3、草稿、运行中任务与已交付记录
 - **WHEN** 用户复制项目 A 的 r3 创建项目 B
-- **THEN** 项目 B 以 r3 内容为初始 Revision 并建立独立引用，原项目与交付不变
+- **THEN** 项目 B 以 r3 内容为初始 Revision 并建立独立引用，记录来源项目/Revision 关系，原项目与交付不变
 - **AND** B 不附带 A 的草稿、审批、Job、验收或交付记录
 
 #### Scenario: 归档只读与回收站恢复
 - **GIVEN** 项目 A 有草稿与按原授权运行中的任务
 - **WHEN** 用户归档或移入回收站
-- **THEN** 新的手工编辑与生产被拒绝，在途任务仍可完成，草稿保留供查看
+- **THEN** 归档后新的手工编辑与生产被拒绝，在途任务仍可完成；存在活动任务或未知远端时移入回收站被拒绝且数据保留
 - **AND** 恢复时重新校验项目权限、引用与外部文件，不自动联网补齐缺失内容
+
+#### Scenario: 项目元数据版本独立于 Revision
+- **GIVEN** 项目当前 metadata_version 为 2、head aggregate_version 为 5
+- **WHEN** 用户以 expected 2 改名并成功，或提交先后的状态变更
+- **THEN** 只有 metadata_version 递增为 3，Composition aggregate_version 与 head Revision 保持不变
+- **AND** 以过期 expected metadata_version 提交的改名/状态变更返回 project_metadata_conflict
 
 ### Requirement: 有限语义目标寻址
 Composition 查询 SHALL 仅支持显式存在的对象 ID、组件 stable_subobject_ids、ModelManifest part_id/anchor_id 及作用域内已声明 Slot/Group/Role 语义键，绑定固定 Revision、scope 与模型/Pack 版本；单对象命令 MUST 唯一命中，多选必须合同许可并预演。空、歧义、越权、锁定、过期或不支持的目标 MUST 结构化拒绝，机器匹配成功不得改变权限或成为结构真实性的证明。

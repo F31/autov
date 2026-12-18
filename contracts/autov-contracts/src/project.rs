@@ -5,7 +5,8 @@ use crate::composition::{Animation, Composition, Layer, ManualLock, PlacementMod
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::{
-    AnimationId, ComponentInstanceId, LayerId, ProjectId, RevisionId, SceneId, WorkspaceId,
+    AnimationId, ComponentInstanceId, LayerId, NamedVersionId, ProjectId, RevisionId, SceneId,
+    WorkspaceId,
 };
 use crate::time::{Fps, RationalTime};
 use serde::{Deserialize, Serialize};
@@ -51,6 +52,20 @@ impl VideoGoalSpec {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProjectState {
+    Active,
+    Archived,
+    Recycled,
+}
+
+impl ProjectState {
+    pub const fn is_writable(self) -> bool {
+        matches!(self, Self::Active)
+    }
+}
+
 /// Project head and goal are owned by the project component. A revision is an
 /// immutable snapshot; head moves only by CAS.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -62,6 +77,9 @@ pub struct Project {
     pub head_revision_id: RevisionId,
     pub head_revision_number: u64,
     pub aggregate_version: u64,
+    pub state: ProjectState,
+    pub metadata_version: u64,
+    pub recycled_from_state: Option<ProjectState>,
     pub created_at_ms: i64,
     pub updated_at_ms: i64,
 }
@@ -100,6 +118,90 @@ pub struct CreateProjectRequest {
 pub struct ProjectCreateResult {
     pub project: Project,
     pub initial_revision: Revision,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RenameProjectRequest {
+    pub project_id: ProjectId,
+    pub expected_metadata_version: u64,
+    pub name: String,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SetProjectStateRequest {
+    pub project_id: ProjectId,
+    pub expected_metadata_version: u64,
+    pub target_state: ProjectState,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NameRevisionRequest {
+    pub project_id: ProjectId,
+    #[serde(default)]
+    pub revision_id: Option<RevisionId>,
+    pub label: String,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NamedVersion {
+    pub version_id: NamedVersionId,
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub label: String,
+    pub created_by: String,
+    pub created_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProjectOriginKind {
+    Copy,
+    NamedVersion,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectOrigin {
+    pub project_id: ProjectId,
+    pub source_project_id: ProjectId,
+    pub source_revision_id: RevisionId,
+    pub source_kind: ProjectOriginKind,
+    pub source_named_version_id: Option<NamedVersionId>,
+    pub created_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ForkProjectRequest {
+    pub workspace_id: WorkspaceId,
+    pub source_project_id: ProjectId,
+    #[serde(default)]
+    pub source_revision_id: Option<RevisionId>,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    #[serde(default)]
+    pub name: Option<String>,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RestoreNamedVersionRequest {
+    pub workspace_id: WorkspaceId,
+    pub source_project_id: ProjectId,
+    pub version_id: NamedVersionId,
+    #[serde(default)]
+    pub project_id: Option<ProjectId>,
+    #[serde(default)]
+    pub name: Option<String>,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectCopyResult {
+    pub project: Project,
+    pub initial_revision: Revision,
+    pub origin: ProjectOrigin,
 }
 
 /// A command batch is applied atomically to a base revision. Order inside the

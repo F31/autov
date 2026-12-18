@@ -15,6 +15,7 @@
 pub mod backup;
 pub mod blob;
 mod error;
+pub mod offline_migration;
 mod schema;
 pub mod sqlite;
 
@@ -25,5 +26,6 @@ pub use blob::{
     BlobBackupReport, BlobRecoveryReport, BlobRestoreReport, BlobState, FileBlobStore,
     JOURNAL_DIR_NAME, QUARANTINE_DIR_NAME, STAGING_DIR_NAME,
 };
+pub use offline_migration::{migrate_v15_offline, OfflineMigrationReport};
 pub use schema::SCHEMA_VERSION;
 pub use sqlite::{SqliteRepositories, SqliteUnitOfWork};

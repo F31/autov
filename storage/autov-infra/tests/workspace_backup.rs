@@ -4,7 +4,7 @@ use autov_contracts::composition::{Canvas, Color, Composition};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::ports::{BlobStore, UnitOfWork};
-use autov_contracts::project::{Project, Revision, VideoGoalSpec};
+use autov_contracts::project::{Project, ProjectState, Revision, VideoGoalSpec};
 use autov_infra::sqlite::SqliteUnitOfWork;
 use autov_infra::{backup_workspace, restore_workspace, FileBlobStore};
 use common::TempDir;
@@ -22,6 +22,9 @@ fn sample_project() -> Project {
         head_revision_id: RevisionId::new("rev-workspace").expect("revision id"),
         head_revision_number: 1,
         aggregate_version: 1,
+        state: ProjectState::Active,
+        metadata_version: 1,
+        recycled_from_state: None,
         created_at_ms: NOW,
         updated_at_ms: NOW,
     }

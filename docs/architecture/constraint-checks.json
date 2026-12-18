@@ -3,7 +3,11 @@
   "table_ownership": {
     "internal_tables": ["schema_migrations"],
     "repositories": {
-      "ProjectRepository": ["project_projects"],
+      "ProjectRepository": [
+        "project_projects",
+        "project_named_versions",
+        "project_origins"
+      ],
       "RevisionRepository": ["project_revisions"],
       "IdempotencyRepository": ["project_idempotency"],
       "ContentRepository": [
@@ -71,6 +75,7 @@
     "sql_allowed_files": [
       "storage/autov-infra/src/schema.rs",
       "storage/autov-infra/src/schema_baseline.sql",
+      "storage/autov-infra/src/offline_migration.rs",
       "storage/autov-infra/src/sqlite/repositories.rs",
       "storage/autov-infra/src/sqlite/mod.rs"
     ]
@@ -142,8 +147,8 @@
       "requirement": "Schema/API changes require a version, a single active baseline or one-time offline migration/read-only decision and an ADR; runtime migration chains are not required.",
       "owner": "architecture",
       "reviewed_at": "2026-12-18",
-      "automation": "Version constants and single-baseline migration checks are automated; legacy-data migration or read-only recovery acceptance is reviewed with the ADR.",
-      "evidence": "ADR V09-ADR03, schema baseline tests and the V0.9.6/R4 design review."
+      "automation": "Version constants, single-baseline migration and the v15-to-current offline backup/rollback tests are automated; wider legacy-data migration acceptance is reviewed with the ADR.",
+      "evidence": "ADR V09-ADR03, schema baseline tests, the offline migration test and the V0.9.6/R4 design review."
     },
     {
       "id": "release-evidence-consistency",

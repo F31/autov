@@ -4,9 +4,9 @@
     {
       "file": "contracts/autov-contracts/src/ports.rs",
       "attribute": "clippy::too_many_arguments",
-      "reason": "ProjectRepository::update_head_cas keeps the CAS tuple in one repository port method; splitting it would duplicate the same request state across traits and call sites.",
+      "reason": "ProjectRepository::update_head_cas and update_metadata_cas keep each CAS tuple in one repository port method; splitting either would duplicate the same request state across traits and call sites.",
       "owner": "architecture",
-      "reviewed_at": "2026-12-17"
+      "reviewed_at": "2026-12-18"
     }
   ],
   "unsafe_files": [

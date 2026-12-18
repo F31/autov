@@ -66,6 +66,7 @@ pub fn create_production_plan(
 ) -> CoreResult<PlanEnvelope> {
     let project = crate::project::get_project(uow, project_id)?
         .ok_or_else(|| CoreError::not_found(format!("project {project_id} not found")))?;
+    crate::project::ensure_project_writable(&project)?;
     let selected_revision_id = revision_id
         .cloned()
         .unwrap_or_else(|| project.head_revision_id.clone());
@@ -300,6 +301,13 @@ fn start_job_inner(
             return Err(CoreError::idempotency_conflict(
                 "job idempotency key was reused for a different plan",
             ));
+        }
+        if let Some(project_id) = plan.contract.scope.project_id() {
+            let project = repositories
+                .projects()
+                .get_project(project_id)?
+                .ok_or_else(|| CoreError::not_found(format!("project {project_id} not found")))?;
+            crate::project::ensure_project_writable(&project)?;
         }
         authorize_start_grants(repositories, &plan, actor, grant_ids, &job_id, now_ms)?;
         let total_nodes = u32::try_from(plan.contract.graph.nodes.len()).map_err(|_| {

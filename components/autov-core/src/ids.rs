@@ -1,7 +1,8 @@
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::error::CoreResult;
 use autov_contracts::ids::{
-    ArtifactId, AssetId, ImportSessionId, JobId, LeaseId, NodeId, PlanId, ProjectId, RevisionId,
+    ArtifactId, AssetId, ImportSessionId, JobId, LeaseId, NamedVersionId, NodeId, PlanId,
+    ProjectId, RevisionId,
 };
 
 fn short_hash(parts: &[&str], hex_chars: usize) -> String {
@@ -16,6 +17,50 @@ pub fn revision_id_for(project_id: &ProjectId, revision_number: u64) -> CoreResu
     RevisionId::new(format!(
         "rev-{}-{revision_number}",
         short_hash(&[project_id.as_str()], 12)
+    ))
+}
+
+pub fn copied_project_id_for(
+    source_project_id: &ProjectId,
+    source_revision_id: &RevisionId,
+    actor: &str,
+    now_ms: i64,
+) -> CoreResult<ProjectId> {
+    let timestamp = now_ms.to_string();
+    ProjectId::new(format!(
+        "project-copy-{}",
+        short_hash(
+            &[
+                source_project_id.as_str(),
+                source_revision_id.as_str(),
+                actor,
+                timestamp.as_str()
+            ],
+            24
+        )
+    ))
+}
+
+pub fn named_version_id_for(
+    project_id: &ProjectId,
+    revision_id: &RevisionId,
+    label: &str,
+    created_by: &str,
+    now_ms: i64,
+) -> CoreResult<NamedVersionId> {
+    let timestamp = now_ms.to_string();
+    NamedVersionId::new(format!(
+        "version-{}",
+        short_hash(
+            &[
+                project_id.as_str(),
+                revision_id.as_str(),
+                label,
+                created_by,
+                timestamp.as_str()
+            ],
+            24
+        )
     ))
 }
 

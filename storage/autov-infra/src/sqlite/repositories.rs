@@ -25,8 +25,8 @@ use autov_contracts::delivery::{AcceptanceReport, ExportReceipt};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventCursor, EventEnvelope};
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId, NodeId,
-    PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
+    ArtifactId, AssetId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
+    NamedVersionId, NodeId, PackId, PlanId, ProjectId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{
     AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease, RemoteOperation,
@@ -38,7 +38,9 @@ use autov_contracts::ports::{
     JobRepository, OutboxRepository, PlanRepository, PolicyRepository, ProjectRepository,
     Repositories, RevisionRepository, StoredIdempotency,
 };
-use autov_contracts::project::{Project, Revision, VideoGoalSpec};
+use autov_contracts::project::{
+    NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec,
+};
 use rusqlite::types::Value as SqlValue;
 use rusqlite::{params, OptionalExtension, Transaction};
 
@@ -101,7 +103,8 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
             .transaction
             .query_row(
                 "SELECT project_id, workspace_id, name, goal_json, head_revision_id,
-                        head_revision_number, aggregate_version, created_at_ms, updated_at_ms
+                        head_revision_number, aggregate_version, state, metadata_version,
+                        recycled_from_state, created_at_ms, updated_at_ms
                  FROM project_projects
                  WHERE project_id = ?1",
                 params![project_id.as_str()],
@@ -120,7 +123,8 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
             .transaction
             .prepare(
                 "SELECT project_id, workspace_id, name, goal_json, head_revision_id,
-                        head_revision_number, aggregate_version, created_at_ms, updated_at_ms
+                        head_revision_number, aggregate_version, state, metadata_version,
+                        recycled_from_state, created_at_ms, updated_at_ms
                  FROM project_projects
                  WHERE workspace_id = ?1
                  ORDER BY created_at_ms, project_id",
@@ -141,12 +145,18 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
     fn insert_project(&mut self, project: &Project) -> CoreResult<()> {
         project.goal.validate()?;
         let goal_json = encode_json(&project.goal, "video goal")?;
+        let state = encode_token(&project.state, "project state")?;
+        let recycled_from = match project.recycled_from_state {
+            Some(state) => Some(encode_token(&state, "recycled project state")?),
+            None => None,
+        };
         self.transaction
             .execute(
                 "INSERT INTO project_projects (
                     project_id, workspace_id, name, goal_json, head_revision_id,
-                    head_revision_number, aggregate_version, created_at_ms, updated_at_ms
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                    head_revision_number, aggregate_version, state, metadata_version,
+                    recycled_from_state, created_at_ms, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
                     project.project_id.as_str(),
                     project.workspace_id.as_str(),
@@ -155,6 +165,9 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     project.head_revision_id.as_str(),
                     to_sql_unsigned(project.head_revision_number, "head_revision_number")?,
                     to_sql_unsigned(project.aggregate_version, "aggregate_version")?,
+                    state,
+                    to_sql_unsigned(project.metadata_version, "metadata_version")?,
+                    recycled_from,
                     project.created_at_ms,
                     project.updated_at_ms,
                 ],
@@ -200,6 +213,142 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
             )
             .map_err(|error| sqlite_error("update project head", error))?;
         Ok(updated == 1)
+    }
+
+    fn update_metadata_cas(
+        &mut self,
+        project_id: &ProjectId,
+        expected_metadata_version: u64,
+        name: &str,
+        state: ProjectState,
+        recycled_from_state: Option<ProjectState>,
+        updated_at_ms: i64,
+    ) -> CoreResult<bool> {
+        let expected_version = to_sql_unsigned(expected_metadata_version, "metadata_version")?;
+        let next_version = expected_version.checked_add(1).ok_or_else(|| {
+            CoreError::validation("project metadata version overflow").with_stage("storage.sqlite")
+        })?;
+        let state = encode_token(&state, "project state")?;
+        let recycled_from = match recycled_from_state {
+            Some(state) => Some(encode_token(&state, "recycled project state")?),
+            None => None,
+        };
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE project_projects
+                 SET name = ?1,
+                     state = ?2,
+                     recycled_from_state = ?3,
+                     metadata_version = ?4,
+                     updated_at_ms = ?5
+                 WHERE project_id = ?6
+                   AND metadata_version = ?7",
+                params![
+                    name,
+                    state,
+                    recycled_from,
+                    next_version,
+                    updated_at_ms,
+                    project_id.as_str(),
+                    expected_version,
+                ],
+            )
+            .map_err(|error| sqlite_error("update project metadata", error))?;
+        Ok(updated == 1)
+    }
+
+    fn insert_origin(&mut self, origin: &ProjectOrigin) -> CoreResult<()> {
+        let source_kind = encode_token(&origin.source_kind, "project origin kind")?;
+        self.transaction
+            .execute(
+                "INSERT INTO project_origins (
+                    project_id, source_project_id, source_revision_id, source_kind,
+                    source_named_version_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    origin.project_id.as_str(),
+                    origin.source_project_id.as_str(),
+                    origin.source_revision_id.as_str(),
+                    source_kind,
+                    origin
+                        .source_named_version_id
+                        .as_ref()
+                        .map(|id| id.as_str()),
+                    origin.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert project origin", error))?;
+        Ok(())
+    }
+
+    fn get_origin(&mut self, project_id: &ProjectId) -> CoreResult<Option<ProjectOrigin>> {
+        self.transaction
+            .query_row(
+                "SELECT project_id, source_project_id, source_revision_id, source_kind,
+                        source_named_version_id, created_at_ms
+                 FROM project_origins
+                 WHERE project_id = ?1",
+                params![project_id.as_str()],
+                project_origin_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read project origin", error))
+    }
+
+    fn insert_named_version(&mut self, version: &NamedVersion) -> CoreResult<()> {
+        self.transaction
+            .execute(
+                "INSERT INTO project_named_versions (
+                    version_id, project_id, revision_id, label, created_by, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    version.version_id.as_str(),
+                    version.project_id.as_str(),
+                    version.revision_id.as_str(),
+                    version.label.as_str(),
+                    version.created_by.as_str(),
+                    version.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert named version", error))?;
+        Ok(())
+    }
+
+    fn get_named_version(
+        &mut self,
+        version_id: &NamedVersionId,
+    ) -> CoreResult<Option<NamedVersion>> {
+        self.transaction
+            .query_row(
+                "SELECT version_id, project_id, revision_id, label, created_by, created_at_ms
+                 FROM project_named_versions
+                 WHERE version_id = ?1",
+                params![version_id.as_str()],
+                named_version_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read named version", error))
+    }
+
+    fn list_named_versions(&mut self, project_id: &ProjectId) -> CoreResult<Vec<NamedVersion>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT version_id, project_id, revision_id, label, created_by, created_at_ms
+                 FROM project_named_versions
+                 WHERE project_id = ?1
+                 ORDER BY created_at_ms, version_id",
+            )
+            .map_err(|error| sqlite_error("prepare named versions", error))?;
+        let rows = statement
+            .query_map(params![project_id.as_str()], named_version_from_row)
+            .map_err(|error| sqlite_error("read named versions", error))?;
+        let mut versions = Vec::new();
+        for row in rows {
+            versions.push(row.map_err(|error| sqlite_error("read named version", error))?);
+        }
+        Ok(versions)
     }
 }
 
@@ -2350,8 +2499,14 @@ fn project_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
     let head_revision_id = parse_stored_id::<RevisionId>(row.get(4)?, 4)?;
     let head_revision_number = parse_u64(row.get(5)?, 5)?;
     let aggregate_version = parse_u64(row.get(6)?, 6)?;
-    let created_at_ms: i64 = row.get(7)?;
-    let updated_at_ms: i64 = row.get(8)?;
+    let state: ProjectState = parse_stored_token(row.get(7)?, 7)?;
+    let metadata_version = parse_u64(row.get(8)?, 8)?;
+    let recycled_from_state = match row.get::<_, Option<String>>(9)? {
+        Some(token) => Some(parse_stored_token(token, 9)?),
+        None => None,
+    };
+    let created_at_ms: i64 = row.get(10)?;
+    let updated_at_ms: i64 = row.get(11)?;
     Ok(Project {
         project_id,
         workspace_id,
@@ -2360,8 +2515,33 @@ fn project_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Project> {
         head_revision_id,
         head_revision_number,
         aggregate_version,
+        state,
+        metadata_version,
+        recycled_from_state,
         created_at_ms,
         updated_at_ms,
+    })
+}
+
+fn project_origin_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectOrigin> {
+    Ok(ProjectOrigin {
+        project_id: parse_stored_id::<ProjectId>(row.get(0)?, 0)?,
+        source_project_id: parse_stored_id::<ProjectId>(row.get(1)?, 1)?,
+        source_revision_id: parse_stored_id::<RevisionId>(row.get(2)?, 2)?,
+        source_kind: parse_stored_token(row.get(3)?, 3)?,
+        source_named_version_id: parse_optional_stored_id::<NamedVersionId>(row.get(4)?, 4)?,
+        created_at_ms: row.get(5)?,
+    })
+}
+
+fn named_version_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<NamedVersion> {
+    Ok(NamedVersion {
+        version_id: parse_stored_id::<NamedVersionId>(row.get(0)?, 0)?,
+        project_id: parse_stored_id::<ProjectId>(row.get(1)?, 1)?,
+        revision_id: parse_stored_id::<RevisionId>(row.get(2)?, 2)?,
+        label: row.get(3)?,
+        created_by: row.get(4)?,
+        created_at_ms: row.get(5)?,
     })
 }
 

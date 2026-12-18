@@ -6,11 +6,18 @@ CREATE TABLE project_projects (
     head_revision_id TEXT NOT NULL,
     head_revision_number INTEGER NOT NULL CHECK (head_revision_number >= 0),
     aggregate_version INTEGER NOT NULL CHECK (aggregate_version >= 0),
+    state TEXT NOT NULL CHECK (state IN ('active', 'archived', 'recycled')),
+    metadata_version INTEGER NOT NULL CHECK (metadata_version >= 0),
+    recycled_from_state TEXT CHECK (
+        recycled_from_state IS NULL OR recycled_from_state IN ('active', 'archived')
+    ),
     created_at_ms INTEGER NOT NULL,
     updated_at_ms INTEGER NOT NULL
 );
 CREATE INDEX project_projects_workspace_idx
     ON project_projects (workspace_id, created_at_ms, project_id);
+CREATE INDEX project_projects_workspace_state_idx
+    ON project_projects (workspace_id, state, created_at_ms, project_id);
 
 CREATE TABLE project_revisions (
     revision_id TEXT PRIMARY KEY NOT NULL,
@@ -37,6 +44,28 @@ CREATE TABLE project_idempotency (
     created_at_ms INTEGER NOT NULL,
     PRIMARY KEY (project_id, actor, idempotency_key)
 );
+
+CREATE TABLE project_named_versions (
+    version_id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    revision_id TEXT NOT NULL REFERENCES project_revisions (revision_id),
+    label TEXT NOT NULL,
+    created_by TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX project_named_versions_project_idx
+    ON project_named_versions (project_id, created_at_ms, version_id);
+
+CREATE TABLE project_origins (
+    project_id TEXT PRIMARY KEY NOT NULL REFERENCES project_projects (project_id),
+    source_project_id TEXT NOT NULL REFERENCES project_projects (project_id),
+    source_revision_id TEXT NOT NULL REFERENCES project_revisions (revision_id),
+    source_kind TEXT NOT NULL CHECK (source_kind IN ('copy', 'named_version')),
+    source_named_version_id TEXT REFERENCES project_named_versions (version_id),
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX project_origins_source_idx
+    ON project_origins (source_project_id, source_kind);
 
 CREATE TABLE content_assets (
     asset_id TEXT PRIMARY KEY NOT NULL,

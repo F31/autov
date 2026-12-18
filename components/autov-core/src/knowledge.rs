@@ -40,6 +40,7 @@ pub fn register_knowledge_pack(
                     "knowledge project belongs to a different workspace",
                 ));
             }
+            crate::project::ensure_project_writable(&project)?;
         }
         let (scope, project_id) = match project_id {
             Some(project_id) => (KnowledgeScope::Project, Some(project_id.clone())),
