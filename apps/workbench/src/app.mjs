@@ -9,6 +9,7 @@ import {
   switchView as switchViewContext
 } from "./editor-context.mjs";
 import { createHostBridge, loadWorkbench } from "./host-adapter.mjs";
+import { createTauriBridge } from "./tauri-bridge.mjs";
 
 function element(document, tag, text = "") {
   const node = document.createElement(tag);
@@ -164,5 +165,13 @@ export function createWorkbench({ bridge, document, actorId }) {
 }
 
 if (typeof document !== "undefined" && typeof window !== "undefined") {
-  createWorkbench({ bridge: window.__AUTOV_HOST__, document, actorId: window.__AUTOV_ACTOR__ }).load();
+  const invoke = window.__TAURI_INTERNALS__?.invoke;
+  const bridge =
+    window.__AUTOV_HOST__ ??
+    (typeof invoke === "function" && window.__AUTOV_WORKSPACE__
+      ? createTauriBridge((command, args) => invoke.call(window.__TAURI_INTERNALS__, command, args), {
+          workspaceId: window.__AUTOV_WORKSPACE__
+        })
+      : undefined);
+  createWorkbench({ bridge, document, actorId: window.__AUTOV_ACTOR__ }).load();
 }

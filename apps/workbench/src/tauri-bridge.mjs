@@ -1,0 +1,99 @@
+import { HostContractError, HostUnavailableError } from "./host-adapter.mjs";
+
+export class HostRpcError extends Error {
+  constructor(error) {
+    super(error?.message ?? "Host request failed");
+    this.name = "HostRpcError";
+    this.code = error?.code ?? "unknown";
+    this.details = error?.details ?? null;
+    this.retryable = error?.retryable ?? false;
+  }
+}
+
+/**
+ * Unwraps the HostResponse envelope: { response, content }.
+ * Tauri's only desktop command is `host_request`; this module never builds
+ * filesystem, shell or network access.
+ */
+export async function invokeHost(invoke, request) {
+  if (typeof invoke !== "function") {
+    throw new HostUnavailableError("Tauri invoke is not available");
+  }
+  let envelope;
+  try {
+    envelope = await invoke("host_request", { request });
+  } catch (error) {
+    throw new HostUnavailableError(error instanceof Error ? error.message : "Host request failed");
+  }
+  if (!envelope || typeof envelope.response !== "string") {
+    throw new HostContractError("Host response envelope is malformed");
+  }
+  if (envelope.response === "error") {
+    throw new HostRpcError(envelope.content);
+  }
+  return envelope;
+}
+
+/**
+ * Maps UI bridge calls to existing HostRequest JSON tagged by `method`.
+ * Workspace and actor ids must be injected from the desktop session; they are
+ * never hardcoded or defaulted here.
+ */
+export function createTauriBridge(invoke, options = {}) {
+  if (typeof invoke !== "function") {
+    throw new HostUnavailableError("Tauri invoke is not available");
+  }
+  const { workspaceId } = options;
+  if (typeof workspaceId !== "string" || !workspaceId) {
+    throw new HostContractError("Tauri bridge requires workspaceId");
+  }
+  const invokeFn = (command, args) => invoke(command, args);
+  async function call(request, expectedResponse) {
+    const envelope = await invokeHost(invokeFn, request);
+    if (envelope.response !== expectedResponse) {
+      throw new HostContractError(
+        `Host returned ${envelope.response}, expected ${expectedResponse}`
+      );
+    }
+    return envelope.content;
+  }
+  function requireActor(actorId) {
+    if (typeof actorId !== "string" || !actorId) {
+      throw new HostContractError("Actor id is required");
+    }
+    return actorId;
+  }
+  return {
+    async listProjects({ actorId, states = [], draftsOnly = false }) {
+      const content = await call(
+        {
+          method: "list_projects",
+          workspace_id: workspaceId,
+          actor_id: requireActor(actorId),
+          states,
+          drafts_only: draftsOnly
+        },
+        "projects"
+      );
+      if (!Array.isArray(content)) {
+        throw new HostContractError("Host projects response must be an array");
+      }
+      return { projects: content };
+    },
+    async listEditingDrafts({ actorId, projectId }) {
+      const content = await call(
+        {
+          method: "list_editing_drafts",
+          workspace_id: workspaceId,
+          project_id: projectId,
+          actor_id: requireActor(actorId)
+        },
+        "editing_drafts"
+      );
+      if (!Array.isArray(content)) {
+        throw new HostContractError("Host drafts response must be an array");
+      }
+      return content;
+    }
+  };
+}

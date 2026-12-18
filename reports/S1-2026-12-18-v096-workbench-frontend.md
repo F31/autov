@@ -32,3 +32,10 @@
 - 现有 `docs/autov.html` 仍是用户未跟踪的静态原型，未修改、未引用、未复制其中演示数据。
 - 尚未执行 TypeScript 严格类型检查、ESLint/Prettier 与前端构建门禁（任务 3.8 仍为未完成）；当前基础为无依赖 ESM，等待正式前端工程时接入。
 - 没有真实桌面/可访问性/焦点测试与 V096-T05 验收证据。
+
+## 补记：Tauri invoke 桥接层（前端侧）
+
+- 新增 `src/tauri-bridge.mjs`：`invokeHost` 将唯一的 `host_request` 调用结果解包为 HostResponse 信封；`createTauriBridge` 显式要求 `workspaceId`，按真实 HostRequest tag 构造 `list_projects` 与 `list_editing_drafts` 请求，actor 由调用方传入。
+- `HostRpcError` 保留 Host 的 `code/message/details/retryable`；缺失 invoke、缺失 workspace、非预期响应变体分别结构化拒绝，不回落示例数据。
+- `app.mjs` 自动选择 `window.__AUTOV_HOST__` 或 `window.__TAURI_INTERNALS__.invoke`（配合 `window.__AUTOV_WORKSPACE__` / `window.__AUTOV_ACTOR__`）创建 bridge；无 bridge 时进入本地化 hostMissing 状态。
+- 新增 4 个 Tauri 桥接测试，Node 测试合计 **13 passed / 0 failed**。仍未新增 Rust Tauri crate、`#[tauri::command] host_request`、capability/打包配置或真实桌面窗口；任务 15.3 保持未完成。
