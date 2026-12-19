@@ -414,6 +414,11 @@
 
 - project scope 素材卡在访问范围旁显示真实 owner_project_id 对应的项目名（从当前 Host 项目列表解析；找不到时回退显示真实 owner_project_id，不写死项目名）。Node 测试仍为 **63 passed / 0 failed**。
 - 桌面壳重建 5m15s，最新部署包 25,609,324 字节，SHA-256 `a3068b81802f1a66222ea2d3b92cdac54349e274aa8c1ca00f50eab2e060cd5a`。
+
+## 补记：素材库一键清除筛选
+
+- 只要 assetQuery、可用性筛选或访问范围筛选任一非默认，就显示“清除筛选”：一次重置搜索词/available/scope 并重新调用 Host search_asset_library，避免逐项清除。Node 测试仍为 **63 passed / 0 failed**。
+- 桌面壳重建 2m39s，最新部署包 25,609,446 字节，SHA-256 `1007c6555d17e9489e78082f84111f4f3da205ac13c069b430fe08dca5c35c4e`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

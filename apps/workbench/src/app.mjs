@@ -592,6 +592,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             scopeFilters.append(filterButton);
           }
           page.append(scopeFilters);
+          if (assetQuery || assetAvailabilityFilter !== "all" || assetScopeFilter !== "all") {
+            const clearFilters = element(document, "button", copy("materials.clearFilters"));
+            clearFilters.type = "button";
+            clearFilters.addEventListener("click", () => {
+              assetQuery = "";
+              assetAvailabilityFilter = "all";
+              assetScopeFilter = "all";
+              void loadAssetLibrary();
+            });
+            page.append(clearFilters);
+          }
           const visibleAssets = assetLibrary.filter((entry) => {
             if (assetAvailabilityFilter === "all") return true;
             if (assetAvailabilityFilter === "available") return entry.available === true;
