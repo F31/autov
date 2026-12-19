@@ -225,6 +225,26 @@ test("Tauri bridge maps naming and restoring a named version", async () => {
   assert.equal(requests[1].version_id, "v1");
 });
 
+test("Tauri bridge maps project rename copy and state actions", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    if (args.request.method === "fork_project") return { response: "project_copied", content: { project: { project_id: "p2" } } };
+    return { response: "project", content: { project_id: "p1", name: "新名称" } };
+  }, { workspaceId: "ws-session" });
+  const renamed = await bridge.renameProject({ actorId: "alice", projectId: "p1", expectedMetadataVersion: 3, name: "新名称" });
+  assert.equal(renamed.name, "新名称");
+  const copied = await bridge.forkProject({ actorId: "alice", projectId: "p1", name: "副本" });
+  assert.equal(copied.project.project_id, "p2");
+  await bridge.setProjectState({ actorId: "alice", projectId: "p1", expectedMetadataVersion: 4, targetState: "archived" });
+  assert.equal(requests[0].method, "rename_project");
+  assert.equal(requests[0].expected_metadata_version, 3);
+  assert.equal(requests[1].method, "fork_project");
+  assert.equal(requests[1].name, "副本");
+  assert.equal(requests[2].method, "set_project_state");
+  assert.equal(requests[2].target_state, "archived");
+});
+
 test("Tauri bridge maps project delivery listing for the project menu", async () => {
   let observed;
   const bridge = createTauriBridge(async (_command, args) => {

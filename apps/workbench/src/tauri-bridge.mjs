@@ -235,6 +235,43 @@ export function createTauriBridge(invoke, options = {}) {
         "project_copied"
       );
     },
+    async renameProject({ actorId, projectId, expectedMetadataVersion, name }) {
+      return await call(
+        {
+          method: "rename_project",
+          project_id: requireProject(projectId),
+          expected_metadata_version: expectedMetadataVersion,
+          name,
+          actor: requireActor(actorId)
+        },
+        "project"
+      );
+    },
+    async forkProject({ actorId, projectId, name = null, projectId: newProjectId = null }) {
+      return await call(
+        {
+          method: "fork_project",
+          workspace_id: workspaceId,
+          source_project_id: requireProject(projectId),
+          project_id: newProjectId,
+          name,
+          actor: requireActor(actorId)
+        },
+        "project_copied"
+      );
+    },
+    async setProjectState({ actorId, projectId, expectedMetadataVersion, targetState }) {
+      return await call(
+        {
+          method: "set_project_state",
+          project_id: requireProject(projectId),
+          expected_metadata_version: expectedMetadataVersion,
+          target_state: targetState,
+          actor: requireActor(actorId)
+        },
+        "project"
+      );
+    },
     async listProjectDeliveries({ projectId }) {
       const content = await call(
         {

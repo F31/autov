@@ -525,3 +525,55 @@ test("project menu saves a named version and restores a copy through Host", asyn
   assert.equal(restored, true);
   assert.equal(textOf(document.root).includes("Restored as an independent copy"), true);
 });
+
+test("projects page renames copies and archives real Host projects with metadata versions", async () => {
+  const document = new FakeDocument();
+  let projects = [{
+    project_id: "p1",
+    name: "动态项目",
+    head_revision_id: "r7",
+    head_revision_number: 7,
+    state: "active",
+    metadata_version: 2
+  }];
+  const bridge = {
+    async listProjects() { return { projects: projects.map((project) => ({ ...project })) }; },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async renameProject({ name }) {
+      projects[0] = { ...projects[0], name, metadata_version: projects[0].metadata_version + 1 };
+      return projects[0];
+    },
+    async forkProject() {
+      const copy = { ...projects[0], project_id: "p2", name: "动态项目 副本", metadata_version: 1 };
+      projects = [...projects, copy];
+      return { project: copy };
+    },
+    async setProjectState({ targetState }) {
+      projects[0] = { ...projects[0], state: targetState, metadata_version: projects[0].metadata_version + 1 };
+      return projects[0];
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  const railProjects = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
+  railProjects.dispatch("click");
+  assert.equal(textOf(document.root).includes("Active"), true);
+  const rename = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Rename");
+  rename.dispatch("click");
+  const nameInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New project name");
+  nameInput.value = "新名称";
+  nameInput.dispatch("input");
+  await controller.renameProject(controller.getState().projects[0]);
+  assert.equal(textOf(document.root).includes("新名称"), true);
+  assert.equal(textOf(document.root).includes("Project renamed"), true);
+  await controller.copyProject(controller.getState().projects[0]);
+  assert.equal(textOf(document.root).includes("Project copy created"), true);
+  assert.equal(textOf(document.root).includes("动态项目 副本"), true);
+  await controller.changeProjectState(controller.getState().projects[0], "archived");
+  assert.equal(textOf(document.root).includes("Project archived"), true);
+  assert.equal(textOf(document.root).includes("Archived"), true);
+});

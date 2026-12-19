@@ -231,3 +231,9 @@
 - 项目名 ▾ 菜单补齐 R4 关键闭环：版本标签输入 +“保存命名版本”调用 Host `name_revision`（当前 Revision/actor）；每个命名版本显示“恢复为副本”调用 `restore_named_version`，成功后刷新项目列表与命名版本并显示本地化结果；空标签/失败有本地化状态。
 - 新增桥接与 Fake DOM 测试覆盖 name/restore；Node 测试合计 **48 passed / 0 failed**。
 - 桌面壳重建 6m06s，最新部署包 25,593,198 字节，SHA-256 `8530af6553d578e83c9bac05b5b223ce7c81615ab60df4a9cd4dbbe46ddb3ec7`。
+
+## 补记：我的项目改名/复制/归档还原
+
+- normalizeProject 保留真实 `metadata_version`；我的项目卡片新增“改名/复制项目/归档或还原”，分别调用 Host `rename_project`、`fork_project`、`set_project_state` 并携带 expected_metadata_version CAS，成功后刷新项目列表、草稿摘要与状态，空名称/失败有本地化提示。
+- 新增桥接与 Fake DOM 测试覆盖 rename/copy/archive；Node 测试合计 **50 passed / 0 failed**。
+- 桌面壳重建 5m57s，最新部署包 25,595,814 字节，SHA-256 `a1ebf973c6a7db92246e20a6b10de3d225cf7529f2f16681538809c97cc48484`。

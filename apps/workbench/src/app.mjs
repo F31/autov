@@ -64,6 +64,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let deliveriesState = "idle";
   let activePage = "workbench";
   let projectQuery = "";
+  let projectActionState = "idle";
+  let renameProjectId = null;
+  let renameProjectValue = "";
   let assetLibrary = [];
   let assetsState = "idle";
   let assetQuery = "";
@@ -200,6 +203,45 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             const card = element(document, "article");
             card.className = "project-card";
             card.append(element(document, "h3", project.name));
+            card.append(element(document, "p", copy(`projects.state.${project.state ?? "active"}`)));
+            if (renameProjectId === project.projectId) {
+              const nameInput = element(document, "input");
+              nameInput.type = "text";
+              nameInput.setAttribute("aria-label", copy("projects.renameLabel"));
+              nameInput.value = renameProjectValue;
+              nameInput.addEventListener("input", () => {
+                renameProjectValue = nameInput.value;
+              });
+              const saveName = element(document, "button", copy("projects.renameSave"));
+              saveName.type = "button";
+              saveName.addEventListener("click", () => void renameProject(project));
+              const cancelName = element(document, "button", copy("projects.renameCancel"));
+              cancelName.type = "button";
+              cancelName.addEventListener("click", () => {
+                renameProjectId = null;
+                renameProjectValue = "";
+                render();
+              });
+              card.append(nameInput, saveName, cancelName);
+            } else {
+              const rename = element(document, "button", copy("projects.rename"));
+              rename.type = "button";
+              rename.addEventListener("click", () => {
+                renameProjectId = project.projectId;
+                renameProjectValue = project.name;
+                render();
+              });
+              const copyProjectButton = element(document, "button", copy("projects.copy"));
+              copyProjectButton.type = "button";
+              copyProjectButton.addEventListener("click", () => void copyProject(project));
+              const state = project.state ?? "active";
+              const stateButton = element(document, "button", state === "active"
+                ? copy("projects.archive")
+                : copy("projects.restore"));
+              stateButton.type = "button";
+              stateButton.addEventListener("click", () => void changeProjectState(project, state === "active" ? "archived" : "active"));
+              card.append(rename, copyProjectButton, stateButton);
+            }
             const draftCount = project.draftSummary?.draft_count ?? 0;
             card.append(element(document, "p", draftCount === 0
               ? copy("drafts.none")
@@ -215,6 +257,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             grid.append(card);
           }
           page.append(grid);
+        }
+        for (const state of ["renamed", "copied", "archived", "restored", "empty", "failed"]) {
+          if (projectActionState === state) {
+            page.append(statusMessage(document, copy(`projects.action.${state}`)));
+          }
         }
       } else if (activePage === "delivery") {
         page.append(element(document, "h1", copy("delivery.title")));
@@ -936,6 +983,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     jobsState = "idle";
     jobCancelState = "idle";
     jobCancelOutcome = null;
+    projectActionState = "idle";
+    renameProjectId = null;
+    renameProjectValue = "";
     projectAssets = [];
     assetActionState = "idle";
     render();
@@ -1335,6 +1385,64 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
+  async function renameProject(project) {
+    if (!bridge || !project) return;
+    const name = renameProjectValue.trim();
+    if (!name) {
+      projectActionState = "empty";
+      render();
+      return;
+    }
+    try {
+      await bridge.renameProject({
+        actorId,
+        projectId: project.projectId,
+        expectedMetadataVersion: project.metadataVersion,
+        name
+      });
+      projectActionState = "renamed";
+      renameProjectId = null;
+      renameProjectValue = "";
+      await reloadProjects();
+    } catch {
+      projectActionState = "failed";
+    }
+    render();
+  }
+
+  async function copyProject(project) {
+    if (!bridge || !project) return;
+    try {
+      await bridge.forkProject({
+        actorId,
+        projectId: project.projectId,
+        name: `${project.name}${copy("projects.copySuffix")}`
+      });
+      projectActionState = "copied";
+      await reloadProjects();
+    } catch {
+      projectActionState = "failed";
+    }
+    render();
+  }
+
+  async function changeProjectState(project, targetState) {
+    if (!bridge || !project) return;
+    try {
+      await bridge.setProjectState({
+        actorId,
+        projectId: project.projectId,
+        expectedMetadataVersion: project.metadataVersion,
+        targetState
+      });
+      projectActionState = targetState === "archived" ? "archived" : "restored";
+      await reloadProjects();
+    } catch {
+      projectActionState = "failed";
+    }
+    render();
+  }
+
   async function dismissCandidate() {
     if (!context.projectId || !bridge || !candidatePreview) return;
     const projectId = context.projectId;
@@ -1439,6 +1547,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     prepareExport,
     confirmExport,
     reloadProjects,
+    renameProject,
+    copyProject,
+    changeProjectState,
     loadDrafts,
     loadNamedVersions,
     saveNamedVersion,

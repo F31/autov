@@ -155,3 +155,7 @@
 ## 2026-12-19 补记：命名版本保存/恢复打包
 
 - 项目菜单补齐 name_revision / restore_named_version 操作后重建桌面壳（6m06s）并打包：最新 zip 25,593,198 字节，SHA-256 `8530af6553d578e83c9bac05b5b223ce7c81615ab60df4a9cd4dbbe46ddb3ec7`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：项目改名/复制/归档还原打包
+
+- 我的项目加入 rename_project/fork_project/set_project_state 操作后重建桌面壳（5m57s）并打包：最新 zip 25,595,814 字节，SHA-256 `a1ebf973c6a7db92246e20a6b10de3d225cf7529f2f16681538809c97cc48484`，17 个 manifest 文件/18 条校验和全部一致。
