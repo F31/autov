@@ -353,6 +353,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               card.className = "asset-card";
               const asset = entry.asset ?? {};
               card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
+              card.append(element(document, "p", copy("materials.identity", {
+                id: asset.asset_id ?? "",
+                version: String(asset.content_hash ?? "").slice(0, 12)
+              })));
               card.append(element(document, "p", copy("materials.meta", {
                 type: asset.media_type ?? "",
                 bytes: asset.byte_len ?? 0
@@ -369,6 +373,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
                 ? copy("materials.detach")
                 : copy("materials.attach"));
               actionButton.type = "button";
+              actionButton.disabled = !attached && !entry.available;
               actionButton.addEventListener("click", () => void toggleAssetReference(asset, attached));
               card.append(actionButton);
               grid.append(card);

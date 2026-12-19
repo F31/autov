@@ -369,6 +369,7 @@ test("asset library page renders dynamic Host assets and availability", async ()
   await controller.loadAssetLibrary();
   assert.equal(textOf(document.root).includes("Asset library"), true);
   assert.equal(textOf(document.root).includes("clip.png"), true);
+  assert.equal(textOf(document.root).includes("Asset ID: asset-1 · version: hash-1"), true);
   assert.equal(textOf(document.root).includes("Available"), true);
   const attach = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Attach to project");
   assert.ok(attach);

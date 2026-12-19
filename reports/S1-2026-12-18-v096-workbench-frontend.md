@@ -279,4 +279,9 @@
 ## 补记：我的项目状态/有草稿筛选
 
 - 我的项目页新增真实筛选控件：全部/进行中/归档/回收站与“有草稿”，基于 Host 返回的 project.state 与 draft_summary.draft_count 过滤；错误/空结果沿用本地化空态。新增 Fake DOM 筛选测试，Node 测试合计 **58 passed / 0 failed**。
+
+## 补记：素材同名校验与不可用保护
+
+- 素材卡显示真实 asset_id 与 content_hash 前 12 位（同名文件不合并）；`available === false` 时禁用新的“引用到项目”，但已引用仍允许移除。扩展 Fake DOM 素材身份断言，Node 测试仍为 **58 passed / 0 failed**。
+- 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
