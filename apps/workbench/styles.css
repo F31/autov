@@ -35,11 +35,13 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2p
 .shell {
   min-height: 100vh;
   display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
   background: var(--bg);
 }
 
 .brand {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 13px;
@@ -48,6 +50,31 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2p
   background: var(--header);
   border-bottom: 1px solid var(--line);
 }
+
+.rail {
+  grid-column: 1;
+  grid-row: 2 / 4;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 6px;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+}
+.rail-item {
+  min-height: 46px;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--sub);
+  font-size: 10px;
+}
+.rail-item[aria-current="page"] {
+  color: var(--accent);
+  background: #8f9fff15;
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+.rail-item:disabled { color: var(--muted); opacity: .55; }
 .brand .mark {
   width: 32px;
   height: 32px;
@@ -86,6 +113,7 @@ select, textarea, input {
 select:hover { border-color: #485365; }
 
 .projectbar {
+  grid-column: 2;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -130,6 +158,7 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 .primary:hover { background: #b7c5ff; border-color: #b7c5ff; color: #111c38; }
 
 .editorbody {
+  grid-column: 2;
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr) 350px;
   min-height: 0;
@@ -216,6 +245,79 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 .canvas h2 { margin: 0; font-size: 22px; font-weight: 650; color: #e7edff; }
 .canvas p { margin: 0; color: #aebddd; font-size: 12px; }
 .mainpane > p { margin: 0; padding: 10px 20px 14px; color: var(--muted); font-size: 11px; text-align: center; }
+.transport {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 17px;
+  color: var(--sub);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.storyboard {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.story-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--sub);
+  font-size: 11px;
+}
+.cards { display: flex; gap: 9px; overflow-x: auto; padding-bottom: 2px; }
+.scene {
+  flex: 1;
+  min-width: 132px;
+  max-width: 225px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--field);
+  color: var(--sub);
+  text-align: left;
+  font-size: 11px;
+}
+.scene span { color: var(--muted); font-size: 10px; }
+.scene.active { border-color: var(--accent); box-shadow: 0 0 0 1px #aabcff44; color: var(--text); }
+.timeline {
+  flex-shrink: 0;
+  padding: 0 12px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.timeline-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 34px;
+  color: var(--sub);
+  font-size: 11px;
+}
+.timeline-head span:last-child {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.tracks-label { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 5px; color: var(--muted); font-size: 10px; }
+.tracks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tracks div {
+  min-height: 34px;
+  padding: 8px 7px;
+  border: 1px dashed var(--line);
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  overflow: hidden;
+}
 .empty-pane {
   grid-column: 1 / -1;
   display: flex;
@@ -240,6 +342,9 @@ button:hover { background: #ffffff0b; border-color: #485365; }
   .pane { padding: 13px; }
 }
 @media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .brand, .projectbar, .editorbody { grid-column: 1; }
+  .rail { display: none; }
   .editorbody { grid-template-columns: 1fr; overflow: visible; }
   .leftpane, .rightpane { border: 0; border-top: 1px solid var(--line); }
   .mainpane { min-height: 420px; }

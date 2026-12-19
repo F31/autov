@@ -87,3 +87,7 @@
 
 - 按 R4 视觉/信息架构重构 workbench 后重新构建桌面壳（3m03s）并打包：最新 zip `dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,572,075 字节，SHA-256 `b6d81eaa2e02e58c7d4eac8bf3d2596f95c3cc05f844635b6cf2121b4d33f04a`；解压校验 18 条全部一致。
 - 同时修复 Tauri 桥接对 `list_projects` 的响应变体：Host 实际返回 `project_cards`，不再是 `projects`；桥接与测试已同步。
+
+## 2026-12-19 补记：R4 布局增强打包
+
+- 补齐 rail/storyboard/timeline/transport 与品牌文案后重新构建桌面壳（2m57s）并打包：最新 zip 25,573,462 字节，SHA-256 `02a64a7c830e8bbd41c8cf0a3fefff5dfdf395b1d84189a41a7d84270710f50a`，17 个 manifest 文件/18 条校验和全部一致。

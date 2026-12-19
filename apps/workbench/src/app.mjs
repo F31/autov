@@ -71,7 +71,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     mark.className = "mark";
     const brandCopy = element(document, "div");
     brandCopy.className = "brand-copy";
-    brandCopy.append(element(document, "h1", copy("app.title")), element(document, "p", copy("app.subtitle")));
+    brandCopy.append(element(document, "h1", copy("brand.name")), element(document, "p", copy("brand.product")));
     const badge = element(document, "span", copy("app.badge"));
     badge.className = "status-badge";
     const language = element(document, "select");
@@ -86,6 +86,22 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     }
     language.addEventListener("change", () => setLocale(language.value));
     header.append(mark, brandCopy, badge, language);
+
+    const rail = element(document, "nav");
+    rail.className = "rail";
+    rail.setAttribute("aria-label", copy("rail.label"));
+    for (const key of ["home", "projects", "workbench", "materials", "jobs", "delivery", "settings"]) {
+      const railButton = element(document, "button", copy(`rail.${key}`));
+      railButton.className = "rail-item";
+      railButton.type = "button";
+      if (key === "workbench") {
+        railButton.setAttribute("aria-current", "page");
+      } else {
+        railButton.disabled = true;
+        railButton.title = copy("rail.notImplemented");
+      }
+      rail.append(railButton);
+    }
 
     const projectSelect = element(document, "select");
     projectSelect.className = "project-select";
@@ -276,6 +292,42 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       );
       stage.append(canvas);
       center.append(stage);
+      const transport = element(document, "div");
+      transport.className = "transport";
+      transport.append(element(document, "span", copy("stage.ready")), element(document, "span", copy("stage.ratio")));
+      center.append(transport);
+      const storyboard = element(document, "div");
+      storyboard.className = "storyboard";
+      const storyHeader = element(document, "div");
+      storyHeader.className = "story-header";
+      storyHeader.append(element(document, "span", copy("storyboard.title")), element(document, "span", copy("storyboard.selected")));
+      const cards = element(document, "div");
+      cards.className = "cards";
+      const sceneCard = element(document, "button", copy(`nav.${context.view}`));
+      sceneCard.className = "scene active";
+      sceneCard.type = "button";
+      sceneCard.setAttribute("aria-pressed", "true");
+      sceneCard.append(element(document, "span", copy(selected.key, { id: selected.id })));
+      cards.append(sceneCard);
+      storyboard.append(storyHeader, cards);
+      center.append(storyboard);
+      const timeline = element(document, "div");
+      timeline.className = "timeline";
+      const timelineHead = element(document, "div");
+      timelineHead.className = "timeline-head";
+      timelineHead.append(element(document, "span", copy("timeline.title")), element(document, "span", copy("timeline.sequence")));
+      const tracksLabel = element(document, "div");
+      tracksLabel.className = "tracks-label";
+      for (const key of ["timeline.visual", "timeline.audio", "timeline.caption"]) {
+        tracksLabel.append(element(document, "span", copy(key)));
+      }
+      const tracks = element(document, "div");
+      tracks.className = "tracks";
+      for (let index = 0; index < 3; index += 1) {
+        tracks.append(element(document, "div", copy("timeline.empty")));
+      }
+      timeline.append(timelineHead, tracksLabel, tracks);
+      center.append(timeline);
       center.append(element(document, "p", copy("stage.note")));
       if (interactionError) center.append(statusMessage(document, copy(interactionError)));
 
@@ -383,7 +435,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
 
       editorbody.append(left, center, right);
     }
-    root.append(header, projectbar, editorbody);
+    root.append(header, rail, projectbar, editorbody);
     restoreFocus(root, activeFocusKey);
   }
 
