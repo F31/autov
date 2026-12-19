@@ -484,6 +484,11 @@
 
 - 动画编辑 Inspector 新增“删除选中图层”：通过 Host preview_change 发送 remove_layer（真实 scene_id/layer_id），生成候选并沿用采用/取消，不直接删除已采用图层；扩展 Fake DOM remove_layer 断言，Node 测试仍为 **67 passed / 0 failed**。
 - 桌面壳重建 1m57s，最新部署包 25,614,712 字节，SHA-256 `c0d1851aaabfcc57edf6870e02f0455d380ef40e58650d118bba41a4d89cd9fb`。
+
+## 补记：删除场景候选
+
+- 场景区新增“删除选中场景”：通过 Host preview_change 发送 remove_scene（真实 scene_id），生成候选并沿用采用/取消，不直接删除已采用场景；扩展 Fake DOM remove_scene 断言，Node 测试仍为 **67 passed / 0 failed**。
+- 桌面壳重建 2m36s，最新部署包 25,614,877 字节，SHA-256 `744ab75638ce4b4b89f4ca4e284b7e40f41f195e9909806ec93b1d672180a04b`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

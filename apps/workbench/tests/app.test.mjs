@@ -1213,4 +1213,10 @@ test("add text layer button previews add_layer with user text", async () => {
   assert.equal(request.commands[0].layer.content.width, 480);
   assert.equal(request.commands[0].layer.content.height, 270);
   assert.equal(request.commands[0].layer.content.corner_radius, 12);
+  const removeScene = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Remove selected scene");
+  assert.ok(removeScene);
+  removeScene.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(request.commands[0].command, "remove_scene");
+  assert.equal(request.commands[0].scene_id, "scene-1");
 });
