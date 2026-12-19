@@ -264,3 +264,9 @@
 
 - normalizeProject 保留真实 goal；brief（创作方案）Inspector 显示目标标题/说明/目标 FPS/宽高；animation（动画编辑）Inspector 显示选中图层的真实 id、kind、opacity 与 transform（x/y/scale/rotation）。缺少目标/未选中图层有明确本地化空态。新增 Fake DOM 视图差异测试，Node 测试合计 **56 passed / 0 failed**。
 - 桌面壳重建 3m05s，最新部署包 25,599,757 字节，SHA-256 `9ccdecc87ea3bd86e4a1baf24ad42a6d1a0a7540e282f6d1162fd5d406842ad3`。
+
+## 补记：时间轴 Inspector 真实轨道信息
+
+- timeline 视图 Inspector 显示真实 `primary_scene_track` id 与 placement：Sequential ordered_refs/场景数，或 Free explicit_placements 数；显示 `tracks` 的 id、Overlay/Audio/Caption kind、items 数、muted/locked；无附加轨道显示明确空态。
+- 扩展 Fake DOM 视图差异测试断言时间轴轨道信息，Node 测试仍为 **56 passed / 0 failed**。
+- 桌面壳重建 2m35s，最新部署包 25,600,507 字节，SHA-256 `ffc58cccbc9592c8d6068a372e77c135811a495bd5e1aa1735f8d8ed29e0843c`。

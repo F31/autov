@@ -733,6 +733,17 @@ test("brief and animation views show view-specific real project and layer proper
       return {
         revision_id: "r7",
         composition: {
+          primary_scene_track: {
+            id: "primary-track",
+            placement: { mode: "sequential", ordered_refs: ["scene-1"] }
+          },
+          tracks: [{
+            id: "overlay-1",
+            kind: "overlay",
+            items: [{ id: "clip-1" }],
+            muted: false,
+            locked: true
+          }],
           scenes: [{
             id: "scene-1",
             duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
@@ -764,4 +775,10 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(text.includes("Kind: Text"), true);
   assert.equal(text.includes("Opacity: 0.8"), true);
   assert.equal(text.includes("Transform: x 1 · y 2 · scale 1×1 · rotation 0°"), true);
+  controller.changeView("timeline");
+  text = textOf(document.root);
+  assert.equal(text.includes("Timeline & tracks"), true);
+  assert.equal(text.includes("Primary scene track: primary-track"), true);
+  assert.equal(text.includes("Sequential · 1 scenes (scene-1)"), true);
+  assert.equal(text.includes("Track overlay-1 · Overlay · 1 clips · muted: false · locked: true"), true);
 });

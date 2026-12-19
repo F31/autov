@@ -179,3 +179,7 @@
 ## 2026-12-19 补记：四视图 Inspector 差异打包
 
 - 加入创作方案目标信息与动画面板图层属性后重建桌面壳（3m05s）并打包：最新 zip 25,599,757 字节，SHA-256 `9ccdecc87ea3bd86e4a1baf24ad42a6d1a0a7540e282f6d1162fd5d406842ad3`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：时间轴轨道 Inspector 打包
+
+- 加入 PrimarySceneTrack/tracks Inspector 后重建桌面壳（2m35s）并打包：最新 zip 25,600,507 字节，SHA-256 `ffc58cccbc9592c8d6068a372e77c135811a495bd5e1aa1735f8d8ed29e0843c`，17 个 manifest 文件/18 条校验和全部一致。
