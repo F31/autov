@@ -782,3 +782,29 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(text.includes("Sequential · 1 scenes (scene-1)"), true);
   assert.equal(text.includes("Track overlay-1 · Overlay · 1 clips · muted: false · locked: true"), true);
 });
+
+test("assistant drawer shows real selection and an honest unavailable-model boundary", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  const open = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "AI assistant");
+  assert.ok(open);
+  open.dispatch("click");
+  let text = textOf(document.root);
+  assert.equal(text.includes("Model inference is not wired yet"), true);
+  assert.equal(text.includes("Open selected-text preview"), true);
+  const close = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Close assistant");
+  close.dispatch("click");
+  text = textOf(document.root);
+  assert.equal(text.includes("Model inference is not wired yet"), false);
+});

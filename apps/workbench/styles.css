@@ -144,6 +144,23 @@ select:hover { border-color: #485365; }
 }
 .view-tab:hover { color: var(--text); background: #ffffff08; }
 .view-tab[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.top-action { padding: 6px 9px; font-size: 11px; }
+.assistant-drawer {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10;
+  width: min(360px, calc(100vw - 40px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #4a5d85;
+  border-radius: 12px;
+  background: linear-gradient(150deg, var(--panel2), var(--panel));
+  box-shadow: 0 20px 50px #0009;
+}
+.assistant-drawer h2 { margin: 0 0 6px; font-size: 15px; }
+.assistant-drawer p { color: var(--sub); font-size: 12px; }
 
 button {
   border: 1px solid var(--line);

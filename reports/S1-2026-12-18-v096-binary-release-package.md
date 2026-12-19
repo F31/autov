@@ -183,3 +183,7 @@
 ## 2026-12-19 补记：时间轴轨道 Inspector 打包
 
 - 加入 PrimarySceneTrack/tracks Inspector 后重建桌面壳（2m35s）并打包：最新 zip 25,600,507 字节，SHA-256 `ffc58cccbc9592c8d6068a372e77c135811a495bd5e1aa1735f8d8ed29e0843c`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：顶部检查计数/AI 抽屉打包
+
+- 加入工作台顶栏检查计数与 AI 助手抽屉边界后重建桌面壳（5m21s）并打包：最新 zip 25,601,150 字节，SHA-256 `a81780f1616ec4af6ccdc368d274d72430ab098af1dac2e8c978e66292cb31cc`，17 个 manifest 文件/18 条校验和全部一致。

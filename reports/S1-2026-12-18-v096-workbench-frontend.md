@@ -270,3 +270,8 @@
 - timeline 视图 Inspector 显示真实 `primary_scene_track` id 与 placement：Sequential ordered_refs/场景数，或 Free explicit_placements 数；显示 `tracks` 的 id、Overlay/Audio/Caption kind、items 数、muted/locked；无附加轨道显示明确空态。
 - 扩展 Fake DOM 视图差异测试断言时间轴轨道信息，Node 测试仍为 **56 passed / 0 failed**。
 - 桌面壳重建 2m35s，最新部署包 25,600,507 字节，SHA-256 `ffc58cccbc9592c8d6068a372e77c135811a495bd5e1aa1735f8d8ed29e0843c`。
+
+## 补记：顶部检查计数与 AI 助手抽屉边界
+
+- 项目工具条新增“视频检查 · N”真实计数入口（点击加载 CheckSnapshot）与“AI 助手”入口；抽屉显示真实当前选区、明确模型推理未接入并提供“打开选中文本预演”手工路径；关闭/返回恢复焦点。新增 Fake DOM 抽屉测试，Node 测试合计 **57 passed / 0 failed**。
+- 桌面壳重建 5m21s，最新部署包 25,601,150 字节，SHA-256 `a81780f1616ec4af6ccdc368d274d72430ab098af1dac2e8c978e66292cb31cc`。

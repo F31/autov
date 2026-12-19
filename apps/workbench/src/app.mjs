@@ -69,6 +69,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let deliveriesState = "idle";
   let activePage = "workbench";
   let projectQuery = "";
+  let assistantOpen = false;
   let projectActionState = "idle";
   let renameProjectId = null;
   let renameProjectValue = "";
@@ -486,6 +487,23 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       nav.append(button);
     }
     projectbar.append(nav);
+    const checkTop = element(document, "button", copy("checks.topButton", {
+      count: checks?.counts?.total ?? 0
+    }));
+    checkTop.className = "top-action";
+    checkTop.type = "button";
+    checkTop.addEventListener("click", () => void loadChecks());
+    projectbar.append(checkTop);
+    const assistantButton = element(document, "button", copy("assistant.open"));
+    assistantButton.className = "top-action";
+    assistantButton.type = "button";
+    markFocusable(assistantButton, "assistant.open");
+    assistantButton.addEventListener("click", () => {
+      assistantOpen = !assistantOpen;
+      render();
+      if (!assistantOpen) restoreFocus(root, "assistant.open");
+    });
+    projectbar.append(assistantButton);
 
     const editorbody = element(document, "main");
     editorbody.className = "editorbody";
@@ -1063,7 +1081,34 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         right.append(statusMessage(document, copy("export.bound", { number: exportBound.revision_number })));
       }
 
-      editorbody.append(left, center, right);
+      if (assistantOpen) {
+        const drawer = element(document, "aside");
+        drawer.className = "assistant-drawer";
+        drawer.append(element(document, "h2", copy("assistant.title")));
+        drawer.append(element(document, "p", copy("assistant.unavailable")));
+        drawer.append(element(document, "p", copy("assistant.selection", {
+          selection: copy(selected.key, { id: selected.id })
+        })));
+        const manual = element(document, "button", copy("assistant.manual"));
+        manual.className = "primary";
+        manual.type = "button";
+        manual.addEventListener("click", () => {
+          assistantOpen = false;
+          render();
+          restoreFocus(root, "inspector.text");
+        });
+        const closeAssistant = element(document, "button", copy("assistant.close"));
+        closeAssistant.type = "button";
+        closeAssistant.addEventListener("click", () => {
+          assistantOpen = false;
+          render();
+          restoreFocus(root, "assistant.open");
+        });
+        drawer.append(manual, closeAssistant);
+        editorbody.append(left, center, right, drawer);
+      } else {
+        editorbody.append(left, center, right);
+      }
     }
     root.append(header, rail, projectbar, editorbody);
     restoreFocus(root, activeFocusKey);
@@ -1138,6 +1183,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     projectActionState = "idle";
     renameProjectId = null;
     renameProjectValue = "";
+    assistantOpen = false;
     projectAssets = [];
     assetActionState = "idle";
     render();
