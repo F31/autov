@@ -705,3 +705,63 @@ test("review drafts from export warning moves focus to the draft editor", async 
   assert.equal(document.activeElement.getAttribute("aria-label"), "Draft content");
   assert.equal(textOf(document.root).includes("Continue with adopted version"), false);
 });
+
+test("brief and animation views show view-specific real project and layer properties", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return {
+        projects: [{
+          project_id: "p1",
+          name: "动态项目",
+          head_revision_id: "r7",
+          head_revision_number: 7,
+          goal: {
+            title: "演示目标",
+            description: "目标说明",
+            target_fps: { num: 30, den: 1 },
+            target_width: 1920,
+            target_height: 1080
+          }
+        }]
+      };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{
+            id: "scene-1",
+            duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+            layers: [{
+              id: "layer-1",
+              opacity: 0.8,
+              transform: { x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+              content: { kind: "text", text: "旧文本" }
+            }]
+          }]
+        }
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  let text = textOf(document.root);
+  assert.equal(text.includes("Goal title: 演示目标"), true);
+  assert.equal(text.includes("Target frame rate: 30 FPS"), true);
+  assert.equal(text.includes("Dimensions: 1920 × 1080"), true);
+  controller.changeView("animation");
+  controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+  text = textOf(document.root);
+  assert.equal(text.includes("Object properties"), true);
+  assert.equal(text.includes("Object: layer-1"), true);
+  assert.equal(text.includes("Kind: Text"), true);
+  assert.equal(text.includes("Opacity: 0.8"), true);
+  assert.equal(text.includes("Transform: x 1 · y 2 · scale 1×1 · rotation 0°"), true);
+});

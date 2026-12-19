@@ -781,6 +781,47 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (interactionError) center.append(statusMessage(document, copy(interactionError)));
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
+      if (context.view === "brief") {
+        right.append(element(document, "h3", copy("inspector.videoSettings")));
+        const goal = project?.goal ?? null;
+        if (goal) {
+          right.append(element(document, "p", copy("inspector.goalTitle", { title: goal.title ?? "" })));
+          if (goal.description) right.append(element(document, "p", copy("inspector.goalDescription", { description: goal.description })));
+          if (goal.target_fps) {
+            const fps = goal.target_fps.den ? goal.target_fps.num / goal.target_fps.den : goal.target_fps.num;
+            right.append(element(document, "p", copy("inspector.goalFps", { fps })));
+          }
+          if (goal.target_width && goal.target_height) {
+            right.append(element(document, "p", copy("inspector.goalDimensions", {
+              width: goal.target_width,
+              height: goal.target_height
+            })));
+          }
+        } else {
+          right.append(element(document, "p", copy("inspector.noGoal")));
+        }
+      }
+      if (context.view === "animation") {
+        right.append(element(document, "h3", copy("inspector.objectProperties")));
+        const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
+        if (selectedLayer) {
+          const transform = selectedLayer.transform ?? {};
+          right.append(element(document, "p", copy("inspector.objectId", { id: selectedLayer.id })));
+          right.append(element(document, "p", copy("inspector.objectKind", {
+            kind: copy(`inspector.layerKind.${selectedLayer.content?.kind ?? "rect"}`)
+          })));
+          right.append(element(document, "p", copy("inspector.objectOpacity", { opacity: selectedLayer.opacity ?? 1 })));
+          right.append(element(document, "p", copy("inspector.objectTransform", {
+            x: transform.x ?? 0,
+            y: transform.y ?? 0,
+            sx: transform.scale_x ?? 1,
+            sy: transform.scale_y ?? 1,
+            rotation: transform.rotation_deg ?? 0
+          })));
+        } else {
+          right.append(element(document, "p", copy("inspector.noObject")));
+        }
+      }
       const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
         if (candidateDurationSceneId !== selectedScene.id) {

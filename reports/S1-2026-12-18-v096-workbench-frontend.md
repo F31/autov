@@ -259,3 +259,8 @@
 
 - 点击导出警告中的“查看草稿”现在关闭导出准备、重渲染并把焦点恢复到 `draft.input`（支持 scrollIntoView），不再只是无反馈消失；新增 Fake DOM 焦点断言，Node 测试合计 **55 passed / 0 failed**。
 - 桌面壳重建 5m19s，最新部署包 25,598,964 字节，SHA-256 `839ed73f32c05fbe3ab67f8b9f08a90d6758696c08e0e9e5aaa5d622f71f1d7f`。
+
+## 补记：创作方案/动画编辑 Inspector 视图差异
+
+- normalizeProject 保留真实 goal；brief（创作方案）Inspector 显示目标标题/说明/目标 FPS/宽高；animation（动画编辑）Inspector 显示选中图层的真实 id、kind、opacity 与 transform（x/y/scale/rotation）。缺少目标/未选中图层有明确本地化空态。新增 Fake DOM 视图差异测试，Node 测试合计 **56 passed / 0 failed**。
+- 桌面壳重建 3m05s，最新部署包 25,599,757 字节，SHA-256 `9ccdecc87ea3bd86e4a1baf24ad42a6d1a0a7540e282f6d1162fd5d406842ad3`。

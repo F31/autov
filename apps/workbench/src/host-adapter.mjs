@@ -35,6 +35,7 @@ export function normalizeProject(record) {
   return Object.freeze({
     projectId: project.project_id,
     name: project.name,
+    goal: project.goal ?? null,
     revisionId: project.head_revision_id ?? null,
     revisionNumber: project.head_revision_number ?? null,
     state: project.state ?? null,
