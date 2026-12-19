@@ -173,3 +173,10 @@
 - rail 的“素材”页面已接入 Host `search_asset_library`：按当前项目显示可见资产卡（asset_id/原始文件名、media_type、字节数、available、workspace/project scope），支持按资产 ID/哈希前缀/文件名搜索（请求带 query/include_unavailable），无项目/加载/失败/空结果均有本地化状态。
 - 新增素材库桥接测试与 Fake DOM 页面测试，Node 测试合计 **39 passed / 0 failed**。未复制原型静态素材数据。
 - 桌面壳重建 4m18s，最新部署包 25,576,998 字节，SHA-256 `c95a56325d9f00b3faa94ce3d7de2a4bccfb97c69fd0e646ba0a86c23aa811c0`。
+
+## 补记：R4 任务中心动态页面
+
+- 新增 Host `ListProjectJobs { workspace_id, project_id }` / HostResponse `Jobs(Vec<Job>)`（Host 协议 12）与核心用例：按项目目录、Plan scope 过滤 Job 并稳定排序；CLI 新增 `jobs list --project <id>`。
+- rail 的“任务”页面接入 `list_project_jobs`：显示当前项目真实 Job 的 job_id、plan_id、本地化 state 与 terminal_reason；无项目/加载/失败/空列表有本地化状态，不写死原型任务示例。
+- 新增 Host 请求往返测试、Host 列表断言、桥接测试与 Fake DOM 任务页测试；Node 测试 **41 passed / 0 failed**，全量 Rust **381 passed / 2 ignored**。任务中心暂未接取消/重试操作，后续补。
+- Host 协议 12 的 Core/CLI release（5m04s）与桌面 release（14m27s）重建并打包：最新包 25,587,781 字节，SHA-256 `0e756cea747ea9fafaecc7e13d6cf635e322b71ae4863b07f4217d3d83452cd0`。

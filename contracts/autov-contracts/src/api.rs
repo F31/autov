@@ -48,7 +48,7 @@ use crate::proposal::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 11;
+pub const HOST_PROTOCOL_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -357,6 +357,10 @@ pub enum HostRequest {
         grant_id: GrantId,
     },
     StartJob(StartJobRequest),
+    ListProjectJobs {
+        workspace_id: WorkspaceId,
+        project_id: ProjectId,
+    },
     StartPreparation(StartJobRequest),
     StartProduction(StartJobRequest),
     GetJob {
@@ -482,6 +486,7 @@ pub enum HostResponse {
     Grant(ApprovalGrant),
     JobStarted(JobStarted),
     Job(Option<Job>),
+    Jobs(Vec<Job>),
     Cancel(CancelOutcome),
     JobResult(JobResult),
     ImportReport(Option<ImportReport>),

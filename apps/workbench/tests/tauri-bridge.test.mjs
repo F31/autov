@@ -259,3 +259,16 @@ test("Tauri bridge maps asset library search with project scope", async () => {
   assert.equal(observed.query, "clip");
   assert.equal(observed.include_unavailable, true);
 });
+
+test("Tauri bridge maps project job listing", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return { response: "jobs", content: [{ job_id: "job-1", state: "succeeded" }] };
+  }, { workspaceId: "ws-session" });
+  const jobs = await bridge.listProjectJobs({ projectId: "p1" });
+  assert.equal(jobs[0].job_id, "job-1");
+  assert.equal(observed.method, "list_project_jobs");
+  assert.equal(observed.workspace_id, "ws-session");
+  assert.equal(observed.project_id, "p1");
+});

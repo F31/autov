@@ -11,7 +11,7 @@ use autov_contracts::content::{
     RightsRecord, RightsStatus,
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{JobId, LeaseId, NodeId};
+use autov_contracts::ids::{JobId, LeaseId, NodeId, ProjectId, WorkspaceId};
 use autov_contracts::job::{
     AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease, RemoteOperation,
     RemoteOperationResolution, RemoteOperationState,
@@ -57,6 +57,44 @@ pub struct LeaseRecoveryReport {
 /// Lease duration used for a claimed node attempt. The host renews active
 /// leases while the attempt is running; recovery only runs after expiry.
 pub const ATTEMPT_LEASE_DURATION_MS: i64 = 600_000;
+
+pub fn list_project_jobs(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+    project_id: &ProjectId,
+) -> CoreResult<Vec<Job>> {
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(project_id)?
+            .ok_or_else(|| CoreError::not_found(format!("project {project_id} not found")))?;
+        if project.workspace_id != *workspace_id {
+            return Err(CoreError::new(
+                ErrorCode::WorkspaceMismatch,
+                "job list targets a different workspace",
+            ));
+        }
+        let plan_ids = repositories
+            .plans()
+            .list_plans()?
+            .into_iter()
+            .filter(|plan| plan.contract.scope.project_id() == Some(project_id))
+            .map(|plan| plan.plan_id)
+            .collect::<std::collections::BTreeSet<_>>();
+        let mut jobs = repositories
+            .jobs()
+            .list_jobs()?
+            .into_iter()
+            .filter(|job| plan_ids.contains(&job.plan_id))
+            .collect::<Vec<_>>();
+        jobs.sort_by(|left, right| {
+            left.created_at_ms
+                .cmp(&right.created_at_ms)
+                .then_with(|| left.job_id.as_str().cmp(right.job_id.as_str()))
+        });
+        Ok(jobs)
+    })
+}
 
 /// Executes one queued job synchronously on the caller's thread. The host
 /// normally runs this in its background worker; it uses only provider/blob

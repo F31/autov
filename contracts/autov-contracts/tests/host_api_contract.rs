@@ -187,6 +187,17 @@ fn list_project_acceptance_reports_request_round_trips() {
 }
 
 #[test]
+fn list_project_jobs_request_round_trips() {
+    let request = HostRequest::ListProjectJobs {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace id"),
+        project_id: ProjectId::new("project-1").expect("project id"),
+    };
+    let json = serde_json::to_string(&request).expect("request serializes");
+    let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+    assert_eq!(decoded, request);
+}
+
+#[test]
 fn asset_library_requests_round_trip() {
     let workspace_id = WorkspaceId::default_workspace().expect("workspace id");
     let project_id = ProjectId::new("project-1").expect("project id");

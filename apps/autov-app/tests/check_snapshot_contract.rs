@@ -526,6 +526,15 @@ fn missing_delivery_evidence_blocks_check_pass() -> Result<(), Box<dyn std::erro
     };
     assert_eq!(deliveries.len(), 1);
     assert_eq!(deliveries[0].acceptance_id.as_str(), "check-acceptance");
+    let jobs = match service.handle(HostRequest::ListProjectJobs {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+    }) {
+        HostResponse::Jobs(jobs) => jobs,
+        other => panic!("job list failed: {other:?}"),
+    };
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0].job_id.as_str(), "check-job");
     let snapshot = match list_checks(&service, &project_id, "alice", None) {
         HostResponse::Checks(snapshot) => snapshot,
         other => panic!("list checks failed: {other:?}"),

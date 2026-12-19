@@ -60,6 +60,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let assetLibrary = [];
   let assetsState = "idle";
   let assetQuery = "";
+  let jobs = [];
+  let jobsState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -102,12 +104,13 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       railButton.type = "button";
       if (key === activePage) {
         railButton.setAttribute("aria-current", "page");
-      } else if (["home", "projects", "workbench", "delivery", "materials"].includes(key)) {
+      } else if (["home", "projects", "workbench", "delivery", "materials", "jobs"].includes(key)) {
         railButton.addEventListener("click", () => {
           activePage = key;
-          if ((key === "delivery" || key === "materials") && context.projectId) {
+          if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
             if (key === "delivery") void loadDeliveries();
-            else void loadAssetLibrary();
+            else if (key === "materials") void loadAssetLibrary();
+            else void loadJobs();
           }
           else render();
         });
@@ -118,7 +121,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       rail.append(railButton);
     }
 
-    if (activePage === "home" || activePage === "projects" || activePage === "delivery" || activePage === "materials") {
+    if (["home", "projects", "delivery", "materials", "jobs"].includes(activePage)) {
       const page = element(document, "section");
       page.className = "page-content";
       if (status === "loading") {
@@ -227,7 +230,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           }
           page.append(table);
         }
-      } else {
+      } else if (activePage === "materials") {
         page.append(element(document, "h1", copy("materials.title")));
         page.append(element(document, "p", copy("materials.subtitle")));
         if (!context.projectId) {
@@ -271,6 +274,31 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             }
             page.append(grid);
           }
+        }
+      } else {
+        page.append(element(document, "h1", copy("jobs.title")));
+        page.append(element(document, "p", copy("jobs.subtitle")));
+        if (!context.projectId) {
+          page.append(element(document, "p", copy("jobs.chooseProject")));
+        } else if (jobsState === "loading" || jobsState === "idle") {
+          page.append(statusMessage(document, copy("status.loading")));
+        } else if (jobsState === "failed") {
+          page.append(statusMessage(document, copy("jobs.empty")));
+        } else if (jobs.length === 0) {
+          page.append(element(document, "p", copy("jobs.empty")));
+        } else {
+          const table = element(document, "div");
+          table.className = "delivery-table";
+          for (const job of jobs) {
+            const row = element(document, "article");
+            row.className = "delivery-row";
+            row.append(element(document, "h3", job.job_id));
+            row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
+            row.append(element(document, "span", copy(`jobs.state.${job.state}`)));
+            row.append(element(document, "p", job.terminal_reason ?? ""));
+            table.append(row);
+          }
+          page.append(table);
         }
       }
       root.append(header, rail, page);
@@ -705,6 +733,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     assetLibrary = [];
     assetsState = "idle";
     assetQuery = "";
+    jobs = [];
+    jobsState = "idle";
     render();
     void loadDrafts();
     void loadNamedVersions();
@@ -788,6 +818,25 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       assetLibrary = [];
       assetsState = "failed";
+    }
+    render();
+  }
+
+  async function loadJobs() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    jobsState = "loading";
+    render();
+    try {
+      const loaded = await bridge.listProjectJobs({ projectId });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      jobs = Array.isArray(loaded) ? loaded : [];
+      jobsState = "ready";
+    } catch {
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      jobs = [];
+      jobsState = "failed";
     }
     render();
   }
@@ -1036,6 +1085,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     loadNamedVersions,
     loadDeliveries,
     loadAssetLibrary,
+    loadJobs,
     toggleProjectMenu,
     saveDraftNow,
     previewCandidate,

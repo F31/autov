@@ -1152,6 +1152,23 @@ impl HostService {
                 let report = delivery::get_acceptance_report(&mut uow, &job_id)?;
                 Ok(HostResponse::AcceptanceReport(report))
             }
+            HostRequest::ListProjectJobs {
+                workspace_id,
+                project_id,
+            } => {
+                if workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "job list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Jobs(job::list_project_jobs(
+                    &mut uow,
+                    &workspace_id,
+                    &project_id,
+                )?))
+            }
             HostRequest::ListProjectAcceptanceReports {
                 workspace_id,
                 project_id,

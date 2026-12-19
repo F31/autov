@@ -241,6 +241,20 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async listProjectJobs({ projectId }) {
+      const content = await call(
+        {
+          method: "list_project_jobs",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId)
+        },
+        "jobs"
+      );
+      if (!Array.isArray(content)) {
+        throw new HostContractError("Host jobs response must be an array");
+      }
+      return content;
+    },
     async listChecks({ actorId, projectId, revisionId = null }) {
       return await call(
         {

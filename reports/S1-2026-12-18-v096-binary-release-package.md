@@ -111,3 +111,7 @@
 ## 2026-12-19 补记：动态素材库页打包
 
 - 加入素材库动态页面后重建桌面壳（4m18s）并打包：最新 zip 25,576,998 字节，SHA-256 `c95a56325d9f00b3faa94ce3d7de2a4bccfb97c69fd0e646ba0a86c23aa811c0`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：Host 协议 12 与任务中心页打包
+
+- 新增 Host `ListProjectJobs`/`Jobs` 与 CLI `jobs list` 后，重建 Core/CLI release（5m04s）与 Tauri 桌面 release（14m27s）并打包：最新 zip 25,587,781 字节，SHA-256 `0e756cea747ea9fafaecc7e13d6cf635e322b71ae4863b07f4217d3d83452cd0`，17 个 manifest 文件/18 条校验和全部一致。
