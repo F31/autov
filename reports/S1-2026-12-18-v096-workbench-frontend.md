@@ -449,6 +449,11 @@
 
 - 任务结果详情新增 JobResult.job 的真实 plan_hash 前 12 位、cancel_requested（本地化是/否）与 updated_at 本地化时间；扩展 Fake DOM 断言，Node 测试仍为 **64 passed / 0 failed**。
 - 桌面壳重建 4m37s，最新部署包 25,610,742 字节，SHA-256 `75f1726bb762e49290e3e83dfc4e181cc2b817e202eaab7d846139b572dde5cf`。
+
+## 补记：检查问题证据哈希列表
+
+- 检查问题详情在证据数量下显示真实 evidence_refs 内容：取前 3 条并截断为 12 位后用逗号连接，便于核对来源证据；扩展 Fake DOM 断言 `Evidence: hash-1`。Node 测试仍为 **64 passed / 0 failed**。
+- 桌面壳重建 4m45s，最新部署包 25,610,699 字节，SHA-256 `383c35c7d2bd0c45de03a5cca0f1401c0295762c7f922a7171ff3345af12ee4b`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

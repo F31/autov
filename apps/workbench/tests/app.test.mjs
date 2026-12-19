@@ -563,6 +563,7 @@ test("checks panel shows real severity message suggestion and evidence state", a
   assert.equal(text.includes("Source is missing"), true);
   assert.equal(text.includes("Suggestion: Attach source evidence"), true);
   assert.equal(text.includes("Missing source evidence"), true);
+  assert.equal(text.includes("Evidence: hash-1"), true);
   assert.equal(text.includes("0 errors · 1 warnings · 0 info · 0 blocking"), true);
 });
 

@@ -1646,6 +1646,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           if (issue.missing_evidence) row.append(element(document, "div", copy("checks.missingEvidence")));
           if ((issue.evidence_refs ?? []).length > 0) {
             row.append(element(document, "div", copy("checks.evidenceCount", { count: issue.evidence_refs.length })));
+            row.append(element(document, "div", copy("checks.evidenceList", {
+              refs: issue.evidence_refs.slice(0, 3).map((ref) => String(ref).slice(0, 12)).join(", ")
+            })));
           }
           right.append(row);
         }
