@@ -243,3 +243,7 @@
 ## 2026-12-19 补记：图层 opacity 预演打包
 
 - 动画 Inspector 接入 set_layer_opacity 预演后重建桌面壳（4m41s）并打包：最新 zip 25,605,737 字节，SHA-256 `5855a78eb7e754568a4b7e5782e42f3af229ae40d5203afc884397bad13eea94`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：图层 Transform 编辑预演打包
+
+- 动画 Inspector 接入 set_layer_transform 预演后重建桌面壳（3m57s）并打包：最新 zip 25,606,621 字节，SHA-256 `14ac612cf3a89d9100bae619feb00416c0e69d087e2ea428e71647ed85659179`，17 个 manifest 文件/18 条校验和全部一致。

@@ -60,6 +60,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let candidateDurationSceneId = null;
   let candidateOpacity = "";
   let candidateOpacityLayerId = null;
+  let candidateTransform = { x: "", y: "", scaleX: "", scaleY: "", rotation: "" };
+  let candidateTransformLayerId = null;
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
@@ -1171,6 +1173,53 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               to: Number(candidateOpacity)
             })));
           }
+          if (candidateTransformLayerId !== selectedLayer.id) {
+            const currentTransform = selectedLayer.transform ?? {};
+            candidateTransform = {
+              x: String(currentTransform.x ?? 0),
+              y: String(currentTransform.y ?? 0),
+              scaleX: String(currentTransform.scale_x ?? 1),
+              scaleY: String(currentTransform.scale_y ?? 1),
+              rotation: String(currentTransform.rotation_deg ?? 0)
+            };
+            candidateTransformLayerId = selectedLayer.id;
+          }
+          right.append(element(document, "h3", copy("inspector.transformEdit")));
+          const transformFields = element(document, "div");
+          transformFields.className = "transform-fields";
+          for (const field of ["x", "y", "scaleX", "scaleY", "rotation"]) {
+            const label = element(document, "label");
+            label.append(element(document, "span", copy(`inspector.transformField.${field}`)));
+            const fieldInput = element(document, "input");
+            fieldInput.type = "number";
+            fieldInput.step = field === "rotation" ? "1" : "0.1";
+            fieldInput.className = "field";
+            fieldInput.setAttribute("aria-label", copy(`inspector.transformField.${field}`));
+            markFocusable(fieldInput, `inspector.transform.${field}`);
+            fieldInput.value = candidateTransform[field];
+            fieldInput.addEventListener("input", () => {
+              candidateTransform[field] = fieldInput.value;
+            });
+            label.append(fieldInput);
+            transformFields.append(label);
+          }
+          right.append(transformFields);
+          const transformPreview = element(document, "button", copy("inspector.previewTransform"));
+          transformPreview.type = "button";
+          transformPreview.addEventListener("click", () => void previewLayerTransform(selectedScene.id, selectedLayer.id));
+          right.append(transformPreview);
+          if (candidatePreview && candidatePreviewKind === "layer-transform") {
+            right.append(element(document, "p", copy("inspector.transformDiff", {
+              from: transformSummary(selectedLayer.transform ?? {}),
+              to: transformSummary({
+                x: Number(candidateTransform.x),
+                y: Number(candidateTransform.y),
+                scale_x: Number(candidateTransform.scaleX),
+                scale_y: Number(candidateTransform.scaleY),
+                rotation_deg: Number(candidateTransform.rotation)
+              })
+            })));
+          }
         } else {
           right.append(element(document, "p", copy("inspector.noObject")));
         }
@@ -2050,6 +2099,48 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  function transformSummary(transform) {
+    return `x ${transform.x ?? 0} · y ${transform.y ?? 0} · scale ${transform.scale_x ?? 1}×${transform.scale_y ?? 1} · rotation ${transform.rotation_deg ?? 0}°`;
+  }
+
+  async function previewLayerTransform(sceneId, layerId) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const transform = {
+        x: Number(candidateTransform.x),
+        y: Number(candidateTransform.y),
+        scale_x: Number(candidateTransform.scaleX),
+        scale_y: Number(candidateTransform.scaleY),
+        rotation_deg: Number(candidateTransform.rotation)
+      };
+      if (!Object.values(transform).every(Number.isFinite) || transform.scale_x <= 0 || transform.scale_y <= 0) {
+        throw new RangeError("layer transform is invalid");
+      }
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "set_layer_transform",
+          scene_id: sceneId,
+          layer_id: layerId,
+          transform
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "layer-transform";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -2296,6 +2387,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewTextRewrite,
     previewSceneDuration,
     previewLayerOpacity,
+    previewLayerTransform,
     replaceInspectorSelection,
     adoptCandidate,
     dismissCandidate,

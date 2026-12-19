@@ -887,6 +887,15 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(opacityPreviewRequest.commands[0].command, "set_layer_opacity");
   assert.equal(opacityPreviewRequest.commands[0].opacity, 0.5);
   assert.equal(textOf(document.root).includes("Opacity diff: 0.8 → 0.5"), true);
+  const xInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "X position");
+  xInput.value = "9";
+  xInput.dispatch("input");
+  const transformPreview = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Preview transform change");
+  transformPreview.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(opacityPreviewRequest.commands[0].command, "set_layer_transform");
+  assert.equal(opacityPreviewRequest.commands[0].transform.x, 9);
+  assert.equal(textOf(document.root).includes("Transform diff: x 1 · y 2 · scale 1×1 · rotation 0° → x 9 · y 2 · scale 1×1 · rotation 0°"), true);
   controller.changeView("timeline");
   text = textOf(document.root);
   assert.equal(text.includes("Timeline & tracks"), true);
