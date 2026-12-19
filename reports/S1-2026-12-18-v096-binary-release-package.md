@@ -227,3 +227,7 @@
 ## 2026-12-19 补记：本地播放/暂停 playhead 打包
 
 - 加入 transport 播放/暂停与定时推进 playhead 后重建桌面壳（3m15s）并打包：最新 zip 25,604,956 字节，SHA-256 `da6e971f8b7b811638ac80af786ea161523ba0768100a12f5e7823b6fa4713c6`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：动态画布尺寸/比例打包
+
+- transport/canvas 读取真实 Composition canvas 尺寸与 aspect-ratio 后重建桌面壳（4m59s）并打包：最新 zip 25,605,212 字节，SHA-256 `e4da95b4a9a1818d31d8b43be8ac155b7a5e2624cb0a00ddc41cde55f92f3e46`，17 个 manifest 文件/18 条校验和全部一致。

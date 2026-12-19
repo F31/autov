@@ -792,6 +792,7 @@ test("brief and animation views show view-specific real project and layer proper
       return {
         revision_id: "r7",
         composition: {
+          canvas: { width: 1920, height: 1080 },
           primary_scene_track: {
             id: "primary-track",
             placement: { mode: "sequential", ordered_refs: ["scene-1"] }
@@ -838,6 +839,9 @@ test("brief and animation views show view-specific real project and layer proper
   pause.dispatch("click");
   assert.ok(descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play"));
   assert.equal(text.includes("Goal title: 演示目标"), true);
+  assert.equal(text.includes("1920×1080 · working version"), true);
+  const canvas = descendants(document.root).find((node) => node.className === "canvas");
+  assert.equal(canvas.getAttribute("style").includes("aspect-ratio:1920/1080"), true);
   assert.equal(text.includes("Target frame rate: 30 FPS"), true);
   assert.equal(text.includes("Dimensions: 1920 × 1080"), true);
   controller.changeView("animation");

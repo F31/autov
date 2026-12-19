@@ -906,6 +906,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       stage.className = "stage";
       const canvas = element(document, "div");
       canvas.className = "canvas";
+      const canvasSpec = revision?.composition?.canvas ?? {};
+      if (Number(canvasSpec.width) > 0 && Number(canvasSpec.height) > 0) {
+        canvas.setAttribute("style", `aspect-ratio:${canvasSpec.width}/${canvasSpec.height};`);
+      }
       const selected = selectionLabelKey(context.selection);
       const scenes = revision?.composition?.scenes ?? [];
       const selectedScene = scenes.find((scene) =>
@@ -959,7 +963,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         current: (playheadMs / 1000).toFixed(1),
         total: (totalMs / 1000).toFixed(1)
       }));
-      transport.append(timecode, element(document, "span", copy("stage.ratio")));
+      transport.append(timecode, element(document, "span", copy("stage.canvasSize", {
+        width: canvasSpec.width ?? "—",
+        height: canvasSpec.height ?? "—"
+      })));
       const playButton = element(document, "button", isPlaying ? "⏸" : "▶");
       playButton.type = "button";
       playButton.setAttribute("aria-label", copy(isPlaying ? "stage.pause" : "stage.play"));
