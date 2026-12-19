@@ -96,6 +96,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetLibrary = [];
   let assetsState = "idle";
   let assetQuery = "";
+  let assetAvailabilityFilter = "all";
   let jobs = [];
   let jobsState = "idle";
   let jobFilter = "all";
@@ -540,16 +541,35 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             void loadAssetLibrary();
           });
           page.append(search);
+          const availabilityFilters = element(document, "div");
+          availabilityFilters.className = "project-filters";
+          availabilityFilters.setAttribute("aria-label", copy("materials.filterLabel"));
+          for (const key of ["all", "available", "unavailable"]) {
+            const filterButton = element(document, "button", copy(key === "all" ? "materials.filter.all" : `materials.${key}`));
+            filterButton.type = "button";
+            filterButton.setAttribute("aria-pressed", String(assetAvailabilityFilter === key));
+            filterButton.addEventListener("click", () => {
+              assetAvailabilityFilter = key;
+              render();
+            });
+            availabilityFilters.append(filterButton);
+          }
+          page.append(availabilityFilters);
+          const visibleAssets = assetLibrary.filter((entry) => {
+            if (assetAvailabilityFilter === "all") return true;
+            if (assetAvailabilityFilter === "available") return entry.available === true;
+            return entry.available === false;
+          });
           if (assetsState === "loading" || assetsState === "idle") {
             page.append(statusMessage(document, copy("status.loading")));
           } else if (assetsState === "failed") {
             page.append(statusMessage(document, copy("materials.empty")));
-          } else if (assetLibrary.length === 0) {
+          } else if (visibleAssets.length === 0) {
             page.append(element(document, "p", copy("materials.empty")));
           } else {
             const grid = element(document, "div");
             grid.className = "asset-grid";
-            for (const entry of assetLibrary) {
+            for (const entry of visibleAssets) {
               const card = element(document, "article");
               card.className = "asset-card";
               const asset = entry.asset ?? {};
@@ -1657,6 +1677,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetLibrary = [];
     assetsState = "idle";
     assetQuery = "";
+    assetAvailabilityFilter = "all";
     jobs = [];
     jobsState = "idle";
     jobFilter = "all";
