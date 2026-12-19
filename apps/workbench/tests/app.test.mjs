@@ -379,7 +379,14 @@ test("job center page renders dynamic Host jobs and localized states", async () 
     async listNamedVersions() { return []; },
     async listProjectDeliveries() { return []; },
     async listProjectJobs() {
-      return [{ job_id: "job-1", plan_id: "plan-1", state: jobState, terminal_reason: null }];
+      return [{
+        job_id: "job-1",
+        plan_id: "plan-1",
+        state: jobState,
+        kind: "production",
+        progress: { completed_nodes: 1, total_nodes: 3, phase: "render", indeterminate: false },
+        terminal_reason: null
+      }];
     },
     async cancelJob() { cancelled = true; jobState = "cancelled"; return "requested"; }
   };
@@ -395,6 +402,9 @@ test("job center page renders dynamic Host jobs and localized states", async () 
   assert.equal(textOf(document.root).includes("Job center"), true);
   assert.equal(textOf(document.root).includes("job-1"), true);
   assert.equal(textOf(document.root).includes("Running"), true);
+  assert.equal(textOf(document.root).includes("Production"), true);
+  assert.equal(textOf(document.root).includes("1/3 nodes"), true);
+  assert.equal(textOf(document.root).includes("Phase: render"), true);
   const cancel = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Cancel job");
   assert.ok(cancel);
   cancel.dispatch("click");

@@ -322,6 +322,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             row.append(element(document, "h3", job.job_id));
             row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
             row.append(element(document, "span", copy(`jobs.state.${job.state}`)));
+            row.append(element(document, "p", copy(`jobs.kind.${job.kind ?? "operation"}`)));
+            const progress = job.progress ?? {};
+            row.append(element(document, "p", progress.indeterminate
+              ? copy("jobs.progressIndeterminate")
+              : copy("jobs.progress", {
+                completed: progress.completed_nodes ?? 0,
+                total: progress.total_nodes ?? 0
+              })));
+            if (progress.phase) row.append(element(document, "p", copy("jobs.phase", { phase: progress.phase })));
             row.append(element(document, "p", job.terminal_reason ?? ""));
             if (!["succeeded", "failed", "cancelled", "cancelling"].includes(job.state)) {
               const cancelButton = element(document, "button", copy("jobs.cancel"));

@@ -209,3 +209,8 @@
 
 - 任务中心非终态 Job 显示“取消任务”按钮；桥接新增 `cancel_job`，按 Host CancelOutcome（requested/already_cancelled/already_terminal）显示本地化反馈，成功后重新加载项目 Job 列表；失败显示本地化错误。新增桥接与 Fake DOM 任务取消测试，Node 测试合计 **45 passed / 0 failed**。
 - 桌面壳重建 4m59s，最新部署包 25,590,873 字节，SHA-256 `1b380048af71b6d8d7d98b49e3407651c6e0867387ba66557dbf0f79e39d784f`。
+
+## 补记：任务中心 Kind/进度/phase 展示
+
+- Job 行新增真实 `kind`（operation/preparation/production）、`progress.completed_nodes/total_nodes`、indeterminate 文案与可选 phase；终态原因继续显示。更新 Fake DOM 断言，Node 测试仍为 **45 passed / 0 failed**。
+- 桌面壳重建 5m58s，最新部署包 25,591,315 字节，SHA-256 `b5e0874687a4f935ddffff71fa418ee3049dba72ae2beccdbc2037b97373babb`。
