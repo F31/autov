@@ -399,6 +399,11 @@
 
 - 素材卡新增真实 AssetReferencePurpose 选择（editing/production，本地化标签）；已引用判断按当前 asset_id/content_hash/purpose，attach/detach 请求使用所选 purpose；切换 purpose 后引用状态按钮动态更新。Node 测试仍为 **63 passed / 0 failed**。
 - 桌面壳重建 5m12s，最新部署包 25,609,342 字节，SHA-256 `b4dc121d44f1ab0e305166dbd5309119cc3ece86facee0e879d747576f313f74`。
+
+## 补记：我的项目结果数与清空搜索
+
+- 我的项目搜索/状态/有草稿筛选后显示真实结果数量（{count} 个项目）；projectQuery 非空时显示“清空搜索”重置查询并重渲染；Node 测试仍为 **63 passed / 0 failed**。
+- 桌面壳重建 4m23s，最新部署包 25,609,362 字节，SHA-256 `4a507ac1ba30457751d08cdf6b0840080bee93b6fdbe57a310a68f16743911fa`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

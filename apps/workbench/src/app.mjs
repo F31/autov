@@ -341,6 +341,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           render();
         });
         page.append(search);
+        if (projectQuery) {
+          const clearSearch = element(document, "button", copy("projects.clearSearch"));
+          clearSearch.type = "button";
+          clearSearch.addEventListener("click", () => {
+            projectQuery = "";
+            render();
+          });
+          page.append(clearSearch);
+        }
         const filters = element(document, "div");
         filters.className = "project-filters";
         filters.setAttribute("aria-label", copy("projects.filtersLabel"));
@@ -367,6 +376,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           .filter((project) => project.name.toLowerCase().includes(projectQuery.trim().toLowerCase()))
           .filter((project) => projectStateFilter === "all" || (project.state ?? "active") === projectStateFilter)
           .filter((project) => !projectDraftsOnly || (project.draftSummary?.draft_count ?? 0) > 0);
+        page.append(element(document, "p", copy("projects.resultCount", { count: filtered.length })));
         if (filtered.length === 0) {
           page.append(element(document, "p", copy("projects.empty")));
         } else {
