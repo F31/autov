@@ -48,6 +48,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let draftText = "";
   let saveState = "idle";
   let recoveredNotice = false;
+  let draftStale = false;
   let candidateCommandsJson = "";
   let candidatePreview = null;
   let candidateText = "";
@@ -654,7 +655,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         left.append(statusMessage(document, copy("drafts.savedUnadopted")));
       }
       if (saveState === "failed") left.append(statusMessage(document, copy("drafts.saveFailed")));
+      if (draftStale) left.append(statusMessage(document, copy("drafts.stale")));
       if (recoveredNotice) left.append(statusMessage(document, copy("drafts.recoveryFound")));
+      if (recoveredNotice) {
+        const discardRecovery = element(document, "button", copy("drafts.discardRecovery"));
+        discardRecovery.type = "button";
+        discardRecovery.addEventListener("click", () => discardRecoveryCopy());
+        left.append(discardRecovery);
+      }
 
       const stageToolbar = element(document, "div");
       stageToolbar.className = "previewtoolbar";
@@ -992,6 +1000,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     draftText = "";
     saveState = "idle";
     recoveredNotice = false;
+    draftStale = false;
     candidateCommandsJson = "";
     candidatePreview = null;
     candidateState = "idle";
@@ -1281,6 +1290,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         draftText = recovered.text;
         recoveredNotice = true;
       }
+      const hostDraft = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
+      if (draftText.length === 0 && hostDraft && typeof hostDraft.payload?.text === "string") {
+        draftText = hostDraft.payload.text;
+        saveState = "saved";
+        draftStale = Boolean(hostDraft.base_revision_id && context.revisionId && hostDraft.base_revision_id !== context.revisionId);
+      }
       render();
     } catch {
       // Keep the localized empty state; draft loading errors do not discard input.
@@ -1321,11 +1336,24 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       draftText = "";
       saveState = "saved";
       recoveredNotice = false;
+      draftStale = false;
       clearRecoveryCopy(storage, actorId, projectId);
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) saveState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  function discardRecoveryCopy() {
+    if (!context.projectId) return;
+    clearRecoveryCopy(storage, actorId, context.projectId);
+    if (recoveredNotice) {
+      draftText = "";
+      saveState = "idle";
+      recoveredNotice = false;
+      draftStale = false;
+    }
+    void loadDrafts();
   }
 
   async function previewCandidate() {
@@ -1625,6 +1653,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     toggleAssetReference,
     toggleProjectMenu,
     saveDraftNow,
+    discardRecoveryCopy,
     previewCandidate,
     previewTextRewrite,
     replaceInspectorSelection,

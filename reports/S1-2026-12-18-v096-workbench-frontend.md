@@ -243,3 +243,9 @@
 - 项目名 ▾ 菜单新增真实 Host `create_project_backup` 与 `restore_project_backup`：生成 ProjectBackup JSON（可复制留存在本机文件）、粘贴备份 JSON 后恢复独立副本；无效 JSON/失败有本地化状态；成功后刷新项目与命名版本。因桌面 capability 未授权文件访问，当前用可复制/粘贴 JSON textarea 而非假文件对话框；外部媒体不包含在备份。
 - 新增桥接与 Fake DOM 备份恢复测试，Node 测试合计 **52 passed / 0 failed**。
 - 桌面壳重建 5m21s，最新部署包 25,598,110 字节，SHA-256 `65519ead23f35aa665b7964839051d55c64111b791228579f1eb5bc61c8490c0`。
+
+## 补记：Host 草稿回填与旧基准提示
+
+- 修复`草稿继续编辑`：Host `list_editing_drafts` 返回的脚本草稿 `payload.text` 在本地无恢复副本时回填编辑区，并标记已保存；若草稿 base_revision 与当前 Revision 不一致，显示本地化旧基准警告（保留查看/复制，不按序号套用）。
+- 本机恢复副本提示旁新增“放弃本机恢复副本”，清理本地恢复键并重新读取 Host 草稿。新增 Host 草稿回填/旧基准 Fake DOM 测试，Node 测试合计 **53 passed / 0 failed**。
+- 桌面壳重建 4m42s，最新部署包 25,598,848 字节，SHA-256 `50b74ad652dc642bc4ca256964f9acfa3070c54d3ea2976eeddff29678af2403`。

@@ -604,3 +604,32 @@ test("project menu creates backup JSON and restores a copy from pasted backup", 
   assert.equal(restored, true);
   assert.equal(textOf(document.root).includes("Restored an independent copy from backup"), true);
 });
+
+test("continuing a Host draft restores its text and warns when its base Revision is stale", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() {
+      return [{
+        draft_id: "d1",
+        draft_seq: 2,
+        kind: "script",
+        target: { kind: "project_root" },
+        base_revision_id: "r6",
+        payload: { text: "Host draft from before restart" }
+      }];
+    },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  const draftInput = descendants(document.root).find((node) => node.tagName === "textarea" && node.getAttribute("aria-label") === "Draft content");
+  assert.equal(draftInput.value, "Host draft from before restart");
+  assert.equal(textOf(document.root).includes("This draft is based on an older Revision"), true);
+});
