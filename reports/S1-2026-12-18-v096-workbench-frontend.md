@@ -161,3 +161,9 @@
 - 点击项目卡片/继续编辑会进入工作台并加载该项目的动态 Host 数据；未接入 Host 的素材/任务/交付/设置页面仍明确禁用并本地化说明。原型静态示例卡片未被复制。
 - 新增 Fake DOM 测试验证中英文页面切换、动态项目渲染与搜索空态；Node 测试合计 **36 passed / 0 failed**。
 - 桌面壳重建 5m09s，新部署包 25,575,245 字节，SHA-256 `ecc77edb46d95c07ae987e9b55b19af19c0c914e1c1ba384e24680635dcd7c70`，18 条校验和一致。
+
+## 补记：R4 交付历史动态页面
+
+- rail 的“交付”可进入交付历史页：从当前项目的 `list_project_acceptance_reports` 动态显示 AcceptanceReport 的 acceptance_id、revision 与本地化状态；无项目/加载/失败/空列表均有本地化状态，不写死示例记录。
+- 新增 Fake DOM 测试验证交付页动态记录与状态；Node 测试合计 **37 passed / 0 failed**。
+- 桌面壳重建 1m47s，最新部署包 25,575,808 字节，SHA-256 `af287382aa87909f66288c7946fcf4ea21fd49667fb0a87a1e05a895260a49cc`。

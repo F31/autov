@@ -398,6 +398,21 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 .project-card h3 { margin: 0; font-size: 14px; }
 .project-card p, .project-card span { margin: 0; color: var(--sub); font-size: 11px; font-weight: 400; }
 .project-card .primary { margin-top: auto; }
+.delivery-table { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; max-width: 760px; }
+.delivery-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: center;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.delivery-row h3 { margin: 0; font-size: 12px; font-weight: 600; }
+.delivery-row p { margin: 0; color: var(--sub); font-size: 11px; }
+.delivery-row p:last-child { grid-column: 1 / -1; color: var(--muted); }
+.delivery-row span { color: var(--amber); font-size: 11px; white-space: nowrap; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #3b4454; border-radius: 8px; }

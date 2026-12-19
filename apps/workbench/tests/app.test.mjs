@@ -237,3 +237,29 @@ test("home and projects pages render dynamic Host projects and filter by query",
   assert.equal(textOf(document.root).includes("No projects yet"), true);
   assert.equal(textOf(document.root).includes("Continue editing"), false);
 });
+
+test("delivery history page renders Host acceptance reports dynamically", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() {
+      return [{ acceptance_id: "acc-1", revision_id: "r7", delivery_status: "accepted" }];
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDeliveries();
+  const railDelivery = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Delivery");
+  assert.ok(railDelivery);
+  railDelivery.dispatch("click");
+  await controller.loadDeliveries();
+  assert.equal(textOf(document.root).includes("Delivery history"), true);
+  assert.equal(textOf(document.root).includes("acc-1"), true);
+  assert.equal(textOf(document.root).includes("Accepted"), true);
+});

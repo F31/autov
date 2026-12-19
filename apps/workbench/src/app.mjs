@@ -99,10 +99,11 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       railButton.type = "button";
       if (key === activePage) {
         railButton.setAttribute("aria-current", "page");
-      } else if (["home", "projects", "workbench"].includes(key)) {
+      } else if (["home", "projects", "workbench", "delivery"].includes(key)) {
         railButton.addEventListener("click", () => {
           activePage = key;
-          render();
+          if (key === "delivery" && context.projectId) void loadDeliveries();
+          else render();
         });
       } else {
         railButton.disabled = true;
@@ -111,7 +112,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       rail.append(railButton);
     }
 
-    if (activePage === "home" || activePage === "projects") {
+    if (activePage === "home" || activePage === "projects" || activePage === "delivery") {
       const page = element(document, "section");
       page.className = "page-content";
       if (status === "loading") {
@@ -155,7 +156,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           render();
         });
         page.append(openAll);
-      } else {
+      } else if (activePage === "projects") {
         page.append(element(document, "h1", copy("projects.title")));
         const search = element(document, "input");
         search.type = "search";
@@ -194,6 +195,31 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             grid.append(card);
           }
           page.append(grid);
+        }
+      } else {
+        page.append(element(document, "h1", copy("delivery.title")));
+        page.append(element(document, "p", copy("delivery.subtitle")));
+        if (!context.projectId) {
+          page.append(element(document, "p", copy("delivery.chooseProject")));
+        } else if (deliveriesState === "loading" || deliveriesState === "idle") {
+          page.append(statusMessage(document, copy("menu.deliveriesLoading")));
+        } else if (deliveriesState === "failed") {
+          page.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
+        } else if (!Array.isArray(deliveries) || deliveries.length === 0) {
+          page.append(element(document, "p", copy("menu.noDeliveries")));
+        } else {
+          const table = element(document, "div");
+          table.className = "delivery-table";
+          for (const report of deliveries) {
+            const row = element(document, "article");
+            row.className = "delivery-row";
+            row.append(element(document, "h3", report.acceptance_id));
+            row.append(element(document, "p", report.revision_id ?? ""));
+            row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
+            row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
+            table.append(row);
+          }
+          page.append(table);
         }
       }
       root.append(header, rail, page);
