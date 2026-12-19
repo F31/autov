@@ -15,6 +15,7 @@
 - `sbom.cdx.json` 与 `sbom-desktop.cdx.json`：根工作区与桌面独立依赖 SBOM；
 - `desktop-cargo.lock`：桌面依赖锁定快照；
 - `THIRD_PARTY_NOTICES.md` 与 `licenses/MPL-2.0.txt`：第三方声明与 MPL-2.0 许可文本；
+- `install.ps1` / `uninstall.ps1`：可选的当前用户二进制安装/卸载脚本（先校验包内 SHA256SUMS；卸载只删除含 Autov 二进制的安装目录，不触碰工作区）；
 - `LICENSE`。
 
 同一包目录中的 `autov-approve.exe` 必须与 `autov-core-host.exe` 放在一起，Host 只会从自身同目录寻找可信审批程序。`autov-worker.exe` 也应保持在同目录。
@@ -27,6 +28,21 @@ $pkg = Get-ChildItem .\autov -Directory | Select-Object -First 1
 Get-FileHash "$($pkg.FullName)\autov-<version>-<target>.zip" -Algorithm SHA256
 # 与发布页提供的 .zip.sha256 文件核对后，再核对包内 SHA256SUMS.txt
 ```
+
+## 可选安装
+
+解压并校验后，可运行包根目录的安装脚本（默认装到 `%LOCALAPPDATA%\Autov\bin`）：
+
+```powershell
+.\install.ps1
+# 或显式把安装目录加入当前用户 PATH
+.\install.ps1 -AddToUserPath
+
+# 卸载二进制（默认不触碰工作区或用户数据）
+.\uninstall.ps1 -RemoveFromUserPath
+```
+
+安装脚本会先核对包内 `SHA256SUMS.txt` 的所有校验和；默认不修改用户 PATH，不带参数卸载不会删除项目工作区。
 
 ## 初次运行
 

@@ -56,3 +56,10 @@
 - 二进制 **7 个**：六个 Core/CLI + `autov-desktop.exe`（18,505,728 字节）；manifest 列出 **14 个文件**，加 manifest 共 **15 条解压校验和**，全部一致；`autov.exe --help` 冒烟通过。
 - 解压包内 `bin/autov-desktop.exe` 使用临时工作区启动 5 秒保持运行（`AUTOV_NO_AUTOSTART=1`），随后终止并清理。
 - 仍未完成：Windows MSI/EXE 安装器、代码签名、升级/回滚、真实桌面四视图交互验收与 H0 目标设备验证。
+
+## 2026-12-19 补记：随包安装/卸载脚本
+
+- 新增 `deployment/install.ps1` / `uninstall.ps1` 并纳入部署包：安装前逐项校验包内 `SHA256SUMS.txt`；默认安装到 `%LOCALAPPDATA%\Autov\bin`；仅显式 `-AddToUserPath` 才修改当前用户 PATH；卸载仅删除含全部预期 Autov 二进制的安装目录，不触碰工作区与用户数据。
+- 重新生成 zip：`autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,545,232 字节，SHA-256 `c6fbc76d84b4aabdb9b3a7e119a650b7c7e6b9ae43106d6d0a54531353e334e6`；manifest 列出 16 个文件、加 manifest 共 17 条解压校验和全部通过。
+- 解压 zip 后在临时目录执行 install.ps1：安装 7 个 exe、NOTICE/MPL 许可文本存在、安装目录 `autov.exe --help` 退出 0；执行 uninstall.ps1 后安装目录被删除，预置 workspace sentinel 保留。安装/卸载脚本退出码均为 0。
+- 仍不是 MSI/EXE 图形安装器：没有开始菜单/桌面快捷方式、系统级安装、签名与升级/回滚验收。
