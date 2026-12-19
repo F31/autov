@@ -553,3 +553,7 @@
 ## 补记：素材 view 与 asset-card 组件模块化
 - 素材库从 app.mjs 抽为 pages/materials-page.mjs，素材卡抽为 components/asset-card.mjs；只接收真实 AssetLibraryEntry、project references、筛选值与回调，搜索/attach-detach/GetAsset 详情仍由工作台调用 Host；删除旧内联渲染代码；新增素材 view 单测，Node 测试合计 75 passed / 0 failed。
 - 桌面壳重建 6m38s，最新部署包 25,622,048 字节，SHA-256 92ab6c082e6aeecda6d4e5798f81e4f450b74b4bc5f062471e5713daf3ddbb6e。
+
+## 补记：验收详情与人工复核组件模块化
+- 验收报告详情与人工复核控件从 app.mjs 抽为 components/delivery-detail.mjs；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host；删除旧 appendDeliveryDetail 函数体；Node 测试仍为 75 passed / 0 failed。
+- 桌面壳重建 5m41s，最新部署包 25,622,770 字节，SHA-256 b8de401c2938334a074638d47d4c249f0581d6657cc9b84b02b2c4e39cb9dbdc。

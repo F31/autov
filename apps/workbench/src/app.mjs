@@ -25,6 +25,7 @@ import { renderProjectsPage } from "./pages/projects-page.mjs";
 import { renderDeliveryPage } from "./pages/delivery-page.mjs";
 import { renderJobsPage } from "./pages/jobs-page.mjs";
 import { renderMaterialsPage } from "./pages/materials-page.mjs";
+import { appendDeliveryDetail as renderDeliveryDetail } from "./components/delivery-detail.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -126,65 +127,26 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
   function appendDeliveryDetail(row, report, projectName = null) {
-    const toggle = element(document, "button", copy(deliveryDetailsOpenId === report.acceptance_id
-      ? "delivery.hideDetails"
-      : "delivery.showDetails"));
-    toggle.type = "button";
-    markFocusable(toggle, `delivery.detail.${report.acceptance_id}`);
-    toggle.addEventListener("click", () => {
-      deliveryDetailsOpenId = deliveryDetailsOpenId === report.acceptance_id ? null : report.acceptance_id;
-      render();
+    renderDeliveryDetail(row, report, {
+      document,
+      copy,
+      markFocusable,
+      statusMessage,
+      locale: context.locale,
+      projectName,
+      openId: deliveryDetailsOpenId,
+      notes: deliveryReviewNotes,
+      reviewState: deliveryReviewState,
+      reviewAcceptanceId: deliveryReviewAcceptanceId,
+      onToggle: (acceptanceId) => {
+        deliveryDetailsOpenId = deliveryDetailsOpenId === acceptanceId ? null : acceptanceId;
+        render();
+      },
+      onNoteChange: (acceptanceId, value) => {
+        deliveryReviewNotes[acceptanceId] = value;
+      },
+      onReview: (report, decision) => void reviewDelivery(report, decision)
     });
-    row.append(toggle);
-    if (deliveryDetailsOpenId !== report.acceptance_id) return;
-    const detail = element(document, "div");
-    detail.className = "delivery-detail";
-    if (projectName) detail.append(element(document, "p", copy("delivery.projectItem", { name: projectName })));
-    detail.append(element(document, "p", copy("delivery.jobPlan", {
-      job: report.job_id ?? "",
-      plan: report.plan_id ?? "",
-      hash: String(report.plan_hash ?? "").slice(0, 12)
-    })));
-    if (report.goal?.title) detail.append(element(document, "p", copy("delivery.goalTitle", { title: report.goal.title })));
-    detail.append(element(document, "p", copy("delivery.technical", { status: report.technical_status ?? "" })));
-    detail.append(element(document, "p", copy("delivery.policy", { status: report.policy_status ?? "" })));
-    detail.append(element(document, "p", copy("delivery.review", { status: report.review_status ?? "" })));
-    detail.append(element(document, "p", copy("delivery.outputs", { count: (report.required_outputs ?? []).length })));
-    detail.append(element(document, "p", copy("delivery.losses", { count: (report.losses ?? []).length })));
-    detail.append(element(document, "p", copy("delivery.warnings", { count: (report.warnings ?? []).length })));
-    detail.append(element(document, "p", copy("delivery.evidenceRefs", { count: (report.evidence_refs ?? []).length })));
-    if (report.updated_at_ms) {
-      detail.append(element(document, "p", copy("delivery.updatedAt", {
-        value: new Date(report.updated_at_ms).toLocaleString(context.locale)
-      })));
-    }
-    const noteInput = element(document, "input");
-    noteInput.type = "text";
-    noteInput.className = "field";
-    noteInput.setAttribute("aria-label", copy("delivery.reviewNote"));
-    noteInput.value = deliveryReviewNotes[report.acceptance_id] ?? "";
-    noteInput.addEventListener("input", () => {
-      deliveryReviewNotes[report.acceptance_id] = noteInput.value;
-    });
-    detail.append(noteInput);
-    const accept = element(document, "button", copy("delivery.accept"));
-    accept.type = "button";
-    accept.disabled = deliveryReviewState === "saving" && deliveryReviewAcceptanceId === report.acceptance_id;
-    accept.addEventListener("click", () => void reviewDelivery(report, "accept"));
-    const reject = element(document, "button", copy("delivery.reject"));
-    reject.type = "button";
-    reject.disabled = deliveryReviewState === "saving" && deliveryReviewAcceptanceId === report.acceptance_id;
-    reject.addEventListener("click", () => void reviewDelivery(report, "reject"));
-    detail.append(accept, reject);
-    if (deliveryReviewAcceptanceId === report.acceptance_id) {
-      const key = deliveryReviewState === "saving" ? "delivery.reviewSaving"
-        : deliveryReviewState === "accepted" ? "delivery.reviewAccepted"
-          : deliveryReviewState === "rejected" ? "delivery.reviewRejected"
-            : deliveryReviewState === "failed" ? "delivery.reviewFailed"
-              : null;
-      if (key) detail.append(statusMessage(document, copy(key)));
-    }
-    row.append(detail);
   }
 
   function stopPlayback() {

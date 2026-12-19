@@ -408,3 +408,6 @@
 
 ## 2026-12-20 补记：素材 view 与 asset-card 模块化打包
 - 抽出 pages/materials-page.mjs 与 components/asset-card.mjs 并删除旧内联素材页实现；桌面壳重建 6m38s，最新 zip 25,622,048 字节，SHA-256 92ab6c082e6aeecda6d4e5798f81e4f450b74b4bc5f062471e5713daf3ddbb6e，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：验收详情组件模块化打包
+- 抽出 components/delivery-detail.mjs 并删除旧 appendDeliveryDetail 函数体；桌面壳重建 5m41s，最新 zip 25,622,770 字节，SHA-256 b8de401c2938334a074638d47d4c249f0581d6657cc9b84b02b2c4e39cb9dbdc，17 个 manifest 文件/18 条校验和全部一致。
