@@ -504,6 +504,11 @@
 
 - 素材详情、任务结果详情、交付详情展开/收起按钮加入稳定 data-focus-key（materials.detail.* / jobs.detail.* / delivery.detail.*），重渲染后可恢复当前键盘焦点；Node 测试仍为 **67 passed / 0 failed**。
 - 桌面壳重建 1m46s，最新部署包 25,615,129 字节，SHA-256 `59b5531d73f0373deb428adeb4d9db6ef95ced72d224bc2dfc0e0ce55067cbc0`。
+
+## 补记：故事板场景卡真实时长
+
+- 故事板场景卡在 scene.id 后显示真实图层数 + Composition 场景固定时长（秒，保留 1 位）；自动/无固定时长显示本地化 —，不写死示例时长。Node 测试仍为 **67 passed / 0 failed**。
+- 桌面壳重建 5m04s，最新部署包 25,614,998 字节，SHA-256 `66585693ad74effb2347cd2be3c710174b452e222c740cb9488d2888c289e642`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

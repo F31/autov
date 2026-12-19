@@ -1386,7 +1386,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           sceneCard.className = `scene${selectedScene?.id === scene.id ? " active" : ""}`;
           sceneCard.type = "button";
           sceneCard.setAttribute("aria-pressed", String(selectedScene?.id === scene.id));
-          sceneCard.append(element(document, "span", copy("stage.sceneMeta", { layers: scene.layers?.length ?? 0 })));
+          sceneCard.append(element(document, "span", copy("stage.sceneCardMeta", {
+            layers: scene.layers?.length ?? 0,
+            duration: scene.duration?.kind === "fixed"
+              ? durationSeconds(scene.duration.duration).toFixed(1)
+              : "—"
+          })));
           sceneCard.addEventListener("click", () => {
             context = selectContext(context, { kind: "scene", sceneId: scene.id });
             render();
