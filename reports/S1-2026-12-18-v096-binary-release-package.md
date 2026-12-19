@@ -335,3 +335,7 @@
 ## 2026-12-19 补记：检查证据哈希列表打包
 
 - 检查问题详情显示 evidence_refs 哈希后重建桌面壳（4m45s）并打包：最新 zip 25,610,699 字节，SHA-256 `383c35c7d2bd0c45de03a5cca0f1401c0295762c7f922a7171ff3345af12ee4b`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：素材 GetAsset 详情打包
+
+- 素材卡可展开 GetAsset 真实 representations/usages/relations 后重建桌面壳（5m10s）并打包：最新 zip 25,613,125 字节，SHA-256 `bf7496780396c05dbc8507244b575360e6f9cd3c8517a9e4fc6d99f42714b853`，17 个 manifest 文件/18 条校验和全部一致。

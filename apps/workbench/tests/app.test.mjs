@@ -403,6 +403,19 @@ test("asset library page renders dynamic Host assets and availability", async ()
         : [];
     },
     async attachAsset() { projectAssetAttached = true; return { created: true }; },
+    async getAsset() {
+      return {
+        asset: { asset_id: "asset-1" },
+        representations: [{
+          representation_id: "rep-1",
+          representation_kind: "original",
+          media_type: "image/png",
+          content_hash: "hash-1"
+        }],
+        usages: [{ usage_id: "usage-1", purpose: "editing", project_id: "p1", revision_id: "r1" }],
+        relations: [{ relation_id: "rel-1", relation_kind: "derived_from", to_asset_id: "asset-0" }]
+      };
+    },
     async searchAssetLibrary() {
       return [{
         asset: { asset_id: "asset-1", content_hash: "hash-1", original_name: "clip.png", media_type: "image/png", byte_len: 128 },
@@ -431,6 +444,17 @@ test("asset library page renders dynamic Host assets and availability", async ()
   await new Promise((resolve) => setTimeout(resolve, 0));
   await controller.loadProjectAssets();
   assert.equal(textOf(document.root).includes("Detach from project"), true);
+  const details = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Show asset details");
+  assert.ok(details);
+  details.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  let text = textOf(document.root);
+  assert.equal(text.includes("Representations: 1"), true);
+  assert.equal(text.includes("rep-1 · original · image/png · hash-1"), true);
+  assert.equal(text.includes("Usages: 1"), true);
+  assert.equal(text.includes("usage-1 · editing · project p1 · Revision r1"), true);
+  assert.equal(text.includes("Relations: 1"), true);
+  assert.equal(text.includes("rel-1 · derived_from → asset-0"), true);
 });
 
 test("job center page renders dynamic Host jobs and localized states", async () => {

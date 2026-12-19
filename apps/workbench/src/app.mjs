@@ -99,6 +99,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetAvailabilityFilter = "all";
   let assetScopeFilter = "all";
   let assetPurposes = {};
+  let assetDetailId = null;
+  let assetDetail = null;
+  let assetDetailState = "idle";
   let jobs = [];
   let jobsState = "idle";
   let jobFilter = "all";
@@ -679,6 +682,52 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               actionButton.disabled = !attached && !entry.available;
               actionButton.addEventListener("click", () => void toggleAssetReference(asset, attached, purpose));
               card.append(actionButton);
+              const detailButton = element(document, "button", copy(assetDetailId === asset.asset_id
+                ? "materials.hideDetails"
+                : "materials.showDetails"));
+              detailButton.type = "button";
+              detailButton.addEventListener("click", () => void toggleAssetDetail(asset));
+              card.append(detailButton);
+              if (assetDetailId === asset.asset_id) {
+                const detail = element(document, "div");
+                detail.className = "delivery-detail";
+                if (assetDetailState === "loading") {
+                  detail.append(statusMessage(document, copy("status.loading")));
+                } else if (assetDetailState === "failed") {
+                  detail.append(statusMessage(document, copy("materials.detailFailed")));
+                } else if (assetDetail) {
+                  const representations = assetDetail.representations ?? [];
+                  const usages = assetDetail.usages ?? [];
+                  const relations = assetDetail.relations ?? [];
+                  detail.append(element(document, "p", copy("materials.representations", { count: representations.length })));
+                  for (const representation of representations) {
+                    detail.append(element(document, "p", copy("materials.representationItem", {
+                      id: representation.representation_id ?? "",
+                      kind: representation.representation_kind ?? "",
+                      type: representation.media_type ?? "",
+                      hash: String(representation.content_hash ?? "").slice(0, 12)
+                    })));
+                  }
+                  detail.append(element(document, "p", copy("materials.usages", { count: usages.length })));
+                  for (const usage of usages) {
+                    detail.append(element(document, "p", copy("materials.usageItem", {
+                      id: usage.usage_id ?? "",
+                      purpose: usage.purpose ?? "",
+                      project: usage.project_id ?? "—",
+                      revision: usage.revision_id ?? "—"
+                    })));
+                  }
+                  detail.append(element(document, "p", copy("materials.relations", { count: relations.length })));
+                  for (const relation of relations) {
+                    detail.append(element(document, "p", copy("materials.relationItem", {
+                      id: relation.relation_id ?? "",
+                      kind: relation.relation_kind ?? "",
+                      target: relation.to_asset_id ?? ""
+                    })));
+                  }
+                }
+                card.append(detail);
+              }
               grid.append(card);
             }
             page.append(grid);
@@ -1810,6 +1859,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetAvailabilityFilter = "all";
     assetScopeFilter = "all";
     assetPurposes = {};
+    assetDetailId = null;
+    assetDetail = null;
+    assetDetailState = "idle";
     jobs = [];
     jobsState = "idle";
     jobFilter = "all";
@@ -2152,6 +2204,30 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (isCurrentResponse(context, startGeneration, projectId)) assetActionState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function toggleAssetDetail(asset) {
+    if (!bridge || !asset?.asset_id) return;
+    if (assetDetailId === asset.asset_id) {
+      assetDetailId = null;
+      assetDetail = null;
+      assetDetailState = "idle";
+      render();
+      return;
+    }
+    assetDetailId = asset.asset_id;
+    assetDetail = null;
+    assetDetailState = "loading";
+    render();
+    try {
+      const loaded = await bridge.getAsset({ assetId: asset.asset_id });
+      if (assetDetailId !== asset.asset_id) return;
+      assetDetail = loaded;
+      assetDetailState = "ready";
+    } catch {
+      if (assetDetailId === asset.asset_id) assetDetailState = "failed";
+    }
+    render();
   }
 
   async function loadDrafts() {

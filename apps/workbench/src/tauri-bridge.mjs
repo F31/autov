@@ -351,6 +351,15 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async getAsset({ assetId }) {
+      return await call(
+        {
+          method: "get_asset",
+          asset_id: assetId
+        },
+        "asset"
+      );
+    },
     async listProjectJobs({ projectId }) {
       const content = await call(
         {

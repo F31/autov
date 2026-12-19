@@ -454,6 +454,11 @@
 
 - 检查问题详情在证据数量下显示真实 evidence_refs 内容：取前 3 条并截断为 12 位后用逗号连接，便于核对来源证据；扩展 Fake DOM 断言 `Evidence: hash-1`。Node 测试仍为 **64 passed / 0 failed**。
 - 桌面壳重建 4m45s，最新部署包 25,610,699 字节，SHA-256 `383c35c7d2bd0c45de03a5cca0f1401c0295762c7f922a7171ff3345af12ee4b`。
+
+## 补记：素材 GetAsset 真实详情
+
+- 素材卡新增“查看素材详情/收起素材详情”，调用 Host get_asset：显示 AssetDetail 的 representations（representation_id/kind/media_type/content_hash 截断）、usages（usage_id/purpose/project_id/revision_id）、relations（relation_id/relation_kind/to_asset_id）；加载/失败有本地化状态。新增桥接与 Fake DOM 素材详情测试，Node 测试合计 **65 passed / 0 failed**。
+- 桌面壳重建 5m10s，最新部署包 25,613,125 字节，SHA-256 `bf7496780396c05dbc8507244b575360e6f9cd3c8517a9e4fc6d99f42714b853`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

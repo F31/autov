@@ -300,6 +300,28 @@ test("Tauri bridge maps acceptance review decision and note", async () => {
   assert.equal(observed.note, "looks good");
 });
 
+test("Tauri bridge maps asset detail lookup", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "asset",
+      content: {
+        asset: { asset_id: "asset-1" },
+        representations: [{ representation_id: "rep-1", representation_kind: "original", media_type: "image/png", content_hash: "hash-1" }],
+        usages: [{ usage_id: "usage-1", purpose: "editing", project_id: "p1", revision_id: "r1" }],
+        relations: [{ relation_id: "rel-1", relation_kind: "derived_from", to_asset_id: "asset-0" }]
+      }
+    };
+  }, { workspaceId: "ws-session" });
+  const detail = await bridge.getAsset({ assetId: "asset-1" });
+  assert.equal(detail.representations[0].representation_id, "rep-1");
+  assert.equal(detail.usages.length, 1);
+  assert.equal(detail.relations.length, 1);
+  assert.equal(observed.method, "get_asset");
+  assert.equal(observed.asset_id, "asset-1");
+});
+
 test("Tauri bridge maps project delivery listing for the project menu", async () => {
   let observed;
   const bridge = createTauriBridge(async (_command, args) => {
