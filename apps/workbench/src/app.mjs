@@ -543,10 +543,22 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       previewLayers.className = "preview-layers";
       for (const layer of (selectedScene?.layers ?? []).slice(0, 6)) {
         const kind = layer.content?.kind ?? "rect";
-        const layerNode = element(document, "div");
+        const layerNode = element(document, "button");
+        layerNode.type = "button";
         layerNode.className = `preview-layer ${kind}`;
+        layerNode.setAttribute("aria-pressed", String(context.selection.kind === "object" && context.selection.objectId === layer.id));
+        layerNode.addEventListener("click", () => {
+          if (!selectedScene) return;
+          context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layer.id });
+          render();
+        });
         if (kind === "text") {
           layerNode.textContent = layer.content?.text ?? "";
+          const color = layer.content?.color;
+          if (color && [color.r, color.g, color.b, color.a].every(Number.isFinite)) {
+            const fontSize = Math.min(42, Math.max(14, (layer.content?.font_size ?? 32) / 2.4));
+            layerNode.setAttribute("style", `color:rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)});font-size:${fontSize}px`);
+          }
         } else if (kind === "image") {
           layerNode.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
         } else {

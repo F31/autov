@@ -221,9 +221,9 @@ test("inspector previews a selected text layer rewrite with a diff", async () =>
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   assert.equal(revisionFetched, true);
-  const layerClip = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "layer-1");
-  assert.ok(layerClip);
-  layerClip.dispatch("click");
+  const previewLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
+  assert.ok(previewLayer);
+  previewLayer.dispatch("click");
   assert.equal(controller.getState().context.selection.kind, "object");
   assert.equal(controller.getState().context.selection.objectId, "layer-1");
   const text = descendants(document.root).find((node) => node.tagName === "textarea" && node.getAttribute("aria-label") === "Selected text content");

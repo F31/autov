@@ -199,3 +199,8 @@
 - 新增 Fake DOM 测试覆盖选中文本、预演请求、差异文案与采用；Node 测试合计 **44 passed / 0 failed**。
 - 桌面壳重建 3m52s，最新部署包 25,590,400 字节，SHA-256 `1a3fd617764e3352eadf07c47b8415a6c99a60c29b4c5fe2509c929e1ae3a307`。
 - 补记：时间轴真实图层改为可点击按钮（aria-pressed），点击更新稳定 object 选区并打开对应 Text 预演 Inspector；Fake DOM 测试改为通过点击时间轴 layer-1 进入预演。桌面壳重建 2m55s，最新部署包 25,590,807 字节，SHA-256 `42a823f59346a0623dca55a0214e70239c1d921eba409021ba80cdd7a61d2d49`。
+
+## 补记：画布层直接选择与真实文本样式
+
+- 画布 `.preview-layer` 改为可点击按钮，点击真实 Text/Image/Rect 层更新稳定 object 选区并打开对应 Inspector；Text 层用 Composition 真实 color/font_size 生成预览样式；Fake DOM 文本预演测试改由点击画布层进入。
+- 桌面壳重建 5m01s，最新部署包 25,590,963 字节，SHA-256 `70b2632ad6c93e58725b54a0eee7d086fef14ac6b9fe7b6abdb15cf6c6c7a522`。

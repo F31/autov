@@ -286,6 +286,10 @@ button:hover { background: #ffffff0b; border-color: #485365; }
   font-size: 11px;
 }
 .preview-layer.rect { min-width: 170px; min-height: 42px; background: #314b75; }
+button.preview-layer { cursor: pointer; font-family: inherit; }
+button.preview-layer.text { padding: 2px 8px; border: 0; background: transparent; }
+button.preview-layer.text:hover { background: #ffffff0c; }
+button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shadow: 0 0 0 1px #aabcff99; }
 .mainpane > p { margin: 0; padding: 10px 20px 14px; color: var(--muted); font-size: 11px; text-align: center; }
 .transport {
   display: flex;
