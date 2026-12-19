@@ -426,6 +426,9 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .page-content > p { color: var(--sub); }
 .page-content h2 { margin: 28px 0 12px; font-size: 16px; }
 .project-search { width: min(380px, 100%); margin: 12px 0 18px; }
+.project-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 8px; }
+.project-filters button { padding: 5px 9px; font-size: 11px; }
+.project-filters button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: #8f9fff16; }
 .settings-language { margin-left: 0; margin-top: 8px; }
 .project-grid {
   display: grid;

@@ -808,3 +808,32 @@ test("assistant drawer shows real selection and an honest unavailable-model boun
   text = textOf(document.root);
   assert.equal(text.includes("Model inference is not wired yet"), false);
 });
+
+test("projects page filters by real lifecycle state and draft presence", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return {
+        projects: [
+          { project_id: "p1", name: "活跃项目", head_revision_id: "r1", head_revision_number: 1, state: "active" },
+          { project_id: "p2", name: "归档且有稿", head_revision_id: "r2", head_revision_number: 1, state: "archived", draft_summary: { draft_count: 2 } },
+          { project_id: "p3", name: "回收站项目", head_revision_id: "r3", head_revision_number: 1, state: "recycled" }
+        ]
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  const projectsButton = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
+  projectsButton.dispatch("click");
+  assert.equal(textOf(document.root).includes("活跃项目"), true);
+  const archived = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Archived");
+  archived.dispatch("click");
+  assert.equal(textOf(document.root).includes("归档且有稿"), true);
+  assert.equal(textOf(document.root).includes("活跃项目"), false);
+  const withDrafts = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "With drafts");
+  withDrafts.dispatch("click");
+  assert.equal(textOf(document.root).includes("归档且有稿"), true);
+  assert.equal(textOf(document.root).includes("回收站项目"), false);
+});

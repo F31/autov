@@ -275,3 +275,8 @@
 
 - 项目工具条新增“视频检查 · N”真实计数入口（点击加载 CheckSnapshot）与“AI 助手”入口；抽屉显示真实当前选区、明确模型推理未接入并提供“打开选中文本预演”手工路径；关闭/返回恢复焦点。新增 Fake DOM 抽屉测试，Node 测试合计 **57 passed / 0 failed**。
 - 桌面壳重建 5m21s，最新部署包 25,601,150 字节，SHA-256 `a81780f1616ec4af6ccdc368d274d72430ab098af1dac2e8c978e66292cb31cc`。
+
+## 补记：我的项目状态/有草稿筛选
+
+- 我的项目页新增真实筛选控件：全部/进行中/归档/回收站与“有草稿”，基于 Host 返回的 project.state 与 draft_summary.draft_count 过滤；错误/空结果沿用本地化空态。新增 Fake DOM 筛选测试，Node 测试合计 **58 passed / 0 failed**。
+- 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

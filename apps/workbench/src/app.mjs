@@ -69,6 +69,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let deliveriesState = "idle";
   let activePage = "workbench";
   let projectQuery = "";
+  let projectStateFilter = "all";
+  let projectDraftsOnly = false;
   let assistantOpen = false;
   let projectActionState = "idle";
   let renameProjectId = null;
@@ -199,7 +201,32 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           render();
         });
         page.append(search);
-        const filtered = projects.filter((project) => project.name.toLowerCase().includes(projectQuery.trim().toLowerCase()));
+        const filters = element(document, "div");
+        filters.className = "project-filters";
+        filters.setAttribute("aria-label", copy("projects.filtersLabel"));
+        for (const key of ["all", "active", "archived", "recycled"]) {
+          const filterButton = element(document, "button", copy(`projects.filter.${key}`));
+          filterButton.type = "button";
+          filterButton.setAttribute("aria-pressed", String(projectStateFilter === key));
+          filterButton.addEventListener("click", () => {
+            projectStateFilter = key;
+            render();
+          });
+          filters.append(filterButton);
+        }
+        const draftsFilter = element(document, "button", copy("projects.draftsOnly"));
+        draftsFilter.type = "button";
+        draftsFilter.setAttribute("aria-pressed", String(projectDraftsOnly));
+        draftsFilter.addEventListener("click", () => {
+          projectDraftsOnly = !projectDraftsOnly;
+          render();
+        });
+        filters.append(draftsFilter);
+        page.append(filters);
+        const filtered = projects
+          .filter((project) => project.name.toLowerCase().includes(projectQuery.trim().toLowerCase()))
+          .filter((project) => projectStateFilter === "all" || (project.state ?? "active") === projectStateFilter)
+          .filter((project) => !projectDraftsOnly || (project.draftSummary?.draft_count ?? 0) > 0);
         if (filtered.length === 0) {
           page.append(element(document, "p", copy("projects.empty")));
         } else {
@@ -1183,6 +1210,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     projectActionState = "idle";
     renameProjectId = null;
     renameProjectValue = "";
+    projectStateFilter = "all";
+    projectDraftsOnly = false;
     assistantOpen = false;
     projectAssets = [];
     assetActionState = "idle";
