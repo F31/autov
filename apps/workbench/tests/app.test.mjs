@@ -37,8 +37,8 @@ class FakeElement {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
   }
-  dispatch(type) {
-    for (const listener of this.listeners.get(type) ?? []) listener({ target: this });
+  dispatch(type, event = {}) {
+    for (const listener of this.listeners.get(type) ?? []) listener({ target: this, ...event });
   }
   focus() {
     this.ownerDocument.activeElement = this;
@@ -924,6 +924,12 @@ test("assistant drawer shows real selection and an honest unavailable-model boun
   let text = textOf(document.root);
   assert.equal(text.includes("Model inference is not wired yet"), true);
   assert.equal(text.includes("Open selected-text preview"), true);
+  document.root.dispatch("keydown", { key: "Escape" });
+  text = textOf(document.root);
+  assert.equal(text.includes("Model inference is not wired yet"), false);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "assistant.open");
+  const reopened = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "AI assistant");
+  reopened.dispatch("click");
   const close = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Close assistant");
   close.dispatch("click");
   text = textOf(document.root);

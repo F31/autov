@@ -349,6 +349,11 @@
 
 - 首页与我的项目页新增“新建项目”真实表单：输入项目名后调用 Host `create_project`（goal.title 使用真实输入名），成功后刷新项目列表并自动切换到新项目工作台；空名称/创建中/失败有本地化状态；区分新项目名称与改名输入 aria-label。新增桥接与 Fake DOM 创建测试，Node 测试合计 **62 passed / 0 failed**。
 - 桌面壳重建 5m22s，最新部署包 25,607,117 字节，SHA-256 `42f3b5bbc9d38c496208cac5072c62de53067f8960e1225030eb67086d720139`。
+
+## 补记：Esc 关闭抽屉/菜单与焦点恢复
+
+- 工作台根节点注册 keydown Escape：优先关闭项目菜单并恢复 project.menu 焦点，其次关闭 AI 助手抽屉并恢复 assistant.open 焦点；不取消候选。FakeElement dispatch 支持事件对象；扩展助手测试断言 Escape 后内容消失且 activeElement 回到 assistant.open。Node 测试仍为 **62 passed / 0 failed**。
+- 桌面壳重建 5m19s，最新部署包 25,607,187 字节，SHA-256 `a532eecf67da9dede274a5dd902e3e06b9cff889b6603efdbc9feccd41ec9139`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

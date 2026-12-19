@@ -2418,6 +2418,21 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   render();
+  if (root && typeof root.addEventListener === "function") {
+    root.addEventListener("keydown", (event) => {
+      if (event?.key !== "Escape") return;
+      if (projectMenuOpen) {
+        projectMenuOpen = false;
+        render();
+        restoreFocus(root, "project.menu");
+      } else if (assistantOpen) {
+        assistantOpen = false;
+        render();
+        restoreFocus(root, "assistant.open");
+      }
+    });
+  }
+
   return {
     getState: () => ({ context, projects, status }),
     load,
