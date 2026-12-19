@@ -59,6 +59,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let namedVersions = [];
   let versionLabel = "";
   let versionActionState = "idle";
+  let backupJson = "";
+  let backupState = "idle";
   let revision = null;
   let deliveries = null;
   let deliveriesState = "idle";
@@ -579,6 +581,30 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             }
           }
         }
+        menu.append(element(document, "h4", copy("menu.backup")));
+        menu.append(element(document, "p", copy("menu.backupHint")));
+        const backupButton = element(document, "button", copy("menu.backupCreate"));
+        backupButton.type = "button";
+        backupButton.addEventListener("click", () => void createProjectBackup());
+        menu.append(backupButton);
+        const backupInput = element(document, "textarea");
+        backupInput.className = "field code-field backup-json";
+        backupInput.setAttribute("aria-label", copy("menu.backupLabel"));
+        backupInput.value = backupJson;
+        backupInput.addEventListener("input", () => {
+          backupJson = backupInput.value;
+        });
+        menu.append(backupInput);
+        const restoreBackupButton = element(document, "button", copy("menu.backupRestore"));
+        restoreBackupButton.type = "button";
+        restoreBackupButton.addEventListener("click", () => void restoreProjectBackup());
+        menu.append(restoreBackupButton);
+        const backupStateKey = backupState === "exported" ? "menu.backupExported"
+          : backupState === "restored" ? "menu.backupRestored"
+            : backupState === "invalid" ? "menu.backupInvalid"
+              : backupState === "failed" ? "menu.backupFailed"
+                : null;
+        if (backupStateKey) menu.append(statusMessage(document, copy(backupStateKey)));
         const closeMenu = element(document, "button", copy("menu.close"));
         closeMenu.type = "button";
         markFocusable(closeMenu, "project.menu.close");
@@ -973,6 +999,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     namedVersions = [];
     versionLabel = "";
     versionActionState = "idle";
+    backupJson = "";
+    backupState = "idle";
     revision = null;
     deliveries = null;
     deliveriesState = "idle";
@@ -1070,6 +1098,38 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function createProjectBackup() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    try {
+      const backup = await bridge.createProjectBackup({
+        actorId,
+        projectId,
+        selectedDraftIds: []
+      });
+      backupJson = JSON.stringify(backup, null, 2);
+      backupState = "exported";
+    } catch {
+      backupState = "failed";
+    }
+    render();
+  }
+
+  async function restoreProjectBackup() {
+    if (!bridge) return;
+    try {
+      const backup = JSON.parse(backupJson);
+      await bridge.restoreProjectBackup({ actorId, backup });
+      backupState = "restored";
+      backupJson = "";
+      await reloadProjects();
+      await loadNamedVersions();
+    } catch (error) {
+      backupState = error instanceof SyntaxError ? "invalid" : "failed";
+    }
+    render();
   }
 
   async function toggleProjectMenu() {
@@ -1554,6 +1614,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadNamedVersions,
     saveNamedVersion,
     restoreNamedVersion,
+    createProjectBackup,
+    restoreProjectBackup,
     loadDeliveries,
     loadAssetLibrary,
     loadJobs,

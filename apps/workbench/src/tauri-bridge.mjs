@@ -272,6 +272,29 @@ export function createTauriBridge(invoke, options = {}) {
         "project"
       );
     },
+    async createProjectBackup({ actorId, projectId, selectedDraftIds = [] }) {
+      return await call(
+        {
+          method: "create_project_backup",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          selected_draft_ids: selectedDraftIds,
+          actor: requireActor(actorId)
+        },
+        "project_backup"
+      );
+    },
+    async restoreProjectBackup({ actorId, backup }) {
+      return await call(
+        {
+          method: "restore_project_backup",
+          workspace_id: workspaceId,
+          backup,
+          actor: requireActor(actorId)
+        },
+        "project_backup_restored"
+      );
+    },
     async listProjectDeliveries({ projectId }) {
       const content = await call(
         {

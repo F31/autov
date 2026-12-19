@@ -237,3 +237,9 @@
 - normalizeProject 保留真实 `metadata_version`；我的项目卡片新增“改名/复制项目/归档或还原”，分别调用 Host `rename_project`、`fork_project`、`set_project_state` 并携带 expected_metadata_version CAS，成功后刷新项目列表、草稿摘要与状态，空名称/失败有本地化提示。
 - 新增桥接与 Fake DOM 测试覆盖 rename/copy/archive；Node 测试合计 **50 passed / 0 failed**。
 - 桌面壳重建 5m57s，最新部署包 25,595,814 字节，SHA-256 `a1ebf973c6a7db92246e20a6b10de3d225cf7529f2f16681538809c97cc48484`。
+
+## 补记：项目备份 JSON 生成/恢复副本
+
+- 项目名 ▾ 菜单新增真实 Host `create_project_backup` 与 `restore_project_backup`：生成 ProjectBackup JSON（可复制留存在本机文件）、粘贴备份 JSON 后恢复独立副本；无效 JSON/失败有本地化状态；成功后刷新项目与命名版本。因桌面 capability 未授权文件访问，当前用可复制/粘贴 JSON textarea 而非假文件对话框；外部媒体不包含在备份。
+- 新增桥接与 Fake DOM 备份恢复测试，Node 测试合计 **52 passed / 0 failed**。
+- 桌面壳重建 5m21s，最新部署包 25,598,110 字节，SHA-256 `65519ead23f35aa665b7964839051d55c64111b791228579f1eb5bc61c8490c0`。

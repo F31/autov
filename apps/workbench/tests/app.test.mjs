@@ -577,3 +577,30 @@ test("projects page renames copies and archives real Host projects with metadata
   assert.equal(textOf(document.root).includes("Project archived"), true);
   assert.equal(textOf(document.root).includes("Archived"), true);
 });
+
+test("project menu creates backup JSON and restores a copy from pasted backup", async () => {
+  const document = new FakeDocument();
+  let restored = false;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async createProjectBackup() { return { format_version: 1, source_project_id: "p1", workspace_id: "ws" }; },
+    async restoreProjectBackup({ backup }) { restored = backup.source_project_id === "p1"; return { project: { project_id: "p2" } }; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.toggleProjectMenu();
+  await controller.createProjectBackup();
+  assert.equal(textOf(document.root).includes("Project backup JSON generated"), true);
+  const backupInput = descendants(document.root).find((node) => node.tagName === "textarea" && node.getAttribute("aria-label") === "Project backup JSON");
+  assert.equal(backupInput.value.includes('"source_project_id": "p1"'), true);
+  await controller.restoreProjectBackup();
+  assert.equal(restored, true);
+  assert.equal(textOf(document.root).includes("Restored an independent copy from backup"), true);
+});

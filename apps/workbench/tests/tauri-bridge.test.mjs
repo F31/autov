@@ -245,6 +245,30 @@ test("Tauri bridge maps project rename copy and state actions", async () => {
   assert.equal(requests[2].target_state, "archived");
 });
 
+test("Tauri bridge maps project backup creation and restore", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    if (args.request.method === "create_project_backup") {
+      return { response: "project_backup", content: { format_version: 1, source_project_id: "p1" } };
+    }
+    return { response: "project_backup_restored", content: { project: { project_id: "p2" } } };
+  }, { workspaceId: "ws-session" });
+  const backup = await bridge.createProjectBackup({
+    actorId: "alice", projectId: "p1", selectedDraftIds: ["d1"]
+  });
+  assert.equal(backup.source_project_id, "p1");
+  const restored = await bridge.restoreProjectBackup({
+    actorId: "alice", backup: { format_version: 1, workspace_id: "ws-session" }
+  });
+  assert.equal(restored.project.project_id, "p2");
+  assert.equal(requests[0].method, "create_project_backup");
+  assert.equal(requests[0].selected_draft_ids[0], "d1");
+  assert.equal(requests[1].method, "restore_project_backup");
+  assert.equal(requests[1].workspace_id, "ws-session");
+  assert.equal(requests[1].backup.format_version, 1);
+});
+
 test("Tauri bridge maps project delivery listing for the project menu", async () => {
   let observed;
   const bridge = createTauriBridge(async (_command, args) => {
