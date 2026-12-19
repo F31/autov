@@ -830,6 +830,13 @@ test("brief and animation views show view-specific real project and layer proper
   scrub.dispatch("input");
   assert.equal(controller.getState().context.playheadMs, 2000);
   assert.equal(textOf(document.root).includes("2.0s / 5.0s"), true);
+  const play = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play");
+  assert.ok(play);
+  play.dispatch("click");
+  const pause = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Pause");
+  assert.ok(pause);
+  pause.dispatch("click");
+  assert.ok(descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play"));
   assert.equal(text.includes("Goal title: 演示目标"), true);
   assert.equal(text.includes("Target frame rate: 30 FPS"), true);
   assert.equal(text.includes("Dimensions: 1920 × 1080"), true);

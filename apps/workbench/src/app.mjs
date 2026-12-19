@@ -77,6 +77,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let projectStateFilter = "all";
   let projectDraftsOnly = false;
   let assistantOpen = false;
+  let isPlaying = false;
+  let playbackTimer = null;
+  let playbackRefs = null;
   let projectActionState = "idle";
   let renameProjectId = null;
   let renameProjectValue = "";
@@ -128,6 +131,48 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       })));
     }
     row.append(detail);
+  }
+
+  function stopPlayback() {
+    if (playbackTimer !== null) {
+      clearInterval(playbackTimer);
+      playbackTimer = null;
+    }
+    if (!isPlaying) return;
+    isPlaying = false;
+    render();
+  }
+
+  function togglePlayback() {
+    if (isPlaying) {
+      stopPlayback();
+      return;
+    }
+    const refs = playbackRefs;
+    if (!refs || refs.totalMs <= 0) return;
+    if (context.playheadMs >= refs.totalMs) {
+      context = { ...context, playheadMs: 0 };
+    }
+    isPlaying = true;
+    render();
+    if (playbackTimer !== null) clearInterval(playbackTimer);
+    playbackTimer = setInterval(() => {
+      const current = playbackRefs;
+      if (!isPlaying || !current || current.totalMs <= 0) {
+        stopPlayback();
+        return;
+      }
+      const next = Math.min(current.totalMs, context.playheadMs + 250);
+      context = { ...context, playheadMs: next };
+      if (current.timecode) {
+        current.timecode.textContent = copy("stage.timecode", {
+          current: (next / 1000).toFixed(1),
+          total: (current.totalMs / 1000).toFixed(1)
+        });
+      }
+      if (current.scrub) current.scrub.value = String(next / 1000);
+      if (next >= current.totalMs) stopPlayback();
+    }, 250);
   }
 
   function render() {
@@ -915,6 +960,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         total: (totalMs / 1000).toFixed(1)
       }));
       transport.append(timecode, element(document, "span", copy("stage.ratio")));
+      const playButton = element(document, "button", isPlaying ? "⏸" : "▶");
+      playButton.type = "button";
+      playButton.setAttribute("aria-label", copy(isPlaying ? "stage.pause" : "stage.play"));
+      playButton.disabled = totalMs <= 0;
+      playButton.addEventListener("click", () => togglePlayback());
+      transport.append(playButton);
+      let scrub = null;
       const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
       const previousScene = element(document, "button", "◀");
       previousScene.type = "button";
@@ -936,7 +988,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       });
       transport.append(previousScene, nextScene);
       if (totalMs > 0) {
-        const scrub = element(document, "input");
+        scrub = element(document, "input");
         scrub.type = "range";
         scrub.className = "scrub";
         scrub.min = "0";
@@ -956,6 +1008,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         });
         transport.append(scrub);
       }
+      playbackRefs = { totalMs, timecode, scrub, playButton };
       center.append(transport);
       const storyboard = element(document, "div");
       storyboard.className = "storyboard";
@@ -1411,6 +1464,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     projectStateFilter = "all";
     projectDraftsOnly = false;
     assistantOpen = false;
+    if (playbackTimer !== null) {
+      clearInterval(playbackTimer);
+      playbackTimer = null;
+    }
+    isPlaying = false;
+    playbackRefs = null;
     projectAssets = [];
     assetActionState = "idle";
     render();
@@ -2144,7 +2203,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     adoptCandidate,
     dismissCandidate,
     setLocale,
-    destroy: () => root?.replaceChildren()
+    destroy: () => {
+      if (playbackTimer !== null) {
+        clearInterval(playbackTimer);
+        playbackTimer = null;
+      }
+      isPlaying = false;
+      root?.replaceChildren();
+    }
   };
 }
 
