@@ -110,3 +110,8 @@
 
 - 新增 `src/errors.mjs`，把导出准备/确认的 HostRpcError details.reason 与 revision_conflict 映射为 zh-CN/en 的下一步文案：版本变化重选、空项目先编辑采用、未采用草稿确认、素材撤权替换/重授权、检查过期重查与通用重试。
 - 工作台导出错误状态现在使用该映射，不再只显示笼统失败；新增 2 个错误映射测试，Node 测试合计 **30 passed / 0 failed**。
+
+## 补记：检查目标到 EditorContext 选区定位
+
+- 新增 `src/locate.mjs`：将检查快照的 Scene/Layer `CheckTarget` 按稳定 scene_id/layer_id 映射为 EditorContext `scene`/`object` 选区；Asset、Revision 或畸形目标不改变当前选区。
+- `revalidateIssue` 成功后应用选区并保留 generation/project 迟到隔离；新增 2 个映射测试，Node 测试合计 **32 passed / 0 failed**。仍缺完整画布滚动定位、目标删除后的只读历史视图和真实桌面验收。

@@ -14,6 +14,7 @@ import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recove
 import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
 import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
 import { errorMessageKey } from "./errors.mjs";
+import { selectionForCheckTarget } from "./locate.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -581,16 +582,23 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
 
   async function revalidateIssue(issue) {
     if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
     try {
-      checkDetail = await bridge.revalidateCheckIssue({
+      const detail = await bridge.revalidateCheckIssue({
         actorId,
-        projectId: context.projectId,
+        projectId,
         revisionId: checks?.revision_id ?? null,
         issueId: issue.issue_id,
         target: issue.target
       });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      checkDetail = detail;
+      const selection = selectionForCheckTarget(issue.target);
+      if (selection) context = selectContext(context, selection);
       interactionError = null;
     } catch {
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
       checkDetail = null;
       interactionError = "checks.detailFailed";
     }
