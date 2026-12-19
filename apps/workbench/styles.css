@@ -133,6 +133,7 @@ select:hover { border-color: #485365; }
   border-radius: 6px;
   background: #ffffff05;
 }
+.save-badge { color: var(--amber); font-size: 11px; }
 .view-tabs { display: flex; align-items: stretch; gap: 3px; margin-left: 10px; align-self: stretch; }
 .view-tab {
   border: 0;

@@ -836,6 +836,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const revisionBadge = element(document, "span", revisionText);
     revisionBadge.className = "revision-badge";
     projectbar.append(revisionBadge);
+    const topSaveKey = saveState === "saving" ? "drafts.saving"
+      : saveState === "saved" ? "drafts.savedUnadopted"
+        : saveState === "failed" ? "drafts.saveFailed"
+          : draftText.length > 0 ? "drafts.unsaved"
+            : null;
+    if (topSaveKey) {
+      const saveBadge = element(document, "span", copy(topSaveKey));
+      saveBadge.className = "save-badge";
+      projectbar.append(saveBadge);
+    }
 
     const nav = element(document, "nav");
     nav.className = "view-tabs";
