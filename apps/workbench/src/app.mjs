@@ -1182,6 +1182,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             context = selectContext(context, { kind: "scene", sceneId: scene.id });
             render();
           });
+          sceneItem.append(element(document, "span", copy("stage.sceneCardMeta", {
+            layers: scene.layers?.length ?? 0,
+            duration: scene.duration?.kind === "fixed"
+              ? durationSeconds(scene.duration.duration).toFixed(1)
+              : "—"
+          })));
           left.append(sceneItem);
         }
       }
