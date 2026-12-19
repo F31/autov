@@ -53,6 +53,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let candidateText = "";
   let candidateTextTargetKey = null;
   let candidatePreviewKind = null;
+  let inspectorReplacement = "";
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
@@ -688,6 +689,20 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           candidateText = textInput.value;
         });
         right.append(textInput);
+        const replacementInput = element(document, "textarea");
+        replacementInput.className = "field inspector-text";
+        replacementInput.setAttribute("aria-label", copy("inspector.replacementLabel"));
+        replacementInput.placeholder = copy("inspector.replacementPlaceholder");
+        replacementInput.value = inspectorReplacement;
+        replacementInput.addEventListener("input", () => {
+          inspectorReplacement = replacementInput.value;
+        });
+        right.append(replacementInput);
+        const replaceSelectionButton = element(document, "button", copy("inspector.replaceSelection"));
+        replaceSelectionButton.type = "button";
+        replaceSelectionButton.addEventListener("click", () => replaceInspectorSelection(textInput));
+        right.append(replaceSelectionButton);
+        right.append(element(document, "p", copy("inspector.selectionHint")));
         const textPreview = element(document, "button", copy("inspector.previewText"));
         textPreview.className = "primary";
         textPreview.type = "button";
@@ -1183,6 +1198,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  function replaceInspectorSelection(input) {
+    const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
+    const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
+    if (end <= start || inspectorReplacement.length === 0) return;
+    candidateText = candidateText.slice(0, start) + inspectorReplacement + candidateText.slice(end);
+    inspectorReplacement = "";
+    render();
+  }
+
   async function adoptCandidate() {
     if (!context.projectId || !bridge || !candidatePreview) return;
     const projectId = context.projectId;
@@ -1350,6 +1374,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     saveDraftNow,
     previewCandidate,
     previewTextRewrite,
+    replaceInspectorSelection,
     adoptCandidate,
     dismissCandidate,
     setLocale,

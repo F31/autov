@@ -147,3 +147,7 @@
 ## 2026-12-19 补记：视频检查详情打包
 
 - 检查问题面板补充 severity/message/suggestion/evidence/missing_evidence 与 counts 分项后重建桌面壳（6m16s）并打包：最新 zip 25,591,975 字节，SHA-256 `cca50e06cbd5ff0ae0a5e6c44d84ea2c6ae33439957c603c7130d4a03fa4ba3e`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：Inspector 文本选区替换打包
+
+- 加入文本选区局部替换后重建桌面壳（5m09s）并打包：最新 zip 25,592,448 字节，SHA-256 `4778d9fe220fea1fa4bd9a3cc65105681c14795b8391a535c1379bb0176b7003`，17 个 manifest 文件/18 条校验和全部一致。

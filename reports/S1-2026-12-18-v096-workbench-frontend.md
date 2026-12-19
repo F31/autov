@@ -220,3 +220,8 @@
 - 右侧检查问题列表从 rule_id/目标扩展为真实 severity（错误/警告/提示）、message、suggestion、missing_evidence、evidence_refs 条数，并显示 CheckCounts 的 error/warning/info/blocking 分项；稳定目标 ID 与复查按钮保留。
 - 新增 Fake DOM 检查详情测试，Node 测试合计 **46 passed / 0 failed**。
 - 桌面壳重建 6m16s，最新部署包 25,591,975 字节，SHA-256 `cca50e06cbd5ff0ae0a5e6c44d84ea2c6ae33439957c603c7130d4a03fa4ba3e`。
+
+## 补记：Inspector 局部选区替换
+
+- 选中 Text 图层后，Inspector 新增“选中片段的替换文本”与“替换选区”按钮：读取 textarea 的真实 selectionStart/End，将选中片段仅在候选文本中替换，再统一走 Host preview_change/差异/采用；取消候选不会改写手工已采用文本。新增 Fake DOM 选区替换断言，Node 测试仍为 **46 passed / 0 failed**。
+- 桌面壳重建 5m09s，最新部署包 25,592,448 字节，SHA-256 `4778d9fe220fea1fa4bd9a3cc65105681c14795b8391a535c1379bb0176b7003`。
