@@ -5,6 +5,7 @@ import {
   isCurrentResponse,
   select as selectContext,
   selectionLabelKey,
+  setPlayhead as setPlayheadContext,
   switchProject as switchProjectContext,
   switchView as switchViewContext
 } from "./editor-context.mjs";
@@ -886,7 +887,36 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       center.append(stage);
       const transport = element(document, "div");
       transport.className = "transport";
-      transport.append(element(document, "span", copy("stage.ready")), element(document, "span", copy("stage.ratio")));
+      const totalMs = scenes.reduce((sum, scene) => sum + (
+        scene.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) * 1000 : 0
+      ), 0);
+      const playheadMs = totalMs > 0 ? Math.min(context.playheadMs, totalMs) : 0;
+      const timecode = element(document, "span", copy("stage.timecode", {
+        current: (playheadMs / 1000).toFixed(1),
+        total: (totalMs / 1000).toFixed(1)
+      }));
+      transport.append(timecode, element(document, "span", copy("stage.ratio")));
+      if (totalMs > 0) {
+        const scrub = element(document, "input");
+        scrub.type = "range";
+        scrub.className = "scrub";
+        scrub.min = "0";
+        scrub.max = String(totalMs / 1000);
+        scrub.step = "0.1";
+        scrub.value = String(playheadMs / 1000);
+        scrub.setAttribute("aria-label", copy("stage.playhead"));
+        scrub.addEventListener("input", () => {
+          const raw = Number(scrub.value);
+          if (!Number.isFinite(raw)) return;
+          const next = Math.max(0, Math.min(totalMs, raw * 1000));
+          context = setPlayheadContext(context, next);
+          timecode.textContent = copy("stage.timecode", {
+            current: (next / 1000).toFixed(1),
+            total: (totalMs / 1000).toFixed(1)
+          });
+        });
+        transport.append(scrub);
+      }
       center.append(transport);
       const storyboard = element(document, "div");
       storyboard.className = "storyboard";

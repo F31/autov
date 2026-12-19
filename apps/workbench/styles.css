@@ -317,6 +317,7 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .mainpane > p { margin: 0; padding: 10px 20px 14px; color: var(--muted); font-size: 11px; text-align: center; }
 .transport {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 7px 17px;
@@ -324,6 +325,7 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+.scrub { flex: 1; min-width: 120px; accent-color: var(--accent); }
 .storyboard {
   padding: 10px 14px 12px;
   border-top: 1px solid var(--line);
