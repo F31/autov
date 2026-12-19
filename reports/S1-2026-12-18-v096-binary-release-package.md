@@ -387,3 +387,6 @@
 ## 2026-12-19 补记：场景/transport 稳定焦点打包
 
 - 场景列表、故事板与 transport 控件加入稳定 focus key 后重建桌面壳（5m20s）并打包：最新 zip 25,615,102 字节，SHA-256 `5fde3e580d8b8a0a505190cce492f6efa6510f1c65610a4cc1687bf2701e4569`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：前端分层重构打包
+- 抽出 format.mjs 与可复用 components/filter-bar.mjs，并记录 docs/architecture/workbench-ui-layers.md；桌面壳重建 5m15s，最新 zip 25,615,952 字节，SHA-256 68f2855d0c496a24e98f048c406d31eb30b47eada97f320f92da8c59bc50129d，17 个 manifest 文件/18 条校验和全部一致。

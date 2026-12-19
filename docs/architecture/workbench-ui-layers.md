@@ -1,0 +1,48 @@
+# 工作台前端分层与前后端逻辑闭环
+
+更新：2026-12-19
+
+## 分层
+
+1. **Contracts / Host**
+   - `contracts/autov-contracts` 定义请求、响应与领域对象。
+   - `apps/autov-app` 是唯一 Host 用例入口；前端从不直接读写领域数据。
+2. **Bridge / Adapter**
+   - `apps/workbench/src/tauri-bridge.mjs` 只把 UI 意图映射为带 `method` 的 HostRequest，并校验响应变体。
+   - `apps/workbench/src/host-adapter.mjs` 规整项目卡片投影。
+   - 业务错误不吞掉为假成功；Host 结构化错误继续保留到 UI 文案映射。
+3. **Session state**
+   - `editor-context.mjs` 只保存临时窗口状态：view / selection / playhead / generation。
+   - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
+4. **Pure helpers**
+   - `format.mjs`：RationalTime 秒数、Transform 摘要、内容哈希截断（无 DOM/Host 依赖）。
+   - `recovery.mjs`：按 actor/project 隔离的短期本机恢复副本。
+   - `locate.mjs`：稳定 CheckTarget 到选区与目标 ID 的纯映射。
+   - `errors.mjs`：Host 错误到本地化下一步文案。
+5. **Reusable UI components**
+   - `components/filter-bar.mjs`：只生成 DOM 与转发点击；筛选状态归调用方所有。项目/任务/交付/素材筛选共用该组件。
+   - 详情、stage、Inspector 等由工作台组合；共享逻辑优先放入 pure helper 或 component，而不是复制状态。
+
+## 前后端闭环示例：候选编辑
+
+1. 用户在真实 canvas / 时间轴 / Inspector 选择 scene、layer 或文本片段。
+2. UI 调用 `preview_change`，发送真实 scene_id/layer_id、base Revision 与命令。
+3. Host 返回 ProposalPreview；UI 只保存预览引用并展示差异，**不升格为 Revision**。
+4. 用户点击采用：调用 `adopt_proposal`，携带 expected base/input drafts/idempotency key。
+5. 成功后重新读取项目卡片、Revision、草稿与 checks；短期的本地输入保留到 Host 确认后才清理。
+6. 取消候选只清候选状态，不删除草稿、不改写已采用 Revision。
+
+当前闭环覆盖：
+- `set_layer_text`（含选区替换）
+- `set_layer_opacity`
+- `set_layer_transform`
+- `set_scene_duration`
+- `add_scene` / `remove_scene`
+- `add_layer`（Text / Rect / 已 attached Image asset）
+
+## 约束
+
+- 示例 HTML 的示范项目、镜头或任务数据不得进入实现；页面只消费 Host 返回的动态数据。
+- 未接入的 AI 推理在 UI 明确标注边界，不伪造模型结果。
+- Rust 领域写入只经 Host 用例；前端不新增领域表、不改 SQLite，不绕过权限。
+- 正式任务完成仍需要真实桌面交互、读屏/焦点测试与验收记录；自动化通过不等于 Base 完成。

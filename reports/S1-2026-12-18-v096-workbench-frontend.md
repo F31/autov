@@ -522,3 +522,10 @@
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
+
+## 补记：前端分层重构（format + filter-bar）
+- 将 RationalTime 秒数、Transform 摘要、内容哈希截断抽到纯模块 apps/workbench/src/format.mjs，app.mjs 不再重复实现。
+- 新增可复用 apps/workbench/src/components/filter-bar.mjs，项目/任务/交付/素材筛选共用；只生成 DOM，由调用方拥有筛选状态。
+- 新增 docs/architecture/workbench-ui-layers.md 记录 Host contract → bridge/adapter → session state → pure helpers → reusable components → DOM 的分层与候选闭环。
+- 新增 format-components 测试，Node 测试合计 69 passed / 0 failed。
+- 桌面壳重建 5m15s，最新部署包 25,615,952 字节，SHA-256 68f2855d0c496a24e98f048c406d31eb30b47eada97f320f92da8c59bc50129d。

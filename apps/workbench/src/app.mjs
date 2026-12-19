@@ -16,6 +16,8 @@ import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
 import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
 import { errorMessageKey } from "./errors.mjs";
 import { selectionForCheckTarget, targetIdentity } from "./locate.mjs";
+import { durationSeconds, transformSummary } from "./format.mjs";
+import { createFilterBar } from "./components/filter-bar.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -355,27 +357,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           });
           page.append(clearSearch);
         }
-        const filters = element(document, "div");
-        filters.className = "project-filters";
-        filters.setAttribute("aria-label", copy("projects.filtersLabel"));
-        for (const key of ["all", "active", "archived", "recycled"]) {
-          const filterButton = element(document, "button", copy(`projects.filter.${key}`));
-          filterButton.type = "button";
-          filterButton.setAttribute("aria-pressed", String(projectStateFilter === key));
-          filterButton.addEventListener("click", () => {
-            projectStateFilter = key;
-            render();
-          });
-          filters.append(filterButton);
-        }
-        const draftsFilter = element(document, "button", copy("projects.draftsOnly"));
-        draftsFilter.type = "button";
-        draftsFilter.setAttribute("aria-pressed", String(projectDraftsOnly));
-        draftsFilter.addEventListener("click", () => {
-          projectDraftsOnly = !projectDraftsOnly;
-          render();
+        const filters = createFilterBar(document, {
+          label: copy("projects.filtersLabel"),
+          options: [
+            ...["all", "active", "archived", "recycled"].map((key) => ({
+              label: copy(`projects.filter.${key}`),
+              pressed: projectStateFilter === key,
+              onSelect: () => {
+                projectStateFilter = key;
+                render();
+              }
+            })),
+            {
+              label: copy("projects.draftsOnly"),
+              pressed: projectDraftsOnly,
+              onSelect: () => {
+                projectDraftsOnly = !projectDraftsOnly;
+                render();
+              }
+            }
+          ]
         });
-        filters.append(draftsFilter);
         page.append(filters);
         if (projectStateFilter !== "all" || projectDraftsOnly) {
           const clearProjectFilters = element(document, "button", copy("projects.clearFilters"));
@@ -486,19 +488,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         });
         page.append(scopeButton);
-        const deliveryFilters = element(document, "div");
-        deliveryFilters.className = "project-filters";
-        deliveryFilters.setAttribute("aria-label", copy("delivery.filterLabel"));
-        for (const key of ["all", "accepted", "ready_for_review", "blocked"]) {
-          const filterButton = element(document, "button", copy(`delivery.filter.${key}`));
-          filterButton.type = "button";
-          filterButton.setAttribute("aria-pressed", String(deliveryStatusFilter === key));
-          filterButton.addEventListener("click", () => {
-            deliveryStatusFilter = key;
-            render();
-          });
-          deliveryFilters.append(filterButton);
-        }
+        const deliveryFilters = createFilterBar(document, {
+          label: copy("delivery.filterLabel"),
+          options: ["all", "accepted", "ready_for_review", "blocked"].map((key) => ({
+            label: copy(`delivery.filter.${key}`),
+            pressed: deliveryStatusFilter === key,
+            onSelect: () => {
+              deliveryStatusFilter = key;
+              render();
+            }
+          }))
+        });
         page.append(deliveryFilters);
         if (deliveryScope !== "project" || deliveryStatusFilter !== "all") {
           const clearDeliveryFilters = element(document, "button", copy("delivery.clearFilters"));
@@ -588,35 +588,29 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             });
             page.append(clearSearch);
           }
-          const availabilityFilters = element(document, "div");
-          availabilityFilters.className = "project-filters";
-          availabilityFilters.setAttribute("aria-label", copy("materials.filterLabel"));
-          for (const key of ["all", "available", "unavailable"]) {
-            const filterButton = element(document, "button", copy(key === "all" ? "materials.filter.all" : `materials.${key}`));
-            filterButton.type = "button";
-            filterButton.setAttribute("aria-pressed", String(assetAvailabilityFilter === key));
-            filterButton.addEventListener("click", () => {
-              assetAvailabilityFilter = key;
-              render();
-            });
-            availabilityFilters.append(filterButton);
-          }
+          const availabilityFilters = createFilterBar(document, {
+            label: copy("materials.filterLabel"),
+            options: ["all", "available", "unavailable"].map((key) => ({
+              label: copy(key === "all" ? "materials.filter.all" : `materials.${key}`),
+              pressed: assetAvailabilityFilter === key,
+              onSelect: () => {
+                assetAvailabilityFilter = key;
+                render();
+              }
+            }))
+          });
           page.append(availabilityFilters);
-          const scopeFilters = element(document, "div");
-          scopeFilters.className = "project-filters";
-          scopeFilters.setAttribute("aria-label", copy("materials.scopeFilterLabel"));
-          for (const key of ["all", "workspace", "project"]) {
-            const filterButton = element(document, "button", copy(key === "all"
-              ? "materials.scopeFilter.all"
-              : `materials.scope.${key}`));
-            filterButton.type = "button";
-            filterButton.setAttribute("aria-pressed", String(assetScopeFilter === key));
-            filterButton.addEventListener("click", () => {
-              assetScopeFilter = key;
-              render();
-            });
-            scopeFilters.append(filterButton);
-          }
+          const scopeFilters = createFilterBar(document, {
+            label: copy("materials.scopeFilterLabel"),
+            options: ["all", "workspace", "project"].map((key) => ({
+              label: copy(key === "all" ? "materials.scopeFilter.all" : `materials.scope.${key}`),
+              pressed: assetScopeFilter === key,
+              onSelect: () => {
+                assetScopeFilter = key;
+                render();
+              }
+            }))
+          });
           page.append(scopeFilters);
           if (assetQuery || assetAvailabilityFilter !== "all" || assetScopeFilter !== "all") {
             const clearFilters = element(document, "button", copy("materials.clearFilters"));
@@ -759,19 +753,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         page.append(element(document, "h1", copy("jobs.title")));
         page.append(element(document, "p", copy("jobs.subtitle")));
         if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
-        const jobFilters = element(document, "div");
-        jobFilters.className = "project-filters";
-        jobFilters.setAttribute("aria-label", copy("jobs.filtersLabel"));
-        for (const key of ["all", "active", "succeeded", "failed", "cancelled"]) {
-          const filterButton = element(document, "button", copy(`jobs.filter.${key}`));
-          filterButton.type = "button";
-          filterButton.setAttribute("aria-pressed", String(jobFilter === key));
-          filterButton.addEventListener("click", () => {
-            jobFilter = key;
-            render();
-          });
-          jobFilters.append(filterButton);
-        }
+        const jobFilters = createFilterBar(document, {
+          label: copy("jobs.filtersLabel"),
+          options: ["all", "active", "succeeded", "failed", "cancelled"].map((key) => ({
+            label: copy(`jobs.filter.${key}`),
+            pressed: jobFilter === key,
+            onSelect: () => {
+              jobFilter = key;
+              render();
+            }
+          }))
+        });
         page.append(jobFilters);
         if (jobFilter !== "all") {
           const clearJobFilters = element(document, "button", copy("jobs.clearFilters"));
@@ -2443,14 +2435,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
-  function durationSeconds(duration) {
-    const ticks = Number(duration?.ticks ?? 0);
-    const numerator = Number(duration?.timebase_num ?? 0);
-    const denominator = Number(duration?.timebase_den ?? 0);
-    if (!Number.isFinite(ticks) || numerator <= 0 || denominator <= 0) return 0;
-    return (ticks * numerator) / denominator;
-  }
-
   async function previewSceneDuration(scene) {
     if (!context.projectId || !bridge || !context.revisionId) return;
     if (scene?.duration?.kind !== "fixed" || !scene.duration.duration) return;
@@ -2715,10 +2699,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  function transformSummary(transform) {
-    return `x ${transform.x ?? 0} · y ${transform.y ?? 0} · scale ${transform.scale_x ?? 1}×${transform.scale_y ?? 1} · rotation ${transform.rotation_deg ?? 0}°`;
   }
 
   async function previewLayerTransform(sceneId, layerId) {
