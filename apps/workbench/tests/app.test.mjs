@@ -1118,3 +1118,36 @@ test("new project form creates a real Host project and opens it", async () => {
   assert.equal(controller.getState().context.projectId, "p2");
   assert.equal(textOf(document.root).includes("全新项目"), true);
 });
+
+test("add scene button previews a real add_scene command for an empty project", async () => {
+  const document = new FakeDocument();
+  let request;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "空项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return { revision_id: "r7", composition: { scenes: [] } };
+    },
+    async previewChange(input) {
+      request = input;
+      return { proposal_id: "prop-add", base_revision_id: "r7", changed_objects: [{ kind: "scene", id: "scene-new" }], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  const addScene = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Add scene");
+  assert.ok(addScene);
+  addScene.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(request.commands[0].command, "add_scene");
+  assert.equal(request.commands[0].duration.ticks, 5);
+  assert.equal(request.commands[0].duration.timebase_num, 1);
+  assert.equal(request.commands[0].duration.timebase_den, 1);
+});

@@ -1180,6 +1180,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           left.append(sceneItem);
         }
       }
+      const addScene = element(document, "button", copy("sceneList.add"));
+      addScene.type = "button";
+      addScene.addEventListener("click", () => void previewAddScene());
+      left.append(addScene);
 
       const stageToolbar = element(document, "div");
       stageToolbar.className = "previewtoolbar";
@@ -2423,6 +2427,33 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  async function previewAddScene() {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "add_scene",
+          scene_id: `scene-${requestNonce()}`,
+          duration: { ticks: 5, timebase_num: 1, timebase_den: 1 }
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "add-scene";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   async function previewLayerOpacity(sceneId, layerId) {
     if (!context.projectId || !bridge || !context.revisionId) return;
     const projectId = context.projectId;
@@ -2824,6 +2855,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewCandidate,
     previewTextRewrite,
     previewSceneDuration,
+    previewAddScene,
     previewLayerOpacity,
     previewLayerTransform,
     replaceInspectorSelection,
