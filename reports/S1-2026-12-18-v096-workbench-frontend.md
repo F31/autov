@@ -115,3 +115,8 @@
 
 - 新增 `src/locate.mjs`：将检查快照的 Scene/Layer `CheckTarget` 按稳定 scene_id/layer_id 映射为 EditorContext `scene`/`object` 选区；Asset、Revision 或畸形目标不改变当前选区。
 - `revalidateIssue` 成功后应用选区并保留 generation/project 迟到隔离；新增 2 个映射测试，Node 测试合计 **32 passed / 0 failed**。仍缺完整画布滚动定位、目标删除后的只读历史视图和真实桌面验收。
+
+## 补记：导出 head 冲突后的重选闭环
+
+- `confirmExport` 捕获 `export_head_changed`（details.reason）时自动通过 Host 重新读取项目卡片，更新 EditorContext 的 revisionId/revisionNumber，再显示本地化“版本已变化，请重新选择导出版本”提示。
+- 新增 Fake DOM 测试模拟 r7→r8 的 head 冲突；验证 context 刷新为 r8 且显示下一步文案。Node 测试合计 **33 passed / 0 failed**；全量 Rust 基线仍为 **380 passed / 2 ignored**。

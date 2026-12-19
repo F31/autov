@@ -180,3 +180,37 @@ test("adopting a candidate refreshes the revision projection and keeps drafts", 
   assert.equal(textOf(document.root).includes("Candidate adopted"), true);
   assert.equal(textOf(document.root).includes("Draft d1 · sequence 2"), true);
 });
+
+test("export head conflict refreshes the revision and shows the reselect next step", async () => {
+  const document = new FakeDocument();
+  let revision = "r7";
+  let revisionNumber = 7;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: revision, head_revision_number: revisionNumber }] };
+    },
+    async listEditingDrafts() { return []; },
+    async prepareExport() { return { head_revision_id: "r7", draft_count: 0 }; },
+    async confirmExport() {
+      revision = "r8";
+      revisionNumber = 8;
+      const error = new Error("head changed");
+      error.code = "revision_conflict";
+      error.details = { reason: "export_head_changed" };
+      throw error;
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  await controller.prepareExport();
+  await controller.confirmExport();
+  assert.equal(controller.getState().context.revisionId, "r8");
+  assert.equal(controller.getState().context.revisionNumber, 8);
+  assert.equal(
+    textOf(document.root).includes("The version changed; select the export version again"),
+    true
+  );
+});

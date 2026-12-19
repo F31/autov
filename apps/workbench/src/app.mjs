@@ -632,6 +632,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       interactionError = null;
     } catch (error) {
       interactionError = errorMessageKey(error);
+      if (error?.details?.reason === "export_head_changed") {
+        await reloadProjects();
+      }
     }
     render();
   }
