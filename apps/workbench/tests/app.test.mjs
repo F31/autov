@@ -133,3 +133,50 @@ test("draft save failure keeps input and recovery copy; retry success clears it"
   assert.equal(savedRequests[1].expectedSeq, 0);
   assert.equal(textOf(document.root).includes("Draft d1 · sequence 1"), true);
 });
+
+test("adopting a candidate refreshes the revision projection and keeps drafts", async () => {
+  const document = new FakeDocument();
+  let revision = "r7";
+  let revisionNumber = 7;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: revision, head_revision_number: revisionNumber }] };
+    },
+    async listEditingDrafts() {
+      return [{ draft_id: "d1", draft_seq: 2, kind: "script", target: { kind: "project_root" } }];
+    },
+    async previewChange() {
+      return {
+        proposal_id: "proposal-1",
+        base_revision_id: "r7",
+        input_drafts: [],
+        changed_objects: [{ object_id: "o1" }]
+      };
+    },
+    async adoptProposal(request) {
+      assert.equal(request.expectedBaseRevisionId, "r7");
+      revision = "r8";
+      revisionNumber = 8;
+      return { unchanged: false, consumed_drafts: [] };
+    },
+    async dismissProposal() {
+      throw new Error("dismiss should not be called on adoption");
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  const textareas = descendants(document.root).filter((node) => node.tagName === "textarea");
+  assert.equal(textareas.length, 2);
+  textareas[1].value = '[{"kind":"set_project_name"}]';
+  textareas[1].dispatch("input");
+  await controller.previewCandidate();
+  await controller.adoptCandidate();
+  await controller.loadDrafts();
+  assert.equal(controller.getState().context.revisionId, "r8");
+  assert.equal(controller.getState().context.revisionNumber, 8);
+  assert.equal(textOf(document.root).includes("Candidate adopted"), true);
+  assert.equal(textOf(document.root).includes("Draft d1 · sequence 2"), true);
+});

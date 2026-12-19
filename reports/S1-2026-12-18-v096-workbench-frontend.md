@@ -88,3 +88,8 @@
 - 新增最小 Fake DOM 测试驱动真实 `createWorkbench` 控制器；通过 Host bridge 注入 `save_draft` 失败。
 - 验证失败时输入保持、恢复副本保留、英文错误状态显示、请求携带 expectedSeq/baseRevisionId；随后注入成功响应，恢复副本被清理、草稿列表动态刷新为 Host 返回的新草稿。
 - Node 测试合计 **25 passed / 0 failed**；仍未完成真实 Tauri WebView/桌面故障注入与其它操作错误路径验收。
+
+## 补记：采用候选后的 head/Revision 刷新
+
+- 修复候选采用后前端仍持有旧 Revision 的问题：采用成功后重新通过 Host 读取项目卡片，更新当前 EditorContext 的 revisionId/revisionNumber，再刷新草稿列表。
+- 新增 Fake DOM 测试：模拟 r7→r8 的采用结果，验证前端 context 更新为 r8 且草稿列表仍动态保留；Node 测试合计 **26 passed / 0 failed**。

@@ -423,11 +423,34 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = null;
       candidateState = "adopted";
+      await reloadProjects();
       void loadDrafts();
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function reloadProjects() {
+    if (!bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const loaded = await loadWorkbench(bridge, actorId);
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      projects = [...loaded];
+      const current = projects.find((project) => project.projectId === context.projectId);
+      if (current) {
+        context = {
+          ...context,
+          revisionId: current.revisionId,
+          revisionNumber: current.revisionNumber
+        };
+      }
+    } catch {
+      // Keep the last confirmed project projection; the next explicit reload can recover.
+    }
+    render();
   }
 
   async function dismissCandidate() {
@@ -523,6 +546,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     revalidateIssue,
     prepareExport,
     confirmExport,
+    reloadProjects,
     loadDrafts,
     saveDraftNow,
     previewCandidate,
