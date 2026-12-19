@@ -151,3 +151,7 @@
 ## 2026-12-19 补记：Inspector 文本选区替换打包
 
 - 加入文本选区局部替换后重建桌面壳（5m09s）并打包：最新 zip 25,592,448 字节，SHA-256 `4778d9fe220fea1fa4bd9a3cc65105681c14795b8391a535c1379bb0176b7003`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：命名版本保存/恢复打包
+
+- 项目菜单补齐 name_revision / restore_named_version 操作后重建桌面壳（6m06s）并打包：最新 zip 25,593,198 字节，SHA-256 `8530af6553d578e83c9bac05b5b223ce7c81615ab60df4a9cd4dbbe46ddb3ec7`，17 个 manifest 文件/18 条校验和全部一致。

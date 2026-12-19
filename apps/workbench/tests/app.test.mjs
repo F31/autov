@@ -483,3 +483,45 @@ test("checks panel shows real severity message suggestion and evidence state", a
   assert.equal(text.includes("Missing source evidence"), true);
   assert.equal(text.includes("0 errors · 1 warnings · 0 info · 0 blocking"), true);
 });
+
+test("project menu saves a named version and restores a copy through Host", async () => {
+  const document = new FakeDocument();
+  let versions = [];
+  let restored = false;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return versions; },
+    async listProjectDeliveries() { return []; },
+    async nameRevision({ label }) {
+      const version = { version_id: "v1", project_id: "p1", revision_id: "r7", label };
+      versions = [version];
+      return version;
+    },
+    async restoreNamedVersion() {
+      restored = true;
+      return { project: { project_id: "p2" } };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.toggleProjectMenu();
+  const label = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Named version label");
+  assert.ok(label);
+  label.value = "送审前";
+  label.dispatch("input");
+  await controller.saveNamedVersion();
+  assert.equal(versions.length, 1);
+  assert.equal(textOf(document.root).includes("Named version saved"), true);
+  const restore = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Restore as copy");
+  assert.ok(restore);
+  restore.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await controller.loadNamedVersions();
+  assert.equal(restored, true);
+  assert.equal(textOf(document.root).includes("Restored as an independent copy"), true);
+});

@@ -188,6 +188,7 @@ button:hover { background: #ffffff0b; border-color: #485365; }
   box-shadow: 0 12px 30px #0003;
 }
 .menu-panel h3 { margin-top: 0; color: var(--accent); }
+.menu-panel .version-label-input { width: 100%; margin: 8px 0; }
 
 .field { width: 100%; min-height: 96px; margin-top: 8px; resize: vertical; line-height: 1.65; }
 .code-field { min-height: 130px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }

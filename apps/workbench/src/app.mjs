@@ -57,6 +57,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
+  let versionLabel = "";
+  let versionActionState = "idle";
   let revision = null;
   let deliveries = null;
   let deliveriesState = "idle";
@@ -480,12 +482,39 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           menu.append(element(document, "p", copy("menu.noVersions")));
         } else {
           for (const version of namedVersions) {
-            menu.append(element(document, "p", copy("menu.versionItem", {
+            const versionRow = element(document, "p");
+            versionRow.append(element(document, "span", copy("menu.versionItem", {
               label: version.label,
               revision: version.revision_id
             })));
+            const restoreButton = element(document, "button", copy("menu.restoreCopy"));
+            restoreButton.type = "button";
+            restoreButton.addEventListener("click", () => void restoreNamedVersion(version));
+            versionRow.append(restoreButton);
+            menu.append(versionRow);
           }
         }
+        const versionInput = element(document, "input");
+        versionInput.type = "text";
+        versionInput.className = "version-label-input";
+        versionInput.placeholder = copy("menu.versionPlaceholder");
+        versionInput.setAttribute("aria-label", copy("menu.versionLabel"));
+        versionInput.value = versionLabel;
+        versionInput.addEventListener("input", () => {
+          versionLabel = versionInput.value;
+        });
+        menu.append(versionInput);
+        const saveVersion = element(document, "button", copy("menu.saveVersion"));
+        saveVersion.className = "primary";
+        saveVersion.type = "button";
+        saveVersion.addEventListener("click", () => void saveNamedVersion());
+        menu.append(saveVersion);
+        const versionStateKey = versionActionState === "saved" ? "menu.versionSaved"
+          : versionActionState === "restored" ? "menu.versionRestored"
+            : versionActionState === "empty" ? "menu.versionEmpty"
+              : versionActionState === "failed" ? "menu.versionFailed"
+                : null;
+        if (versionStateKey) menu.append(statusMessage(document, copy(versionStateKey)));
         menu.append(element(document, "h4", copy("menu.deliveries")));
         if (deliveriesState === "loading") {
           menu.append(statusMessage(document, copy("menu.deliveriesLoading")));
@@ -895,6 +924,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     candidateState = "idle";
     projectMenuOpen = false;
     namedVersions = [];
+    versionLabel = "";
+    versionActionState = "idle";
     revision = null;
     deliveries = null;
     deliveriesState = "idle";
@@ -942,6 +973,53 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     } catch {
       // Leave the localized empty state; the project menu remains usable.
     }
+  }
+
+  async function saveNamedVersion() {
+    if (!context.projectId || !bridge) return;
+    const label = versionLabel.trim();
+    if (!label) {
+      versionActionState = "empty";
+      render();
+      return;
+    }
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      await bridge.nameRevision({
+        actorId,
+        projectId,
+        revisionId: context.revisionId,
+        label
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      versionActionState = "saved";
+      versionLabel = "";
+      await loadNamedVersions();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function restoreNamedVersion(version) {
+    if (!context.projectId || !bridge || !version) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      await bridge.restoreNamedVersion({
+        actorId,
+        projectId,
+        versionId: version.version_id
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      versionActionState = "restored";
+      await reloadProjects();
+      await loadNamedVersions();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function toggleProjectMenu() {
@@ -1363,6 +1441,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     reloadProjects,
     loadDrafts,
     loadNamedVersions,
+    saveNamedVersion,
+    restoreNamedVersion,
     loadDeliveries,
     loadAssetLibrary,
     loadJobs,

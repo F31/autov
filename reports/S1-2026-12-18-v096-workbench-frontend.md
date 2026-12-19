@@ -225,3 +225,9 @@
 
 - 选中 Text 图层后，Inspector 新增“选中片段的替换文本”与“替换选区”按钮：读取 textarea 的真实 selectionStart/End，将选中片段仅在候选文本中替换，再统一走 Host preview_change/差异/采用；取消候选不会改写手工已采用文本。新增 Fake DOM 选区替换断言，Node 测试仍为 **46 passed / 0 failed**。
 - 桌面壳重建 5m09s，最新部署包 25,592,448 字节，SHA-256 `4778d9fe220fea1fa4bd9a3cc65105681c14795b8391a535c1379bb0176b7003`。
+
+## 补记：命名版本保存与恢复副本
+
+- 项目名 ▾ 菜单补齐 R4 关键闭环：版本标签输入 +“保存命名版本”调用 Host `name_revision`（当前 Revision/actor）；每个命名版本显示“恢复为副本”调用 `restore_named_version`，成功后刷新项目列表与命名版本并显示本地化结果；空标签/失败有本地化状态。
+- 新增桥接与 Fake DOM 测试覆盖 name/restore；Node 测试合计 **48 passed / 0 failed**。
+- 桌面壳重建 6m06s，最新部署包 25,593,198 字节，SHA-256 `8530af6553d578e83c9bac05b5b223ce7c81615ab60df4a9cd4dbbe46ddb3ec7`。

@@ -204,6 +204,27 @@ test("Tauri bridge maps named version listing for the project menu", async () =>
   assert.equal(observed.project_id, "p1");
 });
 
+test("Tauri bridge maps naming and restoring a named version", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    if (args.request.method === "name_revision") {
+      return { response: "named_version", content: { version_id: "v1", revision_id: "r7", label: "送审前" } };
+    }
+    return { response: "project_copied", content: { project: { project_id: "p2" } } };
+  }, { workspaceId: "ws-session" });
+  const named = await bridge.nameRevision({ actorId: "alice", projectId: "p1", revisionId: "r7", label: "送审前" });
+  assert.equal(named.version_id, "v1");
+  const restored = await bridge.restoreNamedVersion({ actorId: "alice", projectId: "p1", versionId: "v1" });
+  assert.equal(restored.project.project_id, "p2");
+  assert.equal(requests[0].method, "name_revision");
+  assert.equal(requests[0].revision_id, "r7");
+  assert.equal(requests[0].label, "送审前");
+  assert.equal(requests[1].method, "restore_named_version");
+  assert.equal(requests[1].source_project_id, "p1");
+  assert.equal(requests[1].version_id, "v1");
+});
+
 test("Tauri bridge maps project delivery listing for the project menu", async () => {
   let observed;
   const bridge = createTauriBridge(async (_command, args) => {
