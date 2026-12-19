@@ -682,3 +682,26 @@ test("selected scene previews a fixed-duration change through Host", async () =>
   assert.equal(previewRequest.commands[0].duration.ticks, 8);
   assert.equal(textOf(document.root).includes("Duration diff: 5s → 8s"), true);
 });
+
+test("review drafts from export warning moves focus to the draft editor", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async prepareExport() { return { head_revision_id: "r7", draft_count: 1 }; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.prepareExport();
+  const review = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Review drafts");
+  assert.ok(review);
+  review.dispatch("click");
+  assert.equal(document.activeElement.getAttribute("aria-label"), "Draft content");
+  assert.equal(textOf(document.root).includes("Continue with adopted version"), false);
+});

@@ -969,6 +969,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           saveDrafts.addEventListener("click", () => {
             exportPrepared = null;
             render();
+            const draftField = root.querySelectorAll("[data-focus-key]")
+              .find((node) => getFocusKey(node) === "draft.input");
+            restoreFocus(root, "draft.input");
+            if (draftField && typeof draftField.scrollIntoView === "function") {
+              draftField.scrollIntoView({ block: "center" });
+            }
           });
           right.append(saveDrafts);
         }

@@ -254,3 +254,8 @@
 
 - 选中真实 Scene 后 Inspector 显示场景固定时长（秒）、输入与“预演时长修改”：按原 RationalTime timebase 生成 `set_scene_duration` 命令，经 Host preview_change 显示 5s → 8s 等时长差异，然后沿用采用/取消；Auto 时长场景不伪造固定数值。新增 Fake DOM 时长预演测试，Node 测试合计 **54 passed / 0 failed**。
 - 桌面壳重建 5m36s，最新部署包 25,598,917 字节，SHA-256 `ccf628044b2ae5cda41d5000dedff696344fac1d4d9d6ff60a0189d92cedff7b`。
+
+## 补记：导出遇草稿“查看草稿”真实聚焦
+
+- 点击导出警告中的“查看草稿”现在关闭导出准备、重渲染并把焦点恢复到 `draft.input`（支持 scrollIntoView），不再只是无反馈消失；新增 Fake DOM 焦点断言，Node 测试合计 **55 passed / 0 failed**。
+- 桌面壳重建 5m19s，最新部署包 25,598,964 字节，SHA-256 `839ed73f32c05fbe3ab67f8b9f08a90d6758696c08e0e9e5aaa5d622f71f1d7f`。
