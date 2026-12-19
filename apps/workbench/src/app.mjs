@@ -626,6 +626,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
                 ? copy("materials.available")
                 : copy("materials.unavailable")));
               card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
+              if (entry.access_scope?.kind === "project" && entry.owner_project_id) {
+                const owner = projects.find((project) => project.projectId === entry.owner_project_id);
+                card.append(element(document, "p", copy("materials.owner", {
+                  name: owner?.name ?? entry.owner_project_id
+                })));
+              }
               const purpose = assetPurposes[asset.asset_id] ?? "editing";
               const purposeSelect = element(document, "select");
               purposeSelect.setAttribute("aria-label", copy("materials.purposeLabel"));
