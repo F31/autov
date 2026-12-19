@@ -485,6 +485,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           deliveryFilters.append(filterButton);
         }
         page.append(deliveryFilters);
+        if (deliveryScope !== "project" || deliveryStatusFilter !== "all") {
+          const clearDeliveryFilters = element(document, "button", copy("delivery.clearFilters"));
+          clearDeliveryFilters.type = "button";
+          clearDeliveryFilters.addEventListener("click", () => {
+            deliveryScope = "project";
+            deliveryStatusFilter = "all";
+            if (context.projectId) void loadDeliveries();
+            else render();
+          });
+          page.append(clearDeliveryFilters);
+        }
         const matchesDeliveryStatus = (report) =>
           deliveryStatusFilter === "all" || report.delivery_status === deliveryStatusFilter;
         const visibleAllDeliveries = allDeliveries.filter(({ report }) => matchesDeliveryStatus(report));
@@ -700,6 +711,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           jobFilters.append(filterButton);
         }
         page.append(jobFilters);
+        if (jobFilter !== "all") {
+          const clearJobFilters = element(document, "button", copy("jobs.clearFilters"));
+          clearJobFilters.type = "button";
+          clearJobFilters.addEventListener("click", () => {
+            jobFilter = "all";
+            render();
+          });
+          page.append(clearJobFilters);
+        }
         const visibleJobs = jobs.filter((job) => {
           if (jobFilter === "all") return true;
           if (jobFilter === "active") {

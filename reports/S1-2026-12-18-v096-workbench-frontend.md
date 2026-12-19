@@ -419,6 +419,11 @@
 
 - 只要 assetQuery、可用性筛选或访问范围筛选任一非默认，就显示“清除筛选”：一次重置搜索词/available/scope 并重新调用 Host search_asset_library，避免逐项清除。Node 测试仍为 **63 passed / 0 failed**。
 - 桌面壳重建 2m39s，最新部署包 25,609,446 字节，SHA-256 `1007c6555d17e9489e78082f84111f4f3da205ac13c069b430fe08dca5c35c4e`。
+
+## 补记：任务/交付一键清除筛选
+
+- 任务状态筛选非“全部”时显示“清除任务筛选”；交付范围或状态筛选非默认时显示“清除交付筛选”，一次恢复默认（任务 all；交付 current project + all status）并重新读取当前项目交付。Node 测试仍为 **63 passed / 0 failed**。
+- 桌面壳重建 3m19s，最新部署包 25,609,458 字节，SHA-256 `976d7e572b2857d731f3eb9032dae0fd01c71b17b0929d2d45a0a058b0178dee`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
