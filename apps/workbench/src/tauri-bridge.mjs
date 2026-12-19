@@ -79,7 +79,7 @@ export function createTauriBridge(invoke, options = {}) {
           states,
           drafts_only: draftsOnly
         },
-        "projects"
+        "project_cards"
       );
       if (!Array.isArray(content)) {
         throw new HostContractError("Host projects response must be an array");

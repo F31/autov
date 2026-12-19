@@ -130,3 +130,9 @@
 
 - 项目名 ▾ 菜单内新增当前 actor 草稿数量/空状态；Host `save_draft` 成功后同时显示“已保存”与“草稿已存本机·未采用”，并将二者作为读屏状态消息。
 - 更新 Fake DOM 保存成功断言；Node 测试仍为 **34 passed / 0 failed**。
+
+## 补记：按 R4 指南/原型重构工作台视觉与信息架构
+
+- 新增 `apps/workbench/styles.css`：采用 R4 深色设计 token（bg/header/panel/line/text/sub/accent/mint/amber/red/field/stage），品牌顶栏、项目工具条、四视图标签、三栏 editorbody（左资料/草稿、中间舞台、右属性/检查/候选/导出）与空状态/响应式布局。
+- `app.mjs` 重排为 R4 信息架构：品牌栏显示标题、中文标记、本地工作区徽标与语言选择；项目栏显示项目下拉、项目名 ▾ 菜单、当前 Revision 与四视图标签；左侧放置保存/版本菜单与动态草稿/恢复状态；中间舞台显示当前视图、稳定选区与 Revision；右侧 Inspector 放置候选、检查计数/问题目标/复查、导出确认与错误下一步。
+- 所有项目、Revision、命名版本、交付、草稿、检查、错误仍来自 Host 动态数据；i18n zh-CN/en 新增 badge/舞台提示文案。原型静态示范项目数据未复制。

@@ -8,7 +8,7 @@ test("Tauri bridge maps list_projects to the tagged Host request envelope", asyn
   const bridge = createTauriBridge(async (command, args) => {
     calls.push({ command, args });
     return {
-      response: "projects",
+      response: "project_cards",
       content: [{ project_id: "p1", name: "动态项目", head_revision_id: "r1", head_revision_number: 1 }]
     };
   }, { workspaceId: "ws-session" });

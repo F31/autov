@@ -63,10 +63,19 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     root.replaceChildren();
     document.title = copy("app.title");
     document.documentElement.lang = context.locale;
-    const header = element(document, "header");
-    header.append(element(document, "h1", copy("app.title")), element(document, "p", copy("app.subtitle")));
+    root.className = "shell";
 
+    const header = element(document, "header");
+    header.className = "brand";
+    const mark = element(document, "span", "映");
+    mark.className = "mark";
+    const brandCopy = element(document, "div");
+    brandCopy.className = "brand-copy";
+    brandCopy.append(element(document, "h1", copy("app.title")), element(document, "p", copy("app.subtitle")));
+    const badge = element(document, "span", copy("app.badge"));
+    badge.className = "status-badge";
     const language = element(document, "select");
+    language.className = "locale-select";
     markFocusable(language, "locale");
     language.setAttribute("aria-label", copy("language.label"));
     for (const locale of SUPPORTED_LOCALES) {
@@ -76,9 +85,10 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       language.append(option);
     }
     language.addEventListener("change", () => setLocale(language.value));
-    header.append(language);
+    header.append(mark, brandCopy, badge, language);
 
     const projectSelect = element(document, "select");
+    projectSelect.className = "project-select";
     markFocusable(projectSelect, "project");
     projectSelect.setAttribute("aria-label", copy("projects.label"));
     const placeholder = element(document, "option", projects.length ? copy("projects.choose") : copy("projects.none"));
@@ -95,234 +105,285 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       if (project) switchProject(project);
     });
 
+    const projectbar = element(document, "div");
+    projectbar.className = "projectbar";
+    projectbar.append(projectSelect);
+    const project = projects.find((item) => item.projectId === context.projectId);
+    if (status === "ready" && context.projectId) {
+      const menuButton = element(document, "button", `${project?.name ?? ""} ▾`);
+      menuButton.className = "menu-trigger";
+      markFocusable(menuButton, "project.menu");
+      menuButton.type = "button";
+      menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
+      menuButton.setAttribute("aria-expanded", String(projectMenuOpen));
+      menuButton.addEventListener("click", () => void toggleProjectMenu());
+      projectbar.append(menuButton);
+    }
+    const revisionText = context.revisionNumber === null
+      ? copy("editor.noRevision")
+      : copy("editor.revision", { number: context.revisionNumber });
+    const revisionBadge = element(document, "span", revisionText);
+    revisionBadge.className = "revision-badge";
+    projectbar.append(revisionBadge);
+
     const nav = element(document, "nav");
+    nav.className = "view-tabs";
     for (const view of VIEWS) {
       const button = element(document, "button", copy(`nav.${view}`));
+      button.className = "view-tab";
       markFocusable(button, `view.${view}`);
       button.type = "button";
       button.setAttribute("aria-pressed", String(view === context.view));
       button.addEventListener("click", () => changeView(view));
       nav.append(button);
     }
+    projectbar.append(nav);
 
-    const main = element(document, "main");
-    setBusy(main, isBusy(saveState, candidateState));
-    if (status === "loading") main.textContent = copy("status.loading");
-    if (status === "hostMissing") {
-      main.textContent = copy("status.hostMissing");
-    }
-    if (status === "loadFailed") {
-      main.append(element(document, "p", copy("status.loadFailed")));
+    const editorbody = element(document, "main");
+    editorbody.className = "editorbody";
+    setBusy(editorbody, isBusy(saveState, candidateState));
+    if (status === "loading") {
+      const empty = element(document, "section", copy("status.loading"));
+      empty.className = "empty-pane";
+      editorbody.append(empty);
+    } else if (status === "hostMissing") {
+      const empty = element(document, "section", copy("status.hostMissing"));
+      empty.className = "empty-pane";
+      editorbody.append(empty);
+    } else if (status === "loadFailed") {
+      const empty = element(document, "section");
+      empty.className = "empty-pane";
+      empty.append(element(document, "p", copy("status.loadFailed")));
       const retry = element(document, "button", copy("status.retry"));
+      retry.className = "primary";
       retry.type = "button";
       retry.addEventListener("click", () => void load());
-      main.append(retry);
-    }
-    if (status === "ready") {
-      if (!context.projectId) {
-        main.append(element(document, "p", copy("editor.noProject")));
-      } else {
-        const revision = context.revisionNumber === null
-          ? copy("editor.noRevision")
-          : copy("editor.revision", { number: context.revisionNumber });
-        const selected = selectionLabelKey(context.selection);
-        main.append(
-          element(document, "p", revision),
-          element(document, "h2", copy(`panel.${context.view}`)),
-          element(document, "p", copy(selected.key, { id: selected.id }))
-        );
-        const project = projects.find((item) => item.projectId === context.projectId);
-        const menuButton = element(document, "button", `${project?.name ?? ""} ▾`);
-        markFocusable(menuButton, "project.menu");
-        menuButton.type = "button";
-        menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
-        menuButton.setAttribute("aria-expanded", String(projectMenuOpen));
-        menuButton.addEventListener("click", () => void toggleProjectMenu());
-        main.append(menuButton);
-        if (projectMenuOpen) {
-          main.append(element(document, "h3", copy("menu.title")));
-          main.append(element(document, "p", revision));
-          main.append(element(document, "h4", copy("drafts.label")));
-          main.append(element(document, "p", drafts.length === 0
-            ? copy("drafts.none")
-            : copy("drafts.count", { count: drafts.length })));
-          main.append(element(document, "h4", copy("menu.versions")));
-          if (namedVersions.length === 0) {
-            main.append(element(document, "p", copy("menu.noVersions")));
+      empty.append(retry);
+      editorbody.append(empty);
+    } else if (!context.projectId) {
+      const empty = element(document, "section", copy("editor.noProject"));
+      empty.className = "empty-pane";
+      editorbody.append(empty);
+    } else {
+      const left = element(document, "aside");
+      left.className = "leftpane pane";
+      const center = element(document, "section");
+      center.className = "centerpane mainpane";
+      const right = element(document, "aside");
+      right.className = "rightpane pane";
+
+      if (projectMenuOpen) {
+        const menu = element(document, "section");
+        menu.className = "menu-panel";
+        menu.append(element(document, "h3", copy("menu.title")));
+        menu.append(element(document, "p", revisionText));
+        menu.append(element(document, "h4", copy("drafts.label")));
+        menu.append(element(document, "p", drafts.length === 0
+          ? copy("drafts.none")
+          : copy("drafts.count", { count: drafts.length })));
+        menu.append(element(document, "h4", copy("menu.versions")));
+        if (namedVersions.length === 0) {
+          menu.append(element(document, "p", copy("menu.noVersions")));
+        } else {
+          for (const version of namedVersions) {
+            menu.append(element(document, "p", copy("menu.versionItem", {
+              label: version.label,
+              revision: version.revision_id
+            })));
+          }
+        }
+        menu.append(element(document, "h4", copy("menu.deliveries")));
+        if (deliveriesState === "loading") {
+          menu.append(statusMessage(document, copy("menu.deliveriesLoading")));
+        } else if (deliveriesState === "failed") {
+          menu.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
+        } else if (Array.isArray(deliveries)) {
+          if (deliveries.length === 0) {
+            menu.append(element(document, "p", copy("menu.noDeliveries")));
           } else {
-            for (const version of namedVersions) {
-              main.append(element(document, "p", copy("menu.versionItem", {
-                label: version.label,
-                revision: version.revision_id
+            for (const report of deliveries) {
+              menu.append(element(document, "p", copy("menu.deliveryItem", {
+                id: report.acceptance_id,
+                status: copy(`menu.deliveryStatus.${report.delivery_status}`)
               })));
             }
           }
-          main.append(element(document, "h4", copy("menu.deliveries")));
-          if (deliveriesState === "loading") {
-            main.append(statusMessage(document, copy("menu.deliveriesLoading")));
-          } else if (deliveriesState === "failed") {
-            main.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
-          } else if (Array.isArray(deliveries)) {
-            if (deliveries.length === 0) {
-              main.append(element(document, "p", copy("menu.noDeliveries")));
-            } else {
-              for (const report of deliveries) {
-                main.append(element(document, "p", copy("menu.deliveryItem", {
-                  id: report.acceptance_id,
-                  status: copy(`menu.deliveryStatus.${report.delivery_status}`)
-                })));
-              }
-            }
-          }
-          const closeMenu = element(document, "button", copy("menu.close"));
-          markFocusable(closeMenu, "project.menu.close");
-          closeMenu.type = "button";
-          closeMenu.addEventListener("click", () => {
-            projectMenuOpen = false;
-            render();
-          });
-          main.append(closeMenu);
         }
-        const draftCount = project?.draftSummary?.draft_count;
-        main.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
-        main.append(element(document, "h3", copy("drafts.label")));
-        if (drafts.length === 0) {
-          main.append(element(document, "p", copy("drafts.none")));
-        } else {
-          for (const draft of drafts) {
-            main.append(element(document, "p", copy("drafts.item", { id: draft.draft_id, seq: draft.draft_seq })));
-          }
-        }
-        const draftInput = element(document, "textarea");
-        markFocusable(draftInput, "draft.input");
-        draftInput.setAttribute("aria-label", copy("drafts.inputLabel"));
-        draftInput.placeholder = copy("drafts.placeholder");
-        draftInput.value = draftText;
-        draftInput.addEventListener("input", () => {
-          draftText = draftInput.value;
-          writeRecoveryCopy(storage, actorId, context.projectId, {
-            text: draftText,
-            baseRevisionId: context.revisionId,
-            savedAtMs: Date.now()
-          });
+        const closeMenu = element(document, "button", copy("menu.close"));
+        closeMenu.type = "button";
+        markFocusable(closeMenu, "project.menu.close");
+        closeMenu.addEventListener("click", () => {
+          projectMenuOpen = false;
+          render();
         });
-        main.append(draftInput);
-        const saveButton = element(document, "button", copy("drafts.save"));
-        markFocusable(saveButton, "draft.save");
-        saveButton.type = "button";
-        saveButton.disabled = saveState === "saving" || draftText.trim().length === 0;
-        saveButton.addEventListener("click", () => void saveDraftNow());
-        main.append(saveButton);
-        if (saveState === "saving") main.append(statusMessage(document, copy("drafts.saving")));
-        if (saveState === "saved") {
-          main.append(statusMessage(document, copy("drafts.saved")));
-          main.append(statusMessage(document, copy("drafts.savedUnadopted")));
-        }
-        if (saveState === "failed") main.append(statusMessage(document, copy("drafts.saveFailed")));
-        if (recoveredNotice) main.append(statusMessage(document, copy("drafts.recoveryFound")));
-        main.append(element(document, "h3", copy("candidates.title")));
-        const candidateInput = element(document, "textarea");
-        markFocusable(candidateInput, "candidate.input");
-        candidateInput.setAttribute("aria-label", copy("candidates.commandsLabel"));
-        candidateInput.placeholder = copy("candidates.commandsLabel");
-        candidateInput.value = candidateCommandsJson;
-        candidateInput.addEventListener("input", () => {
-          candidateCommandsJson = candidateInput.value;
-        });
-        main.append(candidateInput);
-        const previewButton = element(document, "button", copy("candidates.preview"));
-        markFocusable(previewButton, "candidate.preview");
-        previewButton.type = "button";
-        previewButton.addEventListener("click", () => void previewCandidate());
-        main.append(previewButton);
-        if (candidatePreview) {
-          main.append(element(document, "p", copy("candidates.changed", {
-            count: candidatePreview.changed_objects?.length ?? 0
-          })));
-          const adoptButton = element(document, "button", copy("candidates.adopt"));
-          markFocusable(adoptButton, "candidate.adopt");
-          adoptButton.type = "button";
-          adoptButton.addEventListener("click", () => void adoptCandidate());
-          const cancelButton = element(document, "button", copy("candidates.cancel"));
-          markFocusable(cancelButton, "candidate.cancel");
-          cancelButton.type = "button";
-          cancelButton.addEventListener("click", () => void dismissCandidate());
-          main.append(adoptButton, cancelButton);
-        }
-        for (const state of ["adopting", "adopted", "dismissed", "failed"]) {
-          if (candidateState === state) main.append(statusMessage(document, copy(`candidates.${state}`)));
-        }
-        if (interactionError) main.append(statusMessage(document, copy(interactionError)));
-        const checkButton = element(document, "button", copy("checks.refresh"));
-        markFocusable(checkButton, "checks.refresh");
-        checkButton.type = "button";
-        checkButton.addEventListener("click", () => void loadChecks());
-        main.append(checkButton);
-        if (checks === null) {
-          main.append(statusMessage(document, copy("checks.notRun")));
-        } else if (checks.stale) {
-          main.append(statusMessage(document, copy("checks.stale")));
-        } else if (checks.passed) {
-          main.append(statusMessage(document, copy("checks.passed")));
-        } else {
-          main.append(statusMessage(document, copy("checks.blocked")));
-          main.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
-        }
-        const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
-        if (issueList.length > 0) {
-          main.append(element(document, "h3", copy("checks.issuesTitle")));
-          for (const issue of issueList) {
-            const row = element(document, "p");
-            row.append(element(document, "span", issue.rule_id));
-            const identity = targetIdentity(issue.target);
-            row.append(element(document, "span", ` · ${copy(`checks.target.${identity.kind}`)} ${identity.id} · `));
-            const recheckButton = element(document, "button", copy("checks.recheck"));
-            markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
-            recheckButton.type = "button";
-            recheckButton.addEventListener("click", () => void revalidateIssue(issue));
-            row.append(recheckButton);
-            main.append(row);
-          }
-        }
-        if (checkDetail) {
-          main.append(statusMessage(document, copy("checks.detail", {
-            disposition: copy(`checks.disposition.${checkDetail.disposition}`)
-          })));
-        }
-        const exportButton = element(document, "button", copy("export.prepare"));
-        markFocusable(exportButton, "export.prepare");
-        exportButton.type = "button";
-        exportButton.addEventListener("click", () => void prepareExport());
-        main.append(exportButton);
-        if (exportPrepared) {
-          if (exportPrepared.draft_count > 0) {
-            main.append(statusMessage(document, copy("export.draftWarning", { count: exportPrepared.draft_count })));
-            const saveDrafts = element(document, "button", copy("export.reviewDrafts"));
-            saveDrafts.type = "button";
-            saveDrafts.addEventListener("click", () => {
-              exportPrepared = null;
-              render();
-            });
-            main.append(saveDrafts);
-            const continueButton = element(document, "button", copy("export.continueAdopted"));
-            markFocusable(continueButton, "export.continue");
-            continueButton.type = "button";
-            continueButton.addEventListener("click", () => void confirmExport());
-            main.append(continueButton);
-          } else {
-            const continueButton = element(document, "button", copy("export.continueAdopted"));
-            markFocusable(continueButton, "export.continue");
-            continueButton.type = "button";
-            continueButton.addEventListener("click", () => void confirmExport());
-            main.append(continueButton);
-          }
-        }
-        if (exportBound) {
-          main.append(statusMessage(document, copy("export.bound", { number: exportBound.revision_number })));
+        menu.append(closeMenu);
+        left.append(menu);
+      }
+
+      const draftCount = project?.draftSummary?.draft_count;
+      left.append(element(document, "h3", copy("drafts.label")));
+      left.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
+      if (drafts.length === 0) {
+        left.append(element(document, "p", copy("drafts.none")));
+      } else {
+        for (const draft of drafts) {
+          left.append(element(document, "p", copy("drafts.item", { id: draft.draft_id, seq: draft.draft_seq })));
         }
       }
+      const draftInput = element(document, "textarea");
+      draftInput.className = "field";
+      markFocusable(draftInput, "draft.input");
+      draftInput.setAttribute("aria-label", copy("drafts.inputLabel"));
+      draftInput.placeholder = copy("drafts.placeholder");
+      draftInput.value = draftText;
+      draftInput.addEventListener("input", () => {
+        draftText = draftInput.value;
+        writeRecoveryCopy(storage, actorId, context.projectId, {
+          text: draftText,
+          baseRevisionId: context.revisionId,
+          savedAtMs: Date.now()
+        });
+      });
+      left.append(draftInput);
+      const saveButton = element(document, "button", copy("drafts.save"));
+      saveButton.className = "primary";
+      markFocusable(saveButton, "draft.save");
+      saveButton.type = "button";
+      saveButton.disabled = saveState === "saving" || draftText.trim().length === 0;
+      saveButton.addEventListener("click", () => void saveDraftNow());
+      left.append(saveButton);
+      if (saveState === "saving") left.append(statusMessage(document, copy("drafts.saving")));
+      if (saveState === "saved") {
+        left.append(statusMessage(document, copy("drafts.saved")));
+        left.append(statusMessage(document, copy("drafts.savedUnadopted")));
+      }
+      if (saveState === "failed") left.append(statusMessage(document, copy("drafts.saveFailed")));
+      if (recoveredNotice) left.append(statusMessage(document, copy("drafts.recoveryFound")));
+
+      const stageToolbar = element(document, "div");
+      stageToolbar.className = "previewtoolbar";
+      stageToolbar.append(element(document, "span", copy(`panel.${context.view}`)), element(document, "span", copy("stage.preview")));
+      center.append(stageToolbar);
+      const stage = element(document, "div");
+      stage.className = "stage";
+      const canvas = element(document, "div");
+      canvas.className = "canvas";
+      const selected = selectionLabelKey(context.selection);
+      canvas.append(
+        element(document, "h2", copy(`panel.${context.view}`)),
+        element(document, "p", copy(selected.key, { id: selected.id })),
+        element(document, "p", revisionText)
+      );
+      stage.append(canvas);
+      center.append(stage);
+      center.append(element(document, "p", copy("stage.note")));
+      if (interactionError) center.append(statusMessage(document, copy(interactionError)));
+
+      right.append(element(document, "h2", copy(`panel.${context.view}`)));
+      right.append(element(document, "h3", copy("candidates.title")));
+      const candidateInput = element(document, "textarea");
+      candidateInput.className = "field code-field";
+      markFocusable(candidateInput, "candidate.input");
+      candidateInput.setAttribute("aria-label", copy("candidates.commandsLabel"));
+      candidateInput.placeholder = copy("candidates.commandsLabel");
+      candidateInput.value = candidateCommandsJson;
+      candidateInput.addEventListener("input", () => {
+        candidateCommandsJson = candidateInput.value;
+      });
+      right.append(candidateInput);
+      const previewButton = element(document, "button", copy("candidates.preview"));
+      previewButton.type = "button";
+      markFocusable(previewButton, "candidate.preview");
+      previewButton.addEventListener("click", () => void previewCandidate());
+      right.append(previewButton);
+      if (candidatePreview) {
+        right.append(element(document, "p", copy("candidates.changed", {
+          count: candidatePreview.changed_objects?.length ?? 0
+        })));
+        const adoptButton = element(document, "button", copy("candidates.adopt"));
+        adoptButton.className = "primary";
+        markFocusable(adoptButton, "candidate.adopt");
+        adoptButton.type = "button";
+        adoptButton.addEventListener("click", () => void adoptCandidate());
+        const cancelButton = element(document, "button", copy("candidates.cancel"));
+        markFocusable(cancelButton, "candidate.cancel");
+        cancelButton.type = "button";
+        cancelButton.addEventListener("click", () => void dismissCandidate());
+        right.append(adoptButton, cancelButton);
+      }
+      for (const state of ["adopting", "adopted", "dismissed", "failed"]) {
+        if (candidateState === state) right.append(statusMessage(document, copy(`candidates.${state}`)));
+      }
+
+      const checkButton = element(document, "button", copy("checks.refresh"));
+      markFocusable(checkButton, "checks.refresh");
+      checkButton.type = "button";
+      checkButton.addEventListener("click", () => void loadChecks());
+      right.append(element(document, "h3", copy("checks.label")), checkButton);
+      if (checks === null) {
+        right.append(statusMessage(document, copy("checks.notRun")));
+      } else if (checks.stale) {
+        right.append(statusMessage(document, copy("checks.stale")));
+      } else if (checks.passed) {
+        right.append(statusMessage(document, copy("checks.passed")));
+      } else {
+        right.append(statusMessage(document, copy("checks.blocked")));
+        right.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
+      }
+      const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
+      if (issueList.length > 0) {
+        right.append(element(document, "h3", copy("checks.issuesTitle")));
+        for (const issue of issueList) {
+          const row = element(document, "p");
+          row.className = "issue-row";
+          row.append(element(document, "span", issue.rule_id));
+          const identity = targetIdentity(issue.target);
+          row.append(element(document, "span", ` · ${copy(`checks.target.${identity.kind}`)} ${identity.id} · `));
+          const recheckButton = element(document, "button", copy("checks.recheck"));
+          markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
+          recheckButton.type = "button";
+          recheckButton.addEventListener("click", () => void revalidateIssue(issue));
+          row.append(recheckButton);
+          right.append(row);
+        }
+      }
+      if (checkDetail) {
+        right.append(statusMessage(document, copy("checks.detail", {
+          disposition: copy(`checks.disposition.${checkDetail.disposition}`)
+        })));
+      }
+
+      const exportButton = element(document, "button", copy("export.prepare"));
+      exportButton.className = "primary";
+      markFocusable(exportButton, "export.prepare");
+      exportButton.type = "button";
+      exportButton.addEventListener("click", () => void prepareExport());
+      right.append(element(document, "h3", copy("export.label")), exportButton);
+      if (exportPrepared) {
+        if (exportPrepared.draft_count > 0) {
+          right.append(statusMessage(document, copy("export.draftWarning", { count: exportPrepared.draft_count })));
+          const saveDrafts = element(document, "button", copy("export.reviewDrafts"));
+          saveDrafts.type = "button";
+          saveDrafts.addEventListener("click", () => {
+            exportPrepared = null;
+            render();
+          });
+          right.append(saveDrafts);
+        }
+        const continueButton = element(document, "button", copy("export.continueAdopted"));
+        continueButton.className = "primary";
+        markFocusable(continueButton, "export.continue");
+        continueButton.type = "button";
+        continueButton.addEventListener("click", () => void confirmExport());
+        right.append(continueButton);
+      }
+      if (exportBound) {
+        right.append(statusMessage(document, copy("export.bound", { number: exportBound.revision_number })));
+      }
+
+      editorbody.append(left, center, right);
     }
-    root.append(header, projectSelect, nav, main);
+    root.append(header, projectbar, editorbody);
     restoreFocus(root, activeFocusKey);
   }
 

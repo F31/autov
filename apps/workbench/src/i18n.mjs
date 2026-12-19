@@ -4,6 +4,9 @@ const messages = {
   "zh-CN": {
     "app.title": "映序工作台",
     "app.subtitle": "读取已保存的本地项目",
+    "app.badge": "本地工作区",
+    "stage.preview": "画布预览",
+    "stage.note": "当前显示已采用版本与稳定选区",
     "nav.brief": "创作方案",
     "nav.storyboard": "脚本分镜",
     "nav.animation": "动画编辑",
@@ -107,6 +110,9 @@ const messages = {
   en: {
     "app.title": "Yingxu Workbench",
     "app.subtitle": "Loaded from saved local projects",
+    "app.badge": "Local workspace",
+    "stage.preview": "Canvas preview",
+    "stage.note": "Showing the adopted revision and stable selection",
     "nav.brief": "Brief",
     "nav.storyboard": "Storyboard",
     "nav.animation": "Animation",

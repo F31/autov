@@ -82,3 +82,8 @@
 - 重新构建最新桌面资源（3m07s）并打包：最新 `dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,570,046 字节，SHA-256 `d38dc1ecc4305de06c543348e5b3edbac29bc203f95691c2930d102713bd7191`；manifest commit `26d233aa5ff78f2fef5f2d9d1593c4973f4a7f14`，built_at_utc `2026-12-19T02:23:42Z`，7 个二进制、17 个 manifest 文件、18 条校验和全部一致。
 - 临时目录实测：首次安装退出 0 → 写入 old-marker → 再次安装生成 `.rollback` 备份 → `rollback.ps1` 退出 0 且 old-marker 恢复、备份清理 → `uninstall.ps1` 退出 0，预置 workspace sentinel 保留。
 - 这是脚本级升级/回滚验证，不是 MSI/EXE 图形安装器、代码签名或系统级升级服务验收。
+
+## 2026-12-19 补记：R4 三栏界面打包
+
+- 按 R4 视觉/信息架构重构 workbench 后重新构建桌面壳（3m03s）并打包：最新 zip `dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,572,075 字节，SHA-256 `b6d81eaa2e02e58c7d4eac8bf3d2596f95c3cc05f844635b6cf2121b4d33f04a`；解压校验 18 条全部一致。
+- 同时修复 Tauri 桥接对 `list_projects` 的响应变体：Host 实际返回 `project_cards`，不再是 `projects`；桥接与测试已同步。
