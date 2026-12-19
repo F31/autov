@@ -70,6 +70,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let deliveryScope = "project";
   let allDeliveries = [];
   let allDeliveriesState = "idle";
+  let deliveryDetailsOpenId = null;
   let activePage = "workbench";
   let projectQuery = "";
   let projectStateFilter = "all";
@@ -89,6 +90,41 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetActionState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
+
+  function appendDeliveryDetail(row, report, projectName = null) {
+    const toggle = element(document, "button", copy(deliveryDetailsOpenId === report.acceptance_id
+      ? "delivery.hideDetails"
+      : "delivery.showDetails"));
+    toggle.type = "button";
+    toggle.addEventListener("click", () => {
+      deliveryDetailsOpenId = deliveryDetailsOpenId === report.acceptance_id ? null : report.acceptance_id;
+      render();
+    });
+    row.append(toggle);
+    if (deliveryDetailsOpenId !== report.acceptance_id) return;
+    const detail = element(document, "div");
+    detail.className = "delivery-detail";
+    if (projectName) detail.append(element(document, "p", copy("delivery.projectItem", { name: projectName })));
+    detail.append(element(document, "p", copy("delivery.jobPlan", {
+      job: report.job_id ?? "",
+      plan: report.plan_id ?? "",
+      hash: String(report.plan_hash ?? "").slice(0, 12)
+    })));
+    if (report.goal?.title) detail.append(element(document, "p", copy("delivery.goalTitle", { title: report.goal.title })));
+    detail.append(element(document, "p", copy("delivery.technical", { status: report.technical_status ?? "" })));
+    detail.append(element(document, "p", copy("delivery.policy", { status: report.policy_status ?? "" })));
+    detail.append(element(document, "p", copy("delivery.review", { status: report.review_status ?? "" })));
+    detail.append(element(document, "p", copy("delivery.outputs", { count: (report.required_outputs ?? []).length })));
+    detail.append(element(document, "p", copy("delivery.losses", { count: (report.losses ?? []).length })));
+    detail.append(element(document, "p", copy("delivery.warnings", { count: (report.warnings ?? []).length })));
+    detail.append(element(document, "p", copy("delivery.evidenceRefs", { count: (report.evidence_refs ?? []).length })));
+    if (report.updated_at_ms) {
+      detail.append(element(document, "p", copy("delivery.updatedAt", {
+        value: new Date(report.updated_at_ms).toLocaleString(context.locale)
+      })));
+    }
+    row.append(detail);
+  }
 
   function render() {
     if (!root) return;
@@ -334,6 +370,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               row.append(element(document, "p", copy("delivery.projectItem", { name: project.name })));
               row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
               row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
+              appendDeliveryDetail(row, report);
               table.append(row);
             }
             page.append(table);
@@ -356,6 +393,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             row.append(element(document, "p", report.revision_id ?? ""));
             row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
             row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
+            appendDeliveryDetail(row, report);
             table.append(row);
           }
           page.append(table);
@@ -1247,6 +1285,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     deliveryScope = "project";
     allDeliveries = [];
     allDeliveriesState = "idle";
+    deliveryDetailsOpenId = null;
     assetLibrary = [];
     assetsState = "idle";
     assetQuery = "";

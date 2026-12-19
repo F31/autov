@@ -469,6 +469,8 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .delivery-row p { margin: 0; color: var(--sub); font-size: 11px; }
 .delivery-row p:last-child { grid-column: 1 / -1; color: var(--muted); }
 .delivery-row span { color: var(--amber); font-size: 11px; white-space: nowrap; }
+.delivery-detail { grid-column: 1 / -1; padding-top: 7px; border-top: 1px solid var(--line); }
+.delivery-detail p { margin: 3px 0; }
 .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 9px; margin-top: 16px; }
 .asset-card {
   display: flex;

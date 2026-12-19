@@ -317,7 +317,23 @@ test("delivery history page renders Host acceptance reports dynamically", async 
     async listEditingDrafts() { return []; },
     async listNamedVersions() { return []; },
     async listProjectDeliveries() {
-      return [{ acceptance_id: "acc-1", revision_id: "r7", delivery_status: "accepted" }];
+      return [{
+        acceptance_id: "acc-1",
+        revision_id: "r7",
+        delivery_status: "accepted",
+        job_id: "job-1",
+        plan_id: "plan-1",
+        plan_hash: "hash-1234",
+        goal: { title: "交付目标" },
+        technical_status: "ok",
+        policy_status: "ok",
+        review_status: "pending",
+        required_outputs: [{}],
+        losses: ["loss"],
+        warnings: ["warn"],
+        evidence_refs: ["evidence"],
+        updated_at_ms: 1700000000000
+      }];
     }
   };
   const controller = createWorkbench({ bridge, document, actorId: "alice" });
@@ -332,6 +348,20 @@ test("delivery history page renders Host acceptance reports dynamically", async 
   assert.equal(textOf(document.root).includes("Delivery history"), true);
   assert.equal(textOf(document.root).includes("acc-1"), true);
   assert.equal(textOf(document.root).includes("Accepted"), true);
+  const details = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Show details");
+  assert.ok(details);
+  details.dispatch("click");
+  let text = textOf(document.root);
+  assert.equal(text.includes("Job: job-1 · Plan: plan-1 · version: hash-1234"), true);
+  assert.equal(text.includes("Goal: 交付目标"), true);
+  assert.equal(text.includes("Technical: ok"), true);
+  assert.equal(text.includes("Policy: ok"), true);
+  assert.equal(text.includes("Review: pending"), true);
+  assert.equal(text.includes("Required outputs: 1"), true);
+  assert.equal(text.includes("Losses: 1"), true);
+  assert.equal(text.includes("Warnings: 1"), true);
+  assert.equal(text.includes("Evidence refs: 1"), true);
+  assert.equal(text.includes("Hide details"), true);
   const allScope = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Show all project deliveries");
   assert.ok(allScope);
   allScope.dispatch("click");

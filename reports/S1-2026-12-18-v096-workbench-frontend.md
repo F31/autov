@@ -288,5 +288,10 @@
 
 - 交付历史页新增“查看全部项目交付/仅查看当前项目”切换：逐项目调用真实 Host `list_project_acceptance_reports` 聚合全部项目 AcceptanceReport 并显示所属项目、acceptance_id、revision 与本地化状态；加载/失败/空态本地化。扩展 Fake DOM 交付测试，Node 测试仍为 **58 passed / 0 failed**。
 - 桌面壳重建 2m58s，最新部署包 25,601,902 字节，SHA-256 `87a4764d63465a73d8e33418693c6cf73eca786f60495118fa17ae60370e8d04`。
+
+## 补记：交付记录真实详情展开
+
+- 交付历史每条记录新增“查看详情/收起详情”，展开真实 AcceptanceReport 的 job_id/plan_id/plan_hash、goal title、technical/policy/review 状态、required_outputs 数、losses/warnings 数、evidence_refs 数、updated_at 本地化时间（所属项目在当前/全部范围均保留）。扩展 Fake DOM 交付详情测试，Node 测试仍为 **58 passed / 0 failed**。
+- 桌面壳重建 3m05s，最新部署包 25,602,329 字节，SHA-256 `7f6763b74a7ce3fad228b14a907e1729fcb2d9a15bdb83e153175803187bf461`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
