@@ -37,7 +37,7 @@
 - 未运行真实 GUI 交互（四视图画布、右侧唯一编辑面板、辅助抽屉、窗口焦点/键盘可访问性）；未执行 V096-T05 桌面验收。
 - Tauri release 构建已通过；未完成 Windows 安装器/打包（bundle 仍 `active=false`）、代码签名、升级/回滚。
 - 未把 `autov-desktop.exe` 加入现有 `dist/` Core/CLI 部署包或 release workflow；发布包仍需补桌面组件、桌面依赖 SBOM/许可审计与 release 验证。
-- Tauri 独立 `Cargo.lock` 已有独立审计：`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 扫描 440 个包为 **0 漏洞**；桌面 SBOM 已生成到 `reports/sbom-desktop.cdx.json`。但许可门禁发现 5 个 `MPL-2.0` 包（`cssparser`、`cssparser-macros`、`dtoa-short`、`option-ext`、`selectors`）不在根 supply-chain 允许清单内，桌面壳仍不能纳入发布 zip，须先完成许可评审/例外批准或替代依赖；根工作区仍为 129 packages、SBOM current、许可通过。
-- 许可评审包见 `docs/security/license-review-desktop-mpl.md`：4 个 CSS 解析包经 `tauri-build` → `tauri-utils/build-2` → `dom_query` 属于构建期工具链；`option-ext` 经 `tauri → dirs → dirs-sys` 属于运行期依赖。已核查 Tauri feature 开关无法移除全部 MPL 依赖，当前建议为逐包精确例外（待所有者/法务批准），未自行写入例外或允许全局 MPL。
+- Tauri 独立 `Cargo.lock` 已有独立审计：`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 扫描 440 个包为 **0 漏洞**；桌面 SBOM 已生成到 `reports/sbom-desktop.cdx.json`。2026-12-19 项目所有者明确要求将 `MPL-2.0` 加入全局 `allowed_licenses`；根与桌面供应链检查均已通过（根 129 packages、桌面 440 packages，SBOM current、许可允许）。桌面壳纳入发布 zip 的许可阻塞已解除，但桌面打包/安装器与 MPL 许可文本/NOTICE/源码说明仍待补齐。
+- 许可评审包见 `docs/security/license-review-desktop-mpl.md`：4 个 CSS 解析包经 `tauri-build` → `tauri-utils/build-2` → `dom_query` 属于构建期工具链；`option-ext` 经 `tauri → dirs → dirs-sys` 属于运行期依赖。已记录 Tauri feature 开关无法移除全部 MPL 依赖及旧版本探测结果；当前策略已由项目所有者批准全局允许 `MPL-2.0`。
 - 额外探测 `tauri` 2.0.0、2.4.1、2.8.0 的依赖图仍解析到 `cssparser/cssparser-macros/dtoa-short/option-ext/selectors` 等 MPL 包；降级不是已验证的规避方案。
 - 仍缺保存状态/恢复副本、候选交互、完整检查定位/复查 UI、故障注入与桌面可访问性。

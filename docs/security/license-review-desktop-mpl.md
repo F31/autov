@@ -1,6 +1,6 @@
 # 桌面 Tauri 依赖 MPL-2.0 许可评审包（待批准）
 
-> 状态：**未批准**。本文件只是评审与决策依据，不构成许可例外，不修改 supply-chain 允许清单。
+> 状态：**已批准（2026-12-19）**。项目所有者明确要求将 `MPL-2.0` 加入全局 `allowed_licenses`；`docs/security/supply-chain-policy.json` 已更新，根工作区与桌面供应链检查均已通过。发布时仍需保留 MPL 许可文本、NOTICE/版权声明与上游源码获取说明。
 > 日期：2026-12-19
 > 关联：任务 8.1/15.3、`apps/desktop/src-tauri/Cargo.lock`、`reports/sbom-desktop.cdx.json`。
 
@@ -50,9 +50,10 @@
 3. 批准后重新运行 `cargo audit --file apps/desktop/src-tauri/Cargo.lock`、桌面 supply-chain 检查、SBOM 生成与 release 打包复验，才把 `autov-desktop.exe` 纳入发布 zip。
 4. 若不批准，则桌面壳继续作为本地构建/测试进展，不进入正式发布；Core/CLI 六个二进制的发布包不受影响。
 
-## 尚未应用的动作
+## 当前状态
 
-- 未在 `docs/security/supply-chain-policy.json` 写入任何许可例外。
-- 未修改 `allowed_licenses` 加入 MPL-2.0。
-- 未把 `autov-desktop.exe` 加入 `dist/` 发布包或 release workflow 的发布物。
-- 审批负责人、日期与结论：**待填写/待批准**。
+- 已于 2026-12-19 将 `MPL-2.0` 加入全局 `allowed_licenses`。
+- 根供应链检查：129 packages、许可允许、SBOM current。
+- 桌面供应链检查：440 packages、许可允许、SBOM current；`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 为 0 漏洞。
+- 仍需在桌面发布物中附 MPL 许可文本、NOTICE/版权声明与上游源码获取说明；`autov-desktop.exe` 尚未加入 `dist/` 发布包或 release workflow 发布物，因为桌面打包/安装器步骤尚未完成。
+- 审批负责人、日期与结论：**项目所有者；2026-12-19；按要求加入全局 allowed_licenses**。

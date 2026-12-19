@@ -9,7 +9,8 @@
     "Unlicense",
     "Zlib",
     "BSD-3-Clause",
-    "0BSD"
+    "0BSD",
+    "MPL-2.0"
   ],
   "license_exceptions": [],
   "sbom_path": "reports/sbom.cdx.json",
