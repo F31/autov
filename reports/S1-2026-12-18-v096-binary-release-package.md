@@ -231,3 +231,7 @@
 ## 2026-12-19 补记：动态画布尺寸/比例打包
 
 - transport/canvas 读取真实 Composition canvas 尺寸与 aspect-ratio 后重建桌面壳（4m59s）并打包：最新 zip 25,605,212 字节，SHA-256 `e4da95b4a9a1818d31d8b43be8ac155b7a5e2624cb0a00ddc41cde55f92f3e46`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：Rect 预览真实样式打包
+
+- Rect 预览层接入真实 width/height/color/corner_radius/opacity 后重建桌面壳（5m06s）并打包：最新 zip 25,605,330 字节，SHA-256 `60098fb3537339f1ccaefc481d13428e3c9ca9f137b9b7eec7ecff1ab02a99ec`，17 个 manifest 文件/18 条校验和全部一致。

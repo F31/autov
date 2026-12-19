@@ -812,6 +812,16 @@ test("brief and animation views show view-specific real project and layer proper
               opacity: 0.8,
               transform: { x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 },
               content: { kind: "text", text: "旧文本" }
+            }, {
+              id: "rect-1",
+              opacity: 0.5,
+              content: {
+                kind: "rect",
+                width: 600,
+                height: 300,
+                color: { r: 10, g: 20, b: 30, a: 255 },
+                corner_radius: 12
+              }
             }]
           }]
         }
@@ -842,6 +852,13 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(text.includes("1920×1080 · working version"), true);
   const canvas = descendants(document.root).find((node) => node.className === "canvas");
   assert.equal(canvas.getAttribute("style").includes("aspect-ratio:1920/1080"), true);
+  const shape = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Shape layer");
+  assert.ok(shape);
+  assert.equal(shape.getAttribute("style").includes("width:200px"), true);
+  assert.equal(shape.getAttribute("style").includes("height:100px"), true);
+  assert.equal(shape.getAttribute("style").includes("border-radius:12px"), true);
+  assert.equal(shape.getAttribute("style").includes("opacity:0.5"), true);
+  assert.equal(shape.getAttribute("style").includes("background:rgba(10, 20, 30, 1.000)"), true);
   assert.equal(text.includes("Target frame rate: 30 FPS"), true);
   assert.equal(text.includes("Dimensions: 1920 × 1080"), true);
   controller.changeView("animation");

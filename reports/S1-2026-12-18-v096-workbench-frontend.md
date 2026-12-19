@@ -324,6 +324,11 @@
 
 - 清理静态 `16:9` 显示：transport 画布尺寸文案与 `.canvas` aspect-ratio 均读取真实 `revision.composition.canvas.width/height`（缺失时保留 CSS 回退与 — 文案）；Fake DOM 测试断言 1920×1080 与 `aspect-ratio:1920/1080`。Node 测试仍为 **60 passed / 0 failed**。
 - 桌面壳重建 4m59s，最新部署包 25,605,212 字节，SHA-256 `e4da95b4a9a1818d31d8b43be8ac155b7a5e2624cb0a00ddc41cde55f92f3e46`。
+
+## 补记：Rect 预览层真实尺寸/颜色/圆角/透明度
+
+- Canvas Rect 预览按真实 LayerContent(width/height/color/corner_radius) 与 layer.opacity 生成 style（按画布比例缩放、rgba 颜色、border-radius）；Text 层在真实 color/font-size 外增加 opacity，Image 层使用真实 opacity。扩展 Fake DOM Rect 断言，Node 测试仍为 **60 passed / 0 failed**。
+- 桌面壳重建 5m06s，最新部署包 25,605,330 字节，SHA-256 `60098fb3537339f1ccaefc481d13428e3c9ca9f137b9b7eec7ecff1ab02a99ec`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

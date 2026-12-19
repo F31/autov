@@ -928,17 +928,37 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layer.id });
           render();
         });
+        const layerOpacity = Number.isFinite(layer.opacity) ? layer.opacity : 1;
+        const color = layer.content?.color;
+        const hasColor = color && [color.r, color.g, color.b, color.a].every(Number.isFinite);
+        const colorCss = hasColor
+          ? `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
+          : "";
         if (kind === "text") {
           layerNode.textContent = layer.content?.text ?? "";
-          const color = layer.content?.color;
-          if (color && [color.r, color.g, color.b, color.a].every(Number.isFinite)) {
+          const styleParts = [`opacity:${layerOpacity}`];
+          if (hasColor) {
             const fontSize = Math.min(42, Math.max(14, (layer.content?.font_size ?? 32) / 2.4));
-            layerNode.setAttribute("style", `color:rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)});font-size:${fontSize}px`);
+            styleParts.push(`color:${colorCss}`, `font-size:${fontSize}px`);
           }
+          layerNode.setAttribute("style", styleParts.join(";"));
         } else if (kind === "image") {
           layerNode.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
+          layerNode.setAttribute("style", `opacity:${layerOpacity}`);
         } else {
-          layerNode.textContent = copy("stage.shapeLayer");
+          layerNode.textContent = "";
+          layerNode.setAttribute("aria-label", copy("stage.shapeLayer"));
+          const width = Math.min(560, Math.max(32, (Number(layer.content?.width) || 200) / 3));
+          const height = Math.min(320, Math.max(18, (Number(layer.content?.height) || 120) / 3));
+          const radius = Math.min(36, Math.max(0, Number(layer.content?.corner_radius) || 0));
+          const styleParts = [
+            `width:${width}px`,
+            `height:${height}px`,
+            `border-radius:${radius}px`,
+            `opacity:${layerOpacity}`
+          ];
+          if (hasColor) styleParts.push(`background:${colorCss}`, `border-color:${colorCss}`);
+          layerNode.setAttribute("style", styleParts.join(";"));
         }
         previewLayers.append(layerNode);
       }
