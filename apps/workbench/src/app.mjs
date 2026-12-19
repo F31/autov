@@ -1525,6 +1525,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               })
             })));
           }
+          const removeLayer = element(document, "button", copy("inspector.removeLayer"));
+          removeLayer.type = "button";
+          removeLayer.addEventListener("click", () => void previewRemoveLayer(selectedScene.id, selectedLayer.id));
+          right.append(removeLayer);
         } else {
           right.append(element(document, "p", copy("inspector.noObject")));
         }
@@ -2559,6 +2563,29 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  async function previewRemoveLayer(sceneId, layerId) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{ command: "remove_layer", scene_id: sceneId, layer_id: layerId }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "remove-layer";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   async function previewLayerOpacity(sceneId, layerId) {
     if (!context.projectId || !bridge || !context.revisionId) return;
     const projectId = context.projectId;
@@ -2963,6 +2990,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewAddScene,
     previewAddLayer,
     previewAddRectLayer,
+    previewRemoveLayer,
     previewLayerOpacity,
     previewLayerTransform,
     replaceInspectorSelection,

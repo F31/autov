@@ -355,3 +355,7 @@
 ## 2026-12-19 补记：添加 Rect 图层打包
 
 - 场景区添加矩形层 add_layer RectLayer 后重建桌面壳（3m08s）并打包：最新 zip 25,614,745 字节，SHA-256 `0e03244ad09ac2e45c5fd40b6779466525c7b4410afbbc7968aebfe62feabfde`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：删除图层候选打包
+
+- 动画 Inspector 加入 remove_layer 删除图层候选后重建桌面壳（1m57s）并打包：最新 zip 25,614,712 字节，SHA-256 `c0d1851aaabfcc57edf6870e02f0455d380ef40e58650d118bba41a4d89cd9fb`，17 个 manifest 文件/18 条校验和全部一致。

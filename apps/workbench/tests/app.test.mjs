@@ -944,6 +944,13 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(opacityPreviewRequest.commands[0].command, "set_layer_transform");
   assert.equal(opacityPreviewRequest.commands[0].transform.x, 9);
   assert.equal(textOf(document.root).includes("Transform diff: x 1 · y 2 · scale 1×1 · rotation 0° → x 9 · y 2 · scale 1×1 · rotation 0°"), true);
+  const removeLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Remove selected layer");
+  assert.ok(removeLayer);
+  removeLayer.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(opacityPreviewRequest.commands[0].command, "remove_layer");
+  assert.equal(opacityPreviewRequest.commands[0].scene_id, "scene-1");
+  assert.equal(opacityPreviewRequest.commands[0].layer_id, "layer-1");
   controller.changeView("timeline");
   text = textOf(document.root);
   assert.equal(text.includes("Timeline & tracks"), true);
