@@ -188,6 +188,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(activePage)) {
       const page = element(document, "section");
       page.className = "page-content";
+      const pageProject = projects.find((item) => item.projectId === context.projectId);
       if (status === "loading") {
         page.append(element(document, "p", copy("status.loading")));
       } else if (status === "hostMissing") {
@@ -341,6 +342,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else if (activePage === "delivery") {
         page.append(element(document, "h1", copy("delivery.title")));
         page.append(element(document, "p", copy("delivery.subtitle")));
+        if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
         const scopeButton = element(document, "button", deliveryScope === "all"
           ? copy("delivery.scopeProject")
           : copy("delivery.scopeAll"));
@@ -404,6 +406,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else if (activePage === "materials") {
         page.append(element(document, "h1", copy("materials.title")));
         page.append(element(document, "p", copy("materials.subtitle")));
+        if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
         if (!context.projectId) {
           page.append(element(document, "p", copy("materials.chooseProject")));
         } else {
@@ -473,6 +476,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else if (activePage === "jobs") {
         page.append(element(document, "h1", copy("jobs.title")));
         page.append(element(document, "p", copy("jobs.subtitle")));
+        if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
         if (!context.projectId) {
           page.append(element(document, "p", copy("jobs.chooseProject")));
         } else if (jobsState === "loading" || jobsState === "idle") {

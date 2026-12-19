@@ -404,6 +404,7 @@ test("asset library page renders dynamic Host assets and availability", async ()
   railMaterials.dispatch("click");
   await controller.loadAssetLibrary();
   assert.equal(textOf(document.root).includes("Asset library"), true);
+  assert.equal(textOf(document.root).includes("Current project: 动态项目"), true);
   assert.equal(textOf(document.root).includes("clip.png"), true);
   assert.equal(textOf(document.root).includes("Asset ID: asset-1 · version: hash-1"), true);
   assert.equal(textOf(document.root).includes("Available"), true);

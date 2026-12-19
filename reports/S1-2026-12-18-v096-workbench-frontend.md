@@ -297,6 +297,8 @@
 ## 补记：任务中心 JobResult 详情
 
 - 任务行新增“查看结果详情/收起结果详情”，接入 Host `get_job_result`：显示真实 job_result.artifacts 数及 artifacts 的 artifact_id/kind/media_type/byte_len/content_hash 前 12 位，以及是否存在 import_report；加载/失败有本地化状态。新增桥接与 Fake DOM JobResult 测试，Node 测试合计 **59 passed / 0 failed**。
+- 素材/任务/交付页面标题下新增“当前项目：{真实项目名}”，避免跨项目引用/任务/交付范围歧义；修复 page 分支提前引用 project 的 TDZ 问题。Node 测试仍为 **59 passed / 0 failed**。
+- 桌面壳重建 5m04s，最新部署包 25,603,380 字节，SHA-256 `c28ce28160874091bf6e1e9b337158e9b5123879a4d165322b3786bcaf3596eb`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
