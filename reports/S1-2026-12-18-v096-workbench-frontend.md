@@ -429,6 +429,11 @@
 
 - 检查问题行新增“定位”按钮：通过 selectionForCheckTarget 按稳定 scene/layer target 更新 EditorContext 选区，支持直接定位而不必先执行复查；无法映射到编辑器的目标（如 project/asset）显示本地化提示。新增 Fake DOM 定位测试（layer → object selection），Node 测试合计 **64 passed / 0 failed**。
 - 桌面壳重建 3m20s，最新部署包 25,609,522 字节，SHA-256 `466e6ae6f8c210cce49375adbf623db44be3a5ecea0ca7490c86d2564cbd9c09`。
+
+## 补记：Revision 变化后重读检查快照
+
+- 候选采用成功重新读取项目/Revision 后，以及导出确认 export_head_changed 后，自动调用 Host list_checks 重新获取当前 head 的检查通过/过期状态，避免旧 Revision 的检查结论继续显示；无 list_checks 的测试桥接时安全跳过，不覆盖导出下一步错误。Node 测试仍为 **64 passed / 0 failed**。
+- 桌面壳重建 4m31s，最新部署包 25,609,581 字节，SHA-256 `629f677b8d1af613ce5603fe3a8a48e501b323c230dcf28442ddd127a5621fdd`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

@@ -2429,6 +2429,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       await reloadProjects();
       void loadDrafts();
       void loadRevision();
+      void loadChecks();
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
     }
@@ -2594,7 +2595,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   async function loadChecks() {
-    if (!context.projectId || !bridge) return;
+    if (!context.projectId || !bridge || typeof bridge.listChecks !== "function") return;
     try {
       checks = await bridge.listChecks({ actorId, projectId: context.projectId });
       checkDetail = null;
@@ -2659,6 +2660,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       interactionError = errorMessageKey(error);
       if (error?.details?.reason === "export_head_changed") {
         await reloadProjects();
+        void loadChecks();
       }
     }
     render();
