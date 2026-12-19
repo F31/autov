@@ -97,6 +97,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetsState = "idle";
   let assetQuery = "";
   let assetAvailabilityFilter = "all";
+  let assetScopeFilter = "all";
   let jobs = [];
   let jobsState = "idle";
   let jobFilter = "all";
@@ -555,11 +556,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             availabilityFilters.append(filterButton);
           }
           page.append(availabilityFilters);
+          const scopeFilters = element(document, "div");
+          scopeFilters.className = "project-filters";
+          scopeFilters.setAttribute("aria-label", copy("materials.scopeFilterLabel"));
+          for (const key of ["all", "workspace", "project"]) {
+            const filterButton = element(document, "button", copy(key === "all"
+              ? "materials.scopeFilter.all"
+              : `materials.scope.${key}`));
+            filterButton.type = "button";
+            filterButton.setAttribute("aria-pressed", String(assetScopeFilter === key));
+            filterButton.addEventListener("click", () => {
+              assetScopeFilter = key;
+              render();
+            });
+            scopeFilters.append(filterButton);
+          }
+          page.append(scopeFilters);
           const visibleAssets = assetLibrary.filter((entry) => {
             if (assetAvailabilityFilter === "all") return true;
             if (assetAvailabilityFilter === "available") return entry.available === true;
             return entry.available === false;
-          });
+          }).filter((entry) => assetScopeFilter === "all" || (entry.access_scope?.kind ?? "") === assetScopeFilter);
           if (assetsState === "loading" || assetsState === "idle") {
             page.append(statusMessage(document, copy("status.loading")));
           } else if (assetsState === "failed") {
@@ -1678,6 +1695,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetsState = "idle";
     assetQuery = "";
     assetAvailabilityFilter = "all";
+    assetScopeFilter = "all";
     jobs = [];
     jobsState = "idle";
     jobFilter = "all";
