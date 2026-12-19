@@ -272,3 +272,30 @@ test("Tauri bridge maps project job listing", async () => {
   assert.equal(observed.workspace_id, "ws-session");
   assert.equal(observed.project_id, "p1");
 });
+
+test("Tauri bridge maps project asset attach and reference listing", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    if (args.request.method === "attach_asset") {
+      return { response: "asset_attached", content: { created: true } };
+    }
+    if (args.request.method === "detach_asset") {
+      return { response: "asset_detached", content: { removed: true } };
+    }
+    return { response: "project_assets", content: [] };
+  }, { workspaceId: "ws-session" });
+  const attached = await bridge.attachAsset({
+    actorId: "alice", projectId: "p1", assetId: "asset-1", contentHash: "hash-1", requestKey: "attach-1"
+  });
+  assert.equal(attached.created, true);
+  const assets = await bridge.listProjectAssets({ projectId: "p1" });
+  assert.deepEqual(assets, []);
+  await bridge.detachAsset({ actorId: "alice", projectId: "p1", assetId: "asset-1", contentHash: "hash-1" });
+  assert.equal(requests[0].method, "attach_asset");
+  assert.equal(requests[0].content_hash, "hash-1");
+  assert.equal(requests[0].purpose, "editing");
+  assert.equal(requests[0].request_key, "attach-1");
+  assert.equal(requests[1].method, "list_project_assets");
+  assert.equal(requests[2].method, "detach_asset");
+});

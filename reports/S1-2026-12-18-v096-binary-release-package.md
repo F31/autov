@@ -115,3 +115,7 @@
 ## 2026-12-19 补记：Host 协议 12 与任务中心页打包
 
 - 新增 Host `ListProjectJobs`/`Jobs` 与 CLI `jobs list` 后，重建 Core/CLI release（5m04s）与 Tauri 桌面 release（14m27s）并打包：最新 zip 25,587,781 字节，SHA-256 `0e756cea747ea9fafaecc7e13d6cf635e322b71ae4863b07f4217d3d83452cd0`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：素材引用操作打包
+
+- 加入素材引用/移除项目引用 UI 后重建桌面壳（2m40s）并打包：最新 zip 25,589,193 字节，SHA-256 `926048d9feec4150cb21b2b2e6b3dc14eb36f69a36f0730802ba9b19eddc1a2b`，17 个 manifest 文件/18 条校验和全部一致。

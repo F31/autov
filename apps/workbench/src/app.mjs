@@ -62,6 +62,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let assetQuery = "";
   let jobs = [];
   let jobsState = "idle";
+  let projectAssets = [];
+  let assetActionState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -270,9 +272,28 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
                 ? copy("materials.available")
                 : copy("materials.unavailable")));
               card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
+              const attached = projectAssets.some((projectAsset) =>
+                projectAsset.reference?.asset_id === asset.asset_id &&
+                projectAsset.reference?.content_hash === asset.content_hash &&
+                projectAsset.reference?.purpose === "editing");
+              const actionButton = element(document, "button", attached
+                ? copy("materials.detach")
+                : copy("materials.attach"));
+              actionButton.type = "button";
+              actionButton.addEventListener("click", () => void toggleAssetReference(asset, attached));
+              card.append(actionButton);
               grid.append(card);
             }
             page.append(grid);
+          }
+          for (const state of ["attaching", "attached", "detached", "failed"]) {
+            if (assetActionState === state) {
+              const key = state === "attaching" ? "materials.attaching"
+                : state === "attached" ? "materials.attached"
+                  : state === "detached" ? "materials.detached"
+                    : "materials.actionFailed";
+              page.append(statusMessage(document, copy(key)));
+            }
           }
         }
       } else {
@@ -735,6 +756,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     assetQuery = "";
     jobs = [];
     jobsState = "idle";
+    projectAssets = [];
+    assetActionState = "idle";
     render();
     void loadDrafts();
     void loadNamedVersions();
@@ -814,6 +837,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       assetLibrary = Array.isArray(loaded) ? loaded : [];
       assetsState = "ready";
+      void loadProjectAssets();
     } catch {
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       assetLibrary = [];
@@ -839,6 +863,54 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       jobsState = "failed";
     }
     render();
+  }
+
+  async function loadProjectAssets() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const loaded = await bridge.listProjectAssets({ projectId });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      projectAssets = Array.isArray(loaded) ? loaded : [];
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) projectAssets = [];
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function toggleAssetReference(asset, attached) {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    assetActionState = "attaching";
+    render();
+    try {
+      if (attached) {
+        await bridge.detachAsset({
+          actorId,
+          projectId,
+          assetId: asset.asset_id,
+          contentHash: asset.content_hash,
+          purpose: "editing"
+        });
+      } else {
+        await bridge.attachAsset({
+          actorId,
+          projectId,
+          assetId: asset.asset_id,
+          contentHash: asset.content_hash,
+          purpose: "editing",
+          requestKey: `workbench-asset-${requestNonce()}`
+        });
+      }
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      assetActionState = attached ? "detached" : "attached";
+      await loadProjectAssets();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) assetActionState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function loadDrafts() {
@@ -1086,6 +1158,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     loadDeliveries,
     loadAssetLibrary,
     loadJobs,
+    loadProjectAssets,
+    toggleAssetReference,
     toggleProjectMenu,
     saveDraftNow,
     previewCandidate,

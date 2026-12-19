@@ -255,6 +255,49 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async listProjectAssets({ projectId }) {
+      const content = await call(
+        {
+          method: "list_project_assets",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId)
+        },
+        "project_assets"
+      );
+      if (!Array.isArray(content)) {
+        throw new HostContractError("Host project assets response must be an array");
+      }
+      return content;
+    },
+    async attachAsset({ actorId, projectId, assetId, contentHash, purpose = "editing", requestKey }) {
+      return await call(
+        {
+          method: "attach_asset",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          asset_id: assetId,
+          content_hash: contentHash,
+          purpose,
+          actor: requireActor(actorId),
+          request_key: requestKey
+        },
+        "asset_attached"
+      );
+    },
+    async detachAsset({ actorId, projectId, assetId, contentHash, purpose = "editing" }) {
+      return await call(
+        {
+          method: "detach_asset",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          asset_id: assetId,
+          content_hash: contentHash,
+          purpose,
+          actor: requireActor(actorId)
+        },
+        "asset_detached"
+      );
+    },
     async listChecks({ actorId, projectId, revisionId = null }) {
       return await call(
         {

@@ -266,6 +266,7 @@ test("delivery history page renders Host acceptance reports dynamically", async 
 
 test("asset library page renders dynamic Host assets and availability", async () => {
   const document = new FakeDocument();
+  let projectAssetAttached = false;
   const bridge = {
     async listProjects() {
       return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
@@ -273,9 +274,15 @@ test("asset library page renders dynamic Host assets and availability", async ()
     async listEditingDrafts() { return []; },
     async listNamedVersions() { return []; },
     async listProjectDeliveries() { return []; },
+    async listProjectAssets() {
+      return projectAssetAttached
+        ? [{ reference: { asset_id: "asset-1", content_hash: "hash-1", purpose: "editing" }, available: true }]
+        : [];
+    },
+    async attachAsset() { projectAssetAttached = true; return { created: true }; },
     async searchAssetLibrary() {
       return [{
-        asset: { asset_id: "asset-1", original_name: "clip.png", media_type: "image/png", byte_len: 128 },
+        asset: { asset_id: "asset-1", content_hash: "hash-1", original_name: "clip.png", media_type: "image/png", byte_len: 128 },
         access_scope: { kind: "workspace" },
         available: true
       }];
@@ -293,6 +300,12 @@ test("asset library page renders dynamic Host assets and availability", async ()
   assert.equal(textOf(document.root).includes("Asset library"), true);
   assert.equal(textOf(document.root).includes("clip.png"), true);
   assert.equal(textOf(document.root).includes("Available"), true);
+  const attach = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Attach to project");
+  assert.ok(attach);
+  attach.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await controller.loadProjectAssets();
+  assert.equal(textOf(document.root).includes("Detach from project"), true);
 });
 
 test("job center page renders dynamic Host jobs and localized states", async () => {

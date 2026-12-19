@@ -180,3 +180,9 @@
 - rail 的“任务”页面接入 `list_project_jobs`：显示当前项目真实 Job 的 job_id、plan_id、本地化 state 与 terminal_reason；无项目/加载/失败/空列表有本地化状态，不写死原型任务示例。
 - 新增 Host 请求往返测试、Host 列表断言、桥接测试与 Fake DOM 任务页测试；Node 测试 **41 passed / 0 failed**，全量 Rust **381 passed / 2 ignored**。任务中心暂未接取消/重试操作，后续补。
 - Host 协议 12 的 Core/CLI release（5m04s）与桌面 release（14m27s）重建并打包：最新包 25,587,781 字节，SHA-256 `0e756cea747ea9fafaecc7e13d6cf635e322b71ae4863b07f4217d3d83452cd0`。
+
+## 补记：素材引用/移除项目引用
+
+- 桥接新增 `list_project_assets`、`attach_asset`、`detach_asset`；素材卡根据当前项目 `ProjectAssetReference` 判断是否已引用，按钮显示“引用到项目/移除项目引用”，attach 生成幂等 `workbench-asset-*` request_key，成功后刷新项目引用并显示本地化反馈。
+- 新增桥接与 Fake DOM 测试覆盖 attach/列表/界面按钮切换；Node 测试合计 **42 passed / 0 failed**。
+- 桌面壳重建 2m40s，最新部署包 25,589,193 字节，SHA-256 `926048d9feec4150cb21b2b2e6b3dc14eb36f69a36f0730802ba9b19eddc1a2b`。
