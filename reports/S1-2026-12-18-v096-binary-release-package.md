@@ -99,3 +99,7 @@
 ## 2026-12-19 补记：Canvas 预览层打包
 
 - 加入真实 scene text/image/rect preview layers 后重建桌面壳（3m31s）并打包：最新 zip 25,574,631 字节，SHA-256 `63aa4f756d750bf209ffbcb1cf7996b0b4c1bdcb0e5341ae268fd41dac94a50d`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：动态首页/项目页打包
+
+- 加入首页/我的项目动态页面后重建桌面壳（5m09s）并打包：最新 zip 25,575,245 字节，SHA-256 `ecc77edb46d95c07ae987e9b55b19af19c0c914e1c1ba384e24680635dcd7c70`，17 个 manifest 文件/18 条校验和全部一致。

@@ -55,6 +55,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let revision = null;
   let deliveries = null;
   let deliveriesState = "idle";
+  let activePage = "workbench";
+  let projectQuery = "";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -95,13 +97,108 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       const railButton = element(document, "button", copy(`rail.${key}`));
       railButton.className = "rail-item";
       railButton.type = "button";
-      if (key === "workbench") {
+      if (key === activePage) {
         railButton.setAttribute("aria-current", "page");
+      } else if (["home", "projects", "workbench"].includes(key)) {
+        railButton.addEventListener("click", () => {
+          activePage = key;
+          render();
+        });
       } else {
         railButton.disabled = true;
         railButton.title = copy("rail.notImplemented");
       }
       rail.append(railButton);
+    }
+
+    if (activePage === "home" || activePage === "projects") {
+      const page = element(document, "section");
+      page.className = "page-content";
+      if (status === "loading") {
+        page.append(element(document, "p", copy("status.loading")));
+      } else if (status === "hostMissing") {
+        page.append(element(document, "p", copy("status.hostMissing")));
+      } else if (status === "loadFailed") {
+        page.append(element(document, "p", copy("status.loadFailed")));
+        const retry = element(document, "button", copy("status.retry"));
+        retry.type = "button";
+        retry.addEventListener("click", () => void load());
+        page.append(retry);
+      } else if (activePage === "home") {
+        page.append(element(document, "p", copy("home.kicker")), element(document, "h1", copy("home.title")));
+        page.append(element(document, "p", copy("home.lead")));
+        page.append(element(document, "h2", copy("home.recent")));
+        if (projects.length === 0) {
+          page.append(element(document, "p", copy("projects.empty")));
+        } else {
+          const grid = element(document, "div");
+          grid.className = "project-grid";
+          for (const project of projects.slice(0, 6)) {
+            const card = element(document, "button", project.name);
+            card.className = "project-card";
+            card.type = "button";
+            card.append(element(document, "span", project.revisionNumber === null
+              ? copy("editor.noRevision")
+              : copy("editor.revision", { number: project.revisionNumber })));
+            card.addEventListener("click", () => {
+              activePage = "workbench";
+              switchProject(project);
+            });
+            grid.append(card);
+          }
+          page.append(grid);
+        }
+        const openAll = element(document, "button", copy("home.openProjects"));
+        openAll.type = "button";
+        openAll.addEventListener("click", () => {
+          activePage = "projects";
+          render();
+        });
+        page.append(openAll);
+      } else {
+        page.append(element(document, "h1", copy("projects.title")));
+        const search = element(document, "input");
+        search.type = "search";
+        search.className = "project-search";
+        search.value = projectQuery;
+        search.placeholder = copy("projects.searchPlaceholder");
+        search.setAttribute("aria-label", copy("projects.searchLabel"));
+        markFocusable(search, "projects.search");
+        search.addEventListener("input", () => {
+          projectQuery = search.value;
+          render();
+        });
+        page.append(search);
+        const filtered = projects.filter((project) => project.name.toLowerCase().includes(projectQuery.trim().toLowerCase()));
+        if (filtered.length === 0) {
+          page.append(element(document, "p", copy("projects.empty")));
+        } else {
+          const grid = element(document, "div");
+          grid.className = "project-grid";
+          for (const project of filtered) {
+            const card = element(document, "article");
+            card.className = "project-card";
+            card.append(element(document, "h3", project.name));
+            const draftCount = project.draftSummary?.draft_count ?? 0;
+            card.append(element(document, "p", draftCount === 0
+              ? copy("drafts.none")
+              : copy("drafts.count", { count: draftCount })));
+            const open = element(document, "button", copy("projects.continue"));
+            open.className = "primary";
+            open.type = "button";
+            open.addEventListener("click", () => {
+              activePage = "workbench";
+              switchProject(project);
+            });
+            card.append(open);
+            grid.append(card);
+          }
+          page.append(grid);
+        }
+      }
+      root.append(header, rail, page);
+      restoreFocus(root, activeFocusKey);
+      return;
     }
 
     const projectSelect = element(document, "select");

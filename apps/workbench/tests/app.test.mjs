@@ -215,3 +215,25 @@ test("export head conflict refreshes the revision and shows the reselect next st
     true
   );
 });
+
+test("home and projects pages render dynamic Host projects and filter by query", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目 Alpha", head_revision_id: "r7", head_revision_number: 7 }] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  const railProjects = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
+  assert.ok(railProjects);
+  railProjects.dispatch("click");
+  assert.equal(textOf(document.root).includes("My projects"), true);
+  assert.equal(textOf(document.root).includes("动态项目 Alpha"), true);
+  const search = descendants(document.root).find((node) => node.tagName === "input");
+  search.value = "missing";
+  search.dispatch("input");
+  assert.equal(textOf(document.root).includes("No projects yet"), true);
+  assert.equal(textOf(document.root).includes("Continue editing"), false);
+});
