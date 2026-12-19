@@ -896,9 +896,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       nav.append(button);
     }
     projectbar.append(nav);
-    const checkTop = element(document, "button", copy("checks.topButton", {
-      count: checks?.counts?.total ?? 0
-    }));
+    const checkTop = element(document, "button", checks?.stale
+      ? copy("checks.topButtonStale")
+      : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
     checkTop.className = "top-action";
     checkTop.type = "button";
     checkTop.addEventListener("click", () => void loadChecks());

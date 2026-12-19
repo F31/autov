@@ -434,6 +434,11 @@
 
 - 候选采用成功重新读取项目/Revision 后，以及导出确认 export_head_changed 后，自动调用 Host list_checks 重新获取当前 head 的检查通过/过期状态，避免旧 Revision 的检查结论继续显示；无 list_checks 的测试桥接时安全跳过，不覆盖导出下一步错误。Node 测试仍为 **64 passed / 0 failed**。
 - 桌面壳重建 4m31s，最新部署包 25,609,581 字节，SHA-256 `629f677b8d1af613ce5603fe3a8a48e501b323c230dcf28442ddd127a5621fdd`。
+
+## 补记：顶部检查入口区分 stale
+
+- 顶栏检查入口在 `checks.stale === true` 时显示本地化“视频检查 · 待复查/Video checks · recheck needed”，不再把旧 Revision 快照数量当作当前有效计数；无 checks 或未 stale 时仍显示动态计数。Node 测试仍为 **64 passed / 0 failed**。
+- 桌面壳重建 2m19s，最新部署包 25,609,878 字节，SHA-256 `dc3415ec1d2558cb2fdf469a1cb917a8ff903935110fbd83c5d8ef8b31be0084`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

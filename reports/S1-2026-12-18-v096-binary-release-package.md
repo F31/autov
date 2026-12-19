@@ -319,3 +319,7 @@
 ## 2026-12-19 补记：Revision 变化重读 checks 打包
 
 - 候选采用/导出冲突刷新 Revision 后自动重读 checks 快照后重建桌面壳（4m31s）并打包：最新 zip 25,609,581 字节，SHA-256 `629f677b8d1af613ce5603fe3a8a48e501b323c230dcf28442ddd127a5621fdd`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：顶部 stale 检查状态打包
+
+- checks.stale 时顶栏显示待复查而非旧数量后重建桌面壳（2m19s）并打包：最新 zip 25,609,878 字节，SHA-256 `dc3415ec1d2558cb2fdf469a1cb917a8ff903935110fbd83c5d8ef8b31be0084`，17 个 manifest 文件/18 条校验和全部一致。
