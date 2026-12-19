@@ -374,6 +374,7 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 .page-content > p { color: var(--sub); }
 .page-content h2 { margin: 28px 0 12px; font-size: 16px; }
 .project-search { width: min(380px, 100%); margin: 12px 0 18px; }
+.settings-language { margin-left: 0; margin-top: 8px; }
 .project-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

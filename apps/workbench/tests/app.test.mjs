@@ -334,3 +334,19 @@ test("job center page renders dynamic Host jobs and localized states", async () 
   assert.equal(textOf(document.root).includes("job-1"), true);
   assert.equal(textOf(document.root).includes("Succeeded"), true);
 });
+
+test("settings page shows the real workspace, actor and language selector", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() { return { projects: [] }; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "bob", workspaceId: "ws-session" });
+  await controller.load();
+  controller.setLocale("en");
+  const railSettings = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Settings");
+  assert.ok(railSettings);
+  railSettings.dispatch("click");
+  assert.equal(textOf(document.root).includes("Workspace: ws-session"), true);
+  assert.equal(textOf(document.root).includes("Current user: bob"), true);
+  assert.equal(textOf(document.root).includes("Interface language"), true);
+});

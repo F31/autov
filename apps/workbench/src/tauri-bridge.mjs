@@ -355,6 +355,7 @@ export function createTauriBridge(invoke, options = {}) {
         },
         "export_bound"
       );
-    }
+    },
+    workspaceId
   };
 }

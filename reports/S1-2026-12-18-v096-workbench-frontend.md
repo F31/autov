@@ -186,3 +186,9 @@
 - 桥接新增 `list_project_assets`、`attach_asset`、`detach_asset`；素材卡根据当前项目 `ProjectAssetReference` 判断是否已引用，按钮显示“引用到项目/移除项目引用”，attach 生成幂等 `workbench-asset-*` request_key，成功后刷新项目引用并显示本地化反馈。
 - 新增桥接与 Fake DOM 测试覆盖 attach/列表/界面按钮切换；Node 测试合计 **42 passed / 0 failed**。
 - 桌面壳重建 2m40s，最新部署包 25,589,193 字节，SHA-256 `926048d9feec4150cb21b2b2e6b3dc14eb36f69a36f0730802ba9b19eddc1a2b`。
+
+## 补记：设置页与运行时信息
+
+- Tauri `workbench_context` 的 `workspace_id` 注入 createWorkbench/bridge 运行时上下文；设置页显示真实 Workspace、当前 actor、zh-CN/en 语言切换与本地工作区隐私说明。
+- AI 助手/模型设置尚未接入运行时，设置页明确说明并省略假开关/假模型配置。新增 Fake DOM 设置页测试，Node 测试合计 **43 passed / 0 failed**。
+- 桌面壳重建 4m12s，最新部署包 25,589,611 字节，SHA-256 `f8be1552fd647e0f5433865aa4f345c75c03b06993fcf820678bc4e568149186`。

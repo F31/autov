@@ -32,8 +32,9 @@ function element(document, tag, text = "") {
  * Dynamic workbench shell. Every project name, revision and empty state comes
  * from the Host bridge; no project data is embedded in the frontend.
  */
-export function createWorkbench({ bridge, document, actorId, storage: storageOption }) {
+export function createWorkbench({ bridge, document, actorId, workspaceId: workspaceIdOption, storage: storageOption }) {
   const storage = storageOption ?? (typeof globalThis.localStorage !== "undefined" ? globalThis.localStorage : null);
+  const runtimeWorkspaceId = workspaceIdOption ?? bridge?.workspaceId ?? null;
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
   let projects = [];
@@ -106,7 +107,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       railButton.type = "button";
       if (key === activePage) {
         railButton.setAttribute("aria-current", "page");
-      } else if (["home", "projects", "workbench", "delivery", "materials", "jobs"].includes(key)) {
+      } else if (["home", "projects", "workbench", "delivery", "materials", "jobs", "settings"].includes(key)) {
         railButton.addEventListener("click", () => {
           activePage = key;
           if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
@@ -123,7 +124,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       rail.append(railButton);
     }
 
-    if (["home", "projects", "delivery", "materials", "jobs"].includes(activePage)) {
+    if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(activePage)) {
       const page = element(document, "section");
       page.className = "page-content";
       if (status === "loading") {
@@ -296,7 +297,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             }
           }
         }
-      } else {
+      } else if (activePage === "jobs") {
         page.append(element(document, "h1", copy("jobs.title")));
         page.append(element(document, "p", copy("jobs.subtitle")));
         if (!context.projectId) {
@@ -321,6 +322,28 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           }
           page.append(table);
         }
+      } else {
+        page.append(element(document, "h1", copy("settings.title")));
+        page.append(element(document, "p", copy("settings.subtitle")));
+        page.append(element(document, "h2", copy("settings.runtime")));
+        page.append(element(document, "p", copy("settings.workspace", { id: runtimeWorkspaceId ?? "—" })));
+        page.append(element(document, "p", copy("settings.actor", { actor: actorId })));
+        page.append(element(document, "h2", copy("settings.language")));
+        const language = element(document, "select");
+        language.className = "locale-select settings-language";
+        language.setAttribute("aria-label", copy("language.label"));
+        markFocusable(language, "settings.locale");
+        for (const locale of SUPPORTED_LOCALES) {
+          const option = element(document, "option", locale);
+          option.value = locale;
+          option.selected = locale === context.locale;
+          language.append(option);
+        }
+        language.addEventListener("change", () => setLocale(language.value));
+        page.append(language);
+        page.append(element(document, "p", copy("settings.privacyText")));
+        page.append(element(document, "h2", copy("settings.aiTitle")));
+        page.append(element(document, "p", copy("settings.aiNotConnected")));
       }
       root.append(header, rail, page);
       restoreFocus(root, activeFocusKey);
@@ -1184,7 +1207,7 @@ async function bootstrap() {
         (command, args) => invoke.call(internals, command, args),
         { workspaceId: context.workspace_id }
       );
-      createWorkbench({ bridge, document, actorId: context.actor_id }).load();
+      createWorkbench({ bridge, document, actorId: context.actor_id, workspaceId: context.workspace_id }).load();
       return;
     } catch {
       // Fall through to the localized Host-missing state.
