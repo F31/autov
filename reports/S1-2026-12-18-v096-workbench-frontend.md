@@ -283,5 +283,10 @@
 ## 补记：素材同名校验与不可用保护
 
 - 素材卡显示真实 asset_id 与 content_hash 前 12 位（同名文件不合并）；`available === false` 时禁用新的“引用到项目”，但已引用仍允许移除。扩展 Fake DOM 素材身份断言，Node 测试仍为 **58 passed / 0 failed**。
+
+## 补记：交付历史跨项目聚合
+
+- 交付历史页新增“查看全部项目交付/仅查看当前项目”切换：逐项目调用真实 Host `list_project_acceptance_reports` 聚合全部项目 AcceptanceReport 并显示所属项目、acceptance_id、revision 与本地化状态；加载/失败/空态本地化。扩展 Fake DOM 交付测试，Node 测试仍为 **58 passed / 0 failed**。
+- 桌面壳重建 2m58s，最新部署包 25,601,902 字节，SHA-256 `87a4764d63465a73d8e33418693c6cf73eca786f60495118fa17ae60370e8d04`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

@@ -332,6 +332,12 @@ test("delivery history page renders Host acceptance reports dynamically", async 
   assert.equal(textOf(document.root).includes("Delivery history"), true);
   assert.equal(textOf(document.root).includes("acc-1"), true);
   assert.equal(textOf(document.root).includes("Accepted"), true);
+  const allScope = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Show all project deliveries");
+  assert.ok(allScope);
+  allScope.dispatch("click");
+  await controller.loadAllDeliveries();
+  assert.equal(textOf(document.root).includes("Project: 动态项目"), true);
+  assert.equal(textOf(document.root).includes("acc-1"), true);
 });
 
 test("asset library page renders dynamic Host assets and availability", async () => {

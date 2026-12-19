@@ -67,6 +67,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let revision = null;
   let deliveries = null;
   let deliveriesState = "idle";
+  let deliveryScope = "project";
+  let allDeliveries = [];
+  let allDeliveriesState = "idle";
   let activePage = "workbench";
   let projectQuery = "";
   let projectStateFilter = "all";
@@ -299,7 +302,43 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else if (activePage === "delivery") {
         page.append(element(document, "h1", copy("delivery.title")));
         page.append(element(document, "p", copy("delivery.subtitle")));
-        if (!context.projectId) {
+        const scopeButton = element(document, "button", deliveryScope === "all"
+          ? copy("delivery.scopeProject")
+          : copy("delivery.scopeAll"));
+        scopeButton.type = "button";
+        scopeButton.addEventListener("click", () => {
+          if (deliveryScope === "all") {
+            deliveryScope = "project";
+            if (context.projectId) void loadDeliveries();
+            else render();
+          } else {
+            deliveryScope = "all";
+            void loadAllDeliveries();
+          }
+        });
+        page.append(scopeButton);
+        if (deliveryScope === "all") {
+          if (allDeliveriesState === "loading" || allDeliveriesState === "idle") {
+            page.append(statusMessage(document, copy("menu.deliveriesLoading")));
+          } else if (allDeliveriesState === "failed") {
+            page.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
+          } else if (allDeliveries.length === 0) {
+            page.append(element(document, "p", copy("menu.noDeliveries")));
+          } else {
+            const table = element(document, "div");
+            table.className = "delivery-table";
+            for (const { project, report } of allDeliveries) {
+              const row = element(document, "article");
+              row.className = "delivery-row";
+              row.append(element(document, "h3", report.acceptance_id));
+              row.append(element(document, "p", copy("delivery.projectItem", { name: project.name })));
+              row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
+              row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
+              table.append(row);
+            }
+            page.append(table);
+          }
+        } else if (!context.projectId) {
           page.append(element(document, "p", copy("delivery.chooseProject")));
         } else if (deliveriesState === "loading" || deliveriesState === "idle") {
           page.append(statusMessage(document, copy("menu.deliveriesLoading")));
@@ -1205,6 +1244,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     revision = null;
     deliveries = null;
     deliveriesState = "idle";
+    deliveryScope = "project";
+    allDeliveries = [];
+    allDeliveriesState = "idle";
     assetLibrary = [];
     assetsState = "idle";
     assetQuery = "";
@@ -1359,6 +1401,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       deliveries = null;
       deliveriesState = "failed";
+    }
+    render();
+  }
+
+  async function loadAllDeliveries() {
+    if (!bridge) return;
+    allDeliveriesState = "loading";
+    render();
+    try {
+      const targetProjects = projects.length > 0 ? projects : await loadWorkbench(bridge, actorId);
+      const results = await Promise.all(targetProjects.map(async (project) => ({
+        project,
+        reports: await bridge.listProjectDeliveries({ projectId: project.projectId })
+      })));
+      allDeliveries = results.flatMap(({ project, reports }) =>
+        (Array.isArray(reports) ? reports : []).map((report) => ({ project, report }))
+      );
+      allDeliveriesState = "ready";
+    } catch {
+      allDeliveries = [];
+      allDeliveriesState = "failed";
     }
     render();
   }
@@ -1886,6 +1949,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     createProjectBackup,
     restoreProjectBackup,
     loadDeliveries,
+    loadAllDeliveries,
     loadAssetLibrary,
     loadJobs,
     cancelJobAction,
