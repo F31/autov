@@ -58,6 +58,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let inspectorReplacement = "";
   let candidateDuration = "";
   let candidateDurationSceneId = null;
+  let candidateOpacity = "";
+  let candidateOpacityLayerId = null;
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
@@ -1142,6 +1144,33 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             sy: transform.scale_y ?? 1,
             rotation: transform.rotation_deg ?? 0
           })));
+          if (candidateOpacityLayerId !== selectedLayer.id) {
+            candidateOpacity = String(selectedLayer.opacity ?? 1);
+            candidateOpacityLayerId = selectedLayer.id;
+          }
+          const opacityInput = element(document, "input");
+          opacityInput.type = "number";
+          opacityInput.min = "0";
+          opacityInput.max = "1";
+          opacityInput.step = "0.05";
+          opacityInput.className = "field";
+          opacityInput.setAttribute("aria-label", copy("inspector.opacityLabel"));
+          markFocusable(opacityInput, "inspector.opacity");
+          opacityInput.value = candidateOpacity;
+          opacityInput.addEventListener("input", () => {
+            candidateOpacity = opacityInput.value;
+          });
+          right.append(opacityInput);
+          const opacityPreview = element(document, "button", copy("inspector.previewOpacity"));
+          opacityPreview.type = "button";
+          opacityPreview.addEventListener("click", () => void previewLayerOpacity(selectedScene.id, selectedLayer.id));
+          right.append(opacityPreview);
+          if (candidatePreview && candidatePreviewKind === "layer-opacity") {
+            right.append(element(document, "p", copy("inspector.opacityDiff", {
+              from: selectedLayer.opacity ?? 1,
+              to: Number(candidateOpacity)
+            })));
+          }
         } else {
           right.append(element(document, "p", copy("inspector.noObject")));
         }
@@ -1989,6 +2018,38 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  async function previewLayerOpacity(sceneId, layerId) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const opacity = Number(candidateOpacity);
+      if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
+        throw new RangeError("layer opacity must be between 0 and 1");
+      }
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "set_layer_opacity",
+          scene_id: sceneId,
+          layer_id: layerId,
+          opacity
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "layer-opacity";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -2234,6 +2295,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewCandidate,
     previewTextRewrite,
     previewSceneDuration,
+    previewLayerOpacity,
     replaceInspectorSelection,
     adoptCandidate,
     dismissCandidate,

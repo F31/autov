@@ -767,6 +767,7 @@ test("review drafts from export warning moves focus to the draft editor", async 
 
 test("brief and animation views show view-specific real project and layer properties", async () => {
   const document = new FakeDocument();
+  let opacityPreviewRequest;
   const bridge = {
     async listProjects() {
       return {
@@ -826,6 +827,10 @@ test("brief and animation views show view-specific real project and layer proper
           }]
         }
       };
+    },
+    async previewChange(request) {
+      opacityPreviewRequest = request;
+      return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [], input_drafts: [] };
     }
   };
   const controller = createWorkbench({ bridge, document, actorId: "alice" });
@@ -872,6 +877,16 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(text.includes("Kind: Text"), true);
   assert.equal(text.includes("Opacity: 0.8"), true);
   assert.equal(text.includes("Transform: x 1 · y 2 · scale 1×1 · rotation 0°"), true);
+  const opacityInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Layer opacity (0–1)");
+  assert.equal(opacityInput.value, "0.8");
+  opacityInput.value = "0.5";
+  opacityInput.dispatch("input");
+  const opacityPreview = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Preview opacity change");
+  opacityPreview.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(opacityPreviewRequest.commands[0].command, "set_layer_opacity");
+  assert.equal(opacityPreviewRequest.commands[0].opacity, 0.5);
+  assert.equal(textOf(document.root).includes("Opacity diff: 0.8 → 0.5"), true);
   controller.changeView("timeline");
   text = textOf(document.root);
   assert.equal(text.includes("Timeline & tracks"), true);

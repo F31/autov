@@ -334,6 +334,11 @@
 
 - Text/Image/Rect 画布预览层统一应用真实 Layer.transform：translate(x,y)、scale(scale_x,scale_y)、rotate(rotation_deg)；Text 在真实 font_size/color/opacity 外增加 transform，Rect 在真实尺寸/颜色/圆角外增加 transform。扩展 Fake DOM transform 断言，Node 测试仍为 **60 passed / 0 failed**。
 - 桌面壳重建 4m56s，最新部署包 25,605,581 字节，SHA-256 `7730d578fb52cebab6091f119c0521f1a06e793545e61fce25a6a9605d3ea0fa`。
+
+## 补记：动画 Inspector 图层 opacity 预演
+
+- 动画编辑视图选中图层后显示 opacity 输入（0–1）与“预演不透明度修改”：通过 Host preview_change 发送 `set_layer_opacity`，显示旧/新 opacity 差异并沿用采用/取消；非法值失败有本地化状态。扩展 Fake DOM opacity 预演断言，Node 测试仍为 **60 passed / 0 failed**。
+- 桌面壳重建 4m41s，最新部署包 25,605,737 字节，SHA-256 `5855a78eb7e754568a4b7e5782e42f3af229ae40d5203afc884397bad13eea94`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
