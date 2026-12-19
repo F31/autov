@@ -430,3 +430,45 @@ test("settings page shows the real workspace, actor and language selector", asyn
   assert.equal(textOf(document.root).includes("Current user: bob"), true);
   assert.equal(textOf(document.root).includes("Interface language"), true);
 });
+
+test("checks panel shows real severity message suggestion and evidence state", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listChecks() {
+      return {
+        stale: false,
+        passed: false,
+        counts: { error: 0, warning: 1, info: 0, total: 1, blocking: 0 },
+        issues: [{
+          issue_id: "issue-1",
+          rule_id: "source-missing",
+          severity: "warning",
+          target: { kind: "project", target: { project_id: "p1" } },
+          message: "Source is missing",
+          suggestion: "Attach source evidence",
+          evidence_refs: ["hash-1"],
+          missing_evidence: true
+        }],
+        draft_issues: []
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadChecks();
+  const text = textOf(document.root);
+  assert.equal(text.includes("Warning"), true);
+  assert.equal(text.includes("source-missing"), true);
+  assert.equal(text.includes("Source is missing"), true);
+  assert.equal(text.includes("Suggestion: Attach source evidence"), true);
+  assert.equal(text.includes("Missing source evidence"), true);
+  assert.equal(text.includes("0 errors · 1 warnings · 0 info · 0 blocking"), true);
+});

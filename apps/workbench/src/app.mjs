@@ -754,21 +754,38 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else {
         right.append(statusMessage(document, copy("checks.blocked")));
         right.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
+        if (checks.counts) {
+          right.append(element(document, "p", copy("checks.countsDetail", {
+            error: checks.counts.error ?? 0,
+            warning: checks.counts.warning ?? 0,
+            info: checks.counts.info ?? 0,
+            blocking: checks.counts.blocking ?? 0
+          })));
+        }
       }
       const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
       if (issueList.length > 0) {
         right.append(element(document, "h3", copy("checks.issuesTitle")));
         for (const issue of issueList) {
-          const row = element(document, "p");
+          const row = element(document, "div");
           row.className = "issue-row";
+          const severity = element(document, "span", copy(`checks.severity.${issue.severity ?? "info"}`));
+          severity.className = `severity ${issue.severity ?? "info"}`;
+          row.append(severity);
           row.append(element(document, "span", issue.rule_id));
           const identity = targetIdentity(issue.target);
-          row.append(element(document, "span", ` · ${copy(`checks.target.${identity.kind}`)} ${identity.id} · `));
+          row.append(element(document, "span", `${copy(`checks.target.${identity.kind}`)} ${identity.id}`));
           const recheckButton = element(document, "button", copy("checks.recheck"));
           markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
           recheckButton.type = "button";
           recheckButton.addEventListener("click", () => void revalidateIssue(issue));
           row.append(recheckButton);
+          if (issue.message) row.append(element(document, "div", issue.message));
+          if (issue.suggestion) row.append(element(document, "div", copy("checks.suggestion", { text: issue.suggestion })));
+          if (issue.missing_evidence) row.append(element(document, "div", copy("checks.missingEvidence")));
+          if ((issue.evidence_refs ?? []).length > 0) {
+            row.append(element(document, "div", copy("checks.evidenceCount", { count: issue.evidence_refs.length })));
+          }
           right.append(row);
         }
       }

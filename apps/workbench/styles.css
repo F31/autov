@@ -204,6 +204,11 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 }
 .issue-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; line-height: 1.8; }
 .issue-row button { padding: 4px 7px; font-size: 11px; }
+.issue-row > div { flex-basis: 100%; color: var(--sub); font-size: 11px; line-height: 1.55; }
+.severity { padding: 2px 6px; border-radius: 4px; font-size: 10px; }
+.severity.error { color: #ffc5c9; background: #4a252a88; }
+.severity.warning { color: #ffe0ae; background: #4b3a1f88; }
+.severity.info { color: #c6d6f2; background: #26385388; }
 .inspector-text { min-height: 74px; margin-bottom: 8px; }
 .diff-panel {
   margin: 10px 0;

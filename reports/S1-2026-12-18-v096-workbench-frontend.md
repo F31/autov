@@ -214,3 +214,9 @@
 
 - Job 行新增真实 `kind`（operation/preparation/production）、`progress.completed_nodes/total_nodes`、indeterminate 文案与可选 phase；终态原因继续显示。更新 Fake DOM 断言，Node 测试仍为 **45 passed / 0 failed**。
 - 桌面壳重建 5m58s，最新部署包 25,591,315 字节，SHA-256 `b5e0874687a4f935ddffff71fa418ee3049dba72ae2beccdbc2037b97373babb`。
+
+## 补记：视频检查问题详情与计数分项
+
+- 右侧检查问题列表从 rule_id/目标扩展为真实 severity（错误/警告/提示）、message、suggestion、missing_evidence、evidence_refs 条数，并显示 CheckCounts 的 error/warning/info/blocking 分项；稳定目标 ID 与复查按钮保留。
+- 新增 Fake DOM 检查详情测试，Node 测试合计 **46 passed / 0 failed**。
+- 桌面壳重建 6m16s，最新部署包 25,591,975 字节，SHA-256 `cca50e06cbd5ff0ae0a5e6c44d84ea2c6ae33439957c603c7130d4a03fa4ba3e`。

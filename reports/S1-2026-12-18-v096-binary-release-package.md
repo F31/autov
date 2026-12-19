@@ -143,3 +143,7 @@
 ## 2026-12-19 补记：Job Kind/进度展示打包
 
 - 任务卡补充真实 kind、节点进度与 phase 后重建桌面壳（5m58s）并打包：最新 zip 25,591,315 字节，SHA-256 `b5e0874687a4f935ddffff71fa418ee3049dba72ae2beccdbc2037b97373babb`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：视频检查详情打包
+
+- 检查问题面板补充 severity/message/suggestion/evidence/missing_evidence 与 counts 分项后重建桌面壳（6m16s）并打包：最新 zip 25,591,975 字节，SHA-256 `cca50e06cbd5ff0ae0a5e6c44d84ea2c6ae33439957c603c7130d4a03fa4ba3e`，17 个 manifest 文件/18 条校验和全部一致。
