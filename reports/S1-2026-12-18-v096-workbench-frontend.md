@@ -439,6 +439,11 @@
 
 - 顶栏检查入口在 `checks.stale === true` 时显示本地化“视频检查 · 待复查/Video checks · recheck needed”，不再把旧 Revision 快照数量当作当前有效计数；无 checks 或未 stale 时仍显示动态计数。Node 测试仍为 **64 passed / 0 failed**。
 - 桌面壳重建 2m19s，最新部署包 25,609,878 字节，SHA-256 `dc3415ec1d2558cb2fdf469a1cb917a8ff903935110fbd83c5d8ef8b31be0084`。
+
+## 补记：设置页本地恢复副本存储状态
+
+- 设置页新增“本地恢复副本”运行时状态：根据工作台实际 storage 实例显示备用存储可用/不可用，并说明它只在 Host 保存确认前兜底；Node 测试仍为 **64 passed / 0 failed**。
+- 桌面壳重建 4m44s，最新部署包 25,610,316 字节，SHA-256 `6122ef8471c44d8d04e7140afe30cf19a661d7e89f3265b4af85d806f611c177`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

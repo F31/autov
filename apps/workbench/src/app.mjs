@@ -827,6 +827,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         language.addEventListener("change", () => setLocale(language.value));
         page.append(language);
         page.append(element(document, "p", copy("settings.privacyText")));
+        page.append(element(document, "h2", copy("settings.storageTitle")));
+        page.append(element(document, "p", copy(storage ? "settings.storageAvailable" : "settings.storageUnavailable")));
         page.append(element(document, "h2", copy("settings.aiTitle")));
         page.append(element(document, "p", copy("settings.aiNotConnected")));
       }
