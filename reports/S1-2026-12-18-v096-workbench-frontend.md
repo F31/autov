@@ -514,6 +514,11 @@
 
 - 左侧场景列表项在 scene.id 下显示真实图层数与固定时长（与故事板卡片同源，Auto 显示 —），并保留 aria-pressed 选区联动；Node 测试仍为 **67 passed / 0 failed**。
 - 桌面壳重建 6m02s，最新部署包 25,615,108 字节，SHA-256 `ed22b898fbe8d83b5fb502ac3e729e33fa2efb704a0861afc947d787b182f58e`。
+
+## 补记：场景与 transport 焦点稳定
+
+- 为左侧 scene.list.{id}、故事板 storyboard.{id}、transport stage.play/stage.prevScene/stage.nextScene/stage.scrub 添加稳定 focus key；点击后重渲染可恢复键盘焦点。Node 测试仍为 **67 passed / 0 failed**。
+- 桌面壳重建 5m20s，最新部署包 25,615,102 字节，SHA-256 `5fde3e580d8b8a0a505190cce492f6efa6510f1c65610a4cc1687bf2701e4569`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

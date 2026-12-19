@@ -1175,6 +1175,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           const sceneItem = element(document, "button", scene.id);
           sceneItem.type = "button";
           sceneItem.className = "scene-list-item";
+          markFocusable(sceneItem, `scene.list.${scene.id}`);
           sceneItem.setAttribute("aria-pressed", String(
             context.selection.kind === "scene" && context.selection.sceneId === scene.id
           ));
@@ -1329,6 +1330,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       })));
       const playButton = element(document, "button", isPlaying ? "⏸" : "▶");
       playButton.type = "button";
+      markFocusable(playButton, "stage.play");
       playButton.setAttribute("aria-label", copy(isPlaying ? "stage.pause" : "stage.play"));
       playButton.disabled = totalMs <= 0;
       playButton.addEventListener("click", () => togglePlayback());
@@ -1337,6 +1339,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
       const previousScene = element(document, "button", "◀");
       previousScene.type = "button";
+      markFocusable(previousScene, "stage.prevScene");
       previousScene.setAttribute("aria-label", copy("stage.prevScene"));
       previousScene.disabled = currentSceneIndex <= 0;
       previousScene.addEventListener("click", () => {
@@ -1346,6 +1349,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       });
       const nextScene = element(document, "button", "▶");
       nextScene.type = "button";
+      markFocusable(nextScene, "stage.nextScene");
       nextScene.setAttribute("aria-label", copy("stage.nextScene"));
       nextScene.disabled = currentSceneIndex < 0 || currentSceneIndex >= scenes.length - 1;
       nextScene.addEventListener("click", () => {
@@ -1358,6 +1362,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         scrub = element(document, "input");
         scrub.type = "range";
         scrub.className = "scrub";
+        markFocusable(scrub, "stage.scrub");
         scrub.min = "0";
         scrub.max = String(totalMs / 1000);
         scrub.step = "0.1";
@@ -1391,6 +1396,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           const sceneCard = element(document, "button", scene.id);
           sceneCard.className = `scene${selectedScene?.id === scene.id ? " active" : ""}`;
           sceneCard.type = "button";
+          markFocusable(sceneCard, `storyboard.${scene.id}`);
           sceneCard.setAttribute("aria-pressed", String(selectedScene?.id === scene.id));
           sceneCard.append(element(document, "span", copy("stage.sceneCardMeta", {
             layers: scene.layers?.length ?? 0,
