@@ -23,6 +23,18 @@
 - `dirs` 是 `tauri` 的非可选运行期依赖（`version = "7"`），所以 `option-ext` 是当前最明确的运行期 MPL 依赖。
 - 以上“构建期/运行期”是对依赖图的工程判断，不是法律结论；构建工具、容器镜像、源码包与 SBOM 的分发范围仍需评审者确认。
 
+### 版本规避探测结果
+
+用独立临时 manifest 分别解析 `tauri = "=2.0.0"`、`"=2.4.1"`、`"=2.8.0"`（并同时声明对应 `tauri-build`），检查解析后的依赖图：
+
+| Tauri 声明版本 | 解析结果中的 MPL 包（含传递依赖） |
+|---|---|
+| 2.0.0 | `cssparser 0.38.0/0.29.6`、`cssparser-macros 0.7.1/0.6.1`、`dtoa-short 0.3.5`、`option-ext 0.2.0`、`selectors 0.41.0/0.24.0` |
+| 2.4.1 | `cssparser 0.38.0/0.29.6`、`cssparser-macros 0.7.1/0.6.1`、`dtoa-short 0.3.5`、`option-ext 0.2.0`、`selectors 0.41.0/0.24.0` |
+| 2.8.0 | `cssparser 0.38.0/0.29.6`、`cssparser-macros 0.7.1/0.6.1`、`dtoa-short 0.3.5`、`option-ext 0.2.0`、`selectors 0.41.0/0.24.0` |
+
+结论：在已探测的 Tauri 2.x 版本上降级仍会解析出 MPL 依赖；该探测只说明依赖图，不代表对旧版安全修复或兼容性的推荐。当前不把降级作为解除阻塞的方案。
+
 ## Tauri 特性/版本侧的可移除性核查
 
 - `dom_query` 由 `tauri-build` 的 `tauri-utils/build-2` 与 `tauri-codegen` 的构建链启用；`tauri` 的普通运行时 feature 没有暴露关闭 `tauri-build` 的 `tauri-utils/build-2` 的开关。
