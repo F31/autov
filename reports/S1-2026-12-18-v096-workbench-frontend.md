@@ -389,6 +389,11 @@
 
 - 素材库新增真实 `access_scope.kind` 筛选：全部范围/工作区共享/项目私有；与 Host query、可用性筛选、引用状态组合；不改变不可用素材的新引用保护。Node 测试仍为 **63 passed / 0 failed**。
 - 桌面壳重建 4m11s，最新部署包 25,608,951 字节，SHA-256 `f4114867b7eafb25ae4ddf5c731c314f11f8112eb56127f627abd170945b873f`。
+
+## 补记：素材结果数量与清空搜索
+
+- 素材库在 Host 搜索/本地筛选后显示真实结果数量（{count} 个素材）；存在搜索词时显示“清空搜索”，清空 assetQuery 后重新调用 Host search_asset_library，避免保留过期结果。Node 测试仍为 **63 passed / 0 failed**。
+- 桌面壳重建 5m00s，最新部署包 25,609,323 字节，SHA-256 `c7d6bf717d8f56b1f91e1cfdff4f6fae3fb6cb0ded1488540524784051c1adab`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

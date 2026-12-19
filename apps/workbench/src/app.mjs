@@ -542,6 +542,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             void loadAssetLibrary();
           });
           page.append(search);
+          if (assetQuery) {
+            const clearSearch = element(document, "button", copy("materials.clearSearch"));
+            clearSearch.type = "button";
+            clearSearch.addEventListener("click", () => {
+              assetQuery = "";
+              void loadAssetLibrary();
+            });
+            page.append(clearSearch);
+          }
           const availabilityFilters = element(document, "div");
           availabilityFilters.className = "project-filters";
           availabilityFilters.setAttribute("aria-label", copy("materials.filterLabel"));
@@ -577,6 +586,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             if (assetAvailabilityFilter === "available") return entry.available === true;
             return entry.available === false;
           }).filter((entry) => assetScopeFilter === "all" || (entry.access_scope?.kind ?? "") === assetScopeFilter);
+          if (assetsState === "ready") {
+            page.append(element(document, "p", copy("materials.resultCount", { count: visibleAssets.length })));
+          }
           if (assetsState === "loading" || assetsState === "idle") {
             page.append(statusMessage(document, copy("status.loading")));
           } else if (assetsState === "failed") {
