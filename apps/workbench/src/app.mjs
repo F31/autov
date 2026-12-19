@@ -24,6 +24,7 @@ import { renderNewProjectForm } from "./components/new-project-form.mjs";
 import { renderProjectsPage } from "./pages/projects-page.mjs";
 import { renderDeliveryPage } from "./pages/delivery-page.mjs";
 import { renderJobsPage } from "./pages/jobs-page.mjs";
+import { renderMaterialsPage } from "./pages/materials-page.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -423,194 +424,54 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         }));
       } else if (activePage === "materials") {
-        page.append(element(document, "h1", copy("materials.title")));
-        page.append(element(document, "p", copy("materials.subtitle")));
-        if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
-        if (!context.projectId) {
-          page.append(element(document, "p", copy("materials.chooseProject")));
-        } else {
-          const search = element(document, "input");
-          search.type = "search";
-          search.className = "project-search";
-          search.value = assetQuery;
-          search.placeholder = copy("materials.searchPlaceholder");
-          search.setAttribute("aria-label", copy("materials.searchLabel"));
-          markFocusable(search, "materials.search");
-          search.addEventListener("input", () => {
-            assetQuery = search.value;
+        page.append(...renderMaterialsPage({
+          document,
+          copy,
+          markFocusable,
+          statusMessage,
+          pageProject,
+          projects,
+          hasProject: Boolean(context.projectId),
+          query: assetQuery,
+          availabilityFilter: assetAvailabilityFilter,
+          scopeFilter: assetScopeFilter,
+          assetLibrary,
+          assetsState,
+          projectAssets,
+          purposes: assetPurposes,
+          detailId: assetDetailId,
+          detailState: assetDetailState,
+          detail: assetDetail,
+          actionState: assetActionState,
+          onQueryChange: (value) => {
+            assetQuery = value;
             void loadAssetLibrary();
-          });
-          page.append(search);
-          if (assetQuery) {
-            const clearSearch = element(document, "button", copy("materials.clearSearch"));
-            clearSearch.type = "button";
-            clearSearch.addEventListener("click", () => {
-              assetQuery = "";
-              void loadAssetLibrary();
-            });
-            page.append(clearSearch);
-          }
-          const availabilityFilters = createFilterBar(document, {
-            label: copy("materials.filterLabel"),
-            options: ["all", "available", "unavailable"].map((key) => ({
-              label: copy(key === "all" ? "materials.filter.all" : `materials.${key}`),
-              pressed: assetAvailabilityFilter === key,
-              onSelect: () => {
-                assetAvailabilityFilter = key;
-                render();
-              }
-            }))
-          });
-          page.append(availabilityFilters);
-          const scopeFilters = createFilterBar(document, {
-            label: copy("materials.scopeFilterLabel"),
-            options: ["all", "workspace", "project"].map((key) => ({
-              label: copy(key === "all" ? "materials.scopeFilter.all" : `materials.scope.${key}`),
-              pressed: assetScopeFilter === key,
-              onSelect: () => {
-                assetScopeFilter = key;
-                render();
-              }
-            }))
-          });
-          page.append(scopeFilters);
-          if (assetQuery || assetAvailabilityFilter !== "all" || assetScopeFilter !== "all") {
-            const clearFilters = element(document, "button", copy("materials.clearFilters"));
-            clearFilters.type = "button";
-            clearFilters.addEventListener("click", () => {
-              assetQuery = "";
-              assetAvailabilityFilter = "all";
-              assetScopeFilter = "all";
-              void loadAssetLibrary();
-            });
-            page.append(clearFilters);
-          }
-          const visibleAssets = assetLibrary.filter((entry) => {
-            if (assetAvailabilityFilter === "all") return true;
-            if (assetAvailabilityFilter === "available") return entry.available === true;
-            return entry.available === false;
-          }).filter((entry) => assetScopeFilter === "all" || (entry.access_scope?.kind ?? "") === assetScopeFilter);
-          if (assetsState === "ready") {
-            page.append(element(document, "p", copy("materials.resultCount", { count: visibleAssets.length })));
-          }
-          if (assetsState === "loading" || assetsState === "idle") {
-            page.append(statusMessage(document, copy("status.loading")));
-          } else if (assetsState === "failed") {
-            page.append(statusMessage(document, copy("materials.empty")));
-          } else if (visibleAssets.length === 0) {
-            page.append(element(document, "p", copy("materials.empty")));
-          } else {
-            const grid = element(document, "div");
-            grid.className = "asset-grid";
-            for (const entry of visibleAssets) {
-              const card = element(document, "article");
-              card.className = "asset-card";
-              const asset = entry.asset ?? {};
-              card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
-              card.append(element(document, "p", copy("materials.identity", {
-                id: asset.asset_id ?? "",
-                version: String(asset.content_hash ?? "").slice(0, 12)
-              })));
-              card.append(element(document, "p", copy("materials.meta", {
-                type: asset.media_type ?? "",
-                bytes: asset.byte_len ?? 0
-              })));
-              card.append(element(document, "p", entry.available
-                ? copy("materials.available")
-                : copy("materials.unavailable")));
-              card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
-              if (entry.access_scope?.kind === "project" && entry.owner_project_id) {
-                const owner = projects.find((project) => project.projectId === entry.owner_project_id);
-                card.append(element(document, "p", copy("materials.owner", {
-                  name: owner?.name ?? entry.owner_project_id
-                })));
-              }
-              const purpose = assetPurposes[asset.asset_id] ?? "editing";
-              const purposeSelect = element(document, "select");
-              purposeSelect.setAttribute("aria-label", copy("materials.purposeLabel"));
-              for (const purposeKey of ["editing", "production"]) {
-                const option = element(document, "option", copy(`materials.purpose.${purposeKey}`));
-                option.value = purposeKey;
-                option.selected = purposeKey === purpose;
-                purposeSelect.append(option);
-              }
-              purposeSelect.addEventListener("change", () => {
-                assetPurposes[asset.asset_id] = purposeSelect.value;
-                render();
-              });
-              card.append(purposeSelect);
-              const attached = projectAssets.some((projectAsset) =>
-                projectAsset.reference?.asset_id === asset.asset_id &&
-                projectAsset.reference?.content_hash === asset.content_hash &&
-                projectAsset.reference?.purpose === purpose);
-              const actionButton = element(document, "button", attached
-                ? copy("materials.detach")
-                : copy("materials.attach"));
-              actionButton.type = "button";
-              actionButton.disabled = !attached && !entry.available;
-              actionButton.addEventListener("click", () => void toggleAssetReference(asset, attached, purpose));
-              card.append(actionButton);
-              const detailButton = element(document, "button", copy(assetDetailId === asset.asset_id
-                ? "materials.hideDetails"
-                : "materials.showDetails"));
-              detailButton.type = "button";
-              markFocusable(detailButton, `materials.detail.${asset.asset_id}`);
-              detailButton.addEventListener("click", () => void toggleAssetDetail(asset));
-              card.append(detailButton);
-              if (assetDetailId === asset.asset_id) {
-                const detail = element(document, "div");
-                detail.className = "delivery-detail";
-                if (assetDetailState === "loading") {
-                  detail.append(statusMessage(document, copy("status.loading")));
-                } else if (assetDetailState === "failed") {
-                  detail.append(statusMessage(document, copy("materials.detailFailed")));
-                } else if (assetDetail) {
-                  const representations = assetDetail.representations ?? [];
-                  const usages = assetDetail.usages ?? [];
-                  const relations = assetDetail.relations ?? [];
-                  detail.append(element(document, "p", copy("materials.representations", { count: representations.length })));
-                  for (const representation of representations) {
-                    detail.append(element(document, "p", copy("materials.representationItem", {
-                      id: representation.representation_id ?? "",
-                      kind: representation.representation_kind ?? "",
-                      type: representation.media_type ?? "",
-                      hash: String(representation.content_hash ?? "").slice(0, 12)
-                    })));
-                  }
-                  detail.append(element(document, "p", copy("materials.usages", { count: usages.length })));
-                  for (const usage of usages) {
-                    detail.append(element(document, "p", copy("materials.usageItem", {
-                      id: usage.usage_id ?? "",
-                      purpose: usage.purpose ?? "",
-                      project: usage.project_id ?? "—",
-                      revision: usage.revision_id ?? "—"
-                    })));
-                  }
-                  detail.append(element(document, "p", copy("materials.relations", { count: relations.length })));
-                  for (const relation of relations) {
-                    detail.append(element(document, "p", copy("materials.relationItem", {
-                      id: relation.relation_id ?? "",
-                      kind: relation.relation_kind ?? "",
-                      target: relation.to_asset_id ?? ""
-                    })));
-                  }
-                }
-                card.append(detail);
-              }
-              grid.append(card);
-            }
-            page.append(grid);
-          }
-          for (const state of ["attaching", "attached", "detached", "failed"]) {
-            if (assetActionState === state) {
-              const key = state === "attaching" ? "materials.attaching"
-                : state === "attached" ? "materials.attached"
-                  : state === "detached" ? "materials.detached"
-                    : "materials.actionFailed";
-              page.append(statusMessage(document, copy(key)));
-            }
-          }
-        }
+          },
+          onClearSearch: () => {
+            assetQuery = "";
+            void loadAssetLibrary();
+          },
+          onAvailabilityFilter: (key) => {
+            assetAvailabilityFilter = key;
+            render();
+          },
+          onScopeFilter: (key) => {
+            assetScopeFilter = key;
+            render();
+          },
+          onClearFilters: () => {
+            assetQuery = "";
+            assetAvailabilityFilter = "all";
+            assetScopeFilter = "all";
+            void loadAssetLibrary();
+          },
+          onPurposeChange: (assetId, value) => {
+            assetPurposes[assetId] = value;
+            render();
+          },
+          onToggleReference: (asset, attached, purpose) => void toggleAssetReference(asset, attached, purpose),
+          onToggleDetail: (asset) => void toggleAssetDetail(asset)
+        }));
       } else if (activePage === "jobs") {
         page.append(...renderJobsPage({
           document,

@@ -405,3 +405,6 @@
 
 ## 2026-12-20 补记：任务 view 模块化打包
 - 抽出 pages/jobs-page.mjs 并删除旧内联任务页实现；桌面壳重建 6m21s，最新 zip 25,621,192 字节，SHA-256 ab42560e9caa263a8789d0dfbdbbc39c889e006b90bdd7f34f0dc2572687079a，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：素材 view 与 asset-card 模块化打包
+- 抽出 pages/materials-page.mjs 与 components/asset-card.mjs 并删除旧内联素材页实现；桌面壳重建 6m38s，最新 zip 25,622,048 字节，SHA-256 92ab6c082e6aeecda6d4e5798f81e4f450b74b4bc5f062471e5713daf3ddbb6e，17 个 manifest 文件/18 条校验和全部一致。

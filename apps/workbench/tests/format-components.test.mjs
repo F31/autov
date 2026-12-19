@@ -7,6 +7,7 @@ import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
 import { renderProjectsPage } from "../src/pages/projects-page.mjs";
 import { renderDeliveryPage } from "../src/pages/delivery-page.mjs";
 import { renderJobsPage } from "../src/pages/jobs-page.mjs";
+import { renderMaterialsPage } from "../src/pages/materials-page.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -193,4 +194,47 @@ test("jobs view filters dynamic active states and forwards cancel intent", () =>
   cancel.click();
   assert.deepEqual(cancelled, ["job-1"]);
   assert.ok(nodes.some((node) => node.textContent === "jobs.clearFilters"));
+});
+
+test("materials view renders dynamic assets and detects attached purpose", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let toggled = null;
+  const nodes = renderMaterialsPage({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    pageProject: { name: "Dynamic project" },
+    projects: [],
+    hasProject: true,
+    query: "",
+    availabilityFilter: "all",
+    scopeFilter: "all",
+    assetLibrary: [{
+      asset: { asset_id: "asset-1", content_hash: "hash-1", original_name: "clip.png", media_type: "image/png", byte_len: 128 },
+      access_scope: { kind: "workspace" },
+      available: true
+    }],
+    assetsState: "ready",
+    projectAssets: [{ reference: { asset_id: "asset-1", content_hash: "hash-1", purpose: "editing" }, available: true }],
+    purposes: {},
+    detailId: null,
+    detailState: "idle",
+    detail: null,
+    actionState: "idle",
+    onQueryChange: () => {},
+    onClearSearch: () => {},
+    onAvailabilityFilter: () => {},
+    onScopeFilter: () => {},
+    onClearFilters: () => {},
+    onPurposeChange: () => {},
+    onToggleReference: (asset, attached, purpose) => { toggled = { id: asset.asset_id, attached, purpose }; },
+    onToggleDetail: () => {}
+  });
+  assert.ok(nodes.some((node) => node.textContent === "materials.resultCount"));
+  const card = nodes.find((node) => node.className === "asset-grid").children[0];
+  const action = card.children.find((node) => node.tagName === "button" && node.textContent === "materials.detach");
+  assert.ok(action);
+  action.click();
+  assert.deepEqual(toggled, { id: "asset-1", attached: true, purpose: "editing" });
 });

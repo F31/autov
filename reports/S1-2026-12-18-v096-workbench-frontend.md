@@ -549,3 +549,7 @@
 ## 补记：任务 view 模块化
 - 任务中心从 app.mjs 抽为 pages/jobs-page.mjs；只接收真实 ProjectJob/JobResult 状态与取消/详情回调，取消与结果读取仍由工作台调用 Host；删除旧内联渲染代码；新增任务 view 单测，Node 测试合计 74 passed / 0 failed。
 - 桌面壳重建 6m21s，最新部署包 25,621,192 字节，SHA-256 ab42560e9caa263a8789d0dfbdbbc39c889e006b90bdd7f34f0dc2572687079a。
+
+## 补记：素材 view 与 asset-card 组件模块化
+- 素材库从 app.mjs 抽为 pages/materials-page.mjs，素材卡抽为 components/asset-card.mjs；只接收真实 AssetLibraryEntry、project references、筛选值与回调，搜索/attach-detach/GetAsset 详情仍由工作台调用 Host；删除旧内联渲染代码；新增素材 view 单测，Node 测试合计 75 passed / 0 failed。
+- 桌面壳重建 6m38s，最新部署包 25,622,048 字节，SHA-256 92ab6c082e6aeecda6d4e5798f81e4f450b74b4bc5f062471e5713daf3ddbb6e。

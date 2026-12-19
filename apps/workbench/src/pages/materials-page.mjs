@@ -1,0 +1,142 @@
+import { createFilterBar } from "../components/filter-bar.mjs";
+import { renderAssetCard } from "../components/asset-card.mjs";
+
+function element(document, tag, text = "") {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  return node;
+}
+
+/**
+ * Asset library view. Search results, references, scopes and detail are Host
+ * facts injected by the workbench; all queries/mutations stay callbacks.
+ */
+export function renderMaterialsPage({
+  document,
+  copy,
+  markFocusable,
+  statusMessage,
+  pageProject,
+  projects,
+  hasProject,
+  query,
+  availabilityFilter,
+  scopeFilter,
+  assetLibrary,
+  assetsState,
+  projectAssets,
+  purposes,
+  detailId,
+  detailState,
+  detail,
+  actionState,
+  onQueryChange,
+  onClearSearch,
+  onAvailabilityFilter,
+  onScopeFilter,
+  onClearFilters,
+  onPurposeChange,
+  onToggleReference,
+  onToggleDetail
+}) {
+  const nodes = [];
+  nodes.push(element(document, "h1", copy("materials.title")));
+  nodes.push(element(document, "p", copy("materials.subtitle")));
+  if (pageProject) nodes.push(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
+  if (!hasProject) {
+    nodes.push(element(document, "p", copy("materials.chooseProject")));
+    return nodes;
+  }
+  const search = element(document, "input");
+  search.type = "search";
+  search.className = "project-search";
+  search.value = query;
+  search.placeholder = copy("materials.searchPlaceholder");
+  search.setAttribute("aria-label", copy("materials.searchLabel"));
+  markFocusable(search, "materials.search");
+  search.addEventListener("input", () => onQueryChange(search.value));
+  nodes.push(search);
+  if (query) {
+    const clearSearch = element(document, "button", copy("materials.clearSearch"));
+    clearSearch.type = "button";
+    clearSearch.addEventListener("click", () => onClearSearch());
+    nodes.push(clearSearch);
+  }
+  nodes.push(createFilterBar(document, {
+    label: copy("materials.filterLabel"),
+    options: ["all", "available", "unavailable"].map((key) => ({
+      label: copy(key === "all" ? "materials.filter.all" : `materials.${key}`),
+      pressed: availabilityFilter === key,
+      onSelect: () => onAvailabilityFilter(key)
+    }))
+  }));
+  nodes.push(createFilterBar(document, {
+    label: copy("materials.scopeFilterLabel"),
+    options: ["all", "workspace", "project"].map((key) => ({
+      label: copy(key === "all" ? "materials.scopeFilter.all" : `materials.scope.${key}`),
+      pressed: scopeFilter === key,
+      onSelect: () => onScopeFilter(key)
+    }))
+  }));
+  if (query || availabilityFilter !== "all" || scopeFilter !== "all") {
+    const clearFilters = element(document, "button", copy("materials.clearFilters"));
+    clearFilters.type = "button";
+    clearFilters.addEventListener("click", () => onClearFilters());
+    nodes.push(clearFilters);
+  }
+  const visibleAssets = assetLibrary.filter((entry) => {
+    if (availabilityFilter === "all") return true;
+    if (availabilityFilter === "available") return entry.available === true;
+    return entry.available === false;
+  }).filter((entry) => scopeFilter === "all" || (entry.access_scope?.kind ?? "") === scopeFilter);
+  if (assetsState === "ready") {
+    nodes.push(element(document, "p", copy("materials.resultCount", { count: visibleAssets.length })));
+  }
+  if (assetsState === "loading" || assetsState === "idle") {
+    nodes.push(statusMessage(document, copy("status.loading")));
+  } else if (assetsState === "failed") {
+    nodes.push(statusMessage(document, copy("materials.empty")));
+  } else if (visibleAssets.length === 0) {
+    nodes.push(element(document, "p", copy("materials.empty")));
+  } else {
+    const grid = element(document, "div");
+    grid.className = "asset-grid";
+    for (const entry of visibleAssets) {
+      const asset = entry.asset ?? {};
+      const purpose = purposes[asset.asset_id] ?? "editing";
+      const attached = projectAssets.some((projectAsset) =>
+        projectAsset.reference?.asset_id === asset.asset_id &&
+        projectAsset.reference?.content_hash === asset.content_hash &&
+        projectAsset.reference?.purpose === purpose);
+      const owner = entry.access_scope?.kind === "project" && entry.owner_project_id
+        ? projects.find((project) => project.projectId === entry.owner_project_id)?.name ?? entry.owner_project_id
+        : null;
+      grid.append(renderAssetCard({
+        document,
+        copy,
+        markFocusable,
+        statusMessage,
+        entry,
+        ownerName: owner,
+        purpose,
+        attached,
+        detailOpen: detailId === asset.asset_id,
+        detailState,
+        detail,
+        onPurposeChange: (value) => onPurposeChange(asset.asset_id, value),
+        onToggleReference,
+        onToggleDetail
+      }));
+    }
+    nodes.push(grid);
+  }
+  for (const state of ["attaching", "attached", "detached", "failed"]) {
+    if (actionState !== state) continue;
+    const key = state === "attaching" ? "materials.attaching"
+      : state === "attached" ? "materials.attached"
+        : state === "detached" ? "materials.detached"
+          : "materials.actionFailed";
+    nodes.push(statusMessage(document, copy(key)));
+  }
+  return nodes;
+}

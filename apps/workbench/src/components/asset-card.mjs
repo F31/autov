@@ -1,0 +1,113 @@
+function element(document, tag, text = "") {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  return node;
+}
+
+/**
+ * Asset library card. Asset facts, reference state and expanded detail are
+ * injected; attach/detach and detail loading stay workbench callbacks.
+ */
+export function renderAssetCard({
+  document,
+  copy,
+  markFocusable,
+  statusMessage,
+  entry,
+  ownerName,
+  purpose,
+  attached,
+  detailOpen,
+  detailState,
+  detail,
+  onPurposeChange,
+  onToggleReference,
+  onToggleDetail
+}) {
+  const asset = entry.asset ?? {};
+  const card = element(document, "article");
+  card.className = "asset-card";
+  card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
+  card.append(element(document, "p", copy("materials.identity", {
+    id: asset.asset_id ?? "",
+    version: String(asset.content_hash ?? "").slice(0, 12)
+  })));
+  card.append(element(document, "p", copy("materials.meta", {
+    type: asset.media_type ?? "",
+    bytes: asset.byte_len ?? 0
+  })));
+  card.append(element(document, "p", entry.available
+    ? copy("materials.available")
+    : copy("materials.unavailable")));
+  card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
+  if (entry.access_scope?.kind === "project" && entry.owner_project_id) {
+    card.append(element(document, "p", copy("materials.owner", {
+      name: ownerName ?? entry.owner_project_id
+    })));
+  }
+  const purposeSelect = element(document, "select");
+  purposeSelect.setAttribute("aria-label", copy("materials.purposeLabel"));
+  for (const purposeKey of ["editing", "production"]) {
+    const option = element(document, "option", copy(`materials.purpose.${purposeKey}`));
+    option.value = purposeKey;
+    option.selected = purposeKey === purpose;
+    purposeSelect.append(option);
+  }
+  purposeSelect.addEventListener("change", () => onPurposeChange(purposeSelect.value));
+  card.append(purposeSelect);
+  const actionButton = element(document, "button", attached
+    ? copy("materials.detach")
+    : copy("materials.attach"));
+  actionButton.type = "button";
+  actionButton.disabled = !attached && !entry.available;
+  actionButton.addEventListener("click", () => onToggleReference(asset, attached, purpose));
+  card.append(actionButton);
+  const detailButton = element(document, "button", copy(detailOpen
+    ? "materials.hideDetails"
+    : "materials.showDetails"));
+  detailButton.type = "button";
+  markFocusable(detailButton, `materials.detail.${asset.asset_id}`);
+  detailButton.addEventListener("click", () => onToggleDetail(asset));
+  card.append(detailButton);
+  if (detailOpen) {
+    const detailNode = element(document, "div");
+    detailNode.className = "delivery-detail";
+    if (detailState === "loading") {
+      detailNode.append(statusMessage(document, copy("status.loading")));
+    } else if (detailState === "failed") {
+      detailNode.append(statusMessage(document, copy("materials.detailFailed")));
+    } else if (detail) {
+      const representations = detail.representations ?? [];
+      const usages = detail.usages ?? [];
+      const relations = detail.relations ?? [];
+      detailNode.append(element(document, "p", copy("materials.representations", { count: representations.length })));
+      for (const representation of representations) {
+        detailNode.append(element(document, "p", copy("materials.representationItem", {
+          id: representation.representation_id ?? "",
+          kind: representation.representation_kind ?? "",
+          type: representation.media_type ?? "",
+          hash: String(representation.content_hash ?? "").slice(0, 12)
+        })));
+      }
+      detailNode.append(element(document, "p", copy("materials.usages", { count: usages.length })));
+      for (const usage of usages) {
+        detailNode.append(element(document, "p", copy("materials.usageItem", {
+          id: usage.usage_id ?? "",
+          purpose: usage.purpose ?? "",
+          project: usage.project_id ?? "—",
+          revision: usage.revision_id ?? "—"
+        })));
+      }
+      detailNode.append(element(document, "p", copy("materials.relations", { count: relations.length })));
+      for (const relation of relations) {
+        detailNode.append(element(document, "p", copy("materials.relationItem", {
+          id: relation.relation_id ?? "",
+          kind: relation.relation_kind ?? "",
+          target: relation.to_asset_id ?? ""
+        })));
+      }
+    }
+    card.append(detailNode);
+  }
+  return card;
+}
