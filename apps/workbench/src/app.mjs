@@ -12,6 +12,7 @@ import { createHostBridge, loadWorkbench } from "./host-adapter.mjs";
 import { createTauriBridge } from "./tauri-bridge.mjs";
 import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recovery.mjs";
 import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
+import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -99,6 +100,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     }
 
     const main = element(document, "main");
+    setBusy(main, isBusy(saveState, candidateState));
     if (status === "loading") main.textContent = copy("status.loading");
     if (status === "hostMissing") {
       main.textContent = copy("status.hostMissing");
@@ -154,10 +156,10 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         saveButton.disabled = saveState === "saving" || draftText.trim().length === 0;
         saveButton.addEventListener("click", () => void saveDraftNow());
         main.append(saveButton);
-        if (saveState === "saving") main.append(element(document, "p", copy("drafts.saving")));
+        if (saveState === "saving") main.append(statusMessage(document, copy("drafts.saving")));
         if (saveState === "saved") main.append(element(document, "p", copy("drafts.savedUnadopted")));
-        if (saveState === "failed") main.append(element(document, "p", copy("drafts.saveFailed")));
-        if (recoveredNotice) main.append(element(document, "p", copy("drafts.recoveryFound")));
+        if (saveState === "failed") main.append(statusMessage(document, copy("drafts.saveFailed")));
+        if (recoveredNotice) main.append(statusMessage(document, copy("drafts.recoveryFound")));
         main.append(element(document, "h3", copy("candidates.title")));
         const candidateInput = element(document, "textarea");
         markFocusable(candidateInput, "candidate.input");
@@ -188,22 +190,22 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           main.append(adoptButton, cancelButton);
         }
         for (const state of ["adopting", "adopted", "dismissed", "failed"]) {
-          if (candidateState === state) main.append(element(document, "p", copy(`candidates.${state}`)));
+          if (candidateState === state) main.append(statusMessage(document, copy(`candidates.${state}`)));
         }
-        if (interactionError) main.append(element(document, "p", copy(interactionError)));
+        if (interactionError) main.append(statusMessage(document, copy(interactionError)));
         const checkButton = element(document, "button", copy("checks.refresh"));
         markFocusable(checkButton, "checks.refresh");
         checkButton.type = "button";
         checkButton.addEventListener("click", () => void loadChecks());
         main.append(checkButton);
         if (checks === null) {
-          main.append(element(document, "p", copy("checks.notRun")));
+          main.append(statusMessage(document, copy("checks.notRun")));
         } else if (checks.stale) {
-          main.append(element(document, "p", copy("checks.stale")));
+          main.append(statusMessage(document, copy("checks.stale")));
         } else if (checks.passed) {
-          main.append(element(document, "p", copy("checks.passed")));
+          main.append(statusMessage(document, copy("checks.passed")));
         } else {
-          main.append(element(document, "p", copy("checks.blocked")));
+          main.append(statusMessage(document, copy("checks.blocked")));
           main.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
         }
         const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
@@ -222,7 +224,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           }
         }
         if (checkDetail) {
-          main.append(element(document, "p", copy("checks.detail", {
+          main.append(statusMessage(document, copy("checks.detail", {
             disposition: copy(`checks.disposition.${checkDetail.disposition}`)
           })));
         }
@@ -233,7 +235,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         main.append(exportButton);
         if (exportPrepared) {
           if (exportPrepared.draft_count > 0) {
-            main.append(element(document, "p", copy("export.draftWarning", { count: exportPrepared.draft_count })));
+            main.append(statusMessage(document, copy("export.draftWarning", { count: exportPrepared.draft_count })));
             const saveDrafts = element(document, "button", copy("export.reviewDrafts"));
             saveDrafts.type = "button";
             saveDrafts.addEventListener("click", () => {
@@ -255,7 +257,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           }
         }
         if (exportBound) {
-          main.append(element(document, "p", copy("export.bound", { number: exportBound.revision_number })));
+          main.append(statusMessage(document, copy("export.bound", { number: exportBound.revision_number })));
         }
       }
     }
