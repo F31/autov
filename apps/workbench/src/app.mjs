@@ -98,6 +98,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetQuery = "";
   let assetAvailabilityFilter = "all";
   let assetScopeFilter = "all";
+  let assetPurposes = {};
   let jobs = [];
   let jobsState = "idle";
   let jobFilter = "all";
@@ -615,16 +616,30 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
                 ? copy("materials.available")
                 : copy("materials.unavailable")));
               card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
+              const purpose = assetPurposes[asset.asset_id] ?? "editing";
+              const purposeSelect = element(document, "select");
+              purposeSelect.setAttribute("aria-label", copy("materials.purposeLabel"));
+              for (const purposeKey of ["editing", "production"]) {
+                const option = element(document, "option", copy(`materials.purpose.${purposeKey}`));
+                option.value = purposeKey;
+                option.selected = purposeKey === purpose;
+                purposeSelect.append(option);
+              }
+              purposeSelect.addEventListener("change", () => {
+                assetPurposes[asset.asset_id] = purposeSelect.value;
+                render();
+              });
+              card.append(purposeSelect);
               const attached = projectAssets.some((projectAsset) =>
                 projectAsset.reference?.asset_id === asset.asset_id &&
                 projectAsset.reference?.content_hash === asset.content_hash &&
-                projectAsset.reference?.purpose === "editing");
+                projectAsset.reference?.purpose === purpose);
               const actionButton = element(document, "button", attached
                 ? copy("materials.detach")
                 : copy("materials.attach"));
               actionButton.type = "button";
               actionButton.disabled = !attached && !entry.available;
-              actionButton.addEventListener("click", () => void toggleAssetReference(asset, attached));
+              actionButton.addEventListener("click", () => void toggleAssetReference(asset, attached, purpose));
               card.append(actionButton);
               grid.append(card);
             }
@@ -1708,6 +1723,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetQuery = "";
     assetAvailabilityFilter = "all";
     assetScopeFilter = "all";
+    assetPurposes = {};
     jobs = [];
     jobsState = "idle";
     jobFilter = "all";
@@ -2018,7 +2034,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
-  async function toggleAssetReference(asset, attached) {
+  async function toggleAssetReference(asset, attached, purpose = "editing") {
     if (!context.projectId || !bridge) return;
     const projectId = context.projectId;
     const startGeneration = context.generation;
@@ -2031,7 +2047,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           projectId,
           assetId: asset.asset_id,
           contentHash: asset.content_hash,
-          purpose: "editing"
+          purpose
         });
       } else {
         await bridge.attachAsset({
@@ -2039,7 +2055,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           projectId,
           assetId: asset.asset_id,
           contentHash: asset.content_hash,
-          purpose: "editing",
+          purpose,
           requestKey: `workbench-asset-${requestNonce()}`
         });
       }
