@@ -30,6 +30,7 @@
 | 前端 Node 测试（Tauri bootstrap 修改后） | 15 passed / 0 failed（既有桥接/上下文/i18n/检查复查测试） |
 | 桌面启动冒烟 | 设置 `AUTOV_WORKSPACE` 临时目录、`AUTOV_ACTOR=smoke-user`、`AUTOV_NO_AUTOSTART=1`，启动 `autov-desktop.exe`；5 秒后进程仍运行（`EXITED=False`），随后由脚本终止并清理临时目录 |
 | release 桌面启动冒烟 | 同上环境启动 `target/x86_64-pc-windows-msvc/release/autov-desktop.exe`；5 秒后仍运行，随后终止并清理临时目录 |
+| 真实窗口内容检查（2026-12-19） | 启动临时工作区 Host 与桌面 release 后尝试通过 CUA 读取 Autov 窗口；`getApp` 的应用访问审批超时（`APP_ACCESS_TIMED_OUT`），按规则未重试；已停止自己启动的 Host/桌面进程并清理临时目录。真实窗口内容/四视图仍未被自动化验证。 |
 | 声明式权限 | 仅 `core:default`；未授予 shell/fs/dialog/network 插件 |
 
 ## 未完成与边界
