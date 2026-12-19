@@ -537,3 +537,7 @@
 ## 补记：首页/新建项目表单模块化与旧代码删除
 - 首页与新建项目表单分别抽为 pages/home-page.mjs 与 components/new-project-form.mjs；app.mjs 删除旧 appendNewProjectForm，i18n 删除未使用的 stage.ready/stage.ratio；新增两个模块测试，Node 测试合计 71 passed / 0 failed。
 - 桌面壳重建 5m16s，最新部署包 25,617,848 字节，SHA-256 f50fb20c8c718278e91c6422d2ef84b89678e86ff1d8b818dc670208375d1657。
+
+## 补记：我的项目 view 模块化
+- 我的项目从 app.mjs 抽为 pages/projects-page.mjs；页面仅接收项目摘要、筛选值与操作回调，搜索/新建/改名/复制/状态切换/备份等仍经工作台调用 Host；删除旧内联渲染代码；新增项目 view 单测，Node 测试合计 72 passed / 0 failed。
+- 桌面壳重建 6m00s，最新部署包 25,618,634 字节，SHA-256 b055d246bf1ce9eaae88e4242edf9837017242bc11ee7dd28dae42c2d0683936。

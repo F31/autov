@@ -396,3 +396,6 @@
 
 ## 2026-12-20 补记：首页与新建项目表单模块化打包
 - 抽出 pages/home-page.mjs、components/new-project-form.mjs，删除旧 appendNewProjectForm 与 stage.ready/stage.ratio 废弃 i18n；桌面壳重建 5m16s，最新 zip 25,617,848 字节，SHA-256 f50fb20c8c718278e91c6422d2ef84b89678e86ff1d8b818dc670208375d1657，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：我的项目 view 模块化打包
+- 抽出 pages/projects-page.mjs 并删除旧内联项目页实现；桌面壳重建 6m00s，最新 zip 25,618,634 字节，SHA-256 b055d246bf1ce9eaae88e4242edf9837017242bc11ee7dd28dae42c2d0683936，17 个 manifest 文件/18 条校验和全部一致。

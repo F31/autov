@@ -4,6 +4,7 @@ import { durationSeconds, shortHash, transformSummary } from "../src/format.mjs"
 import { createFilterBar } from "../src/components/filter-bar.mjs";
 import { renderHomePage } from "../src/pages/home-page.mjs";
 import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
+import { renderProjectsPage } from "../src/pages/projects-page.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -85,4 +86,45 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
   assert.equal(grid.children[1].textContent, "Older");
   grid.children[0].click();
   assert.equal(opened, "p-new");
+});
+
+test("projects view filters dynamic project state and forwards open intent", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let opened = null;
+  const nodes = renderProjectsPage({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    locale: "en",
+    projects: [
+      { projectId: "p-active", name: "Active project", state: "active", draftSummary: { draft_count: 0 } },
+      { projectId: "p-archived", name: "Archived project", state: "archived", draftSummary: { draft_count: 0 } }
+    ],
+    newProjectForm: null,
+    query: "",
+    stateFilter: "active",
+    draftsOnly: false,
+    actionState: "idle",
+    renameId: null,
+    renameValue: "",
+    onQueryChange: () => {},
+    onClearQuery: () => {},
+    onStateFilter: () => {},
+    onToggleDrafts: () => {},
+    onClearFilters: () => {},
+    onRenameStart: () => {},
+    onRenameValue: () => {},
+    onRenameSave: () => {},
+    onRenameCancel: () => {},
+    onCopy: () => {},
+    onStateChange: () => {},
+    onOpen: (project) => { opened = project.projectId; }
+  });
+  assert.ok(nodes.some((node) => node.textContent === "projects.resultCount"));
+  const grid = nodes.find((node) => node.className === "project-grid");
+  assert.equal(grid.children.length, 1);
+  const open = grid.children[0].children.find((node) => node.textContent === "projects.continue");
+  open.click();
+  assert.equal(opened, "p-active");
 });

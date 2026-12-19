@@ -21,6 +21,7 @@ import { createFilterBar } from "./components/filter-bar.mjs";
 import { renderSettingsPage } from "./pages/settings-page.mjs";
 import { renderHomePage } from "./pages/home-page.mjs";
 import { renderNewProjectForm } from "./components/new-project-form.mjs";
+import { renderProjectsPage } from "./pages/projects-page.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -321,150 +322,69 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         }));
       } else if (activePage === "projects") {
-        page.append(element(document, "h1", copy("projects.title")));
-        page.append(renderNewProjectForm({
+        page.append(...renderProjectsPage({
           document,
           copy,
           markFocusable,
           statusMessage,
-          name: newProjectName,
-          state: newProjectState,
-          onNameChange: (value) => { newProjectName = value; },
-          onCreate: () => void createNewProject()
-        }));
-        const search = element(document, "input");
-        search.type = "search";
-        search.className = "project-search";
-        search.value = projectQuery;
-        search.placeholder = copy("projects.searchPlaceholder");
-        search.setAttribute("aria-label", copy("projects.searchLabel"));
-        markFocusable(search, "projects.search");
-        search.addEventListener("input", () => {
-          projectQuery = search.value;
-          render();
-        });
-        page.append(search);
-        if (projectQuery) {
-          const clearSearch = element(document, "button", copy("projects.clearSearch"));
-          clearSearch.type = "button";
-          clearSearch.addEventListener("click", () => {
+          locale: context.locale,
+          projects,
+          newProjectForm: renderNewProjectForm({
+            document,
+            copy,
+            markFocusable,
+            statusMessage,
+            name: newProjectName,
+            state: newProjectState,
+            onNameChange: (value) => { newProjectName = value; },
+            onCreate: () => void createNewProject()
+          }),
+          query: projectQuery,
+          stateFilter: projectStateFilter,
+          draftsOnly: projectDraftsOnly,
+          actionState: projectActionState,
+          renameId: renameProjectId,
+          renameValue: renameProjectValue,
+          onQueryChange: (value) => {
+            projectQuery = value;
+            render();
+          },
+          onClearQuery: () => {
             projectQuery = "";
             render();
-          });
-          page.append(clearSearch);
-        }
-        const filters = createFilterBar(document, {
-          label: copy("projects.filtersLabel"),
-          options: [
-            ...["all", "active", "archived", "recycled"].map((key) => ({
-              label: copy(`projects.filter.${key}`),
-              pressed: projectStateFilter === key,
-              onSelect: () => {
-                projectStateFilter = key;
-                render();
-              }
-            })),
-            {
-              label: copy("projects.draftsOnly"),
-              pressed: projectDraftsOnly,
-              onSelect: () => {
-                projectDraftsOnly = !projectDraftsOnly;
-                render();
-              }
-            }
-          ]
-        });
-        page.append(filters);
-        if (projectStateFilter !== "all" || projectDraftsOnly) {
-          const clearProjectFilters = element(document, "button", copy("projects.clearFilters"));
-          clearProjectFilters.type = "button";
-          clearProjectFilters.addEventListener("click", () => {
+          },
+          onStateFilter: (key) => {
+            projectStateFilter = key;
+            render();
+          },
+          onToggleDrafts: () => {
+            projectDraftsOnly = !projectDraftsOnly;
+            render();
+          },
+          onClearFilters: () => {
             projectStateFilter = "all";
             projectDraftsOnly = false;
             render();
-          });
-          page.append(clearProjectFilters);
-        }
-        const filtered = projects
-          .filter((project) => project.name.toLowerCase().includes(projectQuery.trim().toLowerCase()))
-          .filter((project) => projectStateFilter === "all" || (project.state ?? "active") === projectStateFilter)
-          .filter((project) => !projectDraftsOnly || (project.draftSummary?.draft_count ?? 0) > 0);
-        page.append(element(document, "p", copy("projects.resultCount", { count: filtered.length })));
-        if (filtered.length === 0) {
-          page.append(element(document, "p", copy("projects.empty")));
-        } else {
-          const grid = element(document, "div");
-          grid.className = "project-grid";
-          for (const project of filtered) {
-            const card = element(document, "article");
-            card.className = "project-card";
-            card.append(element(document, "h3", project.name));
-            card.append(element(document, "p", copy(`projects.state.${project.state ?? "active"}`)));
-            if (project.goal?.title) card.append(element(document, "p", copy("projects.goal", { title: project.goal.title })));
-            if (project.updatedAtMs) {
-              card.append(element(document, "p", copy("projects.updatedAt", {
-                value: new Date(project.updatedAtMs).toLocaleString(context.locale)
-              })));
-            }
-            if (renameProjectId === project.projectId) {
-              const nameInput = element(document, "input");
-              nameInput.type = "text";
-              nameInput.setAttribute("aria-label", copy("projects.renameLabel"));
-              nameInput.value = renameProjectValue;
-              nameInput.addEventListener("input", () => {
-                renameProjectValue = nameInput.value;
-              });
-              const saveName = element(document, "button", copy("projects.renameSave"));
-              saveName.type = "button";
-              saveName.addEventListener("click", () => void renameProject(project));
-              const cancelName = element(document, "button", copy("projects.renameCancel"));
-              cancelName.type = "button";
-              cancelName.addEventListener("click", () => {
-                renameProjectId = null;
-                renameProjectValue = "";
-                render();
-              });
-              card.append(nameInput, saveName, cancelName);
-            } else {
-              const rename = element(document, "button", copy("projects.rename"));
-              rename.type = "button";
-              rename.addEventListener("click", () => {
-                renameProjectId = project.projectId;
-                renameProjectValue = project.name;
-                render();
-              });
-              const copyProjectButton = element(document, "button", copy("projects.copy"));
-              copyProjectButton.type = "button";
-              copyProjectButton.addEventListener("click", () => void copyProject(project));
-              const state = project.state ?? "active";
-              const stateButton = element(document, "button", state === "active"
-                ? copy("projects.archive")
-                : copy("projects.restore"));
-              stateButton.type = "button";
-              stateButton.addEventListener("click", () => void changeProjectState(project, state === "active" ? "archived" : "active"));
-              card.append(rename, copyProjectButton, stateButton);
-            }
-            const draftCount = project.draftSummary?.draft_count ?? 0;
-            card.append(element(document, "p", draftCount === 0
-              ? copy("drafts.none")
-              : copy("drafts.count", { count: draftCount })));
-            const open = element(document, "button", copy("projects.continue"));
-            open.className = "primary";
-            open.type = "button";
-            open.addEventListener("click", () => {
-              activePage = "workbench";
-              switchProject(project);
-            });
-            card.append(open);
-            grid.append(card);
+          },
+          onRenameStart: (project) => {
+            renameProjectId = project.projectId;
+            renameProjectValue = project.name;
+            render();
+          },
+          onRenameValue: (value) => { renameProjectValue = value; },
+          onRenameSave: (project) => void renameProject(project),
+          onRenameCancel: () => {
+            renameProjectId = null;
+            renameProjectValue = "";
+            render();
+          },
+          onCopy: (project) => void copyProject(project),
+          onStateChange: (project, state) => void changeProjectState(project, state),
+          onOpen: (project) => {
+            activePage = "workbench";
+            switchProject(project);
           }
-          page.append(grid);
-        }
-        for (const state of ["renamed", "copied", "archived", "restored", "empty", "failed"]) {
-          if (projectActionState === state) {
-            page.append(statusMessage(document, copy(`projects.action.${state}`)));
-          }
-        }
+        }));
       } else if (activePage === "delivery") {
         page.append(element(document, "h1", copy("delivery.title")));
         page.append(element(document, "p", copy("delivery.subtitle")));
