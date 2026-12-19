@@ -1021,6 +1021,46 @@ test("transport navigates real composition scenes with boundary guards", async (
   assert.equal(controller.getState().context.selection.sceneId, "scene-1");
 });
 
+test("check issue locate maps a stable layer target to editor selection", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listChecks() {
+      return {
+        stale: false,
+        passed: false,
+        counts: { error: 0, warning: 1, info: 0, total: 1, blocking: 0 },
+        issues: [{
+          issue_id: "issue-layer",
+          rule_id: "layer-rule",
+          severity: "warning",
+          target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-1" } },
+          message: "Layer needs attention",
+          missing_evidence: false
+        }],
+        draft_issues: []
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadChecks();
+  const locate = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Locate");
+  assert.ok(locate);
+  locate.dispatch("click");
+  const selection = controller.getState().context.selection;
+  assert.equal(selection.kind, "object");
+  assert.equal(selection.sceneId, "scene-1");
+  assert.equal(selection.objectId, "layer-1");
+});
+
 test("new project form creates a real Host project and opens it", async () => {
   const document = new FakeDocument();
   let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];

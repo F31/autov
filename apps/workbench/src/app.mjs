@@ -1621,6 +1621,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           row.append(element(document, "span", issue.rule_id));
           const identity = targetIdentity(issue.target);
           row.append(element(document, "span", `${copy(`checks.target.${identity.kind}`)} ${identity.id}`));
+          const locateButton = element(document, "button", copy("checks.locate"));
+          markFocusable(locateButton, `check.locate.${issue.issue_id}`);
+          locateButton.type = "button";
+          locateButton.addEventListener("click", () => locateIssue(issue));
+          row.append(locateButton);
           const recheckButton = element(document, "button", copy("checks.recheck"));
           markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
           recheckButton.type = "button";
@@ -1741,6 +1746,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   function select(selection) {
     context = selectContext(context, selection);
     render();
+  }
+
+  function locateIssue(issue) {
+    const selection = selectionForCheckTarget(issue?.target);
+    if (!selection) {
+      interactionError = "checks.locateUnsupported";
+      render();
+      return;
+    }
+    interactionError = null;
+    select(selection);
   }
 
   function switchProject(project) {
@@ -2678,6 +2694,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     switchProject,
     loadChecks,
     revalidateIssue,
+    locateIssue,
     prepareExport,
     confirmExport,
     reloadProjects,
