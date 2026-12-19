@@ -903,3 +903,42 @@ test("projects page filters by real lifecycle state and draft presence", async (
   assert.equal(textOf(document.root).includes("归档且有稿"), true);
   assert.equal(textOf(document.root).includes("回收站项目"), false);
 });
+
+test("transport navigates real composition scenes with boundary guards", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [
+            { id: "scene-1", duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }, layers: [] },
+            { id: "scene-2", duration: { kind: "fixed", duration: { ticks: 3, timebase_num: 1, timebase_den: 1 } }, layers: [] }
+          ]
+        }
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  let next = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Next scene");
+  assert.equal(next.disabled, false);
+  next.dispatch("click");
+  assert.equal(controller.getState().context.selection.kind, "scene");
+  assert.equal(controller.getState().context.selection.sceneId, "scene-2");
+  next = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Next scene");
+  assert.equal(next.disabled, true);
+  const previous = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Previous scene");
+  assert.equal(previous.disabled, false);
+  previous.dispatch("click");
+  assert.equal(controller.getState().context.selection.sceneId, "scene-1");
+});

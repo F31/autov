@@ -896,6 +896,26 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         total: (totalMs / 1000).toFixed(1)
       }));
       transport.append(timecode, element(document, "span", copy("stage.ratio")));
+      const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
+      const previousScene = element(document, "button", "◀");
+      previousScene.type = "button";
+      previousScene.setAttribute("aria-label", copy("stage.prevScene"));
+      previousScene.disabled = currentSceneIndex <= 0;
+      previousScene.addEventListener("click", () => {
+        if (currentSceneIndex <= 0) return;
+        context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
+        render();
+      });
+      const nextScene = element(document, "button", "▶");
+      nextScene.type = "button";
+      nextScene.setAttribute("aria-label", copy("stage.nextScene"));
+      nextScene.disabled = currentSceneIndex < 0 || currentSceneIndex >= scenes.length - 1;
+      nextScene.addEventListener("click", () => {
+        if (currentSceneIndex < 0 || currentSceneIndex >= scenes.length - 1) return;
+        context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
+        render();
+      });
+      transport.append(previousScene, nextScene);
       if (totalMs > 0) {
         const scrub = element(document, "input");
         scrub.type = "range";

@@ -304,6 +304,11 @@
 
 - transport 根据真实 Composition scenes 的 fixed duration 求和生成 `current / total` 时间码与 range scrub（aria-label 本地化）；input 更新 EditorContext.playheadMs（setPlayheadContext）并即时更新时间码，不因拖动重渲染抢走文本焦点；Auto/无时长场景不显示伪造 scrub。扩展 Fake DOM playhead 断言，Node 测试仍为 **59 passed / 0 failed**。
 - 桌面壳重建 4m03s，最新部署包 25,603,864 字节，SHA-256 `9a0b9c26c5863df7fe2ff4773018ac15e1447df83e9aeec676cf8c37b75600d6`。
+
+## 补记：transport 上一场景/下一场景
+
+- transport 新增 ◀/▶ 场景导航按钮（本地化 aria-label），按真实 Composition scenes 顺序更新稳定 scene 选区；首/尾场景与空列表正确禁用。新增 Fake DOM 导航测试，Node 测试合计 **60 passed / 0 failed**。
+- 桌面壳重建 3m37s，最新部署包 25,604,321 字节，SHA-256 `0b66a508a3aed8262089927da0ed6a3224c73563a060537e44d2a0147d14a1c4`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

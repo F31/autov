@@ -215,3 +215,7 @@
 ## 2026-12-19 补记：transport 时间码/scrub 打包
 
 - 加入真实场景时长驱动的 timecode 与 playhead scrub 后重建桌面壳（4m03s）并打包：最新 zip 25,603,864 字节，SHA-256 `9a0b9c26c5863df7fe2ff4773018ac15e1447df83e9aeec676cf8c37b75600d6`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：场景导航打包
+
+- 加入上一场景/下一场景真实 navigation 后重建桌面壳（3m37s）并打包：最新 zip 25,604,321 字节，SHA-256 `0b66a508a3aed8262089927da0ed6a3224c73563a060537e44d2a0147d14a1c4`，17 个 manifest 文件/18 条校验和全部一致。
