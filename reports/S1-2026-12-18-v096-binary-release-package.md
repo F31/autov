@@ -402,3 +402,6 @@
 
 ## 2026-12-20 补记：交付 view 模块化打包
 - 抽出 pages/delivery-page.mjs 并删除旧内联交付页实现；桌面壳重建 5m37s，最新 zip 25,619,630 字节，SHA-256 765078880015a4595ece97b917fed94d3325deab87247897709e75548c2394fb，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：任务 view 模块化打包
+- 抽出 pages/jobs-page.mjs 并删除旧内联任务页实现；桌面壳重建 6m21s，最新 zip 25,621,192 字节，SHA-256 ab42560e9caa263a8789d0dfbdbbc39c889e006b90bdd7f34f0dc2572687079a，17 个 manifest 文件/18 条校验和全部一致。

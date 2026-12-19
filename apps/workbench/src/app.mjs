@@ -23,6 +23,7 @@ import { renderHomePage } from "./pages/home-page.mjs";
 import { renderNewProjectForm } from "./components/new-project-form.mjs";
 import { renderProjectsPage } from "./pages/projects-page.mjs";
 import { renderDeliveryPage } from "./pages/delivery-page.mjs";
+import { renderJobsPage } from "./pages/jobs-page.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -611,126 +612,33 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         }
       } else if (activePage === "jobs") {
-        page.append(element(document, "h1", copy("jobs.title")));
-        page.append(element(document, "p", copy("jobs.subtitle")));
-        if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
-        const jobFilters = createFilterBar(document, {
-          label: copy("jobs.filtersLabel"),
-          options: ["all", "active", "succeeded", "failed", "cancelled"].map((key) => ({
-            label: copy(`jobs.filter.${key}`),
-            pressed: jobFilter === key,
-            onSelect: () => {
-              jobFilter = key;
-              render();
-            }
-          }))
-        });
-        page.append(jobFilters);
-        if (jobFilter !== "all") {
-          const clearJobFilters = element(document, "button", copy("jobs.clearFilters"));
-          clearJobFilters.type = "button";
-          clearJobFilters.addEventListener("click", () => {
+        page.append(...renderJobsPage({
+          document,
+          copy,
+          statusMessage,
+          markFocusable,
+          locale: context.locale,
+          pageProject,
+          filter: jobFilter,
+          jobs,
+          jobsState,
+          hasProject: Boolean(context.projectId),
+          detailId: jobDetailId,
+          detailState: jobDetailState,
+          details: jobDetails,
+          cancelState: jobCancelState,
+          cancelOutcome: jobCancelOutcome,
+          onFilterChange: (key) => {
+            jobFilter = key;
+            render();
+          },
+          onClearFilters: () => {
             jobFilter = "all";
             render();
-          });
-          page.append(clearJobFilters);
-        }
-        const visibleJobs = jobs.filter((job) => {
-          if (jobFilter === "all") return true;
-          if (jobFilter === "active") {
-            return ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"].includes(job.state);
-          }
-          return job.state === jobFilter;
-        });
-        if (!context.projectId) {
-          page.append(element(document, "p", copy("jobs.chooseProject")));
-        } else if (jobsState === "loading" || jobsState === "idle") {
-          page.append(statusMessage(document, copy("status.loading")));
-        } else if (jobsState === "failed") {
-          page.append(statusMessage(document, copy("jobs.empty")));
-        } else if (visibleJobs.length === 0) {
-          page.append(element(document, "p", copy("jobs.empty")));
-        } else {
-          const table = element(document, "div");
-          table.className = "delivery-table";
-          for (const job of visibleJobs) {
-            const row = element(document, "article");
-            row.className = "delivery-row";
-            row.append(element(document, "h3", job.job_id));
-            row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
-            row.append(element(document, "span", copy(`jobs.state.${job.state}`)));
-            row.append(element(document, "p", copy(`jobs.kind.${job.kind ?? "operation"}`)));
-            const progress = job.progress ?? {};
-            row.append(element(document, "p", progress.indeterminate
-              ? copy("jobs.progressIndeterminate")
-              : copy("jobs.progress", {
-                completed: progress.completed_nodes ?? 0,
-                total: progress.total_nodes ?? 0
-              })));
-            if (progress.phase) row.append(element(document, "p", copy("jobs.phase", { phase: progress.phase })));
-            row.append(element(document, "p", job.terminal_reason ?? ""));
-            if (!["succeeded", "failed", "cancelled", "cancelling"].includes(job.state)) {
-              const cancelButton = element(document, "button", copy("jobs.cancel"));
-              cancelButton.type = "button";
-              cancelButton.addEventListener("click", () => void cancelJobAction(job));
-              row.append(cancelButton);
-            }
-            const detailButton = element(document, "button", copy(jobDetailId === job.job_id
-              ? "jobs.hideDetails"
-              : "jobs.showDetails"));
-            detailButton.type = "button";
-            markFocusable(detailButton, `jobs.detail.${job.job_id}`);
-            detailButton.addEventListener("click", () => void toggleJobDetail(job));
-            row.append(detailButton);
-            if (jobDetailId === job.job_id) {
-              const detail = element(document, "div");
-              detail.className = "delivery-detail";
-              if (jobDetailState === "loading") {
-                detail.append(statusMessage(document, copy("status.loading")));
-              } else if (jobDetailState === "failed") {
-                detail.append(statusMessage(document, copy("jobs.resultFailed")));
-              } else if (jobDetails) {
-                const resultJob = jobDetails.job ?? {};
-                detail.append(element(document, "p", copy("jobs.jobMeta", {
-                  hash: String(resultJob.plan_hash ?? "").slice(0, 12),
-                  cancel: copy(resultJob.cancel_requested ? "jobs.yes" : "jobs.no"),
-                  value: resultJob.updated_at_ms
-                    ? new Date(resultJob.updated_at_ms).toLocaleString(context.locale)
-                    : "—"
-                })));
-                detail.append(element(document, "p", copy("jobs.resultArtifacts", {
-                  count: (jobDetails.artifacts ?? []).length
-                })));
-                for (const view of jobDetails.artifacts ?? []) {
-                  const artifact = view.artifact ?? view;
-                  detail.append(element(document, "p", copy("jobs.resultArtifact", {
-                    id: artifact.artifact_id ?? artifact.artifactId ?? "",
-                    kind: artifact.kind ?? "",
-                    type: artifact.media_type ?? "",
-                    bytes: artifact.byte_len ?? 0,
-                    hash: String(artifact.content_hash ?? "").slice(0, 12)
-                  })));
-                }
-                if (jobDetails.import_report) {
-                  detail.append(element(document, "p", copy("jobs.resultImportReport")));
-                }
-              }
-              row.append(detail);
-            }
-            table.append(row);
-          }
-          page.append(table);
-          if (jobCancelState === "cancelling") {
-            page.append(statusMessage(document, copy("jobs.cancelling")));
-          } else if (jobCancelState === "failed") {
-            page.append(statusMessage(document, copy("jobs.cancelFailed")));
-          } else if (jobCancelState === "done") {
-            const key = jobCancelOutcome && ["requested", "already_cancelled", "already_terminal"].includes(jobCancelOutcome)
-              ? `jobs.cancelOutcome.${jobCancelOutcome}`
-              : "jobs.cancelFailed";
-            page.append(statusMessage(document, copy(key)));
-          }
-        }
+          },
+          onCancelJob: (job) => void cancelJobAction(job),
+          onToggleDetail: (job) => void toggleJobDetail(job)
+        }));
       } else {
         page.append(...renderSettingsPage({
           document,

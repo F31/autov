@@ -1,0 +1,149 @@
+import { createFilterBar } from "../components/filter-bar.mjs";
+
+function element(document, tag, text = "") {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  return node;
+}
+
+const ACTIVE_STATES = ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"];
+
+/**
+ * Project jobs view. Jobs, results and cancellation outcomes are Host facts
+ * injected by the workbench; cancel/read actions remain workbench callbacks.
+ */
+export function renderJobsPage({
+  document,
+  copy,
+  statusMessage,
+  markFocusable,
+  locale,
+  pageProject,
+  filter,
+  jobs,
+  jobsState,
+  hasProject,
+  detailId,
+  detailState,
+  details,
+  cancelState,
+  cancelOutcome,
+  onFilterChange,
+  onClearFilters,
+  onCancelJob,
+  onToggleDetail
+}) {
+  const nodes = [];
+  nodes.push(element(document, "h1", copy("jobs.title")));
+  nodes.push(element(document, "p", copy("jobs.subtitle")));
+  if (pageProject) nodes.push(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
+  nodes.push(createFilterBar(document, {
+    label: copy("jobs.filtersLabel"),
+    options: ["all", "active", "succeeded", "failed", "cancelled"].map((key) => ({
+      label: copy(`jobs.filter.${key}`),
+      pressed: filter === key,
+      onSelect: () => onFilterChange(key)
+    }))
+  }));
+  if (filter !== "all") {
+    const clearJobFilters = element(document, "button", copy("jobs.clearFilters"));
+    clearJobFilters.type = "button";
+    clearJobFilters.addEventListener("click", () => onClearFilters());
+    nodes.push(clearJobFilters);
+  }
+  const visibleJobs = jobs.filter((job) => {
+    if (filter === "all") return true;
+    if (filter === "active") return ACTIVE_STATES.includes(job.state);
+    return job.state === filter;
+  });
+  if (!hasProject) {
+    nodes.push(element(document, "p", copy("jobs.chooseProject")));
+  } else if (jobsState === "loading" || jobsState === "idle") {
+    nodes.push(statusMessage(document, copy("status.loading")));
+  } else if (jobsState === "failed") {
+    nodes.push(statusMessage(document, copy("jobs.empty")));
+  } else if (visibleJobs.length === 0) {
+    nodes.push(element(document, "p", copy("jobs.empty")));
+  } else {
+    const table = element(document, "div");
+    table.className = "delivery-table";
+    for (const job of visibleJobs) {
+      const row = element(document, "article");
+      row.className = "delivery-row";
+      row.append(element(document, "h3", job.job_id));
+      row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
+      row.append(element(document, "span", copy(`jobs.state.${job.state}`)));
+      row.append(element(document, "p", copy(`jobs.kind.${job.kind ?? "operation"}`)));
+      const progress = job.progress ?? {};
+      row.append(element(document, "p", progress.indeterminate
+        ? copy("jobs.progressIndeterminate")
+        : copy("jobs.progress", {
+          completed: progress.completed_nodes ?? 0,
+          total: progress.total_nodes ?? 0
+        })));
+      if (progress.phase) row.append(element(document, "p", copy("jobs.phase", { phase: progress.phase })));
+      row.append(element(document, "p", job.terminal_reason ?? ""));
+      if (!["succeeded", "failed", "cancelled", "cancelling"].includes(job.state)) {
+        const cancelButton = element(document, "button", copy("jobs.cancel"));
+        cancelButton.type = "button";
+        cancelButton.addEventListener("click", () => onCancelJob(job));
+        row.append(cancelButton);
+      }
+      const detailButton = element(document, "button", copy(detailId === job.job_id
+        ? "jobs.hideDetails"
+        : "jobs.showDetails"));
+      detailButton.type = "button";
+      markFocusable(detailButton, `jobs.detail.${job.job_id}`);
+      detailButton.addEventListener("click", () => onToggleDetail(job));
+      row.append(detailButton);
+      if (detailId === job.job_id) {
+        const detail = element(document, "div");
+        detail.className = "delivery-detail";
+        if (detailState === "loading") {
+          detail.append(statusMessage(document, copy("status.loading")));
+        } else if (detailState === "failed") {
+          detail.append(statusMessage(document, copy("jobs.resultFailed")));
+        } else if (details) {
+          const resultJob = details.job ?? {};
+          detail.append(element(document, "p", copy("jobs.jobMeta", {
+            hash: String(resultJob.plan_hash ?? "").slice(0, 12),
+            cancel: copy(resultJob.cancel_requested ? "jobs.yes" : "jobs.no"),
+            value: resultJob.updated_at_ms
+              ? new Date(resultJob.updated_at_ms).toLocaleString(locale)
+              : "—"
+          })));
+          detail.append(element(document, "p", copy("jobs.resultArtifacts", {
+            count: (details.artifacts ?? []).length
+          })));
+          for (const view of details.artifacts ?? []) {
+            const artifact = view.artifact ?? view;
+            detail.append(element(document, "p", copy("jobs.resultArtifact", {
+              id: artifact.artifact_id ?? artifact.artifactId ?? "",
+              kind: artifact.kind ?? "",
+              type: artifact.media_type ?? "",
+              bytes: artifact.byte_len ?? 0,
+              hash: String(artifact.content_hash ?? "").slice(0, 12)
+            })));
+          }
+          if (details.import_report) {
+            detail.append(element(document, "p", copy("jobs.resultImportReport")));
+          }
+        }
+        row.append(detail);
+      }
+      table.append(row);
+    }
+    nodes.push(table);
+    if (cancelState === "cancelling") {
+      nodes.push(statusMessage(document, copy("jobs.cancelling")));
+    } else if (cancelState === "failed") {
+      nodes.push(statusMessage(document, copy("jobs.cancelFailed")));
+    } else if (cancelState === "done") {
+      const key = cancelOutcome && ["requested", "already_cancelled", "already_terminal"].includes(cancelOutcome)
+        ? `jobs.cancelOutcome.${cancelOutcome}`
+        : "jobs.cancelFailed";
+      nodes.push(statusMessage(document, copy(key)));
+    }
+  }
+  return nodes;
+}

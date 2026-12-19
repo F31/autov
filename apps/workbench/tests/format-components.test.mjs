@@ -6,6 +6,7 @@ import { renderHomePage } from "../src/pages/home-page.mjs";
 import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
 import { renderProjectsPage } from "../src/pages/projects-page.mjs";
 import { renderDeliveryPage } from "../src/pages/delivery-page.mjs";
+import { renderJobsPage } from "../src/pages/jobs-page.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -157,4 +158,39 @@ test("delivery view filters real reports and delegates detail rendering", () => 
   assert.equal(table.children.length, 1);
   assert.deepEqual(detailed, ["acc-1"]);
   assert.ok(nodes.some((node) => node.textContent === "delivery.clearFilters"));
+});
+
+test("jobs view filters dynamic active states and forwards cancel intent", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const cancelled = [];
+  const nodes = renderJobsPage({
+    document,
+    copy: (key) => key,
+    statusMessage: (_document, text) => text,
+    markFocusable: () => {},
+    locale: "en",
+    pageProject: null,
+    filter: "active",
+    jobs: [
+      { job_id: "job-1", state: "running", plan_id: "plan-1", kind: "operation", progress: { completed_nodes: 1, total_nodes: 2 } },
+      { job_id: "job-2", state: "succeeded", plan_id: "plan-2", kind: "operation", progress: { completed_nodes: 2, total_nodes: 2 } }
+    ],
+    jobsState: "ready",
+    hasProject: true,
+    detailId: null,
+    detailState: "idle",
+    details: null,
+    cancelState: "idle",
+    cancelOutcome: null,
+    onFilterChange: () => {},
+    onClearFilters: () => {},
+    onCancelJob: (job) => cancelled.push(job.job_id),
+    onToggleDetail: () => {}
+  });
+  const table = nodes.find((node) => node.className === "delivery-table");
+  assert.equal(table.children.length, 1);
+  const cancel = table.children[0].children.find((node) => node.textContent === "jobs.cancel");
+  cancel.click();
+  assert.deepEqual(cancelled, ["job-1"]);
+  assert.ok(nodes.some((node) => node.textContent === "jobs.clearFilters"));
 });

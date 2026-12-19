@@ -545,3 +545,7 @@
 ## 补记：交付 view 模块化
 - 交付历史从 app.mjs 抽为 pages/delivery-page.mjs；只接收真实 AcceptanceReport、范围/状态筛选与详情渲染回调，人工验收写入仍由工作台调用 Host；删除旧内联渲染代码；新增交付 view 单测，Node 测试合计 73 passed / 0 failed。
 - 桌面壳重建 5m37s，最新部署包 25,619,630 字节，SHA-256 765078880015a4595ece97b917fed94d3325deab87247897709e75548c2394fb。
+
+## 补记：任务 view 模块化
+- 任务中心从 app.mjs 抽为 pages/jobs-page.mjs；只接收真实 ProjectJob/JobResult 状态与取消/详情回调，取消与结果读取仍由工作台调用 Host；删除旧内联渲染代码；新增任务 view 单测，Node 测试合计 74 passed / 0 failed。
+- 桌面壳重建 6m21s，最新部署包 25,621,192 字节，SHA-256 ab42560e9caa263a8789d0dfbdbbc39c889e006b90bdd7f34f0dc2572687079a。
