@@ -19,6 +19,8 @@ import { selectionForCheckTarget, targetIdentity } from "./locate.mjs";
 import { durationSeconds, transformSummary } from "./format.mjs";
 import { createFilterBar } from "./components/filter-bar.mjs";
 import { renderSettingsPage } from "./pages/settings-page.mjs";
+import { renderHomePage } from "./pages/home-page.mjs";
+import { renderNewProjectForm } from "./components/new-project-form.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -294,49 +296,42 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         retry.addEventListener("click", () => void load());
         page.append(retry);
       } else if (activePage === "home") {
-        page.append(element(document, "p", copy("home.kicker")), element(document, "h1", copy("home.title")));
-        page.append(element(document, "p", copy("home.lead")));
-        appendNewProjectForm(page);
-        page.append(element(document, "h2", copy("home.recent")));
-        if (projects.length === 0) {
-          page.append(element(document, "p", copy("projects.empty")));
-        } else {
-          const grid = element(document, "div");
-          grid.className = "project-grid";
-          const recentProjects = [...projects].sort((left, right) =>
-            (right.updatedAtMs ?? 0) - (left.updatedAtMs ?? 0)
-          );
-          for (const project of recentProjects.slice(0, 6)) {
-            const card = element(document, "button", project.name);
-            card.className = "project-card";
-            card.type = "button";
-            card.append(element(document, "span", project.revisionNumber === null
-              ? copy("editor.noRevision")
-              : copy("editor.revision", { number: project.revisionNumber })));
-            if (project.goal?.title) card.append(element(document, "span", copy("projects.goal", { title: project.goal.title })));
-            if (project.updatedAtMs) {
-              card.append(element(document, "span", copy("projects.updatedAt", {
-                value: new Date(project.updatedAtMs).toLocaleString(context.locale)
-              })));
-            }
-            card.addEventListener("click", () => {
-              activePage = "workbench";
-              switchProject(project);
-            });
-            grid.append(card);
+        page.append(...renderHomePage({
+          document,
+          copy,
+          locale: context.locale,
+          projects,
+          newProjectForm: renderNewProjectForm({
+            document,
+            copy,
+            markFocusable,
+            statusMessage,
+            name: newProjectName,
+            state: newProjectState,
+            onNameChange: (value) => { newProjectName = value; },
+            onCreate: () => void createNewProject()
+          }),
+          onOpenProject: (project) => {
+            activePage = "workbench";
+            switchProject(project);
+          },
+          onOpenProjects: () => {
+            activePage = "projects";
+            render();
           }
-          page.append(grid);
-        }
-        const openAll = element(document, "button", copy("home.openProjects"));
-        openAll.type = "button";
-        openAll.addEventListener("click", () => {
-          activePage = "projects";
-          render();
-        });
-        page.append(openAll);
+        }));
       } else if (activePage === "projects") {
         page.append(element(document, "h1", copy("projects.title")));
-        appendNewProjectForm(page);
+        page.append(renderNewProjectForm({
+          document,
+          copy,
+          markFocusable,
+          statusMessage,
+          name: newProjectName,
+          state: newProjectState,
+          onNameChange: (value) => { newProjectName = value; },
+          onCreate: () => void createNewProject()
+        }));
         const search = element(document, "input");
         search.type = "search";
         search.className = "project-search";
@@ -2876,37 +2871,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       newProjectState = "failed";
     }
     render();
-  }
-
-  function appendNewProjectForm(page) {
-    const section = element(document, "div");
-    section.className = "new-project-panel";
-    section.append(element(document, "h2", copy("projects.new")));
-    const input = element(document, "input");
-    input.type = "text";
-    input.className = "project-search";
-    input.placeholder = copy("projects.newPlaceholder");
-    input.setAttribute("aria-label", copy("projects.newLabel"));
-    markFocusable(input, "projects.newName");
-    input.value = newProjectName;
-    input.addEventListener("input", () => {
-      newProjectName = input.value;
-    });
-    const create = element(document, "button", copy("projects.create"));
-    create.className = "primary";
-    create.type = "button";
-    create.disabled = newProjectState === "creating";
-    create.addEventListener("click", () => void createNewProject());
-    section.append(input, create);
-    for (const state of ["creating", "created", "failed", "empty"]) {
-      if (newProjectState !== state) continue;
-      const key = state === "empty" ? "projects.nameRequired"
-        : state === "creating" ? "projects.creating"
-          : state === "created" ? "projects.created"
-            : "projects.createFailed";
-      section.append(statusMessage(document, copy(key)));
-    }
-    page.append(section);
   }
 
   async function dismissCandidate() {

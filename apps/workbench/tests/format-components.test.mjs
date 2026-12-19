@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { durationSeconds, shortHash, transformSummary } from "../src/format.mjs";
 import { createFilterBar } from "../src/components/filter-bar.mjs";
+import { renderHomePage } from "../src/pages/home-page.mjs";
+import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   getAttribute(name) { return this.attributes.get(name) ?? null; }
-  append(child) { this.children.push(child); }
+  append(...children) { this.children.push(...children); }
   addEventListener(type, listener) { this.listeners.push({ type, listener }); }
   click() { for (const listener of this.listeners) if (listener.type === "click") listener.listener({ target: this }); }
 }
@@ -36,4 +38,51 @@ test("reusable filter bar delegates state and pressed state to callers", () => {
   assert.equal(bar.children[1].getAttribute("aria-pressed"), "false");
   bar.children[1].click();
   assert.equal(selected, "running");
+});
+
+test("new project form forwards controlled name and create intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let name = null;
+  let created = false;
+  const section = renderNewProjectForm({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    name: "My project",
+    state: "creating",
+    onNameChange: (value) => { name = value; },
+    onCreate: () => { created = true; }
+  });
+  const input = section.children.find((child) => child.tagName === "input");
+  const create = section.children.find((child) => child.tagName === "button");
+  assert.equal(input.value, "My project");
+  assert.equal(create.disabled, true);
+  input.value = "Renamed";
+  for (const listener of input.listeners) if (listener.type === "input") listener.listener();
+  assert.equal(name, "Renamed");
+  for (const listener of create.listeners) if (listener.type === "click") listener.listener();
+  assert.equal(created, true);
+});
+
+test("home view renders dynamic recent projects ordered by Host update time", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let opened = null;
+  const nodes = renderHomePage({
+    document,
+    copy: (key, values = {}) => `${key}:${values.number ?? values.title ?? values.value ?? ""}`,
+    locale: "en",
+    projects: [
+      { projectId: "p-old", name: "Older", revisionNumber: 1, updatedAtMs: 100 },
+      { projectId: "p-new", name: "Newer", revisionNumber: 2, updatedAtMs: 200 }
+    ],
+    newProjectForm: null,
+    onOpenProject: (project) => { opened = project.projectId; },
+    onOpenProjects: () => {}
+  });
+  const grid = nodes.find((node) => node.className === "project-grid");
+  assert.equal(grid.children[0].textContent, "Newer");
+  assert.equal(grid.children[1].textContent, "Older");
+  grid.children[0].click();
+  assert.equal(opened, "p-new");
 });

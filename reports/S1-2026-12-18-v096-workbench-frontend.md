@@ -533,3 +533,7 @@
 ## 补记：设置页 view 模块化
 - 设置页从 app.mjs 抽为 pages/settings-page.mjs；仅生成 DOM，workspace/actor/storage/locale 与 onLocaleChange 依赖由工作台注入；Node 测试仍为 69 passed / 0 failed。
 - 桌面壳重建 5m15s，最新部署包 25,616,423 字节，SHA-256 61293123147f2baec09a0bf086c30f7881fb37ca8fbfb7bea4e475ea6f5ddfd7。
+
+## 补记：首页/新建项目表单模块化与旧代码删除
+- 首页与新建项目表单分别抽为 pages/home-page.mjs 与 components/new-project-form.mjs；app.mjs 删除旧 appendNewProjectForm，i18n 删除未使用的 stage.ready/stage.ratio；新增两个模块测试，Node 测试合计 71 passed / 0 failed。
+- 桌面壳重建 5m16s，最新部署包 25,617,848 字节，SHA-256 f50fb20c8c718278e91c6422d2ef84b89678e86ff1d8b818dc670208375d1657。
