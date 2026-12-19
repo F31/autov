@@ -87,6 +87,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let newProjectName = "";
   let newProjectState = "idle";
   let assistantOpen = false;
+  let newLayerText = "";
   let isPlaying = false;
   let playbackTimer = null;
   let playbackRefs = null;
@@ -1184,6 +1185,23 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       addScene.type = "button";
       addScene.addEventListener("click", () => void previewAddScene());
       left.append(addScene);
+      const targetScene = leftScenes.find((scene) => scene.id === context.selection.sceneId) ?? leftScenes[0] ?? null;
+      if (targetScene) {
+        const newText = element(document, "input");
+        newText.type = "text";
+        newText.className = "field";
+        newText.placeholder = copy("sceneList.newTextPlaceholder");
+        newText.setAttribute("aria-label", copy("sceneList.newTextLabel"));
+        newText.value = newLayerText;
+        newText.addEventListener("input", () => {
+          newLayerText = newText.value;
+        });
+        left.append(newText);
+        const addTextLayer = element(document, "button", copy("sceneList.addTextLayer"));
+        addTextLayer.type = "button";
+        addTextLayer.addEventListener("click", () => void previewAddLayer(targetScene.id));
+        left.append(addTextLayer);
+      }
 
       const stageToolbar = element(document, "div");
       stageToolbar.className = "previewtoolbar";
@@ -1890,6 +1908,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     projectStateFilter = "all";
     projectDraftsOnly = false;
     assistantOpen = false;
+    newLayerText = "";
     if (playbackTimer !== null) {
       clearInterval(playbackTimer);
       playbackTimer = null;
@@ -2454,6 +2473,49 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  async function previewAddLayer(sceneId) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const text = newLayerText.trim() || copy("sceneList.defaultText");
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "add_layer",
+          scene_id: sceneId,
+          layer: {
+            id: `layer-${requestNonce()}`,
+            parent: null,
+            transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+            opacity: 1,
+            content: {
+              kind: "text",
+              text,
+              font_family: "Microsoft YaHei",
+              font_fallbacks: [],
+              font_size: 42,
+              color: { r: 237, g: 240, b: 246, a: 255 },
+              max_width: null,
+              line_height: null
+            }
+          }
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "add-layer";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   async function previewLayerOpacity(sceneId, layerId) {
     if (!context.projectId || !bridge || !context.revisionId) return;
     const projectId = context.projectId;
@@ -2856,6 +2918,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewTextRewrite,
     previewSceneDuration,
     previewAddScene,
+    previewAddLayer,
     previewLayerOpacity,
     previewLayerTransform,
     replaceInspectorSelection,

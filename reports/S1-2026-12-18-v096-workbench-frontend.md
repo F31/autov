@@ -469,6 +469,11 @@
 
 - 左侧场景列表新增“添加场景”按钮：通过 Host preview_change 发送 add_scene 命令（真实 scene id 前缀 scene-、5 秒 fixed RationalTime），生成候选后沿用既有采用/取消流程；使新建空白项目可从 UI 生成首个场景，不写死内容。新增 Fake DOM 测试，Node 测试合计 **66 passed / 0 failed**。
 - 桌面壳重建 5m57s，最新部署包 25,613,596 字节，SHA-256 `f07d2c209369365972a4a0139a95f71b86c84114905f777a98c79c82081307e5`。
+
+## 补记：添加首个文本层候选
+
+- 左侧场景列表在存在场景时显示新文本层输入与“添加文本层”：通过 Host preview_change 发送 add_layer，生成真实 TextLayer（用户文本、默认字体/字号/颜色/尺寸/透明度/transform）候选并沿用采用/取消；默认文本只作空输入兜底并本地化。新增 Fake DOM 测试，Node 测试合计 **67 passed / 0 failed**。
+- 桌面壳重建 6m16s，最新部署包 25,614,395 字节，SHA-256 `883a608d4cb3c328429757065f5c8d1678acde40742a8ef4aae388b5b2f69f0a`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

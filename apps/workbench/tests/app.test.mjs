@@ -1151,3 +1151,50 @@ test("add scene button previews a real add_scene command for an empty project", 
   assert.equal(request.commands[0].duration.timebase_num, 1);
   assert.equal(request.commands[0].duration.timebase_den, 1);
 });
+
+test("add text layer button previews add_layer with user text", async () => {
+  const document = new FakeDocument();
+  let request;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "空项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{
+            id: "scene-1",
+            duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+            layers: []
+          }]
+        }
+      };
+    },
+    async previewChange(input) {
+      request = input;
+      return { proposal_id: "prop-layer", base_revision_id: "r7", changed_objects: [], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  const newText = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New text layer content");
+  assert.ok(newText);
+  newText.value = "Hello layer";
+  newText.dispatch("input");
+  const addTextLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Add text layer");
+  addTextLayer.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(request.commands[0].command, "add_layer");
+  assert.equal(request.commands[0].scene_id, "scene-1");
+  assert.equal(request.commands[0].layer.content.kind, "text");
+  assert.equal(request.commands[0].layer.content.text, "Hello layer");
+  assert.equal(request.commands[0].layer.opacity, 1);
+  assert.equal(request.commands[0].layer.transform.scale_x, 1);
+});
