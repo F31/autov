@@ -55,6 +55,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let candidateTextTargetKey = null;
   let candidatePreviewKind = null;
   let inspectorReplacement = "";
+  let candidateDuration = "";
+  let candidateDurationSceneId = null;
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
@@ -779,6 +781,39 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (interactionError) center.append(statusMessage(document, copy(interactionError)));
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
+      const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
+      if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
+        if (candidateDurationSceneId !== selectedScene.id) {
+          candidateDuration = String(durationSeconds(selectedFixedDuration));
+          candidateDurationSceneId = selectedScene.id;
+        }
+        right.append(element(document, "h3", copy("inspector.sceneDuration")));
+        right.append(element(document, "p", copy("inspector.durationHint")));
+        const durationInput = element(document, "input");
+        durationInput.type = "number";
+        durationInput.min = "0.1";
+        durationInput.step = "0.1";
+        durationInput.className = "field";
+        durationInput.setAttribute("aria-label", copy("inspector.durationLabel"));
+        markFocusable(durationInput, "inspector.duration");
+        durationInput.value = candidateDuration;
+        durationInput.addEventListener("input", () => {
+          candidateDuration = durationInput.value;
+        });
+        right.append(durationInput);
+        const durationPreview = element(document, "button", copy("inspector.previewDuration"));
+        durationPreview.className = "primary";
+        durationPreview.type = "button";
+        markFocusable(durationPreview, "inspector.previewDuration");
+        durationPreview.addEventListener("click", () => void previewSceneDuration(selectedScene));
+        right.append(durationPreview);
+        if (candidatePreview && candidatePreviewKind === "scene-duration") {
+          right.append(element(document, "p", copy("inspector.durationDiff", {
+            from: durationSeconds(selectedFixedDuration),
+            to: Number(candidateDuration)
+          })));
+        }
+      }
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
         layer.id === context.selection.objectId && layer.content?.kind === "text"
       ) ?? null;
@@ -1414,6 +1449,52 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  function durationSeconds(duration) {
+    const ticks = Number(duration?.ticks ?? 0);
+    const numerator = Number(duration?.timebase_num ?? 0);
+    const denominator = Number(duration?.timebase_den ?? 0);
+    if (!Number.isFinite(ticks) || numerator <= 0 || denominator <= 0) return 0;
+    return (ticks * numerator) / denominator;
+  }
+
+  async function previewSceneDuration(scene) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    if (scene?.duration?.kind !== "fixed" || !scene.duration.duration) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const seconds = Number(candidateDuration);
+      if (!Number.isFinite(seconds) || seconds <= 0) {
+        throw new TypeError("scene duration must be positive");
+      }
+      const previous = scene.duration.duration;
+      const ticks = Math.max(1, Math.round((seconds * previous.timebase_den) / previous.timebase_num));
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "set_scene_duration",
+          scene_id: scene.id,
+          duration: {
+            ticks,
+            timebase_num: previous.timebase_num,
+            timebase_den: previous.timebase_den
+          }
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "scene-duration";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -1656,6 +1737,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     discardRecoveryCopy,
     previewCandidate,
     previewTextRewrite,
+    previewSceneDuration,
     replaceInspectorSelection,
     adoptCandidate,
     dismissCandidate,

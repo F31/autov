@@ -633,3 +633,52 @@ test("continuing a Host draft restores its text and warns when its base Revision
   assert.equal(draftInput.value, "Host draft from before restart");
   assert.equal(textOf(document.root).includes("This draft is based on an older Revision"), true);
 });
+
+test("selected scene previews a fixed-duration change through Host", async () => {
+  const document = new FakeDocument();
+  let previewRequest;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{
+            id: "scene-1",
+            duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+            layers: []
+          }]
+        }
+      };
+    },
+    async previewChange(request) {
+      previewRequest = request;
+      return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  const sceneCard = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "scene-1");
+  assert.ok(sceneCard);
+  sceneCard.dispatch("click");
+  const duration = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Scene duration (seconds)");
+  assert.equal(duration.value, "5");
+  duration.value = "8";
+  duration.dispatch("input");
+  const preview = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Preview duration change");
+  assert.ok(preview);
+  preview.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequest.commands[0].command, "set_scene_duration");
+  assert.equal(previewRequest.commands[0].scene_id, "scene-1");
+  assert.equal(previewRequest.commands[0].duration.ticks, 8);
+  assert.equal(textOf(document.root).includes("Duration diff: 5s → 8s"), true);
+});

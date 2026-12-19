@@ -249,3 +249,8 @@
 - 修复`草稿继续编辑`：Host `list_editing_drafts` 返回的脚本草稿 `payload.text` 在本地无恢复副本时回填编辑区，并标记已保存；若草稿 base_revision 与当前 Revision 不一致，显示本地化旧基准警告（保留查看/复制，不按序号套用）。
 - 本机恢复副本提示旁新增“放弃本机恢复副本”，清理本地恢复键并重新读取 Host 草稿。新增 Host 草稿回填/旧基准 Fake DOM 测试，Node 测试合计 **53 passed / 0 failed**。
 - 桌面壳重建 4m42s，最新部署包 25,598,848 字节，SHA-256 `50b74ad652dc642bc4ca256964f9acfa3070c54d3ea2976eeddff29678af2403`。
+
+## 补记：场景固定时长预演
+
+- 选中真实 Scene 后 Inspector 显示场景固定时长（秒）、输入与“预演时长修改”：按原 RationalTime timebase 生成 `set_scene_duration` 命令，经 Host preview_change 显示 5s → 8s 等时长差异，然后沿用采用/取消；Auto 时长场景不伪造固定数值。新增 Fake DOM 时长预演测试，Node 测试合计 **54 passed / 0 failed**。
+- 桌面壳重建 5m36s，最新部署包 25,598,917 字节，SHA-256 `ccf628044b2ae5cda41d5000dedff696344fac1d4d9d6ff60a0189d92cedff7b`。
