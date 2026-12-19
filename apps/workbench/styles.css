@@ -360,6 +360,17 @@ button:hover { background: #ffffff0b; border-color: #485365; }
   font-size: 10px;
   overflow: hidden;
 }
+.tracks .track-clip {
+  min-height: 34px;
+  padding: 8px 7px;
+  border: 1px solid #3a4d74;
+  border-radius: 5px;
+  background: #1b2b45;
+  color: #c6d6f2;
+  font-size: 10px;
+  text-align: left;
+}
+.tracks .track-clip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px #aabcff44; }
 .empty-pane {
   grid-column: 1 / -1;
   display: flex;

@@ -608,7 +608,20 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       tracks.className = "tracks";
       const layers = selectedScene?.layers ?? [];
       for (let index = 0; index < 3; index += 1) {
-        tracks.append(element(document, "div", layers[index]?.id ?? copy("timeline.empty")));
+        const layer = layers[index];
+        if (layer) {
+          const clip = element(document, "button", layer.id);
+          clip.type = "button";
+          clip.className = "track-clip";
+          clip.setAttribute("aria-pressed", String(context.selection.kind === "object" && context.selection.objectId === layer.id));
+          clip.addEventListener("click", () => {
+            context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layer.id });
+            render();
+          });
+          tracks.append(clip);
+        } else {
+          tracks.append(element(document, "div", copy("timeline.empty")));
+        }
       }
       timeline.append(timelineHead, tracksLabel, tracks);
       center.append(timeline);
