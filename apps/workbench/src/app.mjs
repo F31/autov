@@ -66,6 +66,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetQuery = "";
   let jobs = [];
   let jobsState = "idle";
+  let jobCancelState = "idle";
+  let jobCancelOutcome = null;
   let projectAssets = [];
   let assetActionState = "idle";
 
@@ -321,9 +323,25 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
             row.append(element(document, "span", copy(`jobs.state.${job.state}`)));
             row.append(element(document, "p", job.terminal_reason ?? ""));
+            if (!["succeeded", "failed", "cancelled", "cancelling"].includes(job.state)) {
+              const cancelButton = element(document, "button", copy("jobs.cancel"));
+              cancelButton.type = "button";
+              cancelButton.addEventListener("click", () => void cancelJobAction(job));
+              row.append(cancelButton);
+            }
             table.append(row);
           }
           page.append(table);
+          if (jobCancelState === "cancelling") {
+            page.append(statusMessage(document, copy("jobs.cancelling")));
+          } else if (jobCancelState === "failed") {
+            page.append(statusMessage(document, copy("jobs.cancelFailed")));
+          } else if (jobCancelState === "done") {
+            const key = jobCancelOutcome && ["requested", "already_cancelled", "already_terminal"].includes(jobCancelOutcome)
+              ? `jobs.cancelOutcome.${jobCancelOutcome}`
+              : "jobs.cancelFailed";
+            page.append(statusMessage(document, copy(key)));
+          }
         }
       } else {
         page.append(element(document, "h1", copy("settings.title")));
@@ -844,6 +862,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetQuery = "";
     jobs = [];
     jobsState = "idle";
+    jobCancelState = "idle";
+    jobCancelOutcome = null;
     projectAssets = [];
     assetActionState = "idle";
     render();
@@ -951,6 +971,24 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       jobsState = "failed";
     }
     render();
+  }
+
+  async function cancelJobAction(job) {
+    if (!bridge || !context.projectId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    jobCancelState = "cancelling";
+    render();
+    try {
+      const outcome = await bridge.cancelJob({ jobId: job.job_id });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      jobCancelOutcome = typeof outcome === "string" ? outcome : "unknown";
+      jobCancelState = "done";
+      await loadJobs();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) jobCancelState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function loadProjectAssets() {
@@ -1278,6 +1316,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadDeliveries,
     loadAssetLibrary,
     loadJobs,
+    cancelJobAction,
     loadRevision,
     loadProjectAssets,
     toggleAssetReference,

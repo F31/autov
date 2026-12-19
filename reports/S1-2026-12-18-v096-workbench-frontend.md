@@ -204,3 +204,8 @@
 
 - 画布 `.preview-layer` 改为可点击按钮，点击真实 Text/Image/Rect 层更新稳定 object 选区并打开对应 Inspector；Text 层用 Composition 真实 color/font_size 生成预览样式；Fake DOM 文本预演测试改由点击画布层进入。
 - 桌面壳重建 5m01s，最新部署包 25,590,963 字节，SHA-256 `70b2632ad6c93e58725b54a0eee7d086fef14ac6b9fe7b6abdb15cf6c6c7a522`。
+
+## 补记：任务中心取消任务
+
+- 任务中心非终态 Job 显示“取消任务”按钮；桥接新增 `cancel_job`，按 Host CancelOutcome（requested/already_cancelled/already_terminal）显示本地化反馈，成功后重新加载项目 Job 列表；失败显示本地化错误。新增桥接与 Fake DOM 任务取消测试，Node 测试合计 **45 passed / 0 failed**。
+- 桌面壳重建 4m59s，最新部署包 25,590,873 字节，SHA-256 `1b380048af71b6d8d7d98b49e3407651c6e0867387ba66557dbf0f79e39d784f`。

@@ -273,6 +273,18 @@ test("Tauri bridge maps project job listing", async () => {
   assert.equal(observed.project_id, "p1");
 });
 
+test("Tauri bridge maps job cancellation outcome", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return { response: "cancel", content: "requested" };
+  }, { workspaceId: "ws-session" });
+  const outcome = await bridge.cancelJob({ jobId: "job-1" });
+  assert.equal(outcome, "requested");
+  assert.equal(observed.method, "cancel_job");
+  assert.equal(observed.job_id, "job-1");
+});
+
 test("Tauri bridge maps project asset attach and reference listing", async () => {
   const requests = [];
   const bridge = createTauriBridge(async (_command, args) => {

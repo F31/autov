@@ -255,6 +255,15 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async cancelJob({ jobId }) {
+      return await call(
+        {
+          method: "cancel_job",
+          job_id: jobId
+        },
+        "cancel"
+      );
+    },
     async listProjectAssets({ projectId }) {
       const content = await call(
         {

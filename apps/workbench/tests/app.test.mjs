@@ -369,6 +369,8 @@ test("asset library page renders dynamic Host assets and availability", async ()
 
 test("job center page renders dynamic Host jobs and localized states", async () => {
   const document = new FakeDocument();
+  let jobState = "running";
+  let cancelled = false;
   const bridge = {
     async listProjects() {
       return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
@@ -377,8 +379,9 @@ test("job center page renders dynamic Host jobs and localized states", async () 
     async listNamedVersions() { return []; },
     async listProjectDeliveries() { return []; },
     async listProjectJobs() {
-      return [{ job_id: "job-1", plan_id: "plan-1", state: "succeeded", terminal_reason: null }];
-    }
+      return [{ job_id: "job-1", plan_id: "plan-1", state: jobState, terminal_reason: null }];
+    },
+    async cancelJob() { cancelled = true; jobState = "cancelled"; return "requested"; }
   };
   const controller = createWorkbench({ bridge, document, actorId: "alice" });
   await controller.load();
@@ -391,7 +394,15 @@ test("job center page renders dynamic Host jobs and localized states", async () 
   await controller.loadJobs();
   assert.equal(textOf(document.root).includes("Job center"), true);
   assert.equal(textOf(document.root).includes("job-1"), true);
-  assert.equal(textOf(document.root).includes("Succeeded"), true);
+  assert.equal(textOf(document.root).includes("Running"), true);
+  const cancel = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Cancel job");
+  assert.ok(cancel);
+  cancel.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await controller.loadJobs();
+  assert.equal(cancelled, true);
+  assert.equal(textOf(document.root).includes("Cancellation requested"), true);
+  assert.equal(textOf(document.root).includes("Cancelled"), true);
 });
 
 test("settings page shows the real workspace, actor and language selector", async () => {
