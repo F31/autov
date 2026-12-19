@@ -517,6 +517,15 @@ fn missing_delivery_evidence_blocks_check_pass() -> Result<(), Box<dyn std::erro
         })?;
         repositories.delivery().insert_acceptance_report(&report)
     })?;
+    let deliveries = match service.handle(HostRequest::ListProjectAcceptanceReports {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+    }) {
+        HostResponse::AcceptanceReports(reports) => reports,
+        other => panic!("delivery list failed: {other:?}"),
+    };
+    assert_eq!(deliveries.len(), 1);
+    assert_eq!(deliveries[0].acceptance_id.as_str(), "check-acceptance");
     let snapshot = match list_checks(&service, &project_id, "alice", None) {
         HostResponse::Checks(snapshot) => snapshot,
         other => panic!("list checks failed: {other:?}"),

@@ -216,6 +216,7 @@ fn execute(
         "resume" => execute_resume(client, parsed),
         "checks" => execute_checks(client, parsed),
         "export" => execute_export(client, parsed),
+        "delivery" => execute_delivery(client, parsed),
         "apply" => execute_apply(client, parsed),
         "render" => execute_render(client, parsed),
         "probe" => execute_probe(client, parsed),
@@ -955,6 +956,22 @@ fn execute_export(
     print_response(response)
 }
 
+fn execute_delivery(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("list") => {
+            let response = client.request(&HostRequest::ListProjectAcceptanceReports {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_option(parsed)?,
+            })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov delivery list --project <project-id>".into()),
+    }
+}
+
 fn execute_apply(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1416,6 +1433,7 @@ fn print_help() {
            checks detail --project <id> --issue <issue-id> --target <json> [--revision <revision-id>] [--actor <actor>]\n\
            export prepare --project <id> [--actor <actor>]\n\
            export confirm --project <id> --revision <revision-id> --expected-head <revision-id> [--continue-with-drafts] [--actor <actor>]\n\
+           delivery list --project <id>\n\
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\

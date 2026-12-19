@@ -9,8 +9,10 @@ use autov_contracts::delivery::{
     AcceptanceReport, DeliveryStatus, ExportReceipt, PolicyStatus, RequiredOutput, ReviewDecision,
     ReviewRecord, ReviewStatus, TechnicalStatus,
 };
-use autov_contracts::error::{CoreError, CoreResult};
-use autov_contracts::ids::{AcceptanceId, ArtifactId, JobId, NodeId, ReviewId};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{
+    AcceptanceId, ArtifactId, JobId, NodeId, ProjectId, ReviewId, WorkspaceId,
+};
 use autov_contracts::job::{AttemptState, JobState};
 use autov_contracts::plan::PlanBody;
 use autov_contracts::ports::UnitOfWork;
@@ -22,6 +24,55 @@ pub fn get_acceptance_report(
 ) -> CoreResult<Option<AcceptanceReport>> {
     within_transaction(uow, |repositories| {
         repositories.delivery().get_acceptance_report(job_id)
+    })
+}
+
+pub fn list_project_acceptance_reports(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+    project_id: &ProjectId,
+) -> CoreResult<Vec<AcceptanceReport>> {
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(project_id)?
+            .ok_or_else(|| CoreError::not_found(format!("project {project_id} not found")))?;
+        if project.workspace_id != *workspace_id {
+            return Err(CoreError::new(
+                ErrorCode::WorkspaceMismatch,
+                "delivery list targets a different workspace",
+            ));
+        }
+        let plan_ids = repositories
+            .plans()
+            .list_plans()?
+            .into_iter()
+            .filter(|plan| plan.contract.scope.project_id() == Some(project_id))
+            .map(|plan| plan.plan_id)
+            .collect::<BTreeSet<_>>();
+        let job_ids = repositories
+            .jobs()
+            .list_jobs()?
+            .into_iter()
+            .filter(|job| plan_ids.contains(&job.plan_id))
+            .map(|job| job.job_id)
+            .collect::<BTreeSet<_>>();
+        let mut reports = repositories
+            .delivery()
+            .list_acceptance_reports()?
+            .into_iter()
+            .filter(|report| {
+                report.project_id.as_ref() == Some(project_id) || job_ids.contains(&report.job_id)
+            })
+            .collect::<Vec<_>>();
+        reports.sort_by(|left, right| {
+            left.created_at_ms.cmp(&right.created_at_ms).then_with(|| {
+                left.acceptance_id
+                    .as_str()
+                    .cmp(right.acceptance_id.as_str())
+            })
+        });
+        Ok(reports)
     })
 }
 

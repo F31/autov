@@ -50,6 +50,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
+  let deliveries = null;
+  let deliveriesState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -150,7 +152,22 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             }
           }
           main.append(element(document, "h4", copy("menu.deliveries")));
-          main.append(element(document, "p", copy("menu.deliveriesUnavailable")));
+          if (deliveriesState === "loading") {
+            main.append(statusMessage(document, copy("menu.deliveriesLoading")));
+          } else if (deliveriesState === "failed") {
+            main.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
+          } else if (Array.isArray(deliveries)) {
+            if (deliveries.length === 0) {
+              main.append(element(document, "p", copy("menu.noDeliveries")));
+            } else {
+              for (const report of deliveries) {
+                main.append(element(document, "p", copy("menu.deliveryItem", {
+                  id: report.acceptance_id,
+                  status: copy(`menu.deliveryStatus.${report.delivery_status}`)
+                })));
+              }
+            }
+          }
           const closeMenu = element(document, "button", copy("menu.close"));
           markFocusable(closeMenu, "project.menu.close");
           closeMenu.type = "button";
@@ -350,9 +367,12 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     candidateState = "idle";
     projectMenuOpen = false;
     namedVersions = [];
+    deliveries = null;
+    deliveriesState = "idle";
     render();
     void loadDrafts();
     void loadNamedVersions();
+    void loadDeliveries();
   }
 
   async function loadNamedVersions() {
@@ -371,8 +391,29 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
 
   async function toggleProjectMenu() {
     projectMenuOpen = !projectMenuOpen;
-    if (projectMenuOpen) await loadNamedVersions();
+    if (projectMenuOpen) {
+      await Promise.all([loadNamedVersions(), loadDeliveries()]);
+    }
     else render();
+  }
+
+  async function loadDeliveries() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    deliveriesState = "loading";
+    render();
+    try {
+      const loaded = await bridge.listProjectDeliveries({ projectId });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      deliveries = Array.isArray(loaded) ? loaded : [];
+      deliveriesState = "ready";
+    } catch {
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      deliveries = null;
+      deliveriesState = "failed";
+    }
+    render();
   }
 
   async function loadDrafts() {
@@ -606,6 +647,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     reloadProjects,
     loadDrafts,
     loadNamedVersions,
+    loadDeliveries,
     toggleProjectMenu,
     saveDraftNow,
     previewCandidate,

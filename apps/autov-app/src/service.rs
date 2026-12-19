@@ -1152,6 +1152,25 @@ impl HostService {
                 let report = delivery::get_acceptance_report(&mut uow, &job_id)?;
                 Ok(HostResponse::AcceptanceReport(report))
             }
+            HostRequest::ListProjectAcceptanceReports {
+                workspace_id,
+                project_id,
+            } => {
+                if workspace_id != self.workspace_id {
+                    return Err(CoreError::new(
+                        ErrorCode::WorkspaceMismatch,
+                        "delivery list targets a different workspace",
+                    ));
+                }
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AcceptanceReports(
+                    delivery::list_project_acceptance_reports(
+                        &mut uow,
+                        &workspace_id,
+                        &project_id,
+                    )?,
+                ))
+            }
             HostRequest::RecordAcceptanceReview(request) => {
                 let mut uow = self.open_uow()?;
                 let report = delivery::record_acceptance_review(

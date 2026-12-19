@@ -203,3 +203,19 @@ test("Tauri bridge maps named version listing for the project menu", async () =>
   assert.equal(observed.method, "list_named_versions");
   assert.equal(observed.project_id, "p1");
 });
+
+test("Tauri bridge maps project delivery listing for the project menu", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "acceptance_reports",
+      content: [{ acceptance_id: "a1", delivery_status: "ready_for_review" }]
+    };
+  }, { workspaceId: "ws-session" });
+  const deliveries = await bridge.listProjectDeliveries({ projectId: "p1" });
+  assert.equal(deliveries[0].acceptance_id, "a1");
+  assert.equal(observed.method, "list_project_acceptance_reports");
+  assert.equal(observed.workspace_id, "ws-session");
+  assert.equal(observed.project_id, "p1");
+});

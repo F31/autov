@@ -99,3 +99,9 @@
 - `tauri-bridge.mjs` 新增 `list_named_versions` 映射；工作台项目菜单按钮显示动态项目名，打开后显示当前 Revision、动态命名版本列表与草稿摘要/状态。
 - 交付汇总当前无 Host 列表查询合同，菜单明确显示“交付汇总尚未接入”，不使用静态示例数据；待后续补 Host 合同。
 - i18n `zh-CN`/`en` 补齐项目菜单文案，新增命名版本桥接测试；Node 测试合计 **27 passed / 0 failed**。
+
+## 补记：项目交付汇总 Host 合同与动态菜单
+
+- 新增 HostRequest `ListProjectAcceptanceReports { workspace_id, project_id }` 与 HostResponse `AcceptanceReports`，Host 协议升至 **11**；核心用例按项目 scope/Job 过滤 AcceptanceReport 并按创建时间稳定排序；CLI 新增 `delivery list --project <id>`。
+- 桥接新增 `list_project_acceptance_reports` → `acceptance_reports`；项目名 ▾ 菜单动态显示本项目交付列表（acceptance_id + 本地化 delivery_status），空列表/失败状态本地化，不再显示“尚未接入”占位。
+- 新增 Host 请求往返测试、Host 列表断言与前端桥接测试；前端 Node 测试 **28 passed / 0 failed**；全量 Rust **380 passed / 2 ignored** 通过（kernel 首次链接重试一次）。
