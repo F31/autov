@@ -125,3 +125,8 @@
 
 - `locate.mjs` 新增 `targetIdentity`，从 CheckTarget 提取稳定 ID（scene_id/layer_id/asset_id/draft_id/plan_id/job_id/acceptance_id 等）；问题列表同时显示 rule_id、本地化目标类型与稳定 ID。
 - 新增目标 ID 测试，Node 测试合计 **34 passed / 0 failed**。仍缺完整画布滚动定位与目标删除后的历史只读视图。
+
+## 补记：项目菜单草稿汇总与已保存状态
+
+- 项目名 ▾ 菜单内新增当前 actor 草稿数量/空状态；Host `save_draft` 成功后同时显示“已保存”与“草稿已存本机·未采用”，并将二者作为读屏状态消息。
+- 更新 Fake DOM 保存成功断言；Node 测试仍为 **34 passed / 0 failed**。

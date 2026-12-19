@@ -127,6 +127,7 @@ test("draft save failure keeps input and recovery copy; retry success clears it"
   assert.equal(savedRequests[0].baseRevisionId, "r7");
   failSave = false;
   await controller.saveDraftNow();
+  assert.equal(textOf(document.root).includes("Saved"), true);
   assert.equal(textOf(document.root).includes("Draft saved locally · not adopted"), true);
   assert.equal(readRecoveryCopy(storage, "alice", "p1"), null);
   assert.equal(savedRequests.length, 2);

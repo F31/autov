@@ -142,6 +142,10 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         if (projectMenuOpen) {
           main.append(element(document, "h3", copy("menu.title")));
           main.append(element(document, "p", revision));
+          main.append(element(document, "h4", copy("drafts.label")));
+          main.append(element(document, "p", drafts.length === 0
+            ? copy("drafts.none")
+            : copy("drafts.count", { count: drafts.length })));
           main.append(element(document, "h4", copy("menu.versions")));
           if (namedVersions.length === 0) {
             main.append(element(document, "p", copy("menu.noVersions")));
@@ -210,7 +214,10 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
         saveButton.addEventListener("click", () => void saveDraftNow());
         main.append(saveButton);
         if (saveState === "saving") main.append(statusMessage(document, copy("drafts.saving")));
-        if (saveState === "saved") main.append(element(document, "p", copy("drafts.savedUnadopted")));
+        if (saveState === "saved") {
+          main.append(statusMessage(document, copy("drafts.saved")));
+          main.append(statusMessage(document, copy("drafts.savedUnadopted")));
+        }
         if (saveState === "failed") main.append(statusMessage(document, copy("drafts.saveFailed")));
         if (recoveredNotice) main.append(statusMessage(document, copy("drafts.recoveryFound")));
         main.append(element(document, "h3", copy("candidates.title")));
