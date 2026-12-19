@@ -375,6 +375,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         });
         filters.append(draftsFilter);
         page.append(filters);
+        if (projectStateFilter !== "all" || projectDraftsOnly) {
+          const clearProjectFilters = element(document, "button", copy("projects.clearFilters"));
+          clearProjectFilters.type = "button";
+          clearProjectFilters.addEventListener("click", () => {
+            projectStateFilter = "all";
+            projectDraftsOnly = false;
+            render();
+          });
+          page.append(clearProjectFilters);
+        }
         const filtered = projects
           .filter((project) => project.name.toLowerCase().includes(projectQuery.trim().toLowerCase()))
           .filter((project) => projectStateFilter === "all" || (project.state ?? "active") === projectStateFilter)
