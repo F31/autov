@@ -859,6 +859,9 @@ test("brief and animation views show view-specific real project and layer proper
   assert.equal(shape.getAttribute("style").includes("border-radius:12px"), true);
   assert.equal(shape.getAttribute("style").includes("opacity:0.5"), true);
   assert.equal(shape.getAttribute("style").includes("background:rgba(10, 20, 30, 1.000)"), true);
+  const previewText = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
+  assert.equal(previewText.getAttribute("style").includes("opacity:0.8"), true);
+  assert.equal(previewText.getAttribute("style").includes("transform:translate(1px, 2px) scale(1, 1) rotate(0deg)"), true);
   assert.equal(text.includes("Target frame rate: 30 FPS"), true);
   assert.equal(text.includes("Dimensions: 1920 × 1080"), true);
   controller.changeView("animation");

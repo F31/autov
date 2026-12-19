@@ -934,9 +934,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         const colorCss = hasColor
           ? `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
           : "";
+        const transform = layer.transform ?? {};
+        const transformX = Number.isFinite(transform.x) ? transform.x : 0;
+        const transformY = Number.isFinite(transform.y) ? transform.y : 0;
+        const scaleX = Number.isFinite(transform.scale_x) ? transform.scale_x : 1;
+        const scaleY = Number.isFinite(transform.scale_y) ? transform.scale_y : 1;
+        const rotation = Number.isFinite(transform.rotation_deg) ? transform.rotation_deg : 0;
+        const transformCss = `translate(${transformX}px, ${transformY}px) scale(${scaleX}, ${scaleY}) rotate(${rotation}deg)`;
         if (kind === "text") {
           layerNode.textContent = layer.content?.text ?? "";
-          const styleParts = [`opacity:${layerOpacity}`];
+          const styleParts = [`opacity:${layerOpacity}`, `transform:${transformCss}`];
           if (hasColor) {
             const fontSize = Math.min(42, Math.max(14, (layer.content?.font_size ?? 32) / 2.4));
             styleParts.push(`color:${colorCss}`, `font-size:${fontSize}px`);
@@ -944,7 +951,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           layerNode.setAttribute("style", styleParts.join(";"));
         } else if (kind === "image") {
           layerNode.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
-          layerNode.setAttribute("style", `opacity:${layerOpacity}`);
+          layerNode.setAttribute("style", `opacity:${layerOpacity};transform:${transformCss}`);
         } else {
           layerNode.textContent = "";
           layerNode.setAttribute("aria-label", copy("stage.shapeLayer"));
@@ -955,7 +962,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             `width:${width}px`,
             `height:${height}px`,
             `border-radius:${radius}px`,
-            `opacity:${layerOpacity}`
+            `opacity:${layerOpacity}`,
+            `transform:${transformCss}`
           ];
           if (hasColor) styleParts.push(`background:${colorCss}`, `border-color:${colorCss}`);
           layerNode.setAttribute("style", styleParts.join(";"));
