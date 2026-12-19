@@ -219,3 +219,26 @@ test("Tauri bridge maps project delivery listing for the project menu", async ()
   assert.equal(observed.workspace_id, "ws-session");
   assert.equal(observed.project_id, "p1");
 });
+
+test("Tauri bridge reads Revision composition for the dynamic storyboard", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "revision",
+      content: {
+        revision_id: "r4",
+        composition: { scenes: [{ id: "scene-1", layers: [{ id: "layer-1" }] }] }
+      }
+    };
+  }, { workspaceId: "ws-session" });
+  const revision = await bridge.getRevision({ revisionId: "r4" });
+  assert.equal(revision.composition.scenes[0].id, "scene-1");
+  assert.equal(observed.method, "revision_get");
+  assert.equal(observed.revision_id, "r4");
+  await assert.rejects(
+    () => createTauriBridge(async () => ({ response: "revision", content: {} }), { workspaceId: "ws-session" })
+      .getRevision({ revisionId: "r4" }),
+    HostContractError
+  );
+});

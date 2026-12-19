@@ -142,3 +142,10 @@
 - 左侧增加 R4 风格主导航 rail（首页/项目/工作台/素材/任务/交付/设置），当前“工作台”为活动项；未接入 Host 的页面明确禁用并给出本地化说明。
 - 舞台增加 transport 状态条（预览就绪、16:9 工作版本）、故事板区（当前视图与稳定选区动态卡片）与时间轴区（画面/旁白/字幕轨道占位，明确未绑定片段）。
 - 品牌栏标题改为“映序 · AI 视频创作工作台”并补充本地化产品文案；桌面壳重建 2m57s，新部署包 25,573,462 字节，SHA-256 `02a64a7c830e8bbd41c8cf0a3fefff5dfdf395b1d84189a41a7d84270710f50a`，18 条解压校验一致。
+
+## 补记：真实 Revision Composition 驱动舞台/故事板/时间轴
+
+- 桥接新增 `revision_get` → `revision`，校验 `composition.scenes` 数组；工作台在项目切换时加载当前 Revision。
+- 故事板卡片按真实 composition.scenes 渲染，显示 scene.id/图层数；点击卡片通过 selectContext 更新稳定 scene 选区。
+- 舞台显示当前 Revision 与选中场景图层数；时间轴轨道优先显示选中场景的 layer.id，未绑定时显示本地化空态；无场景时显示明确空态。
+- 新增 revision_get 桥接测试，Node 测试合计 **35 passed / 0 failed**。

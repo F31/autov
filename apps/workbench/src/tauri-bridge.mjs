@@ -86,6 +86,19 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return { projects: content };
     },
+    async getRevision({ revisionId }) {
+      const content = await call(
+        {
+          method: "revision_get",
+          revision_id: revisionId
+        },
+        "revision"
+      );
+      if (content !== null && (typeof content !== "object" || !content.composition || !Array.isArray(content.composition.scenes))) {
+        throw new HostContractError("Host revision response is missing composition.scenes");
+      }
+      return content;
+    },
     async listEditingDrafts({ actorId, projectId }) {
       const content = await call(
         {

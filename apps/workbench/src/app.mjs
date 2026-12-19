@@ -52,6 +52,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
+  let revision = null;
   let deliveries = null;
   let deliveriesState = "idle";
 
@@ -285,10 +286,17 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       const canvas = element(document, "div");
       canvas.className = "canvas";
       const selected = selectionLabelKey(context.selection);
+      const scenes = revision?.composition?.scenes ?? [];
+      const selectedScene = scenes.find((scene) =>
+        scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
+      ) ?? scenes[0] ?? null;
       canvas.append(
         element(document, "h2", copy(`panel.${context.view}`)),
         element(document, "p", copy(selected.key, { id: selected.id })),
-        element(document, "p", revisionText)
+        element(document, "p", revisionText),
+        element(document, "p", selectedScene
+          ? copy("stage.sceneMeta", { layers: selectedScene.layers?.length ?? 0 })
+          : copy("stage.noScenes"))
       );
       stage.append(canvas);
       center.append(stage);
@@ -303,12 +311,22 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       storyHeader.append(element(document, "span", copy("storyboard.title")), element(document, "span", copy("storyboard.selected")));
       const cards = element(document, "div");
       cards.className = "cards";
-      const sceneCard = element(document, "button", copy(`nav.${context.view}`));
-      sceneCard.className = "scene active";
-      sceneCard.type = "button";
-      sceneCard.setAttribute("aria-pressed", "true");
-      sceneCard.append(element(document, "span", copy(selected.key, { id: selected.id })));
-      cards.append(sceneCard);
+      if (scenes.length === 0) {
+        cards.append(element(document, "span", copy("stage.noScenes")));
+      } else {
+        for (const scene of scenes) {
+          const sceneCard = element(document, "button", scene.id);
+          sceneCard.className = `scene${selectedScene?.id === scene.id ? " active" : ""}`;
+          sceneCard.type = "button";
+          sceneCard.setAttribute("aria-pressed", String(selectedScene?.id === scene.id));
+          sceneCard.append(element(document, "span", copy("stage.sceneMeta", { layers: scene.layers?.length ?? 0 })));
+          sceneCard.addEventListener("click", () => {
+            context = selectContext(context, { kind: "scene", sceneId: scene.id });
+            render();
+          });
+          cards.append(sceneCard);
+        }
+      }
       storyboard.append(storyHeader, cards);
       center.append(storyboard);
       const timeline = element(document, "div");
@@ -323,8 +341,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       }
       const tracks = element(document, "div");
       tracks.className = "tracks";
+      const layers = selectedScene?.layers ?? [];
       for (let index = 0; index < 3; index += 1) {
-        tracks.append(element(document, "div", copy("timeline.empty")));
+        tracks.append(element(document, "div", layers[index]?.id ?? copy("timeline.empty")));
       }
       timeline.append(timelineHead, tracksLabel, tracks);
       center.append(timeline);
@@ -490,12 +509,30 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     candidateState = "idle";
     projectMenuOpen = false;
     namedVersions = [];
+    revision = null;
     deliveries = null;
     deliveriesState = "idle";
     render();
     void loadDrafts();
     void loadNamedVersions();
     void loadDeliveries();
+    void loadRevision();
+  }
+
+  async function loadRevision() {
+    if (!context.projectId || !context.revisionId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const loaded = await bridge.getRevision({ revisionId: context.revisionId });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      revision = loaded;
+      render();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) {
+        revision = null;
+      }
+    }
   }
 
   async function loadNamedVersions() {
@@ -646,6 +683,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       candidateState = "adopted";
       await reloadProjects();
       void loadDrafts();
+      void loadRevision();
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
     }

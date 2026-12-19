@@ -91,3 +91,7 @@
 ## 2026-12-19 补记：R4 布局增强打包
 
 - 补齐 rail/storyboard/timeline/transport 与品牌文案后重新构建桌面壳（2m57s）并打包：最新 zip 25,573,462 字节，SHA-256 `02a64a7c830e8bbd41c8cf0a3fefff5dfdf395b1d84189a41a7d84270710f50a`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：动态 Revision 故事板打包
+
+- 接入 `revision_get` 动态 Composition 后重建桌面壳（4m28s）并打包：最新 zip 25,574,238 字节，SHA-256 `cd6515788b5bba6b0aed8aeb2d449b532eedb00081a098a23a81728c94801f5c`，17 个 manifest 文件/18 条校验和全部一致。
