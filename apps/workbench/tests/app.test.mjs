@@ -436,7 +436,22 @@ test("job center page renders dynamic Host jobs and localized states", async () 
         terminal_reason: null
       }];
     },
-    async cancelJob() { cancelled = true; jobState = "cancelled"; return "requested"; }
+    async cancelJob() { cancelled = true; jobState = "cancelled"; return "requested"; },
+    async getJobResult() {
+      return {
+        job: { job_id: "job-1" },
+        artifacts: [{
+          artifact: {
+            artifact_id: "artifact-1",
+            kind: "video",
+            media_type: "video/mp4",
+            byte_len: 1024,
+            content_hash: "hash-abc"
+          }
+        }],
+        import_report: null
+      };
+    }
   };
   const controller = createWorkbench({ bridge, document, actorId: "alice" });
   await controller.load();
@@ -461,6 +476,12 @@ test("job center page renders dynamic Host jobs and localized states", async () 
   assert.equal(cancelled, true);
   assert.equal(textOf(document.root).includes("Cancellation requested"), true);
   assert.equal(textOf(document.root).includes("Cancelled"), true);
+  const details = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Show result details");
+  assert.ok(details);
+  details.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(textOf(document.root).includes("Artifacts: 1"), true);
+  assert.equal(textOf(document.root).includes("artifact-1 · video · video/mp4 · 1024 bytes · hash-abc"), true);
 });
 
 test("settings page shows the real workspace, actor and language selector", async () => {

@@ -350,6 +350,21 @@ test("Tauri bridge maps job cancellation outcome", async () => {
   assert.equal(observed.job_id, "job-1");
 });
 
+test("Tauri bridge maps job result details", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "job_result",
+      content: { job: { job_id: "job-1" }, artifacts: [{ artifact: { artifact_id: "a1" } }], import_report: null }
+    };
+  }, { workspaceId: "ws-session" });
+  const result = await bridge.getJobResult({ jobId: "job-1" });
+  assert.equal(result.artifacts[0].artifact.artifact_id, "a1");
+  assert.equal(observed.method, "get_job_result");
+  assert.equal(observed.job_id, "job-1");
+});
+
 test("Tauri bridge maps project asset attach and reference listing", async () => {
   const requests = [];
   const bridge = createTauriBridge(async (_command, args) => {

@@ -348,6 +348,19 @@ export function createTauriBridge(invoke, options = {}) {
         "cancel"
       );
     },
+    async getJobResult({ jobId }) {
+      const content = await call(
+        {
+          method: "get_job_result",
+          job_id: jobId
+        },
+        "job_result"
+      );
+      if (!content || typeof content !== "object" || !Array.isArray(content.artifacts)) {
+        throw new HostContractError("Host job result response is missing artifacts");
+      }
+      return content;
+    },
     async listProjectAssets({ projectId }) {
       const content = await call(
         {

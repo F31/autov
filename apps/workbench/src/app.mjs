@@ -86,6 +86,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let jobsState = "idle";
   let jobCancelState = "idle";
   let jobCancelOutcome = null;
+  let jobDetailId = null;
+  let jobDetails = null;
+  let jobDetailState = "idle";
   let projectAssets = [];
   let assetActionState = "idle";
 
@@ -502,6 +505,39 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               cancelButton.type = "button";
               cancelButton.addEventListener("click", () => void cancelJobAction(job));
               row.append(cancelButton);
+            }
+            const detailButton = element(document, "button", copy(jobDetailId === job.job_id
+              ? "jobs.hideDetails"
+              : "jobs.showDetails"));
+            detailButton.type = "button";
+            detailButton.addEventListener("click", () => void toggleJobDetail(job));
+            row.append(detailButton);
+            if (jobDetailId === job.job_id) {
+              const detail = element(document, "div");
+              detail.className = "delivery-detail";
+              if (jobDetailState === "loading") {
+                detail.append(statusMessage(document, copy("status.loading")));
+              } else if (jobDetailState === "failed") {
+                detail.append(statusMessage(document, copy("jobs.resultFailed")));
+              } else if (jobDetails) {
+                detail.append(element(document, "p", copy("jobs.resultArtifacts", {
+                  count: (jobDetails.artifacts ?? []).length
+                })));
+                for (const view of jobDetails.artifacts ?? []) {
+                  const artifact = view.artifact ?? view;
+                  detail.append(element(document, "p", copy("jobs.resultArtifact", {
+                    id: artifact.artifact_id ?? artifact.artifactId ?? "",
+                    kind: artifact.kind ?? "",
+                    type: artifact.media_type ?? "",
+                    bytes: artifact.byte_len ?? 0,
+                    hash: String(artifact.content_hash ?? "").slice(0, 12)
+                  })));
+                }
+                if (jobDetails.import_report) {
+                  detail.append(element(document, "p", copy("jobs.resultImportReport")));
+                }
+              }
+              row.append(detail);
             }
             table.append(row);
           }
@@ -1293,6 +1329,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     jobsState = "idle";
     jobCancelState = "idle";
     jobCancelOutcome = null;
+    jobDetailId = null;
+    jobDetails = null;
+    jobDetailState = "idle";
     projectActionState = "idle";
     renameProjectId = null;
     renameProjectValue = "";
@@ -1522,6 +1561,32 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       await loadJobs();
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) jobCancelState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function toggleJobDetail(job) {
+    if (!bridge || !context.projectId) return;
+    if (jobDetailId === job.job_id) {
+      jobDetailId = null;
+      jobDetails = null;
+      jobDetailState = "idle";
+      render();
+      return;
+    }
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    jobDetailId = job.job_id;
+    jobDetails = null;
+    jobDetailState = "loading";
+    render();
+    try {
+      const result = await bridge.getJobResult({ jobId: job.job_id });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      jobDetails = result;
+      jobDetailState = "ready";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) jobDetailState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -1992,6 +2057,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadAssetLibrary,
     loadJobs,
     cancelJobAction,
+    toggleJobDetail,
     loadRevision,
     loadProjectAssets,
     toggleAssetReference,

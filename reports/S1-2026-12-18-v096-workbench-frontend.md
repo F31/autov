@@ -293,5 +293,10 @@
 
 - 交付历史每条记录新增“查看详情/收起详情”，展开真实 AcceptanceReport 的 job_id/plan_id/plan_hash、goal title、technical/policy/review 状态、required_outputs 数、losses/warnings 数、evidence_refs 数、updated_at 本地化时间（所属项目在当前/全部范围均保留）。扩展 Fake DOM 交付详情测试，Node 测试仍为 **58 passed / 0 failed**。
 - 桌面壳重建 3m05s，最新部署包 25,602,329 字节，SHA-256 `7f6763b74a7ce3fad228b14a907e1729fcb2d9a15bdb83e153175803187bf461`。
+
+## 补记：任务中心 JobResult 详情
+
+- 任务行新增“查看结果详情/收起结果详情”，接入 Host `get_job_result`：显示真实 job_result.artifacts 数及 artifacts 的 artifact_id/kind/media_type/byte_len/content_hash 前 12 位，以及是否存在 import_report；加载/失败有本地化状态。新增桥接与 Fake DOM JobResult 测试，Node 测试合计 **59 passed / 0 failed**。
+- 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
