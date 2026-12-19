@@ -261,7 +261,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         } else {
           const grid = element(document, "div");
           grid.className = "project-grid";
-          for (const project of projects.slice(0, 6)) {
+          const recentProjects = [...projects].sort((left, right) =>
+            (right.updatedAtMs ?? 0) - (left.updatedAtMs ?? 0)
+          );
+          for (const project of recentProjects.slice(0, 6)) {
             const card = element(document, "button", project.name);
             card.className = "project-card";
             card.type = "button";

@@ -359,6 +359,11 @@
 
 - normalizeProject 保留真实 updated_at_ms；首页与我的项目卡片显示真实 project.goal.title 与本地化 updated_at 时间，缺失时不显示假时间/假目标。Node 测试仍为 **62 passed / 0 failed**。
 - 桌面壳重建 5m11s，最新部署包 25,607,310 字节，SHA-256 `d43108bab784927526f283f8c71bb6d363f4432bb4b6f2a8d7da5948b4d95fb7`。
+
+## 补记：首页最近项目按真实更新时间排序
+
+- 首页“最近项目”复制项目数组后按真实 `updated_at_ms` 降序排序并取前 6 个；无更新时间时使用 0 保持稳定相对顺序，不依赖 Host 返回顺序或写死排序。Node 测试仍为 **62 passed / 0 failed**。
+- 桌面壳重建 5m31s，最新部署包 25,607,395 字节，SHA-256 `2db2b9761b858396f838d48895a6494b34fcbeaede328e9db4238f722ef2e20d`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
