@@ -284,6 +284,22 @@ test("Tauri bridge maps project creation with goal title", async () => {
   assert.equal(observed.actor, "alice");
 });
 
+test("Tauri bridge maps acceptance review decision and note", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return { response: "acceptance_report", content: { acceptance_id: "acc-1", review_status: "accepted" } };
+  }, { workspaceId: "ws-session" });
+  const report = await bridge.recordAcceptanceReview({
+    actorId: "alice", jobId: "job-1", decision: "accept", note: "looks good"
+  });
+  assert.equal(report.review_status, "accepted");
+  assert.equal(observed.method, "record_acceptance_review");
+  assert.equal(observed.job_id, "job-1");
+  assert.equal(observed.decision, "accept");
+  assert.equal(observed.note, "looks good");
+});
+
 test("Tauri bridge maps project delivery listing for the project menu", async () => {
   let observed;
   const bridge = createTauriBridge(async (_command, args) => {

@@ -76,6 +76,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let allDeliveries = [];
   let allDeliveriesState = "idle";
   let deliveryDetailsOpenId = null;
+  let deliveryReviewNotes = {};
+  let deliveryReviewState = "idle";
+  let deliveryReviewAcceptanceId = null;
   let activePage = "workbench";
   let projectQuery = "";
   let projectStateFilter = "all";
@@ -135,6 +138,32 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       detail.append(element(document, "p", copy("delivery.updatedAt", {
         value: new Date(report.updated_at_ms).toLocaleString(context.locale)
       })));
+    }
+    const noteInput = element(document, "input");
+    noteInput.type = "text";
+    noteInput.className = "field";
+    noteInput.setAttribute("aria-label", copy("delivery.reviewNote"));
+    noteInput.value = deliveryReviewNotes[report.acceptance_id] ?? "";
+    noteInput.addEventListener("input", () => {
+      deliveryReviewNotes[report.acceptance_id] = noteInput.value;
+    });
+    detail.append(noteInput);
+    const accept = element(document, "button", copy("delivery.accept"));
+    accept.type = "button";
+    accept.disabled = deliveryReviewState === "saving" && deliveryReviewAcceptanceId === report.acceptance_id;
+    accept.addEventListener("click", () => void reviewDelivery(report, "accept"));
+    const reject = element(document, "button", copy("delivery.reject"));
+    reject.type = "button";
+    reject.disabled = deliveryReviewState === "saving" && deliveryReviewAcceptanceId === report.acceptance_id;
+    reject.addEventListener("click", () => void reviewDelivery(report, "reject"));
+    detail.append(accept, reject);
+    if (deliveryReviewAcceptanceId === report.acceptance_id) {
+      const key = deliveryReviewState === "saving" ? "delivery.reviewSaving"
+        : deliveryReviewState === "accepted" ? "delivery.reviewAccepted"
+          : deliveryReviewState === "rejected" ? "delivery.reviewRejected"
+            : deliveryReviewState === "failed" ? "delivery.reviewFailed"
+              : null;
+      if (key) detail.append(statusMessage(document, copy(key)));
     }
     row.append(detail);
   }
@@ -1580,6 +1609,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     allDeliveries = [];
     allDeliveriesState = "idle";
     deliveryDetailsOpenId = null;
+    deliveryReviewNotes = {};
+    deliveryReviewState = "idle";
+    deliveryReviewAcceptanceId = null;
     assetLibrary = [];
     assetsState = "idle";
     assetQuery = "";
@@ -1764,6 +1796,29 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     } catch {
       allDeliveries = [];
       allDeliveriesState = "failed";
+    }
+    render();
+  }
+
+  async function reviewDelivery(report, decision) {
+    if (!bridge || !report?.job_id) return;
+    const acceptanceId = report.acceptance_id;
+    deliveryReviewAcceptanceId = acceptanceId;
+    deliveryReviewState = "saving";
+    render();
+    try {
+      const note = (deliveryReviewNotes[acceptanceId] ?? "").trim();
+      await bridge.recordAcceptanceReview({
+        actorId,
+        jobId: report.job_id,
+        decision,
+        note: note || null
+      });
+      deliveryReviewState = decision === "accept" ? "accepted" : "rejected";
+      if (deliveryScope === "all") await loadAllDeliveries();
+      else await loadDeliveries();
+    } catch {
+      deliveryReviewState = "failed";
     }
     render();
   }

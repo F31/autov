@@ -310,12 +310,19 @@ test("home and projects pages render dynamic Host projects and filter by query",
 
 test("delivery history page renders Host acceptance reports dynamically", async () => {
   const document = new FakeDocument();
+  let reviewedDecision = null;
+  let reviewNote = null;
   const bridge = {
     async listProjects() {
       return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
     },
     async listEditingDrafts() { return []; },
     async listNamedVersions() { return []; },
+    async recordAcceptanceReview({ decision, note }) {
+      reviewedDecision = decision;
+      reviewNote = note;
+      return { acceptance_id: "acc-1", review_status: "accepted" };
+    },
     async listProjectDeliveries() {
       return [{
         acceptance_id: "acc-1",
@@ -362,6 +369,16 @@ test("delivery history page renders Host acceptance reports dynamically", async 
   assert.equal(text.includes("Warnings: 1"), true);
   assert.equal(text.includes("Evidence refs: 1"), true);
   assert.equal(text.includes("Hide details"), true);
+  const reviewNoteInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Review note");
+  reviewNoteInput.value = "looks good";
+  reviewNoteInput.dispatch("input");
+  const acceptDelivery = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Accept delivery");
+  acceptDelivery.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await controller.loadDeliveries();
+  assert.equal(reviewedDecision, "accept");
+  assert.equal(reviewNote, "looks good");
+  assert.equal(textOf(document.root).includes("Delivery accepted"), true);
   const allScope = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Show all project deliveries");
   assert.ok(allScope);
   allScope.dispatch("click");

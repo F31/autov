@@ -309,6 +309,18 @@ export function createTauriBridge(invoke, options = {}) {
         "project_backup_restored"
       );
     },
+    async recordAcceptanceReview({ actorId, jobId, decision, note = null }) {
+      return await call(
+        {
+          method: "record_acceptance_review",
+          job_id: jobId,
+          decision,
+          actor: requireActor(actorId),
+          note
+        },
+        "acceptance_report"
+      );
+    },
     async listProjectDeliveries({ projectId }) {
       const content = await call(
         {
