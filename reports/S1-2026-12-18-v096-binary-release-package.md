@@ -399,3 +399,6 @@
 
 ## 2026-12-20 补记：我的项目 view 模块化打包
 - 抽出 pages/projects-page.mjs 并删除旧内联项目页实现；桌面壳重建 6m00s，最新 zip 25,618,634 字节，SHA-256 b055d246bf1ce9eaae88e4242edf9837017242bc11ee7dd28dae42c2d0683936，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：交付 view 模块化打包
+- 抽出 pages/delivery-page.mjs 并删除旧内联交付页实现；桌面壳重建 5m37s，最新 zip 25,619,630 字节，SHA-256 765078880015a4595ece97b917fed94d3325deab87247897709e75548c2394fb，17 个 manifest 文件/18 条校验和全部一致。

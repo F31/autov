@@ -5,6 +5,7 @@ import { createFilterBar } from "../src/components/filter-bar.mjs";
 import { renderHomePage } from "../src/pages/home-page.mjs";
 import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
 import { renderProjectsPage } from "../src/pages/projects-page.mjs";
+import { renderDeliveryPage } from "../src/pages/delivery-page.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -127,4 +128,33 @@ test("projects view filters dynamic project state and forwards open intent", () 
   const open = grid.children[0].children.find((node) => node.textContent === "projects.continue");
   open.click();
   assert.equal(opened, "p-active");
+});
+
+test("delivery view filters real reports and delegates detail rendering", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const detailed = [];
+  const nodes = renderDeliveryPage({
+    document,
+    copy: (key) => key,
+    statusMessage: (_document, text) => text,
+    pageProject: { name: "Dynamic project" },
+    scope: "project",
+    filter: "accepted",
+    allDeliveries: [],
+    allDeliveriesState: "ready",
+    deliveries: [
+      { acceptance_id: "acc-1", revision_id: "r1", delivery_status: "accepted" },
+      { acceptance_id: "acc-2", revision_id: "r2", delivery_status: "blocked" }
+    ],
+    deliveriesState: "ready",
+    hasProject: true,
+    appendDeliveryDetail: (_row, report) => detailed.push(report.acceptance_id),
+    onToggleScope: () => {},
+    onFilterChange: () => {},
+    onClearFilters: () => {}
+  });
+  const table = nodes.find((node) => node.className === "delivery-table");
+  assert.equal(table.children.length, 1);
+  assert.deepEqual(detailed, ["acc-1"]);
+  assert.ok(nodes.some((node) => node.textContent === "delivery.clearFilters"));
 });

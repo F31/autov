@@ -25,6 +25,7 @@
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
    - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。
+   - `pages/delivery-page.mjs`：交付历史 view；只接收真实 AcceptanceReport、范围/状态筛选与详情渲染回调，人工验收写入仍由工作台调用 Host。
    - 详情、stage、Inspector 等由工作台组合；共享逻辑优先放入 pure helper 或 component，而不是复制状态。
 
 ## 前后端闭环示例：候选编辑

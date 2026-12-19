@@ -541,3 +541,7 @@
 ## 补记：我的项目 view 模块化
 - 我的项目从 app.mjs 抽为 pages/projects-page.mjs；页面仅接收项目摘要、筛选值与操作回调，搜索/新建/改名/复制/状态切换/备份等仍经工作台调用 Host；删除旧内联渲染代码；新增项目 view 单测，Node 测试合计 72 passed / 0 failed。
 - 桌面壳重建 6m00s，最新部署包 25,618,634 字节，SHA-256 b055d246bf1ce9eaae88e4242edf9837017242bc11ee7dd28dae42c2d0683936。
+
+## 补记：交付 view 模块化
+- 交付历史从 app.mjs 抽为 pages/delivery-page.mjs；只接收真实 AcceptanceReport、范围/状态筛选与详情渲染回调，人工验收写入仍由工作台调用 Host；删除旧内联渲染代码；新增交付 view 单测，Node 测试合计 73 passed / 0 failed。
+- 桌面壳重建 5m37s，最新部署包 25,619,630 字节，SHA-256 765078880015a4595ece97b917fed94d3325deab87247897709e75548c2394fb。

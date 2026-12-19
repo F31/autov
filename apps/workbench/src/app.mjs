@@ -22,6 +22,7 @@ import { renderSettingsPage } from "./pages/settings-page.mjs";
 import { renderHomePage } from "./pages/home-page.mjs";
 import { renderNewProjectForm } from "./components/new-project-form.mjs";
 import { renderProjectsPage } from "./pages/projects-page.mjs";
+import { renderDeliveryPage } from "./pages/delivery-page.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -386,96 +387,40 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         }));
       } else if (activePage === "delivery") {
-        page.append(element(document, "h1", copy("delivery.title")));
-        page.append(element(document, "p", copy("delivery.subtitle")));
-        if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
-        const scopeButton = element(document, "button", deliveryScope === "all"
-          ? copy("delivery.scopeProject")
-          : copy("delivery.scopeAll"));
-        scopeButton.type = "button";
-        scopeButton.addEventListener("click", () => {
-          if (deliveryScope === "all") {
-            deliveryScope = "project";
-            if (context.projectId) void loadDeliveries();
-            else render();
-          } else {
-            deliveryScope = "all";
-            void loadAllDeliveries();
-          }
-        });
-        page.append(scopeButton);
-        const deliveryFilters = createFilterBar(document, {
-          label: copy("delivery.filterLabel"),
-          options: ["all", "accepted", "ready_for_review", "blocked"].map((key) => ({
-            label: copy(`delivery.filter.${key}`),
-            pressed: deliveryStatusFilter === key,
-            onSelect: () => {
-              deliveryStatusFilter = key;
-              render();
+        page.append(...renderDeliveryPage({
+          document,
+          copy,
+          statusMessage,
+          pageProject,
+          scope: deliveryScope,
+          filter: deliveryStatusFilter,
+          allDeliveries,
+          allDeliveriesState,
+          deliveries,
+          deliveriesState,
+          hasProject: Boolean(context.projectId),
+          appendDeliveryDetail,
+          onToggleScope: () => {
+            if (deliveryScope === "all") {
+              deliveryScope = "project";
+              if (context.projectId) void loadDeliveries();
+              else render();
+            } else {
+              deliveryScope = "all";
+              void loadAllDeliveries();
             }
-          }))
-        });
-        page.append(deliveryFilters);
-        if (deliveryScope !== "project" || deliveryStatusFilter !== "all") {
-          const clearDeliveryFilters = element(document, "button", copy("delivery.clearFilters"));
-          clearDeliveryFilters.type = "button";
-          clearDeliveryFilters.addEventListener("click", () => {
+          },
+          onFilterChange: (key) => {
+            deliveryStatusFilter = key;
+            render();
+          },
+          onClearFilters: () => {
             deliveryScope = "project";
             deliveryStatusFilter = "all";
             if (context.projectId) void loadDeliveries();
             else render();
-          });
-          page.append(clearDeliveryFilters);
-        }
-        const matchesDeliveryStatus = (report) =>
-          deliveryStatusFilter === "all" || report.delivery_status === deliveryStatusFilter;
-        const visibleAllDeliveries = allDeliveries.filter(({ report }) => matchesDeliveryStatus(report));
-        const visibleDeliveries = (Array.isArray(deliveries) ? deliveries : []).filter(matchesDeliveryStatus);
-        if (deliveryScope === "all") {
-          if (allDeliveriesState === "loading" || allDeliveriesState === "idle") {
-            page.append(statusMessage(document, copy("menu.deliveriesLoading")));
-          } else if (allDeliveriesState === "failed") {
-            page.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
-          } else if (visibleAllDeliveries.length === 0) {
-            page.append(element(document, "p", copy("menu.noDeliveries")));
-          } else {
-            const table = element(document, "div");
-            table.className = "delivery-table";
-            for (const { project, report } of visibleAllDeliveries) {
-              const row = element(document, "article");
-              row.className = "delivery-row";
-              row.append(element(document, "h3", report.acceptance_id));
-              row.append(element(document, "p", copy("delivery.projectItem", { name: project.name })));
-              row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
-              row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
-              appendDeliveryDetail(row, report);
-              table.append(row);
-            }
-            page.append(table);
           }
-        } else if (!context.projectId) {
-          page.append(element(document, "p", copy("delivery.chooseProject")));
-        } else if (deliveriesState === "loading" || deliveriesState === "idle") {
-          page.append(statusMessage(document, copy("menu.deliveriesLoading")));
-        } else if (deliveriesState === "failed") {
-          page.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
-        } else if (visibleDeliveries.length === 0) {
-          page.append(element(document, "p", copy("menu.noDeliveries")));
-        } else {
-          const table = element(document, "div");
-          table.className = "delivery-table";
-          for (const report of visibleDeliveries) {
-            const row = element(document, "article");
-            row.className = "delivery-row";
-            row.append(element(document, "h3", report.acceptance_id));
-            row.append(element(document, "p", report.revision_id ?? ""));
-            row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
-            row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
-            appendDeliveryDetail(row, report);
-            table.append(row);
-          }
-          page.append(table);
-        }
+        }));
       } else if (activePage === "materials") {
         page.append(element(document, "h1", copy("materials.title")));
         page.append(element(document, "p", copy("materials.subtitle")));
