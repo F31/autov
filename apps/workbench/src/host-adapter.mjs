@@ -40,6 +40,7 @@ export function normalizeProject(record) {
     revisionNumber: project.head_revision_number ?? null,
     state: project.state ?? null,
     metadataVersion: project.metadata_version ?? null,
+    updatedAtMs: project.updated_at_ms ?? null,
     writable: record?.writable ?? project.writable ?? null,
     draftSummary: record?.draft_summary ?? null,
     resumePosition: record?.resume_position ?? null

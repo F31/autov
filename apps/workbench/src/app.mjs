@@ -268,6 +268,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             card.append(element(document, "span", project.revisionNumber === null
               ? copy("editor.noRevision")
               : copy("editor.revision", { number: project.revisionNumber })));
+            if (project.goal?.title) card.append(element(document, "span", copy("projects.goal", { title: project.goal.title })));
+            if (project.updatedAtMs) {
+              card.append(element(document, "span", copy("projects.updatedAt", {
+                value: new Date(project.updatedAtMs).toLocaleString(context.locale)
+              })));
+            }
             card.addEventListener("click", () => {
               activePage = "workbench";
               switchProject(project);
@@ -334,6 +340,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             card.className = "project-card";
             card.append(element(document, "h3", project.name));
             card.append(element(document, "p", copy(`projects.state.${project.state ?? "active"}`)));
+            if (project.goal?.title) card.append(element(document, "p", copy("projects.goal", { title: project.goal.title })));
+            if (project.updatedAtMs) {
+              card.append(element(document, "p", copy("projects.updatedAt", {
+                value: new Date(project.updatedAtMs).toLocaleString(context.locale)
+              })));
+            }
             if (renameProjectId === project.projectId) {
               const nameInput = element(document, "input");
               nameInput.type = "text";
