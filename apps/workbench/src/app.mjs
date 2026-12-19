@@ -57,6 +57,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let deliveriesState = "idle";
   let activePage = "workbench";
   let projectQuery = "";
+  let assetLibrary = [];
+  let assetsState = "idle";
+  let assetQuery = "";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -99,10 +102,13 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       railButton.type = "button";
       if (key === activePage) {
         railButton.setAttribute("aria-current", "page");
-      } else if (["home", "projects", "workbench", "delivery"].includes(key)) {
+      } else if (["home", "projects", "workbench", "delivery", "materials"].includes(key)) {
         railButton.addEventListener("click", () => {
           activePage = key;
-          if (key === "delivery" && context.projectId) void loadDeliveries();
+          if ((key === "delivery" || key === "materials") && context.projectId) {
+            if (key === "delivery") void loadDeliveries();
+            else void loadAssetLibrary();
+          }
           else render();
         });
       } else {
@@ -112,7 +118,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       rail.append(railButton);
     }
 
-    if (activePage === "home" || activePage === "projects" || activePage === "delivery") {
+    if (activePage === "home" || activePage === "projects" || activePage === "delivery" || activePage === "materials") {
       const page = element(document, "section");
       page.className = "page-content";
       if (status === "loading") {
@@ -196,7 +202,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           }
           page.append(grid);
         }
-      } else {
+      } else if (activePage === "delivery") {
         page.append(element(document, "h1", copy("delivery.title")));
         page.append(element(document, "p", copy("delivery.subtitle")));
         if (!context.projectId) {
@@ -220,6 +226,51 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
             table.append(row);
           }
           page.append(table);
+        }
+      } else {
+        page.append(element(document, "h1", copy("materials.title")));
+        page.append(element(document, "p", copy("materials.subtitle")));
+        if (!context.projectId) {
+          page.append(element(document, "p", copy("materials.chooseProject")));
+        } else {
+          const search = element(document, "input");
+          search.type = "search";
+          search.className = "project-search";
+          search.value = assetQuery;
+          search.placeholder = copy("materials.searchPlaceholder");
+          search.setAttribute("aria-label", copy("materials.searchLabel"));
+          markFocusable(search, "materials.search");
+          search.addEventListener("input", () => {
+            assetQuery = search.value;
+            void loadAssetLibrary();
+          });
+          page.append(search);
+          if (assetsState === "loading" || assetsState === "idle") {
+            page.append(statusMessage(document, copy("status.loading")));
+          } else if (assetsState === "failed") {
+            page.append(statusMessage(document, copy("materials.empty")));
+          } else if (assetLibrary.length === 0) {
+            page.append(element(document, "p", copy("materials.empty")));
+          } else {
+            const grid = element(document, "div");
+            grid.className = "asset-grid";
+            for (const entry of assetLibrary) {
+              const card = element(document, "article");
+              card.className = "asset-card";
+              const asset = entry.asset ?? {};
+              card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
+              card.append(element(document, "p", copy("materials.meta", {
+                type: asset.media_type ?? "",
+                bytes: asset.byte_len ?? 0
+              })));
+              card.append(element(document, "p", entry.available
+                ? copy("materials.available")
+                : copy("materials.unavailable")));
+              card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
+              grid.append(card);
+            }
+            page.append(grid);
+          }
         }
       }
       root.append(header, rail, page);
@@ -651,6 +702,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     revision = null;
     deliveries = null;
     deliveriesState = "idle";
+    assetLibrary = [];
+    assetsState = "idle";
+    assetQuery = "";
     render();
     void loadDrafts();
     void loadNamedVersions();
@@ -711,6 +765,29 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       deliveries = null;
       deliveriesState = "failed";
+    }
+    render();
+  }
+
+  async function loadAssetLibrary() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    assetsState = "loading";
+    render();
+    try {
+      const loaded = await bridge.searchAssetLibrary({
+        projectId,
+        query: assetQuery,
+        includeUnavailable: true
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      assetLibrary = Array.isArray(loaded) ? loaded : [];
+      assetsState = "ready";
+    } catch {
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      assetLibrary = [];
+      assetsState = "failed";
     }
     render();
   }
@@ -958,6 +1035,7 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     loadDrafts,
     loadNamedVersions,
     loadDeliveries,
+    loadAssetLibrary,
     toggleProjectMenu,
     saveDraftNow,
     previewCandidate,

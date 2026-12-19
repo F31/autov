@@ -225,6 +225,22 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async searchAssetLibrary({ projectId, query = "", includeUnavailable = false }) {
+      const content = await call(
+        {
+          method: "search_asset_library",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          query,
+          include_unavailable: includeUnavailable
+        },
+        "asset_library"
+      );
+      if (!Array.isArray(content)) {
+        throw new HostContractError("Host asset library response must be an array");
+      }
+      return content;
+    },
     async listChecks({ actorId, projectId, revisionId = null }) {
       return await call(
         {

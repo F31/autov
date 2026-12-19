@@ -263,3 +263,34 @@ test("delivery history page renders Host acceptance reports dynamically", async 
   assert.equal(textOf(document.root).includes("acc-1"), true);
   assert.equal(textOf(document.root).includes("Accepted"), true);
 });
+
+test("asset library page renders dynamic Host assets and availability", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async searchAssetLibrary() {
+      return [{
+        asset: { asset_id: "asset-1", original_name: "clip.png", media_type: "image/png", byte_len: 128 },
+        access_scope: { kind: "workspace" },
+        available: true
+      }];
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadAssetLibrary();
+  const railMaterials = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Materials");
+  assert.ok(railMaterials);
+  railMaterials.dispatch("click");
+  await controller.loadAssetLibrary();
+  assert.equal(textOf(document.root).includes("Asset library"), true);
+  assert.equal(textOf(document.root).includes("clip.png"), true);
+  assert.equal(textOf(document.root).includes("Available"), true);
+});

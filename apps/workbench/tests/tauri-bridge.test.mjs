@@ -242,3 +242,20 @@ test("Tauri bridge reads Revision composition for the dynamic storyboard", async
     HostContractError
   );
 });
+
+test("Tauri bridge maps asset library search with project scope", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "asset_library",
+      content: [{ asset: { asset_id: "asset-1", original_name: "clip.png" }, access_scope: { kind: "workspace" }, available: true }]
+    };
+  }, { workspaceId: "ws-session" });
+  const assets = await bridge.searchAssetLibrary({ projectId: "p1", query: "clip", includeUnavailable: true });
+  assert.equal(assets[0].asset.asset_id, "asset-1");
+  assert.equal(observed.method, "search_asset_library");
+  assert.equal(observed.project_id, "p1");
+  assert.equal(observed.query, "clip");
+  assert.equal(observed.include_unavailable, true);
+});

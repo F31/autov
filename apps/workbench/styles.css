@@ -413,6 +413,19 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 .delivery-row p { margin: 0; color: var(--sub); font-size: 11px; }
 .delivery-row p:last-child { grid-column: 1 / -1; color: var(--muted); }
 .delivery-row span { color: var(--amber); font-size: 11px; white-space: nowrap; }
+.asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 9px; margin-top: 16px; }
+.asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.asset-card h3 { margin: 0; font-size: 12px; font-weight: 600; word-break: break-word; }
+.asset-card p { margin: 0; color: var(--sub); font-size: 11px; }
+.asset-card span { color: var(--accent); font-size: 10px; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #3b4454; border-radius: 8px; }

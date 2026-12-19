@@ -167,3 +167,9 @@
 - rail 的“交付”可进入交付历史页：从当前项目的 `list_project_acceptance_reports` 动态显示 AcceptanceReport 的 acceptance_id、revision 与本地化状态；无项目/加载/失败/空列表均有本地化状态，不写死示例记录。
 - 新增 Fake DOM 测试验证交付页动态记录与状态；Node 测试合计 **37 passed / 0 failed**。
 - 桌面壳重建 1m47s，最新部署包 25,575,808 字节，SHA-256 `af287382aa87909f66288c7946fcf4ea21fd49667fb0a87a1e05a895260a49cc`。
+
+## 补记：R4 素材库动态页面
+
+- rail 的“素材”页面已接入 Host `search_asset_library`：按当前项目显示可见资产卡（asset_id/原始文件名、media_type、字节数、available、workspace/project scope），支持按资产 ID/哈希前缀/文件名搜索（请求带 query/include_unavailable），无项目/加载/失败/空结果均有本地化状态。
+- 新增素材库桥接测试与 Fake DOM 页面测试，Node 测试合计 **39 passed / 0 failed**。未复制原型静态素材数据。
+- 桌面壳重建 4m18s，最新部署包 25,576,998 字节，SHA-256 `c95a56325d9f00b3faa94ce3d7de2a4bccfb97c69fd0e646ba0a86c23aa811c0`。
