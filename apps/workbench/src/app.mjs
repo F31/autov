@@ -73,6 +73,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let deliveries = null;
   let deliveriesState = "idle";
   let deliveryScope = "project";
+  let deliveryStatusFilter = "all";
   let allDeliveries = [];
   let allDeliveriesState = "idle";
   let deliveryDetailsOpenId = null;
@@ -457,17 +458,35 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         });
         page.append(scopeButton);
+        const deliveryFilters = element(document, "div");
+        deliveryFilters.className = "project-filters";
+        deliveryFilters.setAttribute("aria-label", copy("delivery.filterLabel"));
+        for (const key of ["all", "accepted", "ready_for_review", "blocked"]) {
+          const filterButton = element(document, "button", copy(`delivery.filter.${key}`));
+          filterButton.type = "button";
+          filterButton.setAttribute("aria-pressed", String(deliveryStatusFilter === key));
+          filterButton.addEventListener("click", () => {
+            deliveryStatusFilter = key;
+            render();
+          });
+          deliveryFilters.append(filterButton);
+        }
+        page.append(deliveryFilters);
+        const matchesDeliveryStatus = (report) =>
+          deliveryStatusFilter === "all" || report.delivery_status === deliveryStatusFilter;
+        const visibleAllDeliveries = allDeliveries.filter(({ report }) => matchesDeliveryStatus(report));
+        const visibleDeliveries = (Array.isArray(deliveries) ? deliveries : []).filter(matchesDeliveryStatus);
         if (deliveryScope === "all") {
           if (allDeliveriesState === "loading" || allDeliveriesState === "idle") {
             page.append(statusMessage(document, copy("menu.deliveriesLoading")));
           } else if (allDeliveriesState === "failed") {
             page.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
-          } else if (allDeliveries.length === 0) {
+          } else if (visibleAllDeliveries.length === 0) {
             page.append(element(document, "p", copy("menu.noDeliveries")));
           } else {
             const table = element(document, "div");
             table.className = "delivery-table";
-            for (const { project, report } of allDeliveries) {
+            for (const { project, report } of visibleAllDeliveries) {
               const row = element(document, "article");
               row.className = "delivery-row";
               row.append(element(document, "h3", report.acceptance_id));
@@ -485,12 +504,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           page.append(statusMessage(document, copy("menu.deliveriesLoading")));
         } else if (deliveriesState === "failed") {
           page.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
-        } else if (!Array.isArray(deliveries) || deliveries.length === 0) {
+        } else if (visibleDeliveries.length === 0) {
           page.append(element(document, "p", copy("menu.noDeliveries")));
         } else {
           const table = element(document, "div");
           table.className = "delivery-table";
-          for (const report of deliveries) {
+          for (const report of visibleDeliveries) {
             const row = element(document, "article");
             row.className = "delivery-row";
             row.append(element(document, "h3", report.acceptance_id));
@@ -1628,6 +1647,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     deliveries = null;
     deliveriesState = "idle";
     deliveryScope = "project";
+    deliveryStatusFilter = "all";
     allDeliveries = [];
     allDeliveriesState = "idle";
     deliveryDetailsOpenId = null;

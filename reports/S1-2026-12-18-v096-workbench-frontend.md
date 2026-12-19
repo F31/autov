@@ -374,6 +374,11 @@
 
 - 任务中心新增基于真实 job.state 的筛选：全部/进行中（queued/running/verifying/reconciling/retry_wait/input_required/cancelling）/已成功/失败/已取消；筛选与当前项目 Job 列表、取消、详情读取联动，空结果沿用本地化空态。Node 测试仍为 **63 passed / 0 failed**。
 - 桌面壳重建 2m13s，最新部署包 25,608,544 字节，SHA-256 `2a4e19202b66a26e4c7a818c031d9ab3dcaef9f8e9e87764fca5c0c22b8127ba`。
+
+## 补记：交付状态筛选
+
+- 交付历史新增基于真实 delivery_status 的筛选：全部/已接受/待审阅/阻塞；与“当前项目/全部项目”范围组合过滤；空结果沿用本地化空态，不写死交付状态。Node 测试仍为 **63 passed / 0 failed**。
+- 桌面壳重建 4m07s，最新部署包 25,609,001 字节，SHA-256 `0d10a4274d053a2d34cf984d15d04117cf9d72c4b8a9e23ae6398da8a8d78390`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
