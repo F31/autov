@@ -43,7 +43,7 @@ autov-<version>-<target>/
 
 ## 发布边界
 
-- 当前 `dist` 包只包含 Core/CLI 六个二进制，不包含已新增的最小 Tauri 桌面壳（`apps/desktop`）/Windows 安装器。2026-12-19 项目所有者已要求将 `MPL-2.0` 加入全局 `allowed_licenses`；桌面独立 lock 的 440 包供应链检查已通过（`cargo audit` 0 漏洞），许可阻塞已解除。桌面 SBOM 见 `reports/sbom-desktop.cdx.json`，评审与依赖分类记录见 `docs/security/license-review-desktop-mpl.md`；将 `autov-desktop.exe` 纳入发布 zip、安装器与 MPL 许可/NOTICE/源码说明仍待打包步骤完成。FFmpeg、字体、模型或语音/生成运行时同样不随包分发。
+- 当前 `dist` 包包含 7 个二进制：Core/CLI 六个 + `autov-desktop.exe`，并附 `sbom-desktop.cdx.json`、`desktop-cargo.lock`、`THIRD_PARTY_NOTICES.md` 与 `licenses/MPL-2.0.txt`。2026-12-19 项目所有者要求将 `MPL-2.0` 加入全局 `allowed_licenses`；桌面独立 lock 的 440 包供应链检查已通过（`cargo audit` 0 漏洞）。桌面壳仍是最小工作台，不是完整四视图安装器；Windows 安装器/升级回滚/代码签名与真实 GUI 验收仍待完成。FFmpeg、字体、模型或语音/生成运行时同样不随包分发。
 - 当前二进制未做代码签名。`.zip.sha256` 只证明字节完整性，不代替可信来源与代码签名；正式发布仍需签名、安装/升级/回滚与 H0 目标设备验收。
 - 没有 `dist` 附件时不得声称已发布；报告必须记录实际构建的 version/target/commit、zip SHA-256、文件数与校验结果。
 - 目标平台与架构由构建目标决定，其他平台需分别构建与校验。

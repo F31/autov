@@ -28,3 +28,4 @@
 *.zip binary
 *.der binary
 *.bin binary
+deployment/licenses/MPL-2.0.txt -whitespace

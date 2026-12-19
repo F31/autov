@@ -46,3 +46,13 @@
 - 包内不包含 Tauri 桌面壳/WebView2、FFmpeg、字体、模型或语音/生成运行时；它是 Core/CLI 部署包，不是完整桌面安装器。
 - `.github/workflows/release-package.yml` 尚未在 GitHub 实际触发验证；本地已验证同一打包脚本。
 - `dist/` 是忽略目录，二进制作为 Release 附件分发，不提交进 Git。
+
+## 2026-12-19 补记：桌面壳纳入部署包
+
+- 许可策略更新后，`scripts/package-release.ps1` 同时构建/收集 `autov-desktop.exe`，并复制 `sbom-desktop.cdx.json`、`desktop-cargo.lock`、`THIRD_PARTY_NOTICES.md`、`licenses/MPL-2.0.txt`。
+- 重新构建最新 workbench 的桌面 release（4m57s），并重新生成/解压校验部署包。
+- 新产物（`dist/`，Git 忽略）：`autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,542,685 字节，SHA-256 `3258026d277daf6758ce7cdf273cadd6c922f80f93f162f6d8e298e5be85f221`。
+- manifest：git commit `e32b0f6c326435ccb1c9b1b51ce5a58586b1eb32`，built_at_utc `2026-12-19T01:05:39Z`，`git_tracked_dirty=true`（用户工作区旧文档删除未提交；正式发布仍须从干净提交重建）。
+- 二进制 **7 个**：六个 Core/CLI + `autov-desktop.exe`（18,505,728 字节）；manifest 列出 **14 个文件**，加 manifest 共 **15 条解压校验和**，全部一致；`autov.exe --help` 冒烟通过。
+- 解压包内 `bin/autov-desktop.exe` 使用临时工作区启动 5 秒保持运行（`AUTOV_NO_AUTOSTART=1`），随后终止并清理。
+- 仍未完成：Windows MSI/EXE 安装器、代码签名、升级/回滚、真实桌面四视图交互验收与 H0 目标设备验证。

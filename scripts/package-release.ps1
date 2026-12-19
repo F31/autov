@@ -36,6 +36,7 @@ $binaryNames = @(
     "autov", "autov-core-host", "autov-worker",
     "autov-approve", "autov-backup", "autov-reconcile"
 )
+$desktopBinaryName = "autov-desktop"
 $commit = (& git rev-parse HEAD).Trim()
 $trackedDirty = ((& git status --porcelain --untracked-files=no) -join "`n").Trim().Length -gt 0
 if ($trackedDirty -and -not $AllowDirty) {
@@ -45,6 +46,9 @@ if ($trackedDirty -and -not $AllowDirty) {
 if (-not $SkipBuild) {
     Write-Output "Building autov-app release binaries for $target..."
     Invoke-Checked -Label "cargo build" -Action { cargo build --locked --release --target $target -p autov-app --bins }
+    Write-Output "Building minimal Tauri desktop release binary..."
+    $env:CARGO_TARGET_DIR = Join-Path $repoRoot "target"
+    Invoke-Checked -Label "cargo build desktop" -Action { cargo build --locked --release --manifest-path "apps/desktop/src-tauri/Cargo.toml" --target $target -p autov-desktop }
 }
 
 $releaseDir = Join-Path $repoRoot "target/$target/release"
@@ -66,8 +70,20 @@ foreach ($name in $binaryNames) {
     Copy-Item -LiteralPath $source -Destination (Join-Path $binDir $fileName)
     $binaries += "bin/$fileName"
 }
+$desktopFileName = "$desktopBinaryName$extension"
+$desktopSource = Join-Path $releaseDir $desktopFileName
+if (-not (Test-Path $desktopSource -PathType Leaf)) {
+    throw "expected desktop release binary missing: $desktopSource (run without -SkipBuild or build apps/desktop)"
+}
+Copy-Item -LiteralPath $desktopSource -Destination (Join-Path $binDir $desktopFileName)
+$binaries += "bin/$desktopFileName"
 Copy-Item -LiteralPath (Join-Path $repoRoot "LICENSE") -Destination (Join-Path $stageDir "LICENSE")
 Copy-Item -LiteralPath (Join-Path $repoRoot "reports/sbom.cdx.json") -Destination (Join-Path $stageDir "sbom.cdx.json")
+Copy-Item -LiteralPath (Join-Path $repoRoot "reports/sbom-desktop.cdx.json") -Destination (Join-Path $stageDir "sbom-desktop.cdx.json")
+Copy-Item -LiteralPath (Join-Path $repoRoot "apps/desktop/src-tauri/Cargo.lock") -Destination (Join-Path $stageDir "desktop-cargo.lock")
+Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stageDir "THIRD_PARTY_NOTICES.md")
+New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "licenses") | Out-Null
+Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/licenses/MPL-2.0.txt") -Destination (Join-Path $stageDir "licenses/MPL-2.0.txt")
 Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/README-windows.md") -Destination (Join-Path $stageDir "DEPLOYMENT.md")
 
 function Get-RelativeFiles {
@@ -136,7 +152,7 @@ try {
         $verified += 1
     }
     $extractedManifest = Get-Content -Raw -Encoding UTF8 (Join-Path $extracted "manifest.json") | ConvertFrom-Json
-    if ($extractedManifest.binaries.Count -ne $binaryNames.Count) { throw "zip verification: binary count mismatch" }
+    if ($extractedManifest.binaries.Count -ne ($binaryNames.Count + 1)) { throw "zip verification: binary count mismatch" }
     if ($isWindowsTarget) {
         $help = (& (Join-Path $extracted "bin/autov.exe") --help 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0 -or $help -notmatch "(usage:|Commands:)") { throw "zip verification: autov.exe --help failed" }
