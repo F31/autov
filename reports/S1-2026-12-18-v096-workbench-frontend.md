@@ -489,6 +489,11 @@
 
 - 场景区新增“删除选中场景”：通过 Host preview_change 发送 remove_scene（真实 scene_id），生成候选并沿用采用/取消，不直接删除已采用场景；扩展 Fake DOM remove_scene 断言，Node 测试仍为 **67 passed / 0 failed**。
 - 桌面壳重建 2m36s，最新部署包 25,614,877 字节，SHA-256 `744ab75638ce4b4b89f4ca4e284b7e40f41f195e9909806ec93b1d672180a04b`。
+
+## 补记：添加 Image 图层候选
+
+- 项目切换时加载真实 project asset references；当存在可用 attached 引用时场景区显示“添加图像层”，通过 Host preview_change 发送 add_layer ImageLayer（真实 asset_id/content_hash、640×360、opacity 1、默认 transform），无引用时不显示假图层入口；扩展 Fake DOM ImageLayer add_layer 断言，Node 测试仍为 **67 passed / 0 failed**。
+- 桌面壳重建 2m24s，最新部署包 25,615,121 字节，SHA-256 `69a2760d59de5410681f0b10839c1c1ebb9dec6aa9f09c75f02411973fb62d12`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

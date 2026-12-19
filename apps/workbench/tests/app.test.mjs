@@ -194,6 +194,9 @@ test("inspector previews a selected text layer rewrite with a diff", async () =>
     async listEditingDrafts() { return []; },
     async listNamedVersions() { return []; },
     async listProjectDeliveries() { return []; },
+    async listProjectAssets() {
+      return [{ reference: { asset_id: "asset-1", content_hash: "hash-1", purpose: "editing" }, available: true }];
+    },
     async getRevision() {
       revisionFetched = true;
       return {
@@ -220,6 +223,7 @@ test("inspector previews a selected text layer rewrite with a diff", async () =>
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  await controller.loadProjectAssets();
   assert.equal(revisionFetched, true);
   const previewLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
   assert.ok(previewLayer);
@@ -1169,6 +1173,9 @@ test("add text layer button previews add_layer with user text", async () => {
     async listEditingDrafts() { return []; },
     async listNamedVersions() { return []; },
     async listProjectDeliveries() { return []; },
+    async listProjectAssets() {
+      return [{ reference: { asset_id: "asset-1", content_hash: "hash-1", purpose: "editing" }, available: true }];
+    },
     async getRevision() {
       return {
         revision_id: "r7",
@@ -1191,6 +1198,7 @@ test("add text layer button previews add_layer with user text", async () => {
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  await controller.loadProjectAssets();
   const newText = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New text layer content");
   assert.ok(newText);
   newText.value = "Hello layer";
@@ -1219,4 +1227,13 @@ test("add text layer button previews add_layer with user text", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(request.commands[0].command, "remove_scene");
   assert.equal(request.commands[0].scene_id, "scene-1");
+  const addImageLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Add image layer");
+  assert.ok(addImageLayer);
+  addImageLayer.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(request.commands[0].command, "add_layer");
+  assert.equal(request.commands[0].layer.content.kind, "image");
+  assert.equal(request.commands[0].layer.content.asset.asset_id, "asset-1");
+  assert.equal(request.commands[0].layer.content.asset.content_hash, "hash-1");
+  assert.equal(request.commands[0].layer.content.width, 640);
 });

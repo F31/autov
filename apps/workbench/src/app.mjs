@@ -1209,6 +1209,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         removeScene.type = "button";
         removeScene.addEventListener("click", () => void previewRemoveScene(targetScene.id));
         left.append(removeScene);
+        const attachedImage = projectAssets.find((entry) =>
+          entry.available !== false && entry.reference?.asset_id && entry.reference?.content_hash
+        );
+        if (attachedImage) {
+          const addImageLayer = element(document, "button", copy("sceneList.addImageLayer"));
+          addImageLayer.type = "button";
+          addImageLayer.addEventListener("click", () => void previewAddImageLayer(targetScene.id, attachedImage.reference));
+          left.append(addImageLayer);
+        }
       }
 
       const stageToolbar = element(document, "div");
@@ -1934,6 +1943,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     void loadNamedVersions();
     void loadDeliveries();
     void loadRevision();
+    void loadProjectAssets();
   }
 
   async function loadRevision() {
@@ -2567,6 +2577,47 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  async function previewAddImageLayer(sceneId, reference) {
+    if (!context.projectId || !bridge || !context.revisionId || !reference) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "add_layer",
+          scene_id: sceneId,
+          layer: {
+            id: `layer-${requestNonce()}`,
+            parent: null,
+            transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+            opacity: 1,
+            content: {
+              kind: "image",
+              asset: {
+                asset_id: reference.asset_id,
+                content_hash: reference.content_hash
+              },
+              width: 640,
+              height: 360
+            }
+          }
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "add-image-layer";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   async function previewRemoveLayer(sceneId, layerId) {
     if (!context.projectId || !bridge || !context.revisionId) return;
     const projectId = context.projectId;
@@ -3017,6 +3068,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewAddScene,
     previewAddLayer,
     previewAddRectLayer,
+    previewAddImageLayer,
     previewRemoveLayer,
     previewRemoveScene,
     previewLayerOpacity,
