@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createWorkbench } from "../src/app.mjs";
+import { readRecoveryCopy } from "../src/recovery.mjs";
+
+class FakeElement {
+  constructor(tag, document) {
+    this.tagName = tag;
+    this.ownerDocument = document;
+    this.children = [];
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.textContent = "";
+    this.value = "";
+    this.placeholder = "";
+    this.disabled = false;
+    this.selected = false;
+    this.type = "";
+  }
+  append(...nodes) {
+    for (const node of nodes) {
+      node.parent = this;
+      this.children.push(node);
+    }
+  }
+  replaceChildren(...nodes) {
+    this.children = [];
+    this.append(...nodes);
+  }
+  setAttribute(name, value) {
+    this.attributes.set(name, String(value));
+  }
+  getAttribute(name) {
+    return this.attributes.has(name) ? this.attributes.get(name) : null;
+  }
+  addEventListener(type, listener) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(listener);
+  }
+  dispatch(type) {
+    for (const listener of this.listeners.get(type) ?? []) listener({ target: this });
+  }
+  focus() {
+    this.ownerDocument.activeElement = this;
+  }
+  querySelectorAll(selector) {
+    if (selector !== "[data-focus-key]") return [];
+    const found = [];
+    const visit = (node) => {
+      if (node.attributes?.has("data-focus-key")) found.push(node);
+      for (const child of node.children ?? []) visit(child);
+    };
+    visit(this);
+    return found;
+  }
+}
+
+class FakeDocument {
+  constructor() {
+    this.root = new FakeElement("div", this);
+    this.documentElement = { lang: "" };
+    this.activeElement = this.root;
+    this.title = "";
+  }
+  getElementById() {
+    return this.root;
+  }
+  createElement(tag) {
+    return new FakeElement(tag, this);
+  }
+}
+
+function descendants(root) {
+  const result = [];
+  const visit = (node) => {
+    result.push(node);
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(root);
+  return result;
+}
+
+function textOf(root) {
+  return descendants(root).map((node) => node.textContent).join("\n");
+}
+
+test("draft save failure keeps input and recovery copy; retry success clears it", async () => {
+  const document = new FakeDocument();
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key)
+  };
+  let failSave = true;
+  let savedDrafts = [];
+  let savedRequests = [];
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() {
+      return savedDrafts;
+    },
+    async saveDraft(request) {
+      savedRequests.push(request);
+      if (failSave) throw new Error("injected Host save failure");
+      savedDrafts = [{ draft_id: "d1", draft_seq: 1, kind: "script", target: { kind: "project_root" } }];
+      return { draft_id: "d1", draft_seq: 1 };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice", storage });
+  await controller.load();
+  assert.equal(controller.getState().status, "ready");
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  const draftInput = descendants(document.root).find((node) => node.tagName === "textarea");
+  draftInput.value = "unsaved text";
+  draftInput.dispatch("input");
+  assert.equal(readRecoveryCopy(storage, "alice", "p1").text, "unsaved text");
+  await controller.saveDraftNow();
+  assert.equal(textOf(document.root).includes("Save failed; your input is kept locally"), true);
+  assert.equal(readRecoveryCopy(storage, "alice", "p1").text, "unsaved text");
+  assert.equal(savedRequests.length, 1);
+  assert.equal(savedRequests[0].expectedSeq, 0);
+  assert.equal(savedRequests[0].baseRevisionId, "r7");
+  failSave = false;
+  await controller.saveDraftNow();
+  assert.equal(textOf(document.root).includes("Draft saved locally · not adopted"), true);
+  assert.equal(readRecoveryCopy(storage, "alice", "p1"), null);
+  assert.equal(savedRequests.length, 2);
+  assert.equal(savedRequests[1].expectedSeq, 0);
+  assert.equal(textOf(document.root).includes("Draft d1 · sequence 1"), true);
+});

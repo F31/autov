@@ -82,3 +82,9 @@
 
 - 新增 `src/a11y.mjs`：保存/采用进行中为工作区主区设置 `aria-busy`；保存、候选、检查、导出与错误等动态状态使用 `role=status` / `aria-live=polite`，读屏可以获知状态变化。
 - 新增 2 个可访问性属性测试，Node 测试合计 **24 passed / 0 failed**。仍缺完整键盘导航/读屏实测、故障注入、真实桌面 GUI 与 V096-T05 验收；15.4 保持未完成。
+
+## 补记：保存失败的故障注入测试
+
+- 新增最小 Fake DOM 测试驱动真实 `createWorkbench` 控制器；通过 Host bridge 注入 `save_draft` 失败。
+- 验证失败时输入保持、恢复副本保留、英文错误状态显示、请求携带 expectedSeq/baseRevisionId；随后注入成功响应，恢复副本被清理、草稿列表动态刷新为 Host 返回的新草稿。
+- Node 测试合计 **25 passed / 0 failed**；仍未完成真实 Tauri WebView/桌面故障注入与其它操作错误路径验收。
