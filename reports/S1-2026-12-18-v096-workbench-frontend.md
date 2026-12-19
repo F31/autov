@@ -149,3 +149,8 @@
 - 故事板卡片按真实 composition.scenes 渲染，显示 scene.id/图层数；点击卡片通过 selectContext 更新稳定 scene 选区。
 - 舞台显示当前 Revision 与选中场景图层数；时间轴轨道优先显示选中场景的 layer.id，未绑定时显示本地化空态；无场景时显示明确空态。
 - 新增 revision_get 桥接测试，Node 测试合计 **35 passed / 0 failed**。
+
+## 补记：Canvas 预览层与真实演示场景
+
+- 舞台画布新增 `.preview-layers`：按当前选中场景的真实 layers 渲染文本层内容、图像素材层占位与形状层；无场景仍显示明确空态。演示工作区通过 Host `apply` 动态添加 `scene-1` + 文本层“映序 · R4 工作台”，并写入演示工作区（非前端硬编码）。
+- i18n 新增图像/形状层文案；Node 测试仍为 **35 passed / 0 failed**。桌面壳重建 3m31s、打包 25,574,631 字节，SHA-256 `63aa4f756d750bf209ffbcb1cf7996b0b4c1bdcb0e5341ae268fd41dac94a50d`。

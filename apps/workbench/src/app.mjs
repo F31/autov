@@ -290,13 +290,29 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       const selectedScene = scenes.find((scene) =>
         scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
       ) ?? scenes[0] ?? null;
+      const previewLayers = element(document, "div");
+      previewLayers.className = "preview-layers";
+      for (const layer of (selectedScene?.layers ?? []).slice(0, 6)) {
+        const kind = layer.content?.kind ?? "rect";
+        const layerNode = element(document, "div");
+        layerNode.className = `preview-layer ${kind}`;
+        if (kind === "text") {
+          layerNode.textContent = layer.content?.text ?? "";
+        } else if (kind === "image") {
+          layerNode.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
+        } else {
+          layerNode.textContent = copy("stage.shapeLayer");
+        }
+        previewLayers.append(layerNode);
+      }
       canvas.append(
         element(document, "h2", copy(`panel.${context.view}`)),
         element(document, "p", copy(selected.key, { id: selected.id })),
         element(document, "p", revisionText),
         element(document, "p", selectedScene
           ? copy("stage.sceneMeta", { layers: selectedScene.layers?.length ?? 0 })
-          : copy("stage.noScenes"))
+          : copy("stage.noScenes")),
+        previewLayers
       );
       stage.append(canvas);
       center.append(stage);

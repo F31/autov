@@ -95,3 +95,7 @@
 ## 2026-12-19 补记：动态 Revision 故事板打包
 
 - 接入 `revision_get` 动态 Composition 后重建桌面壳（4m28s）并打包：最新 zip 25,574,238 字节，SHA-256 `cd6515788b5bba6b0aed8aeb2d449b532eedb00081a098a23a81728c94801f5c`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：Canvas 预览层打包
+
+- 加入真实 scene text/image/rect preview layers 后重建桌面壳（3m31s）并打包：最新 zip 25,574,631 字节，SHA-256 `63aa4f756d750bf209ffbcb1cf7996b0b4c1bdcb0e5341ae268fd41dac94a50d`，17 个 manifest 文件/18 条校验和全部一致。
