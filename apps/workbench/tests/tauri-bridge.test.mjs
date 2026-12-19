@@ -269,6 +269,21 @@ test("Tauri bridge maps project backup creation and restore", async () => {
   assert.equal(requests[1].backup.format_version, 1);
 });
 
+test("Tauri bridge maps project creation with goal title", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return { response: "project_created", content: { project: { project_id: "p-new", name: "新项目" } } };
+  }, { workspaceId: "ws-session" });
+  const result = await bridge.createProject({ actorId: "alice", name: "新项目", goal: { title: "新项目" } });
+  assert.equal(result.project.project_id, "p-new");
+  assert.equal(observed.method, "create_project");
+  assert.equal(observed.workspace_id, "ws-session");
+  assert.equal(observed.name, "新项目");
+  assert.equal(observed.goal.title, "新项目");
+  assert.equal(observed.actor, "alice");
+});
+
 test("Tauri bridge maps project delivery listing for the project menu", async () => {
   let observed;
   const bridge = createTauriBridge(async (_command, args) => {

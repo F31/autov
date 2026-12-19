@@ -435,6 +435,19 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .project-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 8px; }
 .project-filters button { padding: 5px 9px; font-size: 11px; }
 .project-filters button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: #8f9fff16; }
+.new-project-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 18px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.new-project-panel h2 { width: 100%; margin: 0; font-size: 13px; }
+.new-project-panel .project-search { width: min(340px, 100%); margin: 0; }
 .settings-language { margin-left: 0; margin-top: 8px; }
 .project-grid {
   display: grid;

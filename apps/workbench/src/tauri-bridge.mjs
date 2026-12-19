@@ -272,6 +272,20 @@ export function createTauriBridge(invoke, options = {}) {
         "project"
       );
     },
+    async createProject({ actorId, name, goal, projectId = null, initialComposition = null }) {
+      return await call(
+        {
+          method: "create_project",
+          workspace_id: workspaceId,
+          project_id: projectId,
+          name,
+          goal,
+          initial_composition: initialComposition,
+          actor: requireActor(actorId)
+        },
+        "project_created"
+      );
+    },
     async createProjectBackup({ actorId, projectId, selectedDraftIds = [] }) {
       return await call(
         {

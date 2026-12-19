@@ -301,7 +301,7 @@ test("home and projects pages render dynamic Host projects and filter by query",
   railProjects.dispatch("click");
   assert.equal(textOf(document.root).includes("My projects"), true);
   assert.equal(textOf(document.root).includes("动态项目 Alpha"), true);
-  const search = descendants(document.root).find((node) => node.tagName === "input");
+  const search = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Search projects");
   search.value = "missing";
   search.dispatch("input");
   assert.equal(textOf(document.root).includes("No projects yet"), true);
@@ -623,7 +623,7 @@ test("projects page renames copies and archives real Host projects with metadata
   assert.equal(textOf(document.root).includes("Active"), true);
   const rename = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Rename");
   rename.dispatch("click");
-  const nameInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New project name");
+  const nameInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New name for this project");
   nameInput.value = "新名称";
   nameInput.dispatch("input");
   await controller.renameProject(controller.getState().projects[0]);
@@ -996,4 +996,31 @@ test("transport navigates real composition scenes with boundary guards", async (
   assert.equal(previous.disabled, false);
   previous.dispatch("click");
   assert.equal(controller.getState().context.selection.sceneId, "scene-1");
+});
+
+test("new project form creates a real Host project and opens it", async () => {
+  const document = new FakeDocument();
+  let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];
+  const bridge = {
+    async listProjects() { return { projects: projects.map((project) => ({ ...project })) }; },
+    async createProject({ name }) {
+      const created = { project_id: "p2", name, head_revision_id: "r2", head_revision_number: 1 };
+      projects = [...projects, created];
+      return { project: created, initial_revision: { revision_id: "r2" } };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  const railProjects = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
+  railProjects.dispatch("click");
+  const nameInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New project name");
+  nameInput.value = "全新项目";
+  nameInput.dispatch("input");
+  const create = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Create project");
+  create.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await controller.loadRevision();
+  assert.equal(controller.getState().context.projectId, "p2");
+  assert.equal(textOf(document.root).includes("全新项目"), true);
 });

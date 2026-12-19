@@ -80,6 +80,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let projectQuery = "";
   let projectStateFilter = "all";
   let projectDraftsOnly = false;
+  let newProjectName = "";
+  let newProjectState = "idle";
   let assistantOpen = false;
   let isPlaying = false;
   let playbackTimer = null;
@@ -252,6 +254,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else if (activePage === "home") {
         page.append(element(document, "p", copy("home.kicker")), element(document, "h1", copy("home.title")));
         page.append(element(document, "p", copy("home.lead")));
+        appendNewProjectForm(page);
         page.append(element(document, "h2", copy("home.recent")));
         if (projects.length === 0) {
           page.append(element(document, "p", copy("projects.empty")));
@@ -282,6 +285,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         page.append(openAll);
       } else if (activePage === "projects") {
         page.append(element(document, "h1", copy("projects.title")));
+        appendNewProjectForm(page);
         const search = element(document, "input");
         search.type = "search";
         search.className = "project-search";
@@ -2258,6 +2262,69 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
+  async function createNewProject() {
+    if (!bridge) return;
+    const name = newProjectName.trim();
+    if (!name) {
+      newProjectState = "empty";
+      render();
+      return;
+    }
+    newProjectState = "creating";
+    render();
+    try {
+      const result = await bridge.createProject({
+        actorId,
+        name,
+        goal: { title: name }
+      });
+      newProjectName = "";
+      newProjectState = "created";
+      await reloadProjects();
+      const createdId = result?.project?.project_id ?? result?.project?.projectId ?? null;
+      const created = projects.find((project) => project.projectId === createdId);
+      if (created) {
+        activePage = "workbench";
+        switchProject(created);
+        return;
+      }
+    } catch {
+      newProjectState = "failed";
+    }
+    render();
+  }
+
+  function appendNewProjectForm(page) {
+    const section = element(document, "div");
+    section.className = "new-project-panel";
+    section.append(element(document, "h2", copy("projects.new")));
+    const input = element(document, "input");
+    input.type = "text";
+    input.className = "project-search";
+    input.placeholder = copy("projects.newPlaceholder");
+    input.setAttribute("aria-label", copy("projects.newLabel"));
+    markFocusable(input, "projects.newName");
+    input.value = newProjectName;
+    input.addEventListener("input", () => {
+      newProjectName = input.value;
+    });
+    const create = element(document, "button", copy("projects.create"));
+    create.className = "primary";
+    create.type = "button";
+    create.disabled = newProjectState === "creating";
+    create.addEventListener("click", () => void createNewProject());
+    section.append(input, create);
+    for (const state of ["creating", "created", "failed", "empty"]) {
+      if (newProjectState !== state) continue;
+      const key = state === "empty" ? "projects.nameRequired"
+        : state === "creating" ? "projects.creating"
+          : state === "created" ? "projects.created"
+            : "projects.createFailed";
+      section.append(statusMessage(document, copy(key)));
+    }
+    page.append(section);
+  }
+
   async function dismissCandidate() {
     if (!context.projectId || !bridge || !candidatePreview) return;
     const projectId = context.projectId;
@@ -2365,6 +2432,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     renameProject,
     copyProject,
     changeProjectState,
+    createNewProject,
     loadDrafts,
     loadNamedVersions,
     saveNamedVersion,
