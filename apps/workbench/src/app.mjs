@@ -1111,6 +1111,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         closeMenu.addEventListener("click", () => {
           projectMenuOpen = false;
           render();
+          restoreFocus(root, "project.menu");
         });
         menu.append(closeMenu);
         left.append(menu);
