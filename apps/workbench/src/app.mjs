@@ -13,6 +13,7 @@ import { createTauriBridge } from "./tauri-bridge.mjs";
 import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recovery.mjs";
 import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
 import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
+import { errorMessageKey } from "./errors.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -602,9 +603,9 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       exportPrepared = await bridge.prepareExport({ actorId, projectId: context.projectId });
       exportBound = null;
       interactionError = null;
-    } catch {
+    } catch (error) {
       exportPrepared = null;
-      interactionError = "export.failed";
+      interactionError = errorMessageKey(error);
     }
     render();
   }
@@ -621,8 +622,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
       });
       exportPrepared = null;
       interactionError = null;
-    } catch {
-      interactionError = "export.confirmFailed";
+    } catch (error) {
+      interactionError = errorMessageKey(error);
     }
     render();
   }

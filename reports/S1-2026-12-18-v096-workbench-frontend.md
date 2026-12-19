@@ -105,3 +105,8 @@
 - 新增 HostRequest `ListProjectAcceptanceReports { workspace_id, project_id }` 与 HostResponse `AcceptanceReports`，Host 协议升至 **11**；核心用例按项目 scope/Job 过滤 AcceptanceReport 并按创建时间稳定排序；CLI 新增 `delivery list --project <id>`。
 - 桥接新增 `list_project_acceptance_reports` → `acceptance_reports`；项目名 ▾ 菜单动态显示本项目交付列表（acceptance_id + 本地化 delivery_status），空列表/失败状态本地化，不再显示“尚未接入”占位。
 - 新增 Host 请求往返测试、Host 列表断言与前端桥接测试；前端 Node 测试 **28 passed / 0 failed**；全量 Rust **380 passed / 2 ignored** 通过（kernel 首次链接重试一次）。
+
+## 补记：结构化错误到本地化下一步
+
+- 新增 `src/errors.mjs`，把导出准备/确认的 HostRpcError details.reason 与 revision_conflict 映射为 zh-CN/en 的下一步文案：版本变化重选、空项目先编辑采用、未采用草稿确认、素材撤权替换/重授权、检查过期重查与通用重试。
+- 工作台导出错误状态现在使用该映射，不再只显示笼统失败；新增 2 个错误映射测试，Node 测试合计 **30 passed / 0 failed**。
