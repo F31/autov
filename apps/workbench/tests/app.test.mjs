@@ -182,6 +182,61 @@ test("adopting a candidate refreshes the revision projection and keeps drafts", 
   assert.equal(textOf(document.root).includes("Draft d1 · sequence 2"), true);
 });
 
+test("inspector previews a selected text layer rewrite with a diff", async () => {
+  const document = new FakeDocument();
+  let previewRequest;
+  let adopted = false;
+  let revisionFetched = false;
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "动态项目", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      revisionFetched = true;
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{ id: "scene-1", layers: [{ id: "layer-1", content: { kind: "text", text: "旧文本" } }] }]
+        }
+      };
+    },
+    async previewChange(request) {
+      previewRequest = request;
+      return {
+        proposal_id: "prop-1",
+        base_revision_id: "r7",
+        changed_objects: [{ kind: "layer", id: "layer-1" }],
+        input_drafts: []
+      };
+    },
+    async adoptProposal() { adopted = true; return { unchanged: false, consumed_drafts: [] }; },
+    async dismissProposal() { throw new Error("dismiss should not be called"); }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  assert.equal(revisionFetched, true);
+  controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+  const text = descendants(document.root).find((node) => node.tagName === "textarea" && node.getAttribute("aria-label") === "Selected text content");
+  assert.ok(text);
+  text.value = "新文本";
+  text.dispatch("input");
+  await controller.previewTextRewrite("scene-1", "layer-1");
+  assert.equal(previewRequest.commands[0].command, "set_layer_text");
+  assert.equal(previewRequest.commands[0].text, "新文本");
+  assert.equal(textOf(document.root).includes("Preview diff"), true);
+  assert.equal(textOf(document.root).includes("旧文本"), true);
+  assert.equal(textOf(document.root).includes("新文本"), true);
+  await controller.adoptCandidate();
+  assert.equal(adopted, true);
+  assert.equal(textOf(document.root).includes("Candidate adopted"), true);
+});
+
 test("export head conflict refreshes the revision and shows the reselect next step", async () => {
   const document = new FakeDocument();
   let revision = "r7";

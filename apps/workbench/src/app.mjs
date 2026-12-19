@@ -50,6 +50,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let recoveredNotice = false;
   let candidateCommandsJson = "";
   let candidatePreview = null;
+  let candidateText = "";
+  let candidateTextTargetKey = null;
+  let candidatePreviewKind = null;
   let candidateState = "idle";
   let projectMenuOpen = false;
   let namedVersions = [];
@@ -613,7 +616,44 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (interactionError) center.append(statusMessage(document, copy(interactionError)));
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
-      right.append(element(document, "h3", copy("candidates.title")));
+      const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
+        layer.id === context.selection.objectId && layer.content?.kind === "text"
+      ) ?? null;
+      if (selectedTextLayer) {
+        const targetKey = `${selectedScene.id}:${selectedTextLayer.id}`;
+        if (candidateTextTargetKey !== targetKey) {
+          candidateText = selectedTextLayer.content?.text ?? "";
+          candidateTextTargetKey = targetKey;
+        }
+        right.append(element(document, "h3", copy("inspector.textTitle")));
+        right.append(element(document, "p", copy("inspector.textHint")));
+        const textInput = element(document, "textarea");
+        textInput.className = "field inspector-text";
+        markFocusable(textInput, "inspector.text");
+        textInput.setAttribute("aria-label", copy("inspector.textLabel"));
+        textInput.value = candidateText;
+        textInput.addEventListener("input", () => {
+          candidateText = textInput.value;
+        });
+        right.append(textInput);
+        const textPreview = element(document, "button", copy("inspector.previewText"));
+        textPreview.className = "primary";
+        textPreview.type = "button";
+        markFocusable(textPreview, "inspector.previewText");
+        textPreview.addEventListener("click", () => void previewTextRewrite(selectedScene.id, selectedTextLayer.id));
+        right.append(textPreview);
+        if (candidatePreview && candidatePreviewKind === "text") {
+          const diff = element(document, "div");
+          diff.className = "diff-panel";
+          diff.append(element(document, "h4", copy("inspector.diffTitle")));
+          const original = element(document, "del", selectedTextLayer.content?.text ?? "");
+          const proposed = element(document, "ins", candidateText);
+          diff.append(element(document, "p", copy("inspector.original")), original);
+          diff.append(element(document, "p", copy("inspector.proposed")), proposed);
+          right.append(diff);
+        }
+      }
+      right.append(element(document, "h3", copy("candidates.advanced")));
       const candidateInput = element(document, "textarea");
       candidateInput.className = "field code-field";
       markFocusable(candidateInput, "candidate.input");
@@ -1015,6 +1055,38 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
+      candidatePreviewKind = "commands";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function previewTextRewrite(sceneId, layerId) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      if (candidateText.trim().length === 0) {
+        throw new TypeError("candidate text must not be empty");
+      }
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "set_layer_text",
+          scene_id: sceneId,
+          layer_id: layerId,
+          text: candidateText
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "text";
       candidateState = "idle";
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
@@ -1181,11 +1253,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadDeliveries,
     loadAssetLibrary,
     loadJobs,
+    loadRevision,
     loadProjectAssets,
     toggleAssetReference,
     toggleProjectMenu,
     saveDraftNow,
     previewCandidate,
+    previewTextRewrite,
     adoptCandidate,
     dismissCandidate,
     setLocale,

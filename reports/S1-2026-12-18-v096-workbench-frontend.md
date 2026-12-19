@@ -192,3 +192,9 @@
 - Tauri `workbench_context` 的 `workspace_id` 注入 createWorkbench/bridge 运行时上下文；设置页显示真实 Workspace、当前 actor、zh-CN/en 语言切换与本地工作区隐私说明。
 - AI 助手/模型设置尚未接入运行时，设置页明确说明并省略假开关/假模型配置。新增 Fake DOM 设置页测试，Node 测试合计 **43 passed / 0 failed**。
 - 桌面壳重建 4m12s，最新部署包 25,589,611 字节，SHA-256 `f8be1552fd647e0f5433865aa4f345c75c03b06993fcf820678bc4e568149186`。
+
+## 补记：Inspector 选中文本预演/差异/采用
+
+- 选中真实 Text 图层后，右侧 Inspector 显示当前选中文本编辑区与“预演文本修改”：通过 Host `preview_change` 发送 `set_layer_text` 命令，保留已采用 Revision 不变；显示“已采用/候选”对比 `<del>/<ins>` 差异，再采用或取消；原始命令 JSON 归为“高级：命令 JSON”。
+- 新增 Fake DOM 测试覆盖选中文本、预演请求、差异文案与采用；Node 测试合计 **44 passed / 0 failed**。
+- 桌面壳重建 3m52s，最新部署包 25,590,400 字节，SHA-256 `1a3fd617764e3352eadf07c47b8415a6c99a60c29b4c5fe2509c929e1ae3a307`。
