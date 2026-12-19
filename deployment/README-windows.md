@@ -15,7 +15,7 @@
 - `sbom.cdx.json` 与 `sbom-desktop.cdx.json`：根工作区与桌面独立依赖 SBOM；
 - `desktop-cargo.lock`：桌面依赖锁定快照；
 - `THIRD_PARTY_NOTICES.md` 与 `licenses/MPL-2.0.txt`：第三方声明与 MPL-2.0 许可文本；
-- `install.ps1` / `uninstall.ps1`：可选的当前用户二进制安装/卸载脚本（先校验包内 SHA256SUMS；卸载只删除含 Autov 二进制的安装目录，不触碰工作区）；
+- `install.ps1` / `rollback.ps1` / `uninstall.ps1`：可选的当前用户二进制安装/回滚/卸载脚本（先校验包内 SHA256SUMS；升级前自动备份旧安装；卸载只删除含 Autov 二进制的安装目录，不触碰工作区）；
 - `LICENSE`。
 
 同一包目录中的 `autov-approve.exe` 必须与 `autov-core-host.exe` 放在一起，Host 只会从自身同目录寻找可信审批程序。`autov-worker.exe` 也应保持在同目录。
@@ -38,11 +38,14 @@ Get-FileHash "$($pkg.FullName)\autov-<version>-<target>.zip" -Algorithm SHA256
 # 或显式把安装目录加入当前用户 PATH
 .\install.ps1 -AddToUserPath
 
+# 若升级后需要回到上一次安装版本
+.\rollback.ps1
+
 # 卸载二进制（默认不触碰工作区或用户数据）
 .\uninstall.ps1 -RemoveFromUserPath
 ```
 
-安装脚本会先核对包内 `SHA256SUMS.txt` 的所有校验和；默认不修改用户 PATH，不带参数卸载不会删除项目工作区。
+安装脚本会先核对包内 `SHA256SUMS.txt` 的所有校验和；默认不修改用户 PATH，不带参数卸载不会删除项目工作区。升级时已有安装会备份到 `<InstallDir>.rollback`，回滚脚本验证备份包含全部预期二进制后才恢复并移除当前安装目录。
 
 ## 初次运行
 

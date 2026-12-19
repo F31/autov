@@ -75,3 +75,10 @@
 - 桌面壳增量 release 重建（4m20s）嵌入最新 workbench JS（检查问题定位选区、导出 head 冲突自动刷新 Revision、错误下一步等），Core/CLI 二进制沿用协议 11 release 构建；重新打包并解压校验。
 - 最新产物：`dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,568,796 字节，SHA-256 `5a59f21a14648047b64b7dd06a2d34867c007f3229530fc11b4a4193602afdd1`。
 - manifest：git commit `7ca2ca89520a2fe1224b26bdc321abbc999f2038`，built_at_utc `2026-12-19T02:17:34Z`，`git_tracked_dirty=true`（本地用户旧文档删除未提交；正式发布需从干净提交重建）；7 个二进制、16 个 manifest 文件、17 条解压校验全部一致。
+
+## 2026-12-19 补记：升级备份与回滚脚本
+
+- `install.ps1` 在已有安装上升级前备份当前安装到 `<InstallDir>.rollback`；新增 `rollback.ps1`，验证备份含全部预期 Autov 二进制后恢复旧安装并清理备份；`uninstall.ps1` 仍不触碰 workspace。
+- 重新构建最新桌面资源（3m07s）并打包：最新 `dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,570,046 字节，SHA-256 `d38dc1ecc4305de06c543348e5b3edbac29bc203f95691c2930d102713bd7191`；manifest commit `26d233aa5ff78f2fef5f2d9d1593c4973f4a7f14`，built_at_utc `2026-12-19T02:23:42Z`，7 个二进制、17 个 manifest 文件、18 条校验和全部一致。
+- 临时目录实测：首次安装退出 0 → 写入 old-marker → 再次安装生成 `.rollback` 备份 → `rollback.ps1` 退出 0 且 old-marker 恢复、备份清理 → `uninstall.ps1` 退出 0，预置 workspace sentinel 保留。
+- 这是脚本级升级/回滚验证，不是 MSI/EXE 图形安装器、代码签名或系统级升级服务验收。

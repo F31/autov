@@ -84,6 +84,7 @@ Copy-Item -LiteralPath (Join-Path $repoRoot "apps/desktop/src-tauri/Cargo.lock")
 Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/THIRD_PARTY_NOTICES.md") -Destination (Join-Path $stageDir "THIRD_PARTY_NOTICES.md")
 Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/install.ps1") -Destination (Join-Path $stageDir "install.ps1")
 Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/uninstall.ps1") -Destination (Join-Path $stageDir "uninstall.ps1")
+Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/rollback.ps1") -Destination (Join-Path $stageDir "rollback.ps1")
 New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "licenses") | Out-Null
 Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/licenses/MPL-2.0.txt") -Destination (Join-Path $stageDir "licenses/MPL-2.0.txt")
 Copy-Item -LiteralPath (Join-Path $repoRoot "deployment/README-windows.md") -Destination (Join-Path $stageDir "DEPLOYMENT.md")

@@ -27,6 +27,14 @@ foreach ($line in (Get-Content -LiteralPath $sumsPath -Encoding UTF8)) {
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $resolvedInstallDir = (Resolve-Path -LiteralPath $InstallDir).Path
+$backupDir = "$resolvedInstallDir.rollback"
+if (Test-Path -LiteralPath (Join-Path $resolvedInstallDir "autov.exe") -PathType Leaf) {
+    if (Test-Path -LiteralPath $backupDir) {
+        Remove-Item -LiteralPath $backupDir -Recurse -Force
+    }
+    Copy-Item -LiteralPath $resolvedInstallDir -Destination $backupDir -Recurse -Force
+    Write-Output "Backed up the previous installation to: $backupDir"
+}
 Copy-Item -Path (Join-Path $packageRoot "bin\*.exe") -Destination $resolvedInstallDir -Force
 foreach ($name in @("DEPLOYMENT.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "manifest.json", "sbom.cdx.json", "sbom-desktop.cdx.json", "desktop-cargo.lock")) {
     $source = Join-Path $packageRoot $name
