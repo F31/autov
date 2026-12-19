@@ -97,6 +97,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetQuery = "";
   let jobs = [];
   let jobsState = "idle";
+  let jobFilter = "all";
   let jobCancelState = "idle";
   let jobCancelOutcome = null;
   let jobDetailId = null;
@@ -575,18 +576,39 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         page.append(element(document, "h1", copy("jobs.title")));
         page.append(element(document, "p", copy("jobs.subtitle")));
         if (pageProject) page.append(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
+        const jobFilters = element(document, "div");
+        jobFilters.className = "project-filters";
+        jobFilters.setAttribute("aria-label", copy("jobs.filtersLabel"));
+        for (const key of ["all", "active", "succeeded", "failed", "cancelled"]) {
+          const filterButton = element(document, "button", copy(`jobs.filter.${key}`));
+          filterButton.type = "button";
+          filterButton.setAttribute("aria-pressed", String(jobFilter === key));
+          filterButton.addEventListener("click", () => {
+            jobFilter = key;
+            render();
+          });
+          jobFilters.append(filterButton);
+        }
+        page.append(jobFilters);
+        const visibleJobs = jobs.filter((job) => {
+          if (jobFilter === "all") return true;
+          if (jobFilter === "active") {
+            return ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"].includes(job.state);
+          }
+          return job.state === jobFilter;
+        });
         if (!context.projectId) {
           page.append(element(document, "p", copy("jobs.chooseProject")));
         } else if (jobsState === "loading" || jobsState === "idle") {
           page.append(statusMessage(document, copy("status.loading")));
         } else if (jobsState === "failed") {
           page.append(statusMessage(document, copy("jobs.empty")));
-        } else if (jobs.length === 0) {
+        } else if (visibleJobs.length === 0) {
           page.append(element(document, "p", copy("jobs.empty")));
         } else {
           const table = element(document, "div");
           table.className = "delivery-table";
-          for (const job of jobs) {
+          for (const job of visibleJobs) {
             const row = element(document, "article");
             row.className = "delivery-row";
             row.append(element(document, "h3", job.job_id));
@@ -1617,6 +1639,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetQuery = "";
     jobs = [];
     jobsState = "idle";
+    jobFilter = "all";
     jobCancelState = "idle";
     jobCancelOutcome = null;
     jobDetailId = null;

@@ -369,6 +369,11 @@
 
 - 交付记录展开详情新增审阅备注输入与“接受交付/拒绝交付”按钮：调用 Host `record_acceptance_review`（真实 job_id、decision=accept/reject、actor、可选 note），成功按当前/全部范围重新加载 AcceptanceReport；保存中/接受/拒绝/失败有本地化状态。新增桥接与 Fake DOM 审阅测试，Node 测试合计 **63 passed / 0 failed**。
 - 桌面壳重建 2m51s，最新部署包 25,608,446 字节，SHA-256 `7508a020b3d39bf76e8c5fa4fbc827f62956d0dd9dee6bb5df537b829019852f`。
+
+## 补记：任务中心状态筛选
+
+- 任务中心新增基于真实 job.state 的筛选：全部/进行中（queued/running/verifying/reconciling/retry_wait/input_required/cancelling）/已成功/失败/已取消；筛选与当前项目 Job 列表、取消、详情读取联动，空结果沿用本地化空态。Node 测试仍为 **63 passed / 0 failed**。
+- 桌面壳重建 2m13s，最新部署包 25,608,544 字节，SHA-256 `2a4e19202b66a26e4c7a818c031d9ab3dcaef9f8e9e87764fca5c0c22b8127ba`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。
