@@ -833,6 +833,25 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         discardRecovery.addEventListener("click", () => discardRecoveryCopy());
         left.append(discardRecovery);
       }
+      const leftScenes = revision?.composition?.scenes ?? [];
+      left.append(element(document, "h3", copy("sceneList.title")));
+      if (leftScenes.length === 0) {
+        left.append(element(document, "p", copy("stage.noScenes")));
+      } else {
+        for (const scene of leftScenes) {
+          const sceneItem = element(document, "button", scene.id);
+          sceneItem.type = "button";
+          sceneItem.className = "scene-list-item";
+          sceneItem.setAttribute("aria-pressed", String(
+            context.selection.kind === "scene" && context.selection.sceneId === scene.id
+          ));
+          sceneItem.addEventListener("click", () => {
+            context = selectContext(context, { kind: "scene", sceneId: scene.id });
+            render();
+          });
+          left.append(sceneItem);
+        }
+      }
 
       const stageToolbar = element(document, "div");
       stageToolbar.className = "previewtoolbar";

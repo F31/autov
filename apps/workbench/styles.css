@@ -195,6 +195,8 @@ button:hover { background: #ffffff0b; border-color: #485365; }
 .pane h3:first-child { margin-top: 0; }
 .pane h4 { margin: 13px 0 5px; color: var(--sub); font-size: 11px; font-weight: 600; }
 .pane p { margin: 5px 0; color: var(--sub); font-size: 12px; }
+.scene-list-item { display: block; width: 100%; margin: 4px 0; padding: 6px 8px; font-size: 11px; text-align: left; }
+.scene-list-item[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: #8f9fff16; }
 
 .menu-panel {
   margin-bottom: 16px;
