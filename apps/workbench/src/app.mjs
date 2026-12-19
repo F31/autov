@@ -18,6 +18,7 @@ import { errorMessageKey } from "./errors.mjs";
 import { selectionForCheckTarget, targetIdentity } from "./locate.mjs";
 import { durationSeconds, transformSummary } from "./format.mjs";
 import { createFilterBar } from "./components/filter-bar.mjs";
+import { renderSettingsPage } from "./pages/settings-page.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -871,29 +872,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         }
       } else {
-        page.append(element(document, "h1", copy("settings.title")));
-        page.append(element(document, "p", copy("settings.subtitle")));
-        page.append(element(document, "h2", copy("settings.runtime")));
-        page.append(element(document, "p", copy("settings.workspace", { id: runtimeWorkspaceId ?? "—" })));
-        page.append(element(document, "p", copy("settings.actor", { actor: actorId })));
-        page.append(element(document, "h2", copy("settings.language")));
-        const language = element(document, "select");
-        language.className = "locale-select settings-language";
-        language.setAttribute("aria-label", copy("language.label"));
-        markFocusable(language, "settings.locale");
-        for (const locale of SUPPORTED_LOCALES) {
-          const option = element(document, "option", locale);
-          option.value = locale;
-          option.selected = locale === context.locale;
-          language.append(option);
-        }
-        language.addEventListener("change", () => setLocale(language.value));
-        page.append(language);
-        page.append(element(document, "p", copy("settings.privacyText")));
-        page.append(element(document, "h2", copy("settings.storageTitle")));
-        page.append(element(document, "p", copy(storage ? "settings.storageAvailable" : "settings.storageUnavailable")));
-        page.append(element(document, "h2", copy("settings.aiTitle")));
-        page.append(element(document, "p", copy("settings.aiNotConnected")));
+        page.append(...renderSettingsPage({
+          document,
+          copy,
+          markFocusable,
+          supportedLocales: SUPPORTED_LOCALES,
+          locale: context.locale,
+          workspaceId: runtimeWorkspaceId,
+          actorId,
+          storageAvailable: Boolean(storage),
+          onLocaleChange: setLocale
+        }));
       }
       root.append(header, rail, page);
       restoreFocus(root, activeFocusKey);

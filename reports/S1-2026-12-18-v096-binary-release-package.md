@@ -390,3 +390,6 @@
 
 ## 2026-12-20 补记：前端分层重构打包
 - 抽出 format.mjs 与可复用 components/filter-bar.mjs，并记录 docs/architecture/workbench-ui-layers.md；桌面壳重建 5m15s，最新 zip 25,615,952 字节，SHA-256 68f2855d0c496a24e98f048c406d31eb30b47eada97f320f92da8c59bc50129d，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：设置页 view 模块化打包
+- 设置页抽为 apps/workbench/src/pages/settings-page.mjs 并注入 workspace/actor/storage/locale 依赖；桌面壳重建 5m15s，最新 zip 25,616,423 字节，SHA-256 61293123147f2baec09a0bf086c30f7881fb37ca8fbfb7bea4e475ea6f5ddfd7，17 个 manifest 文件/18 条校验和全部一致。

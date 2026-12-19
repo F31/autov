@@ -21,6 +21,7 @@
    - `errors.mjs`：Host 错误到本地化下一步文案。
 5. **Reusable UI components**
    - `components/filter-bar.mjs`：只生成 DOM 与转发点击；筛选状态归调用方所有。项目/任务/交付/素材筛选共用该组件。
+   - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
    - 详情、stage、Inspector 等由工作台组合；共享逻辑优先放入 pure helper 或 component，而不是复制状态。
 
 ## 前后端闭环示例：候选编辑

@@ -529,3 +529,7 @@
 - 新增 docs/architecture/workbench-ui-layers.md 记录 Host contract → bridge/adapter → session state → pure helpers → reusable components → DOM 的分层与候选闭环。
 - 新增 format-components 测试，Node 测试合计 69 passed / 0 failed。
 - 桌面壳重建 5m15s，最新部署包 25,615,952 字节，SHA-256 68f2855d0c496a24e98f048c406d31eb30b47eada97f320f92da8c59bc50129d。
+
+## 补记：设置页 view 模块化
+- 设置页从 app.mjs 抽为 pages/settings-page.mjs；仅生成 DOM，workspace/actor/storage/locale 与 onLocaleChange 依赖由工作台注入；Node 测试仍为 69 passed / 0 failed。
+- 桌面壳重建 5m15s，最新部署包 25,616,423 字节，SHA-256 61293123147f2baec09a0bf086c30f7881fb37ca8fbfb7bea4e475ea6f5ddfd7。
