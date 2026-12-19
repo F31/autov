@@ -499,6 +499,11 @@
 
 - 项目菜单“关闭”按钮点击后移除菜单并把焦点恢复到 project.menu 触发按钮，与 Escape 行为一致，避免焦点丢失；Node 测试仍为 **67 passed / 0 failed**。
 - 桌面壳重建 1m49s，最新部署包 25,615,129 字节，SHA-256 `d883df8ba95fa5d92eccc2f8b2243441517f3859064d08fc6b8d69272c85f6cf`。
+
+## 补记：详情展开按钮焦点稳定
+
+- 素材详情、任务结果详情、交付详情展开/收起按钮加入稳定 data-focus-key（materials.detail.* / jobs.detail.* / delivery.detail.*），重渲染后可恢复当前键盘焦点；Node 测试仍为 **67 passed / 0 failed**。
+- 桌面壳重建 1m46s，最新部署包 25,615,129 字节，SHA-256 `59b5531d73f0373deb428adeb4d9db6ef95ced72d224bc2dfc0e0ce55067cbc0`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

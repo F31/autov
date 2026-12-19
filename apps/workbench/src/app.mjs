@@ -121,6 +121,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       ? "delivery.hideDetails"
       : "delivery.showDetails"));
     toggle.type = "button";
+    markFocusable(toggle, `delivery.detail.${report.acceptance_id}`);
     toggle.addEventListener("click", () => {
       deliveryDetailsOpenId = deliveryDetailsOpenId === report.acceptance_id ? null : report.acceptance_id;
       render();
@@ -697,6 +698,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
                 ? "materials.hideDetails"
                 : "materials.showDetails"));
               detailButton.type = "button";
+              markFocusable(detailButton, `materials.detail.${asset.asset_id}`);
               detailButton.addEventListener("click", () => void toggleAssetDetail(asset));
               card.append(detailButton);
               if (assetDetailId === asset.asset_id) {
@@ -824,6 +826,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               ? "jobs.hideDetails"
               : "jobs.showDetails"));
             detailButton.type = "button";
+            markFocusable(detailButton, `jobs.detail.${job.job_id}`);
             detailButton.addEventListener("click", () => void toggleJobDetail(job));
             row.append(detailButton);
             if (jobDetailId === job.job_id) {
