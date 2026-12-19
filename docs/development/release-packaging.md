@@ -43,7 +43,7 @@ autov-<version>-<target>/
 
 ## 发布边界
 
-- 当前 `dist` 包只包含 Core/CLI 六个二进制，不包含已新增的最小 Tauri 桌面壳（`apps/desktop`）/Windows 安装器。桌面独立 lock 的 440 包 SBOM 已生成到 `reports/sbom-desktop.cdx.json`，`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 为 0 漏洞；但许可门禁发现 `cssparser`、`cssparser-macros`、`dtoa-short`、`option-ext`、`selectors` 5 个 `MPL-2.0` 包不在允许清单内，桌面壳暂不能纳入发布 zip，须先完成许可评审/例外批准或替代依赖。FFmpeg、字体、模型或语音/生成运行时同样不随包分发。
+- 当前 `dist` 包只包含 Core/CLI 六个二进制，不包含已新增的最小 Tauri 桌面壳（`apps/desktop`）/Windows 安装器。桌面独立 lock 的 440 包 SBOM 已生成到 `reports/sbom-desktop.cdx.json`，`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 为 0 漏洞；但许可门禁发现 `cssparser`、`cssparser-macros`、`dtoa-short`、`option-ext`、`selectors` 5 个 `MPL-2.0` 包不在允许清单内，桌面壳暂不能纳入发布 zip，须先完成许可评审/例外批准或替代依赖。评审事实、构建期/运行期依赖分类与待批准事项见 `docs/security/license-review-desktop-mpl.md`。FFmpeg、字体、模型或语音/生成运行时同样不随包分发。
 - 当前二进制未做代码签名。`.zip.sha256` 只证明字节完整性，不代替可信来源与代码签名；正式发布仍需签名、安装/升级/回滚与 H0 目标设备验收。
 - 没有 `dist` 附件时不得声称已发布；报告必须记录实际构建的 version/target/commit、zip SHA-256、文件数与校验结果。
 - 目标平台与架构由构建目标决定，其他平台需分别构建与校验。
