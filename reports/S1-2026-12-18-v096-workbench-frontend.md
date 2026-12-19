@@ -93,3 +93,9 @@
 
 - 修复候选采用后前端仍持有旧 Revision 的问题：采用成功后重新通过 Host 读取项目卡片，更新当前 EditorContext 的 revisionId/revisionNumber，再刷新草稿列表。
 - 新增 Fake DOM 测试：模拟 r7→r8 的采用结果，验证前端 context 更新为 r8 且草稿列表仍动态保留；Node 测试合计 **26 passed / 0 failed**。
+
+## 补记：项目名 ▾ 保存与版本菜单
+
+- `tauri-bridge.mjs` 新增 `list_named_versions` 映射；工作台项目菜单按钮显示动态项目名，打开后显示当前 Revision、动态命名版本列表与草稿摘要/状态。
+- 交付汇总当前无 Host 列表查询合同，菜单明确显示“交付汇总尚未接入”，不使用静态示例数据；待后续补 Host 合同。
+- i18n `zh-CN`/`en` 补齐项目菜单文案，新增命名版本桥接测试；Node 测试合计 **27 passed / 0 failed**。

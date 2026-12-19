@@ -188,3 +188,18 @@ test("Tauri bridge maps proposal preview, adopt and dismiss without dropping dra
   assert.equal(requests[2].method, "dismiss_proposal");
   assert.equal(requests[2].proposal_id, "proposal-1");
 });
+
+test("Tauri bridge maps named version listing for the project menu", async () => {
+  let observed;
+  const bridge = createTauriBridge(async (_command, args) => {
+    observed = args.request;
+    return {
+      response: "named_versions",
+      content: [{ version_id: "v1", revision_id: "r4", label: "送审稿" }]
+    };
+  }, { workspaceId: "ws-session" });
+  const versions = await bridge.listNamedVersions({ projectId: "p1" });
+  assert.equal(versions[0].label, "送审稿");
+  assert.equal(observed.method, "list_named_versions");
+  assert.equal(observed.project_id, "p1");
+});

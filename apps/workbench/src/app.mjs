@@ -48,6 +48,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
   let candidateCommandsJson = "";
   let candidatePreview = null;
   let candidateState = "idle";
+  let projectMenuOpen = false;
+  let namedVersions = [];
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
 
@@ -126,6 +128,38 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           element(document, "p", copy(selected.key, { id: selected.id }))
         );
         const project = projects.find((item) => item.projectId === context.projectId);
+        const menuButton = element(document, "button", `${project?.name ?? ""} ▾`);
+        markFocusable(menuButton, "project.menu");
+        menuButton.type = "button";
+        menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
+        menuButton.setAttribute("aria-expanded", String(projectMenuOpen));
+        menuButton.addEventListener("click", () => void toggleProjectMenu());
+        main.append(menuButton);
+        if (projectMenuOpen) {
+          main.append(element(document, "h3", copy("menu.title")));
+          main.append(element(document, "p", revision));
+          main.append(element(document, "h4", copy("menu.versions")));
+          if (namedVersions.length === 0) {
+            main.append(element(document, "p", copy("menu.noVersions")));
+          } else {
+            for (const version of namedVersions) {
+              main.append(element(document, "p", copy("menu.versionItem", {
+                label: version.label,
+                revision: version.revision_id
+              })));
+            }
+          }
+          main.append(element(document, "h4", copy("menu.deliveries")));
+          main.append(element(document, "p", copy("menu.deliveriesUnavailable")));
+          const closeMenu = element(document, "button", copy("menu.close"));
+          markFocusable(closeMenu, "project.menu.close");
+          closeMenu.type = "button";
+          closeMenu.addEventListener("click", () => {
+            projectMenuOpen = false;
+            render();
+          });
+          main.append(closeMenu);
+        }
         const draftCount = project?.draftSummary?.draft_count;
         main.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
         main.append(element(document, "h3", copy("drafts.label")));
@@ -314,8 +348,31 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     candidateCommandsJson = "";
     candidatePreview = null;
     candidateState = "idle";
+    projectMenuOpen = false;
+    namedVersions = [];
     render();
     void loadDrafts();
+    void loadNamedVersions();
+  }
+
+  async function loadNamedVersions() {
+    if (!context.projectId || !bridge) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const loaded = await bridge.listNamedVersions({ projectId });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      namedVersions = Array.isArray(loaded) ? loaded : [];
+      render();
+    } catch {
+      // Leave the localized empty state; the project menu remains usable.
+    }
+  }
+
+  async function toggleProjectMenu() {
+    projectMenuOpen = !projectMenuOpen;
+    if (projectMenuOpen) await loadNamedVersions();
+    else render();
   }
 
   async function loadDrafts() {
@@ -548,6 +605,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
     confirmExport,
     reloadProjects,
     loadDrafts,
+    loadNamedVersions,
+    toggleProjectMenu,
     saveDraftNow,
     previewCandidate,
     adoptCandidate,

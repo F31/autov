@@ -185,6 +185,19 @@ export function createTauriBridge(invoke, options = {}) {
         "proposal_dismissed"
       );
     },
+    async listNamedVersions({ projectId }) {
+      const content = await call(
+        {
+          method: "list_named_versions",
+          project_id: requireProject(projectId)
+        },
+        "named_versions"
+      );
+      if (!Array.isArray(content)) {
+        throw new HostContractError("Host named versions response must be an array");
+      }
+      return content;
+    },
     async listChecks({ actorId, projectId, revisionId = null }) {
       return await call(
         {
