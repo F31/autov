@@ -69,3 +69,9 @@
 - Host 协议升至 11（新增项目交付汇总 `list_project_acceptance_reports` 与 CLI `delivery list`）后，重新执行 release 构建与打包：Core/CLI 16m04s、Tauri 桌面壳 14m41s，脚本解压复验与 `autov.exe --help` 通过，帮助中已包含 `delivery list --project <id>`。
 - 最新产物：`dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,564,975 字节，SHA-256 `fc7dcd684d02f1005f2f19b86d9b7e6ceb3eb8bf0ce3235f00820b928e8692bf`。
 - manifest：git commit `e4dd81aac031c45e2dd45f2f5dd2ee42ef3308f3`，built_at_utc `2026-12-19T02:05:20Z`，`git_tracked_dirty=true`（本地用户工作区旧文档删除未提交；正式发布需从干净提交重建），7 个二进制、16 个 manifest 文件、17 条 SHA-256 解压校验全部一致。
+
+## 2026-12-19 补记：嵌入最新检查定位与导出冲突修复
+
+- 桌面壳增量 release 重建（4m20s）嵌入最新 workbench JS（检查问题定位选区、导出 head 冲突自动刷新 Revision、错误下一步等），Core/CLI 二进制沿用协议 11 release 构建；重新打包并解压校验。
+- 最新产物：`dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,568,796 字节，SHA-256 `5a59f21a14648047b64b7dd06a2d34867c007f3229530fc11b4a4193602afdd1`。
+- manifest：git commit `7ca2ca89520a2fe1224b26bdc321abbc999f2038`，built_at_utc `2026-12-19T02:17:34Z`，`git_tracked_dirty=true`（本地用户旧文档删除未提交；正式发布需从干净提交重建）；7 个二进制、16 个 manifest 文件、17 条解压校验全部一致。
