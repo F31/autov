@@ -63,3 +63,9 @@
 - 重新生成 zip：`autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,545,232 字节，SHA-256 `c6fbc76d84b4aabdb9b3a7e119a650b7c7e6b9ae43106d6d0a54531353e334e6`；manifest 列出 16 个文件、加 manifest 共 17 条解压校验和全部通过。
 - 解压 zip 后在临时目录执行 install.ps1：安装 7 个 exe、NOTICE/MPL 许可文本存在、安装目录 `autov.exe --help` 退出 0；执行 uninstall.ps1 后安装目录被删除，预置 workspace sentinel 保留。安装/卸载脚本退出码均为 0。
 - 仍不是 MSI/EXE 图形安装器：没有开始菜单/桌面快捷方式、系统级安装、签名与升级/回滚验收。
+
+## 2026-12-19 补记：Host 协议 11 重新打包
+
+- Host 协议升至 11（新增项目交付汇总 `list_project_acceptance_reports` 与 CLI `delivery list`）后，重新执行 release 构建与打包：Core/CLI 16m04s、Tauri 桌面壳 14m41s，脚本解压复验与 `autov.exe --help` 通过，帮助中已包含 `delivery list --project <id>`。
+- 最新产物：`dist/autov-0.1.0-x86_64-pc-windows-msvc.zip`，25,564,975 字节，SHA-256 `fc7dcd684d02f1005f2f19b86d9b7e6ceb3eb8bf0ce3235f00820b928e8692bf`。
+- manifest：git commit `e4dd81aac031c45e2dd45f2f5dd2ee42ef3308f3`，built_at_utc `2026-12-19T02:05:20Z`，`git_tracked_dirty=true`（本地用户工作区旧文档删除未提交；正式发布需从干净提交重建），7 个二进制、16 个 manifest 文件、17 条 SHA-256 解压校验全部一致。
