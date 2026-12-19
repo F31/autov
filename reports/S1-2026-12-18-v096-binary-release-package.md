@@ -351,3 +351,7 @@
 ## 2026-12-19 补记：添加首个文本层打包
 
 - 场景区添加文本层 add_layer preview_change 后重建桌面壳（6m16s）并打包：最新 zip 25,614,395 字节，SHA-256 `883a608d4cb3c328429757065f5c8d1678acde40742a8ef4aae388b5b2f69f0a`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：添加 Rect 图层打包
+
+- 场景区添加矩形层 add_layer RectLayer 后重建桌面壳（3m08s）并打包：最新 zip 25,614,745 字节，SHA-256 `0e03244ad09ac2e45c5fd40b6779466525c7b4410afbbc7968aebfe62feabfde`，17 个 manifest 文件/18 条校验和全部一致。

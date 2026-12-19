@@ -1201,6 +1201,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         addTextLayer.type = "button";
         addTextLayer.addEventListener("click", () => void previewAddLayer(targetScene.id));
         left.append(addTextLayer);
+        const addRectLayer = element(document, "button", copy("sceneList.addRectLayer"));
+        addRectLayer.type = "button";
+        addRectLayer.addEventListener("click", () => void previewAddRectLayer(targetScene.id));
+        left.append(addRectLayer);
       }
 
       const stageToolbar = element(document, "div");
@@ -2516,6 +2520,45 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
+  async function previewAddRectLayer(sceneId) {
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const preview = await bridge.previewChange({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        targets: [{ kind: "project_root" }],
+        inputDrafts: [],
+        commands: [{
+          command: "add_layer",
+          scene_id: sceneId,
+          layer: {
+            id: `layer-${requestNonce()}`,
+            parent: null,
+            transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+            opacity: 1,
+            content: {
+              kind: "rect",
+              width: 480,
+              height: 270,
+              color: { r: 90, g: 120, b: 180, a: 255 },
+              corner_radius: 12
+            }
+          }
+        }]
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      candidatePreview = preview;
+      candidatePreviewKind = "add-rect-layer";
+      candidateState = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
   async function previewLayerOpacity(sceneId, layerId) {
     if (!context.projectId || !bridge || !context.revisionId) return;
     const projectId = context.projectId;
@@ -2919,6 +2962,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     previewSceneDuration,
     previewAddScene,
     previewAddLayer,
+    previewAddRectLayer,
     previewLayerOpacity,
     previewLayerTransform,
     replaceInspectorSelection,

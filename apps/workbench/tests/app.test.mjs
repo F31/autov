@@ -1197,4 +1197,13 @@ test("add text layer button previews add_layer with user text", async () => {
   assert.equal(request.commands[0].layer.content.text, "Hello layer");
   assert.equal(request.commands[0].layer.opacity, 1);
   assert.equal(request.commands[0].layer.transform.scale_x, 1);
+  const addRectLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Add rectangle layer");
+  assert.ok(addRectLayer);
+  addRectLayer.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(request.commands[0].command, "add_layer");
+  assert.equal(request.commands[0].layer.content.kind, "rect");
+  assert.equal(request.commands[0].layer.content.width, 480);
+  assert.equal(request.commands[0].layer.content.height, 270);
+  assert.equal(request.commands[0].layer.content.corner_radius, 12);
 });
