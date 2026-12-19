@@ -14,7 +14,7 @@ import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recove
 import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
 import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
 import { errorMessageKey } from "./errors.mjs";
-import { selectionForCheckTarget } from "./locate.mjs";
+import { selectionForCheckTarget, targetIdentity } from "./locate.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -267,7 +267,8 @@ export function createWorkbench({ bridge, document, actorId, storage: storageOpt
           for (const issue of issueList) {
             const row = element(document, "p");
             row.append(element(document, "span", issue.rule_id));
-            row.append(element(document, "span", ` · ${copy(`checks.target.${issue.target?.kind ?? "project"}`)} · `));
+            const identity = targetIdentity(issue.target);
+            row.append(element(document, "span", ` · ${copy(`checks.target.${identity.kind}`)} ${identity.id} · `));
             const recheckButton = element(document, "button", copy("checks.recheck"));
             markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
             recheckButton.type = "button";

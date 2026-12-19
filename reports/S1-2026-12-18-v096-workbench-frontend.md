@@ -120,3 +120,8 @@
 
 - `confirmExport` 捕获 `export_head_changed`（details.reason）时自动通过 Host 重新读取项目卡片，更新 EditorContext 的 revisionId/revisionNumber，再显示本地化“版本已变化，请重新选择导出版本”提示。
 - 新增 Fake DOM 测试模拟 r7→r8 的 head 冲突；验证 context 刷新为 r8 且显示下一步文案。Node 测试合计 **33 passed / 0 failed**；全量 Rust 基线仍为 **380 passed / 2 ignored**。
+
+## 补记：检查问题稳定目标 ID 展示
+
+- `locate.mjs` 新增 `targetIdentity`，从 CheckTarget 提取稳定 ID（scene_id/layer_id/asset_id/draft_id/plan_id/job_id/acceptance_id 等）；问题列表同时显示 rule_id、本地化目标类型与稳定 ID。
+- 新增目标 ID 测试，Node 测试合计 **34 passed / 0 failed**。仍缺完整画布滚动定位与目标删除后的历史只读视图。

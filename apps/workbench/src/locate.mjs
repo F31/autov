@@ -19,3 +19,25 @@ export function selectionForCheckTarget(target) {
   }
   return null;
 }
+
+/** Stable identifier shown next to a localized target kind. */
+export function targetIdentity(target) {
+  if (!target || typeof target.kind !== "string") return { kind: "project", id: "" };
+  const value = target.target ?? {};
+  const fields = {
+    project: "project_id",
+    revision: "revision_id",
+    scene: "scene_id",
+    layer: "layer_id",
+    asset: "asset_id",
+    draft: "draft_id",
+    plan: "plan_id",
+    job: "job_id",
+    acceptance: "acceptance_id"
+  };
+  const field = fields[target.kind];
+  return {
+    kind: target.kind,
+    id: field && typeof value[field] === "string" ? value[field] : ""
+  };
+}
