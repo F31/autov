@@ -457,7 +457,12 @@ test("job center page renders dynamic Host jobs and localized states", async () 
     async cancelJob() { cancelled = true; jobState = "cancelled"; return "requested"; },
     async getJobResult() {
       return {
-        job: { job_id: "job-1" },
+        job: {
+          job_id: "job-1",
+          plan_hash: "hash-job",
+          cancel_requested: true,
+          updated_at_ms: 1700000000000
+        },
         artifacts: [{
           artifact: {
             artifact_id: "artifact-1",
@@ -499,6 +504,7 @@ test("job center page renders dynamic Host jobs and localized states", async () 
   details.dispatch("click");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(textOf(document.root).includes("Artifacts: 1"), true);
+  assert.equal(textOf(document.root).includes("Plan hash: hash-job · cancel requested: yes"), true);
   assert.equal(textOf(document.root).includes("artifact-1 · video · video/mp4 · 1024 bytes · hash-abc"), true);
 });
 

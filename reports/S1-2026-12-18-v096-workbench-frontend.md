@@ -444,6 +444,11 @@
 
 - 设置页新增“本地恢复副本”运行时状态：根据工作台实际 storage 实例显示备用存储可用/不可用，并说明它只在 Host 保存确认前兜底；Node 测试仍为 **64 passed / 0 failed**。
 - 桌面壳重建 4m44s，最新部署包 25,610,316 字节，SHA-256 `6122ef8471c44d8d04e7140afe30cf19a661d7e89f3265b4af85d806f611c177`。
+
+## 补记：任务结果 Job 元数据
+
+- 任务结果详情新增 JobResult.job 的真实 plan_hash 前 12 位、cancel_requested（本地化是/否）与 updated_at 本地化时间；扩展 Fake DOM 断言，Node 测试仍为 **64 passed / 0 failed**。
+- 桌面壳重建 4m37s，最新部署包 25,610,742 字节，SHA-256 `75f1726bb762e49290e3e83dfc4e181cc2b817e202eaab7d846139b572dde5cf`。
 - 桌面壳重建 5m21s，最新部署包 25,603,313 字节，SHA-256 `a8d992e0bc4c999e0bd425cfdd6f5e43819e55dfa341affc4fe0494b40561a4b`。
 - 桌面壳重建 3m25s，最新部署包 25,601,523 字节，SHA-256 `76435e3ddea01d8afdbf004a1cc056831149455e7bd81f05c12d84fd1f7e64b1`。
 - 桌面壳重建 5m23s，最新部署包 25,601,659 字节，SHA-256 `accd72a0561c155437190c6dcfb01fc159df796599e6d0ddb9e6b6f52f9c94fc`。

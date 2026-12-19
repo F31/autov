@@ -327,3 +327,7 @@
 ## 2026-12-19 补记：设置页恢复副本存储状态打包
 
 - 设置页显示本地恢复 storage 可用性后重建桌面壳（4m44s）并打包：最新 zip 25,610,316 字节，SHA-256 `6122ef8471c44d8d04e7140afe30cf19a661d7e89f3265b4af85d806f611c177`，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-19 补记：任务结果 Job 元数据打包
+
+- JobResult 详情补充 plan_hash/cancel_requested/updated_at 后重建桌面壳（4m37s）并打包：最新 zip 25,610,742 字节，SHA-256 `75f1726bb762e49290e3e83dfc4e181cc2b817e202eaab7d846139b572dde5cf`，17 个 manifest 文件/18 条校验和全部一致。

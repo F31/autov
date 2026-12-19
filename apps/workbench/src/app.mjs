@@ -774,6 +774,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               } else if (jobDetailState === "failed") {
                 detail.append(statusMessage(document, copy("jobs.resultFailed")));
               } else if (jobDetails) {
+                const resultJob = jobDetails.job ?? {};
+                detail.append(element(document, "p", copy("jobs.jobMeta", {
+                  hash: String(resultJob.plan_hash ?? "").slice(0, 12),
+                  cancel: copy(resultJob.cancel_requested ? "jobs.yes" : "jobs.no"),
+                  value: resultJob.updated_at_ms
+                    ? new Date(resultJob.updated_at_ms).toLocaleString(context.locale)
+                    : "—"
+                })));
                 detail.append(element(document, "p", copy("jobs.resultArtifacts", {
                   count: (jobDetails.artifacts ?? []).length
                 })));
