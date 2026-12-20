@@ -411,3 +411,6 @@
 
 ## 2026-12-20 补记：验收详情组件模块化打包
 - 抽出 components/delivery-detail.mjs 并删除旧 appendDeliveryDetail 函数体；桌面壳重建 5m41s，最新 zip 25,622,770 字节，SHA-256 b8de401c2938334a074638d47d4c249f0581d6657cc9b84b02b2c4e39cb9dbdc，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：项目菜单组件模块化打包
+- 抽出 components/project-menu.mjs 并删除旧内联项目菜单代码；桌面壳重建 6m23s，最新 zip 25,623,434 字节，SHA-256 3dcc55059d725a2a9a0f8b03ef76a45c704462fd4bac84069f5fee527a7b7888，17 个 manifest 文件/18 条校验和全部一致。

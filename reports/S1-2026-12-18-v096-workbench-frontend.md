@@ -557,3 +557,7 @@
 ## 补记：验收详情与人工复核组件模块化
 - 验收报告详情与人工复核控件从 app.mjs 抽为 components/delivery-detail.mjs；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host；删除旧 appendDeliveryDetail 函数体；Node 测试仍为 75 passed / 0 failed。
 - 桌面壳重建 5m41s，最新部署包 25,622,770 字节，SHA-256 b8de401c2938334a074638d47d4c249f0581d6657cc9b84b02b2c4e39cb9dbdc。
+
+## 补记：项目菜单组件模块化
+- 项目菜单从 app.mjs 抽为 components/project-menu.mjs；命名版本、交付摘要、备份 JSON 与关闭按钮均由组件渲染，版本/备份/交付 Host 状态与动作仍由工作台回调注入；删除旧内联菜单代码；新增项目菜单组件单测，Node 测试合计 76 passed / 0 failed。
+- 桌面壳重建 6m23s，最新部署包 25,623,434 字节，SHA-256 3dcc55059d725a2a9a0f8b03ef76a45c704462fd4bac84069f5fee527a7b7888。

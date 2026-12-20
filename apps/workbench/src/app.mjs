@@ -26,6 +26,7 @@ import { renderDeliveryPage } from "./pages/delivery-page.mjs";
 import { renderJobsPage } from "./pages/jobs-page.mjs";
 import { renderMaterialsPage } from "./pages/materials-page.mjs";
 import { appendDeliveryDetail as renderDeliveryDetail } from "./components/delivery-detail.mjs";
+import { renderProjectMenu } from "./components/project-menu.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -593,103 +594,32 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       right.className = "rightpane pane";
 
       if (projectMenuOpen) {
-        const menu = element(document, "section");
-        menu.className = "menu-panel";
-        menu.append(element(document, "h3", copy("menu.title")));
-        menu.append(element(document, "p", revisionText));
-        menu.append(element(document, "h4", copy("drafts.label")));
-        menu.append(element(document, "p", drafts.length === 0
-          ? copy("drafts.none")
-          : copy("drafts.count", { count: drafts.length })));
-        menu.append(element(document, "h4", copy("menu.versions")));
-        if (namedVersions.length === 0) {
-          menu.append(element(document, "p", copy("menu.noVersions")));
-        } else {
-          for (const version of namedVersions) {
-            const versionRow = element(document, "p");
-            versionRow.append(element(document, "span", copy("menu.versionItem", {
-              label: version.label,
-              revision: version.revision_id
-            })));
-            const restoreButton = element(document, "button", copy("menu.restoreCopy"));
-            restoreButton.type = "button";
-            restoreButton.addEventListener("click", () => void restoreNamedVersion(version));
-            versionRow.append(restoreButton);
-            menu.append(versionRow);
+        left.append(renderProjectMenu({
+          document,
+          copy,
+          markFocusable,
+          statusMessage,
+          revisionText,
+          drafts,
+          namedVersions,
+          versionLabel,
+          versionActionState,
+          deliveriesState,
+          deliveries,
+          backupState,
+          backupJson,
+          onRestoreVersion: (version) => void restoreNamedVersion(version),
+          onVersionLabelChange: (value) => { versionLabel = value; },
+          onSaveVersion: () => void saveNamedVersion(),
+          onCreateBackup: () => void createProjectBackup(),
+          onBackupJsonChange: (value) => { backupJson = value; },
+          onRestoreBackup: () => void restoreProjectBackup(),
+          onClose: () => {
+            projectMenuOpen = false;
+            render();
+            restoreFocus(root, "project.menu");
           }
-        }
-        const versionInput = element(document, "input");
-        versionInput.type = "text";
-        versionInput.className = "version-label-input";
-        versionInput.placeholder = copy("menu.versionPlaceholder");
-        versionInput.setAttribute("aria-label", copy("menu.versionLabel"));
-        versionInput.value = versionLabel;
-        versionInput.addEventListener("input", () => {
-          versionLabel = versionInput.value;
-        });
-        menu.append(versionInput);
-        const saveVersion = element(document, "button", copy("menu.saveVersion"));
-        saveVersion.className = "primary";
-        saveVersion.type = "button";
-        saveVersion.addEventListener("click", () => void saveNamedVersion());
-        menu.append(saveVersion);
-        const versionStateKey = versionActionState === "saved" ? "menu.versionSaved"
-          : versionActionState === "restored" ? "menu.versionRestored"
-            : versionActionState === "empty" ? "menu.versionEmpty"
-              : versionActionState === "failed" ? "menu.versionFailed"
-                : null;
-        if (versionStateKey) menu.append(statusMessage(document, copy(versionStateKey)));
-        menu.append(element(document, "h4", copy("menu.deliveries")));
-        if (deliveriesState === "loading") {
-          menu.append(statusMessage(document, copy("menu.deliveriesLoading")));
-        } else if (deliveriesState === "failed") {
-          menu.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
-        } else if (Array.isArray(deliveries)) {
-          if (deliveries.length === 0) {
-            menu.append(element(document, "p", copy("menu.noDeliveries")));
-          } else {
-            for (const report of deliveries) {
-              menu.append(element(document, "p", copy("menu.deliveryItem", {
-                id: report.acceptance_id,
-                status: copy(`menu.deliveryStatus.${report.delivery_status}`)
-              })));
-            }
-          }
-        }
-        menu.append(element(document, "h4", copy("menu.backup")));
-        menu.append(element(document, "p", copy("menu.backupHint")));
-        const backupButton = element(document, "button", copy("menu.backupCreate"));
-        backupButton.type = "button";
-        backupButton.addEventListener("click", () => void createProjectBackup());
-        menu.append(backupButton);
-        const backupInput = element(document, "textarea");
-        backupInput.className = "field code-field backup-json";
-        backupInput.setAttribute("aria-label", copy("menu.backupLabel"));
-        backupInput.value = backupJson;
-        backupInput.addEventListener("input", () => {
-          backupJson = backupInput.value;
-        });
-        menu.append(backupInput);
-        const restoreBackupButton = element(document, "button", copy("menu.backupRestore"));
-        restoreBackupButton.type = "button";
-        restoreBackupButton.addEventListener("click", () => void restoreProjectBackup());
-        menu.append(restoreBackupButton);
-        const backupStateKey = backupState === "exported" ? "menu.backupExported"
-          : backupState === "restored" ? "menu.backupRestored"
-            : backupState === "invalid" ? "menu.backupInvalid"
-              : backupState === "failed" ? "menu.backupFailed"
-                : null;
-        if (backupStateKey) menu.append(statusMessage(document, copy(backupStateKey)));
-        const closeMenu = element(document, "button", copy("menu.close"));
-        closeMenu.type = "button";
-        markFocusable(closeMenu, "project.menu.close");
-        closeMenu.addEventListener("click", () => {
-          projectMenuOpen = false;
-          render();
-          restoreFocus(root, "project.menu");
-        });
-        menu.append(closeMenu);
-        left.append(menu);
+        }));
       }
 
       const draftCount = project?.draftSummary?.draft_count;

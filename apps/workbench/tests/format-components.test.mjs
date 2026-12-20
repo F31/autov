@@ -8,6 +8,7 @@ import { renderProjectsPage } from "../src/pages/projects-page.mjs";
 import { renderDeliveryPage } from "../src/pages/delivery-page.mjs";
 import { renderJobsPage } from "../src/pages/jobs-page.mjs";
 import { renderMaterialsPage } from "../src/pages/materials-page.mjs";
+import { renderProjectMenu } from "../src/components/project-menu.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -237,4 +238,43 @@ test("materials view renders dynamic assets and detects attached purpose", () =>
   assert.ok(action);
   action.click();
   assert.deepEqual(toggled, { id: "asset-1", attached: true, purpose: "editing" });
+});
+
+test("project menu renders injected versions/deliveries and forwards lifecycle intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const menu = renderProjectMenu({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    revisionText: "rev 7",
+    drafts: [],
+    namedVersions: [{ label: "v1", revision_id: "r6" }],
+    versionLabel: "",
+    versionActionState: "idle",
+    deliveriesState: "ready",
+    deliveries: [{ acceptance_id: "acc-1", delivery_status: "accepted" }],
+    backupState: "idle",
+    backupJson: "",
+    onRestoreVersion: (version) => calls.push(`restore:${version.revision_id}`),
+    onVersionLabelChange: () => {},
+    onSaveVersion: () => calls.push("save"),
+    onCreateBackup: () => calls.push("backup"),
+    onBackupJsonChange: () => {},
+    onRestoreBackup: () => calls.push("restore-backup"),
+    onClose: () => calls.push("close")
+  });
+  const buttons = [];
+  const visit = (node) => {
+    if (node.tagName === "button") buttons.push(node);
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(menu);
+  const restore = buttons.find((node) => node.textContent === "menu.restoreCopy");
+  const close = buttons.find((node) => node.textContent === "menu.close");
+  restore.click();
+  close.click();
+  assert.deepEqual(calls, ["restore:r6", "close"]);
+  assert.ok(menu.children.some((node) => node.textContent === "menu.noVersions") === false);
 });
