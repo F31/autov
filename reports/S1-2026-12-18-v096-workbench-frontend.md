@@ -689,3 +689,8 @@
 ## 补记：未使用导入清理
 - 清理 app.mjs 中迁移到 candidate-controller 后残留的 11 个未使用 request-* 导入；全量扫描 workbench 源文件的未使用本地 import 无残余；Node 测试仍为 110 passed / 0 failed。
 - 桌面壳重建 6m15s，最新部署包 25,658,187 字节，SHA-256 a034b305b1a8e23dfc65b187bfce4df97a5909cb4f65e2b8710fb9b25501c1ea。
+
+## 补记：检查覆盖元数据 UI 与局部闭环
+- 检查面板新增真实 CheckSnapshot 的规则集版本、输入摘要、complete、逐 scope coverage/reason/issue_count 与 draft_counts 展示；补充 coverage/scope 中英文 i18n；扩展组件测试，Node 测试仍为 110 passed / 0 failed。
+- 说明：Host 当前没有 analysis 记录/模型合同，analysis scope 显示真实的 NotApplicable（原因来自 Host）而不是伪造已执行。
+- 桌面壳重建 6m19s，最新部署包 25,658,530 字节，SHA-256 067a52234a7715d488c989a4c77c63b8a9356a63a865b1441684ae88e0560098。

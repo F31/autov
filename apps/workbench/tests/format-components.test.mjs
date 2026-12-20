@@ -533,6 +533,14 @@ test("checks inspector renders evidence and forwards locate/revalidate intents",
     checks: {
       stale: false,
       passed: false,
+      rule_set_version: "v096-check-v1",
+      input_digest: "abcdef1234567890",
+      complete: false,
+      scopes: [
+        { scope: "composition", coverage: "executed", issue_count: 1 },
+        { scope: "analysis", coverage: "not_applicable", reason: "no analysis records in this workspace", issue_count: 0 }
+      ],
+      draft_counts: { total: 0 },
       counts: { error: 0, warning: 1, info: 0, blocking: 0, total: 1 },
       issues: [{
         issue_id: "issue-1",
@@ -551,6 +559,8 @@ test("checks inspector renders evidence and forwards locate/revalidate intents",
   });
   const issueRow = parent.children.find((node) => node.className === "issue-row");
   assert.ok(issueRow.children.some((node) => node.textContent === "checks.evidenceList"));
+  assert.ok(parent.children.some((node) => node.textContent === "checks.meta"));
+  assert.ok(parent.children.some((node) => node.textContent === "checks.coverageItem"));
   const locate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.locate");
   locate.click();
   const revalidate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");

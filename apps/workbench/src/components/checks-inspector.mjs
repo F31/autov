@@ -39,6 +39,30 @@ export function appendChecksInspector(parent, {
       })));
     }
   }
+  if (checks) {
+    parent.append(element(document, "p", copy("checks.meta", {
+      version: checks.rule_set_version ?? "—",
+      digest: String(checks.input_digest ?? "").slice(0, 12) || "—",
+      complete: copy(checks.complete ? "checks.complete" : "checks.incomplete")
+    })));
+    const scopes = checks.scopes ?? [];
+    if (scopes.length > 0) {
+      parent.append(element(document, "h4", copy("checks.coverageLabel")));
+      for (const status of scopes) {
+        parent.append(element(document, "p", copy("checks.coverageItem", {
+          scope: copy(`checks.scope.${status.scope}`),
+          coverage: copy(`checks.coverage.${status.coverage}`),
+          count: status.issue_count ?? 0
+        })));
+      }
+    }
+    if ((checks.draft_counts?.total ?? 0) > 0) {
+      parent.append(element(document, "p", copy("checks.draftCount", { count: checks.draft_counts.total })));
+    }
+    if (checks.stale && checks.stale_reason) {
+      parent.append(statusMessage(document, copy("checks.staleReason", { reason: checks.stale_reason })));
+    }
+  }
   const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
   if (issueList.length > 0) {
     parent.append(element(document, "h3", copy("checks.issuesTitle")));

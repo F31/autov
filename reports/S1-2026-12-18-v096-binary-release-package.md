@@ -504,3 +504,6 @@
 
 ## 2026-12-20 补记：未使用 preview-requests 导入清理打包
 - 删除 app.mjs 中已迁入 candidate-controller 的 11 个未使用 request-* 导入；全量 workbench 源文件未使用 import 扫描无残余；桌面壳重建 6m15s，最新 zip 25,658,187 字节，SHA-256 a034b305b1a8e23dfc65b187bfce4df97a5909cb4f65e2b8710fb9b25501c1ea，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：检查覆盖元数据 UI 打包
+- 检查面板展示 CheckSnapshot scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts，并补充 coverage/scope 中英文标签；桌面壳重建 6m19s，最新 zip 25,658,530 字节，SHA-256 067a52234a7715d488c989a4c77c63b8a9356a63a865b1441684ae88e0560098，17 个 manifest 文件/18 条校验和全部一致。
