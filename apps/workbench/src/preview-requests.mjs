@@ -1,0 +1,190 @@
+/**
+ * Pure builders for Host preview_change requests. They validate UI input and
+ * translate intent to command shapes; they never call Host or mutate state.
+ */
+const TARGETS = [{ kind: "project_root" }];
+const DEFAULT_TRANSFORM = { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 };
+
+function base({ actorId, projectId, baseRevisionId, commands }) {
+  return {
+    actorId,
+    projectId,
+    baseRevisionId,
+    targets: TARGETS,
+    inputDrafts: [],
+    commands
+  };
+}
+
+export function requestCommandsPreview({ actorId, projectId, baseRevisionId, commands }) {
+  if (!Array.isArray(commands) || commands.length === 0) {
+    throw new TypeError("candidate commands must be a non-empty array");
+  }
+  return base({ actorId, projectId, baseRevisionId, commands });
+}
+
+export function requestSetLayerText({ actorId, projectId, baseRevisionId, sceneId, layerId, text }) {
+  if (text.trim().length === 0) throw new TypeError("candidate text must not be empty");
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "set_layer_text", scene_id: sceneId, layer_id: layerId, text }]
+  });
+}
+
+export function requestSceneDuration({ actorId, projectId, baseRevisionId, sceneId, seconds, previous }) {
+  const value = Number(seconds);
+  if (!Number.isFinite(value) || value <= 0) throw new TypeError("scene duration must be positive");
+  const ticks = Math.max(1, Math.round((value * previous.timebase_den) / previous.timebase_num));
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "set_scene_duration",
+      scene_id: sceneId,
+      duration: { ticks, timebase_num: previous.timebase_num, timebase_den: previous.timebase_den }
+    }]
+  });
+}
+
+export function requestAddScene({ actorId, projectId, baseRevisionId, sceneId }) {
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "add_scene",
+      scene_id: sceneId,
+      duration: { ticks: 5, timebase_num: 1, timebase_den: 1 }
+    }]
+  });
+}
+
+export function requestAddTextLayer({ actorId, projectId, baseRevisionId, sceneId, layerId, text }) {
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "add_layer",
+      scene_id: sceneId,
+      layer: {
+        id: layerId,
+        parent: null,
+        transform: { ...DEFAULT_TRANSFORM },
+        opacity: 1,
+        content: {
+          kind: "text",
+          text,
+          font_family: "Microsoft YaHei",
+          font_fallbacks: [],
+          font_size: 42,
+          color: { r: 237, g: 240, b: 246, a: 255 },
+          max_width: null,
+          line_height: null
+        }
+      }
+    }]
+  });
+}
+
+export function requestAddRectLayer({ actorId, projectId, baseRevisionId, sceneId, layerId }) {
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "add_layer",
+      scene_id: sceneId,
+      layer: {
+        id: layerId,
+        parent: null,
+        transform: { ...DEFAULT_TRANSFORM },
+        opacity: 1,
+        content: {
+          kind: "rect",
+          width: 480,
+          height: 270,
+          color: { r: 90, g: 120, b: 180, a: 255 },
+          corner_radius: 12
+        }
+      }
+    }]
+  });
+}
+
+export function requestAddImageLayer({ actorId, projectId, baseRevisionId, sceneId, layerId, reference }) {
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "add_layer",
+      scene_id: sceneId,
+      layer: {
+        id: layerId,
+        parent: null,
+        transform: { ...DEFAULT_TRANSFORM },
+        opacity: 1,
+        content: {
+          kind: "image",
+          asset: { asset_id: reference.asset_id, content_hash: reference.content_hash },
+          width: 640,
+          height: 360
+        }
+      }
+    }]
+  });
+}
+
+export function requestRemoveLayer({ actorId, projectId, baseRevisionId, sceneId, layerId }) {
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "remove_layer", scene_id: sceneId, layer_id: layerId }]
+  });
+}
+
+export function requestRemoveScene({ actorId, projectId, baseRevisionId, sceneId }) {
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "remove_scene", scene_id: sceneId }]
+  });
+}
+
+export function requestLayerOpacity({ actorId, projectId, baseRevisionId, sceneId, layerId, opacity }) {
+  const value = Number(opacity);
+  if (!Number.isFinite(value) || value < 0 || value > 1) {
+    throw new RangeError("layer opacity must be between 0 and 1");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "set_layer_opacity", scene_id: sceneId, layer_id: layerId, opacity: value }]
+  });
+}
+
+export function requestLayerTransform({ actorId, projectId, baseRevisionId, sceneId, layerId, candidate }) {
+  const transform = {
+    x: Number(candidate.x),
+    y: Number(candidate.y),
+    scale_x: Number(candidate.scaleX),
+    scale_y: Number(candidate.scaleY),
+    rotation_deg: Number(candidate.rotation)
+  };
+  if (!Object.values(transform).every(Number.isFinite) || transform.scale_x <= 0 || transform.scale_y <= 0) {
+    throw new RangeError("layer transform is invalid");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "set_layer_transform", scene_id: sceneId, layer_id: layerId, transform }]
+  });
+}

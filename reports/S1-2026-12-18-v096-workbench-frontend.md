@@ -621,3 +621,7 @@
 ## 补记：Inspector 默认值同步纯模块
 - 从 app.mjs render 中抽出 inspector-defaults.mjs，集中同步选中对象的 opacity/transform/duration/text 候选默认值；相同对象保留已编辑候选值，选中对象变化才重新初始化；删除分散逻辑；新增 pure module 单测，Node 测试合计 91 passed / 0 failed。
 - 桌面壳重建 6m00s，最新部署包 25,636,849 字节，SHA-256 1c4e65d40acb4ba2b67a73180eab132814e035c61bb41224d4c639c2826a5361。
+
+## 补记：Host preview_change 请求构造纯模块
+- 从 app.mjs 抽出 preview-requests.mjs：add_scene/add_layer(Text/Rect/Image)/remove_layer/remove_scene/set_layer_text/set_scene_duration/set_layer_opacity/set_layer_transform/高级 commands 的请求构造与输入校验；UI 意图映射为真实 Command，不调用 Host；删除内联负载；新增 builders 校验单测，Node 测试合计 93 passed / 0 failed。
+- 桌面壳重建 5m40s，最新部署包 25,638,262 字节，SHA-256 e213b32c01fe3b45f460dd8a69ece10a7df3ffc1fa00a7c07000c0b5f108afc5。

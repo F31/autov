@@ -44,6 +44,19 @@ import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
 import { syncInspectorDefaults } from "./inspector-defaults.mjs";
+import {
+  requestAddImageLayer,
+  requestAddRectLayer,
+  requestAddScene,
+  requestAddTextLayer,
+  requestCommandsPreview,
+  requestLayerOpacity,
+  requestLayerTransform,
+  requestRemoveLayer,
+  requestRemoveScene,
+  requestSceneDuration,
+  requestSetLayerText
+} from "./preview-requests.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -1374,17 +1387,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const startGeneration = context.generation;
     try {
       const commands = JSON.parse(candidateCommandsJson);
-      if (!Array.isArray(commands) || commands.length === 0) {
-        throw new TypeError("candidate commands must be a non-empty array");
-      }
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestCommandsPreview({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
         commands
-      });
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "commands";
@@ -1400,22 +1408,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      if (candidateText.trim().length === 0) {
-        throw new TypeError("candidate text must not be empty");
-      }
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestSetLayerText({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "set_layer_text",
-          scene_id: sceneId,
-          layer_id: layerId,
-          text: candidateText
-        }]
-      });
+        sceneId,
+        layerId,
+        text: candidateText
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "text";
@@ -1432,28 +1432,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const seconds = Number(candidateDuration);
-      if (!Number.isFinite(seconds) || seconds <= 0) {
-        throw new TypeError("scene duration must be positive");
-      }
-      const previous = scene.duration.duration;
-      const ticks = Math.max(1, Math.round((seconds * previous.timebase_den) / previous.timebase_num));
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestSceneDuration({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "set_scene_duration",
-          scene_id: scene.id,
-          duration: {
-            ticks,
-            timebase_num: previous.timebase_num,
-            timebase_den: previous.timebase_den
-          }
-        }]
-      });
+        sceneId: scene.id,
+        seconds: candidateDuration,
+        previous: scene.duration.duration
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "scene-duration";
@@ -1469,18 +1455,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestAddScene({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "add_scene",
-          scene_id: `scene-${requestNonce()}`,
-          duration: { ticks: 5, timebase_num: 1, timebase_den: 1 }
-        }]
-      });
+        sceneId: `scene-${requestNonce()}`
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "add-scene";
@@ -1497,33 +1477,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const startGeneration = context.generation;
     try {
       const text = newLayerText.trim() || copy("sceneList.defaultText");
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestAddTextLayer({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "add_layer",
-          scene_id: sceneId,
-          layer: {
-            id: `layer-${requestNonce()}`,
-            parent: null,
-            transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
-            opacity: 1,
-            content: {
-              kind: "text",
-              text,
-              font_family: "Microsoft YaHei",
-              font_fallbacks: [],
-              font_size: 42,
-              color: { r: 237, g: 240, b: 246, a: 255 },
-              max_width: null,
-              line_height: null
-            }
-          }
-        }]
-      });
+        sceneId,
+        layerId: `layer-${requestNonce()}`,
+        text
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "add-layer";
@@ -1539,30 +1500,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestAddRectLayer({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "add_layer",
-          scene_id: sceneId,
-          layer: {
-            id: `layer-${requestNonce()}`,
-            parent: null,
-            transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
-            opacity: 1,
-            content: {
-              kind: "rect",
-              width: 480,
-              height: 270,
-              color: { r: 90, g: 120, b: 180, a: 255 },
-              corner_radius: 12
-            }
-          }
-        }]
-      });
+        sceneId,
+        layerId: `layer-${requestNonce()}`
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "add-rect-layer";
@@ -1578,32 +1522,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestAddImageLayer({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "add_layer",
-          scene_id: sceneId,
-          layer: {
-            id: `layer-${requestNonce()}`,
-            parent: null,
-            transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
-            opacity: 1,
-            content: {
-              kind: "image",
-              asset: {
-                asset_id: reference.asset_id,
-                content_hash: reference.content_hash
-              },
-              width: 640,
-              height: 360
-            }
-          }
-        }]
-      });
+        sceneId,
+        layerId: `layer-${requestNonce()}`,
+        reference
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "add-image-layer";
@@ -1619,14 +1545,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestRemoveLayer({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{ command: "remove_layer", scene_id: sceneId, layer_id: layerId }]
-      });
+        sceneId,
+        layerId
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "remove-layer";
@@ -1642,14 +1567,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestRemoveScene({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{ command: "remove_scene", scene_id: sceneId }]
-      });
+        sceneId
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "remove-scene";
@@ -1665,23 +1588,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const opacity = Number(candidateOpacity);
-      if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
-        throw new RangeError("layer opacity must be between 0 and 1");
-      }
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestLayerOpacity({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "set_layer_opacity",
-          scene_id: sceneId,
-          layer_id: layerId,
-          opacity
-        }]
-      });
+        sceneId,
+        layerId,
+        opacity: candidateOpacity
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "layer-opacity";
@@ -1697,29 +1611,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const projectId = context.projectId;
     const startGeneration = context.generation;
     try {
-      const transform = {
-        x: Number(candidateTransform.x),
-        y: Number(candidateTransform.y),
-        scale_x: Number(candidateTransform.scaleX),
-        scale_y: Number(candidateTransform.scaleY),
-        rotation_deg: Number(candidateTransform.rotation)
-      };
-      if (!Object.values(transform).every(Number.isFinite) || transform.scale_x <= 0 || transform.scale_y <= 0) {
-        throw new RangeError("layer transform is invalid");
-      }
-      const preview = await bridge.previewChange({
+      const preview = await bridge.previewChange(requestLayerTransform({
         actorId,
         projectId,
         baseRevisionId: context.revisionId,
-        targets: [{ kind: "project_root" }],
-        inputDrafts: [],
-        commands: [{
-          command: "set_layer_transform",
-          scene_id: sceneId,
-          layer_id: layerId,
-          transform
-        }]
-      });
+        sceneId,
+        layerId,
+        candidate: candidateTransform
+      }));
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       candidatePreview = preview;
       candidatePreviewKind = "layer-transform";

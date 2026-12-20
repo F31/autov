@@ -459,3 +459,6 @@
 
 ## 2026-12-20 补记：Inspector 默认值同步纯模块打包
 - 抽出 inspector-defaults.mjs 并删除 render 中分散的 opacity/transform/duration/text 初始化；桌面壳重建 6m00s，最新 zip 25,636,849 字节，SHA-256 1c4e65d40acb4ba2b67a73180eab132814e035c61bb41224d4c639c2826a5361，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：preview_change 请求构造纯模块打包
+- 抽出 preview-requests.mjs，将 text/duration/scene/layer/opacity/transform 请求构造与校验移出 app.mjs；桌面壳重建 5m40s，最新 zip 25,638,262 字节，SHA-256 e213b32c01fe3b45f460dd8a69ece10a7df3ffc1fa00a7c07000c0b5f108afc5，17 个 manifest 文件/18 条校验和全部一致。
