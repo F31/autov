@@ -1165,6 +1165,49 @@ test("check issue locate maps a stable layer target to editor selection", async 
   assert.equal(selection.objectId, "layer-1");
 });
 
+test("editor positions survive project switches and a workbench restart without crossing projects", async () => {
+  const projects = [
+    { project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 },
+    { project_id: "p2", name: "Two", head_revision_id: "r8", head_revision_number: 8 }
+  ];
+  const bridge = {
+    async listProjects() { return { projects }; },
+    async listEditingDrafts() { return []; }
+  };
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key)
+  };
+  const document = new FakeDocument();
+  const controller = createWorkbench({ bridge, document, actorId: "alice", workspaceId: "ws1", storage });
+  await controller.load();
+  const loadedProjects = controller.getState().projects;
+  await controller.switchProject(loadedProjects[0]);
+  controller.changeView("storyboard");
+  controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+  await controller.switchProject(loadedProjects[1]);
+  controller.changeView("timeline");
+  await controller.switchProject(loadedProjects[0]);
+  let state = controller.getState();
+  assert.equal(state.context.projectId, "p1");
+  assert.equal(state.context.view, "storyboard");
+  assert.deepEqual(state.context.selection, { kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+  const restartedDocument = new FakeDocument();
+  const restarted = createWorkbench({ bridge, document: restartedDocument, actorId: "alice", workspaceId: "ws1", storage });
+  await restarted.load();
+  state = restarted.getState();
+  assert.equal(state.context.projectId, "p1");
+  assert.equal(state.context.view, "storyboard");
+  assert.deepEqual(state.context.selection, { kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+  await restarted.switchProject(restarted.getState().projects[1]);
+  state = restarted.getState();
+  assert.equal(state.context.projectId, "p2");
+  assert.equal(state.context.view, "timeline");
+  assert.deepEqual(state.context.selection, { kind: "none" });
+});
+
 test("new project form creates a real Host project and opens it", async () => {
   const document = new FakeDocument();
   let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];

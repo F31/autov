@@ -525,3 +525,6 @@
 
 ## 2026-12-20 补记：右侧唯一选区 Inspector 与工具抽屉打包
 - 右栏按当前视图+选区只显示唯一编辑器；检查/导出/候选改由 project bar 入口打开互斥临时工具抽屉（dialog、关闭、工具面板重置）；桌面壳重建 5m39s，最新 zip 25,692,284 字节，SHA-256 f5c843886de9149f40130795ede49484ed85326889113c4f910d7c070050081d，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：工作区位置与上次项目重启恢复打包
+- 新增 workspace-session.mjs 仅存 workspace+actor+project 的 view/selection/playhead 与 lastProjectId，加载自动恢复上次项目/视图/选区，切项目与重启不串位置；桌面壳重建 6m01s，最新 zip 25,694,708 字节，SHA-256 cb081db06e4c9923e909660f5f77246f7669c7337a8ff66e27910e637544e3c7，17 个 manifest 文件/18 条校验和全部一致。

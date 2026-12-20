@@ -725,3 +725,9 @@
 - 新增 component tool-drawer.mjs，检查/导出/候选由 project bar 顶部入口打开；同时仅一个工具抽屉；打开工具时关闭助手，打开助手时关闭工具；toolPanel 随项目切换重置；检查保留定位/复查/刷新；导出查看草稿后关闭抽屉并聚焦草稿输入。
 - 更新 app 测试为显式打开工具抽屉验证；workspace-ui 测试覆盖 toolPanel 单开/关闭/重置；Node 测试 121 passed / 0 failed。
 - 桌面壳重建 5m39s，最新部署包 25,692,284 字节，SHA-256 f5c843886de9149f40130795ede49484ed85326889113c4f910d7c070050081d。
+
+## 补记：R4 Phase 1 重启恢复编辑位置与上次项目
+- 新增 workspace-session.mjs：localStorage key 按 workspace+actor 隔离；仅存 lastProjectId 与 per-project sanitized {view, selection 稳定 ID, playheadMs}，不存 revision/草稿/领域事实；对损坏 JSON、非法 view、非法或不完整 selection、原型污染 id 做防护。
+- 工作台在 changeView/select/场景/图层/播放头/切换项目/离页时记住位置；加载后自动恢复 lastProjectId 对应项目的 view/selection/playhead；切换项目恢复各自位置，重启后恢复上次项目与位置；未加载草稿不影响；对象失效后回所属镜头提示仍待补。
+- 新增 workspace-session 2 则单测与应用级重启/跨项目恢复测试；Node 测试合计 124 passed / 0 failed。
+- 桌面壳重建 6m01s，最新部署包 25,694,708 字节，SHA-256 cb081db06e4c9923e909660f5f77246f7669c7337a8ff66e27910e637544e3c7。

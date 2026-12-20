@@ -64,6 +64,11 @@ import { createAiSettingsController } from "./ai-settings-controller.mjs";
 import { createAssistantController } from "./assistant-controller.mjs";
 import { createLocalAiProvider } from "./local-ai-provider.mjs";
 import { createToolDrawer } from "./components/tool-drawer.mjs";
+import {
+  lastSessionProjectId,
+  readProjectPosition,
+  rememberProjectPosition
+} from "./workspace-session.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -80,6 +85,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   const runtimeWorkspaceId = workspaceIdOption ?? bridge?.workspaceId ?? null;
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
+
+  function rememberCurrentPosition() {
+    if (!context.projectId) return;
+    rememberProjectPosition(storage, runtimeWorkspaceId, actorId, context.projectId, {
+      view: context.view,
+      selection: context.selection,
+      playheadMs: context.playheadMs
+    });
+  }
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
@@ -162,7 +176,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     feedback,
     applySelection: (target) => {
       const selection = selectionForCheckTarget(target);
-      if (selection) context = selectContext(context, selection);
+      if (selection) {
+        context = selectContext(context, selection);
+        rememberCurrentPosition();
+      }
     }
   });
   const exportController = createExportController({
@@ -586,6 +603,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onSelectScene: (sceneId) => {
           void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId });
+          rememberCurrentPosition();
           render();
         },
         onNewLayerText: (value) => workspaceUi.setNewLayerText(value),
@@ -620,6 +638,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onSelectLayer: (layerId) => {
           if (!selectedScene) return;
           context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
+          rememberCurrentPosition();
           render();
         }
       }));
@@ -642,15 +661,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onPreviousScene: () => {
           void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
+          rememberCurrentPosition();
           render();
         },
         onNextScene: () => {
           void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
+          rememberCurrentPosition();
           render();
         },
         onScrub: (next) => {
           context = setPlayheadContext(context, next);
+        rememberCurrentPosition();
         }
       });
       playback.setRefs(transportView.playbackRefs);
@@ -664,6 +686,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onSelectScene: (sceneId) => {
           void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId });
+          rememberCurrentPosition();
           render();
         }
       }));
@@ -674,6 +697,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         selection: context.selection,
         onSelectLayer: (layerId) => {
           context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
+          rememberCurrentPosition();
           render();
         }
       }));
@@ -861,11 +885,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
   function changeView(view) {
     context = switchViewContext(context, view);
+    rememberCurrentPosition();
     render();
   }
 
   function select(selection) {
     context = selectContext(context, selection);
+    rememberCurrentPosition();
     render();
   }
 
@@ -887,7 +913,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         return false;
       }
     }
+    rememberCurrentPosition();
     context = switchProjectContext(context, project);
+    const savedPosition = readProjectPosition(storage, runtimeWorkspaceId, actorId, project.projectId);
+    if (savedPosition) {
+      context = {
+        ...context,
+        view: savedPosition.view,
+        selection: savedPosition.selection,
+        playheadMs: savedPosition.playheadMs
+      };
+    }
+    rememberCurrentPosition();
     checksController.reset();
     exportController.reset();
     feedback.reset();
@@ -919,6 +956,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
+  async function loadWorkspace() {
+    await workspaceProjects.load();
+    if (workspaceProjects.status !== "ready" || context.projectId) return;
+    const lastProjectId = lastSessionProjectId(storage, runtimeWorkspaceId, actorId);
+    const project = workspaceProjects.projects.find((item) => item.projectId === lastProjectId);
+    if (project) await switchProject(project);
+  }
+
   render();
   if (root && typeof root.addEventListener === "function") {
     root.addEventListener("keydown", (event) => {
@@ -935,14 +980,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     });
   }
   if (typeof globalThis.addEventListener === "function") {
-    const flushDraftOnLeave = () => { void draftsController.flush(); };
+    const flushDraftOnLeave = () => {
+      rememberCurrentPosition();
+      void draftsController.flush();
+    };
     globalThis.addEventListener("pagehide", flushDraftOnLeave);
     globalThis.addEventListener("beforeunload", flushDraftOnLeave);
   }
 
   return {
     getState: () => ({ context, projects: workspaceProjects.projects, status: workspaceProjects.status }),
-    load: () => workspaceProjects.load(),
+    load: () => loadWorkspace(),
     changeView,
     select,
     switchProject,
