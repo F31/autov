@@ -98,6 +98,7 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
       { projectId: "p-old", name: "Older", revisionNumber: 1, updatedAtMs: 100 },
       { projectId: "p-new", name: "Newer", revisionNumber: 2, updatedAtMs: 200 }
     ],
+    lastProjectId: "p-new",
     newProjectForm: null,
     onOpenProject: (project) => { opened = project.projectId; },
     onOpenProjects: () => {}
@@ -105,6 +106,8 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
   const grid = nodes.find((node) => node.className === "project-grid");
   assert.equal(grid.children[0].textContent, "Newer");
   assert.equal(grid.children[1].textContent, "Older");
+  assert.equal(grid.children[0].children.some((node) => node.textContent.startsWith("home.lastEdited")), true);
+  assert.equal(grid.children[1].children.some((node) => node.textContent.startsWith("home.lastEdited")), false);
   grid.children[0].click();
   assert.equal(opened, "p-new");
 });

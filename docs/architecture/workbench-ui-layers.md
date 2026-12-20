@@ -22,7 +22,7 @@
    - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `project-operations-controller.mjs`：项目操作状态切片（query/stateFilter/draftsOnly、新项目输入、rename 状态、actionState）；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供。
    - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、duration、opacity、transform）；syncDefaults + 全部 preview_* + adopt/dismiss + 选区替换；Host 写、reload、afterAdopt 全部注入。
-   - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；切项目保存失败不切换并明确提示；Host save/list、恢复副本、requestNonce 与 render 注入。
+   - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/saveErrorKey/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；切项目保存失败不切换并明确提示；draft_conflict/idempotency_conflict→conflict 文案、io/database/full→storage 文案、project_busy→busy 文案，均保留可复制输入；Host save/list、恢复副本、requestNonce 与 render 注入。
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入。
@@ -67,7 +67,7 @@
    - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查与助手入口；所有导航/动作意图由工作台回调注入。
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
-   - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
+   - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，对 session lastProjectId 显示“上次编辑”标记，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
    - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。
    - `pages/delivery-page.mjs`：交付历史 view；只接收真实 AcceptanceReport、范围/状态筛选与详情渲染回调，人工验收写入仍由工作台调用 Host。
    - `pages/jobs-page.mjs`：任务中心 view；只接收真实 ProjectJob/JobResult 状态与取消/详情回调，取消与结果读取仍由工作台调用 Host。

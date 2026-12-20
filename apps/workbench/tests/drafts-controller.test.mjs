@@ -14,7 +14,7 @@ function makeDeps(overrides = {}) {
     async listEditingDrafts() { return hostDrafts; },
     async saveDraft(request) {
       calls.push(request);
-      if (overrides.saveFails) throw new Error("save failed");
+      if (overrides.saveFails) throw overrides.saveError ?? new Error("save failed");
       hostDrafts = [{
         draft_id: "draft-1",
         draft_seq: request.expectedSeq + 1,
@@ -175,4 +175,24 @@ test("drafts controller invalidates an in-flight receipt when input changes", as
   assert.equal(requests[1].expectedSeq, 1);
   assert.equal(controller.text, "Second");
   assert.equal(controller.saveState, "saved");
+});
+
+test("drafts controller classifies concurrent draft conflict and storage failure without dropping input", async () => {
+  const conflict = Object.assign(new Error("seq mismatch"), { code: "draft_conflict" });
+  const { controller, calls } = makeDeps({ saveFails: true, saveError: conflict });
+  controller.input("my copy");
+  await controller.save();
+  assert.equal(controller.saveState, "failed");
+  assert.equal(controller.saveErrorKey, "drafts.errorConflict");
+  assert.equal(controller.text, "my copy");
+  assert.equal(calls.length, 1);
+  const storageError = Object.assign(new Error("disk full"), { code: "io" });
+  const second = makeDeps({ saveFails: true, saveError: storageError });
+  second.controller.input("keep copy");
+  await second.controller.save();
+  assert.equal(second.controller.saveState, "failed");
+  assert.equal(second.controller.saveErrorKey, "drafts.errorStorage");
+  assert.equal(second.controller.text, "keep copy");
+  second.controller.input("retry text");
+  assert.equal(second.controller.saveErrorKey, null);
 });

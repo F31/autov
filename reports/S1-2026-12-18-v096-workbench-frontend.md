@@ -736,3 +736,8 @@
 - 新增 selection-recovery.mjs 纯 helper：稳定 selection 在最新 Composition 中失效时 object 回到所属 scene（scene 不存在则首个可用 scene，空 Composition 则 none），clip 回 none；不复用列表序号；返回 changed/noticeKey。
 - revision-controller 加载成功后回调 onRevisionLoaded，工作台校验当前选区、同步回退位置记忆并显示 editor.targetMissing；切视图/用户 select 清瞬态提示；新增 pure 3 则 + 应用级 1 则测试，Node 测试合计 128 passed / 0 failed。
 - 桌面壳重建 6m21s，最新部署包 25,696,208 字节，SHA-256 f9dee59a75db2cfb0764ecb07a0a6c08b7509f22ac6c993a826bc100fec063fd。
+
+## 补记：R4 Phase 1 失败风险差异化与首页上次编辑
+- drafts-controller 新增 saveErrorKey：draft_conflict/idempotency_conflict → drafts.errorConflict；io/database 或 full/disk/space/locked/busy/存储/磁盘 → drafts.errorStorage；project_busy/project_read_only → drafts.errorBusy；其他 → drafts.errorGeneric。所有失败保留当前输入与恢复副本，不覆盖 Host 草稿；左栏在通用失败提示后追加具体风险/下一步；输入重试时清除错误。新增 1 则冲突/存储分类测试。
+- 首页项目卡片根据 workspace session lastProjectId 显示 home.lastEdited 标记；样式 .last-edited-badge；扩展格式组件测试；Node 测试 129 passed / 0 failed。
+- 桌面壳重建 6m14s，最新部署包 25,696,697 字节，SHA-256 7c653bf3e017bc15e36c706a422f337022d6a797e842a34a9096275a62b18340。

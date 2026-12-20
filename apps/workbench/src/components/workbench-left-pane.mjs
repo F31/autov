@@ -14,6 +14,7 @@ export function appendWorkbenchLeftPane(parent, {
   drafts,
   draftText,
   saveState,
+  saveErrorKey = null,
   draftStale,
   recoveredNotice,
   scenes,
@@ -61,7 +62,10 @@ export function appendWorkbenchLeftPane(parent, {
     parent.append(statusMessage(document, copy("drafts.saved")));
     parent.append(statusMessage(document, copy("drafts.savedUnadopted")));
   }
-  if (saveState === "failed") parent.append(statusMessage(document, copy("drafts.saveFailed")));
+  if (saveState === "failed") {
+    parent.append(statusMessage(document, copy("drafts.saveFailed")));
+    if (saveErrorKey) parent.append(statusMessage(document, copy(saveErrorKey)));
+  }
   if (draftStale) parent.append(statusMessage(document, copy("drafts.stale")));
   if (recoveredNotice) parent.append(statusMessage(document, copy("drafts.recoveryFound")));
   if (recoveredNotice) {

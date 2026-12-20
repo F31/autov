@@ -531,3 +531,6 @@
 
 ## 2026-12-20 补记：失效稳定选区回所属镜头提示打包
 - 新增 selection-recovery.mjs 与 Revision 加载后校验：失效 object 回所属 scene 或 none、clip 回 none、scene 缺失回首个可用 scene，并同步回退持久化位置与 editor.targetMissing 提示；桌面壳重建 6m21s，最新 zip 25,696,208 字节，SHA-256 f9dee59a75db2cfb0764ecb07a0a6c08b7509f22ac6c993a826bc100fec063fd，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：草稿并发/存储风险提示与首页上次编辑标识打包
+- 草稿保存失败按错误码显示 conflict/storage/busy 风险并保留可复制输入；首页卡片显示上次编辑标记；桌面壳重建 6m14s，最新 zip 25,696,697 字节，SHA-256 7c653bf3e017bc15e36c706a422f337022d6a797e842a34a9096275a62b18340，17 个 manifest 文件/18 条校验和全部一致。

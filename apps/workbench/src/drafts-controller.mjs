@@ -2,6 +2,17 @@
  * Draft editing and recovery state slice: Host draft list, edit buffer, save
  * receipts, debounce autosave, stale base marker and local recovery copy.
  */
+function classifySaveError(error) {
+  const code = error?.code;
+  if (code === "draft_conflict" || code === "idempotency_conflict") return "drafts.errorConflict";
+  if (code === "project_busy" || code === "project_read_only") return "drafts.errorBusy";
+  const message = String(error?.message ?? "").toLowerCase();
+  if (code === "io" || code === "database" || /full|disk|space|locked|busy|存储|磁盘/.test(message)) {
+    return "drafts.errorStorage";
+  }
+  return "drafts.errorGeneric";
+}
+
 export function createDraftsController({
   bridge,
   actorId,
@@ -20,6 +31,7 @@ export function createDraftsController({
   let drafts = [];
   let text = "";
   let saveState = "idle";
+  let saveErrorKey = null;
   let recoveredNotice = false;
   let draftStale = false;
   let editVersion = 0;
@@ -46,6 +58,7 @@ export function createDraftsController({
 
   async function load() {
     cancelTimer();
+    saveErrorKey = null;
     const context = getContext();
     if (!context.projectId || !bridge) return;
     const projectId = context.projectId;
@@ -84,6 +97,7 @@ export function createDraftsController({
     const context = getContext();
     text = value;
     editVersion += 1;
+    saveErrorKey = null;
     saveState = text.trim().length > 0 ? "saving" : "idle";
     writeRecoveryCopy(storage, actorId, context.projectId, {
       text,
@@ -128,6 +142,7 @@ export function createDraftsController({
           const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
           const expectedSeq = existing?.draft_seq ?? 0;
           saveState = "saving";
+          saveErrorKey = null;
           render();
           try {
             const reloaded = await (async () => {
@@ -149,6 +164,7 @@ export function createDraftsController({
             if (version === editVersion) {
               savedVersion = version;
               saveState = "saved";
+              saveErrorKey = null;
               recoveredNotice = false;
               draftStale = false;
               clearRecoveryCopy(storage, actorId, projectId);
@@ -156,10 +172,11 @@ export function createDraftsController({
               saveState = "saving";
               savingRequested = text.trim().length > 0;
             }
-          } catch {
+          } catch (error) {
             if (!isCurrentResponse(getContext(), startGeneration, projectId)) return;
             lastResponse = { generation: startGeneration, projectId };
             saveState = "failed";
+            saveErrorKey = classifySaveError(error);
             return;
           }
         } while (savingRequested || (savedVersion !== editVersion && text.trim().length > 0));
@@ -181,6 +198,7 @@ export function createDraftsController({
     const context = getContext();
     if (!context.projectId) return;
     cancelTimer();
+    saveErrorKey = null;
     clearRecoveryCopy(storage, actorId, context.projectId);
     if (recoveredNotice) {
       text = "";
@@ -201,6 +219,7 @@ export function createDraftsController({
     drafts = [];
     text = "";
     saveState = "idle";
+    saveErrorKey = null;
     recoveredNotice = false;
     draftStale = false;
   }
@@ -209,6 +228,7 @@ export function createDraftsController({
     get drafts() { return drafts; },
     get text() { return text; },
     get saveState() { return saveState; },
+    get saveErrorKey() { return saveErrorKey; },
     get recoveredNotice() { return recoveredNotice; },
     get draftStale() { return draftStale; },
     load,

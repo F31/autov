@@ -319,6 +319,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           copy,
           locale: context.locale,
           projects: workspaceProjects.projects,
+          lastProjectId: lastSessionProjectId(storage, runtimeWorkspaceId, actorId),
           newProjectForm: renderNewProjectForm({
             document,
             copy,
@@ -601,6 +602,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         drafts: draftsController.drafts,
         draftText: draftsController.text,
         saveState: draftsController.saveState,
+        saveErrorKey: draftsController.saveErrorKey,
         draftStale: draftsController.draftStale,
         recoveredNotice: draftsController.recoveredNotice,
         scenes: leftScenes,

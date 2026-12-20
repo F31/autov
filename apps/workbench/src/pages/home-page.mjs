@@ -8,6 +8,7 @@ export function renderHomePage({
   copy,
   locale,
   projects,
+  lastProjectId = null,
   newProjectForm,
   onOpenProject,
   onOpenProjects
@@ -29,6 +30,11 @@ export function renderHomePage({
       const card = element(document, "button", project.name);
       card.className = "project-card";
       card.type = "button";
+      if (lastProjectId && project.projectId === lastProjectId) {
+        const marker = element(document, "span", copy("home.lastEdited"));
+        marker.className = "last-edited-badge";
+        card.append(marker);
+      }
       card.append(element(document, "span", project.revisionNumber === null
         ? copy("editor.noRevision")
         : copy("editor.revision", { number: project.revisionNumber })));
