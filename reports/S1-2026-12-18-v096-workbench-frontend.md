@@ -613,3 +613,7 @@
 ## 补记：共享 DOM element 工厂去重
 - 新增 apps/workbench/src/dom.mjs 共享 element(document, tag, text) 工厂，app 与全部 components/pages 改为统一依赖；删除 27 份重复本地实现（源码内本地 helper 计数 0）；Node 测试仍为 88 passed / 0 failed。
 - 桌面壳重建 3m08s，最新部署包 25,634,996 字节，SHA-256 fe8f8b71ff63f91c3a7572b20dac70e159e4ef0ebbd19f270e6b2b3616035e02。
+
+## 补记：架构漂移守卫与未使用导入清理
+- 新增 tests/architecture-boundaries.test.mjs：断言 components/pages 无 Host bridge/Tauri invoke 直连，DOM element 工厂只在共享 dom.mjs 定义；同步清理 app.mjs 未使用的 transformSummary/createFilterBar 导入；Node 测试合计 90 passed / 0 failed。
+- 桌面壳重建 6m08s，最新部署包 25,635,411 字节，SHA-256 45550232e364be2a2591bd1fd0f1dd5b8aabe631f244d1fb745b6ea0a00f991d。

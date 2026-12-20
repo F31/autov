@@ -453,3 +453,6 @@
 
 ## 2026-12-20 补记：共享 DOM element 工厂去重打包
 - 新增 apps/workbench/src/dom.mjs 并删除 app/components/pages 中 27 份重复 element 工厂实现；桌面壳重建 3m08s，最新 zip 25,634,996 字节，SHA-256 fe8f8b71ff63f91c3a7572b20dac70e159e4ef0ebbd19f270e6b2b3616035e02，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：架构边界守卫与未使用导入清理打包
+- 新增 architecture-boundaries 源码守卫测试并清理 app 中未使用的 transformSummary/createFilterBar 导入；桌面壳重建 6m08s，最新 zip 25,635,411 字节，SHA-256 45550232e364be2a2591bd1fd0f1dd5b8aabe631f244d1fb745b6ea0a00f991d，17 个 manifest 文件/18 条校验和全部一致。

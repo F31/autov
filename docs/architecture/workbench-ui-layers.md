@@ -73,3 +73,7 @@
 - 未接入的 AI 推理在 UI 明确标注边界，不伪造模型结果。
 - Rust 领域写入只经 Host 用例；前端不新增领域表、不改 SQLite，不绕过权限。
 - 正式任务完成仍需要真实桌面交互、读屏/焦点测试与验收记录；自动化通过不等于 Base 完成。
+
+## 自动化边界守卫
+
+- `tests/architecture-boundaries.test.mjs` 读取源码断言：components/pages 不出现 `bridge.`、Tauri `invoke(` 或 `__TAURI` 直接访问；DOM `element` 工厂只在共享 `dom.mjs` 定义。该测试与行为测试一起运行，防止后续重构重新把 Host 访问或重复 helper 写回 view。
