@@ -17,6 +17,7 @@
    - `asset-detail-controller.mjs`：素材详情状态切片（id/data/state）；通过注入的 bridge.getAsset 加载，切换/关闭后忽略迟到响应，reset 清理。
    - `delivery-review-controller.mjs`：交付人工复核状态切片（notes/state/acceptanceId）；review 调 recordAcceptanceReview，成功后按 scope 注入 loader 重新读取。
    - `jobs-controller.mjs`：任务中心状态切片（jobs/state/filter/cancel/detail）；load/cancel/toggleDetail 通过注入 bridge 与 context 调用 Host，reset 清理。
+   - `assets-controller.mjs`：素材库状态切片（library/query/availability/scope/purposes/projectAssets/action）；搜索、引用列表、attach/detach 通过注入 bridge/context/requestNonce 调用 Host。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。

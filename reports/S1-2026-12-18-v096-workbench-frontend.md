@@ -642,3 +642,7 @@
 ## 补记：任务中心 action/state 功能切片
 - 新增 jobs-controller.mjs：拥有 jobs/state/filter/cancel/detail 状态，load/cancel/toggleDetail 通过注入 bridge/context/isCurrentResponse 调用 Host，reset 清理；删除 app.mjs 旧状态与旧函数；公开 loadJobs/cancelJobAction/toggleJobDetail API 变为 controller 薄包装；新增 controller 单测，Node 测试合计 97 passed / 0 failed。
 - 桌面壳重建 6m32s，最新部署包 25,642,648 字节，SHA-256 629d92fc2a663cb4d359c123ea3e44e80d68fade739d2be2317b37025003930f。
+
+## 补记：素材库/项目引用 action/state 功能切片
+- 新增 assets-controller.mjs：拥有素材库查询/筛选/purpose/projectAssets/action 状态，搜索、加载引用、attach/detach 通过注入 bridge/context/requestNonce 调用 Host，reset 清理；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增 controller 单测，Node 测试合计 98 passed / 0 failed。
+- 桌面壳重建 6m09s，最新部署包 25,644,500 字节，SHA-256 2aa7f15b10b743c425fc4b63e43150374b42749dfc91522b40f24ac2a530f4c8。

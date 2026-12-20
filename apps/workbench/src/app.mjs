@@ -61,6 +61,7 @@ import { createPlaybackController } from "./playback-controller.mjs";
 import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
 import { createJobsController } from "./jobs-controller.mjs";
+import { createAssetsController } from "./assets-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -127,14 +128,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let projectActionState = "idle";
   let renameProjectId = null;
   let renameProjectValue = "";
-  let assetLibrary = [];
-  let assetsState = "idle";
-  let assetQuery = "";
-  let assetAvailabilityFilter = "all";
-  let assetScopeFilter = "all";
-  let assetPurposes = {};
-  let projectAssets = [];
-  let assetActionState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const playback = createPlaybackController({
@@ -160,6 +153,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render: () => render(),
     getContext: () => context,
     isCurrentResponse
+  });
+  const assetsController = createAssetsController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse,
+    requestNonce
   });
 
   function appendDeliveryDetail(row, report, projectName = null) {
@@ -205,7 +206,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         activePage = key;
         if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
           if (key === "delivery") void loadDeliveries();
-          else if (key === "materials") void loadAssetLibrary();
+          else if (key === "materials") void assetsController.loadLibrary();
           else void jobsController.load();
         } else {
           render();
@@ -360,44 +361,24 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           pageProject,
           projects,
           hasProject: Boolean(context.projectId),
-          query: assetQuery,
-          availabilityFilter: assetAvailabilityFilter,
-          scopeFilter: assetScopeFilter,
-          assetLibrary,
-          assetsState,
-          projectAssets,
-          purposes: assetPurposes,
+          query: assetsController.query,
+          availabilityFilter: assetsController.availabilityFilter,
+          scopeFilter: assetsController.scopeFilter,
+          assetLibrary: assetsController.library,
+          assetsState: assetsController.libraryState,
+          projectAssets: assetsController.projectAssets,
+          purposes: assetsController.purposes,
           detailId: assetDetailController.id,
           detailState: assetDetailController.state,
           detail: assetDetailController.data,
-          actionState: assetActionState,
-          onQueryChange: (value) => {
-            assetQuery = value;
-            void loadAssetLibrary();
-          },
-          onClearSearch: () => {
-            assetQuery = "";
-            void loadAssetLibrary();
-          },
-          onAvailabilityFilter: (key) => {
-            assetAvailabilityFilter = key;
-            render();
-          },
-          onScopeFilter: (key) => {
-            assetScopeFilter = key;
-            render();
-          },
-          onClearFilters: () => {
-            assetQuery = "";
-            assetAvailabilityFilter = "all";
-            assetScopeFilter = "all";
-            void loadAssetLibrary();
-          },
-          onPurposeChange: (assetId, value) => {
-            assetPurposes[assetId] = value;
-            render();
-          },
-          onToggleReference: (asset, attached, purpose) => void toggleAssetReference(asset, attached, purpose),
+          actionState: assetsController.actionState,
+          onQueryChange: (value) => assetsController.setQuery(value),
+          onClearSearch: () => assetsController.clearSearch(),
+          onAvailabilityFilter: (key) => assetsController.setAvailabilityFilter(key),
+          onScopeFilter: (key) => assetsController.setScopeFilter(key),
+          onClearFilters: () => assetsController.clearFilters(),
+          onPurposeChange: (assetId, value) => assetsController.setPurpose(assetId, value),
+          onToggleReference: (asset, attached, purpose) => void assetsController.toggleReference(asset, attached, purpose),
           onToggleDetail: (asset) => void assetDetailController.toggle(asset)
         }));
       } else if (activePage === "jobs") {
@@ -532,7 +513,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       }
 
       const leftScenes = revision?.composition?.scenes ?? [];
-      const attachedImage = projectAssets.find((entry) =>
+      const attachedImage = assetsController.projectAssets.find((entry) =>
         entry.available !== false && entry.reference?.asset_id && entry.reference?.content_hash
       ) ?? null;
       appendWorkbenchLeftPane(left, {
@@ -884,12 +865,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     allDeliveriesState = "idle";
     deliveryDetailsOpenId = null;
     deliveryReview.reset();
-    assetLibrary = [];
-    assetsState = "idle";
-    assetQuery = "";
-    assetAvailabilityFilter = "all";
-    assetScopeFilter = "all";
-    assetPurposes = {};
+    assetsController.reset();
     assetDetailController.reset();
     jobsController.reset();
     projectActionState = "idle";
@@ -900,14 +876,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assistantOpen = false;
     newLayerText = "";
     playback.reset();
-    projectAssets = [];
-    assetActionState = "idle";
     render();
     void loadDrafts();
     void loadNamedVersions();
     void loadDeliveries();
     void loadRevision();
-    void loadProjectAssets();
+    void assetsController.loadProjectAssets();
   }
 
   async function loadRevision() {
@@ -1065,78 +1039,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       allDeliveriesState = "failed";
     }
     render();
-  }
-
-  async function loadAssetLibrary() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    assetsState = "loading";
-    render();
-    try {
-      const loaded = await bridge.searchAssetLibrary({
-        projectId,
-        query: assetQuery,
-        includeUnavailable: true
-      });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      assetLibrary = Array.isArray(loaded) ? loaded : [];
-      assetsState = "ready";
-      void loadProjectAssets();
-    } catch {
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      assetLibrary = [];
-      assetsState = "failed";
-    }
-    render();
-  }
-
-  async function loadProjectAssets() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const loaded = await bridge.listProjectAssets({ projectId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      projectAssets = Array.isArray(loaded) ? loaded : [];
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) projectAssets = [];
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function toggleAssetReference(asset, attached, purpose = "editing") {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    assetActionState = "attaching";
-    render();
-    try {
-      if (attached) {
-        await bridge.detachAsset({
-          actorId,
-          projectId,
-          assetId: asset.asset_id,
-          contentHash: asset.content_hash,
-          purpose
-        });
-      } else {
-        await bridge.attachAsset({
-          actorId,
-          projectId,
-          assetId: asset.asset_id,
-          contentHash: asset.content_hash,
-          purpose,
-          requestKey: `workbench-asset-${requestNonce()}`
-        });
-      }
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      assetActionState = attached ? "detached" : "attached";
-      await loadProjectAssets();
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) assetActionState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function loadDrafts() {
@@ -1749,13 +1651,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     restoreProjectBackup,
     loadDeliveries,
     loadAllDeliveries,
-    loadAssetLibrary,
+    loadAssetLibrary: () => assetsController.loadLibrary(),
     loadJobs: () => jobsController.load(),
     cancelJobAction: (job) => jobsController.cancel(job),
     toggleJobDetail: (job) => jobsController.toggleDetail(job),
     loadRevision,
-    loadProjectAssets,
-    toggleAssetReference,
+    loadProjectAssets: () => assetsController.loadProjectAssets(),
+    toggleAssetReference: (asset, attached, purpose = "editing") =>
+      assetsController.toggleReference(asset, attached, purpose),
     toggleProjectMenu,
     saveDraftNow,
     discardRecoveryCopy,
