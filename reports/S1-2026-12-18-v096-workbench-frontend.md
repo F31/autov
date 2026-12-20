@@ -638,3 +638,7 @@
 ## 补记：交付人工复核 action/state 功能切片
 - 新增 delivery-review-controller.mjs：拥有 notes/state/acceptanceId，review 调用 recordAcceptanceReview 并按 scope 注入 loader 刷新，失败标 failed，reset 清空；删除 app.mjs 旧状态与 reviewDelivery；新增单测验证备注 trimming、accept/reject、scope reload 与 failure，Node 测试合计 96 passed / 0 failed。
 - 桌面壳重建 5m47s，最新部署包 25,640,862 字节，SHA-256 7b212e7e6da0367a6397a62ee02b2891e5ddf908815bd233a0016ed2ce0ed0d7。
+
+## 补记：任务中心 action/state 功能切片
+- 新增 jobs-controller.mjs：拥有 jobs/state/filter/cancel/detail 状态，load/cancel/toggleDetail 通过注入 bridge/context/isCurrentResponse 调用 Host，reset 清理；删除 app.mjs 旧状态与旧函数；公开 loadJobs/cancelJobAction/toggleJobDetail API 变为 controller 薄包装；新增 controller 单测，Node 测试合计 97 passed / 0 failed。
+- 桌面壳重建 6m32s，最新部署包 25,642,648 字节，SHA-256 629d92fc2a663cb4d359c123ea3e44e80d68fade739d2be2317b37025003930f。

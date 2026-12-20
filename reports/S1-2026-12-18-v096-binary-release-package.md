@@ -471,3 +471,6 @@
 
 ## 2026-12-20 补记：交付人工复核 action/state 功能切片打包
 - 新增 delivery-review-controller.mjs 并删除 app 内 deliveryReviewNotes/deliveryReviewState/deliveryReviewAcceptanceId 与 reviewDelivery；桌面壳重建 5m47s，最新 zip 25,640,862 字节，SHA-256 7b212e7e6da0367a6397a62ee02b2891e5ddf908815bd233a0016ed2ce0ed0d7，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：任务中心 action/state 功能切片打包
+- 新增 jobs-controller.mjs 并删除 app 内 jobs/jobsState/jobFilter/jobCancelState/jobCancelOutcome/jobDetailId/jobDetails/jobDetailState 与 loadJobs/cancelJobAction/toggleJobDetail；桌面壳重建 6m32s，最新 zip 25,642,648 字节，SHA-256 629d92fc2a663cb4d359c123ea3e44e80d68fade739d2be2317b37025003930f，17 个 manifest 文件/18 条校验和全部一致。

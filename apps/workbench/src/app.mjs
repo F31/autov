@@ -60,6 +60,7 @@ import {
 import { createPlaybackController } from "./playback-controller.mjs";
 import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
+import { createJobsController } from "./jobs-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -132,14 +133,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetAvailabilityFilter = "all";
   let assetScopeFilter = "all";
   let assetPurposes = {};
-  let jobs = [];
-  let jobsState = "idle";
-  let jobFilter = "all";
-  let jobCancelState = "idle";
-  let jobCancelOutcome = null;
-  let jobDetailId = null;
-  let jobDetails = null;
-  let jobDetailState = "idle";
   let projectAssets = [];
   let assetActionState = "idle";
 
@@ -161,6 +154,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getScope: () => deliveryScope,
     reloadDeliveries: () => loadDeliveries(),
     reloadAllDeliveries: () => loadAllDeliveries()
+  });
+  const jobsController = createJobsController({
+    bridge,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse
   });
 
   function appendDeliveryDetail(row, report, projectName = null) {
@@ -207,7 +206,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
           if (key === "delivery") void loadDeliveries();
           else if (key === "materials") void loadAssetLibrary();
-          else void loadJobs();
+          else void jobsController.load();
         } else {
           render();
         }
@@ -409,25 +408,19 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           locale: context.locale,
           pageProject,
-          filter: jobFilter,
-          jobs,
-          jobsState,
+          filter: jobsController.filter,
+          jobs: jobsController.jobs,
+          jobsState: jobsController.state,
           hasProject: Boolean(context.projectId),
-          detailId: jobDetailId,
-          detailState: jobDetailState,
-          details: jobDetails,
-          cancelState: jobCancelState,
-          cancelOutcome: jobCancelOutcome,
-          onFilterChange: (key) => {
-            jobFilter = key;
-            render();
-          },
-          onClearFilters: () => {
-            jobFilter = "all";
-            render();
-          },
-          onCancelJob: (job) => void cancelJobAction(job),
-          onToggleDetail: (job) => void toggleJobDetail(job)
+          detailId: jobsController.detailId,
+          detailState: jobsController.detailState,
+          details: jobsController.details,
+          cancelState: jobsController.cancelState,
+          cancelOutcome: jobsController.cancelOutcome,
+          onFilterChange: (key) => jobsController.setFilter(key),
+          onClearFilters: () => jobsController.clearFilters(),
+          onCancelJob: (job) => void jobsController.cancel(job),
+          onToggleDetail: (job) => void jobsController.toggleDetail(job)
         }));
       } else {
         page.append(...renderSettingsPage({
@@ -898,14 +891,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetScopeFilter = "all";
     assetPurposes = {};
     assetDetailController.reset();
-    jobs = [];
-    jobsState = "idle";
-    jobFilter = "all";
-    jobCancelState = "idle";
-    jobCancelOutcome = null;
-    jobDetailId = null;
-    jobDetails = null;
-    jobDetailState = "idle";
+    jobsController.reset();
     projectActionState = "idle";
     renameProjectId = null;
     renameProjectValue = "";
@@ -1103,69 +1089,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       assetsState = "failed";
     }
     render();
-  }
-
-  async function loadJobs() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    jobsState = "loading";
-    render();
-    try {
-      const loaded = await bridge.listProjectJobs({ projectId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      jobs = Array.isArray(loaded) ? loaded : [];
-      jobsState = "ready";
-    } catch {
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      jobs = [];
-      jobsState = "failed";
-    }
-    render();
-  }
-
-  async function cancelJobAction(job) {
-    if (!bridge || !context.projectId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    jobCancelState = "cancelling";
-    render();
-    try {
-      const outcome = await bridge.cancelJob({ jobId: job.job_id });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      jobCancelOutcome = typeof outcome === "string" ? outcome : "unknown";
-      jobCancelState = "done";
-      await loadJobs();
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) jobCancelState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function toggleJobDetail(job) {
-    if (!bridge || !context.projectId) return;
-    if (jobDetailId === job.job_id) {
-      jobDetailId = null;
-      jobDetails = null;
-      jobDetailState = "idle";
-      render();
-      return;
-    }
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    jobDetailId = job.job_id;
-    jobDetails = null;
-    jobDetailState = "loading";
-    render();
-    try {
-      const result = await bridge.getJobResult({ jobId: job.job_id });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      jobDetails = result;
-      jobDetailState = "ready";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) jobDetailState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function loadProjectAssets() {
@@ -1827,9 +1750,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadDeliveries,
     loadAllDeliveries,
     loadAssetLibrary,
-    loadJobs,
-    cancelJobAction,
-    toggleJobDetail,
+    loadJobs: () => jobsController.load(),
+    cancelJobAction: (job) => jobsController.cancel(job),
+    toggleJobDetail: (job) => jobsController.toggleDetail(job),
     loadRevision,
     loadProjectAssets,
     toggleAssetReference,
