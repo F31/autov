@@ -597,3 +597,7 @@
 ## 补记：导出/助手边界面板模块化
 - 导出预检面板与助手边界抽屉从 app.mjs 抽为 components/export-panel.mjs、components/assistant-drawer.mjs；prepare/continue/reviewDrafts 及 manual/close 通过回调交回工作台，模型未接入边界保持明确；删除旧内联代码；新增组件单测，Node 测试合计 85 passed / 0 failed。
 - 桌面壳重建 5m45s，最新部署包 25,633,326 字节，SHA-256 48f1f421ffcfed587d2b5f3582a032e7d3a42bd79b3c54bffc24cb1e8f44b48d。
+
+## 补记：工作台左栏组件模块化
+- 草稿/恢复提示/场景列表/场景与图层创建入口从 app.mjs 抽为 components/workbench-left-pane.mjs；草稿输入仍写入短期恢复副本并更新候选，场景选择与 preview_change 通过回调交回工作台；删除旧内联代码；新增左栏组件单测，Node 测试合计 86 passed / 0 failed。
+- 桌面壳重建 4m05s，最新部署包 25,634,559 字节，SHA-256 999b8561ff82a296e6341571ca4b744efff6f8264fd42ecfb8bc4f803d7a543e。

@@ -441,3 +441,6 @@
 
 ## 2026-12-20 补记：导出/助手边界面板模块化打包
 - 抽出 components/export-panel.mjs、components/assistant-drawer.mjs 并删除旧内联代码；桌面壳重建 5m45s，最新 zip 25,633,326 字节，SHA-256 48f1f421ffcfed587d2b5f3582a032e7d3a42bd79b3c54bffc24cb1e8f44b48d，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：工作台左栏组件模块化打包
+- 抽出 components/workbench-left-pane.mjs 并删除旧内联左栏代码；桌面壳重建 4m05s，最新 zip 25,634,559 字节，SHA-256 999b8561ff82a296e6341571ca4b744efff6f8264fd42ecfb8bc4f803d7a543e，17 个 manifest 文件/18 条校验和全部一致。

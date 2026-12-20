@@ -38,6 +38,7 @@
    - `components/checks-inspector.mjs`：视频检查面板；消费真实 CheckSnapshot/issue evidence，refresh/locate/revalidate 通过回调交回工作台。
    - `components/export-panel.mjs`：导出预检/继续入口；prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
    - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
+   - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
    - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。

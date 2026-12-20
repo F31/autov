@@ -40,6 +40,7 @@ import { appendCandidatePanel } from "./components/candidate-panel.mjs";
 import { appendChecksInspector } from "./components/checks-inspector.mjs";
 import { appendExportPanel } from "./components/export-panel.mjs";
 import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
+import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -635,116 +636,46 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }));
       }
 
-      const draftCount = project?.draftSummary?.draft_count;
-      left.append(element(document, "h3", copy("drafts.label")));
-      left.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
-      if (drafts.length === 0) {
-        left.append(element(document, "p", copy("drafts.none")));
-      } else {
-        for (const draft of drafts) {
-          left.append(element(document, "p", copy("drafts.item", { id: draft.draft_id, seq: draft.draft_seq })));
-        }
-      }
-      const draftInput = element(document, "textarea");
-      draftInput.className = "field";
-      markFocusable(draftInput, "draft.input");
-      draftInput.setAttribute("aria-label", copy("drafts.inputLabel"));
-      draftInput.placeholder = copy("drafts.placeholder");
-      draftInput.value = draftText;
-      draftInput.addEventListener("input", () => {
-        draftText = draftInput.value;
-        writeRecoveryCopy(storage, actorId, context.projectId, {
-          text: draftText,
-          baseRevisionId: context.revisionId,
-          savedAtMs: Date.now()
-        });
-      });
-      left.append(draftInput);
-      const saveButton = element(document, "button", copy("drafts.save"));
-      saveButton.className = "primary";
-      markFocusable(saveButton, "draft.save");
-      saveButton.type = "button";
-      saveButton.disabled = saveState === "saving" || draftText.trim().length === 0;
-      saveButton.addEventListener("click", () => void saveDraftNow());
-      left.append(saveButton);
-      if (saveState === "saving") left.append(statusMessage(document, copy("drafts.saving")));
-      if (saveState === "saved") {
-        left.append(statusMessage(document, copy("drafts.saved")));
-        left.append(statusMessage(document, copy("drafts.savedUnadopted")));
-      }
-      if (saveState === "failed") left.append(statusMessage(document, copy("drafts.saveFailed")));
-      if (draftStale) left.append(statusMessage(document, copy("drafts.stale")));
-      if (recoveredNotice) left.append(statusMessage(document, copy("drafts.recoveryFound")));
-      if (recoveredNotice) {
-        const discardRecovery = element(document, "button", copy("drafts.discardRecovery"));
-        discardRecovery.type = "button";
-        discardRecovery.addEventListener("click", () => discardRecoveryCopy());
-        left.append(discardRecovery);
-      }
       const leftScenes = revision?.composition?.scenes ?? [];
-      left.append(element(document, "h3", copy("sceneList.title")));
-      if (leftScenes.length === 0) {
-        left.append(element(document, "p", copy("stage.noScenes")));
-      } else {
-        for (const scene of leftScenes) {
-          const sceneItem = element(document, "button", scene.id);
-          sceneItem.type = "button";
-          sceneItem.className = "scene-list-item";
-          markFocusable(sceneItem, `scene.list.${scene.id}`);
-          sceneItem.setAttribute("aria-pressed", String(
-            context.selection.kind === "scene" && context.selection.sceneId === scene.id
-          ));
-          sceneItem.addEventListener("click", () => {
-            context = selectContext(context, { kind: "scene", sceneId: scene.id });
-            render();
+      const attachedImage = projectAssets.find((entry) =>
+        entry.available !== false && entry.reference?.asset_id && entry.reference?.content_hash
+      ) ?? null;
+      appendWorkbenchLeftPane(left, {
+        document,
+        copy,
+        markFocusable,
+        statusMessage,
+        project,
+        drafts,
+        draftText,
+        saveState,
+        draftStale,
+        recoveredNotice,
+        scenes: leftScenes,
+        selection: context.selection,
+        newLayerText,
+        attachedImage,
+        onDraftInput: (value) => {
+          draftText = value;
+          writeRecoveryCopy(storage, actorId, context.projectId, {
+            text: draftText,
+            baseRevisionId: context.revisionId,
+            savedAtMs: Date.now()
           });
-          sceneItem.append(element(document, "span", copy("stage.sceneCardMeta", {
-            layers: scene.layers?.length ?? 0,
-            duration: scene.duration?.kind === "fixed"
-              ? durationSeconds(scene.duration.duration).toFixed(1)
-              : "—"
-          })));
-          left.append(sceneItem);
-        }
-      }
-      const addScene = element(document, "button", copy("sceneList.add"));
-      addScene.type = "button";
-      addScene.addEventListener("click", () => void previewAddScene());
-      left.append(addScene);
-      const targetScene = leftScenes.find((scene) => scene.id === context.selection.sceneId) ?? leftScenes[0] ?? null;
-      if (targetScene) {
-        const newText = element(document, "input");
-        newText.type = "text";
-        newText.className = "field";
-        newText.placeholder = copy("sceneList.newTextPlaceholder");
-        newText.setAttribute("aria-label", copy("sceneList.newTextLabel"));
-        newText.value = newLayerText;
-        newText.addEventListener("input", () => {
-          newLayerText = newText.value;
-        });
-        left.append(newText);
-        const addTextLayer = element(document, "button", copy("sceneList.addTextLayer"));
-        addTextLayer.type = "button";
-        addTextLayer.addEventListener("click", () => void previewAddLayer(targetScene.id));
-        left.append(addTextLayer);
-        const addRectLayer = element(document, "button", copy("sceneList.addRectLayer"));
-        addRectLayer.type = "button";
-        addRectLayer.addEventListener("click", () => void previewAddRectLayer(targetScene.id));
-        left.append(addRectLayer);
-        const removeScene = element(document, "button", copy("sceneList.remove"));
-        removeScene.type = "button";
-        removeScene.addEventListener("click", () => void previewRemoveScene(targetScene.id));
-        left.append(removeScene);
-        const attachedImage = projectAssets.find((entry) =>
-          entry.available !== false && entry.reference?.asset_id && entry.reference?.content_hash
-        );
-        if (attachedImage) {
-          const addImageLayer = element(document, "button", copy("sceneList.addImageLayer"));
-          addImageLayer.type = "button";
-          addImageLayer.addEventListener("click", () => void previewAddImageLayer(targetScene.id, attachedImage.reference));
-          left.append(addImageLayer);
-        }
-      }
+        },
+        onSaveDraft: () => void saveDraftNow(),
+        onDiscardRecovery: () => discardRecoveryCopy(),
+        onSelectScene: (sceneId) => {
+          context = selectContext(context, { kind: "scene", sceneId });
+          render();
+        },
+        onNewLayerText: (value) => { newLayerText = value; },
+        onAddScene: () => void previewAddScene(),
+        onAddTextLayer: (sceneId) => void previewAddLayer(sceneId),
+        onAddRectLayer: (sceneId) => void previewAddRectLayer(sceneId),
+        onRemoveScene: (sceneId) => void previewRemoveScene(sceneId),
+        onAddImageLayer: (sceneId, reference) => void previewAddImageLayer(sceneId, reference)
+      });
 
       const selected = selectionLabelKey(context.selection);
       const scenes = revision?.composition?.scenes ?? [];

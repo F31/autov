@@ -22,6 +22,7 @@ import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
 import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
 import { appendExportPanel } from "../src/components/export-panel.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
+import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -584,4 +585,43 @@ test("export panel and assistant drawer forward Host/manual boundary intents", (
   drawer.children.find((node) => node.textContent === "assistant.manual").click();
   drawer.children.find((node) => node.textContent === "assistant.close").click();
   assert.deepEqual(calls.slice(2), ["manual", "close"]);
+});
+
+test("left workbench pane forwards draft and scene/layer creation intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  const calls = [];
+  appendWorkbenchLeftPane(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    project: { draftSummary: { draft_count: 1 } },
+    drafts: [{ draft_id: "draft-1", draft_seq: 1 }],
+    draftText: "",
+    saveState: "idle",
+    draftStale: false,
+    recoveredNotice: false,
+    scenes: [{ id: "scene-1", layers: [], duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } } }],
+    selection: { kind: "scene", sceneId: "scene-1" },
+    newLayerText: "Hello",
+    attachedImage: { reference: { asset_id: "asset-1", content_hash: "hash-1" } },
+    onDraftInput: (value) => calls.push(`draft:${value}`),
+    onSaveDraft: () => calls.push("save"),
+    onDiscardRecovery: () => {},
+    onSelectScene: (id) => calls.push(`scene:${id}`),
+    onNewLayerText: (value) => calls.push(`text:${value}`),
+    onAddScene: () => calls.push("add-scene"),
+    onAddTextLayer: (id) => calls.push(`add-text:${id}`),
+    onAddRectLayer: (id) => calls.push(`add-rect:${id}`),
+    onRemoveScene: (id) => calls.push(`remove-scene:${id}`),
+    onAddImageLayer: (id, ref) => calls.push(`add-image:${id}:${ref.asset_id}`)
+  });
+  const draftInput = parent.children.find((node) => node.tagName === "textarea");
+  draftInput.value = "Draft";
+  for (const listener of draftInput.listeners) if (listener.type === "input") listener.listener();
+  assert.deepEqual(calls, ["draft:Draft"]);
+  parent.children.find((node) => node.textContent === "sceneList.addTextLayer").click();
+  parent.children.find((node) => node.textContent === "sceneList.addImageLayer").click();
+  assert.deepEqual(calls.slice(1), ["add-text:scene-1", "add-image:scene-1:asset-1"]);
 });
