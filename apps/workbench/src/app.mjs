@@ -29,6 +29,7 @@ import { appendDeliveryDetail as renderDeliveryDetail } from "./components/deliv
 import { renderProjectMenu } from "./components/project-menu.mjs";
 import { renderStoryboard } from "./components/storyboard.mjs";
 import { renderTimeline } from "./components/timeline.mjs";
+import { renderStageCanvas } from "./components/stage-canvas.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -735,89 +736,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }
       }
 
-      const stageToolbar = element(document, "div");
-      stageToolbar.className = "previewtoolbar";
-      stageToolbar.append(element(document, "span", copy(`panel.${context.view}`)), element(document, "span", copy("stage.preview")));
-      center.append(stageToolbar);
-      const stage = element(document, "div");
-      stage.className = "stage";
-      const canvas = element(document, "div");
-      canvas.className = "canvas";
-      const canvasSpec = revision?.composition?.canvas ?? {};
-      if (Number(canvasSpec.width) > 0 && Number(canvasSpec.height) > 0) {
-        canvas.setAttribute("style", `aspect-ratio:${canvasSpec.width}/${canvasSpec.height};`);
-      }
       const selected = selectionLabelKey(context.selection);
       const scenes = revision?.composition?.scenes ?? [];
       const selectedScene = scenes.find((scene) =>
         scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
       ) ?? scenes[0] ?? null;
-      const previewLayers = element(document, "div");
-      previewLayers.className = "preview-layers";
-      for (const layer of (selectedScene?.layers ?? []).slice(0, 6)) {
-        const kind = layer.content?.kind ?? "rect";
-        const layerNode = element(document, "button");
-        layerNode.type = "button";
-        layerNode.className = `preview-layer ${kind}`;
-        layerNode.setAttribute("aria-pressed", String(context.selection.kind === "object" && context.selection.objectId === layer.id));
-        layerNode.addEventListener("click", () => {
+      const canvasSpec = revision?.composition?.canvas ?? {};
+      center.append(...renderStageCanvas({
+        document,
+        copy,
+        view: context.view,
+        revisionText,
+        canvasSpec,
+        selection: context.selection,
+        selectedScene,
+        selectionLabel: selected,
+        onSelectLayer: (layerId) => {
           if (!selectedScene) return;
-          context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layer.id });
+          context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
           render();
-        });
-        const layerOpacity = Number.isFinite(layer.opacity) ? layer.opacity : 1;
-        const color = layer.content?.color;
-        const hasColor = color && [color.r, color.g, color.b, color.a].every(Number.isFinite);
-        const colorCss = hasColor
-          ? `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
-          : "";
-        const transform = layer.transform ?? {};
-        const transformX = Number.isFinite(transform.x) ? transform.x : 0;
-        const transformY = Number.isFinite(transform.y) ? transform.y : 0;
-        const scaleX = Number.isFinite(transform.scale_x) ? transform.scale_x : 1;
-        const scaleY = Number.isFinite(transform.scale_y) ? transform.scale_y : 1;
-        const rotation = Number.isFinite(transform.rotation_deg) ? transform.rotation_deg : 0;
-        const transformCss = `translate(${transformX}px, ${transformY}px) scale(${scaleX}, ${scaleY}) rotate(${rotation}deg)`;
-        if (kind === "text") {
-          layerNode.textContent = layer.content?.text ?? "";
-          const styleParts = [`opacity:${layerOpacity}`, `transform:${transformCss}`];
-          if (hasColor) {
-            const fontSize = Math.min(42, Math.max(14, (layer.content?.font_size ?? 32) / 2.4));
-            styleParts.push(`color:${colorCss}`, `font-size:${fontSize}px`);
-          }
-          layerNode.setAttribute("style", styleParts.join(";"));
-        } else if (kind === "image") {
-          layerNode.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
-          layerNode.setAttribute("style", `opacity:${layerOpacity};transform:${transformCss}`);
-        } else {
-          layerNode.textContent = "";
-          layerNode.setAttribute("aria-label", copy("stage.shapeLayer"));
-          const width = Math.min(560, Math.max(32, (Number(layer.content?.width) || 200) / 3));
-          const height = Math.min(320, Math.max(18, (Number(layer.content?.height) || 120) / 3));
-          const radius = Math.min(36, Math.max(0, Number(layer.content?.corner_radius) || 0));
-          const styleParts = [
-            `width:${width}px`,
-            `height:${height}px`,
-            `border-radius:${radius}px`,
-            `opacity:${layerOpacity}`,
-            `transform:${transformCss}`
-          ];
-          if (hasColor) styleParts.push(`background:${colorCss}`, `border-color:${colorCss}`);
-          layerNode.setAttribute("style", styleParts.join(";"));
         }
-        previewLayers.append(layerNode);
-      }
-      canvas.append(
-        element(document, "h2", copy(`panel.${context.view}`)),
-        element(document, "p", copy(selected.key, { id: selected.id })),
-        element(document, "p", revisionText),
-        element(document, "p", selectedScene
-          ? copy("stage.sceneMeta", { layers: selectedScene.layers?.length ?? 0 })
-          : copy("stage.noScenes")),
-        previewLayers
-      );
-      stage.append(canvas);
-      center.append(stage);
+      }));
       const transport = element(document, "div");
       transport.className = "transport";
       const totalMs = scenes.reduce((sum, scene) => sum + (

@@ -565,3 +565,7 @@
 ## 补记：故事板/时间轴组件模块化
 - 故事板与时间轴从 app.mjs 抽为 components/storyboard.mjs 与 components/timeline.mjs；组件只消费真实 scenes/layers/selection，场景/图层选择通过 onSelectScene/onSelectLayer 回调交回工作台；删除旧内联 DOM 构建；新增组件单测，Node 测试合计 77 passed / 0 failed。
 - 桌面壳重建 6m53s，最新部署包 25,624,908 字节，SHA-256 535c3fd74aa7443ea4d8a37f4cb963512a4e79c5eab8ab973dcf0d7abb3da01a。
+
+## 补记：stage 预览组件模块化
+- 预览工具条与 canvas 从 app.mjs 抽为 components/stage-canvas.mjs；真实 Text/Rect/Image 属性生成 DOM 样式，图层选择通过 onSelectLayer 回调；删除旧内联 canvas 构建；新增 stage 组件单测，Node 测试合计 78 passed / 0 failed。
+- 桌面壳重建 4m59s，最新部署包 25,625,795 字节，SHA-256 8324431d6c37464bccf44c0160cd214053d3880f27b33c54caaae6e68751df68。

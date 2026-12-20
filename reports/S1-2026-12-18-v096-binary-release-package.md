@@ -417,3 +417,6 @@
 
 ## 2026-12-20 补记：故事板/时间轴组件模块化打包
 - 抽出 components/storyboard.mjs、components/timeline.mjs 并删除旧内联 view；桌面壳重建 6m53s，最新 zip 25,624,908 字节，SHA-256 535c3fd74aa7443ea4d8a37f4cb963512a4e79c5eab8ab973dcf0d7abb3da01a，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：stage 预览组件模块化打包
+- 抽出 components/stage-canvas.mjs 并删除旧内联 canvas 构建；桌面壳重建 4m59s，最新 zip 25,625,795 字节，SHA-256 8324431d6c37464bccf44c0160cd214053d3880f27b33c54caaae6e68751df68，17 个 manifest 文件/18 条校验和全部一致。

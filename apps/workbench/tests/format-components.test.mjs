@@ -11,6 +11,7 @@ import { renderMaterialsPage } from "../src/pages/materials-page.mjs";
 import { renderProjectMenu } from "../src/components/project-menu.mjs";
 import { renderStoryboard } from "../src/components/storyboard.mjs";
 import { renderTimeline } from "../src/components/timeline.mjs";
+import { renderStageCanvas } from "../src/components/stage-canvas.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -308,5 +309,38 @@ test("storyboard and timeline components consume real scenes/layers through call
   assert.equal(clips.length, 3);
   assert.equal(clips[0].getAttribute("aria-pressed"), "true");
   clips[1].click();
+  assert.equal(selectedLayer, "layer-2");
+});
+
+test("stage canvas renders real layer properties and forwards layer selection", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let selectedLayer = null;
+  const [toolbar, stage] = renderStageCanvas({
+    document,
+    copy: (key, values = {}) => `${key}:${values.id ?? ""}`,
+    view: "storyboard",
+    revisionText: "rev 7",
+    canvasSpec: { width: 1920, height: 1080 },
+    selection: { kind: "object", objectId: "layer-1" },
+    selectedScene: {
+      id: "scene-1",
+      layers: [
+        { id: "layer-1", opacity: 0.5, transform: { x: 9, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "text", text: "Real text", font_size: 42, color: { r: 255, g: 255, b: 255, a: 255 } } },
+        { id: "layer-2", opacity: 1, transform: {}, content: { kind: "rect", width: 480, height: 270, corner_radius: 12, color: { r: 90, g: 120, b: 180, a: 255 } } }
+      ]
+    },
+    selectionLabel: { key: "selection.object", id: "layer-1" },
+    onSelectLayer: (id) => { selectedLayer = id; }
+  });
+  assert.equal(toolbar.children[0].textContent, "panel.storyboard:");
+  const canvas = stage.children[0];
+  assert.equal(canvas.getAttribute("style"), "aspect-ratio:1920/1080;");
+  const previewLayers = canvas.children[canvas.children.length - 1];
+  const textLayer = previewLayers.children[0];
+  assert.equal(textLayer.textContent, "Real text");
+  assert.equal(textLayer.getAttribute("aria-pressed"), "true");
+  assert.ok(textLayer.getAttribute("style").includes("opacity:0.5"));
+  assert.ok(textLayer.getAttribute("style").includes("translate(9px, 2px)"));
+  previewLayers.children[1].click();
   assert.equal(selectedLayer, "layer-2");
 });
