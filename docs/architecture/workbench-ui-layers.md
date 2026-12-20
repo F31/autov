@@ -26,7 +26,7 @@
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入。
-   - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText）；页面切换、助手开关与 resetForProjectSwitch，渲染由工作台注入。
+   - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）与 resetForProjectSwitch，渲染由工作台注入。
    - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 经注入 bridge/context/isCurrentResponse 读取 Composition，reset 清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
@@ -44,6 +44,7 @@
    - `components/asset-card.mjs`：素材卡片，只渲染真实 asset/引用状态/GetAsset 详情并转发 attach/detach、purpose、详情回调。
    - `components/delivery-detail.mjs`：验收报告详情与人工复核控件；逐项展示 required_outputs/losses/warnings/evidence_refs 与 ReviewRecord 决策、actor、时间、备注；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host。
    - `media-url.mjs` / `components/media-preview.mjs`：仅以 64 位小写 content hash 经 Tauri convertFileSrc 生成 `autov-media` URL；白名单 MIME 的图片/视频预览组件，无 bridge/不支持类型时不产生假占位。
+   - `components/tool-drawer.mjs`：临时工具抽屉（检查/导出/候选）唯一挂载入口；带 dialog 语义、标题与关闭按钮，不占用右侧选区 Inspector。
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
    - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty）与建议结果；仅配置后用户点击生成才调用 Provider，结果需再次显式采用进候选文本，带迟到响应隔离和错误映射，不直接写 Revision。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。

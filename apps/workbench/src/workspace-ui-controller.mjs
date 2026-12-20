@@ -3,11 +3,13 @@ export function createWorkspaceUiController({ render }) {
   let activePage = "workbench";
   let assistantOpen = false;
   let newLayerText = "";
+  let toolPanel = null;
 
   return {
     get activePage() { return activePage; },
     get assistantOpen() { return assistantOpen; },
     get newLayerText() { return newLayerText; },
+    get toolPanel() { return toolPanel; },
     setActivePage(page) {
       activePage = page;
     },
@@ -22,9 +24,17 @@ export function createWorkspaceUiController({ render }) {
     setNewLayerText(value) {
       newLayerText = value;
     },
+    toggleToolPanel(name) {
+      toolPanel = toolPanel === name ? null : name;
+      return toolPanel;
+    },
+    closeToolPanel() {
+      toolPanel = null;
+    },
     resetForProjectSwitch() {
       assistantOpen = false;
       newLayerText = "";
+      toolPanel = null;
     }
   };
 }

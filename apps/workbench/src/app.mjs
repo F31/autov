@@ -63,6 +63,7 @@ import { createMediaUrl } from "./media-url.mjs";
 import { createAiSettingsController } from "./ai-settings-controller.mjs";
 import { createAssistantController } from "./assistant-controller.mjs";
 import { createLocalAiProvider } from "./local-ai-provider.mjs";
+import { createToolDrawer } from "./components/tool-drawer.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -472,8 +473,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       },
       onToggleMenu: () => void projectMenu.toggleMenu(),
       onChangeView: changeView,
-      onChecks: () => void checksController.load(),
+      onChecks: () => {
+        const panel = workspaceUi.toggleToolPanel("checks");
+        if (panel === "checks") {
+          workspaceUi.setAssistantOpen(false);
+          void checksController.load();
+        } else {
+          render();
+        }
+      },
+      onExport: () => {
+        workspaceUi.toggleToolPanel("export");
+        workspaceUi.setAssistantOpen(false);
+        render();
+      },
+      onCandidate: () => {
+        workspaceUi.toggleToolPanel("candidate");
+        workspaceUi.setAssistantOpen(false);
+        render();
+      },
       onToggleAssistant: () => {
+        if (!workspaceUi.assistantOpen) workspaceUi.closeToolPanel();
         const open = workspaceUi.toggleAssistant();
         if (!open) restoreFocus(root, "assistant.open");
       }
@@ -667,108 +687,141 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           copy,
           goal: project?.goal ?? null
         }));
-      }
-      if (context.view === "animation") {
-        appendAnimationInspector(right, {
-          document,
-          copy,
-          markFocusable,
-          selectedScene,
-          selectedLayer,
-          candidateOpacity: candidate.opacity,
-          candidateTransform: candidate.transform,
-          candidatePreview: candidate.preview,
-          candidatePreviewKind: candidate.previewKind,
-          onOpacityInput: (value) => candidate.setOpacity(value),
-          onPreviewOpacity: (sceneId, layerId) => void candidate.previewLayerOpacity(sceneId, layerId),
-          onTransformInput: (field, value) => candidate.setTransformField(field, value),
-          onPreviewTransform: (sceneId, layerId) => void candidate.previewLayerTransform(sceneId, layerId),
-          onRemoveLayer: (sceneId, layerId) => void candidate.previewRemoveLayer(sceneId, layerId)
-        });
-      }
-      if (context.view === "timeline") {
+      } else if (context.view === "storyboard") {
+        if (selectedTextLayer) {
+          appendTextInspector(right, {
+            document,
+            copy,
+            markFocusable,
+            selectedTextLayer,
+            candidateText: candidate.text,
+            replacement: candidate.replacement,
+            candidatePreview: candidate.preview,
+            candidatePreviewKind: candidate.previewKind,
+            onTextInput: (value) => candidate.setText(value),
+            onReplacementInput: (value) => candidate.setReplacement(value),
+            onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
+            onPreviewText: () => void candidate.previewTextRewrite(selectedScene.id, selectedTextLayer.id)
+          });
+        } else if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
+          appendSceneDurationInspector(right, {
+            document,
+            copy,
+            markFocusable,
+            selectedScene,
+            selectedFixedDuration,
+            candidateDuration: candidate.duration,
+            candidatePreview: candidate.preview,
+            candidatePreviewKind: candidate.previewKind,
+            onDurationInput: (value) => candidate.setDuration(value),
+            onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
+          });
+        } else {
+          right.append(element(document, "p", copy("inspector.selectTarget")));
+        }
+      } else if (context.view === "animation") {
+        if (!selectedLayer && selectedScene && context.selection.kind === "scene") {
+          if (selectedFixedDuration) {
+            appendSceneDurationInspector(right, {
+              document,
+              copy,
+              markFocusable,
+              selectedScene,
+              selectedFixedDuration,
+              candidateDuration: candidate.duration,
+              candidatePreview: candidate.preview,
+              candidatePreviewKind: candidate.previewKind,
+              onDurationInput: (value) => candidate.setDuration(value),
+              onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
+            });
+          } else {
+            right.append(element(document, "p", copy("inspector.selectTarget")));
+          }
+        } else {
+          appendAnimationInspector(right, {
+            document,
+            copy,
+            markFocusable,
+            selectedScene,
+            selectedLayer,
+            candidateOpacity: candidate.opacity,
+            candidateTransform: candidate.transform,
+            candidatePreview: candidate.preview,
+            candidatePreviewKind: candidate.previewKind,
+            onOpacityInput: (value) => candidate.setOpacity(value),
+            onPreviewOpacity: (sceneId, layerId) => void candidate.previewLayerOpacity(sceneId, layerId),
+            onTransformInput: (field, value) => candidate.setTransformField(field, value),
+            onPreviewTransform: (sceneId, layerId) => void candidate.previewLayerTransform(sceneId, layerId),
+            onRemoveLayer: (sceneId, layerId) => void candidate.previewRemoveLayer(sceneId, layerId)
+          });
+        }
+      } else if (context.view === "timeline") {
         right.append(...renderTimelineInspector({
           document,
           copy,
           composition: revisionController.revision?.composition
         }));
       }
-      if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
-        appendSceneDurationInspector(right, {
-          document,
-          copy,
-          markFocusable,
-          selectedScene,
-          selectedFixedDuration,
-          candidateDuration: candidate.duration,
-          candidatePreview: candidate.preview,
-          candidatePreviewKind: candidate.previewKind,
-          onDurationInput: (value) => candidate.setDuration(value),
-          onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
-        });
-      }
-      if (selectedTextLayer) {
-        appendTextInspector(right, {
-          document,
-          copy,
-          markFocusable,
-          selectedTextLayer,
-          candidateText: candidate.text,
-          replacement: candidate.replacement,
-          candidatePreview: candidate.preview,
-          candidatePreviewKind: candidate.previewKind,
-          onTextInput: (value) => candidate.setText(value),
-          onReplacementInput: (value) => candidate.setReplacement(value),
-          onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
-          onPreviewText: () => void candidate.previewTextRewrite(selectedScene.id, selectedTextLayer.id)
-        });
-      }
-      appendCandidatePanel(right, {
-        document,
-        copy,
-        markFocusable,
-        statusMessage,
-        commandsJson: candidate.commandsJson,
-        preview: candidate.preview,
-        state: candidate.state,
-        onCommandsChange: (value) => candidate.setCommandsJson(value),
-        onPreview: () => void candidate.previewCandidate(),
-        onAdopt: () => void candidate.adoptCandidate(),
-        onCancel: () => void candidate.dismissCandidate()
-      });
 
-      appendChecksInspector(right, {
-        document,
-        copy,
-        markFocusable,
-        statusMessage,
-        checks: checksController.checks,
-        checkDetail: checksController.checkDetail,
-        onRefresh: () => void checksController.load(),
-        onLocate: (issue) => locateIssue(issue),
-        onRevalidate: (issue) => void checksController.revalidate(issue)
-      });
-
-      appendExportPanel(right, {
-        document,
-        copy,
-        markFocusable,
-        statusMessage,
-        prepared: exportController.prepared,
-        bound: exportController.bound,
-        onPrepare: () => void exportController.prepare(),
-        onReviewDrafts: () => {
-          exportController.clearPrepared();
+      let toolDrawerNode = null;
+      if (workspaceUi.toolPanel) {
+        const titleKey = workspaceUi.toolPanel === "checks" ? "checks.label"
+          : workspaceUi.toolPanel === "export" ? "export.label" : "candidates.toolTitle";
+        const tool = createToolDrawer({ document, copy, titleKey, onClose: () => {
+          workspaceUi.closeToolPanel();
           render();
-          const draftField = root.querySelectorAll("[data-focus-key]")
-            .find((node) => getFocusKey(node) === "draft.input");
-          restoreFocus(root, "draft.input");
-          if (draftField && typeof draftField.scrollIntoView === "function") {
-            draftField.scrollIntoView({ block: "center" });
-          }
-        },
-        onContinue: () => void exportController.confirm()
-      });
+        } });
+        if (workspaceUi.toolPanel === "checks") {
+          appendChecksInspector(tool.body, {
+            document,
+            copy,
+            markFocusable,
+            statusMessage,
+            checks: checksController.checks,
+            checkDetail: checksController.checkDetail,
+            onRefresh: () => void checksController.load(),
+            onLocate: (issue) => locateIssue(issue),
+            onRevalidate: (issue) => void checksController.revalidate(issue)
+          });
+        } else if (workspaceUi.toolPanel === "export") {
+          appendExportPanel(tool.body, {
+            document,
+            copy,
+            markFocusable,
+            statusMessage,
+            prepared: exportController.prepared,
+            bound: exportController.bound,
+            onPrepare: () => void exportController.prepare(),
+            onReviewDrafts: () => {
+              exportController.clearPrepared();
+              workspaceUi.closeToolPanel();
+              render();
+              const draftField = root.querySelectorAll("[data-focus-key]")
+                .find((node) => getFocusKey(node) === "draft.input");
+              restoreFocus(root, "draft.input");
+              if (draftField && typeof draftField.scrollIntoView === "function") {
+                draftField.scrollIntoView({ block: "center" });
+              }
+            },
+            onContinue: () => void exportController.confirm()
+          });
+        } else {
+          appendCandidatePanel(tool.body, {
+            document,
+            copy,
+            markFocusable,
+            statusMessage,
+            commandsJson: candidate.commandsJson,
+            preview: candidate.preview,
+            state: candidate.state,
+            onCommandsChange: (value) => candidate.setCommandsJson(value),
+            onPreview: () => void candidate.previewCandidate(),
+            onAdopt: () => void candidate.adoptCandidate(),
+            onCancel: () => void candidate.dismissCandidate()
+          });
+        }
+        toolDrawerNode = tool.drawer;
+      }
 
       if (workspaceUi.assistantOpen) {
         editorbody.append(left, center, right, renderAssistantDrawer({
@@ -800,6 +853,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       } else {
         editorbody.append(left, center, right);
       }
+      if (toolDrawerNode) editorbody.append(toolDrawerNode);
     }
     root.append(header, rail, projectbar, editorbody);
     restoreFocus(root, activeFocusKey);

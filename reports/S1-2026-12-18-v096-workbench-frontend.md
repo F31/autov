@@ -719,3 +719,9 @@
 - 切镜头/上下镜头、页面导航、切项目、pagehide/beforeunload 会 flush；切项目保存失败时阻止切换并显示 drafts.saveFailedSwitch；成功后才切换项目。
 - 新增 3 则草稿/集成测试（防抖合并、in-flight 过期回执、切项目失败阻断与重试成功），Node 测试合计 121 passed / 0 failed。
 - 桌面壳重建 5m56s，最新部署包 25,690,900 字节，SHA-256 ad79cc88957331675233c67d589c1ef210225be4671001b2e751f4ef2390677b。
+
+## 补记：R4 Phase 1 右侧唯一 Inspector 与互斥工具抽屉
+- 右栏不再堆叠候选/检查/导出：brief 只显示视频设置；storyboard 显示文本 Inspector 或场景时长，未选中显示选目标提示；animation 显示对象属性或场景设置；timeline 只显示轨道属性。
+- 新增 component tool-drawer.mjs，检查/导出/候选由 project bar 顶部入口打开；同时仅一个工具抽屉；打开工具时关闭助手，打开助手时关闭工具；toolPanel 随项目切换重置；检查保留定位/复查/刷新；导出查看草稿后关闭抽屉并聚焦草稿输入。
+- 更新 app 测试为显式打开工具抽屉验证；workspace-ui 测试覆盖 toolPanel 单开/关闭/重置；Node 测试 121 passed / 0 failed。
+- 桌面壳重建 5m39s，最新部署包 25,692,284 字节，SHA-256 f5c843886de9149f40130795ede49484ed85326889113c4f910d7c070050081d。

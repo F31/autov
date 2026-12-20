@@ -84,6 +84,13 @@ function textOf(root) {
   return descendants(root).map((node) => node.textContent).join("\n");
 }
 
+function clickButton(document, label) {
+  const node = descendants(document.root).find((item) =>
+    item.tagName === "button" && (item.textContent === label || item.textContent.startsWith(label)));
+  assert.ok(node, label);
+  node.dispatch("click");
+}
+
 test("draft save failure keeps input and recovery copy; retry success clears it", async () => {
   const document = new FakeDocument();
   const memory = new Map();
@@ -215,6 +222,7 @@ test("adopting a candidate refreshes the revision projection and keeps drafts", 
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadDrafts();
+  clickButton(document, "Candidates");
   const textareas = descendants(document.root).filter((node) => node.tagName === "textarea");
   assert.equal(textareas.length, 2);
   textareas[1].value = '[{"kind":"set_project_name"}]';
@@ -271,6 +279,7 @@ test("inspector previews a selected text layer rewrite with a diff", async () =>
   await controller.loadRevision();
   await controller.loadProjectAssets();
   assert.equal(revisionFetched, true);
+  controller.changeView("storyboard");
   const previewLayer = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
   assert.ok(previewLayer);
   previewLayer.dispatch("click");
@@ -299,6 +308,7 @@ test("inspector previews a selected text layer rewrite with a diff", async () =>
   assert.equal(textOf(document.root).includes("新文本"), true);
   await controller.adoptCandidate();
   assert.equal(adopted, true);
+  clickButton(document, "Candidates");
   assert.equal(textOf(document.root).includes("Candidate adopted"), true);
 });
 
@@ -631,6 +641,8 @@ test("checks panel shows real severity message suggestion and evidence state", a
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadChecks();
+  clickButton(document, "Video checks");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const text = textOf(document.root);
   assert.equal(text.includes("Warning"), true);
   assert.equal(text.includes("source-missing"), true);
@@ -823,6 +835,7 @@ test("selected scene previews a fixed-duration change through Host", async () =>
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  controller.changeView("storyboard");
   const sceneCard = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "scene-1");
   assert.ok(sceneCard);
   sceneCard.dispatch("click");
@@ -856,6 +869,7 @@ test("review drafts from export warning moves focus to the draft editor", async 
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.prepareExport();
+  clickButton(document, "Export");
   const review = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Review drafts");
   assert.ok(review);
   review.dispatch("click");
@@ -1140,6 +1154,8 @@ test("check issue locate maps a stable layer target to editor selection", async 
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadChecks();
+  clickButton(document, "Video checks");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const locate = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Locate");
   assert.ok(locate);
   locate.dispatch("click");

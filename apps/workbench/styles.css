@@ -162,6 +162,23 @@ select:hover { border-color: #485365; }
 }
 .assistant-drawer h2 { margin: 0 0 6px; font-size: 15px; }
 .assistant-drawer p { color: var(--sub); font-size: 12px; }
+.tool-drawer {
+  position: fixed;
+  top: 74px;
+  right: 18px;
+  bottom: 18px;
+  z-index: 11;
+  width: min(390px, calc(100vw - 40px));
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 16px 40px #0008;
+}
+.tool-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.tool-drawer-head h2 { margin: 0; font-size: 15px; }
+.tool-drawer-body h3 { margin: 12px 0 6px; font-size: 13px; }
 
 button {
   border: 1px solid var(--line);

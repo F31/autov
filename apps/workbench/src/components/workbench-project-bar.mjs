@@ -21,6 +21,8 @@ export function renderWorkbenchProjectBar({
   onToggleMenu,
   onChangeView,
   onChecks,
+  onExport = () => {},
+  onCandidate = () => {},
   onToggleAssistant
 }) {
   const projectSelect = element(document, "select");
@@ -87,6 +89,16 @@ export function renderWorkbenchProjectBar({
   checkTop.type = "button";
   checkTop.addEventListener("click", () => onChecks());
   projectbar.append(checkTop);
+  const candidateButton = element(document, "button", copy("candidates.open"));
+  candidateButton.className = "top-action";
+  candidateButton.type = "button";
+  candidateButton.addEventListener("click", () => onCandidate());
+  projectbar.append(candidateButton);
+  const exportButton = element(document, "button", copy("export.label"));
+  exportButton.className = "top-action";
+  exportButton.type = "button";
+  exportButton.addEventListener("click", () => onExport());
+  projectbar.append(exportButton);
   const assistantButton = element(document, "button", copy("assistant.open"));
   assistantButton.className = "top-action";
   assistantButton.type = "button";

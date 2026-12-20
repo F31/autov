@@ -19,10 +19,18 @@ test("workspace UI controller owns active page, assistant and new layer text", (
   assert.equal(ui.assistantOpen, true);
   ui.setNewLayerText("Hello");
   assert.equal(ui.newLayerText, "Hello");
+  assert.equal(ui.toolPanel, null);
+  assert.equal(ui.toggleToolPanel("checks"), "checks");
+  assert.equal(ui.toggleToolPanel("export"), "export");
+  assert.equal(ui.toolPanel, "export");
+  ui.closeToolPanel();
+  assert.equal(ui.toolPanel, null);
+  ui.toggleToolPanel("candidate");
   ui.resetForProjectSwitch();
   assert.equal(ui.activePage, "materials");
   assert.equal(ui.assistantOpen, false);
   assert.equal(ui.newLayerText, "");
+  assert.equal(ui.toolPanel, null);
 });
 
 test("revision controller loads via Host and clears on failure", async () => {
