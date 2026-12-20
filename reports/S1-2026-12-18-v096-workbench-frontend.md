@@ -731,3 +731,8 @@
 - 工作台在 changeView/select/场景/图层/播放头/切换项目/离页时记住位置；加载后自动恢复 lastProjectId 对应项目的 view/selection/playhead；切换项目恢复各自位置，重启后恢复上次项目与位置；未加载草稿不影响；对象失效后回所属镜头提示仍待补。
 - 新增 workspace-session 2 则单测与应用级重启/跨项目恢复测试；Node 测试合计 124 passed / 0 failed。
 - 桌面壳重建 6m01s，最新部署包 25,694,708 字节，SHA-256 cb081db06e4c9923e909660f5f77246f7669c7337a8ff66e27910e637544e3c7。
+
+## 补记：R4 Phase 1 对象失效回退与提示
+- 新增 selection-recovery.mjs 纯 helper：稳定 selection 在最新 Composition 中失效时 object 回到所属 scene（scene 不存在则首个可用 scene，空 Composition 则 none），clip 回 none；不复用列表序号；返回 changed/noticeKey。
+- revision-controller 加载成功后回调 onRevisionLoaded，工作台校验当前选区、同步回退位置记忆并显示 editor.targetMissing；切视图/用户 select 清瞬态提示；新增 pure 3 则 + 应用级 1 则测试，Node 测试合计 128 passed / 0 failed。
+- 桌面壳重建 6m21s，最新部署包 25,696,208 字节，SHA-256 f9dee59a75db2cfb0764ecb07a0a6c08b7509f22ac6c993a826bc100fec063fd。

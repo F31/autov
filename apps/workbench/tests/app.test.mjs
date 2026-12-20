@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createWorkbench } from "../src/app.mjs";
 import { readRecoveryCopy } from "../src/recovery.mjs";
+import { readProjectPosition, rememberProjectPosition } from "../src/workspace-session.mjs";
 
 class FakeElement {
   constructor(tag, document) {
@@ -1206,6 +1207,37 @@ test("editor positions survive project switches and a workbench restart without 
   assert.equal(state.context.projectId, "p2");
   assert.equal(state.context.view, "timeline");
   assert.deepEqual(state.context.selection, { kind: "none" });
+});
+
+test("missing restored object falls back to its scene with a notice after revision load", async () => {
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key)
+  };
+  rememberProjectPosition(storage, "ws1", "alice", "p1", {
+    view: "storyboard",
+    selection: { kind: "object", sceneId: "scene-1", objectId: "layer-gone" },
+    playheadMs: 0
+  });
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async getRevision() {
+      return { revision_id: "r7", composition: { scenes: [{ id: "scene-1", layers: [] }] } };
+    }
+  };
+  const document = new FakeDocument();
+  const controller = createWorkbench({ bridge, document, actorId: "alice", workspaceId: "ws1", storage });
+  await controller.load();
+  controller.setLocale("en");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(controller.getState().context.selection, { kind: "scene", sceneId: "scene-1" });
+  assert.equal(textOf(document.root).includes("The selected target no longer exists"), true);
+  assert.deepEqual(readProjectPosition(storage, "ws1", "alice", "p1").selection, { kind: "scene", sceneId: "scene-1" });
 });
 
 test("new project form creates a real Host project and opens it", async () => {

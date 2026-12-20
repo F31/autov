@@ -528,3 +528,6 @@
 
 ## 2026-12-20 补记：工作区位置与上次项目重启恢复打包
 - 新增 workspace-session.mjs 仅存 workspace+actor+project 的 view/selection/playhead 与 lastProjectId，加载自动恢复上次项目/视图/选区，切项目与重启不串位置；桌面壳重建 6m01s，最新 zip 25,694,708 字节，SHA-256 cb081db06e4c9923e909660f5f77246f7669c7337a8ff66e27910e637544e3c7，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：失效稳定选区回所属镜头提示打包
+- 新增 selection-recovery.mjs 与 Revision 加载后校验：失效 object 回所属 scene 或 none、clip 回 none、scene 缺失回首个可用 scene，并同步回退持久化位置与 editor.targetMissing 提示；桌面壳重建 6m21s，最新 zip 25,696,208 字节，SHA-256 f9dee59a75db2cfb0764ecb07a0a6c08b7509f22ac6c993a826bc100fec063fd，17 个 manifest 文件/18 条校验和全部一致。

@@ -27,9 +27,10 @@
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入。
    - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）与 resetForProjectSwitch，渲染由工作台注入。
-   - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 经注入 bridge/context/isCurrentResponse 读取 Composition，reset 清空。
+   - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 经注入 bridge/context/isCurrentResponse 读取 Composition，加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
    - `workspace-session.mjs`：非权威本地位置记忆；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/Revision/领域事实；storage 失败静默隔离。
+   - `selection-recovery.mjs`：纯 selection 兼容性检查；object/clip 目标在最新 Composition 中不存在时回到所属 scene 或 none，不复用序号，返回 editor.targetMissing 提示键；scene 缺失回退首个可用 scene。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。

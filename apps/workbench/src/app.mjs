@@ -64,6 +64,7 @@ import { createAiSettingsController } from "./ai-settings-controller.mjs";
 import { createAssistantController } from "./assistant-controller.mjs";
 import { createLocalAiProvider } from "./local-ai-provider.mjs";
 import { createToolDrawer } from "./components/tool-drawer.mjs";
+import { reconcileSelection } from "./selection-recovery.mjs";
 import {
   lastSessionProjectId,
   readProjectPosition,
@@ -95,6 +96,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     });
   }
 
+  function reconcileLoadedSelection(revision) {
+    const result = reconcileSelection(context.selection, revision?.composition);
+    if (!result.changed) return;
+    context = selectContext(context, result.selection);
+    rememberCurrentPosition();
+    if (result.noticeKey) feedback.set(result.noticeKey);
+  }
+
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
   const aiSettings = createAiSettingsController({ storage, render: () => render() });
@@ -104,7 +113,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     bridge,
     render: () => render(),
     getContext: () => context,
-    isCurrentResponse
+    isCurrentResponse,
+    onRevisionLoaded: (revision) => reconcileLoadedSelection(revision)
   });
   const workspaceProjects = createWorkspaceProjectsController({
     bridge,
@@ -884,12 +894,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   function changeView(view) {
+    feedback.clear();
     context = switchViewContext(context, view);
     rememberCurrentPosition();
     render();
   }
 
   function select(selection) {
+    feedback.clear();
     context = selectContext(context, selection);
     rememberCurrentPosition();
     render();
