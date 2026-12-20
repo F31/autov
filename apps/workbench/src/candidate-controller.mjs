@@ -2,6 +2,7 @@ import { syncInspectorDefaults } from "./inspector-defaults.mjs";
 import {
   requestAddImageLayer,
   requestAddAnimation,
+  requestRemoveAnimation,
   requestAddRectLayer,
   requestAddScene,
   requestAddTextLayer,
@@ -188,6 +189,17 @@ export function createCandidateController({
     }, "layer-animation");
   }
 
+  function previewRemoveAnimation(sceneId, animationId) {
+    if (typeof animationId !== "string" || animationId.length === 0) return Promise.resolve();
+    return runPreview(({ context, projectId }) => requestRemoveAnimation({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      sceneId,
+      animationId
+    }), "remove-animation");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -282,6 +294,7 @@ export function createCandidateController({
     previewLayerOpacity,
     previewLayerTransform,
     previewAddAnimation,
+    previewRemoveAnimation,
     replaceInspectorSelection,
     adoptCandidate,
     dismissCandidate,

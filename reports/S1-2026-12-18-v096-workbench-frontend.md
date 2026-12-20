@@ -771,3 +771,10 @@
 - animation-inspector 新增属性 select、结束秒 input、结束值 input、预览按钮和 layer-animation 差异文案；app 注入候选状态与回调；新增中英文文案。
 - 新增 preview builder 测试，扩展 animation Inspector 测试（预览回调、差异文案）；Node 测试合计 134 passed / 0 failed。
 - 桌面壳重建 6m26s，最新部署包 25,704,798 字节，SHA-256 b7410f775a7c6c9cd93e382e075ca7c2894e0e6628f1b41192ef77d962e83b38。
+
+## 补记：R4 Phase 2 RemoveAnimation 候选预览
+- preview-requests 新增 requestRemoveAnimation：校验 animation id 非空，输出 {command:"remove_animation",scene_id,animation_id}。
+- candidate-controller 新增 previewRemoveAnimation(sceneId, animationId)：走既有 runPreview/preview_change 流程，previewKind=remove-animation；不直接删除动画。
+- animation-inspector 每个真实 animation 条目增加“预览移除此动画”按钮（使用稳定 animation.id），kind=remove-animation 时显示 remove diff 文案；app 注入回调。
+- 新增 builder 测试及动画 Inspector 移除预览回调测试；Node 测试合计 135 passed / 0 failed。
+- 桌面壳重建 5m50s，最新部署包 25,705,063 字节，SHA-256 3fc89194e5e7a46f504ca47acd56af4b424cebafd6078146a175e512582d03b9。

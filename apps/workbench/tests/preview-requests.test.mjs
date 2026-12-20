@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   requestAddImageLayer,
   requestAddAnimation,
+  requestRemoveAnimation,
   requestAddRectLayer,
   requestAddScene,
   requestAddTextLayer,
@@ -98,4 +99,14 @@ test("animation preview builder emits a strictly ordered single-segment AddAnima
     ...common, sceneId: "scene-1", layerId: "layer-1", animationId: "a", property: "scale_x",
     seconds: "1", value: "0", startValue: 1
   }), /positive/);
+});
+
+test("animation preview builder emits RemoveAnimation for a stable animation id", () => {
+  const request = requestRemoveAnimation({
+    ...common, sceneId: "scene-1", animationId: "animation-1"
+  });
+  assert.deepEqual(request.commands[0], {
+    command: "remove_animation", scene_id: "scene-1", animation_id: "animation-1"
+  });
+  assert.throws(() => requestRemoveAnimation({ ...common, sceneId: "scene-1", animationId: " " }), /must not be empty/);
 });

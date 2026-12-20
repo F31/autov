@@ -486,6 +486,7 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
   let opacityValue = null;
   let removed = null;
   let animationPreview = null;
+  let removedAnimation = null;
   appendAnimationInspector(parent, {
     document,
     copy: (key) => key,
@@ -515,6 +516,7 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
     onTransformInput: () => {},
     onPreviewTransform: () => {},
     onPreviewAnimation: (sceneId, layer) => { animationPreview = `${sceneId}:${layer.id}`; },
+    onPreviewRemoveAnimation: (sceneId, animationId) => { removedAnimation = `${sceneId}:${animationId}`; },
     onRemoveLayer: (sceneId, layerId) => { removed = `${sceneId}:${layerId}`; }
   });
   const opacityInput = parent.children.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.opacityLabel");
@@ -530,6 +532,8 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
   assert.equal(parent.children.some((node) => node.textContent === "inspector.animationDiff"), true);
   parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.previewAnimation").click();
   assert.equal(animationPreview, "scene-1:layer-1");
+  parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.removeAnimation").click();
+  assert.equal(removedAnimation, "scene-1:anim-1");
 });
 
 test("scene duration and text inspectors forward controlled edits and previews", () => {

@@ -27,6 +27,7 @@ export function appendAnimationInspector(parent, {
   onAnimationSecondsInput = () => {},
   onAnimationValueInput = () => {},
   onPreviewAnimation = () => {},
+  onPreviewRemoveAnimation = () => {},
   onRemoveLayer
 }) {
   parent.append(element(document, "h3", copy("inspector.objectProperties")));
@@ -64,6 +65,15 @@ export function appendAnimationInspector(parent, {
           value: keyframe.value
         })));
       }
+      const removeAnimation = element(document, "button", copy("inspector.removeAnimation"));
+      removeAnimation.type = "button";
+      removeAnimation.addEventListener("click", () => onPreviewRemoveAnimation(selectedScene.id, animation.id));
+      parent.append(removeAnimation);
+    }
+    if (candidatePreview && candidatePreviewKind === "remove-animation") {
+      parent.append(element(document, "p", copy("inspector.animationRemoveDiff", {
+        id: candidatePreview.changed_objects?.[0]?.id ?? "—"
+      })));
     }
   }
   parent.append(element(document, "h3", copy("inspector.animationAddTitle")));

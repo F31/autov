@@ -231,3 +231,15 @@ export function requestAddAnimation({
     }]
   });
 }
+
+export function requestRemoveAnimation({ actorId, projectId, baseRevisionId, sceneId, animationId }) {
+  if (typeof animationId !== "string" || animationId.trim().length === 0) {
+    throw new TypeError("animation id must not be empty");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "remove_animation", scene_id: sceneId, animation_id: animationId.trim() }]
+  });
+}

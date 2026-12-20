@@ -549,3 +549,6 @@
 
 ## 2026-12-20 补记：动画候选预览（AddAnimation）打包
 - 新增 previewAddAnimation/requestAddAnimation 与动画 Inspector 属性/结束秒/结束值/预览按钮，经既有 preview_change/adopt 生成两关键帧 add_animation；桌面壳重建 6m26s，最新 zip 25,704,798 字节，SHA-256 b7410f775a7c6c9cd93e382e075ca7c2894e0e6628f1b41192ef77d962e83b38，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：RemoveAnimation 候选预览打包
+- 新增 requestRemoveAnimation/previewRemoveAnimation 与动画 Inspector 按稳定 animation id 的移除预览按钮；桌面壳重建 5m50s，最新 zip 25,705,063 字节，SHA-256 3fc89194e5e7a46f504ca47acd56af4b424cebafd6078146a175e512582d03b9，17 个 manifest 文件/18 条校验和全部一致。

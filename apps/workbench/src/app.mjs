@@ -813,6 +813,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             onAnimationSecondsInput: (value) => candidate.setAnimationSeconds(value),
             onAnimationValueInput: (value) => candidate.setAnimationValue(value),
             onPreviewAnimation: (sceneId, layer) => void candidate.previewAddAnimation(sceneId, layer),
+            onPreviewRemoveAnimation: (sceneId, animationId) =>
+              void candidate.previewRemoveAnimation(sceneId, animationId),
             onRemoveLayer: (sceneId, layerId) => void candidate.previewRemoveLayer(sceneId, layerId)
           });
         }
