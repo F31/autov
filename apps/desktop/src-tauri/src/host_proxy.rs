@@ -18,6 +18,10 @@ pub struct DesktopState {
 }
 
 impl DesktopState {
+    pub fn workspace(&self) -> &PathBuf {
+        &self.workspace
+    }
+
     pub fn from_environment() -> Result<Self, String> {
         let workspace = match std::env::var_os("AUTOV_WORKSPACE") {
             Some(path) => PathBuf::from(path),

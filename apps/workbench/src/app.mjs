@@ -59,6 +59,8 @@ import { createExportController } from "./export-controller.mjs";
 import { createWorkspaceUiController } from "./workspace-ui-controller.mjs";
 import { createRevisionController } from "./revision-controller.mjs";
 import { createWorkspaceProjectsController } from "./workspace-projects-controller.mjs";
+import { createMediaUrl } from "./media-url.mjs";
+import { createAiSettingsController } from "./ai-settings-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -78,6 +80,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
+  const aiSettings = createAiSettingsController({ storage, render: () => render() });
+  const mediaUrl = createMediaUrl((path, protocol) =>
+    globalThis.window?.__TAURI__?.core?.convertFileSrc?.(path, protocol));
   const revisionController = createRevisionController({
     bridge,
     render: () => render(),
@@ -370,6 +375,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           detailId: assetDetailController.id,
           detailState: assetDetailController.state,
           detail: assetDetailController.data,
+          mediaUrl,
           actionState: assetsController.actionState,
           onQueryChange: (value) => assetsController.setQuery(value),
           onClearSearch: () => assetsController.clearSearch(),
@@ -395,6 +401,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           detailId: jobsController.detailId,
           detailState: jobsController.detailState,
           details: jobsController.details,
+          mediaUrl,
           cancelState: jobsController.cancelState,
           cancelOutcome: jobsController.cancelOutcome,
           onFilterChange: (key) => jobsController.setFilter(key),
@@ -412,7 +419,19 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           workspaceId: runtimeWorkspaceId,
           actorId,
           storageAvailable: Boolean(storage),
-          onLocaleChange: setLocale
+          onLocaleChange: setLocale,
+          statusMessage,
+          localAi: {
+            enabled: aiSettings.enabled,
+            baseUrl: aiSettings.baseUrl,
+            model: aiSettings.model,
+            configured: aiSettings.configured,
+            state: aiSettings.state
+          },
+          onAiEnabledChange: (value) => aiSettings.setEnabled(value),
+          onAiBaseUrlChange: (value) => aiSettings.setBaseUrl(value),
+          onAiModelChange: (value) => aiSettings.setModel(value),
+          onSaveAi: () => aiSettings.save()
         }));
       }
       root.append(header, rail, page);

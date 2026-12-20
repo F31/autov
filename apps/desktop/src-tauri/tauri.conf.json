@@ -19,7 +19,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob: autov-media: http://autov-media.localhost; media-src 'self' blob: autov-media: http://autov-media.localhost; connect-src 'self' http://127.0.0.1:* http://localhost:*"
     }
   },
   "bundle": {

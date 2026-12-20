@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
+import { appendMediaPreview } from "../components/media-preview.mjs";
 
 const ACTIVE_STATES = ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"];
 
@@ -21,6 +22,7 @@ export function renderJobsPage({
   detailId,
   detailState,
   details,
+  mediaUrl,
   cancelState,
   cancelOutcome,
   onFilterChange,
@@ -119,6 +121,9 @@ export function renderJobsPage({
               bytes: artifact.byte_len ?? 0,
               hash: String(artifact.content_hash ?? "").slice(0, 12)
             })));
+            appendMediaPreview(detail, {
+              document, copy, mediaType: artifact.media_type, contentHash: artifact.content_hash, mediaUrl
+            });
           }
           if (details.import_report) {
             detail.append(element(document, "p", copy("jobs.resultImportReport")));

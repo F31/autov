@@ -24,6 +24,7 @@ export function renderMaterialsPage({
   detailId,
   detailState,
   detail,
+  mediaUrl,
   actionState,
   onQueryChange,
   onClearSearch,
@@ -118,6 +119,7 @@ export function renderMaterialsPage({
         detailOpen: detailId === asset.asset_id,
         detailState,
         detail,
+        mediaUrl,
         onPurposeChange: (value) => onPurposeChange(asset.asset_id, value),
         onToggleReference,
         onToggleDetail

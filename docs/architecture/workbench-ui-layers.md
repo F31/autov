@@ -43,6 +43,8 @@
    - `components/new-project-form.mjs`：受控新建项目表单，只渲染 name/state 并转发 onNameChange/onCreate。
    - `components/asset-card.mjs`：素材卡片，只渲染真实 asset/引用状态/GetAsset 详情并转发 attach/detach、purpose、详情回调。
    - `components/delivery-detail.mjs`：验收报告详情与人工复核控件；逐项展示 required_outputs/losses/warnings/evidence_refs 与 ReviewRecord 决策、actor、时间、备注；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host。
+   - `media-url.mjs` / `components/media-preview.mjs`：仅以 64 位小写 content hash 经 Tauri convertFileSrc 生成 `autov-media` URL；白名单 MIME 的图片/视频预览组件，无 bridge/不支持类型时不产生假占位。
+   - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
    - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长，选择意图通过 onSelectScene 回调。
    - `components/timeline.mjs`：时间轴轨道网格；由所选场景真实图层与当前 selection 驱动，点击 clip 通过 onSelectLayer 回调。

@@ -1,4 +1,5 @@
 import { element } from "../dom.mjs";
+import { appendMediaPreview } from "./media-preview.mjs";
 /**
  * Asset library card. Asset facts, reference state and expanded detail are
  * injected; attach/detach and detail loading stay workbench callbacks.
@@ -15,6 +16,7 @@ export function renderAssetCard({
   detailOpen,
   detailState,
   detail,
+  mediaUrl,
   onPurposeChange,
   onToggleReference,
   onToggleDetail
@@ -76,6 +78,12 @@ export function renderAssetCard({
       const usages = detail.usages ?? [];
       const relations = detail.relations ?? [];
       detailNode.append(element(document, "p", copy("materials.representations", { count: representations.length })));
+      const previewedHashes = new Set();
+      if (appendMediaPreview(detailNode, {
+        document, copy, mediaType: asset.media_type, contentHash: asset.content_hash, mediaUrl
+      })) {
+        previewedHashes.add(asset.content_hash);
+      }
       for (const representation of representations) {
         detailNode.append(element(document, "p", copy("materials.representationItem", {
           id: representation.representation_id ?? "",
@@ -83,6 +91,11 @@ export function renderAssetCard({
           type: representation.media_type ?? "",
           hash: String(representation.content_hash ?? "").slice(0, 12)
         })));
+        if (!previewedHashes.has(representation.content_hash) && appendMediaPreview(detailNode, {
+          document, copy, mediaType: representation.media_type, contentHash: representation.content_hash, mediaUrl
+        })) {
+          previewedHashes.add(representation.content_hash);
+        }
       }
       detailNode.append(element(document, "p", copy("materials.usages", { count: usages.length })));
       for (const usage of usages) {

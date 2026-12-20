@@ -513,3 +513,6 @@
 
 ## 2026-12-20 补记：交付验收详情真实依据 UI 打包
 - 交付验收详情逐项展示 RequiredOutput 满足/缺失与产物数量、losses、warnings、evidence_refs、ReviewRecord 决策/actor/时间/备注，新增中英文 delivery.outputItem/outputSatisfied/outputMissing/lossItem/warningItem/evidenceItem/reviewRecord/reviewRecordNote/decision 文案；桌面壳重建 5m32s，最新 zip 25,659,657 字节，SHA-256 683006438ee5096274ce75b513be2a522469d6d7c77e3380af281c52529c36ae，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：受控媒体只读协议与默认关闭本地 AI 适配打包
+- 用户明确批准受控媒体协议与仅本地用户配置 OpenAI 兼容端点；新增 V09-ADR10 与 local-media-adapters 规格。Tauri autov-media 只读协议、CSP、前端真实媒体预览已加入，桌面 Rust media_protocol 2 passed；Node 测试 115 passed / 0 failed；最终桌面壳重建 8m19s（修复新增 dead_code 警告后为无警告构建），最新 zip 25,686,579 字节，SHA-256 370cfe4c3b4a15446135073ea1348c061c6b7d979d1e7b88f227998c2a392015，17 个 manifest 文件/18 条校验和全部一致。

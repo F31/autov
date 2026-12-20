@@ -703,3 +703,8 @@
 ## 补记：交付验收详情真实依据 UI
 - delivery-detail 新增真实 RequiredOutput 逐项状态/产物数、losses、warnings、evidence_refs、ReviewRecord 决策/actor/复核时间/备注展示与中英文文案；新增组件测试，Node 测试合计 111 passed / 0 failed。
 - 桌面壳重建 5m32s，最新部署包 25,659,657 字节，SHA-256 683006438ee5096274ce75b513be2a522469d6d7c77e3380af281c52529c36ae。
+
+## 补记：受控媒体只读协议与本地 AI Provider 合同（用户批准范围）
+- 媒体：新增 Tauri media_protocol.rs 仅提供 <workspace>/.autov/blobs/<64位小写hash> 只读 GET/HEAD，canonical 根前缀校验，文件魔数白名单 PNG/JPEG/GIF/WebP/MP4/WebM（拒绝 SVG/HTML），图片≤16MiB、视频≤512MiB、单块≤8MiB，支持单 Range/206/416；CSP img-src/media-src 仅新增 autov-media: 与 http://autov-media.localhost。工作台新增 content-hash URL 转换与 media-preview 组件，接入资产详情 representations 与任务产物 artifacts。桌面 Rust media_protocol 2 passed；真实 GUI 解码/播放未实测。
+- AI：新增 local-ai-provider.mjs（loopback HTTP only，POST <baseUrl>/chat/completions，stream:false，超时/错误/空响应显式错误）与 ai-settings-controller.mjs（默认关闭，仅保存 enabled/baseUrl/model，非密钥；无内置远程/密钥/自动调用/模型下载）；设置页展示本地端点配置与状态，CSP connect-src 仅新增 127.0.0.1 与 localhost HTTP。用真实本地 Node HTTP 服务器验证请求契约；未提供可用本地模型，因此真实模型推理/质量/延迟证据仍为 not_run，不宣称接入完成。
+- 契约/架构：新增 docs/adr/V09-ADR10.md 与 openspec/changes/build-base-v092/specs/local-media-adapters/spec.md；Node 测试 115 passed / 0 failed；桌面 Rust 单测 2 passed；部署包与哈希见二进制发布报告补记。
