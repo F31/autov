@@ -432,3 +432,6 @@
 
 ## 2026-12-20 补记：Scene Duration/Text Inspector 组件模块化打包
 - 抽出 components/scene-duration-inspector.mjs、components/text-inspector.mjs 并删除旧内联代码；桌面壳重建 5m16s，最新 zip 25,631,659 字节，SHA-256 96bef4ad93d640a108580f5f146a922b2b0144225ea5d214450d2c457e93581f，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：候选命令面板组件模块化打包
+- 抽出 components/candidate-panel.mjs 并删除旧内联候选面板；桌面壳重建 5m31s，最新 zip 25,631,814 字节，SHA-256 e6feb004726a3a3f8b5d23a4c9ee064c197f05d46603c25f2c8b0128ef961870，17 个 manifest 文件/18 条校验和全部一致。

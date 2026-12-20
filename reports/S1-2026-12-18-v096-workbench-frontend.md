@@ -585,3 +585,7 @@
 ## 补记：Scene Duration/Text Inspector 组件模块化
 - 场景时长与文本改写 Inspector 从 app.mjs 抽为 components/scene-duration-inspector.mjs、components/text-inspector.mjs；受控输入、差异与 preview/selection 回调注入，真实候选状态归工作台；删除旧内联代码；新增组件单测，Node 测试合计 82 passed / 0 failed。
 - 桌面壳重建 5m16s，最新部署包 25,631,659 字节，SHA-256 96bef4ad93d640a108580f5f146a922b2b0144225ea5d214450d2c457e93581f。
+
+## 补记：候选命令面板组件模块化
+- 高级候选命令 JSON、preview/采用/取消与候选状态从 app.mjs 抽为 components/candidate-panel.mjs；组件只渲染并转发命令编辑/preview/adopt/cancel 意图，Host 调用仍归工作台；删除旧内联代码；新增组件单测，Node 测试合计 83 passed / 0 failed。
+- 桌面壳重建 5m31s，最新部署包 25,631,814 字节，SHA-256 e6feb004726a3a3f8b5d23a4c9ee064c197f05d46603c25f2c8b0128ef961870。

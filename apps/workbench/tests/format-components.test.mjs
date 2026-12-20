@@ -18,6 +18,7 @@ import { renderTimelineInspector } from "../src/components/timeline-inspector.mj
 import { appendAnimationInspector } from "../src/components/animation-inspector.mjs";
 import { appendSceneDurationInspector } from "../src/components/scene-duration-inspector.mjs";
 import { appendTextInspector } from "../src/components/text-inspector.mjs";
+import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -484,4 +485,32 @@ test("scene duration and text inspectors forward controlled edits and previews",
   preview.click();
   assert.equal(previewText, true);
   assert.ok(textParent.children.some((node) => node.className === "diff-panel"));
+});
+
+test("candidate panel renders preview lifecycle and forwards command intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  const calls = [];
+  appendCandidatePanel(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    commandsJson: "[]",
+    preview: { changed_objects: [{}, {}] },
+    state: "idle",
+    onCommandsChange: (value) => calls.push(`edit:${value}`),
+    onPreview: () => calls.push("preview"),
+    onAdopt: () => calls.push("adopt"),
+    onCancel: () => calls.push("cancel")
+  });
+  const input = parent.children.find((node) => node.tagName === "textarea");
+  input.value = "[]";
+  for (const listener of input.listeners) if (listener.type === "input") listener.listener();
+  assert.deepEqual(calls, ["edit:[]"]);
+  const buttons = parent.children.filter((node) => node.tagName === "button");
+  buttons.find((node) => node.textContent === "candidates.preview").click();
+  buttons.find((node) => node.textContent === "candidates.adopt").click();
+  buttons.find((node) => node.textContent === "candidates.cancel").click();
+  assert.deepEqual(calls.slice(1), ["preview", "adopt", "cancel"]);
 });

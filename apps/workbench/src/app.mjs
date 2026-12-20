@@ -36,6 +36,7 @@ import { renderTimelineInspector } from "./components/timeline-inspector.mjs";
 import { appendAnimationInspector } from "./components/animation-inspector.mjs";
 import { appendSceneDurationInspector } from "./components/scene-duration-inspector.mjs";
 import { appendTextInspector } from "./components/text-inspector.mjs";
+import { appendCandidatePanel } from "./components/candidate-panel.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -911,40 +912,19 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onPreviewText: () => void previewTextRewrite(selectedScene.id, selectedTextLayer.id)
         });
       }
-      right.append(element(document, "h3", copy("candidates.advanced")));
-      const candidateInput = element(document, "textarea");
-      candidateInput.className = "field code-field";
-      markFocusable(candidateInput, "candidate.input");
-      candidateInput.setAttribute("aria-label", copy("candidates.commandsLabel"));
-      candidateInput.placeholder = copy("candidates.commandsLabel");
-      candidateInput.value = candidateCommandsJson;
-      candidateInput.addEventListener("input", () => {
-        candidateCommandsJson = candidateInput.value;
+      appendCandidatePanel(right, {
+        document,
+        copy,
+        markFocusable,
+        statusMessage,
+        commandsJson: candidateCommandsJson,
+        preview: candidatePreview,
+        state: candidateState,
+        onCommandsChange: (value) => { candidateCommandsJson = value; },
+        onPreview: () => void previewCandidate(),
+        onAdopt: () => void adoptCandidate(),
+        onCancel: () => void dismissCandidate()
       });
-      right.append(candidateInput);
-      const previewButton = element(document, "button", copy("candidates.preview"));
-      previewButton.type = "button";
-      markFocusable(previewButton, "candidate.preview");
-      previewButton.addEventListener("click", () => void previewCandidate());
-      right.append(previewButton);
-      if (candidatePreview) {
-        right.append(element(document, "p", copy("candidates.changed", {
-          count: candidatePreview.changed_objects?.length ?? 0
-        })));
-        const adoptButton = element(document, "button", copy("candidates.adopt"));
-        adoptButton.className = "primary";
-        markFocusable(adoptButton, "candidate.adopt");
-        adoptButton.type = "button";
-        adoptButton.addEventListener("click", () => void adoptCandidate());
-        const cancelButton = element(document, "button", copy("candidates.cancel"));
-        markFocusable(cancelButton, "candidate.cancel");
-        cancelButton.type = "button";
-        cancelButton.addEventListener("click", () => void dismissCandidate());
-        right.append(adoptButton, cancelButton);
-      }
-      for (const state of ["adopting", "adopted", "dismissed", "failed"]) {
-        if (candidateState === state) right.append(statusMessage(document, copy(`candidates.${state}`)));
-      }
 
       const checkButton = element(document, "button", copy("checks.refresh"));
       markFocusable(checkButton, "checks.refresh");
