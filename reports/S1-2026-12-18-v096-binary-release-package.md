@@ -420,3 +420,6 @@
 
 ## 2026-12-20 补记：stage 预览组件模块化打包
 - 抽出 components/stage-canvas.mjs 并删除旧内联 canvas 构建；桌面壳重建 4m59s，最新 zip 25,625,795 字节，SHA-256 8324431d6c37464bccf44c0160cd214053d3880f27b33c54caaae6e68751df68，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：transport 组件模块化打包
+- 抽出 components/transport.mjs 并删除旧内联 transport 构建；桌面壳重建 5m47s，最新 zip 25,626,595 字节，SHA-256 8e93f5223266f2cf36ebb7086855c30a4db1e2738061ed374c1cb48fe429bf8c，17 个 manifest 文件/18 条校验和全部一致。

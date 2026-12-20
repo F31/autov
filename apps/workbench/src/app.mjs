@@ -30,6 +30,7 @@ import { renderProjectMenu } from "./components/project-menu.mjs";
 import { renderStoryboard } from "./components/storyboard.mjs";
 import { renderTimeline } from "./components/timeline.mjs";
 import { renderStageCanvas } from "./components/stage-canvas.mjs";
+import { renderTransport } from "./components/transport.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -757,74 +758,36 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           render();
         }
       }));
-      const transport = element(document, "div");
-      transport.className = "transport";
       const totalMs = scenes.reduce((sum, scene) => sum + (
         scene.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) * 1000 : 0
       ), 0);
       const playheadMs = totalMs > 0 ? Math.min(context.playheadMs, totalMs) : 0;
-      const timecode = element(document, "span", copy("stage.timecode", {
-        current: (playheadMs / 1000).toFixed(1),
-        total: (totalMs / 1000).toFixed(1)
-      }));
-      transport.append(timecode, element(document, "span", copy("stage.canvasSize", {
-        width: canvasSpec.width ?? "—",
-        height: canvasSpec.height ?? "—"
-      })));
-      const playButton = element(document, "button", isPlaying ? "⏸" : "▶");
-      playButton.type = "button";
-      markFocusable(playButton, "stage.play");
-      playButton.setAttribute("aria-label", copy(isPlaying ? "stage.pause" : "stage.play"));
-      playButton.disabled = totalMs <= 0;
-      playButton.addEventListener("click", () => togglePlayback());
-      transport.append(playButton);
-      let scrub = null;
       const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
-      const previousScene = element(document, "button", "◀");
-      previousScene.type = "button";
-      markFocusable(previousScene, "stage.prevScene");
-      previousScene.setAttribute("aria-label", copy("stage.prevScene"));
-      previousScene.disabled = currentSceneIndex <= 0;
-      previousScene.addEventListener("click", () => {
-        if (currentSceneIndex <= 0) return;
-        context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
-        render();
-      });
-      const nextScene = element(document, "button", "▶");
-      nextScene.type = "button";
-      markFocusable(nextScene, "stage.nextScene");
-      nextScene.setAttribute("aria-label", copy("stage.nextScene"));
-      nextScene.disabled = currentSceneIndex < 0 || currentSceneIndex >= scenes.length - 1;
-      nextScene.addEventListener("click", () => {
-        if (currentSceneIndex < 0 || currentSceneIndex >= scenes.length - 1) return;
-        context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
-        render();
-      });
-      transport.append(previousScene, nextScene);
-      if (totalMs > 0) {
-        scrub = element(document, "input");
-        scrub.type = "range";
-        scrub.className = "scrub";
-        markFocusable(scrub, "stage.scrub");
-        scrub.min = "0";
-        scrub.max = String(totalMs / 1000);
-        scrub.step = "0.1";
-        scrub.value = String(playheadMs / 1000);
-        scrub.setAttribute("aria-label", copy("stage.playhead"));
-        scrub.addEventListener("input", () => {
-          const raw = Number(scrub.value);
-          if (!Number.isFinite(raw)) return;
-          const next = Math.max(0, Math.min(totalMs, raw * 1000));
+      const transportView = renderTransport({
+        document,
+        copy,
+        markFocusable,
+        totalMs,
+        playheadMs,
+        canvasSpec,
+        isPlaying,
+        currentSceneIndex,
+        sceneCount: scenes.length,
+        onTogglePlayback: () => togglePlayback(),
+        onPreviousScene: () => {
+          context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
+          render();
+        },
+        onNextScene: () => {
+          context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
+          render();
+        },
+        onScrub: (next) => {
           context = setPlayheadContext(context, next);
-          timecode.textContent = copy("stage.timecode", {
-            current: (next / 1000).toFixed(1),
-            total: (totalMs / 1000).toFixed(1)
-          });
-        });
-        transport.append(scrub);
-      }
-      playbackRefs = { totalMs, timecode, scrub, playButton };
-      center.append(transport);
+        }
+      });
+      playbackRefs = transportView.playbackRefs;
+      center.append(transportView.transport);
       center.append(renderStoryboard({
         document,
         copy,

@@ -12,6 +12,7 @@ import { renderProjectMenu } from "../src/components/project-menu.mjs";
 import { renderStoryboard } from "../src/components/storyboard.mjs";
 import { renderTimeline } from "../src/components/timeline.mjs";
 import { renderStageCanvas } from "../src/components/stage-canvas.mjs";
+import { renderTransport } from "../src/components/transport.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -343,4 +344,37 @@ test("stage canvas renders real layer properties and forwards layer selection", 
   assert.ok(textLayer.getAttribute("style").includes("translate(9px, 2px)"));
   previewLayers.children[1].click();
   assert.equal(selectedLayer, "layer-2");
+});
+
+test("transport component updates timecode on scrub and forwards playback intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let toggled = false;
+  let scrubbed = null;
+  const view = renderTransport({
+    document,
+    copy: (key, values = {}) => `${key}:${values.current ?? ""}/${values.total ?? ""}/${values.width ?? ""}`,
+    markFocusable: () => {},
+    totalMs: 5000,
+    playheadMs: 1000,
+    canvasSpec: { width: 1920, height: 1080 },
+    isPlaying: false,
+    currentSceneIndex: 0,
+    sceneCount: 2,
+    onTogglePlayback: () => { toggled = true; },
+    onPreviousScene: () => {},
+    onNextScene: () => {},
+    onScrub: (ms) => { scrubbed = ms; }
+  });
+  assert.equal(view.playbackRefs.scrub.max, "5");
+  assert.equal(view.playbackRefs.scrub.value, "1");
+  view.playbackRefs.scrub.value = "3.5";
+  for (const listener of view.playbackRefs.scrub.listeners) {
+    if (listener.type === "input") listener.listener();
+  }
+  assert.equal(scrubbed, 3500);
+  assert.ok(view.playbackRefs.timecode.textContent.includes("3.5/5.0"));
+  const play = view.transport.children.find((node) => node.tagName === "button" && node.textContent === "▶");
+  assert.ok(play);
+  play.click();
+  assert.equal(toggled, true);
 });

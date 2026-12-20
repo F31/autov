@@ -569,3 +569,7 @@
 ## 补记：stage 预览组件模块化
 - 预览工具条与 canvas 从 app.mjs 抽为 components/stage-canvas.mjs；真实 Text/Rect/Image 属性生成 DOM 样式，图层选择通过 onSelectLayer 回调；删除旧内联 canvas 构建；新增 stage 组件单测，Node 测试合计 78 passed / 0 failed。
 - 桌面壳重建 4m59s，最新部署包 25,625,795 字节，SHA-256 8324431d6c37464bccf44c0160cd214053d3880f27b33c54caaae6e68751df68。
+
+## 补记：transport 组件模块化
+- 播放/上一/下一/scrub/timecode 从 app.mjs 抽为 components/transport.mjs；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 归工作台；删除旧内联代码；新增 transport 单测，Node 测试合计 79 passed / 0 failed。
+- 桌面壳重建 5m47s，最新部署包 25,626,595 字节，SHA-256 8e93f5223266f2cf36ebb7086855c30a4db1e2738061ed374c1cb48fe429bf8c。
