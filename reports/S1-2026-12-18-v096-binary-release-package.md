@@ -507,3 +507,6 @@
 
 ## 2026-12-20 补记：检查覆盖元数据 UI 打包
 - 检查面板展示 CheckSnapshot scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts，并补充 coverage/scope 中英文标签；桌面壳重建 6m19s，最新 zip 25,658,530 字节，SHA-256 067a52234a7715d488c989a4c77c63b8a9356a63a865b1441684ae88e0560098，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：导出预检真实元数据 UI 打包
+- 导出面板展示 PreparedExport 的 head_revision_number/scene_count/duration_ms/empty 与 ExportBinding 的 ignored_draft_ids 数量，补充中英文 summary/empty/boundMeta 文案；桌面壳重建 5m28s，最新 zip 25,659,016 字节，SHA-256 d0256b3b8800c290dac7cc4f2541461292dc49ffc61483b50c3ff03c08ec19e6，17 个 manifest 文件/18 条校验和全部一致。

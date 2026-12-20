@@ -694,3 +694,8 @@
 - 检查面板新增真实 CheckSnapshot 的规则集版本、输入摘要、complete、逐 scope coverage/reason/issue_count 与 draft_counts 展示；补充 coverage/scope 中英文 i18n；扩展组件测试，Node 测试仍为 110 passed / 0 failed。
 - 说明：Host 当前没有 analysis 记录/模型合同，analysis scope 显示真实的 NotApplicable（原因来自 Host）而不是伪造已执行。
 - 桌面壳重建 6m19s，最新部署包 25,658,530 字节，SHA-256 067a52234a7715d488c989a4c77c63b8a9356a63a865b1441684ae88e0560098。
+
+## 补记：导出预检真实元数据 UI
+- 导出面板新增 PreparedExport 的 revision 号、场景数、时长、empty 警告展示；确认导出后展示 ExportBinding 已忽略草稿数量；新增中英文 export.summary/export.empty/export.boundMeta；扩展组件测试，Node 测试仍为 110 passed / 0 failed。
+- GUI 通道核验：本轮按技能解析 Orca CLI，环境变量 ORCA_CLI_COMMAND/ORCA_DEV_REPO_ROOT/ORCA_TERMINAL_HANDLE 均未设置且 PATH 无 orca 可执行文件；按技能规则未改用其他可执行文件，真实 GUI 验收仍阻塞。
+- 桌面壳重建 5m28s，最新部署包 25,659,016 字节，SHA-256 d0256b3b8800c290dac7cc4f2541461292dc49ffc61483b50c3ff03c08ec19e6。

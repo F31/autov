@@ -18,6 +18,14 @@ export function appendExportPanel(parent, {
   exportButton.addEventListener("click", () => onPrepare());
   parent.append(element(document, "h3", copy("export.label")), exportButton);
   if (prepared) {
+    parent.append(element(document, "p", copy("export.summary", {
+      number: prepared.head_revision_number ?? "—",
+      scenes: prepared.scene_count ?? 0,
+      seconds: ((prepared.duration_ms ?? 0) / 1000).toFixed(1)
+    })));
+    if (prepared.empty) {
+      parent.append(statusMessage(document, copy("export.empty")));
+    }
     if (prepared.draft_count > 0) {
       parent.append(statusMessage(document, copy("export.draftWarning", { count: prepared.draft_count })));
       const reviewDrafts = element(document, "button", copy("export.reviewDrafts"));
@@ -34,5 +42,8 @@ export function appendExportPanel(parent, {
   }
   if (bound) {
     parent.append(statusMessage(document, copy("export.bound", { number: bound.revision_number })));
+    parent.append(element(document, "p", copy("export.boundMeta", {
+      count: (bound.ignored_draft_ids ?? []).length
+    })));
   }
 }

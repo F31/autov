@@ -422,6 +422,9 @@ const messages = {
     "export.prepare": "准备导出",
     "export.bound": "已绑定 Revision {number}",
     "export.draftWarning": "存在 {count} 份未采用草稿",
+    "export.summary": "Revision {number} · {scenes} 个场景 · {seconds} 秒",
+    "export.empty": "当前版本为空，不能导出。",
+    "export.boundMeta": "本次导出已忽略草稿 {count} 份",
     "export.reviewDrafts": "查看草稿",
     "export.continueAdopted": "继续导出已采用版"
   },
@@ -846,6 +849,9 @@ const messages = {
     "export.prepare": "Prepare export",
     "export.bound": "Bound to Revision {number}",
     "export.draftWarning": "You have {count} unadopted drafts",
+    "export.summary": "Revision {number} · {scenes} scenes · {seconds}s",
+    "export.empty": "The current revision is empty and cannot be exported.",
+    "export.boundMeta": "Drafts ignored by this export: {count}",
     "export.reviewDrafts": "Review drafts",
     "export.continueAdopted": "Continue with adopted version"
   }

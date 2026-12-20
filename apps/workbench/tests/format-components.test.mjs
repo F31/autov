@@ -577,7 +577,14 @@ test("export panel and assistant drawer forward Host/manual boundary intents", (
     copy: (key) => key,
     markFocusable: () => {},
     statusMessage: (_document, text) => text,
-    prepared: { draft_count: 2, head_revision_id: "r7" },
+    prepared: {
+      draft_count: 2,
+      head_revision_id: "r7",
+      head_revision_number: 7,
+      scene_count: 3,
+      duration_ms: 12500,
+      empty: false
+    },
     bound: null,
     onPrepare: () => calls.push("prepare"),
     onReviewDrafts: () => calls.push("review-drafts"),
@@ -586,6 +593,22 @@ test("export panel and assistant drawer forward Host/manual boundary intents", (
   parent.children.find((node) => node.textContent === "export.reviewDrafts").click();
   parent.children.find((node) => node.textContent === "export.continueAdopted").click();
   assert.deepEqual(calls, ["review-drafts", "continue"]);
+  assert.ok(parent.children.some((node) => node.textContent === "export.summary"));
+  assert.ok(parent.children.includes("export.draftWarning"));
+  const boundPanel = new Button("aside");
+  appendExportPanel(boundPanel, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    prepared: null,
+    bound: { revision_number: 7, ignored_draft_ids: ["d1", "d2"] },
+    onPrepare: () => {},
+    onReviewDrafts: () => {},
+    onContinue: () => {}
+  });
+  assert.ok(boundPanel.children.includes("export.bound"));
+  assert.ok(boundPanel.children.some((node) => node.textContent === "export.boundMeta"));
   const drawer = renderAssistantDrawer({
     document,
     copy: (key) => key,
