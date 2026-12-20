@@ -630,3 +630,7 @@
 - 新增 playback-controller.mjs，拥有 timer/isPlaying/refs；playhead 读/写与 render/copy 通过依赖注入，切换项目用 reset、销毁用 destroy；删除 app.mjs 旧 isPlaying/playbackTimer/playbackRefs 与 stopPlayback/togglePlayback；新增 fake timer 单测（tick/timecode/scrub/end-stop/restart/reset），Node 测试合计 94 passed / 0 failed。
 - 清理无用 i18n 中英文键 app.subtitle、candidates.title、export.failed、export.confirmFailed、export.cancel；删除未使用的 shortHash helper 与对应断言。
 - 桌面壳重建 5m07s，最新部署包 25,639,469 字节，SHA-256 bc5d786cd5f3f6828cc29e06408f094d3c6045b64ecf3da051ab241c69721453。
+
+## 补记：素材详情 action/state 功能切片
+- 新增 asset-detail-controller.mjs：拥有 id/data/state、toggle 展开/收起、reset；通过注入 bridge.getAsset 加载，切换/关闭后忽略迟到响应；删除 app.mjs 中 assetDetailId/assetDetail/assetDetailState 与 toggleAssetDetail；新增延迟响应测试，Node 测试合计 95 passed / 0 failed。
+- 桌面壳重建 5m31s，最新部署包 25,640,136 字节，SHA-256 184d43faa2565c3626f93983cb5d1982b00408645c5d8b6b3a1918c176da4a51。

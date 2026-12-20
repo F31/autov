@@ -465,3 +465,6 @@
 
 ## 2026-12-20 补记：播放状态切片与旧 helper/i18n 清理打包
 - 新增 playback-controller.mjs 功能切片并删除 app 内旧 isPlaying/playbackTimer/playbackRefs 与 stopPlayback/togglePlayback；清理未使用 i18n/helper；桌面壳重建 5m07s，最新 zip 25,639,469 字节，SHA-256 bc5d786cd5f3f6828cc29e06408f094d3c6045b64ecf3da051ab241c69721453，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：素材详情 action/state 功能切片打包
+- 新增 asset-detail-controller.mjs 并删除 app 内 assetDetailId/assetDetail/assetDetailState 与 toggleAssetDetail；桌面壳重建 5m31s，最新 zip 25,640,136 字节，SHA-256 184d43faa2565c3626f93983cb5d1982b00408645c5d8b6b3a1918c176da4a51，17 个 manifest 文件/18 条校验和全部一致。

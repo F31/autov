@@ -14,6 +14,7 @@
 3. **Session state**
    - `editor-context.mjs` 只保存临时窗口状态：view / selection / playhead / generation。
    - `playback-controller.mjs`：播放状态切片（isPlaying/timer/refs）；playhead 与 render 由工作台注入，reset/destroy 清理定时器，不访问 Host。
+   - `asset-detail-controller.mjs`：素材详情状态切片（id/data/state）；通过注入的 bridge.getAsset 加载，切换/关闭后忽略迟到响应，reset 清理。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。

@@ -58,6 +58,7 @@ import {
   requestSetLayerText
 } from "./preview-requests.mjs";
 import { createPlaybackController } from "./playback-controller.mjs";
+import { createAssetDetailController } from "./asset-detail-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -133,9 +134,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetAvailabilityFilter = "all";
   let assetScopeFilter = "all";
   let assetPurposes = {};
-  let assetDetailId = null;
-  let assetDetail = null;
-  let assetDetailState = "idle";
   let jobs = [];
   let jobsState = "idle";
   let jobFilter = "all";
@@ -152,6 +150,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getPlayheadMs: () => context.playheadMs,
     setPlayheadMs: (next) => { context = { ...context, playheadMs: next }; },
     copy,
+    render: () => render()
+  });
+  const assetDetailController = createAssetDetailController({
+    bridge,
     render: () => render()
   });
 
@@ -360,9 +362,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           assetsState,
           projectAssets,
           purposes: assetPurposes,
-          detailId: assetDetailId,
-          detailState: assetDetailState,
-          detail: assetDetail,
+          detailId: assetDetailController.id,
+          detailState: assetDetailController.state,
+          detail: assetDetailController.data,
           actionState: assetActionState,
           onQueryChange: (value) => {
             assetQuery = value;
@@ -391,7 +393,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             render();
           },
           onToggleReference: (asset, attached, purpose) => void toggleAssetReference(asset, attached, purpose),
-          onToggleDetail: (asset) => void toggleAssetDetail(asset)
+          onToggleDetail: (asset) => void assetDetailController.toggle(asset)
         }));
       } else if (activePage === "jobs") {
         page.append(...renderJobsPage({
@@ -891,9 +893,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetAvailabilityFilter = "all";
     assetScopeFilter = "all";
     assetPurposes = {};
-    assetDetailId = null;
-    assetDetail = null;
-    assetDetailState = "idle";
+    assetDetailController.reset();
     jobs = [];
     jobsState = "idle";
     jobFilter = "all";
@@ -1233,30 +1233,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (isCurrentResponse(context, startGeneration, projectId)) assetActionState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function toggleAssetDetail(asset) {
-    if (!bridge || !asset?.asset_id) return;
-    if (assetDetailId === asset.asset_id) {
-      assetDetailId = null;
-      assetDetail = null;
-      assetDetailState = "idle";
-      render();
-      return;
-    }
-    assetDetailId = asset.asset_id;
-    assetDetail = null;
-    assetDetailState = "loading";
-    render();
-    try {
-      const loaded = await bridge.getAsset({ assetId: asset.asset_id });
-      if (assetDetailId !== asset.asset_id) return;
-      assetDetail = loaded;
-      assetDetailState = "ready";
-    } catch {
-      if (assetDetailId === asset.asset_id) assetDetailState = "failed";
-    }
-    render();
   }
 
   async function loadDrafts() {
