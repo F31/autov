@@ -16,6 +16,8 @@ import { renderTransport } from "../src/components/transport.mjs";
 import { renderBriefInspector } from "../src/components/brief-inspector.mjs";
 import { renderTimelineInspector } from "../src/components/timeline-inspector.mjs";
 import { appendAnimationInspector } from "../src/components/animation-inspector.mjs";
+import { appendSceneDurationInspector } from "../src/components/scene-duration-inspector.mjs";
+import { appendTextInspector } from "../src/components/text-inspector.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -431,4 +433,55 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
   const remove = parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.removeLayer");
   remove.click();
   assert.equal(removed, "scene-1:layer-1");
+});
+
+test("scene duration and text inspectors forward controlled edits and previews", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const durationParent = new Button("aside");
+  let durationValue = null;
+  let durationPreview = false;
+  appendSceneDurationInspector(durationParent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selectedScene: { id: "scene-1" },
+    selectedFixedDuration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+    candidateDuration: "5",
+    candidatePreview: { changed_objects: [] },
+    candidatePreviewKind: "scene-duration",
+    onDurationInput: (value) => { durationValue = value; },
+    onPreviewDuration: () => { durationPreview = true; }
+  });
+  const durationInput = durationParent.children.find((node) => node.tagName === "input");
+  durationInput.value = "7.5";
+  for (const listener of durationInput.listeners) if (listener.type === "input") listener.listener();
+  assert.equal(durationValue, "7.5");
+  const previewDuration = durationParent.children.find((node) => node.textContent === "inspector.previewDuration");
+  previewDuration.click();
+  assert.equal(durationPreview, true);
+  const textParent = new Button("aside");
+  let textValue = null;
+  let previewText = false;
+  appendTextInspector(textParent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selectedTextLayer: { id: "layer-1", content: { kind: "text", text: "Original" } },
+    candidateText: "Candidate",
+    replacement: "Replacement",
+    candidatePreview: { changed_objects: [] },
+    candidatePreviewKind: "text",
+    onTextInput: (value) => { textValue = value; },
+    onReplacementInput: () => {},
+    onReplaceSelection: () => {},
+    onPreviewText: () => { previewText = true; }
+  });
+  const textInput = textParent.children.find((node) => node.tagName === "textarea");
+  textInput.value = "Edited";
+  for (const listener of textInput.listeners) if (listener.type === "input") listener.listener();
+  assert.equal(textValue, "Edited");
+  const preview = textParent.children.find((node) => node.textContent === "inspector.previewText");
+  preview.click();
+  assert.equal(previewText, true);
+  assert.ok(textParent.children.some((node) => node.className === "diff-panel"));
 });

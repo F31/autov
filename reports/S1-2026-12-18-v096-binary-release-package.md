@@ -429,3 +429,6 @@
 
 ## 2026-12-20 补记：Animation Inspector 组件模块化打包
 - 抽出 components/animation-inspector.mjs 并删除旧内联动画面板；桌面壳重建 5m19s，最新 zip 25,630,231 字节，SHA-256 5ec1b392156b3c05adeedc9e526122f75be8c82d6e857254e655246227424f33，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：Scene Duration/Text Inspector 组件模块化打包
+- 抽出 components/scene-duration-inspector.mjs、components/text-inspector.mjs 并删除旧内联代码；桌面壳重建 5m16s，最新 zip 25,631,659 字节，SHA-256 96bef4ad93d640a108580f5f146a922b2b0144225ea5d214450d2c457e93581f，17 个 manifest 文件/18 条校验和全部一致。

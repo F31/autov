@@ -32,6 +32,8 @@
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。
    - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成。
    - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异，所有 preview/remove 意图通过回调交回工作台。
+   - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
+   - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；preview 回调交回工作台。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
    - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。

@@ -581,3 +581,7 @@
 ## 补记：Animation Inspector 组件模块化
 - 动画 Inspector 从 app.mjs 抽为 components/animation-inspector.mjs；受控 opacity/transform 候选值与 preview/remove_layer 回调注入，组件不直接调用 Host；删除旧内联代码；新增组件单测，Node 测试合计 81 passed / 0 failed。
 - 桌面壳重建 5m19s，最新部署包 25,630,231 字节，SHA-256 5ec1b392156b3c05adeedc9e526122f75be8c82d6e857254e655246227424f33。
+
+## 补记：Scene Duration/Text Inspector 组件模块化
+- 场景时长与文本改写 Inspector 从 app.mjs 抽为 components/scene-duration-inspector.mjs、components/text-inspector.mjs；受控输入、差异与 preview/selection 回调注入，真实候选状态归工作台；删除旧内联代码；新增组件单测，Node 测试合计 82 passed / 0 failed。
+- 桌面壳重建 5m16s，最新部署包 25,631,659 字节，SHA-256 96bef4ad93d640a108580f5f146a922b2b0144225ea5d214450d2c457e93581f。

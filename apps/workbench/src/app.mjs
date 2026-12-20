@@ -34,6 +34,8 @@ import { renderTransport } from "./components/transport.mjs";
 import { renderBriefInspector } from "./components/brief-inspector.mjs";
 import { renderTimelineInspector } from "./components/timeline-inspector.mjs";
 import { appendAnimationInspector } from "./components/animation-inspector.mjs";
+import { appendSceneDurationInspector } from "./components/scene-duration-inspector.mjs";
+import { appendTextInspector } from "./components/text-inspector.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -872,32 +874,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           candidateDuration = String(durationSeconds(selectedFixedDuration));
           candidateDurationSceneId = selectedScene.id;
         }
-        right.append(element(document, "h3", copy("inspector.sceneDuration")));
-        right.append(element(document, "p", copy("inspector.durationHint")));
-        const durationInput = element(document, "input");
-        durationInput.type = "number";
-        durationInput.min = "0.1";
-        durationInput.step = "0.1";
-        durationInput.className = "field";
-        durationInput.setAttribute("aria-label", copy("inspector.durationLabel"));
-        markFocusable(durationInput, "inspector.duration");
-        durationInput.value = candidateDuration;
-        durationInput.addEventListener("input", () => {
-          candidateDuration = durationInput.value;
+        appendSceneDurationInspector(right, {
+          document,
+          copy,
+          markFocusable,
+          selectedScene,
+          selectedFixedDuration,
+          candidateDuration,
+          candidatePreview,
+          candidatePreviewKind,
+          onDurationInput: (value) => { candidateDuration = value; },
+          onPreviewDuration: (scene) => void previewSceneDuration(scene)
         });
-        right.append(durationInput);
-        const durationPreview = element(document, "button", copy("inspector.previewDuration"));
-        durationPreview.className = "primary";
-        durationPreview.type = "button";
-        markFocusable(durationPreview, "inspector.previewDuration");
-        durationPreview.addEventListener("click", () => void previewSceneDuration(selectedScene));
-        right.append(durationPreview);
-        if (candidatePreview && candidatePreviewKind === "scene-duration") {
-          right.append(element(document, "p", copy("inspector.durationDiff", {
-            from: durationSeconds(selectedFixedDuration),
-            to: Number(candidateDuration)
-          })));
-        }
       }
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
         layer.id === context.selection.objectId && layer.content?.kind === "text"
@@ -908,47 +896,20 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           candidateText = selectedTextLayer.content?.text ?? "";
           candidateTextTargetKey = targetKey;
         }
-        right.append(element(document, "h3", copy("inspector.textTitle")));
-        right.append(element(document, "p", copy("inspector.textHint")));
-        const textInput = element(document, "textarea");
-        textInput.className = "field inspector-text";
-        markFocusable(textInput, "inspector.text");
-        textInput.setAttribute("aria-label", copy("inspector.textLabel"));
-        textInput.value = candidateText;
-        textInput.addEventListener("input", () => {
-          candidateText = textInput.value;
+        appendTextInspector(right, {
+          document,
+          copy,
+          markFocusable,
+          selectedTextLayer,
+          candidateText,
+          replacement: inspectorReplacement,
+          candidatePreview,
+          candidatePreviewKind,
+          onTextInput: (value) => { candidateText = value; },
+          onReplacementInput: (value) => { inspectorReplacement = value; },
+          onReplaceSelection: (textInput) => replaceInspectorSelection(textInput),
+          onPreviewText: () => void previewTextRewrite(selectedScene.id, selectedTextLayer.id)
         });
-        right.append(textInput);
-        const replacementInput = element(document, "textarea");
-        replacementInput.className = "field inspector-text";
-        replacementInput.setAttribute("aria-label", copy("inspector.replacementLabel"));
-        replacementInput.placeholder = copy("inspector.replacementPlaceholder");
-        replacementInput.value = inspectorReplacement;
-        replacementInput.addEventListener("input", () => {
-          inspectorReplacement = replacementInput.value;
-        });
-        right.append(replacementInput);
-        const replaceSelectionButton = element(document, "button", copy("inspector.replaceSelection"));
-        replaceSelectionButton.type = "button";
-        replaceSelectionButton.addEventListener("click", () => replaceInspectorSelection(textInput));
-        right.append(replaceSelectionButton);
-        right.append(element(document, "p", copy("inspector.selectionHint")));
-        const textPreview = element(document, "button", copy("inspector.previewText"));
-        textPreview.className = "primary";
-        textPreview.type = "button";
-        markFocusable(textPreview, "inspector.previewText");
-        textPreview.addEventListener("click", () => void previewTextRewrite(selectedScene.id, selectedTextLayer.id));
-        right.append(textPreview);
-        if (candidatePreview && candidatePreviewKind === "text") {
-          const diff = element(document, "div");
-          diff.className = "diff-panel";
-          diff.append(element(document, "h4", copy("inspector.diffTitle")));
-          const original = element(document, "del", selectedTextLayer.content?.text ?? "");
-          const proposed = element(document, "ins", candidateText);
-          diff.append(element(document, "p", copy("inspector.original")), original);
-          diff.append(element(document, "p", copy("inspector.proposed")), proposed);
-          right.append(diff);
-        }
       }
       right.append(element(document, "h3", copy("candidates.advanced")));
       const candidateInput = element(document, "textarea");
