@@ -485,6 +485,7 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
   const parent = new Button("aside");
   let opacityValue = null;
   let removed = null;
+  let animationPreview = null;
   appendAnimationInspector(parent, {
     document,
     copy: (key) => key,
@@ -504,12 +505,16 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
     selectedLayer: { id: "layer-1", opacity: 0.5, transform: { x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "text" } },
     candidateOpacity: "0.5",
     candidateTransform: { x: "1", y: "2", scaleX: "1", scaleY: "1", rotation: "0" },
-    candidatePreview: null,
-    candidatePreviewKind: null,
+    candidatePreview: { changed_objects: [] },
+    candidatePreviewKind: "layer-animation",
+    candidateAnimationProperty: "opacity",
+    candidateAnimationSeconds: "2",
+    candidateAnimationValue: "0.25",
     onOpacityInput: (value) => { opacityValue = value; },
     onPreviewOpacity: () => {},
     onTransformInput: () => {},
     onPreviewTransform: () => {},
+    onPreviewAnimation: (sceneId, layer) => { animationPreview = `${sceneId}:${layer.id}`; },
     onRemoveLayer: (sceneId, layerId) => { removed = `${sceneId}:${layerId}`; }
   });
   const opacityInput = parent.children.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.opacityLabel");
@@ -522,6 +527,9 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
   for (const key of ["inspector.animationsTitle", "inspector.animationItem", "inspector.keyframeItem"]) {
     assert.equal(parent.children.some((node) => node.textContent === key), true, key);
   }
+  assert.equal(parent.children.some((node) => node.textContent === "inspector.animationDiff"), true);
+  parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.previewAnimation").click();
+  assert.equal(animationPreview, "scene-1:layer-1");
 });
 
 test("scene duration and text inspectors forward controlled edits and previews", () => {

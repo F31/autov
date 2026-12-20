@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   requestAddImageLayer,
+  requestAddAnimation,
   requestAddRectLayer,
   requestAddScene,
   requestAddTextLayer,
@@ -61,4 +62,40 @@ test("preview request builders validate values and compute rational ticks", () =
     candidate: { x: "0", y: "0", scaleX: "0", scaleY: "1", rotation: "0" }
   }), /invalid/);
   assert.throws(() => requestCommandsPreview({ ...common, commands: [] }), /non-empty array/);
+});
+
+test("animation preview builder emits a strictly ordered single-segment AddAnimation command", () => {
+  const request = requestAddAnimation({
+    ...common,
+    sceneId: "scene-1",
+    layerId: "layer-1",
+    animationId: "animation-1",
+    property: "opacity",
+    seconds: "1.5",
+    value: "0.25",
+    startValue: 1
+  });
+  assert.equal(request.commands[0].command, "add_animation");
+  assert.equal(request.commands[0].scene_id, "scene-1");
+  assert.deepEqual(request.commands[0].animation, {
+    id: "animation-1",
+    target_id: "layer-1",
+    property: "opacity",
+    keyframes: [
+      { time: { ticks: 0, timebase_num: 1, timebase_den: 1000 }, value: 1 },
+      { time: { ticks: 1500, timebase_num: 1, timebase_den: 1000 }, value: 0.25 }
+    ]
+  });
+  assert.throws(() => requestAddAnimation({
+    ...common, sceneId: "scene-1", layerId: "layer-1", animationId: "a", property: "opacity",
+    seconds: "0", value: "0.5", startValue: 1
+  }), /positive/);
+  assert.throws(() => requestAddAnimation({
+    ...common, sceneId: "scene-1", layerId: "layer-1", animationId: "a", property: "opacity",
+    seconds: "1", value: "2", startValue: 1
+  }), /between 0 and 1/);
+  assert.throws(() => requestAddAnimation({
+    ...common, sceneId: "scene-1", layerId: "layer-1", animationId: "a", property: "scale_x",
+    seconds: "1", value: "0", startValue: 1
+  }), /positive/);
 });

@@ -188,3 +188,46 @@ export function requestLayerTransform({ actorId, projectId, baseRevisionId, scen
     commands: [{ command: "set_layer_transform", scene_id: sceneId, layer_id: layerId, transform }]
   });
 }
+
+const ANIMATION_PROPERTIES = ["x", "y", "opacity", "scale_x", "scale_y", "rotation_deg"];
+
+export function requestAddAnimation({
+  actorId, projectId, baseRevisionId, sceneId, layerId, animationId,
+  property, seconds, value, startValue
+}) {
+  if (typeof animationId !== "string" || animationId.trim().length === 0) {
+    throw new TypeError("animation id must not be empty");
+  }
+  if (!ANIMATION_PROPERTIES.includes(property)) throw new TypeError("unsupported animation property");
+  const durationSeconds = Number(seconds);
+  const to = Number(value);
+  const from = Number(startValue);
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) throw new RangeError("animation time must be positive");
+  if (!Number.isFinite(to) || !Number.isFinite(from)) throw new TypeError("animation values must be numeric");
+  if (property === "opacity" && (to < 0 || to > 1 || from < 0 || from > 1)) {
+    throw new RangeError("opacity animation values must be between 0 and 1");
+  }
+  if ((property === "scale_x" || property === "scale_y") && (to <= 0 || from <= 0)) {
+    throw new RangeError("scale animation values must be positive");
+  }
+  const endTicks = Math.round(durationSeconds * 1000);
+  if (endTicks <= 0) throw new RangeError("animation time must be at least 1ms");
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "add_animation",
+      scene_id: sceneId,
+      animation: {
+        id: animationId.trim(),
+        target_id: layerId,
+        property,
+        keyframes: [
+          { time: { ticks: 0, timebase_num: 1, timebase_den: 1000 }, value: from },
+          { time: { ticks: endTicks, timebase_num: 1, timebase_den: 1000 }, value: to }
+        ]
+      }
+    }]
+  });
+}

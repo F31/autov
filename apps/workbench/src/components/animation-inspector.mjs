@@ -16,10 +16,17 @@ export function appendAnimationInspector(parent, {
   candidateTransform,
   candidatePreview,
   candidatePreviewKind,
+  candidateAnimationProperty = "opacity",
+  candidateAnimationSeconds = "",
+  candidateAnimationValue = "",
   onOpacityInput,
   onPreviewOpacity,
   onTransformInput,
   onPreviewTransform,
+  onAnimationPropertyInput = () => {},
+  onAnimationSecondsInput = () => {},
+  onAnimationValueInput = () => {},
+  onPreviewAnimation = () => {},
   onRemoveLayer
 }) {
   parent.append(element(document, "h3", copy("inspector.objectProperties")));
@@ -58,6 +65,52 @@ export function appendAnimationInspector(parent, {
         })));
       }
     }
+  }
+  parent.append(element(document, "h3", copy("inspector.animationAddTitle")));
+  const propertySelect = element(document, "select");
+  propertySelect.setAttribute("aria-label", copy("inspector.animationPropertyLabel"));
+  for (const property of ["opacity", "x", "y", "scale_x", "scale_y", "rotation_deg"]) {
+    const option = element(document, "option", copy(`inspector.animationProperty.${property}`));
+    option.value = property;
+    option.selected = property === candidateAnimationProperty;
+    propertySelect.append(option);
+  }
+  propertySelect.addEventListener("change", () => onAnimationPropertyInput(propertySelect.value));
+  parent.append(propertySelect);
+  const animationSeconds = element(document, "input");
+  animationSeconds.type = "number";
+  animationSeconds.min = "0.001";
+  animationSeconds.step = "0.1";
+  animationSeconds.className = "field";
+  animationSeconds.setAttribute("aria-label", copy("inspector.animationSecondsLabel"));
+  animationSeconds.value = candidateAnimationSeconds;
+  animationSeconds.addEventListener("input", () => onAnimationSecondsInput(animationSeconds.value));
+  parent.append(animationSeconds);
+  const animationValue = element(document, "input");
+  animationValue.type = "number";
+  animationValue.step = "0.1";
+  animationValue.className = "field";
+  animationValue.setAttribute("aria-label", copy("inspector.animationValueLabel"));
+  animationValue.value = candidateAnimationValue;
+  animationValue.addEventListener("input", () => onAnimationValueInput(animationValue.value));
+  parent.append(animationValue);
+  const animationPreview = element(document, "button", copy("inspector.previewAnimation"));
+  animationPreview.type = "button";
+  animationPreview.addEventListener("click", () => onPreviewAnimation(selectedScene.id, selectedLayer));
+  parent.append(animationPreview);
+  if (candidatePreview && candidatePreviewKind === "layer-animation") {
+    const current = candidateAnimationProperty === "opacity" ? selectedLayer.opacity ?? 1
+      : candidateAnimationProperty === "x" ? transform.x ?? 0
+        : candidateAnimationProperty === "y" ? transform.y ?? 0
+          : candidateAnimationProperty === "scale_x" ? transform.scale_x ?? 1
+            : candidateAnimationProperty === "scale_y" ? transform.scale_y ?? 1
+              : transform.rotation_deg ?? 0;
+    parent.append(element(document, "p", copy("inspector.animationDiff", {
+      property: candidateAnimationProperty,
+      from: current,
+      to: Number(candidateAnimationValue),
+      seconds: candidateAnimationSeconds
+    })));
   }
   const opacityInput = element(document, "input");
   opacityInput.type = "number";

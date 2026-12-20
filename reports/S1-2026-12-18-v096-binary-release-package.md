@@ -546,3 +546,6 @@
 
 ## 2026-12-20 补记：动画/轨道 Inspector 真实数据明细打包
 - animation Inspector 展示当前 layer 的真实 animations/keyframes；timeline Inspector 展示真实 track item 来源/开始/时长；桌面壳重建 4m58s，最新 zip 25,703,322 字节，SHA-256 20aea94f14caad0fef91fdbcbcf1be955692e66b01be4d9f73f5a34392b09f91，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：动画候选预览（AddAnimation）打包
+- 新增 previewAddAnimation/requestAddAnimation 与动画 Inspector 属性/结束秒/结束值/预览按钮，经既有 preview_change/adopt 生成两关键帧 add_animation；桌面壳重建 6m26s，最新 zip 25,704,798 字节，SHA-256 b7410f775a7c6c9cd93e382e075ca7c2894e0e6628f1b41192ef77d962e83b38，17 个 manifest 文件/18 条校验和全部一致。

@@ -752,6 +752,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             replacement: candidate.replacement,
             candidatePreview: candidate.preview,
             candidatePreviewKind: candidate.previewKind,
+            candidateAnimationProperty: candidate.animationProperty,
+            candidateAnimationSeconds: candidate.animationSeconds,
+            candidateAnimationValue: candidate.animationValue,
             onTextInput: (value) => candidate.setText(value),
             onReplacementInput: (value) => candidate.setReplacement(value),
             onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
@@ -806,6 +809,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             onPreviewOpacity: (sceneId, layerId) => void candidate.previewLayerOpacity(sceneId, layerId),
             onTransformInput: (field, value) => candidate.setTransformField(field, value),
             onPreviewTransform: (sceneId, layerId) => void candidate.previewLayerTransform(sceneId, layerId),
+            onAnimationPropertyInput: (value) => candidate.setAnimationProperty(value),
+            onAnimationSecondsInput: (value) => candidate.setAnimationSeconds(value),
+            onAnimationValueInput: (value) => candidate.setAnimationValue(value),
+            onPreviewAnimation: (sceneId, layer) => void candidate.previewAddAnimation(sceneId, layer),
             onRemoveLayer: (sceneId, layerId) => void candidate.previewRemoveLayer(sceneId, layerId)
           });
         }

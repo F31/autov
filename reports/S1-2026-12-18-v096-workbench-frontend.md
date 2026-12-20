@@ -764,3 +764,10 @@
 - timeline-inspector 在每个 track 计数下逐个显示真实 track items：稳定 id、scene/asset 来源、start/duration 秒；新增中英文 inspector.animationsTitle/noAnimations/animationItem/keyframeItem/trackItemDetail。
 - 扩展格式组件测试断言真实动画与轨道明细；Node 测试 133 passed / 0 failed。真实动画添加/关键帧编辑仍需按命令与预览合同补写路径与验收。
 - 桌面壳重建 4m58s，最新部署包 25,703,322 字节，SHA-256 20aea94f14caad0fef91fdbcbcf1be955692e66b01be4d9f73f5a34392b09f91。
+
+## 补记：R4 Phase 2 动画候选预览
+- preview-requests 新增 requestAddAnimation：支持 opacity/x/y/scale_x/scale_y/rotation_deg，秒转 1000 分数 RationalTime，生成 0→结束秒的关键帧（当前值→候选值），校验正时间、数值、opacity 0..1、scale>0；输出 Host add_animation 命令。
+- candidate-controller 新增 animationProperty/animationSeconds/animationValue 与 previewAddAnimation(sceneId, layer)：根据 layer 当前属性值生成起始 keyframe，动画 ID 由 requestNonce 生成，走既有 preview_change 与 adopt/dismiss 流程，不直接写 Revision。
+- animation-inspector 新增属性 select、结束秒 input、结束值 input、预览按钮和 layer-animation 差异文案；app 注入候选状态与回调；新增中英文文案。
+- 新增 preview builder 测试，扩展 animation Inspector 测试（预览回调、差异文案）；Node 测试合计 134 passed / 0 failed。
+- 桌面壳重建 6m26s，最新部署包 25,704,798 字节，SHA-256 b7410f775a7c6c9cd93e382e075ca7c2894e0e6628f1b41192ef77d962e83b38。

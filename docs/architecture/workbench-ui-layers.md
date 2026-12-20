@@ -21,7 +21,7 @@
    - `deliveries-controller.mjs`：交付历史状态切片（current/all reports、scope/filter、详情展开 id）；loadCurrent/loadAll/toggleScope/clearFilters/toggleDetails/reset 经注入依赖读取 Host。
    - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `project-operations-controller.mjs`：项目操作状态切片（query/stateFilter/draftsOnly、新项目输入、rename 状态、actionState）；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供。
-   - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、duration、opacity、transform）；syncDefaults + 全部 preview_* + adopt/dismiss + 选区替换；Host 写、reload、afterAdopt 全部注入。
+   - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、duration、opacity、transform、animationProperty/animationSeconds/animationValue）；syncDefaults + 全部 preview_*（含 previewAddAnimation 通过既有 AddAnimation 命令生成单段关键帧动画）+ adopt/dismiss + 选区替换；Host 写、reload、afterAdopt 全部注入。
    - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/saveErrorKey/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；切项目保存失败不切换并明确提示；draft_conflict/idempotency_conflict→conflict 文案、io/database/full→storage 文案、project_busy→busy 文案，均保留可复制输入；Host save/list、恢复副本、requestNonce 与 render 注入。
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
@@ -58,7 +58,7 @@
    - `components/transport.mjs`：播放/上一/下一/scrub/timecode 控件；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 状态归工作台。
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。
    - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒。
-   - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations 与 keyframes（time/value），无动画显示缺口；所有 preview/remove 意图通过回调交回工作台，不修改动画事实。
+   - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations 与 keyframes（time/value），无动画显示缺口；新增属性/结束秒/结束值输入与“预览添加动画”按钮（候选 kind=layer-animation），显示 from→to 差异；所有 preview/remove 意图通过回调交回工作台，不直接修改动画事实。
    - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
    - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；preview 回调交回工作台。
    - `components/candidate-panel.mjs`：高级命令 JSON、preview/采用/取消与候选状态；预览/采用/取消动作由工作台回调和 Host 合同执行。

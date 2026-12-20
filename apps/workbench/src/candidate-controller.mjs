@@ -1,6 +1,7 @@
 import { syncInspectorDefaults } from "./inspector-defaults.mjs";
 import {
   requestAddImageLayer,
+  requestAddAnimation,
   requestAddRectLayer,
   requestAddScene,
   requestAddTextLayer,
@@ -43,6 +44,9 @@ export function createCandidateController({
   let opacityLayerId = null;
   let transform = { x: "", y: "", scaleX: "", scaleY: "", rotation: "" };
   let transformLayerId = null;
+  let animationProperty = "opacity";
+  let animationSeconds = "";
+  let animationValue = "";
 
   function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
     const result = syncInspectorDefaults({
@@ -159,6 +163,31 @@ export function createCandidateController({
     }), "layer-transform");
   }
 
+  function previewAddAnimation(sceneId, layer) {
+    if (!layer?.id) return Promise.resolve();
+    return runPreview(({ context, projectId }) => {
+      const transform = layer.transform ?? {};
+      const current = animationProperty === "opacity" ? layer.opacity ?? 1
+        : animationProperty === "x" ? transform.x ?? 0
+          : animationProperty === "y" ? transform.y ?? 0
+            : animationProperty === "scale_x" ? transform.scale_x ?? 1
+              : animationProperty === "scale_y" ? transform.scale_y ?? 1
+                : transform.rotation_deg ?? 0;
+      return requestAddAnimation({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        sceneId,
+        layerId: layer.id,
+        animationId: `animation-${requestNonce()}`,
+        property: animationProperty,
+        seconds: animationSeconds,
+        value: animationValue,
+        startValue: current
+      });
+    }, "layer-animation");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -228,12 +257,18 @@ export function createCandidateController({
     get duration() { return duration; },
     get opacity() { return opacity; },
     get transform() { return transform; },
+    get animationProperty() { return animationProperty; },
+    get animationSeconds() { return animationSeconds; },
+    get animationValue() { return animationValue; },
     setCommandsJson(value) { commandsJson = value; },
     setText(value) { text = value; },
     setReplacement(value) { replacement = value; },
     setDuration(value) { duration = value; },
     setOpacity(value) { opacity = value; },
     setTransformField(field, value) { transform[field] = value; },
+    setAnimationProperty(value) { animationProperty = value; },
+    setAnimationSeconds(value) { animationSeconds = value; },
+    setAnimationValue(value) { animationValue = value; },
     syncDefaults,
     previewCandidate,
     previewTextRewrite,
@@ -246,6 +281,7 @@ export function createCandidateController({
     previewRemoveScene,
     previewLayerOpacity,
     previewLayerTransform,
+    previewAddAnimation,
     replaceInspectorSelection,
     adoptCandidate,
     dismissCandidate,
