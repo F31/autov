@@ -501,3 +501,6 @@
 
 ## 2026-12-20 补记：工作区 projects/status 投影切片打包
 - 新增 workspace-projects-controller.mjs 并删除 app 内 projects/status 与 load/reloadProjects 旧函数；桌面壳重建 5m54s，最新 zip 25,658,012 字节，SHA-256 b153cca8c8e016ad428649eb12eeced7b92bd0dc80b18a4fa5e3df8891a1a5e9，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：未使用 preview-requests 导入清理打包
+- 删除 app.mjs 中已迁入 candidate-controller 的 11 个未使用 request-* 导入；全量 workbench 源文件未使用 import 扫描无残余；桌面壳重建 6m15s，最新 zip 25,658,187 字节，SHA-256 a034b305b1a8e23dfc65b187bfce4df97a5909cb4f65e2b8710fb9b25501c1ea，17 个 manifest 文件/18 条校验和全部一致。

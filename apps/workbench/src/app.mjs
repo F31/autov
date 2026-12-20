@@ -43,19 +43,6 @@ import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
-import {
-  requestAddImageLayer,
-  requestAddRectLayer,
-  requestAddScene,
-  requestAddTextLayer,
-  requestCommandsPreview,
-  requestLayerOpacity,
-  requestLayerTransform,
-  requestRemoveLayer,
-  requestRemoveScene,
-  requestSceneDuration,
-  requestSetLayerText
-} from "./preview-requests.mjs";
 import { createPlaybackController } from "./playback-controller.mjs";
 import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";

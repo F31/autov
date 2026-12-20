@@ -685,3 +685,7 @@
 ## 补记：工作区 projects/status 投影功能切片
 - 新增 workspace-projects-controller.mjs：拥有 projects/status，load 首次加载并处理 hostMissing/loadFailed，reloadProjects 按上下文刷新 projects 并更新 revisionId/revisionNumber；context/generation 读写与 isCurrentResponse/loadProjects/validateBridge 均由工作台注入；删除 app.mjs 旧 projects/status 与 load/reloadProjects，公开 API 保持薄包装；新增 controller 单测，Node 测试合计 110 passed / 0 failed。
 - 桌面壳重建 5m54s，最新部署包 25,658,012 字节，SHA-256 b153cca8c8e016ad428649eb12eeced7b92bd0dc80b18a4fa5e3df8891a1a5e9。
+
+## 补记：未使用导入清理
+- 清理 app.mjs 中迁移到 candidate-controller 后残留的 11 个未使用 request-* 导入；全量扫描 workbench 源文件的未使用本地 import 无残余；Node 测试仍为 110 passed / 0 failed。
+- 桌面壳重建 6m15s，最新部署包 25,658,187 字节，SHA-256 a034b305b1a8e23dfc65b187bfce4df97a5909cb4f65e2b8710fb9b25501c1ea。
