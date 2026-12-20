@@ -706,10 +706,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       center.append(renderTimeline({
         document,
         copy,
-        selectedScene,
+        composition: revisionController.revision?.composition,
         selection: context.selection,
-        onSelectLayer: (layerId) => {
-          context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
+        onSelectScene: (sceneId) => {
+          void draftsController.flush();
+          feedback.clear();
+          context = selectContext(context, { kind: "scene", sceneId });
           rememberCurrentPosition();
           render();
         }

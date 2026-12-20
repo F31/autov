@@ -314,19 +314,30 @@ test("storyboard and timeline components consume real scenes/layers through call
   assert.equal(card.children[0].textContent, "stage.sceneCardMeta:2.5");
   card.click();
   assert.equal(selectedScene, "scene-1");
-  let selectedLayer = null;
+  let selectedFromTimeline = null;
   const timeline = renderTimeline({
     document,
     copy: (key) => key,
-    selectedScene: { id: "scene-1", layers: [{ id: "layer-1" }, { id: "layer-2" }] },
-    selection: { kind: "object", objectId: "layer-1" },
-    onSelectLayer: (id) => { selectedLayer = id; }
+    composition: {
+      scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } } }],
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
+      tracks: [{
+        id: "audio-1",
+        kind: "audio",
+        z_order: 0,
+        items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }]
+      }]
+    },
+    selection: { kind: "scene", sceneId: "scene-1" },
+    onSelectScene: (id) => { selectedFromTimeline = id; }
   });
-  const clips = timeline.children[2].children;
-  assert.equal(clips.length, 3);
-  assert.equal(clips[0].getAttribute("aria-pressed"), "true");
-  clips[1].click();
-  assert.equal(selectedLayer, "layer-2");
+  const rows = timeline.children[1].children;
+  const visualClips = rows[0].children[1].children;
+  assert.equal(visualClips.length, 1);
+  assert.equal(visualClips[0].getAttribute("aria-pressed"), "true");
+  visualClips[0].click();
+  assert.equal(selectedFromTimeline, "scene-1");
+  assert.ok(rows.some((row) => row.className === "timeline-row unbound"));
 });
 
 test("storyboard cards show real narration, layer kinds, animations and scene issue badges", () => {

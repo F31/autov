@@ -1,38 +1,72 @@
 import { element } from "../dom.mjs";
-/** Timeline grid driven by the selected scene layers and current selection. */
+import { buildTimelineRows } from "../timeline-model.mjs";
+
+/** Read-only timeline projection of the real primary placement and composition tracks. */
 export function renderTimeline({
   document,
   copy,
-  selectedScene,
+  composition,
   selection,
-  onSelectLayer
+  onSelectScene = () => {}
 }) {
   const timeline = element(document, "div");
   timeline.className = "timeline";
   const timelineHead = element(document, "div");
   timelineHead.className = "timeline-head";
   timelineHead.append(element(document, "span", copy("timeline.title")), element(document, "span", copy("timeline.sequence")));
-  const tracksLabel = element(document, "div");
-  tracksLabel.className = "tracks-label";
-  for (const key of ["timeline.visual", "timeline.audio", "timeline.caption"]) {
-    tracksLabel.append(element(document, "span", copy(key)));
-  }
-  const tracks = element(document, "div");
-  tracks.className = "tracks";
-  const layers = selectedScene?.layers ?? [];
-  for (let index = 0; index < 3; index += 1) {
-    const layer = layers[index];
-    if (layer) {
-      const clip = element(document, "button", layer.id);
-      clip.type = "button";
-      clip.className = "track-clip";
-      clip.setAttribute("aria-pressed", String(selection.kind === "object" && selection.objectId === layer.id));
-      clip.addEventListener("click", () => onSelectLayer(layer.id));
-      tracks.append(clip);
+  const rows = element(document, "div");
+  rows.className = "timeline-rows";
+  const model = buildTimelineRows(composition);
+
+  function appendRow(label, clips, options = {}) {
+    const row = element(document, "div");
+    row.className = `timeline-row${options.unbound ? " unbound" : ""}`;
+    row.append(element(document, "span", label));
+    const clipList = element(document, "div");
+    clipList.className = "track-clips";
+    if (clips.length === 0) {
+      clipList.append(element(document, "span", copy(options.emptyKey ?? "timeline.empty")));
     } else {
-      tracks.append(element(document, "div", copy("timeline.empty")));
+      for (const clip of clips) clipList.append(clip);
     }
+    row.append(clipList);
+    rows.append(row);
   }
-  timeline.append(timelineHead, tracksLabel, tracks);
+
+  const visualNodes = [];
+  for (const clip of model.visualClips) {
+    if (clip.kind === "gap") {
+      const gap = element(document, "div", copy("timeline.gap", { seconds: clip.durationSeconds.toFixed(1) }));
+      gap.className = "track-clip gap";
+      visualNodes.push(gap);
+      continue;
+    }
+    const button = element(document, "button", copy("timeline.sceneClip", {
+      id: clip.label, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
+    }));
+    button.type = "button";
+    button.className = "track-clip";
+    button.setAttribute("aria-pressed", String(selection?.kind === "scene" && selection.sceneId === clip.sceneId));
+    button.addEventListener("click", () => onSelectScene(clip.sceneId));
+    visualNodes.push(button);
+  }
+  appendRow(copy("timeline.visual"), visualNodes, { emptyKey: "timeline.noVisual" });
+
+  for (const track of model.rows) {
+    const nodes = track.clips.map((clip) => {
+      const node = element(document, "div", copy("timeline.trackClip", {
+        label: clip.label, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
+      }));
+      node.className = "track-clip";
+      node.setAttribute("aria-pressed", String(selection?.kind === "clip" && selection.trackId === track.id));
+      return node;
+    });
+    appendRow(copy(`timeline.trackKind.${track.kind}`), nodes, { emptyKey: "timeline.trackEmpty" });
+  }
+  for (const kind of ["audio", "caption"]) {
+    if (model.rows.some((track) => track.kind === kind)) continue;
+    appendRow(copy(`timeline.trackKind.${kind}`), [], { unbound: true, emptyKey: `timeline.unbound.${kind}` });
+  }
+  timeline.append(timelineHead, rows);
   return timeline;
 }

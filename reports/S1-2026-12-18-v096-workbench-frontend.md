@@ -746,3 +746,9 @@
 - storyboard 分镜卡新增首个 text 图层口播摘要（>80 字截断）、无口播提示、文本/图片/矩形图层数与动画数量；新增 check-issue-index.mjs 仅把已采用 issues 中 target.scene_id 匹配该 scene 的 scene/layer 问题计数，忽略 draft_issues/项目级 issue，按 error>warning>info 取 worstSeverity，渲染 scene-issue-badge。
 - 新增 check-issue-index 纯测试与 storyboard 结构测试，Node 测试合计 131 passed / 0 failed。创作方案可编辑核对结果：VideoGoalSpec 仅 title/description/target_fps/target_width/target_height，无更新 Goal 的 Command，R4 的受众/风格/目标时长/旁白/字幕字段不存在；需核心 ADR/规格变更，不能在前端伪造。
 - 桌面壳重建 6m16s，最新部署包 25,697,908 字节，SHA-256 58d2c569d53f7286d26ad2766e518f68dacb66c06a29e0349cb788d8bacf7715。
+
+## 补记：R4 Phase 2 时间轴真实多轨投影
+- 新增 timeline-model.mjs：按 Composition.primary_scene_track 的 sequential ordered_refs + Gap constraints 或 free explicit_placements 计算 visual clips 的 stable ID/start/duration 秒；按 tracks z_order 投影 overlay/audio/caption 的真实 items、source label、start/duration；不构造未返回的轨道内容。
+- timeline.mjs 重写为只读多轨视图：视觉镜头 clip 可点击选 scene（onSelectScene），当前 scene 高亮；其余真实 track clips 只按 current clip selection 高亮；缺失 audio/caption 轨显示 unbound 提示与待补来源；旧“把当前场景 layers 当 visual/audio/caption 三轨”的伪投影已删除。
+- 新增 timeline-model 2 则测试 + timeline 结构断言；Node 测试合计 133 passed / 0 failed。时间轴片段/轨道编辑仍需 Host Resolved Timeline 合同能力，未伪造。
+- 桌面壳重建 6m04s，最新部署包 25,702,303 字节，SHA-256 50fe484f40ea2dbaaffcdc45f4a0c8d6a08d03e99cdb389235682dd389a401e0。

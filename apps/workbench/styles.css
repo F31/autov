@@ -424,6 +424,13 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   text-align: left;
 }
 .tracks .track-clip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px #aabcff44; }
+.timeline-rows { display: grid; gap: 6px; }
+.timeline-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: start; gap: 8px; color: var(--sub); font-size: 11px; }
+.timeline-row.unbound { opacity: .72; }
+.timeline-row > span { padding-top: 8px; color: var(--muted); }
+.track-clips { display: flex; flex-wrap: wrap; gap: 6px; }
+.track-clips > span { padding: 8px 7px; color: var(--muted); font-size: 10px; }
+.track-clips .track-clip.gap { border-style: dashed; color: var(--muted); }
 .empty-pane {
   grid-column: 1 / -1;
   display: flex;
