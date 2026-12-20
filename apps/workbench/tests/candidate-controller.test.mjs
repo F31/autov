@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCandidateController } from "../src/candidate-controller.mjs";
+
+test("candidate controller previews, adopts, dismisses and syncs editable defaults", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const calls = [];
+  let nonce = 0;
+  let reloads = 0;
+  let afterAdopts = 0;
+  const bridge = {
+    async previewChange(request) {
+      calls.push({ kind: "preview", ...request });
+      return { proposal_id: `prop-${calls.length}`, base_revision_id: "r7", changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal(args) { calls.push({ kind: "adopt", ...args }); },
+    async dismissProposal(args) { calls.push({ kind: "dismiss", ...args }); }
+  };
+  const controller = createCandidateController({
+    bridge,
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: (ctx, generation, projectId) =>
+      ctx === context && ctx.generation === generation && ctx.projectId === projectId,
+    requestNonce: () => `nonce-${++nonce}`,
+    copy: (key) => `[${key}]`,
+    getNewLayerText: () => "Hello layer",
+    reloadProjects: async () => { reloads += 1; },
+    afterAdopt: () => { afterAdopts += 1; }
+  });
+  const layer = {
+    id: "layer-1",
+    opacity: 0.5,
+    transform: { x: 3, y: 4, scale_x: 1, scale_y: 2, rotation_deg: 10 },
+    content: { kind: "text", text: "Old text" }
+  };
+  controller.syncDefaults({
+    selectedLayer: layer,
+    selectedScene: { id: "scene-1" },
+    selectedFixedDuration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+    selectedTextLayer: layer
+  });
+  assert.equal(controller.opacity, "0.5");
+  assert.equal(controller.transform.x, "3");
+  assert.equal(controller.duration, "5");
+  assert.equal(controller.text, "Old text");
+  controller.setOpacity("0.8");
+  controller.syncDefaults({
+    selectedLayer: layer,
+    selectedScene: { id: "scene-1" },
+    selectedFixedDuration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+    selectedTextLayer: layer
+  });
+  assert.equal(controller.opacity, "0.8");
+  controller.setText("Candidate text");
+  await controller.previewTextRewrite("scene-1", "layer-1");
+  assert.equal(controller.previewKind, "text");
+  assert.equal(calls[0].commands[0].command, "set_layer_text");
+  assert.equal(calls[0].commands[0].text, "Candidate text");
+  await controller.adoptCandidate();
+  assert.equal(controller.state, "adopted");
+  assert.equal(controller.preview, null);
+  assert.equal(calls[1].kind, "adopt");
+  assert.equal(calls[1].expectedBaseRevisionId, "r7");
+  assert.equal(calls[1].idempotencyKey, "workbench-adopt-nonce-1");
+  assert.equal(reloads, 1);
+  assert.equal(afterAdopts, 1);
+  await controller.previewAddLayer("scene-1");
+  assert.equal(calls[2].commands[0].layer.content.text, "Hello layer");
+  await controller.dismissCandidate();
+  assert.equal(controller.state, "dismissed");
+  assert.equal(controller.preview, null);
+  assert.equal(calls[3].kind, "dismiss");
+  controller.setText("Hello world");
+  controller.setReplacement("X");
+  controller.replaceInspectorSelection({ selectionStart: 0, selectionEnd: 5 });
+  assert.equal(controller.text, "X world");
+  assert.equal(controller.replacement, "");
+  controller.setCommandsJson("[]");
+  controller.resetForProjectSwitch();
+  assert.equal(controller.commandsJson, "");
+  assert.equal(controller.state, "idle");
+  assert.equal(controller.preview, null);
+});
+
+test("candidate controller fails preview on invalid opacity and reports failure state", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const controller = createCandidateController({
+    bridge: { async previewChange() { return { proposal_id: "should-not-run" }; } },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "nonce",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  controller.setOpacity("2");
+  await controller.previewLayerOpacity("scene-1", "layer-1");
+  assert.equal(controller.state, "failed");
+  assert.equal(controller.preview, null);
+});

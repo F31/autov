@@ -43,7 +43,6 @@ import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
-import { syncInspectorDefaults } from "./inspector-defaults.mjs";
 import {
   requestAddImageLayer,
   requestAddRectLayer,
@@ -65,6 +64,7 @@ import { createAssetsController } from "./assets-controller.mjs";
 import { createDeliveriesController } from "./deliveries-controller.mjs";
 import { createProjectMenuController } from "./project-menu-controller.mjs";
 import { createProjectOperationsController } from "./project-operations-controller.mjs";
+import { createCandidateController } from "./candidate-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -93,19 +93,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let saveState = "idle";
   let recoveredNotice = false;
   let draftStale = false;
-  let candidateCommandsJson = "";
-  let candidatePreview = null;
-  let candidateText = "";
-  let candidateTextTargetKey = null;
-  let candidatePreviewKind = null;
-  let inspectorReplacement = "";
-  let candidateDuration = "";
-  let candidateDurationSceneId = null;
-  let candidateOpacity = "";
-  let candidateOpacityLayerId = null;
-  let candidateTransform = { x: "", y: "", scaleX: "", scaleY: "", rotation: "" };
-  let candidateTransformLayerId = null;
-  let candidateState = "idle";
   let revision = null;
   let activePage = "workbench";
   let assistantOpen = false;
@@ -149,6 +136,22 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     onCreated: (created) => {
       activePage = "workbench";
       switchProject(created);
+    }
+  });
+  const candidate = createCandidateController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse,
+    requestNonce,
+    copy,
+    getNewLayerText: () => newLayerText,
+    reloadProjects: () => reloadProjects(),
+    afterAdopt: () => {
+      void loadDrafts();
+      void loadRevision();
+      void loadChecks();
     }
   });
   const deliveryReview = createDeliveryReviewController({
@@ -419,7 +422,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
     const editorbody = element(document, "main");
     editorbody.className = "editorbody";
-    setBusy(editorbody, isBusy(saveState, candidateState));
+    setBusy(editorbody, isBusy(saveState, candidate.state));
     if (status === "loading") {
       const empty = element(document, "section", copy("status.loading"));
       empty.className = "empty-pane";
@@ -513,11 +516,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           render();
         },
         onNewLayerText: (value) => { newLayerText = value; },
-        onAddScene: () => void previewAddScene(),
-        onAddTextLayer: (sceneId) => void previewAddLayer(sceneId),
-        onAddRectLayer: (sceneId) => void previewAddRectLayer(sceneId),
-        onRemoveScene: (sceneId) => void previewRemoveScene(sceneId),
-        onAddImageLayer: (sceneId, reference) => void previewAddImageLayer(sceneId, reference)
+        onAddScene: () => void candidate.previewAddScene(),
+        onAddTextLayer: (sceneId) => void candidate.previewAddLayer(sceneId),
+        onAddRectLayer: (sceneId) => void candidate.previewAddRectLayer(sceneId),
+        onRemoveScene: (sceneId) => void candidate.previewRemoveScene(sceneId),
+        onAddImageLayer: (sceneId, reference) => void candidate.previewAddImageLayer(sceneId, reference)
       });
 
       const selected = selectionLabelKey(context.selection);
@@ -531,28 +534,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
         layer.id === context.selection.objectId && layer.content?.kind === "text"
       ) ?? null;
-      const inspectorDefaults = syncInspectorDefaults({
-        selectedLayer,
-        selectedScene,
-        selectedFixedDuration,
-        selectedTextLayer,
-        candidateOpacityLayerId,
-        candidateOpacity,
-        candidateTransformLayerId,
-        candidateTransform,
-        candidateDurationSceneId,
-        candidateDuration,
-        candidateTextTargetKey,
-        candidateText
-      });
-      candidateOpacity = inspectorDefaults.candidateOpacity;
-      candidateOpacityLayerId = inspectorDefaults.candidateOpacityLayerId;
-      candidateTransform = inspectorDefaults.candidateTransform;
-      candidateTransformLayerId = inspectorDefaults.candidateTransformLayerId;
-      candidateDuration = inspectorDefaults.candidateDuration;
-      candidateDurationSceneId = inspectorDefaults.candidateDurationSceneId;
-      candidateText = inspectorDefaults.candidateText;
-      candidateTextTargetKey = inspectorDefaults.candidateTextTargetKey;
+      candidate.syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer });
       center.append(...renderStageCanvas({
         document,
         copy,
@@ -637,15 +619,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           selectedScene,
           selectedLayer,
-          candidateOpacity,
-          candidateTransform,
-          candidatePreview,
-          candidatePreviewKind,
-          onOpacityInput: (value) => { candidateOpacity = value; },
-          onPreviewOpacity: (sceneId, layerId) => void previewLayerOpacity(sceneId, layerId),
-          onTransformInput: (field, value) => { candidateTransform[field] = value; },
-          onPreviewTransform: (sceneId, layerId) => void previewLayerTransform(sceneId, layerId),
-          onRemoveLayer: (sceneId, layerId) => void previewRemoveLayer(sceneId, layerId)
+          candidateOpacity: candidate.opacity,
+          candidateTransform: candidate.transform,
+          candidatePreview: candidate.preview,
+          candidatePreviewKind: candidate.previewKind,
+          onOpacityInput: (value) => candidate.setOpacity(value),
+          onPreviewOpacity: (sceneId, layerId) => void candidate.previewLayerOpacity(sceneId, layerId),
+          onTransformInput: (field, value) => candidate.setTransformField(field, value),
+          onPreviewTransform: (sceneId, layerId) => void candidate.previewLayerTransform(sceneId, layerId),
+          onRemoveLayer: (sceneId, layerId) => void candidate.previewRemoveLayer(sceneId, layerId)
         });
       }
       if (context.view === "timeline") {
@@ -662,11 +644,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           selectedScene,
           selectedFixedDuration,
-          candidateDuration,
-          candidatePreview,
-          candidatePreviewKind,
-          onDurationInput: (value) => { candidateDuration = value; },
-          onPreviewDuration: (scene) => void previewSceneDuration(scene)
+          candidateDuration: candidate.duration,
+          candidatePreview: candidate.preview,
+          candidatePreviewKind: candidate.previewKind,
+          onDurationInput: (value) => candidate.setDuration(value),
+          onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
         });
       }
       if (selectedTextLayer) {
@@ -675,14 +657,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           copy,
           markFocusable,
           selectedTextLayer,
-          candidateText,
-          replacement: inspectorReplacement,
-          candidatePreview,
-          candidatePreviewKind,
-          onTextInput: (value) => { candidateText = value; },
-          onReplacementInput: (value) => { inspectorReplacement = value; },
-          onReplaceSelection: (textInput) => replaceInspectorSelection(textInput),
-          onPreviewText: () => void previewTextRewrite(selectedScene.id, selectedTextLayer.id)
+          candidateText: candidate.text,
+          replacement: candidate.replacement,
+          candidatePreview: candidate.preview,
+          candidatePreviewKind: candidate.previewKind,
+          onTextInput: (value) => candidate.setText(value),
+          onReplacementInput: (value) => candidate.setReplacement(value),
+          onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
+          onPreviewText: () => void candidate.previewTextRewrite(selectedScene.id, selectedTextLayer.id)
         });
       }
       appendCandidatePanel(right, {
@@ -690,13 +672,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         copy,
         markFocusable,
         statusMessage,
-        commandsJson: candidateCommandsJson,
-        preview: candidatePreview,
-        state: candidateState,
-        onCommandsChange: (value) => { candidateCommandsJson = value; },
-        onPreview: () => void previewCandidate(),
-        onAdopt: () => void adoptCandidate(),
-        onCancel: () => void dismissCandidate()
+        commandsJson: candidate.commandsJson,
+        preview: candidate.preview,
+        state: candidate.state,
+        onCommandsChange: (value) => candidate.setCommandsJson(value),
+        onPreview: () => void candidate.previewCandidate(),
+        onAdopt: () => void candidate.adoptCandidate(),
+        onCancel: () => void candidate.dismissCandidate()
       });
 
       appendChecksInspector(right, {
@@ -814,9 +796,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     saveState = "idle";
     recoveredNotice = false;
     draftStale = false;
-    candidateCommandsJson = "";
-    candidatePreview = null;
-    candidateState = "idle";
+    candidate.resetForProjectSwitch();
     projectMenu.reset();
     revision = null;
     deliveriesController.reset();
@@ -931,292 +911,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     void loadDrafts();
   }
 
-  async function previewCandidate() {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const commands = JSON.parse(candidateCommandsJson);
-      const preview = await bridge.previewChange(requestCommandsPreview({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        commands
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "commands";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewTextRewrite(sceneId, layerId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestSetLayerText({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId,
-        text: candidateText
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "text";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewSceneDuration(scene) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    if (scene?.duration?.kind !== "fixed" || !scene.duration.duration) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestSceneDuration({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId: scene.id,
-        seconds: candidateDuration,
-        previous: scene.duration.duration
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "scene-duration";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewAddScene() {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestAddScene({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId: `scene-${requestNonce()}`
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "add-scene";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewAddLayer(sceneId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const text = newLayerText.trim() || copy("sceneList.defaultText");
-      const preview = await bridge.previewChange(requestAddTextLayer({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId: `layer-${requestNonce()}`,
-        text
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "add-layer";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewAddRectLayer(sceneId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestAddRectLayer({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId: `layer-${requestNonce()}`
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "add-rect-layer";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewAddImageLayer(sceneId, reference) {
-    if (!context.projectId || !bridge || !context.revisionId || !reference) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestAddImageLayer({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId: `layer-${requestNonce()}`,
-        reference
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "add-image-layer";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewRemoveLayer(sceneId, layerId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestRemoveLayer({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "remove-layer";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewRemoveScene(sceneId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestRemoveScene({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "remove-scene";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewLayerOpacity(sceneId, layerId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestLayerOpacity({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId,
-        opacity: candidateOpacity
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "layer-opacity";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function previewLayerTransform(sceneId, layerId) {
-    if (!context.projectId || !bridge || !context.revisionId) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const preview = await bridge.previewChange(requestLayerTransform({
-        actorId,
-        projectId,
-        baseRevisionId: context.revisionId,
-        sceneId,
-        layerId,
-        candidate: candidateTransform
-      }));
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = preview;
-      candidatePreviewKind = "layer-transform";
-      candidateState = "idle";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  function replaceInspectorSelection(input) {
-    const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
-    const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
-    if (end <= start || inspectorReplacement.length === 0) return;
-    candidateText = candidateText.slice(0, start) + inspectorReplacement + candidateText.slice(end);
-    inspectorReplacement = "";
-    render();
-  }
-
-  async function adoptCandidate() {
-    if (!context.projectId || !bridge || !candidatePreview) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    const preview = candidatePreview;
-    candidateState = "adopting";
-    render();
-    try {
-      await bridge.adoptProposal({
-        actorId,
-        projectId,
-        proposalId: preview.proposal_id,
-        expectedBaseRevisionId: preview.base_revision_id,
-        expectedInputDrafts: preview.input_drafts ?? [],
-        idempotencyKey: `workbench-adopt-${requestNonce()}`
-      });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = null;
-      candidateState = "adopted";
-      await reloadProjects();
-      void loadDrafts();
-      void loadRevision();
-      void loadChecks();
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
   async function reloadProjects() {
     if (!bridge) return;
     const projectId = context.projectId;
@@ -1237,21 +931,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       // Keep the last confirmed project projection; the next explicit reload can recover.
     }
     render();
-  }
-
-  async function dismissCandidate() {
-    if (!context.projectId || !bridge || !candidatePreview) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      await bridge.dismissProposal({ actorId, projectId, proposalId: candidatePreview.proposal_id });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      candidatePreview = null;
-      candidateState = "dismissed";
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) candidateState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
   async function loadChecks() {
@@ -1383,20 +1062,20 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     toggleProjectMenu: () => projectMenu.toggleMenu(),
     saveDraftNow,
     discardRecoveryCopy,
-    previewCandidate,
-    previewTextRewrite,
-    previewSceneDuration,
-    previewAddScene,
-    previewAddLayer,
-    previewAddRectLayer,
-    previewAddImageLayer,
-    previewRemoveLayer,
-    previewRemoveScene,
-    previewLayerOpacity,
-    previewLayerTransform,
-    replaceInspectorSelection,
-    adoptCandidate,
-    dismissCandidate,
+    previewCandidate: () => candidate.previewCandidate(),
+    previewTextRewrite: (sceneId, layerId) => candidate.previewTextRewrite(sceneId, layerId),
+    previewSceneDuration: (scene) => candidate.previewSceneDuration(scene),
+    previewAddScene: () => candidate.previewAddScene(),
+    previewAddLayer: (sceneId) => candidate.previewAddLayer(sceneId),
+    previewAddRectLayer: (sceneId) => candidate.previewAddRectLayer(sceneId),
+    previewAddImageLayer: (sceneId, reference) => candidate.previewAddImageLayer(sceneId, reference),
+    previewRemoveLayer: (sceneId, layerId) => candidate.previewRemoveLayer(sceneId, layerId),
+    previewRemoveScene: (sceneId) => candidate.previewRemoveScene(sceneId),
+    previewLayerOpacity: (sceneId, layerId) => candidate.previewLayerOpacity(sceneId, layerId),
+    previewLayerTransform: (sceneId, layerId) => candidate.previewLayerTransform(sceneId, layerId),
+    replaceInspectorSelection: (input) => candidate.replaceInspectorSelection(input),
+    adoptCandidate: () => candidate.adoptCandidate(),
+    dismissCandidate: () => candidate.dismissCandidate(),
     setLocale,
     destroy: () => {
       playback.destroy();

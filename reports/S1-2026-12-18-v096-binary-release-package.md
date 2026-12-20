@@ -486,3 +486,6 @@
 
 ## 2026-12-20 补记：项目操作 action/state 功能切片打包
 - 新增 project-operations-controller.mjs 并删除 app 内 projectQuery/projectStateFilter/projectDraftsOnly/newProjectName/newProjectState/projectActionState/renameProjectId/renameProjectValue 与 renameProject/copyProject/changeProjectState/createNewProject；桌面壳重建 5m50s，最新 zip 25,649,744 字节，SHA-256 b15ea8c20abc8d7c514ff4b234abc063795805c8009682a50ecffa736e5ed5d9，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：候选编辑 action/state 功能切片打包
+- 新增 candidate-controller.mjs 并删除 app 内全部 candidate*/inspectorReplacement 状态、preview_* / adopt / dismiss / replaceInspectorSelection 旧函数；桌面壳重建 5m00s，最新 zip 25,651,995 字节，SHA-256 f5bc1521680c6dee983293761e00ec6ac429b02c1f0dd7ad1b670551ca454b25，17 个 manifest 文件/18 条校验和全部一致。

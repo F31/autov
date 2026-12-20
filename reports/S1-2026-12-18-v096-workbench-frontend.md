@@ -658,3 +658,7 @@
 ## 补记：项目操作 action/state 功能切片
 - 新增 project-operations-controller.mjs：拥有列表搜索/状态/草稿筛选、新项目输入、内联改名状态与操作结果状态；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增 controller 单测，Node 测试合计 101 passed / 0 failed。
 - 桌面壳重建 5m50s，最新部署包 25,649,744 字节，SHA-256 b15ea8c20abc8d7c514ff4b234abc063795805c8009682a50ecffa736e5ed5d9。
+
+## 补记：候选编辑 action/state 功能切片
+- 新增 candidate-controller.mjs：拥有 commandsJson/preview/previewKind/state、text/replacement、duration、opacity、transform 与默认值同步；全部 preview_*、replaceInspectorSelection、adoptCandidate、dismissCandidate 通过注入 bridge/context/reloadProjects/afterAdopt 完成；删除 app.mjs 13 个候选状态与 14 个旧函数，公开 API 保持薄包装；新增两则 controller 单测，Node 测试合计 103 passed / 0 failed。
+- 桌面壳重建 5m00s，最新部署包 25,651,995 字节，SHA-256 f5bc1521680c6dee983293761e00ec6ac429b02c1f0dd7ad1b670551ca454b25。

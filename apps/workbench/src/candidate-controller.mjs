@@ -1,0 +1,254 @@
+import { syncInspectorDefaults } from "./inspector-defaults.mjs";
+import {
+  requestAddImageLayer,
+  requestAddRectLayer,
+  requestAddScene,
+  requestAddTextLayer,
+  requestCommandsPreview,
+  requestLayerOpacity,
+  requestLayerTransform,
+  requestRemoveLayer,
+  requestRemoveScene,
+  requestSceneDuration,
+  requestSetLayerText
+} from "./preview-requests.mjs";
+
+/**
+ * Candidate editing state slice: edit buffers, preview lifecycle and adopt /
+ * dismiss actions. Host bridge, context and post-adopt reload callbacks are
+ * injected by the workbench.
+ */
+export function createCandidateController({
+  bridge,
+  actorId,
+  render,
+  getContext,
+  isCurrentResponse,
+  requestNonce,
+  copy,
+  getNewLayerText,
+  reloadProjects,
+  afterAdopt
+}) {
+  let commandsJson = "";
+  let preview = null;
+  let previewKind = null;
+  let state = "idle";
+  let text = "";
+  let textTargetKey = null;
+  let replacement = "";
+  let duration = "";
+  let durationSceneId = null;
+  let opacity = "";
+  let opacityLayerId = null;
+  let transform = { x: "", y: "", scaleX: "", scaleY: "", rotation: "" };
+  let transformLayerId = null;
+
+  function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
+    const result = syncInspectorDefaults({
+      selectedLayer,
+      selectedScene,
+      selectedFixedDuration,
+      selectedTextLayer,
+      candidateOpacityLayerId: opacityLayerId,
+      candidateOpacity: opacity,
+      candidateTransformLayerId: transformLayerId,
+      candidateTransform: transform,
+      candidateDurationSceneId: durationSceneId,
+      candidateDuration: duration,
+      candidateTextTargetKey: textTargetKey,
+      candidateText: text
+    });
+    opacity = result.candidateOpacity;
+    opacityLayerId = result.candidateOpacityLayerId;
+    transform = result.candidateTransform;
+    transformLayerId = result.candidateTransformLayerId;
+    duration = result.candidateDuration;
+    durationSceneId = result.candidateDurationSceneId;
+    text = result.candidateText;
+    textTargetKey = result.candidateTextTargetKey;
+  }
+
+  async function runPreview(buildRequest, kind) {
+    const context = getContext();
+    if (!context.projectId || !bridge || !context.revisionId) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      const request = buildRequest({ context, projectId });
+      const result = await bridge.previewChange(request);
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      preview = result;
+      previewKind = kind;
+      state = "idle";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  function previewCandidate() {
+    return runPreview(({ context, projectId }) => {
+      const commands = JSON.parse(commandsJson);
+      return requestCommandsPreview({ actorId, projectId, baseRevisionId: context.revisionId, commands });
+    }, "commands");
+  }
+
+  function previewTextRewrite(sceneId, layerId) {
+    return runPreview(({ context, projectId }) => requestSetLayerText({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, text
+    }), "text");
+  }
+
+  function previewSceneDuration(scene) {
+    if (scene?.duration?.kind !== "fixed" || !scene.duration.duration) return Promise.resolve();
+    return runPreview(({ context, projectId }) => requestSceneDuration({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId: scene.id, seconds: duration,
+      previous: scene.duration.duration
+    }), "scene-duration");
+  }
+
+  function previewAddScene() {
+    return runPreview(({ context, projectId }) => requestAddScene({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId: `scene-${requestNonce()}`
+    }), "add-scene");
+  }
+
+  function previewAddLayer(sceneId) {
+    return runPreview(({ context, projectId }) => requestAddTextLayer({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId,
+      layerId: `layer-${requestNonce()}`,
+      text: getNewLayerText().trim() || copy("sceneList.defaultText")
+    }), "add-layer");
+  }
+
+  function previewAddRectLayer(sceneId) {
+    return runPreview(({ context, projectId }) => requestAddRectLayer({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId: `layer-${requestNonce()}`
+    }), "add-rect-layer");
+  }
+
+  function previewAddImageLayer(sceneId, reference) {
+    if (!reference) return Promise.resolve();
+    return runPreview(({ context, projectId }) => requestAddImageLayer({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId: `layer-${requestNonce()}`, reference
+    }), "add-image-layer");
+  }
+
+  function previewRemoveLayer(sceneId, layerId) {
+    return runPreview(({ context, projectId }) => requestRemoveLayer({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId
+    }), "remove-layer");
+  }
+
+  function previewRemoveScene(sceneId) {
+    return runPreview(({ context, projectId }) => requestRemoveScene({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId
+    }), "remove-scene");
+  }
+
+  function previewLayerOpacity(sceneId, layerId) {
+    return runPreview(({ context, projectId }) => requestLayerOpacity({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, opacity
+    }), "layer-opacity");
+  }
+
+  function previewLayerTransform(sceneId, layerId) {
+    return runPreview(({ context, projectId }) => requestLayerTransform({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, candidate: transform
+    }), "layer-transform");
+  }
+
+  function replaceInspectorSelection(input) {
+    const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
+    const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
+    if (end <= start || replacement.length === 0) return;
+    text = text.slice(0, start) + replacement + text.slice(end);
+    replacement = "";
+    render();
+  }
+
+  async function adoptCandidate() {
+    const context = getContext();
+    if (!context.projectId || !bridge || !preview) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    const candidate = preview;
+    state = "adopting";
+    render();
+    try {
+      await bridge.adoptProposal({
+        actorId,
+        projectId,
+        proposalId: candidate.proposal_id,
+        expectedBaseRevisionId: candidate.base_revision_id,
+        expectedInputDrafts: candidate.input_drafts ?? [],
+        idempotencyKey: `workbench-adopt-${requestNonce()}`
+      });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      preview = null;
+      state = "adopted";
+      await reloadProjects();
+      afterAdopt();
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  async function dismissCandidate() {
+    const context = getContext();
+    if (!context.projectId || !bridge || !preview) return;
+    const projectId = context.projectId;
+    const startGeneration = context.generation;
+    try {
+      await bridge.dismissProposal({ actorId, projectId, proposalId: preview.proposal_id });
+      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      preview = null;
+      state = "dismissed";
+    } catch {
+      if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
+    }
+    if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  function resetForProjectSwitch() {
+    commandsJson = "";
+    preview = null;
+    state = "idle";
+  }
+
+  return {
+    get commandsJson() { return commandsJson; },
+    get preview() { return preview; },
+    get previewKind() { return previewKind; },
+    get state() { return state; },
+    get text() { return text; },
+    get replacement() { return replacement; },
+    get duration() { return duration; },
+    get opacity() { return opacity; },
+    get transform() { return transform; },
+    setCommandsJson(value) { commandsJson = value; },
+    setText(value) { text = value; },
+    setReplacement(value) { replacement = value; },
+    setDuration(value) { duration = value; },
+    setOpacity(value) { opacity = value; },
+    setTransformField(field, value) { transform[field] = value; },
+    syncDefaults,
+    previewCandidate,
+    previewTextRewrite,
+    previewSceneDuration,
+    previewAddScene,
+    previewAddLayer,
+    previewAddRectLayer,
+    previewAddImageLayer,
+    previewRemoveLayer,
+    previewRemoveScene,
+    previewLayerOpacity,
+    previewLayerTransform,
+    replaceInspectorSelection,
+    adoptCandidate,
+    dismissCandidate,
+    resetForProjectSwitch
+  };
+}
