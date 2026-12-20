@@ -20,6 +20,8 @@ import { appendSceneDurationInspector } from "../src/components/scene-duration-i
 import { appendTextInspector } from "../src/components/text-inspector.mjs";
 import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
 import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
+import { appendExportPanel } from "../src/components/export-panel.mjs";
+import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -551,4 +553,35 @@ test("checks inspector renders evidence and forwards locate/revalidate intents",
   const revalidate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");
   revalidate.click();
   assert.deepEqual(calls, ["locate:issue-1", "revalidate:issue-1"]);
+});
+
+test("export panel and assistant drawer forward Host/manual boundary intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  const calls = [];
+  appendExportPanel(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    prepared: { draft_count: 2, head_revision_id: "r7" },
+    bound: null,
+    onPrepare: () => calls.push("prepare"),
+    onReviewDrafts: () => calls.push("review-drafts"),
+    onContinue: () => calls.push("continue")
+  });
+  parent.children.find((node) => node.textContent === "export.reviewDrafts").click();
+  parent.children.find((node) => node.textContent === "export.continueAdopted").click();
+  assert.deepEqual(calls, ["review-drafts", "continue"]);
+  const drawer = renderAssistantDrawer({
+    document,
+    copy: (key) => key,
+    selectionLabel: { key: "selection.object", id: "layer-1" },
+    onManual: () => calls.push("manual"),
+    onClose: () => calls.push("close")
+  });
+  assert.ok(drawer.children.some((node) => node.textContent === "assistant.unavailable"));
+  drawer.children.find((node) => node.textContent === "assistant.manual").click();
+  drawer.children.find((node) => node.textContent === "assistant.close").click();
+  assert.deepEqual(calls.slice(2), ["manual", "close"]);
 });

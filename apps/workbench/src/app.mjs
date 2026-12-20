@@ -38,6 +38,8 @@ import { appendSceneDurationInspector } from "./components/scene-duration-inspec
 import { appendTextInspector } from "./components/text-inspector.mjs";
 import { appendCandidatePanel } from "./components/candidate-panel.mjs";
 import { appendChecksInspector } from "./components/checks-inspector.mjs";
+import { appendExportPanel } from "./components/export-panel.mjs";
+import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -939,65 +941,43 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onRevalidate: (issue) => void revalidateIssue(issue)
       });
 
-      const exportButton = element(document, "button", copy("export.prepare"));
-      exportButton.className = "primary";
-      markFocusable(exportButton, "export.prepare");
-      exportButton.type = "button";
-      exportButton.addEventListener("click", () => void prepareExport());
-      right.append(element(document, "h3", copy("export.label")), exportButton);
-      if (exportPrepared) {
-        if (exportPrepared.draft_count > 0) {
-          right.append(statusMessage(document, copy("export.draftWarning", { count: exportPrepared.draft_count })));
-          const saveDrafts = element(document, "button", copy("export.reviewDrafts"));
-          saveDrafts.type = "button";
-          saveDrafts.addEventListener("click", () => {
-            exportPrepared = null;
-            render();
-            const draftField = root.querySelectorAll("[data-focus-key]")
-              .find((node) => getFocusKey(node) === "draft.input");
-            restoreFocus(root, "draft.input");
-            if (draftField && typeof draftField.scrollIntoView === "function") {
-              draftField.scrollIntoView({ block: "center" });
-            }
-          });
-          right.append(saveDrafts);
-        }
-        const continueButton = element(document, "button", copy("export.continueAdopted"));
-        continueButton.className = "primary";
-        markFocusable(continueButton, "export.continue");
-        continueButton.type = "button";
-        continueButton.addEventListener("click", () => void confirmExport());
-        right.append(continueButton);
-      }
-      if (exportBound) {
-        right.append(statusMessage(document, copy("export.bound", { number: exportBound.revision_number })));
-      }
+      appendExportPanel(right, {
+        document,
+        copy,
+        markFocusable,
+        statusMessage,
+        prepared: exportPrepared,
+        bound: exportBound,
+        onPrepare: () => void prepareExport(),
+        onReviewDrafts: () => {
+          exportPrepared = null;
+          render();
+          const draftField = root.querySelectorAll("[data-focus-key]")
+            .find((node) => getFocusKey(node) === "draft.input");
+          restoreFocus(root, "draft.input");
+          if (draftField && typeof draftField.scrollIntoView === "function") {
+            draftField.scrollIntoView({ block: "center" });
+          }
+        },
+        onContinue: () => void confirmExport()
+      });
 
       if (assistantOpen) {
-        const drawer = element(document, "aside");
-        drawer.className = "assistant-drawer";
-        drawer.append(element(document, "h2", copy("assistant.title")));
-        drawer.append(element(document, "p", copy("assistant.unavailable")));
-        drawer.append(element(document, "p", copy("assistant.selection", {
-          selection: copy(selected.key, { id: selected.id })
-        })));
-        const manual = element(document, "button", copy("assistant.manual"));
-        manual.className = "primary";
-        manual.type = "button";
-        manual.addEventListener("click", () => {
-          assistantOpen = false;
-          render();
-          restoreFocus(root, "inspector.text");
-        });
-        const closeAssistant = element(document, "button", copy("assistant.close"));
-        closeAssistant.type = "button";
-        closeAssistant.addEventListener("click", () => {
-          assistantOpen = false;
-          render();
-          restoreFocus(root, "assistant.open");
-        });
-        drawer.append(manual, closeAssistant);
-        editorbody.append(left, center, right, drawer);
+        editorbody.append(left, center, right, renderAssistantDrawer({
+          document,
+          copy,
+          selectionLabel: selected,
+          onManual: () => {
+            assistantOpen = false;
+            render();
+            restoreFocus(root, "inspector.text");
+          },
+          onClose: () => {
+            assistantOpen = false;
+            render();
+            restoreFocus(root, "assistant.open");
+          }
+        }));
       } else {
         editorbody.append(left, center, right);
       }

@@ -593,3 +593,7 @@
 ## 补记：视频检查面板组件模块化
 - 视频检查面板从 app.mjs 抽为 components/checks-inspector.mjs；真实 CheckSnapshot/issues/evidence 注入，refresh/locate/revalidate 通过回调交回工作台；删除旧内联代码与 app 不再使用的 targetIdentity 导入；新增组件单测，Node 测试合计 84 passed / 0 failed。
 - 桌面壳重建 5m24s，最新部署包 25,632,667 字节，SHA-256 77ad5d1983f34612a579fe3f85ec5d193f8b70a512aeb42b2582307152fcfb60。
+
+## 补记：导出/助手边界面板模块化
+- 导出预检面板与助手边界抽屉从 app.mjs 抽为 components/export-panel.mjs、components/assistant-drawer.mjs；prepare/continue/reviewDrafts 及 manual/close 通过回调交回工作台，模型未接入边界保持明确；删除旧内联代码；新增组件单测，Node 测试合计 85 passed / 0 failed。
+- 桌面壳重建 5m45s，最新部署包 25,633,326 字节，SHA-256 48f1f421ffcfed587d2b5f3582a032e7d3a42bd79b3c54bffc24cb1e8f44b48d。

@@ -438,3 +438,6 @@
 
 ## 2026-12-20 补记：视频检查面板组件模块化打包
 - 抽出 components/checks-inspector.mjs 并删除旧内联检查面板；桌面壳重建 5m24s，最新 zip 25,632,667 字节，SHA-256 77ad5d1983f34612a579fe3f85ec5d193f8b70a512aeb42b2582307152fcfb60，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：导出/助手边界面板模块化打包
+- 抽出 components/export-panel.mjs、components/assistant-drawer.mjs 并删除旧内联代码；桌面壳重建 5m45s，最新 zip 25,633,326 字节，SHA-256 48f1f421ffcfed587d2b5f3582a032e7d3a42bd79b3c54bffc24cb1e8f44b48d，17 个 manifest 文件/18 条校验和全部一致。
