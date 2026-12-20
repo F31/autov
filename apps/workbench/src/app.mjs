@@ -71,6 +71,7 @@ import { createChecksController } from "./checks-controller.mjs";
 import { createExportController } from "./export-controller.mjs";
 import { createWorkspaceUiController } from "./workspace-ui-controller.mjs";
 import { createRevisionController } from "./revision-controller.mjs";
+import { createWorkspaceProjectsController } from "./workspace-projects-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -87,8 +88,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   const runtimeWorkspaceId = workspaceIdOption ?? bridge?.workspaceId ?? null;
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
-  let projects = [];
-  let status = "loading";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
@@ -97,6 +96,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render: () => render(),
     getContext: () => context,
     isCurrentResponse
+  });
+  const workspaceProjects = createWorkspaceProjectsController({
+    bridge,
+    render: () => render(),
+    getContext: () => context,
+    setContext: (next) => { context = next; },
+    isCurrentResponse,
+    loadProjects: () => loadWorkbench(bridge, actorId),
+    validateBridge: () => createHostBridge(bridge)
   });
   const playback = createPlaybackController({
     getPlayheadMs: () => context.playheadMs,
@@ -112,7 +120,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     bridge,
     render: () => render(),
     getContext: () => context,
-    getProjects: () => projects,
+    getProjects: () => workspaceProjects.projects,
     loadAllProjects: () => loadWorkbench(bridge, actorId),
     isCurrentResponse
   });
@@ -122,7 +130,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render: () => render(),
     getContext: () => context,
     isCurrentResponse,
-    reloadProjects: () => reloadProjects(),
+    reloadProjects: () => workspaceProjects.reloadProjects(),
     reloadDeliveries: () => deliveriesController.loadCurrent()
   });
   const projectOps = createProjectOperationsController({
@@ -130,8 +138,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     actorId,
     render: () => render(),
     copy,
-    getProjects: () => projects,
-    reloadProjects: () => reloadProjects(),
+    getProjects: () => workspaceProjects.projects,
+    reloadProjects: () => workspaceProjects.reloadProjects(),
     onCreated: (created) => {
       workspaceUi.setActivePage("workbench");
       switchProject(created);
@@ -169,7 +177,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getContext: () => context,
     feedback,
     errorMessageKey,
-    reloadProjects: () => reloadProjects(),
+    reloadProjects: () => workspaceProjects.reloadProjects(),
     reloadChecks: () => checksController.load()
   });
   const candidate = createCandidateController({
@@ -181,7 +189,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     requestNonce,
     copy,
     getNewLayerText: () => workspaceUi.newLayerText,
-    reloadProjects: () => reloadProjects(),
+    reloadProjects: () => workspaceProjects.reloadProjects(),
     afterAdopt: () => {
       void draftsController.load();
       void revisionController.loadRevision();
@@ -262,23 +270,23 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(workspaceUi.activePage)) {
       const page = element(document, "section");
       page.className = "page-content";
-      const pageProject = projects.find((item) => item.projectId === context.projectId);
-      if (status === "loading") {
+      const pageProject = workspaceProjects.projects.find((item) => item.projectId === context.projectId);
+      if (workspaceProjects.status === "loading") {
         page.append(element(document, "p", copy("status.loading")));
-      } else if (status === "hostMissing") {
+      } else if (workspaceProjects.status === "hostMissing") {
         page.append(element(document, "p", copy("status.hostMissing")));
-      } else if (status === "loadFailed") {
+      } else if (workspaceProjects.status === "loadFailed") {
         page.append(element(document, "p", copy("status.loadFailed")));
         const retry = element(document, "button", copy("status.retry"));
         retry.type = "button";
-        retry.addEventListener("click", () => void load());
+        retry.addEventListener("click", () => void workspaceProjects.load());
         page.append(retry);
       } else if (workspaceUi.activePage === "home") {
         page.append(...renderHomePage({
           document,
           copy,
           locale: context.locale,
-          projects,
+          projects: workspaceProjects.projects,
           newProjectForm: renderNewProjectForm({
             document,
             copy,
@@ -305,7 +313,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           statusMessage,
           locale: context.locale,
-          projects,
+          projects: workspaceProjects.projects,
           newProjectForm: renderNewProjectForm({
             document,
             copy,
@@ -363,7 +371,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           statusMessage,
           pageProject,
-          projects,
+          projects: workspaceProjects.projects,
           hasProject: Boolean(context.projectId),
           query: assetsController.query,
           availabilityFilter: assetsController.availabilityFilter,
@@ -425,14 +433,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       return;
     }
 
-    const project = projects.find((item) => item.projectId === context.projectId);
+    const project = workspaceProjects.projects.find((item) => item.projectId === context.projectId);
     const { projectbar, revisionText } = renderWorkbenchProjectBar({
       document,
       copy,
       markFocusable,
-      projects,
+      projects: workspaceProjects.projects,
       currentProjectId: context.projectId,
-      statusReady: status === "ready",
+      statusReady: workspaceProjects.status === "ready",
       projectMenuOpen: projectMenu.menuOpen,
       revisionNumber: context.revisionNumber,
       saveState: draftsController.saveState,
@@ -441,7 +449,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       views: VIEWS,
       checks: checksController.checks,
       onSelectProject: (projectId) => {
-        const selectedProject = projects.find((item) => item.projectId === projectId);
+        const selectedProject = workspaceProjects.projects.find((item) => item.projectId === projectId);
         if (selectedProject) switchProject(selectedProject);
       },
       onToggleMenu: () => void projectMenu.toggleMenu(),
@@ -456,22 +464,22 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const editorbody = element(document, "main");
     editorbody.className = "editorbody";
     setBusy(editorbody, isBusy(draftsController.saveState, candidate.state));
-    if (status === "loading") {
+    if (workspaceProjects.status === "loading") {
       const empty = element(document, "section", copy("status.loading"));
       empty.className = "empty-pane";
       editorbody.append(empty);
-    } else if (status === "hostMissing") {
+    } else if (workspaceProjects.status === "hostMissing") {
       const empty = element(document, "section", copy("status.hostMissing"));
       empty.className = "empty-pane";
       editorbody.append(empty);
-    } else if (status === "loadFailed") {
+    } else if (workspaceProjects.status === "loadFailed") {
       const empty = element(document, "section");
       empty.className = "empty-pane";
       empty.append(element(document, "p", copy("status.loadFailed")));
       const retry = element(document, "button", copy("status.retry"));
       retry.className = "primary";
       retry.type = "button";
-      retry.addEventListener("click", () => void load());
+      retry.addEventListener("click", () => void workspaceProjects.load());
       empty.append(retry);
       editorbody.append(empty);
     } else if (!context.projectId) {
@@ -764,31 +772,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     restoreFocus(root, activeFocusKey);
   }
 
-  async function load() {
-    const generation = context.generation + 1;
-    context = { ...context, generation };
-    status = "loading";
-    render();
-    try {
-      createHostBridge(bridge);
-    } catch {
-      status = "hostMissing";
-      render();
-      return;
-    }
-    try {
-      const loaded = await loadWorkbench(bridge, actorId);
-      if (!isCurrentResponse(context, generation)) return;
-      projects = [...loaded];
-      status = "ready";
-      render();
-    } catch {
-      if (!isCurrentResponse(context, generation)) return;
-      status = "loadFailed";
-      render();
-    }
-  }
-
   function changeView(view) {
     context = switchViewContext(context, view);
     render();
@@ -834,28 +817,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     void assetsController.loadProjectAssets();
   }
 
-  async function reloadProjects() {
-    if (!bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const loaded = await loadWorkbench(bridge, actorId);
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      projects = [...loaded];
-      const current = projects.find((project) => project.projectId === context.projectId);
-      if (current) {
-        context = {
-          ...context,
-          revisionId: current.revisionId,
-          revisionNumber: current.revisionNumber
-        };
-      }
-    } catch {
-      // Keep the last confirmed project projection; the next explicit reload can recover.
-    }
-    render();
-  }
-
   function setLocale(locale) {
     if (!SUPPORTED_LOCALES.includes(locale)) return;
     context = { ...context, locale };
@@ -879,8 +840,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   return {
-    getState: () => ({ context, projects, status }),
-    load,
+    getState: () => ({ context, projects: workspaceProjects.projects, status: workspaceProjects.status }),
+    load: () => workspaceProjects.load(),
     changeView,
     select,
     switchProject,
@@ -889,7 +850,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     locateIssue,
     prepareExport: () => exportController.prepare(),
     confirmExport: () => exportController.confirm(),
-    reloadProjects,
+    reloadProjects: () => workspaceProjects.reloadProjects(),
     renameProject: (project) => projectOps.rename(project),
     copyProject: (project) => projectOps.copyProject(project),
     changeProjectState: (project, state) => projectOps.changeState(project, state),

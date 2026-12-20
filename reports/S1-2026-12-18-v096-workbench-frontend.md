@@ -681,3 +681,7 @@
 - 媒体：HostRequest 无媒体字节读取/解码/流式预览合同；GetAsset 仅返回元数据/representations/usages/relations，GetJobResult 的 ArtifactView 只有本地 path，Tauri CSP img-src 仅 'self' data: blob: 且未启用 asset protocol。真实图片/视频读取与渲染需要先定义安全受控的媒体字节/临时 URL 合同与授权范围，本轮未擅自扩大权限或伪造渲染。
 - AI：contracts 中无模型/推理服务合同，桌面 bridge 无 AI 方法；助手继续明确模型未接入，只提供手工预演入口，本轮不伪造推理结果。
 - 真实 GUI 验收：已按要求读取 computer-use 能力并尝试定位运行中的 Autov；CUA listApps 能发现 autov-desktop，但 getApp 审批超时（APP_ACCESS_TIMED_OUT），未获准访问窗口。按工具规则停止重试，真实 GUI 操作/截图/读屏验收仍未完成，需要用户批准 CUA 访问或人工反馈。
+
+## 补记：工作区 projects/status 投影功能切片
+- 新增 workspace-projects-controller.mjs：拥有 projects/status，load 首次加载并处理 hostMissing/loadFailed，reloadProjects 按上下文刷新 projects 并更新 revisionId/revisionNumber；context/generation 读写与 isCurrentResponse/loadProjects/validateBridge 均由工作台注入；删除 app.mjs 旧 projects/status 与 load/reloadProjects，公开 API 保持薄包装；新增 controller 单测，Node 测试合计 110 passed / 0 failed。
+- 桌面壳重建 5m54s，最新部署包 25,658,012 字节，SHA-256 b153cca8c8e016ad428649eb12eeced7b92bd0dc80b18a4fa5e3df8891a1a5e9。

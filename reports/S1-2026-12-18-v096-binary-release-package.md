@@ -498,3 +498,6 @@
 
 ## 2026-12-20 补记：工作台 UI 开关与 Revision 状态切片打包
 - 新增 workspace-ui-controller.mjs、revision-controller.mjs，删除 app 内 activePage/assistantOpen/newLayerText/revision 状态与 loadRevision；清理未引用导出后再次扫描无确定残余；桌面壳重建 4m16s，最新 zip 25,657,183 字节，SHA-256 76f712b5e4a363188b47e42c28d9935529f87ce344223f566ac03a784c517e21，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：工作区 projects/status 投影切片打包
+- 新增 workspace-projects-controller.mjs 并删除 app 内 projects/status 与 load/reloadProjects 旧函数；桌面壳重建 5m54s，最新 zip 25,658,012 字节，SHA-256 b153cca8c8e016ad428649eb12eeced7b92bd0dc80b18a4fa5e3df8891a1a5e9，17 个 manifest 文件/18 条校验和全部一致。
