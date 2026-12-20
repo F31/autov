@@ -468,3 +468,6 @@
 
 ## 2026-12-20 补记：素材详情 action/state 功能切片打包
 - 新增 asset-detail-controller.mjs 并删除 app 内 assetDetailId/assetDetail/assetDetailState 与 toggleAssetDetail；桌面壳重建 5m31s，最新 zip 25,640,136 字节，SHA-256 184d43faa2565c3626f93983cb5d1982b00408645c5d8b6b3a1918c176da4a51，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：交付人工复核 action/state 功能切片打包
+- 新增 delivery-review-controller.mjs 并删除 app 内 deliveryReviewNotes/deliveryReviewState/deliveryReviewAcceptanceId 与 reviewDelivery；桌面壳重建 5m47s，最新 zip 25,640,862 字节，SHA-256 7b212e7e6da0367a6397a62ee02b2891e5ddf908815bd233a0016ed2ce0ed0d7，17 个 manifest 文件/18 条校验和全部一致。

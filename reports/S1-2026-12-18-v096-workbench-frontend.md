@@ -634,3 +634,7 @@
 ## 补记：素材详情 action/state 功能切片
 - 新增 asset-detail-controller.mjs：拥有 id/data/state、toggle 展开/收起、reset；通过注入 bridge.getAsset 加载，切换/关闭后忽略迟到响应；删除 app.mjs 中 assetDetailId/assetDetail/assetDetailState 与 toggleAssetDetail；新增延迟响应测试，Node 测试合计 95 passed / 0 failed。
 - 桌面壳重建 5m31s，最新部署包 25,640,136 字节，SHA-256 184d43faa2565c3626f93983cb5d1982b00408645c5d8b6b3a1918c176da4a51。
+
+## 补记：交付人工复核 action/state 功能切片
+- 新增 delivery-review-controller.mjs：拥有 notes/state/acceptanceId，review 调用 recordAcceptanceReview 并按 scope 注入 loader 刷新，失败标 failed，reset 清空；删除 app.mjs 旧状态与 reviewDelivery；新增单测验证备注 trimming、accept/reject、scope reload 与 failure，Node 测试合计 96 passed / 0 failed。
+- 桌面壳重建 5m47s，最新部署包 25,640,862 字节，SHA-256 7b212e7e6da0367a6397a62ee02b2891e5ddf908815bd233a0016ed2ce0ed0d7。

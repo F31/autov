@@ -59,6 +59,7 @@ import {
 } from "./preview-requests.mjs";
 import { createPlaybackController } from "./playback-controller.mjs";
 import { createAssetDetailController } from "./asset-detail-controller.mjs";
+import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -114,9 +115,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let allDeliveries = [];
   let allDeliveriesState = "idle";
   let deliveryDetailsOpenId = null;
-  let deliveryReviewNotes = {};
-  let deliveryReviewState = "idle";
-  let deliveryReviewAcceptanceId = null;
   let activePage = "workbench";
   let projectQuery = "";
   let projectStateFilter = "all";
@@ -156,6 +154,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     bridge,
     render: () => render()
   });
+  const deliveryReview = createDeliveryReviewController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getScope: () => deliveryScope,
+    reloadDeliveries: () => loadDeliveries(),
+    reloadAllDeliveries: () => loadAllDeliveries()
+  });
 
   function appendDeliveryDetail(row, report, projectName = null) {
     renderDeliveryDetail(row, report, {
@@ -166,17 +172,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       locale: context.locale,
       projectName,
       openId: deliveryDetailsOpenId,
-      notes: deliveryReviewNotes,
-      reviewState: deliveryReviewState,
-      reviewAcceptanceId: deliveryReviewAcceptanceId,
+      notes: deliveryReview.notes,
+      reviewState: deliveryReview.state,
+      reviewAcceptanceId: deliveryReview.acceptanceId,
       onToggle: (acceptanceId) => {
         deliveryDetailsOpenId = deliveryDetailsOpenId === acceptanceId ? null : acceptanceId;
         render();
       },
       onNoteChange: (acceptanceId, value) => {
-        deliveryReviewNotes[acceptanceId] = value;
+        deliveryReview.setNote(acceptanceId, value);
       },
-      onReview: (report, decision) => void reviewDelivery(report, decision)
+      onReview: (report, decision) => void deliveryReview.review(report, decision)
     });
   }
 
@@ -884,9 +890,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     allDeliveries = [];
     allDeliveriesState = "idle";
     deliveryDetailsOpenId = null;
-    deliveryReviewNotes = {};
-    deliveryReviewState = "idle";
-    deliveryReviewAcceptanceId = null;
+    deliveryReview.reset();
     assetLibrary = [];
     assetsState = "idle";
     assetQuery = "";
@@ -1073,29 +1077,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     } catch {
       allDeliveries = [];
       allDeliveriesState = "failed";
-    }
-    render();
-  }
-
-  async function reviewDelivery(report, decision) {
-    if (!bridge || !report?.job_id) return;
-    const acceptanceId = report.acceptance_id;
-    deliveryReviewAcceptanceId = acceptanceId;
-    deliveryReviewState = "saving";
-    render();
-    try {
-      const note = (deliveryReviewNotes[acceptanceId] ?? "").trim();
-      await bridge.recordAcceptanceReview({
-        actorId,
-        jobId: report.job_id,
-        decision,
-        note: note || null
-      });
-      deliveryReviewState = decision === "accept" ? "accepted" : "rejected";
-      if (deliveryScope === "all") await loadAllDeliveries();
-      else await loadDeliveries();
-    } catch {
-      deliveryReviewState = "failed";
     }
     render();
   }
