@@ -695,6 +695,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         markFocusable,
         scenes,
         selectedScene,
+        checks: checksController.checks,
         onSelectScene: (sceneId) => {
           void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId });

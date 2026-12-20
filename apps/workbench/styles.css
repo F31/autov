@@ -493,6 +493,8 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .project-card p, .project-card span { margin: 0; color: var(--sub); font-size: 11px; font-weight: 400; }
 .project-card .primary { margin-top: auto; }
 .project-card .last-edited-badge { color: var(--accent); }
+.scene-issue-badge { align-self: flex-start; padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--amber); font-size: 10px; }
+.scene-issue-badge.error { color: #ff6b6b; }
 .delivery-table { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; max-width: 760px; }
 .delivery-row {
   display: grid;

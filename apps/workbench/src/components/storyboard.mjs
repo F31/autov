@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
+import { sceneIssueSummary } from "../check-issue-index.mjs";
 
 /** Storyboard cards built from the real Composition scenes and durations. */
 export function renderStoryboard({
@@ -8,6 +9,7 @@ export function renderStoryboard({
   markFocusable,
   scenes,
   selectedScene,
+  checks = null,
   onSelectScene
 }) {
   const storyboard = element(document, "div");
@@ -32,6 +34,28 @@ export function renderStoryboard({
           ? durationSeconds(scene.duration.duration).toFixed(1)
           : "—"
       })));
+      const layers = scene.layers ?? [];
+      const textLayer = layers.find((layer) => layer.content?.kind === "text");
+      const narration = String(textLayer?.content?.text ?? "").trim();
+      sceneCard.append(element(document, "p", narration
+        ? copy("storyboard.narration", { text: narration.length > 80 ? `${narration.slice(0, 79)}…` : narration })
+        : copy("storyboard.noNarration")));
+      sceneCard.append(element(document, "span", copy("storyboard.layerKinds", {
+        text: layers.filter((layer) => layer.content?.kind === "text").length,
+        image: layers.filter((layer) => layer.content?.kind === "image").length,
+        rect: layers.filter((layer) => layer.content?.kind === "rect").length
+      })));
+      const animationCount = scene.animations?.length ?? 0;
+      if (animationCount > 0) {
+        sceneCard.append(element(document, "span", copy("storyboard.animationCount", { count: animationCount })));
+      }
+      const issueSummary = sceneIssueSummary(scene.id, checks);
+      if (issueSummary.count > 0) {
+        const badge = element(document, "span", copy("storyboard.issueBadge", { count: issueSummary.count }));
+        badge.className = `scene-issue-badge ${issueSummary.worstSeverity ?? "info"}`;
+        badge.setAttribute("aria-label", copy("storyboard.issueBadge", { count: issueSummary.count }));
+        sceneCard.append(badge);
+      }
       sceneCard.addEventListener("click", () => onSelectScene(scene.id));
       cards.append(sceneCard);
     }

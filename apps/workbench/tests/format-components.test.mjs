@@ -329,6 +329,36 @@ test("storyboard and timeline components consume real scenes/layers through call
   assert.equal(selectedLayer, "layer-2");
 });
 
+test("storyboard cards show real narration, layer kinds, animations and scene issue badges", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const storyboard = renderStoryboard({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    scenes: [{
+      id: "scene-1",
+      layers: [
+        { id: "layer-text", content: { kind: "text", text: "这是真实口播" } },
+        { id: "layer-image", content: { kind: "image", asset: { asset_id: "a1" } } },
+        { id: "layer-rect", content: { kind: "rect" } }
+      ],
+      animations: [{ id: "anim-1" }],
+      duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }
+    }],
+    selectedScene: null,
+    checks: {
+      issues: [{ severity: "warning", target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-text" } } }],
+      draft_issues: [{ severity: "error", target: { kind: "scene", target: { scene_id: "scene-1" } } }]
+    },
+    onSelectScene: () => {}
+  });
+  const card = storyboard.children[1].children[0];
+  for (const key of ["storyboard.narration", "storyboard.layerKinds", "storyboard.animationCount", "storyboard.issueBadge"]) {
+    assert.ok(card.children.some((node) => node.textContent === key), key);
+  }
+  assert.equal(card.children.some((node) => node.className === "scene-issue-badge warning"), true);
+});
+
 test("stage canvas renders real layer properties and forwards layer selection", () => {
   const document = { createElement: (tag) => new Button(tag) };
   let selectedLayer = null;

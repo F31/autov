@@ -534,3 +534,6 @@
 
 ## 2026-12-20 补记：草稿并发/存储风险提示与首页上次编辑标识打包
 - 草稿保存失败按错误码显示 conflict/storage/busy 风险并保留可复制输入；首页卡片显示上次编辑标记；桌面壳重建 6m14s，最新 zip 25,696,697 字节，SHA-256 7c653bf3e017bc15e36c706a422f337022d6a797e842a34a9096275a62b18340，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：脚本分镜口播摘要与局部检查角标打包
+- storyboard 分镜卡展示真实口播摘要、文本/图片/矩形图层数、动画数；check-issue-index 按稳定 target 归属 scene/layer issues 角标（忽略 draft/其他 target）；创作方案编辑因无 Goal 更新 Command 记录为合同缺口；桌面壳重建 6m16s，最新 zip 25,697,908 字节，SHA-256 58d2c569d53f7286d26ad2766e518f68dacb66c06a29e0349cb788d8bacf7715，17 个 manifest 文件/18 条校验和全部一致。

@@ -741,3 +741,8 @@
 - drafts-controller 新增 saveErrorKey：draft_conflict/idempotency_conflict → drafts.errorConflict；io/database 或 full/disk/space/locked/busy/存储/磁盘 → drafts.errorStorage；project_busy/project_read_only → drafts.errorBusy；其他 → drafts.errorGeneric。所有失败保留当前输入与恢复副本，不覆盖 Host 草稿；左栏在通用失败提示后追加具体风险/下一步；输入重试时清除错误。新增 1 则冲突/存储分类测试。
 - 首页项目卡片根据 workspace session lastProjectId 显示 home.lastEdited 标记；样式 .last-edited-badge；扩展格式组件测试；Node 测试 129 passed / 0 failed。
 - 桌面壳重建 6m14s，最新部署包 25,696,697 字节，SHA-256 7c653bf3e017bc15e36c706a422f337022d6a797e842a34a9096275a62b18340。
+
+## 补记：R4 Phase 2 脚本分镜真实数据深度
+- storyboard 分镜卡新增首个 text 图层口播摘要（>80 字截断）、无口播提示、文本/图片/矩形图层数与动画数量；新增 check-issue-index.mjs 仅把已采用 issues 中 target.scene_id 匹配该 scene 的 scene/layer 问题计数，忽略 draft_issues/项目级 issue，按 error>warning>info 取 worstSeverity，渲染 scene-issue-badge。
+- 新增 check-issue-index 纯测试与 storyboard 结构测试，Node 测试合计 131 passed / 0 failed。创作方案可编辑核对结果：VideoGoalSpec 仅 title/description/target_fps/target_width/target_height，无更新 Goal 的 Command，R4 的受众/风格/目标时长/旁白/字幕字段不存在；需核心 ADR/规格变更，不能在前端伪造。
+- 桌面壳重建 6m16s，最新部署包 25,697,908 字节，SHA-256 58d2c569d53f7286d26ad2766e518f68dacb66c06a29e0349cb788d8bacf7715。
