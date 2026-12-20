@@ -42,6 +42,7 @@ import { appendExportPanel } from "./components/export-panel.mjs";
 import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
+import { renderAppShell } from "./components/app-shell.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -215,53 +216,25 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     document.documentElement.lang = context.locale;
     root.className = "shell";
 
-    const header = element(document, "header");
-    header.className = "brand";
-    const mark = element(document, "span", "映");
-    mark.className = "mark";
-    const brandCopy = element(document, "div");
-    brandCopy.className = "brand-copy";
-    brandCopy.append(element(document, "h1", copy("brand.name")), element(document, "p", copy("brand.product")));
-    const badge = element(document, "span", copy("app.badge"));
-    badge.className = "status-badge";
-    const language = element(document, "select");
-    language.className = "locale-select";
-    markFocusable(language, "locale");
-    language.setAttribute("aria-label", copy("language.label"));
-    for (const locale of SUPPORTED_LOCALES) {
-      const option = element(document, "option", locale);
-      option.value = locale;
-      option.selected = locale === context.locale;
-      language.append(option);
-    }
-    language.addEventListener("change", () => setLocale(language.value));
-    header.append(mark, brandCopy, badge, language);
-
-    const rail = element(document, "nav");
-    rail.className = "rail";
-    rail.setAttribute("aria-label", copy("rail.label"));
-    for (const key of ["home", "projects", "workbench", "materials", "jobs", "delivery", "settings"]) {
-      const railButton = element(document, "button", copy(`rail.${key}`));
-      railButton.className = "rail-item";
-      railButton.type = "button";
-      if (key === activePage) {
-        railButton.setAttribute("aria-current", "page");
-      } else if (["home", "projects", "workbench", "delivery", "materials", "jobs", "settings"].includes(key)) {
-        railButton.addEventListener("click", () => {
-          activePage = key;
-          if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
-            if (key === "delivery") void loadDeliveries();
-            else if (key === "materials") void loadAssetLibrary();
-            else void loadJobs();
-          }
-          else render();
-        });
-      } else {
-        railButton.disabled = true;
-        railButton.title = copy("rail.notImplemented");
+    const { header, rail } = renderAppShell({
+      document,
+      copy,
+      markFocusable,
+      supportedLocales: SUPPORTED_LOCALES,
+      locale: context.locale,
+      activePage,
+      onLocaleChange: setLocale,
+      onNavigate: (key) => {
+        activePage = key;
+        if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
+          if (key === "delivery") void loadDeliveries();
+          else if (key === "materials") void loadAssetLibrary();
+          else void loadJobs();
+        } else {
+          render();
+        }
       }
-      rail.append(railButton);
-    }
+    });
 
     if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(activePage)) {
       const page = element(document, "section");

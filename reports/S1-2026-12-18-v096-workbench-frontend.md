@@ -605,3 +605,7 @@
 ## 补记：工作台项目头组件模块化
 - 项目选择、菜单触发、Revision/保存徽标、四视图 tabs、检查与助手入口从 app.mjs 抽为 components/workbench-project-bar.mjs；导航与动作通过回调交回工作台，选中项目仍走真实 switchProject；删除旧内联构建；新增组件单测，Node 测试合计 87 passed / 0 failed。
 - 桌面壳重建 1m50s，最新部署包 25,634,817 字节，SHA-256 39db5769e22d76e35f3f766a74aee0bd147c62a28a8aacc8d33e90a77ec81dce。
+
+## 补记：共享 app shell 组件模块化
+- 品牌 header/语言选择与 rail 导航从 app.mjs 抽为 components/app-shell.mjs；locale/activePage 注入，导航/语言通过回调交回工作台；删除旧内联外壳与废弃 rail.notImplemented i18n；新增组件单测，Node 测试合计 88 passed / 0 failed。
+- 桌面壳重建 6m00s，最新部署包 25,635,649 字节，SHA-256 a262fca08690be462d7935de75bd1ca7c26fa1d43faecbe609ed606cca981ed7。

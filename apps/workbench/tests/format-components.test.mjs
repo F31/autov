@@ -24,6 +24,7 @@ import { appendExportPanel } from "../src/components/export-panel.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
+import { renderAppShell } from "../src/components/app-shell.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -660,4 +661,25 @@ test("workbench project bar renders project/revision state and forwards navigati
   projectbar.children.find((node) => node.textContent === "checks.topButtonStale").click();
   projectbar.children.find((node) => node.textContent === "assistant.open").click();
   assert.deepEqual(calls, ["project:p2", "view:animation", "checks", "assistant"]);
+});
+
+test("app shell renders locale and rail state and forwards navigation intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const { header, rail } = renderAppShell({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    supportedLocales: ["zh-CN", "en"],
+    locale: "zh-CN",
+    activePage: "home",
+    onLocaleChange: (locale) => calls.push(`locale:${locale}`),
+    onNavigate: (key) => calls.push(`page:${key}`)
+  });
+  const language = header.children.find((node) => node.tagName === "select");
+  language.value = "en";
+  for (const listener of language.listeners) if (listener.type === "change") listener.listener();
+  assert.equal(rail.children.find((node) => node.textContent === "rail.home").getAttribute("aria-current"), "page");
+  rail.children.find((node) => node.textContent === "rail.projects").click();
+  assert.deepEqual(calls, ["locale:en", "page:projects"]);
 });
