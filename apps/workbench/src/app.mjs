@@ -15,7 +15,7 @@ import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recove
 import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
 import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
 import { errorMessageKey } from "./errors.mjs";
-import { selectionForCheckTarget, targetIdentity } from "./locate.mjs";
+import { selectionForCheckTarget } from "./locate.mjs";
 import { durationSeconds, transformSummary } from "./format.mjs";
 import { createFilterBar } from "./components/filter-bar.mjs";
 import { renderSettingsPage } from "./pages/settings-page.mjs";
@@ -37,6 +37,7 @@ import { appendAnimationInspector } from "./components/animation-inspector.mjs";
 import { appendSceneDurationInspector } from "./components/scene-duration-inspector.mjs";
 import { appendTextInspector } from "./components/text-inspector.mjs";
 import { appendCandidatePanel } from "./components/candidate-panel.mjs";
+import { appendChecksInspector } from "./components/checks-inspector.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -926,68 +927,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onCancel: () => void dismissCandidate()
       });
 
-      const checkButton = element(document, "button", copy("checks.refresh"));
-      markFocusable(checkButton, "checks.refresh");
-      checkButton.type = "button";
-      checkButton.addEventListener("click", () => void loadChecks());
-      right.append(element(document, "h3", copy("checks.label")), checkButton);
-      if (checks === null) {
-        right.append(statusMessage(document, copy("checks.notRun")));
-      } else if (checks.stale) {
-        right.append(statusMessage(document, copy("checks.stale")));
-      } else if (checks.passed) {
-        right.append(statusMessage(document, copy("checks.passed")));
-      } else {
-        right.append(statusMessage(document, copy("checks.blocked")));
-        right.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
-        if (checks.counts) {
-          right.append(element(document, "p", copy("checks.countsDetail", {
-            error: checks.counts.error ?? 0,
-            warning: checks.counts.warning ?? 0,
-            info: checks.counts.info ?? 0,
-            blocking: checks.counts.blocking ?? 0
-          })));
-        }
-      }
-      const issueList = checks ? [...(checks.issues ?? []), ...(checks.draft_issues ?? [])] : [];
-      if (issueList.length > 0) {
-        right.append(element(document, "h3", copy("checks.issuesTitle")));
-        for (const issue of issueList) {
-          const row = element(document, "div");
-          row.className = "issue-row";
-          const severity = element(document, "span", copy(`checks.severity.${issue.severity ?? "info"}`));
-          severity.className = `severity ${issue.severity ?? "info"}`;
-          row.append(severity);
-          row.append(element(document, "span", issue.rule_id));
-          const identity = targetIdentity(issue.target);
-          row.append(element(document, "span", `${copy(`checks.target.${identity.kind}`)} ${identity.id}`));
-          const locateButton = element(document, "button", copy("checks.locate"));
-          markFocusable(locateButton, `check.locate.${issue.issue_id}`);
-          locateButton.type = "button";
-          locateButton.addEventListener("click", () => locateIssue(issue));
-          row.append(locateButton);
-          const recheckButton = element(document, "button", copy("checks.recheck"));
-          markFocusable(recheckButton, `check.recheck.${issue.issue_id}`);
-          recheckButton.type = "button";
-          recheckButton.addEventListener("click", () => void revalidateIssue(issue));
-          row.append(recheckButton);
-          if (issue.message) row.append(element(document, "div", issue.message));
-          if (issue.suggestion) row.append(element(document, "div", copy("checks.suggestion", { text: issue.suggestion })));
-          if (issue.missing_evidence) row.append(element(document, "div", copy("checks.missingEvidence")));
-          if ((issue.evidence_refs ?? []).length > 0) {
-            row.append(element(document, "div", copy("checks.evidenceCount", { count: issue.evidence_refs.length })));
-            row.append(element(document, "div", copy("checks.evidenceList", {
-              refs: issue.evidence_refs.slice(0, 3).map((ref) => String(ref).slice(0, 12)).join(", ")
-            })));
-          }
-          right.append(row);
-        }
-      }
-      if (checkDetail) {
-        right.append(statusMessage(document, copy("checks.detail", {
-          disposition: copy(`checks.disposition.${checkDetail.disposition}`)
-        })));
-      }
+      appendChecksInspector(right, {
+        document,
+        copy,
+        markFocusable,
+        statusMessage,
+        checks,
+        checkDetail,
+        onRefresh: () => void loadChecks(),
+        onLocate: (issue) => locateIssue(issue),
+        onRevalidate: (issue) => void revalidateIssue(issue)
+      });
 
       const exportButton = element(document, "button", copy("export.prepare"));
       exportButton.className = "primary";

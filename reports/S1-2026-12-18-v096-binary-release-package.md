@@ -435,3 +435,6 @@
 
 ## 2026-12-20 补记：候选命令面板组件模块化打包
 - 抽出 components/candidate-panel.mjs 并删除旧内联候选面板；桌面壳重建 5m31s，最新 zip 25,631,814 字节，SHA-256 e6feb004726a3a3f8b5d23a4c9ee064c197f05d46603c25f2c8b0128ef961870，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：视频检查面板组件模块化打包
+- 抽出 components/checks-inspector.mjs 并删除旧内联检查面板；桌面壳重建 5m24s，最新 zip 25,632,667 字节，SHA-256 77ad5d1983f34612a579fe3f85ec5d193f8b70a512aeb42b2582307152fcfb60，17 个 manifest 文件/18 条校验和全部一致。

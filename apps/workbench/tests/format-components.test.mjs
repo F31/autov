@@ -19,6 +19,7 @@ import { appendAnimationInspector } from "../src/components/animation-inspector.
 import { appendSceneDurationInspector } from "../src/components/scene-duration-inspector.mjs";
 import { appendTextInspector } from "../src/components/text-inspector.mjs";
 import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
+import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -513,4 +514,41 @@ test("candidate panel renders preview lifecycle and forwards command intents", (
   buttons.find((node) => node.textContent === "candidates.adopt").click();
   buttons.find((node) => node.textContent === "candidates.cancel").click();
   assert.deepEqual(calls.slice(1), ["preview", "adopt", "cancel"]);
+});
+
+test("checks inspector renders evidence and forwards locate/revalidate intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  const calls = [];
+  appendChecksInspector(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    checks: {
+      stale: false,
+      passed: false,
+      counts: { error: 0, warning: 1, info: 0, blocking: 0, total: 1 },
+      issues: [{
+        issue_id: "issue-1",
+        severity: "warning",
+        rule_id: "rule-1",
+        target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-1" } },
+        message: "Message",
+        evidence_refs: ["hash-1"]
+      }],
+      draft_issues: []
+    },
+    checkDetail: null,
+    onRefresh: () => calls.push("refresh"),
+    onLocate: (issue) => calls.push(`locate:${issue.issue_id}`),
+    onRevalidate: (issue) => calls.push(`revalidate:${issue.issue_id}`)
+  });
+  const issueRow = parent.children.find((node) => node.className === "issue-row");
+  assert.ok(issueRow.children.some((node) => node.textContent === "checks.evidenceList"));
+  const locate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.locate");
+  locate.click();
+  const revalidate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");
+  revalidate.click();
+  assert.deepEqual(calls, ["locate:issue-1", "revalidate:issue-1"]);
 });

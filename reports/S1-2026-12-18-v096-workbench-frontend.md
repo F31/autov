@@ -589,3 +589,7 @@
 ## 补记：候选命令面板组件模块化
 - 高级候选命令 JSON、preview/采用/取消与候选状态从 app.mjs 抽为 components/candidate-panel.mjs；组件只渲染并转发命令编辑/preview/adopt/cancel 意图，Host 调用仍归工作台；删除旧内联代码；新增组件单测，Node 测试合计 83 passed / 0 failed。
 - 桌面壳重建 5m31s，最新部署包 25,631,814 字节，SHA-256 e6feb004726a3a3f8b5d23a4c9ee064c197f05d46603c25f2c8b0128ef961870。
+
+## 补记：视频检查面板组件模块化
+- 视频检查面板从 app.mjs 抽为 components/checks-inspector.mjs；真实 CheckSnapshot/issues/evidence 注入，refresh/locate/revalidate 通过回调交回工作台；删除旧内联代码与 app 不再使用的 targetIdentity 导入；新增组件单测，Node 测试合计 84 passed / 0 failed。
+- 桌面壳重建 5m24s，最新部署包 25,632,667 字节，SHA-256 77ad5d1983f34612a579fe3f85ec5d193f8b70a512aeb42b2582307152fcfb60。
