@@ -65,6 +65,7 @@ import { createDeliveriesController } from "./deliveries-controller.mjs";
 import { createProjectMenuController } from "./project-menu-controller.mjs";
 import { createProjectOperationsController } from "./project-operations-controller.mjs";
 import { createCandidateController } from "./candidate-controller.mjs";
+import { createDraftsController } from "./drafts-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -88,11 +89,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let exportPrepared = null;
   let exportBound = null;
   let interactionError = null;
-  let drafts = [];
-  let draftText = "";
-  let saveState = "idle";
-  let recoveredNotice = false;
-  let draftStale = false;
   let revision = null;
   let activePage = "workbench";
   let assistantOpen = false;
@@ -138,6 +134,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       switchProject(created);
     }
   });
+  const draftsController = createDraftsController({
+    bridge,
+    actorId,
+    storage,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse,
+    requestNonce,
+    readRecoveryCopy,
+    writeRecoveryCopy,
+    clearRecoveryCopy
+  });
   const candidate = createCandidateController({
     bridge,
     actorId,
@@ -149,7 +157,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getNewLayerText: () => newLayerText,
     reloadProjects: () => reloadProjects(),
     afterAdopt: () => {
-      void loadDrafts();
+      void draftsController.load();
       void loadRevision();
       void loadChecks();
     }
@@ -401,8 +409,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       statusReady: status === "ready",
       projectMenuOpen: projectMenu.menuOpen,
       revisionNumber: context.revisionNumber,
-      saveState,
-      draftText,
+      saveState: draftsController.saveState,
+      draftText: draftsController.text,
       view: context.view,
       views: VIEWS,
       checks,
@@ -422,7 +430,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
     const editorbody = element(document, "main");
     editorbody.className = "editorbody";
-    setBusy(editorbody, isBusy(saveState, candidate.state));
+    setBusy(editorbody, isBusy(draftsController.saveState, candidate.state));
     if (status === "loading") {
       const empty = element(document, "section", copy("status.loading"));
       empty.className = "empty-pane";
@@ -460,7 +468,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           statusMessage,
           revisionText,
-          drafts,
+          drafts: draftsController.drafts,
           namedVersions: projectMenu.versions,
           versionLabel: projectMenu.versionLabel,
           versionActionState: projectMenu.versionActionState,
@@ -492,25 +500,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         markFocusable,
         statusMessage,
         project,
-        drafts,
-        draftText,
-        saveState,
-        draftStale,
-        recoveredNotice,
+        drafts: draftsController.drafts,
+        draftText: draftsController.text,
+        saveState: draftsController.saveState,
+        draftStale: draftsController.draftStale,
+        recoveredNotice: draftsController.recoveredNotice,
         scenes: leftScenes,
         selection: context.selection,
         newLayerText,
         attachedImage,
-        onDraftInput: (value) => {
-          draftText = value;
-          writeRecoveryCopy(storage, actorId, context.projectId, {
-            text: draftText,
-            baseRevisionId: context.revisionId,
-            savedAtMs: Date.now()
-          });
-        },
-        onSaveDraft: () => void saveDraftNow(),
-        onDiscardRecovery: () => discardRecoveryCopy(),
+        onDraftInput: (value) => draftsController.input(value),
+        onSaveDraft: () => void draftsController.save(),
+        onDiscardRecovery: () => draftsController.discardRecovery(),
         onSelectScene: (sceneId) => {
           context = selectContext(context, { kind: "scene", sceneId });
           render();
@@ -791,11 +792,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     exportPrepared = null;
     exportBound = null;
     interactionError = null;
-    drafts = [];
-    draftText = "";
-    saveState = "idle";
-    recoveredNotice = false;
-    draftStale = false;
+    draftsController.reset();
     candidate.resetForProjectSwitch();
     projectMenu.reset();
     revision = null;
@@ -809,7 +806,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     newLayerText = "";
     playback.reset();
     render();
-    void loadDrafts();
+    void draftsController.load();
     void projectMenu.loadVersions();
     void deliveriesController.loadCurrent();
     void loadRevision();
@@ -830,85 +827,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         revision = null;
       }
     }
-  }
-
-  async function loadDrafts() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const loaded = await bridge.listEditingDrafts({ actorId, projectId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      drafts = Array.isArray(loaded) ? loaded : [];
-      const recovered = readRecoveryCopy(storage, actorId, projectId);
-      if (recovered && recovered.text.length > 0 && draftText.length === 0) {
-        draftText = recovered.text;
-        recoveredNotice = true;
-      }
-      const hostDraft = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
-      if (draftText.length === 0 && hostDraft && typeof hostDraft.payload?.text === "string") {
-        draftText = hostDraft.payload.text;
-        saveState = "saved";
-        draftStale = Boolean(hostDraft.base_revision_id && context.revisionId && hostDraft.base_revision_id !== context.revisionId);
-      }
-      render();
-    } catch {
-      // Keep the localized empty state; draft loading errors do not discard input.
-    }
-  }
-
-  async function saveDraftNow() {
-    if (!context.projectId || !bridge || draftText.trim().length === 0) return;
-    const payload = draftText;
-    const baseRevisionId = context.revisionId;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    if (!baseRevisionId) {
-      saveState = "failed";
-      render();
-      return;
-    }
-    const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
-    const expectedSeq = existing?.draft_seq ?? 0;
-    saveState = "saving";
-    render();
-    try {
-      const reloaded = await (async () => {
-        await bridge.saveDraft({
-          actorId,
-          projectId,
-          kind: "script",
-          target: { kind: "project_root" },
-          baseRevisionId,
-          expectedSeq,
-          payload: { text: payload },
-          requestKey: `workbench-draft-${requestNonce()}`
-        });
-        return await bridge.listEditingDrafts({ actorId, projectId });
-      })();
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      drafts = reloaded;
-      draftText = "";
-      saveState = "saved";
-      recoveredNotice = false;
-      draftStale = false;
-      clearRecoveryCopy(storage, actorId, projectId);
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) saveState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  function discardRecoveryCopy() {
-    if (!context.projectId) return;
-    clearRecoveryCopy(storage, actorId, context.projectId);
-    if (recoveredNotice) {
-      draftText = "";
-      saveState = "idle";
-      recoveredNotice = false;
-      draftStale = false;
-    }
-    void loadDrafts();
   }
 
   async function reloadProjects() {
@@ -1043,7 +961,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     copyProject: (project) => projectOps.copyProject(project),
     changeProjectState: (project, state) => projectOps.changeState(project, state),
     createNewProject: () => projectOps.createNewProject(),
-    loadDrafts,
+    loadDrafts: () => draftsController.load(),
     loadNamedVersions: () => projectMenu.loadVersions(),
     saveNamedVersion: () => projectMenu.saveVersion(),
     restoreNamedVersion: (version) => projectMenu.restoreVersion(version),
@@ -1060,8 +978,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     toggleAssetReference: (asset, attached, purpose = "editing") =>
       assetsController.toggleReference(asset, attached, purpose),
     toggleProjectMenu: () => projectMenu.toggleMenu(),
-    saveDraftNow,
-    discardRecoveryCopy,
+    saveDraftNow: () => draftsController.save(),
+    discardRecoveryCopy: () => draftsController.discardRecovery(),
     previewCandidate: () => candidate.previewCandidate(),
     previewTextRewrite: (sceneId, layerId) => candidate.previewTextRewrite(sceneId, layerId),
     previewSceneDuration: (scene) => candidate.previewSceneDuration(scene),

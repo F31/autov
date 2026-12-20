@@ -489,3 +489,6 @@
 
 ## 2026-12-20 补记：候选编辑 action/state 功能切片打包
 - 新增 candidate-controller.mjs 并删除 app 内全部 candidate*/inspectorReplacement 状态、preview_* / adopt / dismiss / replaceInspectorSelection 旧函数；桌面壳重建 5m00s，最新 zip 25,651,995 字节，SHA-256 f5bc1521680c6dee983293761e00ec6ac429b02c1f0dd7ad1b670551ca454b25，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：草稿保存/恢复 action/state 功能切片打包
+- 新增 drafts-controller.mjs 并删除 app 内 drafts/draftText/saveState/recoveredNotice/draftStale 与 loadDrafts/saveDraftNow/discardRecoveryCopy；桌面壳重建 5m27s，最新 zip 25,653,824 字节，SHA-256 fcb2621742ec702e9c34d9fb6d30609c483349deb8a918cbed8e450ec8aebdd9，17 个 manifest 文件/18 条校验和全部一致。

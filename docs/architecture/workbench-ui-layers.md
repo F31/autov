@@ -22,6 +22,7 @@
    - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `project-operations-controller.mjs`：项目操作状态切片（query/stateFilter/draftsOnly、新项目输入、rename 状态、actionState）；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供。
    - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、duration、opacity、transform）；syncDefaults + 全部 preview_* + adopt/dismiss + 选区替换；Host 写、reload、afterAdopt 全部注入。
+   - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/recoveredNotice/draftStale）；Host save/list、短期恢复副本读写、requestNonce 与 render 注入，保存失败保留输入与恢复副本。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。

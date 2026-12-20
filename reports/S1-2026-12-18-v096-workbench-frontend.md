@@ -662,3 +662,7 @@
 ## 补记：候选编辑 action/state 功能切片
 - 新增 candidate-controller.mjs：拥有 commandsJson/preview/previewKind/state、text/replacement、duration、opacity、transform 与默认值同步；全部 preview_*、replaceInspectorSelection、adoptCandidate、dismissCandidate 通过注入 bridge/context/reloadProjects/afterAdopt 完成；删除 app.mjs 13 个候选状态与 14 个旧函数，公开 API 保持薄包装；新增两则 controller 单测，Node 测试合计 103 passed / 0 failed。
 - 桌面壳重建 5m00s，最新部署包 25,651,995 字节，SHA-256 f5bc1521680c6dee983293761e00ec6ac429b02c1f0dd7ad1b670551ca454b25。
+
+## 补记：草稿保存/恢复 action/state 功能切片
+- 新增 drafts-controller.mjs：拥有 drafts/text/saveState/recoveredNotice/draftStale；load 回填 Host 或本机恢复副本并标记旧 base，input 写入短期恢复副本，save 按 expectedSeq/baseRevisionId/requestKey 保存成功后清理，失败保留输入与副本，discardRecovery/reset 保持一致；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增两则 controller 单测，Node 测试合计 105 passed / 0 failed。
+- 桌面壳重建 5m27s，最新部署包 25,653,824 字节，SHA-256 fcb2621742ec702e9c34d9fb6d30609c483349deb8a918cbed8e450ec8aebdd9。
