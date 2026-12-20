@@ -15,6 +15,7 @@ import { renderStageCanvas } from "../src/components/stage-canvas.mjs";
 import { renderTransport } from "../src/components/transport.mjs";
 import { renderBriefInspector } from "../src/components/brief-inspector.mjs";
 import { renderTimelineInspector } from "../src/components/timeline-inspector.mjs";
+import { appendAnimationInspector } from "../src/components/animation-inspector.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -400,4 +401,34 @@ test("brief and timeline inspectors render injected Host goal and composition fa
   });
   assert.ok(timeline.some((node) => node.textContent === "inspector.primaryTrack"));
   assert.ok(timeline.some((node) => node.textContent === "inspector.trackItem"));
+});
+
+test("animation inspector forwards controlled opacity edits and remove intent", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  let opacityValue = null;
+  let removed = null;
+  appendAnimationInspector(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selectedScene: { id: "scene-1" },
+    selectedLayer: { id: "layer-1", opacity: 0.5, transform: { x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "text" } },
+    candidateOpacity: "0.5",
+    candidateTransform: { x: "1", y: "2", scaleX: "1", scaleY: "1", rotation: "0" },
+    candidatePreview: null,
+    candidatePreviewKind: null,
+    onOpacityInput: (value) => { opacityValue = value; },
+    onPreviewOpacity: () => {},
+    onTransformInput: () => {},
+    onPreviewTransform: () => {},
+    onRemoveLayer: (sceneId, layerId) => { removed = `${sceneId}:${layerId}`; }
+  });
+  const opacityInput = parent.children.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.opacityLabel");
+  opacityInput.value = "0.75";
+  for (const listener of opacityInput.listeners) if (listener.type === "input") listener.listener();
+  assert.equal(opacityValue, "0.75");
+  const remove = parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.removeLayer");
+  remove.click();
+  assert.equal(removed, "scene-1:layer-1");
 });

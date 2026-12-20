@@ -426,3 +426,6 @@
 
 ## 2026-12-20 补记：Brief/Timeline Inspector 组件模块化打包
 - 抽出 components/brief-inspector.mjs、components/timeline-inspector.mjs 并删除旧内联代码；桌面壳重建 4m13s，最新 zip 25,628,477 字节，SHA-256 2222e37d3f184860f56defcdb84aa2df8d572881e6c24efc2c71dd808ed97a5a，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：Animation Inspector 组件模块化打包
+- 抽出 components/animation-inspector.mjs 并删除旧内联动画面板；桌面壳重建 5m19s，最新 zip 25,630,231 字节，SHA-256 5ec1b392156b3c05adeedc9e526122f75be8c82d6e857254e655246227424f33，17 个 manifest 文件/18 条校验和全部一致。

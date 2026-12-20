@@ -33,6 +33,7 @@ import { renderStageCanvas } from "./components/stage-canvas.mjs";
 import { renderTransport } from "./components/transport.mjs";
 import { renderBriefInspector } from "./components/brief-inspector.mjs";
 import { renderTimelineInspector } from "./components/timeline-inspector.mjs";
+import { appendAnimationInspector } from "./components/animation-inspector.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -823,48 +824,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }));
       }
       if (context.view === "animation") {
-        right.append(element(document, "h3", copy("inspector.objectProperties")));
         const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
         if (selectedLayer) {
-          const transform = selectedLayer.transform ?? {};
-          right.append(element(document, "p", copy("inspector.objectId", { id: selectedLayer.id })));
-          right.append(element(document, "p", copy("inspector.objectKind", {
-            kind: copy(`inspector.layerKind.${selectedLayer.content?.kind ?? "rect"}`)
-          })));
-          right.append(element(document, "p", copy("inspector.objectOpacity", { opacity: selectedLayer.opacity ?? 1 })));
-          right.append(element(document, "p", copy("inspector.objectTransform", {
-            x: transform.x ?? 0,
-            y: transform.y ?? 0,
-            sx: transform.scale_x ?? 1,
-            sy: transform.scale_y ?? 1,
-            rotation: transform.rotation_deg ?? 0
-          })));
           if (candidateOpacityLayerId !== selectedLayer.id) {
             candidateOpacity = String(selectedLayer.opacity ?? 1);
             candidateOpacityLayerId = selectedLayer.id;
-          }
-          const opacityInput = element(document, "input");
-          opacityInput.type = "number";
-          opacityInput.min = "0";
-          opacityInput.max = "1";
-          opacityInput.step = "0.05";
-          opacityInput.className = "field";
-          opacityInput.setAttribute("aria-label", copy("inspector.opacityLabel"));
-          markFocusable(opacityInput, "inspector.opacity");
-          opacityInput.value = candidateOpacity;
-          opacityInput.addEventListener("input", () => {
-            candidateOpacity = opacityInput.value;
-          });
-          right.append(opacityInput);
-          const opacityPreview = element(document, "button", copy("inspector.previewOpacity"));
-          opacityPreview.type = "button";
-          opacityPreview.addEventListener("click", () => void previewLayerOpacity(selectedScene.id, selectedLayer.id));
-          right.append(opacityPreview);
-          if (candidatePreview && candidatePreviewKind === "layer-opacity") {
-            right.append(element(document, "p", copy("inspector.opacityDiff", {
-              from: selectedLayer.opacity ?? 1,
-              to: Number(candidateOpacity)
-            })));
           }
           if (candidateTransformLayerId !== selectedLayer.id) {
             const currentTransform = selectedLayer.transform ?? {};
@@ -877,49 +841,23 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             };
             candidateTransformLayerId = selectedLayer.id;
           }
-          right.append(element(document, "h3", copy("inspector.transformEdit")));
-          const transformFields = element(document, "div");
-          transformFields.className = "transform-fields";
-          for (const field of ["x", "y", "scaleX", "scaleY", "rotation"]) {
-            const label = element(document, "label");
-            label.append(element(document, "span", copy(`inspector.transformField.${field}`)));
-            const fieldInput = element(document, "input");
-            fieldInput.type = "number";
-            fieldInput.step = field === "rotation" ? "1" : "0.1";
-            fieldInput.className = "field";
-            fieldInput.setAttribute("aria-label", copy(`inspector.transformField.${field}`));
-            markFocusable(fieldInput, `inspector.transform.${field}`);
-            fieldInput.value = candidateTransform[field];
-            fieldInput.addEventListener("input", () => {
-              candidateTransform[field] = fieldInput.value;
-            });
-            label.append(fieldInput);
-            transformFields.append(label);
-          }
-          right.append(transformFields);
-          const transformPreview = element(document, "button", copy("inspector.previewTransform"));
-          transformPreview.type = "button";
-          transformPreview.addEventListener("click", () => void previewLayerTransform(selectedScene.id, selectedLayer.id));
-          right.append(transformPreview);
-          if (candidatePreview && candidatePreviewKind === "layer-transform") {
-            right.append(element(document, "p", copy("inspector.transformDiff", {
-              from: transformSummary(selectedLayer.transform ?? {}),
-              to: transformSummary({
-                x: Number(candidateTransform.x),
-                y: Number(candidateTransform.y),
-                scale_x: Number(candidateTransform.scaleX),
-                scale_y: Number(candidateTransform.scaleY),
-                rotation_deg: Number(candidateTransform.rotation)
-              })
-            })));
-          }
-          const removeLayer = element(document, "button", copy("inspector.removeLayer"));
-          removeLayer.type = "button";
-          removeLayer.addEventListener("click", () => void previewRemoveLayer(selectedScene.id, selectedLayer.id));
-          right.append(removeLayer);
-        } else {
-          right.append(element(document, "p", copy("inspector.noObject")));
         }
+        appendAnimationInspector(right, {
+          document,
+          copy,
+          markFocusable,
+          selectedScene,
+          selectedLayer,
+          candidateOpacity,
+          candidateTransform,
+          candidatePreview,
+          candidatePreviewKind,
+          onOpacityInput: (value) => { candidateOpacity = value; },
+          onPreviewOpacity: (sceneId, layerId) => void previewLayerOpacity(sceneId, layerId),
+          onTransformInput: (field, value) => { candidateTransform[field] = value; },
+          onPreviewTransform: (sceneId, layerId) => void previewLayerTransform(sceneId, layerId),
+          onRemoveLayer: (sceneId, layerId) => void previewRemoveLayer(sceneId, layerId)
+        });
       }
       if (context.view === "timeline") {
         right.append(...renderTimelineInspector({

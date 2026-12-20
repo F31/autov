@@ -577,3 +577,7 @@
 ## 补记：Brief/Timeline Inspector 组件模块化
 - Brief 只读面板与 Timeline 只读面板从 app.mjs 抽为 components/brief-inspector.mjs、components/timeline-inspector.mjs；由真实 Project goal 与 Composition primary track/placement/tracks 生成；删除旧内联代码；新增组件单测，Node 测试合计 80 passed / 0 failed。
 - 桌面壳重建 4m13s，最新部署包 25,628,477 字节，SHA-256 2222e37d3f184860f56defcdb84aa2df8d572881e6c24efc2c71dd808ed97a5a。
+
+## 补记：Animation Inspector 组件模块化
+- 动画 Inspector 从 app.mjs 抽为 components/animation-inspector.mjs；受控 opacity/transform 候选值与 preview/remove_layer 回调注入，组件不直接调用 Host；删除旧内联代码；新增组件单测，Node 测试合计 81 passed / 0 failed。
+- 桌面壳重建 5m19s，最新部署包 25,630,231 字节，SHA-256 5ec1b392156b3c05adeedc9e526122f75be8c82d6e857254e655246227424f33。
