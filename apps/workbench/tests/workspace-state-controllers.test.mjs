@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createWorkspaceUiController } from "../src/workspace-ui-controller.mjs";
+import { createRevisionController } from "../src/revision-controller.mjs";
+
+test("workspace UI controller owns active page, assistant and new layer text", () => {
+  let renders = 0;
+  const ui = createWorkspaceUiController({ render: () => { renders += 1; } });
+  assert.equal(ui.activePage, "workbench");
+  assert.equal(ui.assistantOpen, false);
+  ui.setActivePage("materials");
+  assert.equal(ui.activePage, "materials");
+  assert.equal(renders, 0);
+  ui.setAssistantOpen(true);
+  assert.equal(ui.assistantOpen, true);
+  assert.equal(ui.toggleAssistant(), false);
+  assert.equal(renders, 1);
+  ui.toggleAssistant();
+  assert.equal(ui.assistantOpen, true);
+  ui.setNewLayerText("Hello");
+  assert.equal(ui.newLayerText, "Hello");
+  ui.resetForProjectSwitch();
+  assert.equal(ui.activePage, "materials");
+  assert.equal(ui.assistantOpen, false);
+  assert.equal(ui.newLayerText, "");
+});
+
+test("revision controller loads via Host and clears on failure", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  let renders = 0;
+  let fail = false;
+  const bridge = {
+    async getRevision({ revisionId }) {
+      if (fail) throw new Error("revision failed");
+      return { revision_id: revisionId, composition: { scenes: [{ id: "scene-1" }] } };
+    }
+  };
+  const controller = createRevisionController({
+    bridge,
+    render: () => { renders += 1; },
+    getContext: () => context,
+    isCurrentResponse: (ctx, generation, projectId) =>
+      ctx === context && ctx.generation === generation && ctx.projectId === projectId
+  });
+  await controller.loadRevision();
+  assert.equal(controller.revision.revision_id, "r7");
+  assert.equal(controller.revision.composition.scenes[0].id, "scene-1");
+  assert.equal(renders, 1);
+  fail = true;
+  await controller.loadRevision();
+  assert.equal(controller.revision, null);
+  controller.reset();
+  assert.equal(controller.revision, null);
+});

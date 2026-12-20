@@ -69,6 +69,8 @@ import { createDraftsController } from "./drafts-controller.mjs";
 import { createInteractionFeedback } from "./interaction-feedback.mjs";
 import { createChecksController } from "./checks-controller.mjs";
 import { createExportController } from "./export-controller.mjs";
+import { createWorkspaceUiController } from "./workspace-ui-controller.mjs";
+import { createRevisionController } from "./revision-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -87,12 +89,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let context = createEditorContext({ locale: "zh-CN" });
   let projects = [];
   let status = "loading";
-  let revision = null;
-  let activePage = "workbench";
-  let assistantOpen = false;
-  let newLayerText = "";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
+  const workspaceUi = createWorkspaceUiController({ render: () => render() });
+  const revisionController = createRevisionController({
+    bridge,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse
+  });
   const playback = createPlaybackController({
     getPlayheadMs: () => context.playheadMs,
     setPlayheadMs: (next) => { context = { ...context, playheadMs: next }; },
@@ -128,7 +133,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getProjects: () => projects,
     reloadProjects: () => reloadProjects(),
     onCreated: (created) => {
-      activePage = "workbench";
+      workspaceUi.setActivePage("workbench");
       switchProject(created);
     }
   });
@@ -175,11 +180,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     isCurrentResponse,
     requestNonce,
     copy,
-    getNewLayerText: () => newLayerText,
+    getNewLayerText: () => workspaceUi.newLayerText,
     reloadProjects: () => reloadProjects(),
     afterAdopt: () => {
       void draftsController.load();
-      void loadRevision();
+      void revisionController.loadRevision();
       void checksController.load();
     }
   });
@@ -240,10 +245,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       markFocusable,
       supportedLocales: SUPPORTED_LOCALES,
       locale: context.locale,
-      activePage,
+      activePage: workspaceUi.activePage,
       onLocaleChange: setLocale,
       onNavigate: (key) => {
-        activePage = key;
+        workspaceUi.setActivePage(key);
         if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
           if (key === "delivery") void deliveriesController.loadCurrent();
           else if (key === "materials") void assetsController.loadLibrary();
@@ -254,7 +259,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       }
     });
 
-    if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(activePage)) {
+    if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(workspaceUi.activePage)) {
       const page = element(document, "section");
       page.className = "page-content";
       const pageProject = projects.find((item) => item.projectId === context.projectId);
@@ -268,7 +273,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         retry.type = "button";
         retry.addEventListener("click", () => void load());
         page.append(retry);
-      } else if (activePage === "home") {
+      } else if (workspaceUi.activePage === "home") {
         page.append(...renderHomePage({
           document,
           copy,
@@ -285,15 +290,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             onCreate: () => void projectOps.createNewProject()
           }),
           onOpenProject: (project) => {
-            activePage = "workbench";
+            workspaceUi.setActivePage("workbench");
             switchProject(project);
           },
           onOpenProjects: () => {
-            activePage = "projects";
+            workspaceUi.setActivePage("projects");
             render();
           }
         }));
-      } else if (activePage === "projects") {
+      } else if (workspaceUi.activePage === "projects") {
         page.append(...renderProjectsPage({
           document,
           copy,
@@ -329,11 +334,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onCopy: (project) => void projectOps.copyProject(project),
           onStateChange: (project, state) => void projectOps.changeState(project, state),
           onOpen: (project) => {
-            activePage = "workbench";
+            workspaceUi.setActivePage("workbench");
             switchProject(project);
           }
         }));
-      } else if (activePage === "delivery") {
+      } else if (workspaceUi.activePage === "delivery") {
         page.append(...renderDeliveryPage({
           document,
           copy,
@@ -351,7 +356,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onFilterChange: (key) => deliveriesController.setFilter(key),
           onClearFilters: () => deliveriesController.clearFilters()
         }));
-      } else if (activePage === "materials") {
+      } else if (workspaceUi.activePage === "materials") {
         page.append(...renderMaterialsPage({
           document,
           copy,
@@ -380,7 +385,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onToggleReference: (asset, attached, purpose) => void assetsController.toggleReference(asset, attached, purpose),
           onToggleDetail: (asset) => void assetDetailController.toggle(asset)
         }));
-      } else if (activePage === "jobs") {
+      } else if (workspaceUi.activePage === "jobs") {
         page.append(...renderJobsPage({
           document,
           copy,
@@ -443,9 +448,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       onChangeView: changeView,
       onChecks: () => void checksController.load(),
       onToggleAssistant: () => {
-        assistantOpen = !assistantOpen;
-        render();
-        if (!assistantOpen) restoreFocus(root, "assistant.open");
+        const open = workspaceUi.toggleAssistant();
+        if (!open) restoreFocus(root, "assistant.open");
       }
     });
 
@@ -511,7 +515,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }));
       }
 
-      const leftScenes = revision?.composition?.scenes ?? [];
+      const leftScenes = revisionController.revision?.composition?.scenes ?? [];
       const attachedImage = assetsController.projectAssets.find((entry) =>
         entry.available !== false && entry.reference?.asset_id && entry.reference?.content_hash
       ) ?? null;
@@ -528,7 +532,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         recoveredNotice: draftsController.recoveredNotice,
         scenes: leftScenes,
         selection: context.selection,
-        newLayerText,
+        newLayerText: workspaceUi.newLayerText,
         attachedImage,
         onDraftInput: (value) => draftsController.input(value),
         onSaveDraft: () => void draftsController.save(),
@@ -537,7 +541,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           context = selectContext(context, { kind: "scene", sceneId });
           render();
         },
-        onNewLayerText: (value) => { newLayerText = value; },
+        onNewLayerText: (value) => workspaceUi.setNewLayerText(value),
         onAddScene: () => void candidate.previewAddScene(),
         onAddTextLayer: (sceneId) => void candidate.previewAddLayer(sceneId),
         onAddRectLayer: (sceneId) => void candidate.previewAddRectLayer(sceneId),
@@ -546,11 +550,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       });
 
       const selected = selectionLabelKey(context.selection);
-      const scenes = revision?.composition?.scenes ?? [];
+      const scenes = revisionController.revision?.composition?.scenes ?? [];
       const selectedScene = scenes.find((scene) =>
         scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
       ) ?? scenes[0] ?? null;
-      const canvasSpec = revision?.composition?.canvas ?? {};
+      const canvasSpec = revisionController.revision?.composition?.canvas ?? {};
       const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
       const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
@@ -656,7 +660,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         right.append(...renderTimelineInspector({
           document,
           copy,
-          composition: revision?.composition
+          composition: revisionController.revision?.composition
         }));
       }
       if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
@@ -736,18 +740,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onContinue: () => void exportController.confirm()
       });
 
-      if (assistantOpen) {
+      if (workspaceUi.assistantOpen) {
         editorbody.append(left, center, right, renderAssistantDrawer({
           document,
           copy,
           selectionLabel: selected,
           onManual: () => {
-            assistantOpen = false;
+            workspaceUi.setAssistantOpen(false);
             render();
             restoreFocus(root, "inspector.text");
           },
           onClose: () => {
-            assistantOpen = false;
+            workspaceUi.setAssistantOpen(false);
             render();
             restoreFocus(root, "assistant.open");
           }
@@ -813,38 +817,21 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     draftsController.reset();
     candidate.resetForProjectSwitch();
     projectMenu.reset();
-    revision = null;
+    revisionController.reset();
     deliveriesController.reset();
     deliveryReview.reset();
     assetsController.reset();
     assetDetailController.reset();
     jobsController.reset();
     projectOps.resetForProjectSwitch();
-    assistantOpen = false;
-    newLayerText = "";
+    workspaceUi.resetForProjectSwitch();
     playback.reset();
     render();
     void draftsController.load();
     void projectMenu.loadVersions();
     void deliveriesController.loadCurrent();
-    void loadRevision();
+    void revisionController.loadRevision();
     void assetsController.loadProjectAssets();
-  }
-
-  async function loadRevision() {
-    if (!context.projectId || !context.revisionId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const loaded = await bridge.getRevision({ revisionId: context.revisionId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      revision = loaded;
-      render();
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) {
-        revision = null;
-      }
-    }
   }
 
   async function reloadProjects() {
@@ -883,8 +870,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         projectMenu.closeMenu();
         render();
         restoreFocus(root, "project.menu");
-      } else if (assistantOpen) {
-        assistantOpen = false;
+      } else if (workspaceUi.assistantOpen) {
+        workspaceUi.setAssistantOpen(false);
         render();
         restoreFocus(root, "assistant.open");
       }
@@ -919,7 +906,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadJobs: () => jobsController.load(),
     cancelJobAction: (job) => jobsController.cancel(job),
     toggleJobDetail: (job) => jobsController.toggleDetail(job),
-    loadRevision,
+    loadRevision: () => revisionController.loadRevision(),
     loadProjectAssets: () => assetsController.loadProjectAssets(),
     toggleAssetReference: (asset, attached, purpose = "editing") =>
       assetsController.toggleReference(asset, attached, purpose),

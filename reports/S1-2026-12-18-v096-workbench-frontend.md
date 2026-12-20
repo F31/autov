@@ -671,3 +671,8 @@
 - 新增 checks-controller.mjs（checks/checkDetail、load/revalidate/reset，revalidate 选区与 stale 隔离）、export-controller.mjs（prepared/bound、prepare/confirm、export_head_changed reload）、interaction-feedback.mjs（共享瞬态 message）；删除 app.mjs 对应旧状态与 loadChecks/revalidateIssue/prepareExport/confirmExport；新增两则 controller 单测，Node 测试合计 107 passed / 0 failed。
 - 清理未引用导出 beginRequest，并移除 normalizeProject/isSupportedLocale/invokeHost 的多余 export（仍为模块内部 helper）；再次 i18n 扫描后剩余未静态引用的 key 均为动态模板 key，无额外可删项。
 - 桌面壳重建 4m52s，最新部署包 25,655,813 字节，SHA-256 94005916ae7e27c72253a6654f357d0c5b5be93958251bb9bc1453c0034be42d。
+
+## 补记：工作台 UI 开关与 Revision 状态功能切片
+- 新增 workspace-ui-controller.mjs（activePage/assistantOpen/newLayerText、toggleAssistant/resetForProjectSwitch）与 revision-controller.mjs（revision、loadRevision、reset）；删除 app.mjs 旧状态与 loadRevision，公开 API 保持薄包装；新增两则 controller 单测，Node 测试合计 109 passed / 0 failed。
+- 再次 i18n/未使用导出扫描：i18n 未静态引用项均为动态模板 key，没有确定可删残余；未发现新的未使用导出。
+- 桌面壳重建 4m16s，最新部署包 25,657,183 字节，SHA-256 76f712b5e4a363188b47e42c28d9935529f87ce344223f566ac03a784c517e21。

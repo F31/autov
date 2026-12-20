@@ -495,3 +495,6 @@
 
 ## 2026-12-20 补记：检查/导出/反馈状态切片与旧 helper 清理打包
 - 新增 checks-controller.mjs、export-controller.mjs、interaction-feedback.mjs；删除 app 内 checks/checkDetail/exportPrepared/exportBound/interactionError 与 loadChecks/revalidateIssue/prepareExport/confirmExport；清理 beginRequest 未引用导出并收紧 helper export；桌面壳重建 4m52s，最新 zip 25,655,813 字节，SHA-256 94005916ae7e27c72253a6654f357d0c5b5be93958251bb9bc1453c0034be42d，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：工作台 UI 开关与 Revision 状态切片打包
+- 新增 workspace-ui-controller.mjs、revision-controller.mjs，删除 app 内 activePage/assistantOpen/newLayerText/revision 状态与 loadRevision；清理未引用导出后再次扫描无确定残余；桌面壳重建 4m16s，最新 zip 25,657,183 字节，SHA-256 76f712b5e4a363188b47e42c28d9935529f87ce344223f566ac03a784c517e21，17 个 manifest 文件/18 条校验和全部一致。
