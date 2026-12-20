@@ -423,3 +423,6 @@
 
 ## 2026-12-20 补记：transport 组件模块化打包
 - 抽出 components/transport.mjs 并删除旧内联 transport 构建；桌面壳重建 5m47s，最新 zip 25,626,595 字节，SHA-256 8e93f5223266f2cf36ebb7086855c30a4db1e2738061ed374c1cb48fe429bf8c，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：Brief/Timeline Inspector 组件模块化打包
+- 抽出 components/brief-inspector.mjs、components/timeline-inspector.mjs 并删除旧内联代码；桌面壳重建 4m13s，最新 zip 25,628,477 字节，SHA-256 2222e37d3f184860f56defcdb84aa2df8d572881e6c24efc2c71dd808ed97a5a，17 个 manifest 文件/18 条校验和全部一致。

@@ -13,6 +13,8 @@ import { renderStoryboard } from "../src/components/storyboard.mjs";
 import { renderTimeline } from "../src/components/timeline.mjs";
 import { renderStageCanvas } from "../src/components/stage-canvas.mjs";
 import { renderTransport } from "../src/components/transport.mjs";
+import { renderBriefInspector } from "../src/components/brief-inspector.mjs";
+import { renderTimelineInspector } from "../src/components/timeline-inspector.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -377,4 +379,25 @@ test("transport component updates timecode on scrub and forwards playback intent
   assert.ok(play);
   play.click();
   assert.equal(toggled, true);
+});
+
+test("brief and timeline inspectors render injected Host goal and composition facts", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const brief = renderBriefInspector({
+    document,
+    copy: (key) => key,
+    goal: { title: "Goal", target_fps: { num: 30, den: 1 }, target_width: 1920, target_height: 1080 }
+  });
+  assert.ok(brief.some((node) => node.textContent === "inspector.goalTitle"));
+  assert.ok(brief.some((node) => node.textContent === "inspector.goalDimensions"));
+  const timeline = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
+      tracks: [{ id: "track-1", kind: "visual", items: [{}, {}], muted: false, locked: true }]
+    }
+  });
+  assert.ok(timeline.some((node) => node.textContent === "inspector.primaryTrack"));
+  assert.ok(timeline.some((node) => node.textContent === "inspector.trackItem"));
 });

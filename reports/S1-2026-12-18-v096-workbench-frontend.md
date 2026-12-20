@@ -573,3 +573,7 @@
 ## 补记：transport 组件模块化
 - 播放/上一/下一/scrub/timecode 从 app.mjs 抽为 components/transport.mjs；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 归工作台；删除旧内联代码；新增 transport 单测，Node 测试合计 79 passed / 0 failed。
 - 桌面壳重建 5m47s，最新部署包 25,626,595 字节，SHA-256 8e93f5223266f2cf36ebb7086855c30a4db1e2738061ed374c1cb48fe429bf8c。
+
+## 补记：Brief/Timeline Inspector 组件模块化
+- Brief 只读面板与 Timeline 只读面板从 app.mjs 抽为 components/brief-inspector.mjs、components/timeline-inspector.mjs；由真实 Project goal 与 Composition primary track/placement/tracks 生成；删除旧内联代码；新增组件单测，Node 测试合计 80 passed / 0 failed。
+- 桌面壳重建 4m13s，最新部署包 25,628,477 字节，SHA-256 2222e37d3f184860f56defcdb84aa2df8d572881e6c24efc2c71dd808ed97a5a。

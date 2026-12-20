@@ -31,6 +31,8 @@ import { renderStoryboard } from "./components/storyboard.mjs";
 import { renderTimeline } from "./components/timeline.mjs";
 import { renderStageCanvas } from "./components/stage-canvas.mjs";
 import { renderTransport } from "./components/transport.mjs";
+import { renderBriefInspector } from "./components/brief-inspector.mjs";
+import { renderTimelineInspector } from "./components/timeline-inspector.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -814,24 +816,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
       if (context.view === "brief") {
-        right.append(element(document, "h3", copy("inspector.videoSettings")));
-        const goal = project?.goal ?? null;
-        if (goal) {
-          right.append(element(document, "p", copy("inspector.goalTitle", { title: goal.title ?? "" })));
-          if (goal.description) right.append(element(document, "p", copy("inspector.goalDescription", { description: goal.description })));
-          if (goal.target_fps) {
-            const fps = goal.target_fps.den ? goal.target_fps.num / goal.target_fps.den : goal.target_fps.num;
-            right.append(element(document, "p", copy("inspector.goalFps", { fps })));
-          }
-          if (goal.target_width && goal.target_height) {
-            right.append(element(document, "p", copy("inspector.goalDimensions", {
-              width: goal.target_width,
-              height: goal.target_height
-            })));
-          }
-        } else {
-          right.append(element(document, "p", copy("inspector.noGoal")));
-        }
+        right.append(...renderBriefInspector({
+          document,
+          copy,
+          goal: project?.goal ?? null
+        }));
       }
       if (context.view === "animation") {
         right.append(element(document, "h3", copy("inspector.objectProperties")));
@@ -933,37 +922,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }
       }
       if (context.view === "timeline") {
-        right.append(element(document, "h3", copy("inspector.timelineTracks")));
-        const composition = revision?.composition;
-        const primary = composition?.primary_scene_track;
-        if (primary) {
-          right.append(element(document, "p", copy("inspector.primaryTrack", { id: primary.id })));
-          const placement = primary.placement ?? {};
-          if (placement.mode === "sequential") {
-            const refs = placement.ordered_refs ?? [];
-            right.append(element(document, "p", copy("inspector.placement.sequential", {
-              count: refs.length,
-              scenes: refs.join(", ")
-            })));
-          } else if (placement.mode === "free") {
-            right.append(element(document, "p", copy("inspector.placement.free", {
-              count: (placement.explicit_placements ?? []).length
-            })));
-          }
-        }
-        const tracks = composition?.tracks ?? [];
-        if (tracks.length === 0) {
-          right.append(element(document, "p", copy("inspector.noTracks")));
-        } else {
-          for (const track of tracks) {
-            right.append(element(document, "p", copy("inspector.trackItem", {
-              id: track.id,
-              kind: copy(`inspector.trackKind.${track.kind}`),
-              items: (track.items ?? []).length,
-              flags: copy("inspector.trackFlags", { muted: track.muted ?? false, locked: track.locked ?? false })
-            })));
-          }
-        }
+        right.append(...renderTimelineInspector({
+          document,
+          copy,
+          composition: revision?.composition
+        }));
       }
       const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
