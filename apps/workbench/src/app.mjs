@@ -41,6 +41,7 @@ import { appendChecksInspector } from "./components/checks-inspector.mjs";
 import { appendExportPanel } from "./components/export-panel.mjs";
 import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
+import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -495,84 +496,34 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       return;
     }
 
-    const projectSelect = element(document, "select");
-    projectSelect.className = "project-select";
-    markFocusable(projectSelect, "project");
-    projectSelect.setAttribute("aria-label", copy("projects.label"));
-    const placeholder = element(document, "option", projects.length ? copy("projects.choose") : copy("projects.none"));
-    placeholder.value = "";
-    projectSelect.append(placeholder);
-    for (const project of projects) {
-      const option = element(document, "option", project.name);
-      option.value = project.projectId;
-      option.selected = project.projectId === context.projectId;
-      projectSelect.append(option);
-    }
-    projectSelect.addEventListener("change", () => {
-      const project = projects.find((item) => item.projectId === projectSelect.value);
-      if (project) switchProject(project);
-    });
-
-    const projectbar = element(document, "div");
-    projectbar.className = "projectbar";
-    projectbar.append(projectSelect);
     const project = projects.find((item) => item.projectId === context.projectId);
-    if (status === "ready" && context.projectId) {
-      const menuButton = element(document, "button", `${project?.name ?? ""} ▾`);
-      menuButton.className = "menu-trigger";
-      markFocusable(menuButton, "project.menu");
-      menuButton.type = "button";
-      menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
-      menuButton.setAttribute("aria-expanded", String(projectMenuOpen));
-      menuButton.addEventListener("click", () => void toggleProjectMenu());
-      projectbar.append(menuButton);
-    }
-    const revisionText = context.revisionNumber === null
-      ? copy("editor.noRevision")
-      : copy("editor.revision", { number: context.revisionNumber });
-    const revisionBadge = element(document, "span", revisionText);
-    revisionBadge.className = "revision-badge";
-    projectbar.append(revisionBadge);
-    const topSaveKey = saveState === "saving" ? "drafts.saving"
-      : saveState === "saved" ? "drafts.savedUnadopted"
-        : saveState === "failed" ? "drafts.saveFailed"
-          : draftText.length > 0 ? "drafts.unsaved"
-            : null;
-    if (topSaveKey) {
-      const saveBadge = element(document, "span", copy(topSaveKey));
-      saveBadge.className = "save-badge";
-      projectbar.append(saveBadge);
-    }
-
-    const nav = element(document, "nav");
-    nav.className = "view-tabs";
-    for (const view of VIEWS) {
-      const button = element(document, "button", copy(`nav.${view}`));
-      button.className = "view-tab";
-      markFocusable(button, `view.${view}`);
-      button.type = "button";
-      button.setAttribute("aria-pressed", String(view === context.view));
-      button.addEventListener("click", () => changeView(view));
-      nav.append(button);
-    }
-    projectbar.append(nav);
-    const checkTop = element(document, "button", checks?.stale
-      ? copy("checks.topButtonStale")
-      : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
-    checkTop.className = "top-action";
-    checkTop.type = "button";
-    checkTop.addEventListener("click", () => void loadChecks());
-    projectbar.append(checkTop);
-    const assistantButton = element(document, "button", copy("assistant.open"));
-    assistantButton.className = "top-action";
-    assistantButton.type = "button";
-    markFocusable(assistantButton, "assistant.open");
-    assistantButton.addEventListener("click", () => {
-      assistantOpen = !assistantOpen;
-      render();
-      if (!assistantOpen) restoreFocus(root, "assistant.open");
+    const { projectbar, revisionText } = renderWorkbenchProjectBar({
+      document,
+      copy,
+      markFocusable,
+      projects,
+      currentProjectId: context.projectId,
+      statusReady: status === "ready",
+      projectMenuOpen,
+      revisionNumber: context.revisionNumber,
+      saveState,
+      draftText,
+      view: context.view,
+      views: VIEWS,
+      checks,
+      onSelectProject: (projectId) => {
+        const selectedProject = projects.find((item) => item.projectId === projectId);
+        if (selectedProject) switchProject(selectedProject);
+      },
+      onToggleMenu: () => void toggleProjectMenu(),
+      onChangeView: changeView,
+      onChecks: () => void loadChecks(),
+      onToggleAssistant: () => {
+        assistantOpen = !assistantOpen;
+        render();
+        if (!assistantOpen) restoreFocus(root, "assistant.open");
+      }
     });
-    projectbar.append(assistantButton);
 
     const editorbody = element(document, "main");
     editorbody.className = "editorbody";

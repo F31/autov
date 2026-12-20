@@ -23,6 +23,7 @@ import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
 import { appendExportPanel } from "../src/components/export-panel.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
+import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -624,4 +625,39 @@ test("left workbench pane forwards draft and scene/layer creation intents", () =
   parent.children.find((node) => node.textContent === "sceneList.addTextLayer").click();
   parent.children.find((node) => node.textContent === "sceneList.addImageLayer").click();
   assert.deepEqual(calls.slice(1), ["add-text:scene-1", "add-image:scene-1:asset-1"]);
+});
+
+test("workbench project bar renders project/revision state and forwards navigation intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const { projectbar, revisionText } = renderWorkbenchProjectBar({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    projects: [{ projectId: "p1", name: "One" }, { projectId: "p2", name: "Two" }],
+    currentProjectId: "p1",
+    statusReady: true,
+    projectMenuOpen: false,
+    revisionNumber: 7,
+    saveState: "saving",
+    draftText: "",
+    view: "storyboard",
+    views: ["storyboard", "animation"],
+    checks: { stale: true, counts: { total: 2 } },
+    onSelectProject: (id) => calls.push(`project:${id}`),
+    onToggleMenu: () => calls.push("menu"),
+    onChangeView: (view) => calls.push(`view:${view}`),
+    onChecks: () => calls.push("checks"),
+    onToggleAssistant: () => calls.push("assistant")
+  });
+  assert.equal(revisionText, "editor.revision");
+  const select = projectbar.children.find((node) => node.tagName === "select");
+  select.value = "p2";
+  for (const listener of select.listeners) if (listener.type === "change") listener.listener();
+  const nav = projectbar.children.find((node) => node.className === "view-tabs");
+  const animation = nav.children.find((node) => node.textContent === "nav.animation");
+  animation.click();
+  projectbar.children.find((node) => node.textContent === "checks.topButtonStale").click();
+  projectbar.children.find((node) => node.textContent === "assistant.open").click();
+  assert.deepEqual(calls, ["project:p2", "view:animation", "checks", "assistant"]);
 });

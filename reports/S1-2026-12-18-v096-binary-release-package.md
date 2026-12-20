@@ -444,3 +444,6 @@
 
 ## 2026-12-20 补记：工作台左栏组件模块化打包
 - 抽出 components/workbench-left-pane.mjs 并删除旧内联左栏代码；桌面壳重建 4m05s，最新 zip 25,634,559 字节，SHA-256 999b8561ff82a296e6341571ca4b744efff6f8264fd42ecfb8bc4f803d7a543e，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：工作台项目头组件模块化打包
+- 抽出 components/workbench-project-bar.mjs 并删除旧内联项目头/tabs 构建；桌面壳重建 1m50s，最新 zip 25,634,817 字节，SHA-256 39db5769e22d76e35f3f766a74aee0bd147c62a28a8aacc8d33e90a77ec81dce，17 个 manifest 文件/18 条校验和全部一致。

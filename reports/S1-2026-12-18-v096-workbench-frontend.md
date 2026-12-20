@@ -601,3 +601,7 @@
 ## 补记：工作台左栏组件模块化
 - 草稿/恢复提示/场景列表/场景与图层创建入口从 app.mjs 抽为 components/workbench-left-pane.mjs；草稿输入仍写入短期恢复副本并更新候选，场景选择与 preview_change 通过回调交回工作台；删除旧内联代码；新增左栏组件单测，Node 测试合计 86 passed / 0 failed。
 - 桌面壳重建 4m05s，最新部署包 25,634,559 字节，SHA-256 999b8561ff82a296e6341571ca4b744efff6f8264fd42ecfb8bc4f803d7a543e。
+
+## 补记：工作台项目头组件模块化
+- 项目选择、菜单触发、Revision/保存徽标、四视图 tabs、检查与助手入口从 app.mjs 抽为 components/workbench-project-bar.mjs；导航与动作通过回调交回工作台，选中项目仍走真实 switchProject；删除旧内联构建；新增组件单测，Node 测试合计 87 passed / 0 failed。
+- 桌面壳重建 1m50s，最新部署包 25,634,817 字节，SHA-256 39db5769e22d76e35f3f766a74aee0bd147c62a28a8aacc8d33e90a77ec81dce。
