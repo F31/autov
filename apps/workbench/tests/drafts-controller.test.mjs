@@ -6,6 +6,8 @@ function makeDeps(overrides = {}) {
   const recovery = new Map();
   const calls = [];
   let nonce = 0;
+  let timerId = 0;
+  const timers = new Map();
   let hostDrafts = [];
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
   const bridge = {
@@ -35,8 +37,23 @@ function makeDeps(overrides = {}) {
     readRecoveryCopy: (_storage, _actor, projectId) => recovery.get(projectId) ?? null,
     writeRecoveryCopy: (_storage, _actor, projectId, value) => recovery.set(projectId, value),
     clearRecoveryCopy: (_storage, _actor, projectId) => recovery.delete(projectId)
+    ,
+    schedule: (fn) => { timerId += 1; timers.set(timerId, fn); return timerId; },
+    cancelSchedule: (id) => { timers.delete(id); }
   });
-  return { controller, recovery, calls, context, setHostDrafts: (next) => { hostDrafts = next; } };
+  return {
+    controller,
+    recovery,
+    calls,
+    context,
+    timers,
+    setHostDrafts: (next) => { hostDrafts = next; },
+    runScheduled: () => {
+      const fns = [...timers.values()];
+      timers.clear();
+      for (const fn of fns) fn();
+    }
+  };
 }
 
 test("drafts controller backfills host draft, saves with expected seq and clears recovery", async () => {
@@ -63,7 +80,7 @@ test("drafts controller backfills host draft, saves with expected seq and clears
   assert.equal(calls[0].expectedSeq, 3);
   assert.equal(calls[0].payload.text, "Edited text");
   assert.equal(calls[0].requestKey, "workbench-draft-nonce-1");
-  assert.equal(controller.text, "");
+  assert.equal(controller.text, "Edited text");
   assert.equal(controller.saveState, "saved");
   assert.equal(controller.draftStale, false);
   assert.equal(recovery.has("p1"), false);
@@ -92,4 +109,70 @@ test("drafts controller keeps input and recovery copy when Host save fails", asy
   assert.equal(controller.saveState, "failed");
   assert.equal(controller.text, "Keep me");
   assert.equal(recovery.get("p1").text, "Keep me");
+});
+
+test("drafts controller debounces input and flushes the latest text with one timer", async () => {
+  const { controller, calls, recovery, timers, runScheduled } = makeDeps();
+  controller.input("A");
+  assert.equal(timers.size, 1);
+  assert.equal(controller.saveState, "saving");
+  assert.equal(calls.length, 0);
+  controller.input("AB");
+  assert.equal(timers.size, 1);
+  runScheduled();
+  await controller.flush();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].payload.text, "AB");
+  assert.equal(calls[0].expectedSeq, 0);
+  assert.equal(controller.saveState, "saved");
+  assert.equal(controller.text, "AB");
+  assert.equal(recovery.has("p1"), false);
+});
+
+test("drafts controller invalidates an in-flight receipt when input changes", async () => {
+  let resolveFirst;
+  let requestCount = 0;
+  let hostDrafts = [];
+  const requests = [];
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const controller = createDraftsController({
+    bridge: {
+      async listEditingDrafts() { return hostDrafts; },
+      async saveDraft(request) {
+        requests.push(request);
+        requestCount += 1;
+        if (requestCount === 1) await new Promise((resolve) => { resolveFirst = resolve; });
+        hostDrafts = [{
+          draft_id: "draft-1",
+          draft_seq: request.expectedSeq + 1,
+          kind: "script",
+          target: { kind: "project_root" },
+          base_revision_id: request.baseRevisionId,
+          payload: request.payload
+        }];
+      }
+    },
+    actorId: "alice",
+    storage: {},
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: (() => { let n = 0; return () => `n${++n}`; })(),
+    readRecoveryCopy: () => null,
+    writeRecoveryCopy: () => {},
+    clearRecoveryCopy: () => {},
+    schedule: () => 1,
+    cancelSchedule: () => {}
+  });
+  controller.input("First");
+  const first = controller.flush();
+  controller.input("Second");
+  resolveFirst();
+  await first;
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].payload.text, "First");
+  assert.equal(requests[1].payload.text, "Second");
+  assert.equal(requests[1].expectedSeq, 1);
+  assert.equal(controller.text, "Second");
+  assert.equal(controller.saveState, "saved");
 });

@@ -1,6 +1,6 @@
 /**
  * Draft editing and recovery state slice: Host draft list, edit buffer, save
- * receipts, stale base marker and short-lived local recovery copy lifecycle.
+ * receipts, debounce autosave, stale base marker and local recovery copy.
  */
 export function createDraftsController({
   bridge,
@@ -12,15 +12,40 @@ export function createDraftsController({
   requestNonce,
   readRecoveryCopy,
   writeRecoveryCopy,
-  clearRecoveryCopy
+  clearRecoveryCopy,
+  debounceMs = 350,
+  schedule = globalThis.setTimeout.bind(globalThis),
+  cancelSchedule = globalThis.clearTimeout.bind(globalThis)
 }) {
   let drafts = [];
   let text = "";
   let saveState = "idle";
   let recoveredNotice = false;
   let draftStale = false;
+  let editVersion = 0;
+  let savedVersion = 0;
+  let timer = null;
+  let savePromise = null;
+  let savingRequested = false;
+  let inFlightVersion = null;
+
+  function cancelTimer() {
+    if (timer !== null) {
+      cancelSchedule(timer);
+      timer = null;
+    }
+  }
+
+  function scheduleSave() {
+    cancelTimer();
+    timer = schedule(() => {
+      timer = null;
+      void save();
+    }, debounceMs);
+  }
 
   async function load() {
+    cancelTimer();
     const context = getContext();
     if (!context.projectId || !bridge) return;
     const projectId = context.projectId;
@@ -32,11 +57,20 @@ export function createDraftsController({
       const recovered = readRecoveryCopy(storage, actorId, projectId);
       if (recovered && recovered.text.length > 0 && text.length === 0) {
         text = recovered.text;
+        editVersion += 1;
+        savedVersion = editVersion;
         recoveredNotice = true;
+        draftStale = Boolean(recovered.baseRevisionId && context.revisionId && recovered.baseRevisionId !== context.revisionId);
+        if (!draftStale && context.projectId && bridge) {
+          saveState = "saving";
+          scheduleSave();
+        }
       }
       const hostDraft = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
       if (text.length === 0 && hostDraft && typeof hostDraft.payload?.text === "string") {
         text = hostDraft.payload.text;
+        editVersion += 1;
+        savedVersion = editVersion;
         saveState = "saved";
         draftStale = Boolean(hostDraft.base_revision_id && context.revisionId && hostDraft.base_revision_id !== context.revisionId);
       }
@@ -49,62 +83,109 @@ export function createDraftsController({
   function input(value) {
     const context = getContext();
     text = value;
+    editVersion += 1;
+    saveState = text.trim().length > 0 ? "saving" : "idle";
     writeRecoveryCopy(storage, actorId, context.projectId, {
       text,
       baseRevisionId: context.revisionId,
       savedAtMs: Date.now()
     });
+    cancelTimer();
+    if (text.trim().length > 0 && context.projectId && bridge) scheduleSave();
   }
 
-  async function save() {
+  /**
+   * Persist the latest non-empty edit now (debounce flush / explicit save).
+   * Input that changes while a request is in flight invalidates that receipt
+   * and queues another save; late responses never mark newer text as saved.
+   */
+  function save() {
+    cancelTimer();
     const context = getContext();
-    if (!context.projectId || !bridge || text.trim().length === 0) return;
-    const payload = text;
-    const baseRevisionId = context.revisionId;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    if (!baseRevisionId) {
-      saveState = "failed";
-      render();
-      return;
+    if (!context.projectId || !bridge || text.trim().length === 0) return Promise.resolve();
+    if (savePromise) {
+      if (inFlightVersion !== editVersion) savingRequested = true;
+      return savePromise;
     }
-    const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
-    const expectedSeq = existing?.draft_seq ?? 0;
-    saveState = "saving";
-    render();
-    try {
-      const reloaded = await (async () => {
-        await bridge.saveDraft({
-          actorId,
-          projectId,
-          kind: "script",
-          target: { kind: "project_root" },
-          baseRevisionId,
-          expectedSeq,
-          payload: { text: payload },
-          requestKey: `workbench-draft-${requestNonce()}`
-        });
-        return await bridge.listEditingDrafts({ actorId, projectId });
-      })();
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      drafts = reloaded;
-      text = "";
-      saveState = "saved";
-      recoveredNotice = false;
-      draftStale = false;
-      clearRecoveryCopy(storage, actorId, projectId);
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) saveState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
+    let lastResponse = null;
+    savePromise = (async () => {
+      try {
+        do {
+          savingRequested = false;
+          const requestContext = getContext();
+          if (!requestContext.projectId || text.trim().length === 0) break;
+          if (!requestContext.revisionId) {
+            saveState = "failed";
+            lastResponse = { generation: requestContext.generation, projectId: requestContext.projectId };
+            break;
+          }
+          const payload = text;
+          const version = editVersion;
+          inFlightVersion = version;
+          const baseRevisionId = requestContext.revisionId;
+          const projectId = requestContext.projectId;
+          const startGeneration = requestContext.generation;
+          const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
+          const expectedSeq = existing?.draft_seq ?? 0;
+          saveState = "saving";
+          render();
+          try {
+            const reloaded = await (async () => {
+              await bridge.saveDraft({
+                actorId,
+                projectId,
+                kind: "script",
+                target: { kind: "project_root" },
+                baseRevisionId,
+                expectedSeq,
+                payload: { text: payload },
+                requestKey: `workbench-draft-${requestNonce()}`
+              });
+              return await bridge.listEditingDrafts({ actorId, projectId });
+            })();
+            if (!isCurrentResponse(getContext(), startGeneration, projectId)) return;
+            lastResponse = { generation: startGeneration, projectId };
+            drafts = Array.isArray(reloaded) ? reloaded : [];
+            if (version === editVersion) {
+              savedVersion = version;
+              saveState = "saved";
+              recoveredNotice = false;
+              draftStale = false;
+              clearRecoveryCopy(storage, actorId, projectId);
+            } else {
+              saveState = "saving";
+              savingRequested = text.trim().length > 0;
+            }
+          } catch {
+            if (!isCurrentResponse(getContext(), startGeneration, projectId)) return;
+            lastResponse = { generation: startGeneration, projectId };
+            saveState = "failed";
+            return;
+          }
+        } while (savingRequested || (savedVersion !== editVersion && text.trim().length > 0));
+      } finally {
+        savePromise = null;
+        inFlightVersion = null;
+        if (
+          lastResponse &&
+          isCurrentResponse(getContext(), lastResponse.generation, lastResponse.projectId)
+        ) {
+          render();
+        }
+      }
+    })();
+    return savePromise;
   }
 
   function discardRecovery() {
     const context = getContext();
     if (!context.projectId) return;
+    cancelTimer();
     clearRecoveryCopy(storage, actorId, context.projectId);
     if (recoveredNotice) {
       text = "";
+      editVersion += 1;
+      savedVersion = editVersion;
       saveState = "idle";
       recoveredNotice = false;
       draftStale = false;
@@ -113,6 +194,10 @@ export function createDraftsController({
   }
 
   function reset() {
+    cancelTimer();
+    editVersion += 1;
+    savedVersion = editVersion;
+    savingRequested = false;
     drafts = [];
     text = "";
     saveState = "idle";
@@ -129,6 +214,7 @@ export function createDraftsController({
     load,
     input,
     save,
+    flush: save,
     discardRecovery,
     reset
   };

@@ -713,3 +713,9 @@
 - 新增 assistant-controller.mjs：显式点击生成才调用已配置 Provider，结果先建议、再次显式采用才写入候选文本；迟到响应 token 隔离；空源、超时、网络、HTTP、无效响应错误映射；项目切换 reset；不直接写 Revision；新增 3 则单测，Node 测试合计 118 passed / 0 failed。
 - 设置页仍默认关闭；无内置远程/密钥/自动调用/模型下载。未提供真实本地模型，本轮仅验证调用/建议/采用契约，真实模型输出质量/延迟仍为 not_run。
 - 桌面壳重建 5m59s，最新部署包 25,689,768 字节，SHA-256 662c73e4908ef937a36cf01ed693cdec44622893b4495dc60e5c3e2756273e53。
+
+## 补记：R4 Phase 1 草稿自动保存与 flush
+- drafts-controller 增加 350ms 防抖自动保存；输入即标记 saving，回执成功才 saved；同一时间仅一个保存请求，in-flight 期间输入变化会使旧回执失效并继续保存最新文本；成功后保留编辑区文本但清恢复副本；失败保留输入/恢复副本并显示失败。
+- 切镜头/上下镜头、页面导航、切项目、pagehide/beforeunload 会 flush；切项目保存失败时阻止切换并显示 drafts.saveFailedSwitch；成功后才切换项目。
+- 新增 3 则草稿/集成测试（防抖合并、in-flight 过期回执、切项目失败阻断与重试成功），Node 测试合计 121 passed / 0 failed。
+- 桌面壳重建 5m56s，最新部署包 25,690,900 字节，SHA-256 ad79cc88957331675233c67d589c1ef210225be4671001b2e751f4ef2390677b。

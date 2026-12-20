@@ -22,7 +22,7 @@
    - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `project-operations-controller.mjs`：项目操作状态切片（query/stateFilter/draftsOnly、新项目输入、rename 状态、actionState）；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供。
    - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、duration、opacity、transform）；syncDefaults + 全部 preview_* + adopt/dismiss + 选区替换；Host 写、reload、afterAdopt 全部注入。
-   - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/recoveredNotice/draftStale）；Host save/list、短期恢复副本读写、requestNonce 与 render 注入，保存失败保留输入与恢复副本。
+   - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；切项目保存失败不切换并明确提示；Host save/list、恢复副本、requestNonce 与 render 注入。
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入。

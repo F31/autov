@@ -135,6 +135,52 @@ test("draft save failure keeps input and recovery copy; retry success clears it"
   assert.equal(textOf(document.root).includes("Draft d1 · sequence 1"), true);
 });
 
+test("switching projects waits for draft flush and blocks on save failure with a clear message", async () => {
+  const document = new FakeDocument();
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key)
+  };
+  let failSave = true;
+  const projects = [
+    { project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 },
+    { project_id: "p2", name: "Two", head_revision_id: "r8", head_revision_number: 8 }
+  ];
+  const requests = [];
+  let savedDrafts = [];
+  const bridge = {
+    async listProjects() { return { projects }; },
+    async listEditingDrafts() { return savedDrafts; },
+    async saveDraft(request) {
+      requests.push(request);
+      if (failSave) throw new Error("injected failure");
+      savedDrafts = [{ draft_id: "d1", draft_seq: 1, kind: "script", target: { kind: "project_root" }, payload: request.payload }];
+      return { draft_id: "d1", draft_seq: 1 };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice", storage });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  const draftInput = descendants(document.root).find((node) => node.tagName === "textarea");
+  draftInput.value = "keep me";
+  draftInput.dispatch("input");
+  const blocked = await controller.switchProject(controller.getState().projects[1]);
+  assert.equal(blocked, false);
+  assert.equal(controller.getState().context.projectId, "p1");
+  assert.equal(textOf(document.root).includes("Draft save failed and your input is kept locally"), true);
+  assert.equal(requests.length, 1);
+  failSave = false;
+  const switched = await controller.switchProject(controller.getState().projects[1]);
+  assert.equal(switched, true);
+  assert.equal(controller.getState().context.projectId, "p2");
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].payload.text, "keep me");
+});
+
 test("adopting a candidate refreshes the revision projection and keeps drafts", async () => {
   const document = new FakeDocument();
   let revision = "r7";

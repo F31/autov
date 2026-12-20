@@ -259,6 +259,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       activePage: workspaceUi.activePage,
       onLocaleChange: setLocale,
       onNavigate: (key) => {
+        void draftsController.flush();
         workspaceUi.setActivePage(key);
         if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
           if (key === "delivery") void deliveriesController.loadCurrent();
@@ -563,6 +564,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onSaveDraft: () => void draftsController.save(),
         onDiscardRecovery: () => draftsController.discardRecovery(),
         onSelectScene: (sceneId) => {
+          void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId });
           render();
         },
@@ -618,10 +620,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         sceneCount: scenes.length,
         onTogglePlayback: () => playback.toggle(),
         onPreviousScene: () => {
+          void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
           render();
         },
         onNextScene: () => {
+          void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
           render();
         },
@@ -638,6 +642,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         scenes,
         selectedScene,
         onSelectScene: (sceneId) => {
+          void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId });
           render();
         }
@@ -820,7 +825,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     select(selection);
   }
 
-  function switchProject(project) {
+  async function switchProject(project) {
+    if (draftsController.saveState === "saving" || draftsController.saveState === "failed") {
+      await draftsController.flush();
+      if (draftsController.saveState === "failed") {
+        feedback.set("drafts.saveFailedSwitch");
+        return false;
+      }
+    }
     context = switchProjectContext(context, project);
     checksController.reset();
     exportController.reset();
@@ -844,6 +856,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     void deliveriesController.loadCurrent();
     void revisionController.loadRevision();
     void assetsController.loadProjectAssets();
+    return true;
   }
 
   function setLocale(locale) {
@@ -866,6 +879,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         restoreFocus(root, "assistant.open");
       }
     });
+  }
+  if (typeof globalThis.addEventListener === "function") {
+    const flushDraftOnLeave = () => { void draftsController.flush(); };
+    globalThis.addEventListener("pagehide", flushDraftOnLeave);
+    globalThis.addEventListener("beforeunload", flushDraftOnLeave);
   }
 
   return {
