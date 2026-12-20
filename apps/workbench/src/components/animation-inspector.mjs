@@ -1,5 +1,5 @@
 import { element } from "../dom.mjs";
-import { transformSummary } from "../format.mjs";
+import { durationSeconds, transformSummary } from "../format.mjs";
 
 /**
  * Animation Inspector for real layer opacity/transform and remove layer.
@@ -40,6 +40,25 @@ export function appendAnimationInspector(parent, {
     sy: transform.scale_y ?? 1,
     rotation: transform.rotation_deg ?? 0
   })));
+  const animations = (selectedScene?.animations ?? []).filter((animation) => animation.target_id === selectedLayer.id);
+  parent.append(element(document, "h3", copy("inspector.animationsTitle")));
+  if (animations.length === 0) {
+    parent.append(element(document, "p", copy("inspector.noAnimations")));
+  } else {
+    for (const animation of animations) {
+      parent.append(element(document, "p", copy("inspector.animationItem", {
+        id: animation.id,
+        property: animation.property,
+        count: (animation.keyframes ?? []).length
+      })));
+      for (const keyframe of animation.keyframes ?? []) {
+        parent.append(element(document, "p", copy("inspector.keyframeItem", {
+          time: durationSeconds(keyframe.time).toFixed(2),
+          value: keyframe.value
+        })));
+      }
+    }
+  }
   const opacityInput = element(document, "input");
   opacityInput.type = "number";
   opacityInput.min = "0";

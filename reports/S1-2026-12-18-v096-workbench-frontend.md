@@ -758,3 +758,9 @@
 - app 接线：onSelectTextLayer 先 flush 草稿、清提示、selectContext object、rememberCurrentPosition、render；onOpenAnimation 选中 scene、switchViewContext animation、rememberCurrentPosition、render。未写 Revision。
 - 扩展 storyboard 组件测试（脚本行选中态与两回调），Node 测试 133 passed / 0 failed。
 - 桌面壳重建 5m39s，最新部署包 25,702,894 字节，SHA-256 dcbf6e9996f67c9c7de6f0a1b6c825e0378b48652c66976eb55bbbad14074d7f。
+
+## 补记：R4 Phase 2 动画/轨道 Inspector 读取真实数据
+- animation-inspector 新增当前 scene.animations 按 target_id 匹配 selectedLayer 的动画列表：property、关键帧数量、每个 keyframe time 秒与 value；无动画显示“该图层尚无动画”；未新增动画写操作。
+- timeline-inspector 在每个 track 计数下逐个显示真实 track items：稳定 id、scene/asset 来源、start/duration 秒；新增中英文 inspector.animationsTitle/noAnimations/animationItem/keyframeItem/trackItemDetail。
+- 扩展格式组件测试断言真实动画与轨道明细；Node 测试 133 passed / 0 failed。真实动画添加/关键帧编辑仍需按命令与预览合同补写路径与验收。
+- 桌面壳重建 4m58s，最新部署包 25,703,322 字节，SHA-256 20aea94f14caad0fef91fdbcbcf1be955692e66b01be4d9f73f5a34392b09f91。

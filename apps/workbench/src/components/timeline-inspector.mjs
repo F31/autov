@@ -1,4 +1,5 @@
 import { element } from "../dom.mjs";
+import { durationSeconds } from "../format.mjs";
 /** Read-only inspector for the real timeline composition tracks/placement. */
 export function renderTimelineInspector({ document, copy, composition }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
@@ -29,6 +30,14 @@ export function renderTimelineInspector({ document, copy, composition }) {
         items: (track.items ?? []).length,
         flags: copy("inspector.trackFlags", { muted: track.muted ?? false, locked: track.locked ?? false })
       })));
+      for (const item of track.items ?? []) {
+        nodes.push(element(document, "p", copy("inspector.trackItemDetail", {
+          id: item.id,
+          source: item.source?.kind === "scene" ? item.source.scene_id : item.source?.asset?.asset_id ?? "",
+          start: durationSeconds(item.start).toFixed(2),
+          seconds: durationSeconds(item.duration).toFixed(2)
+        })));
+      }
     }
   }
   return nodes;

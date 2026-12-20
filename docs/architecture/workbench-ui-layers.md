@@ -57,8 +57,8 @@
    - `components/stage-canvas.mjs`：预览工具条与 canvas；真实 Text/Rect/Image 属性生成 DOM 样式，图层选择通过 onSelectLayer 回调，不持有状态。
    - `components/transport.mjs`：播放/上一/下一/scrub/timecode 控件；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 状态归工作台。
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。
-   - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成。
-   - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异，所有 preview/remove 意图通过回调交回工作台。
+   - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒。
+   - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations 与 keyframes（time/value），无动画显示缺口；所有 preview/remove 意图通过回调交回工作台，不修改动画事实。
    - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
    - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；preview 回调交回工作台。
    - `components/candidate-panel.mjs`：高级命令 JSON、preview/采用/取消与候选状态；预览/采用/取消动作由工作台回调和 Host 合同执行。

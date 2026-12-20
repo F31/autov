@@ -543,3 +543,6 @@
 
 ## 2026-12-20 补记：分镜脚本列表行与进入动画入口打包
 - storyboard 新增真实 text 图层脚本列表行（稳定 scene/layer ID 选中、aria-pressed）与按场景进入动画编辑入口；桌面壳重建 5m39s，最新 zip 25,702,894 字节，SHA-256 dcbf6e9996f67c9c7de6f0a1b6c825e0378b48652c66976eb55bbbad14074d7f，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：动画/轨道 Inspector 真实数据明细打包
+- animation Inspector 展示当前 layer 的真实 animations/keyframes；timeline Inspector 展示真实 track item 来源/开始/时长；桌面壳重建 4m58s，最新 zip 25,703,322 字节，SHA-256 20aea94f14caad0fef91fdbcbcf1be955692e66b01be4d9f73f5a34392b09f91，17 个 manifest 文件/18 条校验和全部一致。

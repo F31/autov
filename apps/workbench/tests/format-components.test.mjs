@@ -461,11 +461,23 @@ test("brief and timeline inspectors render injected Host goal and composition fa
     copy: (key) => key,
     composition: {
       primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
-      tracks: [{ id: "track-1", kind: "visual", items: [{}, {}], muted: false, locked: true }]
+      tracks: [{
+        id: "track-1",
+        kind: "audio",
+        items: [{
+          id: "clip-1",
+          source: { kind: "asset", asset: { asset_id: "asset-audio" } },
+          start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+          duration: { ticks: 2, timebase_num: 1, timebase_den: 1 }
+        }],
+        muted: false,
+        locked: true
+      }]
     }
   });
   assert.ok(timeline.some((node) => node.textContent === "inspector.primaryTrack"));
   assert.ok(timeline.some((node) => node.textContent === "inspector.trackItem"));
+  assert.ok(timeline.some((node) => node.textContent === "inspector.trackItemDetail"));
 });
 
 test("animation inspector forwards controlled opacity edits and remove intent", () => {
@@ -477,7 +489,18 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
     document,
     copy: (key) => key,
     markFocusable: () => {},
-    selectedScene: { id: "scene-1" },
+    selectedScene: {
+      id: "scene-1",
+      animations: [{
+        id: "anim-1",
+        target_id: "layer-1",
+        property: "opacity",
+        keyframes: [
+          { time: { ticks: 0, timebase_num: 1, timebase_den: 1 }, value: 0 },
+          { time: { ticks: 1, timebase_num: 1, timebase_den: 1 }, value: 1 }
+        ]
+      }]
+    },
     selectedLayer: { id: "layer-1", opacity: 0.5, transform: { x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "text" } },
     candidateOpacity: "0.5",
     candidateTransform: { x: "1", y: "2", scaleX: "1", scaleY: "1", rotation: "0" },
@@ -496,6 +519,9 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
   const remove = parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.removeLayer");
   remove.click();
   assert.equal(removed, "scene-1:layer-1");
+  for (const key of ["inspector.animationsTitle", "inspector.animationItem", "inspector.keyframeItem"]) {
+    assert.equal(parent.children.some((node) => node.textContent === key), true, key);
+  }
 });
 
 test("scene duration and text inspectors forward controlled edits and previews", () => {
