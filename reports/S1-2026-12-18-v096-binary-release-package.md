@@ -480,3 +480,6 @@
 
 ## 2026-12-20 补记：交付历史 action/state 功能切片打包
 - 新增 deliveries-controller.mjs 并删除 app 内 deliveries/deliveriesState/deliveryScope/deliveryStatusFilter/allDeliveries/allDeliveriesState/deliveryDetailsOpenId 与 loadDeliveries/loadAllDeliveries；桌面壳重建 6m05s，最新 zip 25,647,147 字节，SHA-256 046fc7cead41f96c2bc3097b41f48b172f387d95cd1a7daa5b24b4810383ea13，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：项目菜单/命名版本/备份 action/state 功能切片打包
+- 新增 project-menu-controller.mjs 并删除 app 内 projectMenuOpen/namedVersions/versionLabel/versionActionState/backupJson/backupState 与 loadNamedVersions/saveNamedVersion/restoreNamedVersion/createProjectBackup/restoreProjectBackup/toggleProjectMenu；桌面壳重建 4m43s，最新 zip 25,648,649 字节，SHA-256 4a494ba33dc691aa9bcd882424df83df828355ccb8c82fcda68e9de1b696aa8e，17 个 manifest 文件/18 条校验和全部一致。

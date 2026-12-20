@@ -650,3 +650,7 @@
 ## 补记：交付历史 action/state 功能切片
 - 新增 deliveries-controller.mjs：拥有当前/全部报告、scope/filter、详情展开 id；loadCurrent/loadAll 经注入 bridge/context/isCurrentResponse 读取 Host，toggleScope/clearFilters/toggleDetails/reset 保持一致行为；删除 app.mjs 旧状态与 loadDeliveries/loadAllDeliveries，公开 API 变薄包装；新增单测验证 scope/详情/过滤/重置，Node 测试合计 99 passed / 0 failed。
 - 桌面壳重建 6m05s，最新部署包 25,647,147 字节，SHA-256 046fc7cead41f96c2bc3097b41f48b172f387d95cd1a7daa5b24b4810383ea13。
+
+## 补记：项目菜单/命名版本/备份 action/state 功能切片
+- 新增 project-menu-controller.mjs：拥有 menuOpen/versions/versionLabel/versionActionState/backupJson/backupState；命名版本、恢复副本、备份创建/恢复与菜单切换通过注入 bridge/reloadProjects/reloadDeliveries 完成，reset 清理；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增单测验证版本/备份/菜单切换/reset，Node 测试合计 100 passed / 0 failed。
+- 桌面壳重建 4m43s，最新部署包 25,648,649 字节，SHA-256 4a494ba33dc691aa9bcd882424df83df828355ccb8c82fcda68e9de1b696aa8e。

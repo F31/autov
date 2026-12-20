@@ -19,6 +19,7 @@
    - `jobs-controller.mjs`：任务中心状态切片（jobs/state/filter/cancel/detail）；load/cancel/toggleDetail 通过注入 bridge 与 context 调用 Host，reset 清理。
    - `assets-controller.mjs`：素材库状态切片（library/query/availability/scope/purposes/projectAssets/action）；搜索、引用列表、attach/detach 通过注入 bridge/context/requestNonce 调用 Host。
    - `deliveries-controller.mjs`：交付历史状态切片（current/all reports、scope/filter、详情展开 id）；loadCurrent/loadAll/toggleScope/clearFilters/toggleDetails/reset 经注入依赖读取 Host。
+   - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。

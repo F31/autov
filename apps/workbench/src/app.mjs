@@ -63,6 +63,7 @@ import { createDeliveryReviewController } from "./delivery-review-controller.mjs
 import { createJobsController } from "./jobs-controller.mjs";
 import { createAssetsController } from "./assets-controller.mjs";
 import { createDeliveriesController } from "./deliveries-controller.mjs";
+import { createProjectMenuController } from "./project-menu-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -104,12 +105,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let candidateTransform = { x: "", y: "", scaleX: "", scaleY: "", rotation: "" };
   let candidateTransformLayerId = null;
   let candidateState = "idle";
-  let projectMenuOpen = false;
-  let namedVersions = [];
-  let versionLabel = "";
-  let versionActionState = "idle";
-  let backupJson = "";
-  let backupState = "idle";
   let revision = null;
   let activePage = "workbench";
   let projectQuery = "";
@@ -141,6 +136,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getProjects: () => projects,
     loadAllProjects: () => loadWorkbench(bridge, actorId),
     isCurrentResponse
+  });
+  const projectMenu = createProjectMenuController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse,
+    reloadProjects: () => reloadProjects(),
+    reloadDeliveries: () => deliveriesController.loadCurrent()
   });
   const deliveryReview = createDeliveryReviewController({
     bridge,
@@ -411,7 +415,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       projects,
       currentProjectId: context.projectId,
       statusReady: status === "ready",
-      projectMenuOpen,
+      projectMenuOpen: projectMenu.menuOpen,
       revisionNumber: context.revisionNumber,
       saveState,
       draftText,
@@ -422,7 +426,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         const selectedProject = projects.find((item) => item.projectId === projectId);
         if (selectedProject) switchProject(selectedProject);
       },
-      onToggleMenu: () => void toggleProjectMenu(),
+      onToggleMenu: () => void projectMenu.toggleMenu(),
       onChangeView: changeView,
       onChecks: () => void loadChecks(),
       onToggleAssistant: () => {
@@ -465,7 +469,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       const right = element(document, "aside");
       right.className = "rightpane pane";
 
-      if (projectMenuOpen) {
+      if (projectMenu.menuOpen) {
         left.append(renderProjectMenu({
           document,
           copy,
@@ -473,21 +477,21 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           statusMessage,
           revisionText,
           drafts,
-          namedVersions,
-          versionLabel,
-          versionActionState,
+          namedVersions: projectMenu.versions,
+          versionLabel: projectMenu.versionLabel,
+          versionActionState: projectMenu.versionActionState,
           deliveriesState: deliveriesController.deliveriesState,
           deliveries: deliveriesController.deliveries,
-          backupState,
-          backupJson,
-          onRestoreVersion: (version) => void restoreNamedVersion(version),
-          onVersionLabelChange: (value) => { versionLabel = value; },
-          onSaveVersion: () => void saveNamedVersion(),
-          onCreateBackup: () => void createProjectBackup(),
-          onBackupJsonChange: (value) => { backupJson = value; },
-          onRestoreBackup: () => void restoreProjectBackup(),
+          backupState: projectMenu.backupState,
+          backupJson: projectMenu.backupJson,
+          onRestoreVersion: (version) => void projectMenu.restoreVersion(version),
+          onVersionLabelChange: (value) => projectMenu.setVersionLabel(value),
+          onSaveVersion: () => void projectMenu.saveVersion(),
+          onCreateBackup: () => void projectMenu.createBackup(),
+          onBackupJsonChange: (value) => projectMenu.setBackupJson(value),
+          onRestoreBackup: () => void projectMenu.restoreBackup(),
           onClose: () => {
-            projectMenuOpen = false;
+            projectMenu.closeMenu();
             render();
             restoreFocus(root, "project.menu");
           }
@@ -832,12 +836,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     candidateCommandsJson = "";
     candidatePreview = null;
     candidateState = "idle";
-    projectMenuOpen = false;
-    namedVersions = [];
-    versionLabel = "";
-    versionActionState = "idle";
-    backupJson = "";
-    backupState = "idle";
+    projectMenu.reset();
     revision = null;
     deliveriesController.reset();
     deliveryReview.reset();
@@ -854,7 +853,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     playback.reset();
     render();
     void loadDrafts();
-    void loadNamedVersions();
+    void projectMenu.loadVersions();
     void deliveriesController.loadCurrent();
     void loadRevision();
     void assetsController.loadProjectAssets();
@@ -874,107 +873,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         revision = null;
       }
     }
-  }
-
-  async function loadNamedVersions() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const loaded = await bridge.listNamedVersions({ projectId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      namedVersions = Array.isArray(loaded) ? loaded : [];
-      render();
-    } catch {
-      // Leave the localized empty state; the project menu remains usable.
-    }
-  }
-
-  async function saveNamedVersion() {
-    if (!context.projectId || !bridge) return;
-    const label = versionLabel.trim();
-    if (!label) {
-      versionActionState = "empty";
-      render();
-      return;
-    }
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      await bridge.nameRevision({
-        actorId,
-        projectId,
-        revisionId: context.revisionId,
-        label
-      });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      versionActionState = "saved";
-      versionLabel = "";
-      await loadNamedVersions();
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function restoreNamedVersion(version) {
-    if (!context.projectId || !bridge || !version) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      await bridge.restoreNamedVersion({
-        actorId,
-        projectId,
-        versionId: version.version_id
-      });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      versionActionState = "restored";
-      await reloadProjects();
-      await loadNamedVersions();
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
-    }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
-  }
-
-  async function createProjectBackup() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    try {
-      const backup = await bridge.createProjectBackup({
-        actorId,
-        projectId,
-        selectedDraftIds: []
-      });
-      backupJson = JSON.stringify(backup, null, 2);
-      backupState = "exported";
-    } catch {
-      backupState = "failed";
-    }
-    render();
-  }
-
-  async function restoreProjectBackup() {
-    if (!bridge) return;
-    try {
-      const backup = JSON.parse(backupJson);
-      await bridge.restoreProjectBackup({ actorId, backup });
-      backupState = "restored";
-      backupJson = "";
-      await reloadProjects();
-      await loadNamedVersions();
-    } catch (error) {
-      backupState = error instanceof SyntaxError ? "invalid" : "failed";
-    }
-    render();
-  }
-
-  async function toggleProjectMenu() {
-    projectMenuOpen = !projectMenuOpen;
-    if (projectMenuOpen) {
-      await Promise.all([loadNamedVersions(), deliveriesController.loadCurrent()]);
-    }
-    else render();
   }
 
   async function loadDrafts() {
@@ -1551,8 +1449,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   if (root && typeof root.addEventListener === "function") {
     root.addEventListener("keydown", (event) => {
       if (event?.key !== "Escape") return;
-      if (projectMenuOpen) {
-        projectMenuOpen = false;
+      if (projectMenu.menuOpen) {
+        projectMenu.closeMenu();
         render();
         restoreFocus(root, "project.menu");
       } else if (assistantOpen) {
@@ -1580,11 +1478,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     changeProjectState,
     createNewProject,
     loadDrafts,
-    loadNamedVersions,
-    saveNamedVersion,
-    restoreNamedVersion,
-    createProjectBackup,
-    restoreProjectBackup,
+    loadNamedVersions: () => projectMenu.loadVersions(),
+    saveNamedVersion: () => projectMenu.saveVersion(),
+    restoreNamedVersion: (version) => projectMenu.restoreVersion(version),
+    createProjectBackup: () => projectMenu.createBackup(),
+    restoreProjectBackup: () => projectMenu.restoreBackup(),
     loadDeliveries: () => deliveriesController.loadCurrent(),
     loadAllDeliveries: () => deliveriesController.loadAll(),
     loadAssetLibrary: () => assetsController.loadLibrary(),
@@ -1595,7 +1493,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     loadProjectAssets: () => assetsController.loadProjectAssets(),
     toggleAssetReference: (asset, attached, purpose = "editing") =>
       assetsController.toggleReference(asset, attached, purpose),
-    toggleProjectMenu,
+    toggleProjectMenu: () => projectMenu.toggleMenu(),
     saveDraftNow,
     discardRecoveryCopy,
     previewCandidate,
