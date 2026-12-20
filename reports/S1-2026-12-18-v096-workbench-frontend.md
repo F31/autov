@@ -625,3 +625,8 @@
 ## 补记：Host preview_change 请求构造纯模块
 - 从 app.mjs 抽出 preview-requests.mjs：add_scene/add_layer(Text/Rect/Image)/remove_layer/remove_scene/set_layer_text/set_scene_duration/set_layer_opacity/set_layer_transform/高级 commands 的请求构造与输入校验；UI 意图映射为真实 Command，不调用 Host；删除内联负载；新增 builders 校验单测，Node 测试合计 93 passed / 0 failed。
 - 桌面壳重建 5m40s，最新部署包 25,638,262 字节，SHA-256 e213b32c01fe3b45f460dd8a69ece10a7df3ffc1fa00a7c07000c0b5f108afc5。
+
+## 补记：playback action/state 功能切片与旧代码清理
+- 新增 playback-controller.mjs，拥有 timer/isPlaying/refs；playhead 读/写与 render/copy 通过依赖注入，切换项目用 reset、销毁用 destroy；删除 app.mjs 旧 isPlaying/playbackTimer/playbackRefs 与 stopPlayback/togglePlayback；新增 fake timer 单测（tick/timecode/scrub/end-stop/restart/reset），Node 测试合计 94 passed / 0 failed。
+- 清理无用 i18n 中英文键 app.subtitle、candidates.title、export.failed、export.confirmFailed、export.cancel；删除未使用的 shortHash helper 与对应断言。
+- 桌面壳重建 5m07s，最新部署包 25,639,469 字节，SHA-256 bc5d786cd5f3f6828cc29e06408f094d3c6045b64ecf3da051ab241c69721453。

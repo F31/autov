@@ -5,7 +5,6 @@ const messages = {
     "brand.name": "映序",
     "brand.product": "AI 视频创作工作台",
     "app.title": "映序工作台",
-    "app.subtitle": "读取已保存的本地项目",
     "app.badge": "本地工作区",
     "stage.preview": "画布预览",
     "stage.note": "当前显示已采用版本与稳定选区",
@@ -353,7 +352,6 @@ const messages = {
     "checks.target.plan": "计划",
     "checks.target.job": "任务",
     "checks.target.acceptance": "验收报告",
-    "candidates.title": "候选改动",
     "candidates.commandsLabel": "候选命令 JSON",
     "candidates.preview": "预览改动",
     "candidates.changed": "影响 {count} 个对象",
@@ -403,18 +401,14 @@ const messages = {
     "export.label": "导出",
     "export.prepare": "准备导出",
     "export.bound": "已绑定 Revision {number}",
-    "export.failed": "导出准备失败",
-    "export.confirmFailed": "导出确认失败，请重新检查版本",
     "export.draftWarning": "存在 {count} 份未采用草稿",
     "export.reviewDrafts": "查看草稿",
-    "export.continueAdopted": "继续导出已采用版",
-    "export.cancel": "取消"
+    "export.continueAdopted": "继续导出已采用版"
   },
   en: {
     "brand.name": "Yingxu",
     "brand.product": "AI Video Creation Workbench",
     "app.title": "Yingxu Workbench",
-    "app.subtitle": "Loaded from saved local projects",
     "app.badge": "Local workspace",
     "stage.preview": "Canvas preview",
     "stage.note": "Showing the adopted revision and stable selection",
@@ -762,7 +756,6 @@ const messages = {
     "checks.target.plan": "Plan",
     "checks.target.job": "Job",
     "checks.target.acceptance": "Acceptance report",
-    "candidates.title": "Candidate change",
     "candidates.commandsLabel": "Candidate commands JSON",
     "candidates.preview": "Preview change",
     "candidates.changed": "{count} objects affected",
@@ -812,12 +805,9 @@ const messages = {
     "export.label": "Export",
     "export.prepare": "Prepare export",
     "export.bound": "Bound to Revision {number}",
-    "export.failed": "Export preparation failed",
-    "export.confirmFailed": "Export confirmation failed; recheck the version",
     "export.draftWarning": "You have {count} unadopted drafts",
     "export.reviewDrafts": "Review drafts",
-    "export.continueAdopted": "Continue with adopted version",
-    "export.cancel": "Cancel"
+    "export.continueAdopted": "Continue with adopted version"
   }
 };
 

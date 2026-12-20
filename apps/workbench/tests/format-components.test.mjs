@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { durationSeconds, shortHash, transformSummary } from "../src/format.mjs";
+import { durationSeconds, transformSummary } from "../src/format.mjs";
 import { createFilterBar } from "../src/components/filter-bar.mjs";
 import { renderHomePage } from "../src/pages/home-page.mjs";
 import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
@@ -36,12 +36,11 @@ class Button {
   click() { for (const listener of this.listeners) if (listener.type === "click") listener.listener({ target: this }); }
 }
 
-test("format helpers handle rational durations transforms and hashes", () => {
+test("format helpers handle rational durations and transforms", () => {
   assert.equal(durationSeconds({ ticks: 5, timebase_num: 1, timebase_den: 1 }), 5);
   assert.equal(durationSeconds({ ticks: 1, timebase_num: 1, timebase_den: 2 }), 0.5);
   assert.equal(durationSeconds(null), 0);
   assert.equal(transformSummary({ x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 }), "x 1 · y 2 · scale 1×1 · rotation 0°");
-  assert.equal(shortHash("1234567890abcdef"), "1234567890ab");
 });
 
 test("reusable filter bar delegates state and pressed state to callers", () => {

@@ -13,10 +13,11 @@
    - 业务错误不吞掉为假成功；Host 结构化错误继续保留到 UI 文案映射。
 3. **Session state**
    - `editor-context.mjs` 只保存临时窗口状态：view / selection / playhead / generation。
+   - `playback-controller.mjs`：播放状态切片（isPlaying/timer/refs）；playhead 与 render 由工作台注入，reset/destroy 清理定时器，不访问 Host。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。
-   - `format.mjs`：RationalTime 秒数、Transform 摘要、内容哈希截断（无 DOM/Host 依赖）。
+   - `format.mjs`：RationalTime 秒数、Transform 摘要（无 DOM/Host 依赖）。
    - `inspector-defaults.mjs`：纯候选默认值同步（opacity/transform/duration/text），选定对象变化时初始化，但相同对象保留已编辑候选值；不访问 DOM/Host。
    - `preview-requests.mjs`：纯 Host preview_change 请求构造与输入校验（text/duration/scene/layer/opacity/transform）；把 UI 意图映射为真实 Command，不调用 Host、不改状态。
    - `recovery.mjs`：按 actor/project 隔离的短期本机恢复副本。

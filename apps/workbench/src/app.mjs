@@ -57,6 +57,7 @@ import {
   requestSceneDuration,
   requestSetLayerText
 } from "./preview-requests.mjs";
+import { createPlaybackController } from "./playback-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -123,9 +124,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let newProjectState = "idle";
   let assistantOpen = false;
   let newLayerText = "";
-  let isPlaying = false;
-  let playbackTimer = null;
-  let playbackRefs = null;
   let projectActionState = "idle";
   let renameProjectId = null;
   let renameProjectValue = "";
@@ -150,6 +148,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let assetActionState = "idle";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
+  const playback = createPlaybackController({
+    getPlayheadMs: () => context.playheadMs,
+    setPlayheadMs: (next) => { context = { ...context, playheadMs: next }; },
+    copy,
+    render: () => render()
+  });
 
   function appendDeliveryDetail(row, report, projectName = null) {
     renderDeliveryDetail(row, report, {
@@ -172,48 +176,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       },
       onReview: (report, decision) => void reviewDelivery(report, decision)
     });
-  }
-
-  function stopPlayback() {
-    if (playbackTimer !== null) {
-      clearInterval(playbackTimer);
-      playbackTimer = null;
-    }
-    if (!isPlaying) return;
-    isPlaying = false;
-    render();
-  }
-
-  function togglePlayback() {
-    if (isPlaying) {
-      stopPlayback();
-      return;
-    }
-    const refs = playbackRefs;
-    if (!refs || refs.totalMs <= 0) return;
-    if (context.playheadMs >= refs.totalMs) {
-      context = { ...context, playheadMs: 0 };
-    }
-    isPlaying = true;
-    render();
-    if (playbackTimer !== null) clearInterval(playbackTimer);
-    playbackTimer = setInterval(() => {
-      const current = playbackRefs;
-      if (!isPlaying || !current || current.totalMs <= 0) {
-        stopPlayback();
-        return;
-      }
-      const next = Math.min(current.totalMs, context.playheadMs + 250);
-      context = { ...context, playheadMs: next };
-      if (current.timecode) {
-        current.timecode.textContent = copy("stage.timecode", {
-          current: (next / 1000).toFixed(1),
-          total: (current.totalMs / 1000).toFixed(1)
-        });
-      }
-      if (current.scrub) current.scrub.value = String(next / 1000);
-      if (next >= current.totalMs) stopPlayback();
-    }, 250);
   }
 
   function render() {
@@ -669,10 +631,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         totalMs,
         playheadMs,
         canvasSpec,
-        isPlaying,
+        isPlaying: playback.isPlaying,
         currentSceneIndex,
         sceneCount: scenes.length,
-        onTogglePlayback: () => togglePlayback(),
+        onTogglePlayback: () => playback.toggle(),
         onPreviousScene: () => {
           context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
           render();
@@ -685,7 +647,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           context = setPlayheadContext(context, next);
         }
       });
-      playbackRefs = transportView.playbackRefs;
+      playback.setRefs(transportView.playbackRefs);
       center.append(transportView.transport);
       center.append(renderStoryboard({
         document,
@@ -947,12 +909,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     projectDraftsOnly = false;
     assistantOpen = false;
     newLayerText = "";
-    if (playbackTimer !== null) {
-      clearInterval(playbackTimer);
-      playbackTimer = null;
-    }
-    isPlaying = false;
-    playbackRefs = null;
+    playback.reset();
     projectAssets = [];
     assetActionState = "idle";
     render();
@@ -1938,11 +1895,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     dismissCandidate,
     setLocale,
     destroy: () => {
-      if (playbackTimer !== null) {
-        clearInterval(playbackTimer);
-        playbackTimer = null;
-      }
-      isPlaying = false;
+      playback.destroy();
       root?.replaceChildren();
     }
   };

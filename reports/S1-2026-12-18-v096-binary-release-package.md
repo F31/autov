@@ -462,3 +462,6 @@
 
 ## 2026-12-20 补记：preview_change 请求构造纯模块打包
 - 抽出 preview-requests.mjs，将 text/duration/scene/layer/opacity/transform 请求构造与校验移出 app.mjs；桌面壳重建 5m40s，最新 zip 25,638,262 字节，SHA-256 e213b32c01fe3b45f460dd8a69ece10a7df3ffc1fa00a7c07000c0b5f108afc5，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：播放状态切片与旧 helper/i18n 清理打包
+- 新增 playback-controller.mjs 功能切片并删除 app 内旧 isPlaying/playbackTimer/playbackRefs 与 stopPlayback/togglePlayback；清理未使用 i18n/helper；桌面壳重建 5m07s，最新 zip 25,639,469 字节，SHA-256 bc5d786cd5f3f6828cc29e06408f094d3c6045b64ecf3da051ab241c69721453，17 个 manifest 文件/18 条校验和全部一致。

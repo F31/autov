@@ -10,7 +10,3 @@ export function durationSeconds(duration) {
 export function transformSummary(transform) {
   return `x ${transform.x ?? 0} · y ${transform.y ?? 0} · scale ${transform.scale_x ?? 1}×${transform.scale_y ?? 1} · rotation ${transform.rotation_deg ?? 0}°`;
 }
-
-export function shortHash(value) {
-  return String(value ?? "").slice(0, 12);
-}
