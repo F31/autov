@@ -666,3 +666,8 @@
 ## 补记：草稿保存/恢复 action/state 功能切片
 - 新增 drafts-controller.mjs：拥有 drafts/text/saveState/recoveredNotice/draftStale；load 回填 Host 或本机恢复副本并标记旧 base，input 写入短期恢复副本，save 按 expectedSeq/baseRevisionId/requestKey 保存成功后清理，失败保留输入与副本，discardRecovery/reset 保持一致；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增两则 controller 单测，Node 测试合计 105 passed / 0 failed。
 - 桌面壳重建 5m27s，最新部署包 25,653,824 字节，SHA-256 fcb2621742ec702e9c34d9fb6d30609c483349deb8a918cbed8e450ec8aebdd9。
+
+## 补记：检查/导出/反馈 action/state 功能切片与旧 helper 清理
+- 新增 checks-controller.mjs（checks/checkDetail、load/revalidate/reset，revalidate 选区与 stale 隔离）、export-controller.mjs（prepared/bound、prepare/confirm、export_head_changed reload）、interaction-feedback.mjs（共享瞬态 message）；删除 app.mjs 对应旧状态与 loadChecks/revalidateIssue/prepareExport/confirmExport；新增两则 controller 单测，Node 测试合计 107 passed / 0 failed。
+- 清理未引用导出 beginRequest，并移除 normalizeProject/isSupportedLocale/invokeHost 的多余 export（仍为模块内部 helper）；再次 i18n 扫描后剩余未静态引用的 key 均为动态模板 key，无额外可删项。
+- 桌面壳重建 4m52s，最新部署包 25,655,813 字节，SHA-256 94005916ae7e27c72253a6654f357d0c5b5be93958251bb9bc1453c0034be42d。

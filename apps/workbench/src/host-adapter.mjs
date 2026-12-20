@@ -24,7 +24,7 @@ export function createHostBridge(bridge) {
   return bridge;
 }
 
-export function normalizeProject(record) {
+function normalizeProject(record) {
   const project = record?.project ?? record;
   if (!project || typeof project.project_id !== "string" || !project.project_id) {
     throw new HostContractError("Project response is missing project_id");

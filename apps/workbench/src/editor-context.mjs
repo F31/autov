@@ -79,10 +79,6 @@ export function switchProject(context, project) {
   };
 }
 
-export function beginRequest(context) {
-  return { ...context, generation: context.generation + 1 };
-}
-
 /** Late results are accepted only for the same request generation and project. */
 export function isCurrentResponse(context, generation, projectId = context.projectId) {
   return context.generation === generation && context.projectId === projectId;

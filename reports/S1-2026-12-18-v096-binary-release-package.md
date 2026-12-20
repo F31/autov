@@ -492,3 +492,6 @@
 
 ## 2026-12-20 补记：草稿保存/恢复 action/state 功能切片打包
 - 新增 drafts-controller.mjs 并删除 app 内 drafts/draftText/saveState/recoveredNotice/draftStale 与 loadDrafts/saveDraftNow/discardRecoveryCopy；桌面壳重建 5m27s，最新 zip 25,653,824 字节，SHA-256 fcb2621742ec702e9c34d9fb6d30609c483349deb8a918cbed8e450ec8aebdd9，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：检查/导出/反馈状态切片与旧 helper 清理打包
+- 新增 checks-controller.mjs、export-controller.mjs、interaction-feedback.mjs；删除 app 内 checks/checkDetail/exportPrepared/exportBound/interactionError 与 loadChecks/revalidateIssue/prepareExport/confirmExport；清理 beginRequest 未引用导出并收紧 helper export；桌面壳重建 4m52s，最新 zip 25,655,813 字节，SHA-256 94005916ae7e27c72253a6654f357d0c5b5be93958251bb9bc1453c0034be42d，17 个 manifest 文件/18 条校验和全部一致。

@@ -811,7 +811,7 @@ const messages = {
   }
 };
 
-export function isSupportedLocale(locale) {
+function isSupportedLocale(locale) {
   return SUPPORTED_LOCALES.includes(locale);
 }
 

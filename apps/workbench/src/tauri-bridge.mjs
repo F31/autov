@@ -15,7 +15,7 @@ export class HostRpcError extends Error {
  * Tauri's only desktop command is `host_request`; this module never builds
  * filesystem, shell or network access.
  */
-export async function invokeHost(invoke, request) {
+async function invokeHost(invoke, request) {
   if (typeof invoke !== "function") {
     throw new HostUnavailableError("Tauri invoke is not available");
   }

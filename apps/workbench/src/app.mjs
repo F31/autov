@@ -66,6 +66,9 @@ import { createProjectMenuController } from "./project-menu-controller.mjs";
 import { createProjectOperationsController } from "./project-operations-controller.mjs";
 import { createCandidateController } from "./candidate-controller.mjs";
 import { createDraftsController } from "./drafts-controller.mjs";
+import { createInteractionFeedback } from "./interaction-feedback.mjs";
+import { createChecksController } from "./checks-controller.mjs";
+import { createExportController } from "./export-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -84,11 +87,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let context = createEditorContext({ locale: "zh-CN" });
   let projects = [];
   let status = "loading";
-  let checks = null;
-  let checkDetail = null;
-  let exportPrepared = null;
-  let exportBound = null;
-  let interactionError = null;
   let revision = null;
   let activePage = "workbench";
   let assistantOpen = false;
@@ -146,6 +144,29 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     writeRecoveryCopy,
     clearRecoveryCopy
   });
+  const feedback = createInteractionFeedback({ render: () => render() });
+  const checksController = createChecksController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context,
+    isCurrentResponse,
+    feedback,
+    applySelection: (target) => {
+      const selection = selectionForCheckTarget(target);
+      if (selection) context = selectContext(context, selection);
+    }
+  });
+  const exportController = createExportController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context,
+    feedback,
+    errorMessageKey,
+    reloadProjects: () => reloadProjects(),
+    reloadChecks: () => checksController.load()
+  });
   const candidate = createCandidateController({
     bridge,
     actorId,
@@ -159,7 +180,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     afterAdopt: () => {
       void draftsController.load();
       void loadRevision();
-      void loadChecks();
+      void checksController.load();
     }
   });
   const deliveryReview = createDeliveryReviewController({
@@ -413,14 +434,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       draftText: draftsController.text,
       view: context.view,
       views: VIEWS,
-      checks,
+      checks: checksController.checks,
       onSelectProject: (projectId) => {
         const selectedProject = projects.find((item) => item.projectId === projectId);
         if (selectedProject) switchProject(selectedProject);
       },
       onToggleMenu: () => void projectMenu.toggleMenu(),
       onChangeView: changeView,
-      onChecks: () => void loadChecks(),
+      onChecks: () => void checksController.load(),
       onToggleAssistant: () => {
         assistantOpen = !assistantOpen;
         render();
@@ -603,7 +624,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }
       }));
       center.append(element(document, "p", copy("stage.note")));
-      if (interactionError) center.append(statusMessage(document, copy(interactionError)));
+      if (feedback.message) center.append(statusMessage(document, copy(feedback.message)));
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
       if (context.view === "brief") {
@@ -687,11 +708,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         copy,
         markFocusable,
         statusMessage,
-        checks,
-        checkDetail,
-        onRefresh: () => void loadChecks(),
+        checks: checksController.checks,
+        checkDetail: checksController.checkDetail,
+        onRefresh: () => void checksController.load(),
         onLocate: (issue) => locateIssue(issue),
-        onRevalidate: (issue) => void revalidateIssue(issue)
+        onRevalidate: (issue) => void checksController.revalidate(issue)
       });
 
       appendExportPanel(right, {
@@ -699,11 +720,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         copy,
         markFocusable,
         statusMessage,
-        prepared: exportPrepared,
-        bound: exportBound,
-        onPrepare: () => void prepareExport(),
+        prepared: exportController.prepared,
+        bound: exportController.bound,
+        onPrepare: () => void exportController.prepare(),
         onReviewDrafts: () => {
-          exportPrepared = null;
+          exportController.clearPrepared();
           render();
           const draftField = root.querySelectorAll("[data-focus-key]")
             .find((node) => getFocusKey(node) === "draft.input");
@@ -712,7 +733,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             draftField.scrollIntoView({ block: "center" });
           }
         },
-        onContinue: () => void confirmExport()
+        onContinue: () => void exportController.confirm()
       });
 
       if (assistantOpen) {
@@ -777,21 +798,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   function locateIssue(issue) {
     const selection = selectionForCheckTarget(issue?.target);
     if (!selection) {
-      interactionError = "checks.locateUnsupported";
-      render();
+      feedback.set("checks.locateUnsupported");
       return;
     }
-    interactionError = null;
+    feedback.clear();
     select(selection);
   }
 
   function switchProject(project) {
     context = switchProjectContext(context, project);
-    checks = null;
-    checkDetail = null;
-    exportPrepared = null;
-    exportBound = null;
-    interactionError = null;
+    checksController.reset();
+    exportController.reset();
+    feedback.reset();
     draftsController.reset();
     candidate.resetForProjectSwitch();
     projectMenu.reset();
@@ -851,78 +869,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
-  async function loadChecks() {
-    if (!context.projectId || !bridge || typeof bridge.listChecks !== "function") return;
-    try {
-      checks = await bridge.listChecks({ actorId, projectId: context.projectId });
-      checkDetail = null;
-      interactionError = null;
-    } catch {
-      interactionError = "checks.notRun";
-    }
-    render();
-  }
-
-  async function revalidateIssue(issue) {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    try {
-      const detail = await bridge.revalidateCheckIssue({
-        actorId,
-        projectId,
-        revisionId: checks?.revision_id ?? null,
-        issueId: issue.issue_id,
-        target: issue.target
-      });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      checkDetail = detail;
-      const selection = selectionForCheckTarget(issue.target);
-      if (selection) context = selectContext(context, selection);
-      interactionError = null;
-    } catch {
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      checkDetail = null;
-      interactionError = "checks.detailFailed";
-    }
-    render();
-  }
-
-  async function prepareExport() {
-    if (!context.projectId || !bridge) return;
-    try {
-      exportPrepared = await bridge.prepareExport({ actorId, projectId: context.projectId });
-      exportBound = null;
-      interactionError = null;
-    } catch (error) {
-      exportPrepared = null;
-      interactionError = errorMessageKey(error);
-    }
-    render();
-  }
-
-  async function confirmExport() {
-    if (!context.projectId || !bridge || !exportPrepared) return;
-    try {
-      exportBound = await bridge.confirmExport({
-        actorId,
-        projectId: context.projectId,
-        revisionId: exportPrepared.head_revision_id,
-        expectedHeadRevisionId: exportPrepared.head_revision_id,
-        continueWithDrafts: true
-      });
-      exportPrepared = null;
-      interactionError = null;
-    } catch (error) {
-      interactionError = errorMessageKey(error);
-      if (error?.details?.reason === "export_head_changed") {
-        await reloadProjects();
-        void loadChecks();
-      }
-    }
-    render();
-  }
-
   function setLocale(locale) {
     if (!SUPPORTED_LOCALES.includes(locale)) return;
     context = { ...context, locale };
@@ -951,11 +897,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     changeView,
     select,
     switchProject,
-    loadChecks,
-    revalidateIssue,
+    loadChecks: () => checksController.load(),
+    revalidateIssue: (issue) => checksController.revalidate(issue),
     locateIssue,
-    prepareExport,
-    confirmExport,
+    prepareExport: () => exportController.prepare(),
+    confirmExport: () => exportController.confirm(),
     reloadProjects,
     renameProject: (project) => projectOps.rename(project),
     copyProject: (project) => projectOps.copyProject(project),
