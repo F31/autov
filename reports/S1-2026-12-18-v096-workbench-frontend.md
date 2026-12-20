@@ -676,3 +676,8 @@
 - 新增 workspace-ui-controller.mjs（activePage/assistantOpen/newLayerText、toggleAssistant/resetForProjectSwitch）与 revision-controller.mjs（revision、loadRevision、reset）；删除 app.mjs 旧状态与 loadRevision，公开 API 保持薄包装；新增两则 controller 单测，Node 测试合计 109 passed / 0 failed。
 - 再次 i18n/未使用导出扫描：i18n 未静态引用项均为动态模板 key，没有确定可删残余；未发现新的未使用导出。
 - 桌面壳重建 4m16s，最新部署包 25,657,183 字节，SHA-256 76f712b5e4a363188b47e42c28d9935529f87ce344223f566ac03a784c517e21。
+
+## 第 3 项能力核验（2026-12-20）
+- 媒体：HostRequest 无媒体字节读取/解码/流式预览合同；GetAsset 仅返回元数据/representations/usages/relations，GetJobResult 的 ArtifactView 只有本地 path，Tauri CSP img-src 仅 'self' data: blob: 且未启用 asset protocol。真实图片/视频读取与渲染需要先定义安全受控的媒体字节/临时 URL 合同与授权范围，本轮未擅自扩大权限或伪造渲染。
+- AI：contracts 中无模型/推理服务合同，桌面 bridge 无 AI 方法；助手继续明确模型未接入，只提供手工预演入口，本轮不伪造推理结果。
+- 真实 GUI 验收：已按要求读取 computer-use 能力并尝试定位运行中的 Autov；CUA listApps 能发现 autov-desktop，但 getApp 审批超时（APP_ACCESS_TIMED_OUT），未获准访问窗口。按工具规则停止重试，真实 GUI 操作/截图/读屏验收仍未完成，需要用户批准 CUA 访问或人工反馈。
