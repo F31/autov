@@ -342,6 +342,8 @@ test("storyboard and timeline components consume real scenes/layers through call
 
 test("storyboard cards show real narration, layer kinds, animations and scene issue badges", () => {
   const document = { createElement: (tag) => new Button(tag) };
+  let selectedText = null;
+  let openedAnimation = null;
   const storyboard = renderStoryboard({
     document,
     copy: (key) => key,
@@ -357,17 +359,26 @@ test("storyboard cards show real narration, layer kinds, animations and scene is
       duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }
     }],
     selectedScene: null,
+    selection: { kind: "object", sceneId: "scene-1", objectId: "layer-text" },
     checks: {
       issues: [{ severity: "warning", target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-text" } } }],
       draft_issues: [{ severity: "error", target: { kind: "scene", target: { scene_id: "scene-1" } } }]
     },
-    onSelectScene: () => {}
+    onSelectScene: () => {},
+    onSelectTextLayer: (sceneId, layerId) => { selectedText = [sceneId, layerId]; },
+    onOpenAnimation: (sceneId) => { openedAnimation = sceneId; }
   });
   const card = storyboard.children[1].children[0];
   for (const key of ["storyboard.narration", "storyboard.layerKinds", "storyboard.animationCount", "storyboard.issueBadge"]) {
     assert.ok(card.children.some((node) => node.textContent === key), key);
   }
   assert.equal(card.children.some((node) => node.className === "scene-issue-badge warning"), true);
+  const scriptRow = storyboard.children[2].children[1];
+  assert.equal(scriptRow.getAttribute("aria-pressed"), "true");
+  scriptRow.click();
+  assert.deepEqual(selectedText, ["scene-1", "layer-text"]);
+  storyboard.children[3].children[1].click();
+  assert.equal(openedAnimation, "scene-1");
 });
 
 test("stage canvas renders real layer properties and forwards layer selection", () => {

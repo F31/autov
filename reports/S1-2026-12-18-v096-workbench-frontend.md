@@ -752,3 +752,9 @@
 - timeline.mjs 重写为只读多轨视图：视觉镜头 clip 可点击选 scene（onSelectScene），当前 scene 高亮；其余真实 track clips 只按 current clip selection 高亮；缺失 audio/caption 轨显示 unbound 提示与待补来源；旧“把当前场景 layers 当 visual/audio/caption 三轨”的伪投影已删除。
 - 新增 timeline-model 2 则测试 + timeline 结构断言；Node 测试合计 133 passed / 0 failed。时间轴片段/轨道编辑仍需 Host Resolved Timeline 合同能力，未伪造。
 - 桌面壳重建 6m04s，最新部署包 25,702,303 字节，SHA-256 50fe484f40ea2dbaaffcdc45f4a0c8d6a08d03e99cdb389235682dd389a401e0。
+
+## 补记：R4 Phase 2 脚本分镜脚本行与动画入口
+- storyboard.mjs 新增 script-list：每个真实 text 图层一行，显示场景+文本摘要（>60 截断），按 selection（object sceneId/objectId）显示 aria-pressed；点击调用 onSelectTextLayer(sceneId, layerId)。新增 storyboard-actions 按场景 openAnimation(sceneId)。
+- app 接线：onSelectTextLayer 先 flush 草稿、清提示、selectContext object、rememberCurrentPosition、render；onOpenAnimation 选中 scene、switchViewContext animation、rememberCurrentPosition、render。未写 Revision。
+- 扩展 storyboard 组件测试（脚本行选中态与两回调），Node 测试 133 passed / 0 failed。
+- 桌面壳重建 5m39s，最新部署包 25,702,894 字节，SHA-256 dcbf6e9996f67c9c7de6f0a1b6c825e0378b48652c66976eb55bbbad14074d7f。

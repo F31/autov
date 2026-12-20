@@ -502,6 +502,12 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .project-card .last-edited-badge { color: var(--accent); }
 .scene-issue-badge { align-self: flex-start; padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--amber); font-size: 10px; }
 .scene-issue-badge.error { color: #ff6b6b; }
+.script-list { display: grid; gap: 5px; margin-top: 8px; }
+.script-list h4 { margin: 0; color: var(--muted); font-size: 10px; }
+.script-row { min-height: 0; padding: 6px 8px; text-align: left; color: var(--sub); font-size: 11px; }
+.script-row[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
+.storyboard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.storyboard-actions span { color: var(--muted); font-size: 10px; }
 .delivery-table { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; max-width: 760px; }
 .delivery-row {
   display: grid;

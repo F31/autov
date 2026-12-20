@@ -50,7 +50,7 @@
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
    - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty）与建议结果；仅配置后用户点击生成才调用 Provider，结果需再次显式采用进候选文本，带迟到响应隔离和错误映射，不直接写 Revision。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
-   - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；选择意图通过 onSelectScene 回调。
+   - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；新增真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），新增按场景进入动画编辑的动作入口；选择意图通过注入回调，不写 Revision。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
    - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，轨道 clip 只按 selection 高亮；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
    - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。

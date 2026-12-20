@@ -696,6 +696,21 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         scenes,
         selectedScene,
         checks: checksController.checks,
+        selection: context.selection,
+        onSelectTextLayer: (sceneId, layerId) => {
+          void draftsController.flush();
+          feedback.clear();
+          context = selectContext(context, { kind: "object", sceneId, objectId: layerId });
+          rememberCurrentPosition();
+          render();
+        },
+        onOpenAnimation: (sceneId) => {
+          feedback.clear();
+          context = selectContext(context, { kind: "scene", sceneId });
+          context = switchViewContext(context, "animation");
+          rememberCurrentPosition();
+          render();
+        },
         onSelectScene: (sceneId) => {
           void draftsController.flush();
           context = selectContext(context, { kind: "scene", sceneId });

@@ -540,3 +540,6 @@
 
 ## 2026-12-20 补记：时间轴真实只读多轨投影打包
 - timeline-model + timeline 改为真实 primary_scene_track（sequential/free/gap）与真实 overlay/audio/caption tracks/items 投影，不再把场景图层当作三轨；缺失 audio/caption 显示 unbound 缺口；桌面壳重建 6m04s，最新 zip 25,702,303 字节，SHA-256 50fe484f40ea2dbaaffcdc45f4a0c8d6a08d03e99cdb389235682dd389a401e0，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：分镜脚本列表行与进入动画入口打包
+- storyboard 新增真实 text 图层脚本列表行（稳定 scene/layer ID 选中、aria-pressed）与按场景进入动画编辑入口；桌面壳重建 5m39s，最新 zip 25,702,894 字节，SHA-256 dcbf6e9996f67c9c7de6f0a1b6c825e0378b48652c66976eb55bbbad14074d7f，17 个 manifest 文件/18 条校验和全部一致。

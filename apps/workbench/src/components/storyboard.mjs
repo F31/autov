@@ -10,6 +10,9 @@ export function renderStoryboard({
   scenes,
   selectedScene,
   checks = null,
+  selection = null,
+  onSelectTextLayer = () => {},
+  onOpenAnimation = () => {},
   onSelectScene
 }) {
   const storyboard = element(document, "div");
@@ -60,6 +63,41 @@ export function renderStoryboard({
       cards.append(sceneCard);
     }
   }
-  storyboard.append(storyHeader, cards);
+  const scriptList = element(document, "div");
+  scriptList.className = "script-list";
+  scriptList.append(element(document, "h4", copy("storyboard.scriptListTitle")));
+  let scriptRows = 0;
+  for (const scene of scenes) {
+    for (const layer of scene.layers ?? []) {
+      if (layer.content?.kind !== "text") continue;
+      const text = String(layer.content.text ?? "").trim();
+      const row = element(document, "button", copy("storyboard.scriptRow", {
+        scene: scene.id,
+        text: text ? (text.length > 60 ? `${text.slice(0, 59)}…` : text) : copy("storyboard.noNarration")
+      }));
+      row.type = "button";
+      row.className = "script-row";
+      row.setAttribute("aria-pressed", String(
+        selection?.kind === "object" && selection.sceneId === scene.id && selection.objectId === layer.id
+      ));
+      row.addEventListener("click", () => onSelectTextLayer(scene.id, layer.id));
+      scriptList.append(row);
+      scriptRows += 1;
+    }
+  }
+  if (scriptRows === 0) scriptList.append(element(document, "p", copy("storyboard.noScriptRows")));
+  const actions = element(document, "div");
+  actions.className = "storyboard-actions";
+  if (scenes.length > 0) {
+    actions.append(element(document, "span", copy("storyboard.actionsLabel")));
+    for (const scene of scenes) {
+      const open = element(document, "button", copy("storyboard.openAnimation", { scene: scene.id }));
+      open.type = "button";
+      open.className = "scene-animation-action";
+      open.addEventListener("click", () => onOpenAnimation(scene.id));
+      actions.append(open);
+    }
+  }
+  storyboard.append(storyHeader, cards, scriptList, actions);
   return storyboard;
 }
