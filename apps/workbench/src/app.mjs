@@ -61,6 +61,8 @@ import { createRevisionController } from "./revision-controller.mjs";
 import { createWorkspaceProjectsController } from "./workspace-projects-controller.mjs";
 import { createMediaUrl } from "./media-url.mjs";
 import { createAiSettingsController } from "./ai-settings-controller.mjs";
+import { createAssistantController } from "./assistant-controller.mjs";
+import { createLocalAiProvider } from "./local-ai-provider.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -187,6 +189,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       void revisionController.loadRevision();
       void checksController.load();
     }
+  });
+  const assistant = createAssistantController({
+    provider: createLocalAiProvider({
+      fetchImpl: typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : undefined
+    }),
+    settings: aiSettings,
+    getSourceText: () => candidate.text,
+    applyText: (value) => candidate.setText(value),
+    render: () => render()
   });
   const deliveryReview = createDeliveryReviewController({
     bridge,
@@ -759,6 +770,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           document,
           copy,
           selectionLabel: selected,
+          ai: {
+            configured: aiSettings.configured,
+            baseUrl: aiSettings.baseUrl,
+            model: aiSettings.model,
+            state: assistant.state,
+            result: assistant.result,
+            errorKey: assistant.errorKey
+          },
+          onGenerate: () => void assistant.generate(),
+          onApply: () => assistant.apply(),
+          onDismiss: () => assistant.dismiss(),
           onManual: () => {
             workspaceUi.setAssistantOpen(false);
             render();
@@ -805,6 +827,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     feedback.reset();
     draftsController.reset();
     candidate.resetForProjectSwitch();
+    assistant.reset();
     projectMenu.reset();
     revisionController.reset();
     deliveriesController.reset();

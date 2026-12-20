@@ -8,15 +8,46 @@ export function renderAssistantDrawer({
   copy,
   selectionLabel,
   onManual,
-  onClose
+  onClose,
+  ai = null,
+  onGenerate = () => {},
+  onApply = () => {},
+  onDismiss = () => {}
 }) {
   const drawer = element(document, "aside");
   drawer.className = "assistant-drawer";
   drawer.append(element(document, "h2", copy("assistant.title")));
-  drawer.append(element(document, "p", copy("assistant.unavailable")));
+  if (ai?.configured) {
+    drawer.append(element(document, "p", copy("assistant.localReady", { endpoint: ai.baseUrl, model: ai.model })));
+    drawer.append(element(document, "p", copy("assistant.localScope")));
+  } else {
+    drawer.append(element(document, "p", copy("assistant.unavailable")));
+  }
   drawer.append(element(document, "p", copy("assistant.selection", {
     selection: copy(selectionLabel.key, { id: selectionLabel.id })
   })));
+  if (ai?.configured) {
+    const generate = element(document, "button", copy(ai.state === "generating" ? "assistant.generating" : "assistant.generate"));
+    generate.type = "button";
+    generate.disabled = ai.state === "generating";
+    generate.addEventListener("click", () => onGenerate());
+    drawer.append(generate);
+    if (ai.state === "generating") drawer.append(element(document, "p", copy("assistant.generating")));
+    if (ai.state === "empty") drawer.append(element(document, "p", copy("assistant.empty")));
+    if (ai.state === "failed" && ai.errorKey) drawer.append(element(document, "p", copy(ai.errorKey)));
+    if (ai.result && ["ready", "applied"].includes(ai.state)) {
+      drawer.append(element(document, "h3", copy("assistant.resultTitle")));
+      drawer.append(element(document, "p", ai.result));
+      const apply = element(document, "button", copy(ai.state === "applied" ? "assistant.applied" : "assistant.apply"));
+      apply.type = "button";
+      apply.disabled = ai.state === "applied";
+      apply.addEventListener("click", () => onApply());
+      const dismiss = element(document, "button", copy("assistant.dismiss"));
+      dismiss.type = "button";
+      dismiss.addEventListener("click", () => onDismiss());
+      drawer.append(apply, dismiss);
+    }
+  }
   const manual = element(document, "button", copy("assistant.manual"));
   manual.className = "primary";
   manual.type = "button";
