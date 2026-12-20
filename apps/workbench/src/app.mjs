@@ -62,6 +62,7 @@ import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
 import { createJobsController } from "./jobs-controller.mjs";
 import { createAssetsController } from "./assets-controller.mjs";
+import { createDeliveriesController } from "./deliveries-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -110,13 +111,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let backupJson = "";
   let backupState = "idle";
   let revision = null;
-  let deliveries = null;
-  let deliveriesState = "idle";
-  let deliveryScope = "project";
-  let deliveryStatusFilter = "all";
-  let allDeliveries = [];
-  let allDeliveriesState = "idle";
-  let deliveryDetailsOpenId = null;
   let activePage = "workbench";
   let projectQuery = "";
   let projectStateFilter = "all";
@@ -140,13 +134,21 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     bridge,
     render: () => render()
   });
+  const deliveriesController = createDeliveriesController({
+    bridge,
+    render: () => render(),
+    getContext: () => context,
+    getProjects: () => projects,
+    loadAllProjects: () => loadWorkbench(bridge, actorId),
+    isCurrentResponse
+  });
   const deliveryReview = createDeliveryReviewController({
     bridge,
     actorId,
     render: () => render(),
-    getScope: () => deliveryScope,
-    reloadDeliveries: () => loadDeliveries(),
-    reloadAllDeliveries: () => loadAllDeliveries()
+    getScope: () => deliveriesController.scope,
+    reloadDeliveries: () => deliveriesController.loadCurrent(),
+    reloadAllDeliveries: () => deliveriesController.loadAll()
   });
   const jobsController = createJobsController({
     bridge,
@@ -171,14 +173,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       statusMessage,
       locale: context.locale,
       projectName,
-      openId: deliveryDetailsOpenId,
+      openId: deliveriesController.detailsOpenId,
       notes: deliveryReview.notes,
       reviewState: deliveryReview.state,
       reviewAcceptanceId: deliveryReview.acceptanceId,
-      onToggle: (acceptanceId) => {
-        deliveryDetailsOpenId = deliveryDetailsOpenId === acceptanceId ? null : acceptanceId;
-        render();
-      },
+      onToggle: (acceptanceId) => deliveriesController.toggleDetails(acceptanceId),
       onNoteChange: (acceptanceId, value) => {
         deliveryReview.setNote(acceptanceId, value);
       },
@@ -205,7 +204,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       onNavigate: (key) => {
         activePage = key;
         if (["delivery", "materials", "jobs"].includes(key) && context.projectId) {
-          if (key === "delivery") void loadDeliveries();
+          if (key === "delivery") void deliveriesController.loadCurrent();
           else if (key === "materials") void assetsController.loadLibrary();
           else void jobsController.load();
         } else {
@@ -323,34 +322,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           copy,
           statusMessage,
           pageProject,
-          scope: deliveryScope,
-          filter: deliveryStatusFilter,
-          allDeliveries,
-          allDeliveriesState,
-          deliveries,
-          deliveriesState,
+          scope: deliveriesController.scope,
+          filter: deliveriesController.statusFilter,
+          allDeliveries: deliveriesController.allDeliveries,
+          allDeliveriesState: deliveriesController.allDeliveriesState,
+          deliveries: deliveriesController.deliveries,
+          deliveriesState: deliveriesController.deliveriesState,
           hasProject: Boolean(context.projectId),
           appendDeliveryDetail,
-          onToggleScope: () => {
-            if (deliveryScope === "all") {
-              deliveryScope = "project";
-              if (context.projectId) void loadDeliveries();
-              else render();
-            } else {
-              deliveryScope = "all";
-              void loadAllDeliveries();
-            }
-          },
-          onFilterChange: (key) => {
-            deliveryStatusFilter = key;
-            render();
-          },
-          onClearFilters: () => {
-            deliveryScope = "project";
-            deliveryStatusFilter = "all";
-            if (context.projectId) void loadDeliveries();
-            else render();
-          }
+          onToggleScope: () => deliveriesController.toggleScope(),
+          onFilterChange: (key) => deliveriesController.setFilter(key),
+          onClearFilters: () => deliveriesController.clearFilters()
         }));
       } else if (activePage === "materials") {
         page.append(...renderMaterialsPage({
@@ -494,8 +476,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           namedVersions,
           versionLabel,
           versionActionState,
-          deliveriesState,
-          deliveries,
+          deliveriesState: deliveriesController.deliveriesState,
+          deliveries: deliveriesController.deliveries,
           backupState,
           backupJson,
           onRestoreVersion: (version) => void restoreNamedVersion(version),
@@ -857,13 +839,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     backupJson = "";
     backupState = "idle";
     revision = null;
-    deliveries = null;
-    deliveriesState = "idle";
-    deliveryScope = "project";
-    deliveryStatusFilter = "all";
-    allDeliveries = [];
-    allDeliveriesState = "idle";
-    deliveryDetailsOpenId = null;
+    deliveriesController.reset();
     deliveryReview.reset();
     assetsController.reset();
     assetDetailController.reset();
@@ -879,7 +855,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
     void loadDrafts();
     void loadNamedVersions();
-    void loadDeliveries();
+    void deliveriesController.loadCurrent();
     void loadRevision();
     void assetsController.loadProjectAssets();
   }
@@ -996,49 +972,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   async function toggleProjectMenu() {
     projectMenuOpen = !projectMenuOpen;
     if (projectMenuOpen) {
-      await Promise.all([loadNamedVersions(), loadDeliveries()]);
+      await Promise.all([loadNamedVersions(), deliveriesController.loadCurrent()]);
     }
     else render();
-  }
-
-  async function loadDeliveries() {
-    if (!context.projectId || !bridge) return;
-    const projectId = context.projectId;
-    const startGeneration = context.generation;
-    deliveriesState = "loading";
-    render();
-    try {
-      const loaded = await bridge.listProjectDeliveries({ projectId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      deliveries = Array.isArray(loaded) ? loaded : [];
-      deliveriesState = "ready";
-    } catch {
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
-      deliveries = null;
-      deliveriesState = "failed";
-    }
-    render();
-  }
-
-  async function loadAllDeliveries() {
-    if (!bridge) return;
-    allDeliveriesState = "loading";
-    render();
-    try {
-      const targetProjects = projects.length > 0 ? projects : await loadWorkbench(bridge, actorId);
-      const results = await Promise.all(targetProjects.map(async (project) => ({
-        project,
-        reports: await bridge.listProjectDeliveries({ projectId: project.projectId })
-      })));
-      allDeliveries = results.flatMap(({ project, reports }) =>
-        (Array.isArray(reports) ? reports : []).map((report) => ({ project, report }))
-      );
-      allDeliveriesState = "ready";
-    } catch {
-      allDeliveries = [];
-      allDeliveriesState = "failed";
-    }
-    render();
   }
 
   async function loadDrafts() {
@@ -1649,8 +1585,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     restoreNamedVersion,
     createProjectBackup,
     restoreProjectBackup,
-    loadDeliveries,
-    loadAllDeliveries,
+    loadDeliveries: () => deliveriesController.loadCurrent(),
+    loadAllDeliveries: () => deliveriesController.loadAll(),
     loadAssetLibrary: () => assetsController.loadLibrary(),
     loadJobs: () => jobsController.load(),
     cancelJobAction: (job) => jobsController.cancel(job),

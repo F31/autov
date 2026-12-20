@@ -477,3 +477,6 @@
 
 ## 2026-12-20 补记：素材库/项目引用 action/state 功能切片打包
 - 新增 assets-controller.mjs 并删除 app 内 assetLibrary/assetsState/assetQuery/assetAvailabilityFilter/assetScopeFilter/assetPurposes/projectAssets/assetActionState 与 loadAssetLibrary/loadProjectAssets/toggleAssetReference；桌面壳重建 6m09s，最新 zip 25,644,500 字节，SHA-256 2aa7f15b10b743c425fc4b63e43150374b42749dfc91522b40f24ac2a530f4c8，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：交付历史 action/state 功能切片打包
+- 新增 deliveries-controller.mjs 并删除 app 内 deliveries/deliveriesState/deliveryScope/deliveryStatusFilter/allDeliveries/allDeliveriesState/deliveryDetailsOpenId 与 loadDeliveries/loadAllDeliveries；桌面壳重建 6m05s，最新 zip 25,647,147 字节，SHA-256 046fc7cead41f96c2bc3097b41f48b172f387d95cd1a7daa5b24b4810383ea13，17 个 manifest 文件/18 条校验和全部一致。

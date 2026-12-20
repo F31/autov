@@ -646,3 +646,7 @@
 ## 补记：素材库/项目引用 action/state 功能切片
 - 新增 assets-controller.mjs：拥有素材库查询/筛选/purpose/projectAssets/action 状态，搜索、加载引用、attach/detach 通过注入 bridge/context/requestNonce 调用 Host，reset 清理；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增 controller 单测，Node 测试合计 98 passed / 0 failed。
 - 桌面壳重建 6m09s，最新部署包 25,644,500 字节，SHA-256 2aa7f15b10b743c425fc4b63e43150374b42749dfc91522b40f24ac2a530f4c8。
+
+## 补记：交付历史 action/state 功能切片
+- 新增 deliveries-controller.mjs：拥有当前/全部报告、scope/filter、详情展开 id；loadCurrent/loadAll 经注入 bridge/context/isCurrentResponse 读取 Host，toggleScope/clearFilters/toggleDetails/reset 保持一致行为；删除 app.mjs 旧状态与 loadDeliveries/loadAllDeliveries，公开 API 变薄包装；新增单测验证 scope/详情/过滤/重置，Node 测试合计 99 passed / 0 failed。
+- 桌面壳重建 6m05s，最新部署包 25,647,147 字节，SHA-256 046fc7cead41f96c2bc3097b41f48b172f387d95cd1a7daa5b24b4810383ea13。
