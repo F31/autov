@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Shared shell: brand header (language selector) + rail navigation. Locale and
  * active page are injected; navigation stays a workbench callback.

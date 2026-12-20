@@ -1,10 +1,5 @@
+import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 /**
  * Left workbench pane: drafts + local recovery notice + scene list + layer

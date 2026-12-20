@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Settings view. Caller owns runtime dependencies and locale state; this view
  * only produces DOM nodes from the passed-in dynamic values.

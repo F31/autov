@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Asset library card. Asset facts, reference state and expanded detail are
  * injected; attach/detach and detail loading stay workbench callbacks.

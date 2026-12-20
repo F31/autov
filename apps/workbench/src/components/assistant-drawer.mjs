@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Honest assistant boundary drawer. Model integration is not claimed; the
  * manual action returns to the existing text Inspector entry.

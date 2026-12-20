@@ -15,6 +15,7 @@
    - `editor-context.mjs` 只保存临时窗口状态：view / selection / playhead / generation。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
+   - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。
    - `format.mjs`：RationalTime 秒数、Transform 摘要、内容哈希截断（无 DOM/Host 依赖）。
    - `recovery.mjs`：按 actor/project 隔离的短期本机恢复副本。
    - `locate.mjs`：稳定 CheckTarget 到选区与目标 ID 的纯映射。

@@ -609,3 +609,7 @@
 ## 补记：共享 app shell 组件模块化
 - 品牌 header/语言选择与 rail 导航从 app.mjs 抽为 components/app-shell.mjs；locale/activePage 注入，导航/语言通过回调交回工作台；删除旧内联外壳与废弃 rail.notImplemented i18n；新增组件单测，Node 测试合计 88 passed / 0 failed。
 - 桌面壳重建 6m00s，最新部署包 25,635,649 字节，SHA-256 a262fca08690be462d7935de75bd1ca7c26fa1d43faecbe609ed606cca981ed7。
+
+## 补记：共享 DOM element 工厂去重
+- 新增 apps/workbench/src/dom.mjs 共享 element(document, tag, text) 工厂，app 与全部 components/pages 改为统一依赖；删除 27 份重复本地实现（源码内本地 helper 计数 0）；Node 测试仍为 88 passed / 0 failed。
+- 桌面壳重建 3m08s，最新部署包 25,634,996 字节，SHA-256 fe8f8b71ff63f91c3a7572b20dac70e159e4ef0ebbd19f270e6b2b3616035e02。

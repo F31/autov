@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * New project form. State and Host creation belong to the workbench; this
  * component only renders controlled values and forwards user intents.

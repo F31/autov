@@ -1,10 +1,5 @@
+import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 const ACTIVE_STATES = ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"];
 

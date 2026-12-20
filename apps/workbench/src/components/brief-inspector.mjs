@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /** Brief inspector: read-only video settings projected from the real goal. */
 export function renderBriefInspector({ document, copy, goal }) {
   const nodes = [element(document, "h3", copy("inspector.videoSettings"))];

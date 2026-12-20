@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Transport controls for the real composition timeline. Playback timer and
  * playhead state stay with the workbench; this component only updates its own

@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Preview toolbar + canvas. It renders real layer properties from the
  * selected Composition scene; selecting a layer is delegated to a callback.

@@ -1,10 +1,5 @@
+import { element } from "../dom.mjs";
 import { targetIdentity } from "../locate.mjs";
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 /**
  * Video checks inspector. Checks/detail data comes from Host; refresh,

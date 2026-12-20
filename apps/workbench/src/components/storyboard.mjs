@@ -1,10 +1,5 @@
+import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 /** Storyboard cards built from the real Composition scenes and durations. */
 export function renderStoryboard({

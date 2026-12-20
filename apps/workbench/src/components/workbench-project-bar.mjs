@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Workbench project bar: project selector, project menu trigger, revision/save
  * badges, view tabs, checks and assistant entry. State/actions are injected.

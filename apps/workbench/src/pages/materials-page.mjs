@@ -1,11 +1,6 @@
+import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
 import { renderAssetCard } from "../components/asset-card.mjs";
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 /**
  * Asset library view. Search results, references, scopes and detail are Host

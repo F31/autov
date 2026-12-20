@@ -450,3 +450,6 @@
 
 ## 2026-12-20 补记：共享 app shell 组件模块化打包
 - 抽出 components/app-shell.mjs 并删除旧 header/rail 内联构建与 rail.notImplemented 废弃键；桌面壳重建 6m00s，最新 zip 25,635,649 字节，SHA-256 a262fca08690be462d7935de75bd1ca7c26fa1d43faecbe609ed606cca981ed7，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：共享 DOM element 工厂去重打包
+- 新增 apps/workbench/src/dom.mjs 并删除 app/components/pages 中 27 份重复 element 工厂实现；桌面壳重建 3m08s，最新 zip 25,634,996 字节，SHA-256 fe8f8b71ff63f91c3a7572b20dac70e159e4ef0ebbd19f270e6b2b3616035e02，17 个 manifest 文件/18 条校验和全部一致。

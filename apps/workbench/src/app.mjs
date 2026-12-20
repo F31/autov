@@ -1,3 +1,4 @@
+import { element } from "./dom.mjs";
 import { SUPPORTED_LOCALES, t } from "./i18n.mjs";
 import {
   VIEWS,
@@ -48,12 +49,6 @@ let requestCounter = 0;
 function requestNonce() {
   requestCounter += 1;
   return `${Date.now()}-${requestCounter}`;
-}
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
 }
 
 /**

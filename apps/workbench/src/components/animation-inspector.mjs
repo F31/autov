@@ -1,10 +1,5 @@
+import { element } from "../dom.mjs";
 import { transformSummary } from "../format.mjs";
-
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
 
 /**
  * Animation Inspector for real layer opacity/transform and remove layer.

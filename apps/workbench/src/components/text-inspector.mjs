@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /** Controlled text rewrite editor, preview diff and selection replace entry. */
 export function appendTextInspector(parent, {
   document,

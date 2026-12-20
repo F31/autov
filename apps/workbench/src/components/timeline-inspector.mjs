@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /** Read-only inspector for the real timeline composition tracks/placement. */
 export function renderTimelineInspector({ document, copy, composition }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];

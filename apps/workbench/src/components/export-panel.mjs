@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /** Export preflight panel: prepare/continue actions remain Host callbacks. */
 export function appendExportPanel(parent, {
   document,

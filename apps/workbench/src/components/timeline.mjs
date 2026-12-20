@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /** Timeline grid driven by the selected scene layers and current selection. */
 export function renderTimeline({
   document,

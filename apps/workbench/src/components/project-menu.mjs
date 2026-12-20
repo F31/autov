@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Project menu: versions, deliveries summary, backup and close. All state and
  * Host writes are injected by the workbench through callbacks.

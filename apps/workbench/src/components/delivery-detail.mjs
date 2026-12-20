@@ -1,9 +1,4 @@
-function element(document, tag, text = "") {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  return node;
-}
-
+import { element } from "../dom.mjs";
 /**
  * Acceptance report details + manual review controls. Review state, notes and
  * Host writes are owned by the workbench and injected through callbacks.
