@@ -43,6 +43,7 @@ import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
+import { syncInspectorDefaults } from "./inspector-defaults.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -601,6 +602,33 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
       ) ?? scenes[0] ?? null;
       const canvasSpec = revision?.composition?.canvas ?? {};
+      const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
+      const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
+      const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
+        layer.id === context.selection.objectId && layer.content?.kind === "text"
+      ) ?? null;
+      const inspectorDefaults = syncInspectorDefaults({
+        selectedLayer,
+        selectedScene,
+        selectedFixedDuration,
+        selectedTextLayer,
+        candidateOpacityLayerId,
+        candidateOpacity,
+        candidateTransformLayerId,
+        candidateTransform,
+        candidateDurationSceneId,
+        candidateDuration,
+        candidateTextTargetKey,
+        candidateText
+      });
+      candidateOpacity = inspectorDefaults.candidateOpacity;
+      candidateOpacityLayerId = inspectorDefaults.candidateOpacityLayerId;
+      candidateTransform = inspectorDefaults.candidateTransform;
+      candidateTransformLayerId = inspectorDefaults.candidateTransformLayerId;
+      candidateDuration = inspectorDefaults.candidateDuration;
+      candidateDurationSceneId = inspectorDefaults.candidateDurationSceneId;
+      candidateText = inspectorDefaults.candidateText;
+      candidateTextTargetKey = inspectorDefaults.candidateTextTargetKey;
       center.append(...renderStageCanvas({
         document,
         copy,
@@ -679,24 +707,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }));
       }
       if (context.view === "animation") {
-        const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
-        if (selectedLayer) {
-          if (candidateOpacityLayerId !== selectedLayer.id) {
-            candidateOpacity = String(selectedLayer.opacity ?? 1);
-            candidateOpacityLayerId = selectedLayer.id;
-          }
-          if (candidateTransformLayerId !== selectedLayer.id) {
-            const currentTransform = selectedLayer.transform ?? {};
-            candidateTransform = {
-              x: String(currentTransform.x ?? 0),
-              y: String(currentTransform.y ?? 0),
-              scaleX: String(currentTransform.scale_x ?? 1),
-              scaleY: String(currentTransform.scale_y ?? 1),
-              rotation: String(currentTransform.rotation_deg ?? 0)
-            };
-            candidateTransformLayerId = selectedLayer.id;
-          }
-        }
         appendAnimationInspector(right, {
           document,
           copy,
@@ -721,12 +731,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           composition: revision?.composition
         }));
       }
-      const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
-        if (candidateDurationSceneId !== selectedScene.id) {
-          candidateDuration = String(durationSeconds(selectedFixedDuration));
-          candidateDurationSceneId = selectedScene.id;
-        }
         appendSceneDurationInspector(right, {
           document,
           copy,
@@ -740,15 +745,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onPreviewDuration: (scene) => void previewSceneDuration(scene)
         });
       }
-      const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
-        layer.id === context.selection.objectId && layer.content?.kind === "text"
-      ) ?? null;
       if (selectedTextLayer) {
-        const targetKey = `${selectedScene.id}:${selectedTextLayer.id}`;
-        if (candidateTextTargetKey !== targetKey) {
-          candidateText = selectedTextLayer.content?.text ?? "";
-          candidateTextTargetKey = targetKey;
-        }
         appendTextInspector(right, {
           document,
           copy,

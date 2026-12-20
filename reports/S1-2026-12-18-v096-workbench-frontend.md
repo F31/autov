@@ -617,3 +617,7 @@
 ## 补记：架构漂移守卫与未使用导入清理
 - 新增 tests/architecture-boundaries.test.mjs：断言 components/pages 无 Host bridge/Tauri invoke 直连，DOM element 工厂只在共享 dom.mjs 定义；同步清理 app.mjs 未使用的 transformSummary/createFilterBar 导入；Node 测试合计 90 passed / 0 failed。
 - 桌面壳重建 6m08s，最新部署包 25,635,411 字节，SHA-256 45550232e364be2a2591bd1fd0f1dd5b8aabe631f244d1fb745b6ea0a00f991d。
+
+## 补记：Inspector 默认值同步纯模块
+- 从 app.mjs render 中抽出 inspector-defaults.mjs，集中同步选中对象的 opacity/transform/duration/text 候选默认值；相同对象保留已编辑候选值，选中对象变化才重新初始化；删除分散逻辑；新增 pure module 单测，Node 测试合计 91 passed / 0 failed。
+- 桌面壳重建 6m00s，最新部署包 25,636,849 字节，SHA-256 1c4e65d40acb4ba2b67a73180eab132814e035c61bb41224d4c639c2826a5361。

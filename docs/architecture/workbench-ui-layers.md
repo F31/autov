@@ -17,6 +17,7 @@
 4. **Pure helpers**
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。
    - `format.mjs`：RationalTime 秒数、Transform 摘要、内容哈希截断（无 DOM/Host 依赖）。
+   - `inspector-defaults.mjs`：纯候选默认值同步（opacity/transform/duration/text），选定对象变化时初始化，但相同对象保留已编辑候选值；不访问 DOM/Host。
    - `recovery.mjs`：按 actor/project 隔离的短期本机恢复副本。
    - `locate.mjs`：稳定 CheckTarget 到选区与目标 ID 的纯映射。
    - `errors.mjs`：Host 错误到本地化下一步文案。

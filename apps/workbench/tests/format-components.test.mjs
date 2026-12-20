@@ -25,6 +25,7 @@ import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
 import { renderAppShell } from "../src/components/app-shell.mjs";
+import { syncInspectorDefaults } from "../src/inspector-defaults.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -682,4 +683,50 @@ test("app shell renders locale and rail state and forwards navigation intents", 
   assert.equal(rail.children.find((node) => node.textContent === "rail.home").getAttribute("aria-current"), "page");
   rail.children.find((node) => node.textContent === "rail.projects").click();
   assert.deepEqual(calls, ["locale:en", "page:projects"]);
+});
+
+test("inspector defaults sync on selection change without resetting edited candidate", () => {
+  const selectedLayer = {
+    id: "layer-2",
+    opacity: 0.4,
+    transform: { x: 9, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+    content: { kind: "text", text: "New text" }
+  };
+  const input = {
+    selectedLayer,
+    selectedScene: { id: "scene-2" },
+    selectedFixedDuration: { ticks: 7, timebase_num: 1, timebase_den: 1 },
+    selectedTextLayer: selectedLayer,
+    candidateOpacityLayerId: "layer-1",
+    candidateOpacity: "1",
+    candidateTransformLayerId: "layer-1",
+    candidateTransform: { x: "0", y: "0", scaleX: "1", scaleY: "1", rotation: "0" },
+    candidateDurationSceneId: "scene-1",
+    candidateDuration: "5",
+    candidateTextTargetKey: "scene-1:layer-1",
+    candidateText: "Old text"
+  };
+  const synced = syncInspectorDefaults(input);
+  assert.equal(synced.candidateOpacity, "0.4");
+  assert.equal(synced.candidateOpacityLayerId, "layer-2");
+  assert.equal(synced.candidateTransform.x, "9");
+  assert.equal(synced.candidateTransformLayerId, "layer-2");
+  assert.equal(synced.candidateDuration, "7");
+  assert.equal(synced.candidateDurationSceneId, "scene-2");
+  assert.equal(synced.candidateText, "New text");
+  assert.equal(synced.candidateTextTargetKey, "scene-2:layer-2");
+  const edited = syncInspectorDefaults({
+    ...input,
+    candidateOpacityLayerId: "layer-2",
+    candidateOpacity: "0.75",
+    candidateTransformLayerId: "layer-2",
+    candidateTransform: synced.candidateTransform,
+    candidateDurationSceneId: "scene-2",
+    candidateDuration: "9",
+    candidateTextTargetKey: "scene-2:layer-2",
+    candidateText: "Edited"
+  });
+  assert.equal(edited.candidateOpacity, "0.75");
+  assert.equal(edited.candidateDuration, "9");
+  assert.equal(edited.candidateText, "Edited");
 });

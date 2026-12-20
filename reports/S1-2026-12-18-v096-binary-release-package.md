@@ -456,3 +456,6 @@
 
 ## 2026-12-20 补记：架构边界守卫与未使用导入清理打包
 - 新增 architecture-boundaries 源码守卫测试并清理 app 中未使用的 transformSummary/createFilterBar 导入；桌面壳重建 6m08s，最新 zip 25,635,411 字节，SHA-256 45550232e364be2a2591bd1fd0f1dd5b8aabe631f244d1fb745b6ea0a00f991d，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：Inspector 默认值同步纯模块打包
+- 抽出 inspector-defaults.mjs 并删除 render 中分散的 opacity/transform/duration/text 初始化；桌面壳重建 6m00s，最新 zip 25,636,849 字节，SHA-256 1c4e65d40acb4ba2b67a73180eab132814e035c61bb41224d4c639c2826a5361，17 个 manifest 文件/18 条校验和全部一致。
