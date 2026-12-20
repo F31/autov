@@ -483,3 +483,6 @@
 
 ## 2026-12-20 补记：项目菜单/命名版本/备份 action/state 功能切片打包
 - 新增 project-menu-controller.mjs 并删除 app 内 projectMenuOpen/namedVersions/versionLabel/versionActionState/backupJson/backupState 与 loadNamedVersions/saveNamedVersion/restoreNamedVersion/createProjectBackup/restoreProjectBackup/toggleProjectMenu；桌面壳重建 4m43s，最新 zip 25,648,649 字节，SHA-256 4a494ba33dc691aa9bcd882424df83df828355ccb8c82fcda68e9de1b696aa8e，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：项目操作 action/state 功能切片打包
+- 新增 project-operations-controller.mjs 并删除 app 内 projectQuery/projectStateFilter/projectDraftsOnly/newProjectName/newProjectState/projectActionState/renameProjectId/renameProjectValue 与 renameProject/copyProject/changeProjectState/createNewProject；桌面壳重建 5m50s，最新 zip 25,649,744 字节，SHA-256 b15ea8c20abc8d7c514ff4b234abc063795805c8009682a50ecffa736e5ed5d9，17 个 manifest 文件/18 条校验和全部一致。

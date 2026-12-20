@@ -64,6 +64,7 @@ import { createJobsController } from "./jobs-controller.mjs";
 import { createAssetsController } from "./assets-controller.mjs";
 import { createDeliveriesController } from "./deliveries-controller.mjs";
 import { createProjectMenuController } from "./project-menu-controller.mjs";
+import { createProjectOperationsController } from "./project-operations-controller.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -107,16 +108,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let candidateState = "idle";
   let revision = null;
   let activePage = "workbench";
-  let projectQuery = "";
-  let projectStateFilter = "all";
-  let projectDraftsOnly = false;
-  let newProjectName = "";
-  let newProjectState = "idle";
   let assistantOpen = false;
   let newLayerText = "";
-  let projectActionState = "idle";
-  let renameProjectId = null;
-  let renameProjectValue = "";
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const playback = createPlaybackController({
@@ -145,6 +138,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     isCurrentResponse,
     reloadProjects: () => reloadProjects(),
     reloadDeliveries: () => deliveriesController.loadCurrent()
+  });
+  const projectOps = createProjectOperationsController({
+    bridge,
+    actorId,
+    render: () => render(),
+    copy,
+    getProjects: () => projects,
+    reloadProjects: () => reloadProjects(),
+    onCreated: (created) => {
+      activePage = "workbench";
+      switchProject(created);
+    }
   });
   const deliveryReview = createDeliveryReviewController({
     bridge,
@@ -242,10 +247,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             copy,
             markFocusable,
             statusMessage,
-            name: newProjectName,
-            state: newProjectState,
-            onNameChange: (value) => { newProjectName = value; },
-            onCreate: () => void createNewProject()
+            name: projectOps.newProjectName,
+            state: projectOps.newProjectState,
+            onNameChange: (value) => projectOps.setNewProjectName(value),
+            onCreate: () => void projectOps.createNewProject()
           }),
           onOpenProject: (project) => {
             activePage = "workbench";
@@ -269,52 +274,28 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             copy,
             markFocusable,
             statusMessage,
-            name: newProjectName,
-            state: newProjectState,
-            onNameChange: (value) => { newProjectName = value; },
-            onCreate: () => void createNewProject()
+            name: projectOps.newProjectName,
+            state: projectOps.newProjectState,
+            onNameChange: (value) => projectOps.setNewProjectName(value),
+            onCreate: () => void projectOps.createNewProject()
           }),
-          query: projectQuery,
-          stateFilter: projectStateFilter,
-          draftsOnly: projectDraftsOnly,
-          actionState: projectActionState,
-          renameId: renameProjectId,
-          renameValue: renameProjectValue,
-          onQueryChange: (value) => {
-            projectQuery = value;
-            render();
-          },
-          onClearQuery: () => {
-            projectQuery = "";
-            render();
-          },
-          onStateFilter: (key) => {
-            projectStateFilter = key;
-            render();
-          },
-          onToggleDrafts: () => {
-            projectDraftsOnly = !projectDraftsOnly;
-            render();
-          },
-          onClearFilters: () => {
-            projectStateFilter = "all";
-            projectDraftsOnly = false;
-            render();
-          },
-          onRenameStart: (project) => {
-            renameProjectId = project.projectId;
-            renameProjectValue = project.name;
-            render();
-          },
-          onRenameValue: (value) => { renameProjectValue = value; },
-          onRenameSave: (project) => void renameProject(project),
-          onRenameCancel: () => {
-            renameProjectId = null;
-            renameProjectValue = "";
-            render();
-          },
-          onCopy: (project) => void copyProject(project),
-          onStateChange: (project, state) => void changeProjectState(project, state),
+          query: projectOps.query,
+          stateFilter: projectOps.stateFilter,
+          draftsOnly: projectOps.draftsOnly,
+          actionState: projectOps.actionState,
+          renameId: projectOps.renameProjectId,
+          renameValue: projectOps.renameProjectValue,
+          onQueryChange: (value) => projectOps.setQuery(value),
+          onClearQuery: () => projectOps.clearQuery(),
+          onStateFilter: (key) => projectOps.setStateFilter(key),
+          onToggleDrafts: () => projectOps.toggleDraftsOnly(),
+          onClearFilters: () => projectOps.clearFilters(),
+          onRenameStart: (project) => projectOps.startRename(project),
+          onRenameValue: (value) => projectOps.setRenameValue(value),
+          onRenameSave: (project) => void projectOps.rename(project),
+          onRenameCancel: () => projectOps.cancelRename(),
+          onCopy: (project) => void projectOps.copyProject(project),
+          onStateChange: (project, state) => void projectOps.changeState(project, state),
           onOpen: (project) => {
             activePage = "workbench";
             switchProject(project);
@@ -843,11 +824,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetsController.reset();
     assetDetailController.reset();
     jobsController.reset();
-    projectActionState = "idle";
-    renameProjectId = null;
-    renameProjectValue = "";
-    projectStateFilter = "all";
-    projectDraftsOnly = false;
+    projectOps.resetForProjectSwitch();
     assistantOpen = false;
     newLayerText = "";
     playback.reset();
@@ -1262,96 +1239,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
-  async function renameProject(project) {
-    if (!bridge || !project) return;
-    const name = renameProjectValue.trim();
-    if (!name) {
-      projectActionState = "empty";
-      render();
-      return;
-    }
-    try {
-      await bridge.renameProject({
-        actorId,
-        projectId: project.projectId,
-        expectedMetadataVersion: project.metadataVersion,
-        name
-      });
-      projectActionState = "renamed";
-      renameProjectId = null;
-      renameProjectValue = "";
-      await reloadProjects();
-    } catch {
-      projectActionState = "failed";
-    }
-    render();
-  }
-
-  async function copyProject(project) {
-    if (!bridge || !project) return;
-    try {
-      await bridge.forkProject({
-        actorId,
-        projectId: project.projectId,
-        name: `${project.name}${copy("projects.copySuffix")}`
-      });
-      projectActionState = "copied";
-      await reloadProjects();
-    } catch {
-      projectActionState = "failed";
-    }
-    render();
-  }
-
-  async function changeProjectState(project, targetState) {
-    if (!bridge || !project) return;
-    try {
-      await bridge.setProjectState({
-        actorId,
-        projectId: project.projectId,
-        expectedMetadataVersion: project.metadataVersion,
-        targetState
-      });
-      projectActionState = targetState === "archived" ? "archived" : "restored";
-      await reloadProjects();
-    } catch {
-      projectActionState = "failed";
-    }
-    render();
-  }
-
-  async function createNewProject() {
-    if (!bridge) return;
-    const name = newProjectName.trim();
-    if (!name) {
-      newProjectState = "empty";
-      render();
-      return;
-    }
-    newProjectState = "creating";
-    render();
-    try {
-      const result = await bridge.createProject({
-        actorId,
-        name,
-        goal: { title: name }
-      });
-      newProjectName = "";
-      newProjectState = "created";
-      await reloadProjects();
-      const createdId = result?.project?.project_id ?? result?.project?.projectId ?? null;
-      const created = projects.find((project) => project.projectId === createdId);
-      if (created) {
-        activePage = "workbench";
-        switchProject(created);
-        return;
-      }
-    } catch {
-      newProjectState = "failed";
-    }
-    render();
-  }
-
   async function dismissCandidate() {
     if (!context.projectId || !bridge || !candidatePreview) return;
     const projectId = context.projectId;
@@ -1473,10 +1360,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     prepareExport,
     confirmExport,
     reloadProjects,
-    renameProject,
-    copyProject,
-    changeProjectState,
-    createNewProject,
+    renameProject: (project) => projectOps.rename(project),
+    copyProject: (project) => projectOps.copyProject(project),
+    changeProjectState: (project, state) => projectOps.changeState(project, state),
+    createNewProject: () => projectOps.createNewProject(),
     loadDrafts,
     loadNamedVersions: () => projectMenu.loadVersions(),
     saveNamedVersion: () => projectMenu.saveVersion(),

@@ -654,3 +654,7 @@
 ## 补记：项目菜单/命名版本/备份 action/state 功能切片
 - 新增 project-menu-controller.mjs：拥有 menuOpen/versions/versionLabel/versionActionState/backupJson/backupState；命名版本、恢复副本、备份创建/恢复与菜单切换通过注入 bridge/reloadProjects/reloadDeliveries 完成，reset 清理；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增单测验证版本/备份/菜单切换/reset，Node 测试合计 100 passed / 0 failed。
 - 桌面壳重建 4m43s，最新部署包 25,648,649 字节，SHA-256 4a494ba33dc691aa9bcd882424df83df828355ccb8c82fcda68e9de1b696aa8e。
+
+## 补记：项目操作 action/state 功能切片
+- 新增 project-operations-controller.mjs：拥有列表搜索/状态/草稿筛选、新项目输入、内联改名状态与操作结果状态；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供；删除 app.mjs 旧状态与旧函数，公开 API 变薄包装；新增 controller 单测，Node 测试合计 101 passed / 0 failed。
+- 桌面壳重建 5m50s，最新部署包 25,649,744 字节，SHA-256 b15ea8c20abc8d7c514ff4b234abc063795805c8009682a50ecffa736e5ed5d9。
