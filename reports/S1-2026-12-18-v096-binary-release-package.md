@@ -510,3 +510,6 @@
 
 ## 2026-12-20 补记：导出预检真实元数据 UI 打包
 - 导出面板展示 PreparedExport 的 head_revision_number/scene_count/duration_ms/empty 与 ExportBinding 的 ignored_draft_ids 数量，补充中英文 summary/empty/boundMeta 文案；桌面壳重建 5m28s，最新 zip 25,659,016 字节，SHA-256 d0256b3b8800c290dac7cc4f2541461292dc49ffc61483b50c3ff03c08ec19e6，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：交付验收详情真实依据 UI 打包
+- 交付验收详情逐项展示 RequiredOutput 满足/缺失与产物数量、losses、warnings、evidence_refs、ReviewRecord 决策/actor/时间/备注，新增中英文 delivery.outputItem/outputSatisfied/outputMissing/lossItem/warningItem/evidenceItem/reviewRecord/reviewRecordNote/decision 文案；桌面壳重建 5m32s，最新 zip 25,659,657 字节，SHA-256 683006438ee5096274ce75b513be2a522469d6d7c77e3380af281c52529c36ae，17 个 manifest 文件/18 条校验和全部一致。

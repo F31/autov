@@ -43,6 +43,27 @@ export function appendDeliveryDetail(row, report, {
   detail.append(element(document, "p", copy("delivery.losses", { count: (report.losses ?? []).length })));
   detail.append(element(document, "p", copy("delivery.warnings", { count: (report.warnings ?? []).length })));
   detail.append(element(document, "p", copy("delivery.evidenceRefs", { count: (report.evidence_refs ?? []).length })));
+  for (const output of report.required_outputs ?? []) {
+    detail.append(element(document, "p", copy("delivery.outputItem", {
+      kind: output.artifact_kind ?? "",
+      mediaType: output.media_type ?? "",
+      state: copy(output.satisfied ? "delivery.outputSatisfied" : "delivery.outputMissing"),
+      artifacts: (output.artifacts ?? []).length
+    })));
+  }
+  for (const loss of report.losses ?? []) detail.append(element(document, "p", copy("delivery.lossItem", { text: loss })));
+  for (const warning of report.warnings ?? []) detail.append(element(document, "p", copy("delivery.warningItem", { text: warning })));
+  for (const evidence of report.evidence_refs ?? []) {
+    detail.append(element(document, "p", copy("delivery.evidenceItem", { hash: String(evidence).slice(0, 12) })));
+  }
+  if (report.review) {
+    detail.append(element(document, "p", copy("delivery.reviewRecord", {
+      decision: copy(`delivery.decision.${report.review.decision}`),
+      actor: report.review.actor ?? "",
+      time: new Date(report.review.reviewed_at_ms).toLocaleString(locale)
+    })));
+    if (report.review.note) detail.append(element(document, "p", copy("delivery.reviewRecordNote", { note: report.review.note })));
+  }
   if (report.updated_at_ms) {
     detail.append(element(document, "p", copy("delivery.updatedAt", {
       value: new Date(report.updated_at_ms).toLocaleString(locale)

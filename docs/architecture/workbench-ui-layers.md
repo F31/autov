@@ -42,7 +42,7 @@
    - `components/filter-bar.mjs`：只生成 DOM 与转发点击；筛选状态归调用方所有。项目/任务/交付/素材筛选共用该组件。
    - `components/new-project-form.mjs`：受控新建项目表单，只渲染 name/state 并转发 onNameChange/onCreate。
    - `components/asset-card.mjs`：素材卡片，只渲染真实 asset/引用状态/GetAsset 详情并转发 attach/detach、purpose、详情回调。
-   - `components/delivery-detail.mjs`：验收报告详情与人工复核控件；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host。
+   - `components/delivery-detail.mjs`：验收报告详情与人工复核控件；逐项展示 required_outputs/losses/warnings/evidence_refs 与 ReviewRecord 决策、actor、时间、备注；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
    - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长，选择意图通过 onSelectScene 回调。
    - `components/timeline.mjs`：时间轴轨道网格；由所选场景真实图层与当前 selection 驱动，点击 clip 通过 onSelectLayer 回调。

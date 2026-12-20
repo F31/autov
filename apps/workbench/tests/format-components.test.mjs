@@ -21,6 +21,7 @@ import { appendTextInspector } from "../src/components/text-inspector.mjs";
 import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
 import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
 import { appendExportPanel } from "../src/components/export-panel.mjs";
+import { appendDeliveryDetail } from "../src/components/delivery-detail.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
@@ -566,6 +567,52 @@ test("checks inspector renders evidence and forwards locate/revalidate intents",
   const revalidate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");
   revalidate.click();
   assert.deepEqual(calls, ["locate:issue-1", "revalidate:issue-1"]);
+});
+
+test("delivery detail renders real outputs, losses, warnings, evidence and review record", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const row = new Button("div");
+  const report = {
+    acceptance_id: "acc-1",
+    job_id: "job-1",
+    plan_id: "plan-1",
+    plan_hash: "abcdef1234567890",
+    technical_status: "passed",
+    policy_status: "satisfied",
+    review_status: "accepted",
+    required_outputs: [
+      { node_id: "n1", artifact_kind: "video", media_type: "video/mp4", satisfied: true, artifacts: [{ id: "a1" }, { id: "a2" }] },
+      { node_id: "n2", artifact_kind: "subtitle", media_type: "text/vtt", satisfied: false, artifacts: [] }
+    ],
+    losses: ["lost animation"],
+    warnings: ["fallback font"],
+    evidence_refs: ["0123456789abcdef"],
+    review: { decision: "accept", actor: "alice", note: "looks good", reviewed_at_ms: 1700000000000 },
+    updated_at_ms: 1700000000001
+  };
+  appendDeliveryDetail(row, report, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    locale: "en",
+    openId: "acc-1",
+    notes: {},
+    reviewState: "idle",
+    reviewAcceptanceId: null,
+    onToggle: () => {},
+    onNoteChange: () => {},
+    onReview: () => {}
+  });
+  const detail = row.children.find((node) => node.className === "delivery-detail");
+  assert.ok(detail);
+  for (const key of [
+    "delivery.outputItem", "delivery.lossItem", "delivery.warningItem",
+    "delivery.evidenceItem", "delivery.reviewRecord", "delivery.reviewRecordNote"
+  ]) {
+    assert.ok(detail.children.some((node) => node.textContent === key), key);
+  }
+  assert.equal(detail.children.filter((node) => node.textContent === "delivery.outputItem").length, 2);
 });
 
 test("export panel and assistant drawer forward Host/manual boundary intents", () => {

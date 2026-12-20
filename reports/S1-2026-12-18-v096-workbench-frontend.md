@@ -699,3 +699,7 @@
 - 导出面板新增 PreparedExport 的 revision 号、场景数、时长、empty 警告展示；确认导出后展示 ExportBinding 已忽略草稿数量；新增中英文 export.summary/export.empty/export.boundMeta；扩展组件测试，Node 测试仍为 110 passed / 0 failed。
 - GUI 通道核验：本轮按技能解析 Orca CLI，环境变量 ORCA_CLI_COMMAND/ORCA_DEV_REPO_ROOT/ORCA_TERMINAL_HANDLE 均未设置且 PATH 无 orca 可执行文件；按技能规则未改用其他可执行文件，真实 GUI 验收仍阻塞。
 - 桌面壳重建 5m28s，最新部署包 25,659,016 字节，SHA-256 d0256b3b8800c290dac7cc4f2541461292dc49ffc61483b50c3ff03c08ec19e6。
+
+## 补记：交付验收详情真实依据 UI
+- delivery-detail 新增真实 RequiredOutput 逐项状态/产物数、losses、warnings、evidence_refs、ReviewRecord 决策/actor/复核时间/备注展示与中英文文案；新增组件测试，Node 测试合计 111 passed / 0 failed。
+- 桌面壳重建 5m32s，最新部署包 25,659,657 字节，SHA-256 683006438ee5096274ce75b513be2a522469d6d7c77e3380af281c52529c36ae。
