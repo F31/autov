@@ -561,3 +561,7 @@
 ## 补记：项目菜单组件模块化
 - 项目菜单从 app.mjs 抽为 components/project-menu.mjs；命名版本、交付摘要、备份 JSON 与关闭按钮均由组件渲染，版本/备份/交付 Host 状态与动作仍由工作台回调注入；删除旧内联菜单代码；新增项目菜单组件单测，Node 测试合计 76 passed / 0 failed。
 - 桌面壳重建 6m23s，最新部署包 25,623,434 字节，SHA-256 3dcc55059d725a2a9a0f8b03ef76a45c704462fd4bac84069f5fee527a7b7888。
+
+## 补记：故事板/时间轴组件模块化
+- 故事板与时间轴从 app.mjs 抽为 components/storyboard.mjs 与 components/timeline.mjs；组件只消费真实 scenes/layers/selection，场景/图层选择通过 onSelectScene/onSelectLayer 回调交回工作台；删除旧内联 DOM 构建；新增组件单测，Node 测试合计 77 passed / 0 failed。
+- 桌面壳重建 6m53s，最新部署包 25,624,908 字节，SHA-256 535c3fd74aa7443ea4d8a37f4cb963512a4e79c5eab8ab973dcf0d7abb3da01a。

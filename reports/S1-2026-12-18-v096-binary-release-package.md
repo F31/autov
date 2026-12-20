@@ -414,3 +414,6 @@
 
 ## 2026-12-20 补记：项目菜单组件模块化打包
 - 抽出 components/project-menu.mjs 并删除旧内联项目菜单代码；桌面壳重建 6m23s，最新 zip 25,623,434 字节，SHA-256 3dcc55059d725a2a9a0f8b03ef76a45c704462fd4bac84069f5fee527a7b7888，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-20 补记：故事板/时间轴组件模块化打包
+- 抽出 components/storyboard.mjs、components/timeline.mjs 并删除旧内联 view；桌面壳重建 6m53s，最新 zip 25,624,908 字节，SHA-256 535c3fd74aa7443ea4d8a37f4cb963512a4e79c5eab8ab973dcf0d7abb3da01a，17 个 manifest 文件/18 条校验和全部一致。

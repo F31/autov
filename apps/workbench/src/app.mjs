@@ -27,6 +27,8 @@ import { renderJobsPage } from "./pages/jobs-page.mjs";
 import { renderMaterialsPage } from "./pages/materials-page.mjs";
 import { appendDeliveryDetail as renderDeliveryDetail } from "./components/delivery-detail.mjs";
 import { renderProjectMenu } from "./components/project-menu.mjs";
+import { renderStoryboard } from "./components/storyboard.mjs";
+import { renderTimeline } from "./components/timeline.mjs";
 
 let requestCounter = 0;
 function requestNonce() {
@@ -884,68 +886,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       }
       playbackRefs = { totalMs, timecode, scrub, playButton };
       center.append(transport);
-      const storyboard = element(document, "div");
-      storyboard.className = "storyboard";
-      const storyHeader = element(document, "div");
-      storyHeader.className = "story-header";
-      storyHeader.append(element(document, "span", copy("storyboard.title")), element(document, "span", copy("storyboard.selected")));
-      const cards = element(document, "div");
-      cards.className = "cards";
-      if (scenes.length === 0) {
-        cards.append(element(document, "span", copy("stage.noScenes")));
-      } else {
-        for (const scene of scenes) {
-          const sceneCard = element(document, "button", scene.id);
-          sceneCard.className = `scene${selectedScene?.id === scene.id ? " active" : ""}`;
-          sceneCard.type = "button";
-          markFocusable(sceneCard, `storyboard.${scene.id}`);
-          sceneCard.setAttribute("aria-pressed", String(selectedScene?.id === scene.id));
-          sceneCard.append(element(document, "span", copy("stage.sceneCardMeta", {
-            layers: scene.layers?.length ?? 0,
-            duration: scene.duration?.kind === "fixed"
-              ? durationSeconds(scene.duration.duration).toFixed(1)
-              : "—"
-          })));
-          sceneCard.addEventListener("click", () => {
-            context = selectContext(context, { kind: "scene", sceneId: scene.id });
-            render();
-          });
-          cards.append(sceneCard);
+      center.append(renderStoryboard({
+        document,
+        copy,
+        markFocusable,
+        scenes,
+        selectedScene,
+        onSelectScene: (sceneId) => {
+          context = selectContext(context, { kind: "scene", sceneId });
+          render();
         }
-      }
-      storyboard.append(storyHeader, cards);
-      center.append(storyboard);
-      const timeline = element(document, "div");
-      timeline.className = "timeline";
-      const timelineHead = element(document, "div");
-      timelineHead.className = "timeline-head";
-      timelineHead.append(element(document, "span", copy("timeline.title")), element(document, "span", copy("timeline.sequence")));
-      const tracksLabel = element(document, "div");
-      tracksLabel.className = "tracks-label";
-      for (const key of ["timeline.visual", "timeline.audio", "timeline.caption"]) {
-        tracksLabel.append(element(document, "span", copy(key)));
-      }
-      const tracks = element(document, "div");
-      tracks.className = "tracks";
-      const layers = selectedScene?.layers ?? [];
-      for (let index = 0; index < 3; index += 1) {
-        const layer = layers[index];
-        if (layer) {
-          const clip = element(document, "button", layer.id);
-          clip.type = "button";
-          clip.className = "track-clip";
-          clip.setAttribute("aria-pressed", String(context.selection.kind === "object" && context.selection.objectId === layer.id));
-          clip.addEventListener("click", () => {
-            context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layer.id });
-            render();
-          });
-          tracks.append(clip);
-        } else {
-          tracks.append(element(document, "div", copy("timeline.empty")));
+      }));
+      center.append(renderTimeline({
+        document,
+        copy,
+        selectedScene,
+        selection: context.selection,
+        onSelectLayer: (layerId) => {
+          context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
+          render();
         }
-      }
-      timeline.append(timelineHead, tracksLabel, tracks);
-      center.append(timeline);
+      }));
       center.append(element(document, "p", copy("stage.note")));
       if (interactionError) center.append(statusMessage(document, copy(interactionError)));
 

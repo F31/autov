@@ -9,6 +9,8 @@ import { renderDeliveryPage } from "../src/pages/delivery-page.mjs";
 import { renderJobsPage } from "../src/pages/jobs-page.mjs";
 import { renderMaterialsPage } from "../src/pages/materials-page.mjs";
 import { renderProjectMenu } from "../src/components/project-menu.mjs";
+import { renderStoryboard } from "../src/components/storyboard.mjs";
+import { renderTimeline } from "../src/components/timeline.mjs";
 
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
@@ -277,4 +279,34 @@ test("project menu renders injected versions/deliveries and forwards lifecycle i
   close.click();
   assert.deepEqual(calls, ["restore:r6", "close"]);
   assert.ok(menu.children.some((node) => node.textContent === "menu.noVersions") === false);
+});
+
+test("storyboard and timeline components consume real scenes/layers through callbacks", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let selectedScene = null;
+  const storyboard = renderStoryboard({
+    document,
+    copy: (key, values = {}) => `${key}:${values.duration ?? ""}`,
+    markFocusable: () => {},
+    scenes: [{ id: "scene-1", layers: [{ id: "layer-1" }, { id: "layer-2" }], duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 2 } } }],
+    selectedScene: null,
+    onSelectScene: (id) => { selectedScene = id; }
+  });
+  const card = storyboard.children[1].children[0];
+  assert.equal(card.children[0].textContent, "stage.sceneCardMeta:2.5");
+  card.click();
+  assert.equal(selectedScene, "scene-1");
+  let selectedLayer = null;
+  const timeline = renderTimeline({
+    document,
+    copy: (key) => key,
+    selectedScene: { id: "scene-1", layers: [{ id: "layer-1" }, { id: "layer-2" }] },
+    selection: { kind: "object", objectId: "layer-1" },
+    onSelectLayer: (id) => { selectedLayer = id; }
+  });
+  const clips = timeline.children[2].children;
+  assert.equal(clips.length, 3);
+  assert.equal(clips[0].getAttribute("aria-pressed"), "true");
+  clips[1].click();
+  assert.equal(selectedLayer, "layer-2");
 });
