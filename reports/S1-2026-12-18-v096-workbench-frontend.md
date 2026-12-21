@@ -875,3 +875,7 @@
 - 真实 GUI 用本机 OpenAI 兼容传输桩（http://127.0.0.1:17891/v1，stub-model，固定响应，非实际模型）走通：设置启用→保存→助手显示本地模型已配置→选真实文本图层点通俗化→显示本地模型建议→采用为候选文本→候选抽屉显示影响1个对象/采用候选→采用候选 Revision6→7，故事板/场景口播更新为改写文本。stub 日志显示预检 OPTIONS + POST（Origin http://tauri.localhost，model stub-model，stream false，system=通俗化 prompt）。验收后已取消启用并清空 Base URL/模型名，stub 服务已停止。
 - 真实 GUI 发现并修复：1) applied 后 checkStale 仍对比旧源文本快照导致刚采用即显示“原选中的文本、目标或版本已变化，此建议已失效”；修复为 checkStale 仅对 ready 生效，新增 applied 后源文本变化的测试；2) 设置页启用后同时显示“本地 AI 未启用”与“本地 AI 已启用”；修复为 configured 时只显示 aiReady，新增 renderSettingsPage 测试；3) 明确 CORS 预检要求：settings.aiScope 说明端点需允许来自 http://tauri.localhost 的 CORS 预检与 POST，assistant.error.network 同步提示。Node 测试 159 passed / 0 failed。
 - 桌面壳重建 5m14s，最新部署包 25,713,231 字节，SHA-256 27ccc7ad134df9a73cc167eb87a3d6af7f168970dc6f864e108a5c41a3080917。
+
+## 补记：R4 真实 GUI 手工文本编辑与 Tab 焦点抽查
+- 手工文本编辑真实 GUI：选中文本图层 → 脚本分镜唯一文本 Inspector → 改“选中文本内容”为“手工改编后的口播文本”→“预演文本修改”显示预演差异（已采用旧文本 / 候选新文本）→候选抽屉“影响1个对象/采用候选”→采用后 Revision 7→8，场景与故事板口播更新；无运行时代码改动。
+- 真实键盘 Tab 连续 5 次焦点依次：语言 ComboBox → 首页 → 项目 → 工作台 → 素材（来自真实窗口 accessibility tree focused 状态）；完整 Tab 环/读屏语义仍未全面验收。
