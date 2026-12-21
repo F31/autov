@@ -27,6 +27,7 @@ export function createCandidateController({
   render,
   getContext,
   isCurrentResponse,
+  isProjectCurrent = null,
   requestNonce,
   copy,
   getNewLayerText,
@@ -271,6 +272,8 @@ export function createCandidateController({
     const projectId = context.projectId;
     const startGeneration = context.generation;
     const candidate = preview;
+    const isCurrentWrite = (current, generation, project) =>
+      (isProjectCurrent ?? isCurrentResponse)(current, generation, project);
     state = "adopting";
     render();
     try {
@@ -282,15 +285,15 @@ export function createCandidateController({
         expectedInputDrafts: candidate.input_drafts ?? [],
         idempotencyKey: `workbench-adopt-${requestNonce()}`
       });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      if (!isCurrentWrite(context, startGeneration, projectId)) return;
       preview = null;
       state = "adopted";
       await reloadProjects();
       afterAdopt();
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
+      if (isCurrentWrite(context, startGeneration, projectId)) state = "failed";
     }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
+    if (isCurrentWrite(context, startGeneration, projectId)) render();
   }
 
   async function dismissCandidate() {
@@ -298,15 +301,17 @@ export function createCandidateController({
     if (!context.projectId || !bridge || !preview) return;
     const projectId = context.projectId;
     const startGeneration = context.generation;
+    const isCurrentWrite = (current, generation, project) =>
+      (isProjectCurrent ?? isCurrentResponse)(current, generation, project);
     try {
       await bridge.dismissProposal({ actorId, projectId, proposalId: preview.proposal_id });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      if (!isCurrentWrite(context, startGeneration, projectId)) return;
       preview = null;
       state = "dismissed";
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
+      if (isCurrentWrite(context, startGeneration, projectId)) state = "failed";
     }
-    if (isCurrentResponse(context, startGeneration, projectId)) render();
+    if (isCurrentWrite(context, startGeneration, projectId)) render();
   }
 
   function resetForProjectSwitch() {

@@ -101,3 +101,22 @@
    - 补充组件测试：incomplete 状态不出现 blocked；blocking 计数 >0 时才显示 blocked 与 countsDetail。Node 测试 155 passed / 0 failed。
 
 最新构建：桌面壳重建 3m23s，zip 25,712,825 字节，SHA-256 05b09867efe89a61fca205c344cde411a3ce70a466b302c7ca7da73f0ee1b153。
+
+## 追加真实 GUI 验证（时间轴视图与项目备份）
+
+16. **时间轴视图**
+   - 真实 GUI 切到“时间轴”视图：右栏唯一显示“编辑当前时间轴片段 / 时间轴与轨道 / 主场景轨：primary-scene-track / 顺序放置 · 1 个场景（scene-1797822507658-1）/ 当前 Composition 暂无附加轨道”。
+   - 时间轴渲染真实镜头 clip “镜头 scene-1797822507658-1 · 0.0s 起 · 5.0s”；点击后其 `aria-pressed` 从 false 变为 true（视觉 clip 按设计选择 scene 选区）。
+17. **项目备份生成**
+   - 打开项目菜单 → invoke“生成项目备份”：真实 Host 返回备份 JSON 并填充“项目备份 JSON”文本域，内容包含 `format_version: 1`、`created_at_ms`、`workspace_id: default`、`source_project_id`、`source_head_revision_id: rev-a8fc2c4f5ffd-6`、`name: R4真实验收-20261221`、`goal` 等真实字段。
+   - 未点击“从 JSON 恢复为副本”，未改动原项目数据。
+
+## 同类根因修复：项目作用域回执
+
+- 真实 GUI 草稿 bug 的根因是 EditorContext.generation 被各类加载/写回执共用，而 selection/view/playhead 变化都会 bump generation。
+- 本轮对 app 注入项目作用域 `isCurrentProjectResponse`（仅比较当前 projectId），用于 workspaceProjects load/reloadProjects、deliveriesController、projectMenu、checksController、jobsController、assetsController 的加载与动作回执；候选 preview 仍使用严格 generation 隔离。
+- candidate adopt/dismiss 写回执新增注入 isProjectCurrent（app 传项目作用域），选区变化不会卡在 adopting；preview 仍严格 generation。
+- 新增测试：checks listChecks 在 loadChecks 期间 selection 改变 generation 回执仍应用（顶栏变 Video checks · 1）；candidate adopt 在 adopt 期间 generation 变化仍 completed/adopted。
+- Node 测试 157 passed / 0 failed；OpenSpec strict 8 passed。重建后真实 GUI 冒烟：重启恢复原项目 Revision 6，打开视频检查抽屉显示正确覆盖/草稿预检/复查状态。
+
+最新构建：桌面壳重建 4m52s，zip 25,713,042 字节，SHA-256 093ce0f3699054605d26661f49c3dfcca93660fd6cce0422dec82187ae764d11。

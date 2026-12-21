@@ -865,3 +865,8 @@
 - 视频检查面板真实显示规则集 v096-check-v1、输入 2fd6e174e90c、覆盖不完整和逐 scope coverage；草稿预检 draft.base_stale 消息与建议；点击复查显示“复查结果：问题仍存在”。
 - 发现并修复：passed=false 且 blocking=0/complete=false 时原一律显示“发现阻断问题”。checks-inspector 现按 blocking>0→checks.blocked、complete===false→checks.incompleteStatus（“检查覆盖不完整，尚未全部验证；请查看未覆盖范围。”）、否则 checks.issuesFound；“checks.countsDetail”在未通过且非 stale 时始终显示。新增 i18n checks.incompleteStatus/checks.issuesFound 与组件测试（incomplete 不显示 blocked；blocking 才显示 blocked+countsDetail）。Node 测试 155 passed / 0 failed。
 - 桌面壳重建 3m23s，最新部署包 25,712,825 字节，SHA-256 05b09867efe89a61fca205c344cde411a3ce70a466b302c7ca7da73f0ee1b153。
+
+## 补记：R4 项目作用域回执判定与真实 GUI 时间轴/备份验收
+- 同类根因修复：app 新增 isCurrentProjectResponse（只按当前 projectId 判定）注入 workspaceProjects/deliveriesController/projectMenu/checksController/jobsController/assetsController 的加载/动作回执；candidate-controller 新增 isProjectCurrent（app 传项目作用域）用于 adopt/dismiss 写回执；preview 仍用严格 generation 隔离。新增 app 测试（loadChecks 期间 select 改变 generation 仍应用→Video checks · 1）与 candidate 测试（adopt 期间 generation 变化仍 adopted），Node 测试 157 passed / 0 failed。
+- 真实 GUI 追加验证：时间轴视图右栏显示 时间轴与轨道/主场景轨 primary-scene-track/顺序放置 1 个场景；真实镜头 clip 点击后 aria-pressed true；项目菜单“生成项目备份”真实返回备份 JSON 填充文本域（format_version 1/workspace_id/source_project_id/source_head_revision_id/name/goal 等）；未执行从 JSON 恢复。重建后真实 GUI 重启恢复现有 Revision6 并打开视频检查面板显示正确覆盖/草稿预检/复查状态。
+- 桌面壳重建 4m52s，最新部署包 25,713,042 字节，SHA-256 093ce0f3699054605d26661f49c3dfcca93660fd6cce0422dec82187ae764d11。

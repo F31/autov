@@ -200,3 +200,35 @@ test("candidate controller previewAddScene appends the new scene to sequential p
   assert.deepEqual(request.commands[1].placement.ordered_refs, ["scene-a", "scene-new"]);
   assert.deepEqual(request.commands[1].placement.constraints, [constraint]);
 });
+
+test("candidate adopt receipt survives a selection-driven generation change when project is current", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  let afterAdopt = 0;
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange() {
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{}], input_drafts: [] };
+      },
+      async adoptProposal() {}
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: (ctx, generation, projectId) =>
+      ctx === context && generation === context.generation && projectId === context.projectId,
+    isProjectCurrent: (_snapshot, _generation, projectId) => context.projectId === projectId,
+    requestNonce: () => "n",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => { afterAdopt += 1; }
+  });
+  controller.setText("x");
+  await controller.previewTextRewrite("scene-1", "layer-1");
+  const pending = controller.adoptCandidate();
+  context.generation += 1;
+  await pending;
+  assert.equal(controller.state, "adopted");
+  assert.equal(controller.preview, null);
+  assert.equal(afterAdopt, 1);
+});

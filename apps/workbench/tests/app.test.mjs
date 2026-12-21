@@ -617,6 +617,43 @@ test("settings page shows the real workspace, actor and language selector", asyn
   assert.equal(textOf(document.root).includes("Interface language"), true);
 });
 
+test("checks load survives a selection generation change within the same project", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listChecks() {
+      return {
+        stale: false,
+        passed: false,
+        complete: false,
+        counts: { error: 0, warning: 1, info: 0, blocking: 0, total: 1 },
+        issues: [{
+          issue_id: "issue-1",
+          rule_id: "rule-1",
+          severity: "warning",
+          target: { kind: "project", target: { project_id: "p1" } },
+          message: "Message",
+          evidence_refs: []
+        }],
+        draft_issues: []
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  const pending = controller.loadChecks();
+  controller.select({ kind: "scene", sceneId: "scene-1" });
+  await pending;
+  assert.equal(textOf(document.root).includes("Video checks · 1"), true);
+});
+
 test("checks panel shows real severity message suggestion and evidence state", async () => {
   const document = new FakeDocument();
   const bridge = {

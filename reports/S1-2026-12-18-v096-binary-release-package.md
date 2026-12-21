@@ -591,3 +591,6 @@
 
 ## 2026-12-21 补记：检查状态文案修正与命名版本真实 GUI 验收打包
 - 真实 GUI 发现并修复 checks 状态误报：passed=false/blocking=0/complete=false 原显示“发现阻断问题”；现区分阻断/覆盖不完整/非阻断问题并补测试（Node 155 passed）。真实 GUI 验证命名版本保存（送审前-验收-20261221 · rev-a8fc2c4f5ffd-6）与恢复为独立副本（项目页 3 个项目、原项目保留草稿），视频检查面板覆盖/草稿预检 draft.base_stale/复查“问题仍存在”。桌面壳重建 3m23s，最新 zip 25,712,825 字节，SHA-256 05b09867efe89a61fca205c344cde411a3ce70a466b302c7ca7da73f0ee1b153，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：项目作用域回执判定（加载/adopt/dismiss）打包
+- 新增 app 项目作用域 isCurrentProjectResponse，修复 assets/checks/deliveries/jobs/project-menu/workspace-projects 的加载/动作回执与 candidate adopt/dismiss 写回执被选区 generation 误丢弃（preview 保持严格 generation）。Node 测试 157 passed。真实 GUI 追加验收时间轴视图主场景轨/镜头 clip aria-pressed true、项目菜单生成项目备份真实 JSON（format_version 1/source_project_id/source_head_revision_id/name/goal）；修复后重启冒烟正常。桌面壳重建 4m52s，最新 zip 25,713,042 字节，SHA-256 093ce0f3699054605d26661f49c3dfcca93660fd6cce0422dec82187ae764d11，17 个 manifest 文件/18 条校验和全部一致。

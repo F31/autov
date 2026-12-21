@@ -88,6 +88,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let context = createEditorContext({ locale: "zh-CN" });
   let resumeSaveTimer = null;
 
+  // Loads and persisted writes are valid for the current project even when a
+  // selection or view change bumps EditorContext.generation. Preview results
+  // keep using the strict generation-based isCurrentResponse.
+  function isCurrentProjectResponse(snapshot, _generation, projectId = snapshot?.projectId) {
+    return context.projectId === projectId;
+  }
+
   function rememberCurrentPosition({ immediate = false } = {}) {
     if (!context.projectId) return;
     const position = {
@@ -155,7 +162,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render: () => render(),
     getContext: () => context,
     setContext: (next) => { context = next; },
-    isCurrentResponse,
+    isCurrentResponse: isCurrentProjectResponse,
     loadProjects: () => loadWorkbench(bridge, actorId),
     validateBridge: () => createHostBridge(bridge)
   });
@@ -175,14 +182,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getContext: () => context,
     getProjects: () => workspaceProjects.projects,
     loadAllProjects: () => loadWorkbench(bridge, actorId),
-    isCurrentResponse
+    isCurrentResponse: isCurrentProjectResponse
   });
   const projectMenu = createProjectMenuController({
     bridge,
     actorId,
     render: () => render(),
     getContext: () => context,
-    isCurrentResponse,
+    isCurrentResponse: isCurrentProjectResponse,
     reloadProjects: () => workspaceProjects.reloadProjects(),
     reloadDeliveries: () => deliveriesController.loadCurrent()
   });
@@ -216,7 +223,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     actorId,
     render: () => render(),
     getContext: () => context,
-    isCurrentResponse,
+    isCurrentResponse: isCurrentProjectResponse,
     feedback,
     applySelection: (target) => {
       const selection = selectionForCheckTarget(target);
@@ -242,6 +249,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render: () => render(),
     getContext: () => context,
     isCurrentResponse,
+    isProjectCurrent: isCurrentProjectResponse,
     requestNonce,
     copy,
     getNewLayerText: () => workspaceUi.newLayerText,
@@ -297,14 +305,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     bridge,
     render: () => render(),
     getContext: () => context,
-    isCurrentResponse
+    isCurrentResponse: isCurrentProjectResponse
   });
   const assetsController = createAssetsController({
     bridge,
     actorId,
     render: () => render(),
     getContext: () => context,
-    isCurrentResponse,
+    isCurrentResponse: isCurrentProjectResponse,
     requestNonce
   });
 
