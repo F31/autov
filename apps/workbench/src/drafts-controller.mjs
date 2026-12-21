@@ -40,6 +40,11 @@ export function createDraftsController({
   let savePromise = null;
   let savingRequested = false;
   let inFlightVersion = null;
+  let epoch = 0;
+
+  function isCurrentProject(requestEpoch, projectId) {
+    return epoch === requestEpoch && getContext().projectId === projectId;
+  }
 
   function cancelTimer() {
     if (timer !== null) {
@@ -62,10 +67,10 @@ export function createDraftsController({
     const context = getContext();
     if (!context.projectId || !bridge) return;
     const projectId = context.projectId;
-    const startGeneration = context.generation;
+    const startEpoch = epoch;
     try {
       const loaded = await bridge.listEditingDrafts({ actorId, projectId });
-      if (!isCurrentResponse(context, startGeneration, projectId)) return;
+      if (!isCurrentProject(startEpoch, projectId)) return;
       drafts = Array.isArray(loaded) ? loaded : [];
       const recovered = readRecoveryCopy(storage, actorId, projectId);
       if (recovered && recovered.text.length > 0 && text.length === 0) {
@@ -138,7 +143,7 @@ export function createDraftsController({
           inFlightVersion = version;
           const baseRevisionId = requestContext.revisionId;
           const projectId = requestContext.projectId;
-          const startGeneration = requestContext.generation;
+          const startEpoch = epoch;
           const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
           const expectedSeq = existing?.draft_seq ?? 0;
           saveState = "saving";
@@ -158,8 +163,8 @@ export function createDraftsController({
               });
               return await bridge.listEditingDrafts({ actorId, projectId });
             })();
-            if (!isCurrentResponse(getContext(), startGeneration, projectId)) return;
-            lastResponse = { generation: startGeneration, projectId };
+            if (!isCurrentProject(startEpoch, projectId)) return;
+            lastResponse = { epoch: startEpoch, projectId };
             drafts = Array.isArray(reloaded) ? reloaded : [];
             if (version === editVersion) {
               savedVersion = version;
@@ -173,8 +178,8 @@ export function createDraftsController({
               savingRequested = text.trim().length > 0;
             }
           } catch (error) {
-            if (!isCurrentResponse(getContext(), startGeneration, projectId)) return;
-            lastResponse = { generation: startGeneration, projectId };
+            if (!isCurrentProject(startEpoch, projectId)) return;
+            lastResponse = { epoch: startEpoch, projectId };
             saveState = "failed";
             saveErrorKey = classifySaveError(error);
             return;
@@ -185,7 +190,7 @@ export function createDraftsController({
         inFlightVersion = null;
         if (
           lastResponse &&
-          isCurrentResponse(getContext(), lastResponse.generation, lastResponse.projectId)
+          isCurrentProject(lastResponse.epoch, lastResponse.projectId)
         ) {
           render();
         }
@@ -213,6 +218,7 @@ export function createDraftsController({
 
   function reset() {
     cancelTimer();
+    epoch += 1;
     editVersion += 1;
     savedVersion = editVersion;
     savingRequested = false;
@@ -224,7 +230,7 @@ export function createDraftsController({
     draftStale = false;
   }
 
-  return {
+    return {
     get drafts() { return drafts; },
     get text() { return text; },
     get saveState() { return saveState; },
@@ -234,7 +240,13 @@ export function createDraftsController({
     load,
     input,
     save,
-    flush: save,
+    flush() {
+      if (saveState !== "failed" && savedVersion === editVersion) {
+        cancelTimer();
+        return savePromise ?? Promise.resolve();
+      }
+      return save();
+    },
     discardRecovery,
     reset
   };

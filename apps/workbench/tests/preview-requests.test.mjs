@@ -149,3 +149,17 @@ test("primary placement builder reorders only as a project-root preview command"
   assert.deepEqual(request.targets, [{ kind: "project_root" }]);
   assert.throws(() => requestSetPrimaryPlacement({ ...common, placement: { mode: "bad" } }), /sequential or free/);
 });
+
+test("add_scene builder can append the new stable scene to sequential primary placement", () => {
+  const placement = {
+    mode: "sequential",
+    ordered_refs: ["scene-existing", "scene-new"],
+    constraints: [{ kind: "gap", after_scene: "scene-existing", duration: { ticks: 1, timebase_num: 1, timebase_den: 1 } }]
+  };
+  const request = requestAddScene({ ...common, sceneId: "scene-new", placement });
+  assert.equal(request.commands.length, 2);
+  assert.equal(request.commands[0].command, "add_scene");
+  assert.equal(request.commands[1].command, "set_primary_placement");
+  assert.deepEqual(request.commands[1].placement, placement);
+  assert.throws(() => requestAddScene({ ...common, sceneId: "scene-new", placement: { mode: "free" } }), /sequential/);
+});

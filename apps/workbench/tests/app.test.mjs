@@ -62,12 +62,20 @@ class FakeDocument {
     this.documentElement = { lang: "" };
     this.activeElement = this.root;
     this.title = "";
+    this.listeners = new Map();
   }
   getElementById() {
     return this.root;
   }
   createElement(tag) {
     return new FakeElement(tag, this);
+  }
+  addEventListener(type, listener) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(listener);
+  }
+  dispatch(type, event = {}) {
+    for (const listener of this.listeners.get(type) ?? []) listener({ target: this, ...event });
   }
 }
 
@@ -1044,7 +1052,7 @@ test("assistant drawer shows real selection and an honest unavailable-model boun
   let text = textOf(document.root);
   assert.equal(text.includes("Model inference is not wired yet"), true);
   assert.equal(text.includes("Open selected-text preview"), true);
-  document.root.dispatch("keydown", { key: "Escape" });
+  document.dispatch("keydown", { key: "Escape" });
   text = textOf(document.root);
   assert.equal(text.includes("Model inference is not wired yet"), false);
   assert.equal(document.activeElement.getAttribute("data-focus-key"), "assistant.open");
@@ -1263,7 +1271,7 @@ test("Escape closes the tool drawer, restores trigger focus and keeps the candid
   input.dispatch("input");
   await controller.previewCandidate();
   assert.equal(textOf(document.root).includes("1 objects affected"), true);
-  document.root.dispatch("keydown", { key: "Escape" });
+  document.dispatch("keydown", { key: "Escape" });
   assert.equal(textOf(document.root).includes("Change candidates"), false);
   assert.equal(document.activeElement.getAttribute("data-focus-key"), "tool.candidate");
   clickButton(document, "Candidates");

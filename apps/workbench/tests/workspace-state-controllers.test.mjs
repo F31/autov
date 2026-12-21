@@ -46,9 +46,7 @@ test("revision controller loads via Host and clears on failure", async () => {
   const controller = createRevisionController({
     bridge,
     render: () => { renders += 1; },
-    getContext: () => context,
-    isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId
+    getContext: () => context
   });
   await controller.loadRevision();
   assert.equal(controller.revision.revision_id, "r7");
@@ -59,4 +57,21 @@ test("revision controller loads via Host and clears on failure", async () => {
   assert.equal(controller.revision, null);
   controller.reset();
   assert.equal(controller.revision, null);
+});
+
+test("revision load still applies when selection changes its generation mid-flight", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const controller = createRevisionController({
+    bridge: {
+      async getRevision() {
+        return { revision_id: "r7", composition: { scenes: [{ id: "scene-1" }] } };
+      }
+    },
+    render: () => {},
+    getContext: () => context
+  });
+  const pending = controller.loadRevision();
+  context.generation += 1;
+  await pending;
+  assert.equal(controller.revision.revision_id, "r7");
 });

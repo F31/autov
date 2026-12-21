@@ -165,3 +165,38 @@ test("candidate controller previews moving a scene in sequential placement with 
   assert.equal(controller.previewKind, "placement");
   assert.equal(controller.state, "idle");
 });
+
+test("candidate controller previewAddScene appends the new scene to sequential placement in the same preview", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  let request = null;
+  const constraint = { kind: "gap", after_scene: "scene-a", duration: { ticks: 1, timebase_num: 1, timebase_den: 1 } };
+  const composition = {
+    primary_scene_track: {
+      placement: { mode: "sequential", ordered_refs: ["scene-a"], constraints: [constraint] }
+    }
+  };
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(payload) {
+        request = payload;
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "new" }], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "new",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {},
+    getComposition: () => composition
+  });
+  await controller.previewAddScene();
+  assert.equal(request.commands[0].command, "add_scene");
+  assert.equal(request.commands[0].scene_id, "scene-new");
+  assert.equal(request.commands[1].command, "set_primary_placement");
+  assert.deepEqual(request.commands[1].placement.ordered_refs, ["scene-a", "scene-new"]);
+  assert.deepEqual(request.commands[1].placement.constraints, [constraint]);
+});

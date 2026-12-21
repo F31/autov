@@ -585,3 +585,6 @@
 
 ## 2026-12-21 补记：AI 建议主动 stale 失效打包
 - render 前 checkStale 主动校验 pending 目标/源文本/Revision，变化即 stale 并隐藏旧结果；桌面壳重建 3m53s，最新 zip 25,711,777 字节，SHA-256 dccdf68f0813caf5d0d7189132b31d4e6eea2bed419e4060126f91716c4043e7，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：真实 GUI 验收修复打包（project_create / epoch 回执 / document 级 Escape / add_scene placement）
+- 用户批准 CUA 后完成真实 Autov 窗口验收；发现并修复 5 个真实 GUI 阻断/缺陷（详见 reports/S1-2026-12-21-v096-r4-real-gui-acceptance.md）。桌面壳重建 5m13s，最新 zip 25,712,776 字节，SHA-256 fbe84e0cf230e0f220b890f00462ba1cc5a676216a9f4e01adfd317ca6baaae8，17 个 manifest 文件/18 条校验和全部一致。

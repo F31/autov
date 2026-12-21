@@ -196,3 +196,25 @@ test("drafts controller classifies concurrent draft conflict and storage failure
   second.controller.input("retry text");
   assert.equal(second.controller.saveErrorKey, null);
 });
+
+test("drafts save receipt is not dropped when selection changes its EditorContext generation mid-flight", async () => {
+  const { controller, context, calls } = makeDeps();
+  controller.input("Selection changed while saving");
+  const pending = controller.flush();
+  context.generation += 1;
+  await pending;
+  assert.equal(calls.length, 1);
+  assert.equal(controller.saveState, "saved");
+  assert.equal(controller.saveErrorKey, null);
+});
+
+test("drafts flush skips redundant saves after the latest text is already saved", async () => {
+  const { controller, calls, runScheduled } = makeDeps();
+  controller.input("Already saved");
+  runScheduled();
+  await controller.flush();
+  assert.equal(calls.length, 1);
+  assert.equal(controller.saveState, "saved");
+  await controller.flush();
+  assert.equal(calls.length, 1);
+});

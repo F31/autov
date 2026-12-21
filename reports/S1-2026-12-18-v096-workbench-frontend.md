@@ -851,3 +851,8 @@
 - assistant-controller 新增 checkStale()：仅对 state ready/applied 的 pending suggestion 检查 getTarget/current target/isTargetCurrent/source snapshot；任一变化即 state=stale、errorKey=assistant.error.targetChanged，返回 true；app render 开头调用 assistant.checkStale()（非渲染型，不递归）。旧结果因 state 不在 ready/applied 不再显示，apply 前校验仍保留。
 - 新增 assistant 测试：生成 ready 后改源文本，checkStale 返回 true/状态 stale/apply false；重新生成后改 target revision 也立即 stale。Node 测试合计 148 passed / 0 failed。
 - 桌面壳重建 3m53s，最新部署包 25,711,777 字节，SHA-256 dccdf68f0813caf5d0d7189132b31d4e6eea2bed419e4060126f91716c4043e7。
+
+## 补记：R4 真实 GUI 验收（用户 2026-12-21 批准 CUA）
+- 实测通过：新建验收项目（修 project_create 标签后）、添加场景→采用候选 Revision2、添加文本层→采用候选 Revision3、草稿自动保存（draft-4b7432…序号1，已保存/草稿已存本机·未采用）、重启恢复项目/Revision3/选中文本对象/草稿、脚本行选择真实文本且右栏唯一文本 Inspector、导出准备显示真实预检与未采用草稿、继续导出显示“已绑定 Revision 3/本次导出已忽略草稿 1 份”、Esc 关闭工具抽屉并回焦导出按钮、修复后添加场景进入 sequential 主轨（Revision4、总时长10.0秒、时间轴画面出现新场景片段）。
+- 真实 GUI 发现并修复：bridge project_create 请求标签与 HostRequest serde 不一致（新增 method↔HostRequest 枚举对账测试）；drafts 保存回执被选区 generation 变化丢弃导致“保存中…”卡住（改 controller epoch+projectId，无变化 flush 不重发）；revision 加载同类风险（改 epoch+projectId+revisionId）；Escape keydown 从 #app 改挂 document；add_scene 预览追加 set_primary_placement 进入主轨（保留 constraints）。Node 测试 154 passed / 0 failed。
+- 限制：当前模型不支持图片输入，本轮未取得新截图，证据为真实窗口可访问性树/Document 文本与控件 focused 状态；完整 Tab 键盘/读屏、两窗口并发、存储满、真实模型/媒体播放仍未测；R4/Base 整体仍未完成。

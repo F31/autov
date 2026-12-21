@@ -51,16 +51,23 @@ export function requestSceneDuration({ actorId, projectId, baseRevisionId, scene
   });
 }
 
-export function requestAddScene({ actorId, projectId, baseRevisionId, sceneId }) {
+export function requestAddScene({ actorId, projectId, baseRevisionId, sceneId, placement = null }) {
+  const commands = [{
+    command: "add_scene",
+    scene_id: sceneId,
+    duration: { ticks: 5, timebase_num: 1, timebase_den: 1 }
+  }];
+  if (placement) {
+    if (placement.mode !== "sequential" || !Array.isArray(placement.ordered_refs)) {
+      throw new TypeError("add_scene placement must be sequential ordered_refs");
+    }
+    commands.push({ command: "set_primary_placement", placement });
+  }
   return base({
     actorId,
     projectId,
     baseRevisionId,
-    commands: [{
-      command: "add_scene",
-      scene_id: sceneId,
-      duration: { ticks: 5, timebase_num: 1, timebase_den: 1 }
-    }]
+    commands
   });
 }
 

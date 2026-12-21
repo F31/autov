@@ -123,9 +123,20 @@ export function createCandidateController({
   }
 
   function previewAddScene() {
-    return runPreview(({ context, projectId }) => requestAddScene({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId: `scene-${requestNonce()}`
-    }), "add-scene");
+    return runPreview(({ context, projectId }) => {
+      const sceneId = `scene-${requestNonce()}`;
+      const current = getComposition?.()?.primary_scene_track?.placement;
+      const placement = current?.mode === "sequential"
+        ? {
+            mode: "sequential",
+            ordered_refs: [...(current.ordered_refs ?? []), sceneId],
+            constraints: current.constraints ?? []
+          }
+        : null;
+      return requestAddScene({
+        actorId, projectId, baseRevisionId: context.revisionId, sceneId, placement
+      });
+    }, "add-scene");
   }
 
   function previewAddLayer(sceneId) {

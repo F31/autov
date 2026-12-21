@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { HostContractError, HostUnavailableError } from "../src/host-adapter.mjs";
 import { HostRpcError, createTauriBridge } from "../src/tauri-bridge.mjs";
+import { readFile } from "node:fs/promises";
 
 test("Tauri bridge maps list_projects to the tagged Host request envelope", async () => {
   const calls = [];
@@ -277,7 +278,7 @@ test("Tauri bridge maps project creation with goal title", async () => {
   }, { workspaceId: "ws-session" });
   const result = await bridge.createProject({ actorId: "alice", name: "新项目", goal: { title: "新项目" } });
   assert.equal(result.project.project_id, "p-new");
-  assert.equal(observed.method, "create_project");
+  assert.equal(observed.method, "project_create");
   assert.equal(observed.workspace_id, "ws-session");
   assert.equal(observed.name, "新项目");
   assert.equal(observed.goal.title, "新项目");
@@ -489,4 +490,25 @@ test("Tauri bridge maps Host resume position save/read with flattened playhead m
   assert.equal(loaded.view, "storyboard");
   assert.equal(loaded.selection.trackId, "audio-1");
   assert.equal(loaded.playheadMs, 1500);
+});
+
+test("every Tauri bridge request method matches a real HostRequest snake_case tag", async () => {
+  const api = await readFile(new URL("../../../contracts/autov-contracts/src/api.rs", import.meta.url), "utf8");
+  const start = api.indexOf("pub enum HostRequest {");
+  if (start < 0) throw new Error("HostRequest enum not found");
+  const tail = api.slice(start);
+  const end = tail.indexOf("impl HostRequest");
+  const block = end > 0 ? tail.slice(0, end) : tail;
+  const tags = new Set();
+  for (const match of block.matchAll(/^ {4}([A-Z][A-Za-z0-9]+)(?:\(|\s*\{|,)/gm)) {
+    const snake = match[1]
+      .replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2")
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .toLowerCase();
+    tags.add(snake);
+  }
+  const bridgeSource = await readFile(new URL("../src/tauri-bridge.mjs", import.meta.url), "utf8");
+  const used = [...bridgeSource.matchAll(/method:\s*"([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(tags.has("project_create"));
+  for (const method of used) assert.equal(tags.has(method), true, `bridge method ${method} is not a HostRequest tag`);
 });

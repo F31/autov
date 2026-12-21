@@ -8,7 +8,7 @@
    - `contracts/autov-contracts` 定义请求、响应与领域对象。
    - `apps/autov-app` 是唯一 Host 用例入口；前端从不直接读写领域数据。
 2. **Bridge / Adapter**
-   - `apps/workbench/src/tauri-bridge.mjs` 只把 UI 意图映射为带 `method` 的 HostRequest，并校验响应变体；新增 save_resume_position/get_resume_position 映射，EditorSelection 稳定 ID 与 Host snake 结构互转，playheadMs 与 RationalTime(1000) 互转，response 变体 resume_position。
+    - `apps/workbench/src/tauri-bridge.mjs` 只把 UI 意图映射为带 `method` 的 HostRequest，并校验响应变体；新增 save_resume_position/get_resume_position 映射，EditorSelection 稳定 ID 与 Host snake 结构互转，playheadMs 与 RationalTime(1000) 互转，response 变体 resume_position；所有 method 必须与 HostRequest serde snake_case 标签一致（含 project_create；由 tauri-bridge.test 与 api.rs 枚举对账）。
    - `apps/workbench/src/host-adapter.mjs` 规整项目卡片投影；draft_summary 保留原始计数；resume_position 归一化为 {revisionId,view,selection,playheadMs,updatedAtMs}（Host snake selection → 前端稳定 ID，播放头 RationalTime → ms）。
    - 业务错误不吞掉为假成功；Host 结构化错误继续保留到 UI 文案映射。
 3. **Session state**
@@ -21,13 +21,13 @@
    - `deliveries-controller.mjs`：交付历史状态切片（current/all reports、scope/filter、详情展开 id）；loadCurrent/loadAll/toggleScope/clearFilters/toggleDetails/reset 经注入依赖读取 Host。
    - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `project-operations-controller.mjs`：项目操作状态切片（query/stateFilter/draftsOnly、新项目输入、rename 状态、actionState）；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供。
-   - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、textSelectionStart/textSelectionEnd、duration、opacity、transform、animationProperty/animationSeconds/animationValue）；syncDefaults + 全部 preview_*（含 previewAddAnimation 通过既有 AddAnimation 命令生成单段关键帧动画、previewRemoveAnimation 通过 RemoveAnimation 预览）+ adopt/dismiss + 选区替换 + setTextSelection/replaceTextRange；Host 写、reload、afterAdopt 全部注入。
-   - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/saveErrorKey/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；切项目保存失败不切换并明确提示；draft_conflict/idempotency_conflict→conflict 文案、io/database/full→storage 文案、project_busy→busy 文案，均保留可复制输入；Host save/list、恢复副本、requestNonce 与 render 注入。
+    - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、textSelectionStart/textSelectionEnd、duration、opacity、transform、animationProperty/animationSeconds/animationValue）；syncDefaults + 全部 preview_*（previewAddAnimation 通过既有 AddAnimation 命令生成单段关键帧动画、previewRemoveAnimation 通过 RemoveAnimation 预览、previewAddScene 在 sequential 主场景轨追加 set_primary_placement 把新场景放入主轨并保留 constraints、previewMoveScene 前/后移）+ adopt/dismiss + 选区替换 + setTextSelection/replaceTextRange；Host 写、reload、afterAdopt 全部注入。
+    - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/saveErrorKey/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；回执按 controller epoch（reset 时递增）+ projectId 判定而非 EditorContext.generation，选区/视图变化不会丢弃保存回执；已保存且无新输入时 flush 不发重复请求；切项目保存失败不切换并明确提示；draft_conflict/idempotency_conflict→conflict 文案、io/database/full→storage 文案、project_busy→busy 文案，均保留可复制输入；Host save/list、恢复副本、requestNonce 与 render 注入。
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入。
    - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）与 resetForProjectSwitch，渲染由工作台注入。
-   - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 经注入 bridge/context/isCurrentResponse 读取 Composition，加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 清空。
+    - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 读取 Composition 后按 controller epoch + 当前 projectId/revisionId 校验回执（不依赖会随选区变化的 generation），加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 递增 epoch 并清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
    - `workspace-session.mjs`：本地位置缓存/回退；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/领域事实；启动自动恢复优先选 Host 项目卡 resume_position.updatedAtMs 最新的项目，没有 Host resume 才用本地 lastProjectId；切项目优先从 Host get_resume_position 读取（revisionId 与当前匹配时覆盖本地），Host 不可用/无桥接方法回退本地；视图/选区/播放头变化经 250ms 防抖调用 save_resume_position，切项目/离页立即 flush。
    - `selection-recovery.mjs`：纯 selection 兼容性检查；object/clip 目标在最新 Composition 中不存在时回到所属 scene 或 none，不复用序号，返回 editor.targetMissing 提示键；scene 缺失回退首个可用 scene。
@@ -36,7 +36,7 @@
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。
    - `format.mjs`：RationalTime 秒数、Transform 摘要（无 DOM/Host 依赖）。
    - `inspector-defaults.mjs`：纯候选默认值同步（opacity/transform/duration/text），选定对象变化时初始化，但相同对象保留已编辑候选值；不访问 DOM/Host。
-   - `preview-requests.mjs`：纯 Host preview_change 请求构造与输入校验（text/duration/scene/layer/opacity/transform/animation/primary placement）；把 UI 意图映射为真实 Command，不调用 Host、不改状态；scoped 命令（文本/时长/图层/动画）targets 绑定真实 `{kind:"scene",scene_id}`，add_scene/自由命令/set_primary_placement 保持 project_root；Host 由既有 preview_change 持久化 ProposalRecord（base、commands、digest、changed_objects、affected_scene_ids、warnings、disposition）。
+    - `preview-requests.mjs`：纯 Host preview_change 请求构造与输入校验（text/duration/scene/layer/opacity/transform/animation/primary placement）；把 UI 意图映射为真实 Command，不调用 Host、不改状态；scoped 命令（文本/时长/图层/动画）targets 绑定真实 `{kind:"scene",scene_id}`，add_scene/自由命令/set_primary_placement 保持 project_root；requestAddScene 可带 sequential placement，将 add_scene 与 set_primary_placement 合并在同一预览批次；Host 由既有 preview_change 持久化 ProposalRecord（base、commands、digest、changed_objects、affected_scene_ids、warnings、disposition）。
    - `recovery.mjs`：按 actor/project 隔离的短期本机恢复副本。
    - `locate.mjs`：稳定 CheckTarget 到选区与目标 ID 的纯映射。
    - `errors.mjs`：Host 错误到本地化下一步文案。

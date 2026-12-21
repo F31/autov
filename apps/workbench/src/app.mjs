@@ -148,7 +148,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     bridge,
     render: () => render(),
     getContext: () => context,
-    isCurrentResponse,
     onRevisionLoaded: (revision) => reconcileLoadedSelection(revision)
   });
   const workspaceProjects = createWorkspaceProjectsController({
@@ -1121,8 +1120,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   render();
-  if (root && typeof root.addEventListener === "function") {
-    root.addEventListener("keydown", (event) => {
+  const keydownTarget = typeof document.addEventListener === "function" ? document : root;
+  if (keydownTarget && typeof keydownTarget.addEventListener === "function") {
+    keydownTarget.addEventListener("keydown", (event) => {
       if (event?.key !== "Escape") return;
       if (projectMenu.menuOpen) {
         projectMenu.closeMenu();
