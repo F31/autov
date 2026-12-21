@@ -971,3 +971,45 @@ test("settings page shows either disabled or ready local AI message, never both"
   assert.equal(ready.some((node) => node.textContent === "settings.aiNotConnected"), false);
   assert.equal(ready.some((node) => node.textContent === "settings.aiReady"), true);
 });
+
+test("left workbench pane offers draft refresh only for sequence conflicts", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const common = {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    project: { draftSummary: { draft_count: 1 } },
+    drafts: [],
+    draftText: "my copy",
+    saveState: "failed",
+    saveErrorKey: "drafts.errorConflict",
+    draftStale: false,
+    recoveredNotice: false,
+    scenes: [],
+    selection: { kind: "none" },
+    newLayerText: "",
+    attachedImage: null,
+    onDraftInput: () => {},
+    onSaveDraft: () => {},
+    onRefreshDrafts: () => calls.push("refresh"),
+    onDiscardRecovery: () => {},
+    onSelectScene: () => {},
+    onNewLayerText: () => {},
+    onAddScene: () => {},
+    onAddTextLayer: () => {},
+    onAddRectLayer: () => {},
+    onRemoveScene: () => {},
+    onAddImageLayer: () => {}
+  };
+  const conflictPane = new Button("aside");
+  appendWorkbenchLeftPane(conflictPane, common);
+  const refresh = conflictPane.children.find((node) => node.tagName === "button" && node.textContent === "drafts.refresh");
+  assert.ok(refresh);
+  refresh.click();
+  assert.deepEqual(calls, ["refresh"]);
+  const storagePane = new Button("aside");
+  appendWorkbenchLeftPane(storagePane, { ...common, saveErrorKey: "drafts.errorStorage" });
+  assert.equal(storagePane.children.some((node) => node.textContent === "drafts.refresh"), false);
+});

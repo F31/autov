@@ -606,3 +606,6 @@
 
 ## 2026-12-21 补记：草稿回执丢失对账
 - drafts-controller 保存异常后尽力 listEditingDrafts 对账：Host 已有同 payload/base 的 project_root script 草稿时恢复 saved、清理恢复副本（回执丢失）；新增测试；Node 测试 162 passed。重建后真实 GUI 草稿自动保存正常（序号 2→3/已保存/草稿已存本机·未采用）。桌面壳重建 5m50s，最新 zip 25,714,786 字节，SHA-256 689986a497fdd1afe15349d1f637319f9afddee76818fb267546a8f636147f98，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：双窗口草稿冲突后的刷新草稿入口
+- 真实双窗口并发发现冲突错误文案要求“刷新草稿”但无按钮。workbench-left-pane 新增仅 errorConflict 显示的“刷新草稿”（onRefreshDrafts→draftsController.load，i18n drafts.refresh）；app 注入；新增 controller/left-pane 测试；Node 测试 165 passed。重建后真实 GUI：B 冲突→刷新草稿 seq 同步 6 输入保留→再保存成功 seq7/已保存。桌面壳重建 5m23s，最新 zip 25,715,916 字节，SHA-256 c311536d796fa971b7f15783c24c64baa8726601567a63029387e7be245cd7e8，17 个 manifest 文件/18 条校验和一致。

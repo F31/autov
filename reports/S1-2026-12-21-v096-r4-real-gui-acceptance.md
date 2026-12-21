@@ -236,3 +236,17 @@
    - 真实窗口聚焦“语言”ComboBox → `Down` + `Enter` 切到 en：Document 标题变为 “Yingxu Workbench”，导航 Home / Projects / Workbench / Materials / Jobs / Delivery / Settings、视图 Brief / Storyboard / Animation / Timeline、工具 Video checks / Candidates / Export / AI assistant、草稿 “Draft saved locally · not adopted” / “Saved” / “Draft draft-… · sequence 3” 等均为英文。
    - Tab 43 步到 “Language” ComboBox → `Up` + `Enter` 切回 zh-CN：恢复“映序工作台 / 首页… / 创作方案… / 视频检查 / 候选 / 导出 / AI 助手 / 草稿已存本机·未采用”。
    - 说明：i18n 真实界面切换可用；UIA SetValue 对 ComboBox 不触发变更，必须用真实键盘。
+
+## 追加真实 GUI 验证：双窗口草稿序号冲突与刷新恢复
+
+32. **两窗口共享同一 Host / workspace 的真实并发**
+   - 启动两个 Autov 桌面窗口（PID 22288、45636）连接同一 demo Host 与 workspace；两个窗口均加载验收项目 Revision 9、草稿 seq 5。
+   - 窗口 A 改草稿为“窗口A二轮并发草稿”并自动保存 → 草稿序号 5→6、已保存。
+   - 窗口 B 仍用旧序号 5 改草稿为“窗口B二轮并发草稿”并保存 → Host 返回序号冲突；界面显示“保存失败；输入内容仍保留在本机”与“检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。”；B 草稿列表仍显示旧 seq 5、当前输入保留。
+33. **冲突后刷新草稿 → 再保存**
+   - 发现并修复真实缺口：错误文案要求“刷新草稿”，但 UI 无该入口。
+   - 修复：`workbench-left-pane` 在 saveState=failed 且 saveErrorKey=drafts.errorConflict 时渲染“刷新草稿”按钮（data-focus-key draft.refresh）；app 注入 onRefreshDrafts → draftsController.load；新增 i18n drafts.refresh（刷新草稿 / Refresh drafts）。
+   - 重建后真实双窗口复验：B 点击“刷新草稿” → 草稿列表 seq 同步为 6（Host 的 A 草稿）而 B 当前输入“窗口B二轮并发草稿”仍保留，冲突文案消失；再点击“保存草稿” → 成功 seq 7、已保存 / 草稿已存本机·未采用。
+   - 新增 drafts-controller 测试（冲突→load 刷新 seq→save 成功）与 left-pane 测试（仅 errorConflict 显示刷新按钮且点击触发 onRefreshDrafts）。
+
+最新构建：桌面壳重建 5m23s，zip 25,715,916 字节，SHA-256 c311536d796fa971b7f15783c24c64baa8726601567a63029387e7be245cd7e8。

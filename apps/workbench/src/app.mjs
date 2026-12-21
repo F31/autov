@@ -679,6 +679,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         attachedImage,
         onDraftInput: (value) => draftsController.input(value),
         onSaveDraft: () => void draftsController.save(),
+        onRefreshDrafts: () => { void draftsController.load(); },
         onDiscardRecovery: () => draftsController.discardRecovery(),
         onSelectScene: (sceneId) => {
           void draftsController.flush();

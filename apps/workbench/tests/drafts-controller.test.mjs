@@ -233,3 +233,27 @@ test("drafts flush skips redundant saves after the latest text is already saved"
   await controller.flush();
   assert.equal(calls.length, 1);
 });
+
+test("drafts controller refreshes the Host sequence after a conflict and then saves the kept input", async () => {
+  const conflict = Object.assign(new Error("seq mismatch"), { code: "draft_conflict" });
+  const overrides = { saveFails: true, saveError: conflict };
+  const { controller, recovery, calls, setHostDrafts } = makeDeps(overrides);
+  controller.input("my copy");
+  await controller.save();
+  assert.equal(controller.saveState, "failed");
+  assert.equal(controller.saveErrorKey, "drafts.errorConflict");
+  setHostDrafts([{
+    draft_id: "draft-1", draft_seq: 4, kind: "script", target: { kind: "project_root" },
+    base_revision_id: "r7", payload: { text: "other window text" }
+  }]);
+  overrides.saveFails = false;
+  await controller.load();
+  assert.equal(controller.drafts[0].draft_seq, 4);
+  assert.equal(controller.text, "my copy");
+  await controller.save();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].expectedSeq, 4);
+  assert.equal(calls[1].payload.text, "my copy");
+  assert.equal(controller.saveState, "saved");
+  assert.equal(recovery.has("p1"), false);
+});

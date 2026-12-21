@@ -23,6 +23,7 @@ export function appendWorkbenchLeftPane(parent, {
   attachedImage,
   onDraftInput,
   onSaveDraft,
+  onRefreshDrafts = null,
   onDiscardRecovery,
   onSelectScene,
   onNewLayerText,
@@ -65,6 +66,13 @@ export function appendWorkbenchLeftPane(parent, {
   if (saveState === "failed") {
     parent.append(statusMessage(document, copy("drafts.saveFailed")));
     if (saveErrorKey) parent.append(statusMessage(document, copy(saveErrorKey)));
+    if (saveErrorKey === "drafts.errorConflict" && typeof onRefreshDrafts === "function") {
+      const refresh = element(document, "button", copy("drafts.refresh"));
+      refresh.type = "button";
+      markFocusable(refresh, "draft.refresh");
+      refresh.addEventListener("click", () => onRefreshDrafts());
+      parent.append(refresh);
+    }
   }
   if (draftStale) parent.append(statusMessage(document, copy("drafts.stale")));
   if (recoveredNotice) parent.append(statusMessage(document, copy("drafts.recoveryFound")));
