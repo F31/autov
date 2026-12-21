@@ -579,3 +579,6 @@
 
 ## 2026-12-21 补记：Host 恢复位置 Save/Get 齐套接入打包
 - tauri-bridge 新增 save_resume_position/get_resume_position 映射，工作台优先读 Host resume_position 并按 revision 匹配覆盖本地，视图/选区/播放头 250ms 防抖写 Host、切项目/离页立即 flush，本地为回退；桌面壳重建 3m02s，最新 zip 25,710,891 字节，SHA-256 40be29384d24ce94ca4c30c76c943d08f8fa3fcb346f9e52cbaafaf0d04d8446，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：Host ProjectCard 恢复位置归一化与最近项目自动恢复打包
+- host-adapter 归一化 resume_position；启动自动恢复按 Host 项目卡 updatedAtMs 最新项目；项目卡显示上次视图；桌面壳重建 5m10s，最新 zip 25,711,376 字节，SHA-256 a552102e52005e4bba09ae3a1fa7ec2b44b1354c58f273cdea481d1abab3f022，17 个 manifest 文件/18 条校验和全部一致。

@@ -12,6 +12,8 @@ export class HostContractError extends Error {
   }
 }
 
+import { durationSeconds } from "./format.mjs";
+
 /**
  * The Tauri IPC proxy implements this small bridge. It is the only source of
  * projects, drafts and checks; the UI has no sample-data fallback.
@@ -43,8 +45,29 @@ function normalizeProject(record) {
     updatedAtMs: project.updated_at_ms ?? null,
     writable: record?.writable ?? project.writable ?? null,
     draftSummary: record?.draft_summary ?? null,
-    resumePosition: record?.resume_position ?? null
+    resumePosition: normalizeResumePosition(record?.resume_position)
   });
+}
+
+function normalizeResumePosition(record) {
+  if (!record || typeof record !== "object") return null;
+  const selection = record.selection;
+  let normalizedSelection = { kind: "none" };
+  if (selection?.kind === "scene") normalizedSelection = { kind: "scene", sceneId: selection.scene_id };
+  else if (selection?.kind === "object") {
+    normalizedSelection = { kind: "object", sceneId: selection.scene_id, objectId: selection.object_id };
+  } else if (selection?.kind === "segment") {
+    normalizedSelection = { kind: "segment", segmentId: selection.segment_id };
+  } else if (selection?.kind === "clip") {
+    normalizedSelection = { kind: "clip", trackId: selection.track_id, clipId: selection.clip_id ?? null };
+  }
+  return {
+    revisionId: record.revision_id ?? null,
+    view: record.view ?? null,
+    selection: normalizedSelection,
+    playheadMs: Math.max(0, durationSeconds(record.playhead) * 1000),
+    updatedAtMs: record.updated_at_ms ?? null
+  };
 }
 
 export async function loadWorkbench(bridge, actorId) {

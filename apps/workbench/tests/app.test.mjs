@@ -1382,6 +1382,41 @@ test("workbench prefers authoritative Host resume position and saves later posit
   assert.equal(saved[0].actorId, "alice");
 });
 
+test("workbench auto-restores the project with the newest Host project-card resume position", async () => {
+  const bridge = {
+    async listProjects() {
+      return { projects: [
+        {
+          project: { project_id: "p1", name: "Older", head_revision_id: "r1", head_revision_number: 1 },
+          resume_position: {
+            revision_id: "r1", view: "storyboard", selection: { kind: "scene", scene_id: "scene-1" },
+            playhead: { ticks: 0, timebase_num: 1, timebase_den: 1000 }, updated_at_ms: 100
+          }
+        },
+        {
+          project: { project_id: "p2", name: "Newer", head_revision_id: "r2", head_revision_number: 2 },
+          resume_position: {
+            revision_id: "r2", view: "animation", selection: { kind: "scene", scene_id: "scene-2" },
+            playhead: { ticks: 250, timebase_num: 1, timebase_den: 1000 }, updated_at_ms: 200
+          }
+        }
+      ] };
+    },
+    async listEditingDrafts() { return []; },
+    async getResumePosition({ projectId }) {
+      assert.equal(projectId, "p2");
+      return { revisionId: "r2", view: "animation", selection: { kind: "scene", sceneId: "scene-2" }, playheadMs: 250 };
+    }
+  };
+  const controller = createWorkbench({ bridge, document: new FakeDocument(), actorId: "alice", workspaceId: "ws1" });
+  await controller.load();
+  const state = controller.getState();
+  assert.equal(state.context.projectId, "p2");
+  assert.equal(state.context.view, "animation");
+  assert.deepEqual(state.context.selection, { kind: "scene", sceneId: "scene-2" });
+  assert.equal(state.context.playheadMs, 250);
+});
+
 test("new project form creates a real Host project and opens it", async () => {
   const document = new FakeDocument();
   let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];

@@ -1111,7 +1111,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   async function loadWorkspace() {
     await workspaceProjects.load();
     if (workspaceProjects.status !== "ready" || context.projectId) return;
-    const lastProjectId = lastSessionProjectId(storage, runtimeWorkspaceId, actorId);
+    const hostLatest = [...workspaceProjects.projects]
+      .filter((item) => item.resumePosition?.updatedAtMs != null)
+      .sort((left, right) => (right.resumePosition.updatedAtMs ?? 0) - (left.resumePosition.updatedAtMs ?? 0))[0];
+    const lastProjectId = hostLatest?.projectId ?? lastSessionProjectId(storage, runtimeWorkspaceId, actorId);
     const project = workspaceProjects.projects.find((item) => item.projectId === lastProjectId);
     if (project) await switchProject(project);
   }

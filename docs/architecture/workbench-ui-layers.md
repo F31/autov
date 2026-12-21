@@ -9,7 +9,7 @@
    - `apps/autov-app` 是唯一 Host 用例入口；前端从不直接读写领域数据。
 2. **Bridge / Adapter**
    - `apps/workbench/src/tauri-bridge.mjs` 只把 UI 意图映射为带 `method` 的 HostRequest，并校验响应变体；新增 save_resume_position/get_resume_position 映射，EditorSelection 稳定 ID 与 Host snake 结构互转，playheadMs 与 RationalTime(1000) 互转，response 变体 resume_position。
-   - `apps/workbench/src/host-adapter.mjs` 规整项目卡片投影。
+   - `apps/workbench/src/host-adapter.mjs` 规整项目卡片投影；draft_summary 保留原始计数；resume_position 归一化为 {revisionId,view,selection,playheadMs,updatedAtMs}（Host snake selection → 前端稳定 ID，播放头 RationalTime → ms）。
    - 业务错误不吞掉为假成功；Host 结构化错误继续保留到 UI 文案映射。
 3. **Session state**
    - `editor-context.mjs` 只保存临时窗口状态：view / selection / playhead / generation。
@@ -29,7 +29,7 @@
    - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）与 resetForProjectSwitch，渲染由工作台注入。
    - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 经注入 bridge/context/isCurrentResponse 读取 Composition，加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
-   - `workspace-session.mjs`：本地位置缓存/回退；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/领域事实；工作台优先从 Host get_resume_position 读取（revisionId 与当前匹配时覆盖本地），Host 不可用/无桥接方法回退本地；视图/选区/播放头变化经 250ms 防抖调用 save_resume_position，切项目/离页立即 flush。
+   - `workspace-session.mjs`：本地位置缓存/回退；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/领域事实；启动自动恢复优先选 Host 项目卡 resume_position.updatedAtMs 最新的项目，没有 Host resume 才用本地 lastProjectId；切项目优先从 Host get_resume_position 读取（revisionId 与当前匹配时覆盖本地），Host 不可用/无桥接方法回退本地；视图/选区/播放头变化经 250ms 防抖调用 save_resume_position，切项目/离页立即 flush。
    - `selection-recovery.mjs`：纯 selection 兼容性检查；object/clip 目标在最新 Composition 中不存在时回到所属 scene 或 none，不复用序号，返回 editor.targetMissing 提示键；scene 缺失回退首个可用 scene。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**
@@ -70,7 +70,7 @@
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，对 session lastProjectId 显示“上次编辑”标记，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
-   - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。
+   - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，展示真实 draftSummary 草稿计数与 resumePosition.view “上次位置”文案；搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。
    - `pages/delivery-page.mjs`：交付历史 view；只接收真实 AcceptanceReport、范围/状态筛选与详情渲染回调，人工验收写入仍由工作台调用 Host。
    - `pages/jobs-page.mjs`：任务中心 view；只接收真实 ProjectJob/JobResult 状态与取消/详情回调，取消与结果读取仍由工作台调用 Host。
    - `pages/materials-page.mjs`：素材库 view；只接收真实 AssetLibraryEntry、project references、筛选值与回调，搜索/引用/详情写入仍由工作台调用 Host。

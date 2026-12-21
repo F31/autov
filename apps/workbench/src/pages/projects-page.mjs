@@ -124,6 +124,11 @@ export function renderProjectsPage({
       card.append(element(document, "p", draftCount === 0
         ? copy("drafts.none")
         : copy("drafts.count", { count: draftCount })));
+      if (project.resumePosition?.view) {
+        card.append(element(document, "p", copy("projects.resumeView", {
+          view: copy(`nav.${project.resumePosition.view}`)
+        })));
+      }
       const open = element(document, "button", copy("projects.continue"));
       open.className = "primary";
       open.type = "button";

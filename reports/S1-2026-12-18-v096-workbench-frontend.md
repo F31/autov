@@ -839,3 +839,10 @@
 - app 的 rememberCurrentPosition：本地仍写 workspace-session 回退，同时 250ms 防抖调用 Host saveResumePosition；切换项目前/离页立即 flush（immediate）；switchProject 在设置上下文并应用本地缓存后，若 bridge.getResumePosition 可用则读取 Host，revisionId 与当前匹配且 context generation/project 未变时覆盖 view/selection/playhead 并写回本地缓存；Host 缺失或失败回退本地，不阻塞切换。
 - 新增 tauri-bridge 映射测试（workspace/actor/revision/selection/playhead 与归一化）及 app 测试（预置本地 storyboard，Host 返回 timeline+playheadMs 500 覆盖，随后 changeView animation 防抖保存 view animation）；Node 测试合计 146 passed / 0 failed。
 - 桌面壳重建 3m02s，最新部署包 25,710,891 字节，SHA-256 40be29384d24ce94ca4c30c76c943d08f8fa3fcb346f9e52cbaafaf0d04d8446。
+
+## 补记：R4 Host ProjectCard resume_position 消费
+- host-adapter normalizeProject 将 record.resume_position 归一化为 {revisionId,view,selection（clip/scene/object/segment stable ID）,playheadMs(RationalTime→ms),updatedAtMs}；draftSummary 保持原字段；新增 host-adapter 映射测试。
+- loadWorkspace 启动恢复优先选 workspaceProjects.projects 中 resumePosition.updatedAtMs 最新项目；无 Host resume 时回退 workspace-session lastProjectId；选项目后仍由 switchProject 读取 Host getResumePosition 覆盖本地位置。
+- projects-page 卡片新增 projects.resumeView “上次位置：{view}” 文案（中英文），使用真实 Host resumePosition.view；保留 draftSummary 草稿数量。
+- 新增应用测试：两个 Host 项目卡分别有不同 updated_at_ms 的 resume_position，断言加载自动进入最新 p2、view animation、selection scene-2、playheadMs 250；Node 测试合计 147 passed / 0 failed。
+- 桌面壳重建 5m10s，最新部署包 25,711,376 字节，SHA-256 a552102e52005e4bba09ae3a1fa7ec2b44b1354c58f273cdea481d1abab3f022。
