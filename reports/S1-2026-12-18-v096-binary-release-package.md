@@ -609,3 +609,6 @@
 
 ## 2026-12-21 补记：双窗口草稿冲突后的刷新草稿入口
 - 真实双窗口并发发现冲突错误文案要求“刷新草稿”但无按钮。workbench-left-pane 新增仅 errorConflict 显示的“刷新草稿”（onRefreshDrafts→draftsController.load，i18n drafts.refresh）；app 注入；新增 controller/left-pane 测试；Node 测试 165 passed。重建后真实 GUI：B 冲突→刷新草稿 seq 同步 6 输入保留→再保存成功 seq7/已保存。桌面壳重建 5m23s，最新 zip 25,715,916 字节，SHA-256 c311536d796fa971b7f15783c24c64baa8726601567a63029387e7be245cd7e8，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-21 补记：导出 head 变化错误提示修复
+- export-controller：export_head_changed 时先 await reloadProjects/reloadChecks 再 feedback.set，避免 checksController.load() 的 feedback.clear() 抹掉“版本已变化，请重新选择导出版本”；测试 reloadChecks 改为真实 feedback.clear；Node 测试 165 passed。重建后真实 GUI 重验：错误提示持续显示→准备导出刷新 Revision11→继续导出已绑定 Revision 11。桌面壳重建 5m03s，最新 zip 25,716,162 字节，SHA-256 e80ef33eda6140782c2dcb165b0e00bebbb78db04323e3175b917563ff191f0b，17 个 manifest 文件/18 条校验和一致。

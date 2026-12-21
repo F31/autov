@@ -256,3 +256,16 @@
 34. **从助手边界到文本 Inspector 的手工路径**
    - AI 设置已恢复默认关闭：打开 AI 助手显示“模型推理尚未接入；可继续使用右侧手工预演路径。当前选区：对象 layer-1797821152224-3 / 打开选中文本预演 / 关闭助手”。
    - 点击“打开选中文本预演”：助手关闭，focused 控件变为右侧文本 Inspector 的 `Edit "选中文本内容"`（selection [10,0]），即焦点确实落在文本编辑框。
+
+## 追加真实 GUI 验证/修复：导出 head 变化错误提示被 reloadChecks 清空
+
+35. **export_head_changed 真实 UI 路径**
+   - Revision 10 准备导出显示“Revision 10 · 2 个场景 · 10.0 秒 / 存在 1 份未采用草稿”。
+   - Esc 关闭后改文本为“导出前二次改稿”→预演→候选→采用候选 → Revision 11。
+   - 再次打开导出：prepared 仍是 Revision 10（最终绑定才检查 head）；点击“继续导出已采用版”→Host 返回导出 head 变化。
+   - 发现真实 bug：期望提示“版本已变化，请重新选择导出版本”在 1.5s 后不可见。原因：exportController.confirm catch 中先 feedback.set，再 void reloadChecks()；checksController.load() 成功后 feedback.clear() 把消息抹掉。
+   - 修复：export-controller 先 `await reloadProjects(); await reloadChecks();` 再 `feedback.set(message)`，让可操作提示最后显示；测试中 reloadChecks 改为真实 feedback.clear 以覆盖回归。
+   - 重建后真实 GUI 重验：点击“继续导出已采用版”后 2s 仍显示“版本已变化，请重新选择导出版本”（当前 Revision 11，导出面板 prepared 为旧 Revision 10）。
+   - 点击“准备导出”重新预检 → 显示“Revision 11 · 2 个场景 · 10.0 秒”→继续导出→“已绑定 Revision 11 / 本次导出已忽略草稿 1 份”。
+
+最新构建：桌面壳重建 5m03s，zip 25,716,162 字节，SHA-256 e80ef33eda6140782c2dcb165b0e00bebbb78db04323e3175b917563ff191f0b。

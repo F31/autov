@@ -43,11 +43,13 @@ export function createExportController({
       prepared = null;
       feedback.clear();
     } catch (error) {
-      feedback.set(errorMessageKey(error));
+      const message = errorMessageKey(error);
       if (error?.details?.reason === "export_head_changed") {
         await reloadProjects();
-        void reloadChecks();
+        await reloadChecks();
       }
+      // Reloads may clear the shared feedback; set the actionable message last.
+      feedback.set(message);
     }
     render();
   }

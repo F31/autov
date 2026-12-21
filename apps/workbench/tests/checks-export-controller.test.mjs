@@ -74,7 +74,7 @@ test("export controller prepares, confirms and recovers export_head_changed", as
     feedback,
     errorMessageKey: (error) => `mapped:${error.details?.reason ?? "generic"}`,
     reloadProjects: async () => { reloadProjects += 1; },
-    reloadChecks: async () => { reloadChecks += 1; }
+    reloadChecks: async () => { reloadChecks += 1; feedback.clear(); }
   });
   await controller.prepare();
   assert.equal(controller.prepared.head_revision_id, "r7");

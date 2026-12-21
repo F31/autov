@@ -930,3 +930,6 @@
 
 ## 补记：AI 助手“打开选中文本预演”焦点转移真机验证
 - 未配置模型时 AI 助手显示手工预演路径与当前选区对象；点击“打开选中文本预演”后助手关闭，focused 控件变为文本 Inspector 的“选中文本内容”textarea（selection [10,0]），验证从助手到手工编辑的焦点衔接。未改运行时代码。
+
+## 补记：导出 head-change 错误提示不再被 reloadChecks 清空
+- 真实 GUI 发现：Revision10 准备导出→改稿采用到 Revision11→确认旧 prepared 导出时，“版本已变化，请重新选择导出版本”被 reloadChecks 的 feedback.clear 很快抹掉，用户看不到错误下一步。修复 export-controller：先 await reloadProjects/reloadChecks 再 feedback.set(message)；测试将 reloadChecks 改为 feedback.clear 以触发回归。重建后真实 GUI 重验提示持续显示（2s 后仍在），再点准备导出显示 Revision11·2场景·10.0秒→继续导出→已绑定 Revision 11/忽略草稿1份。Node 测试 165 passed。桌面壳重建 5m03s，最新 zip 25,716,162 字节，SHA-256 e80ef33eda6140782c2dcb165b0e00bebbb78db04323e3175b917563ff191f0b。
