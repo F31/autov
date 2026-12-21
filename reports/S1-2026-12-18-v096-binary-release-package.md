@@ -576,3 +576,6 @@
 
 ## 2026-12-21 补记：真实时间轴轨道片段可选择打包
 - timeline 真实 track clips 可点击选择 kind=clip 选区，Timeline Inspector 显示所选 track/clip/来源；桌面壳重建 4m55s，最新 zip 25,709,485 字节，SHA-256 70377823b1e411d73e22ca9968786233865fdd3cad2bf7b99b9a5764ea765158，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：Host 恢复位置 Save/Get 齐套接入打包
+- tauri-bridge 新增 save_resume_position/get_resume_position 映射，工作台优先读 Host resume_position 并按 revision 匹配覆盖本地，视图/选区/播放头 250ms 防抖写 Host、切项目/离页立即 flush，本地为回退；桌面壳重建 3m02s，最新 zip 25,710,891 字节，SHA-256 40be29384d24ce94ca4c30c76c943d08f8fa3fcb346f9e52cbaafaf0d04d8446，17 个 manifest 文件/18 条校验和全部一致。

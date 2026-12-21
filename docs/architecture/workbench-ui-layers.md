@@ -8,7 +8,7 @@
    - `contracts/autov-contracts` 定义请求、响应与领域对象。
    - `apps/autov-app` 是唯一 Host 用例入口；前端从不直接读写领域数据。
 2. **Bridge / Adapter**
-   - `apps/workbench/src/tauri-bridge.mjs` 只把 UI 意图映射为带 `method` 的 HostRequest，并校验响应变体。
+   - `apps/workbench/src/tauri-bridge.mjs` 只把 UI 意图映射为带 `method` 的 HostRequest，并校验响应变体；新增 save_resume_position/get_resume_position 映射，EditorSelection 稳定 ID 与 Host snake 结构互转，playheadMs 与 RationalTime(1000) 互转，response 变体 resume_position。
    - `apps/workbench/src/host-adapter.mjs` 规整项目卡片投影。
    - 业务错误不吞掉为假成功；Host 结构化错误继续保留到 UI 文案映射。
 3. **Session state**
@@ -29,7 +29,7 @@
    - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）与 resetForProjectSwitch，渲染由工作台注入。
    - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 经注入 bridge/context/isCurrentResponse 读取 Composition，加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
-   - `workspace-session.mjs`：非权威本地位置记忆；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/Revision/领域事实；storage 失败静默隔离。
+   - `workspace-session.mjs`：本地位置缓存/回退；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/领域事实；工作台优先从 Host get_resume_position 读取（revisionId 与当前匹配时覆盖本地），Host 不可用/无桥接方法回退本地；视图/选区/播放头变化经 250ms 防抖调用 save_resume_position，切项目/离页立即 flush。
    - `selection-recovery.mjs`：纯 selection 兼容性检查；object/clip 目标在最新 Composition 中不存在时回到所属 scene 或 none，不复用序号，返回 editor.targetMissing 提示键；scene 缺失回退首个可用 scene。
    - `app.mjs` 保存短期 UI 状态（例如当前打开详情、筛选条件、候选预览），不保存第二份领域事实。
 4. **Pure helpers**

@@ -444,3 +444,49 @@ test("Tauri bridge maps project asset attach and reference listing", async () =>
   assert.equal(requests[1].method, "list_project_assets");
   assert.equal(requests[2].method, "detach_asset");
 });
+
+test("Tauri bridge maps Host resume position save/read with flattened playhead ms", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    return {
+      response: "resume_position",
+      content: {
+        workspace_id: "ws-session",
+        project_id: "p1",
+        actor_id: "alice",
+        revision_id: "r7",
+        view: "storyboard",
+        selection: { kind: "clip", track_id: "audio-1", clip_id: "clip-1" },
+        playhead: { ticks: 1500, timebase_num: 1, timebase_den: 1000 },
+        schema_version: 1,
+        updated_at_ms: 1700000000000
+      }
+    };
+  }, { workspaceId: "ws-session" });
+  const saved = await bridge.saveResumePosition({
+    actorId: "alice",
+    projectId: "p1",
+    revisionId: "r7",
+    view: "storyboard",
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    playheadMs: 1500
+  });
+  assert.equal(requests[0].method, "save_resume_position");
+  assert.equal(requests[0].workspace_id, "ws-session");
+  assert.equal(requests[0].project_id, "p1");
+  assert.equal(requests[0].actor_id, "alice");
+  assert.equal(requests[0].revision_id, "r7");
+  assert.equal(requests[0].view, "storyboard");
+  assert.deepEqual(requests[0].selection, { kind: "clip", track_id: "audio-1", clip_id: "clip-1" });
+  assert.deepEqual(requests[0].playhead, { ticks: 1500, timebase_num: 1, timebase_den: 1000 });
+  assert.equal(saved.playheadMs, 1500);
+  assert.deepEqual(saved.selection, { kind: "clip", trackId: "audio-1", clipId: "clip-1" });
+  const loaded = await bridge.getResumePosition({ actorId: "alice", projectId: "p1" });
+  assert.equal(requests[1].method, "get_resume_position");
+  assert.equal(requests[1].workspace_id, "ws-session");
+  assert.equal(loaded.revisionId, "r7");
+  assert.equal(loaded.view, "storyboard");
+  assert.equal(loaded.selection.trackId, "audio-1");
+  assert.equal(loaded.playheadMs, 1500);
+});

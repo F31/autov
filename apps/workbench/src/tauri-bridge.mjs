@@ -1,4 +1,5 @@
 import { HostContractError, HostUnavailableError } from "./host-adapter.mjs";
+import { durationSeconds } from "./format.mjs";
 
 export class HostRpcError extends Error {
   constructor(error) {
@@ -8,6 +9,42 @@ export class HostRpcError extends Error {
     this.details = error?.details ?? null;
     this.retryable = error?.retryable ?? false;
   }
+}
+
+function selectionToHost(selection) {
+  if (!selection || selection.kind === "none") return { kind: "project_root" };
+  if (selection.kind === "scene") return { kind: "scene", scene_id: selection.sceneId };
+  if (selection.kind === "object") {
+    return { kind: "object", scene_id: selection.sceneId, object_id: selection.objectId };
+  }
+  if (selection.kind === "segment") return { kind: "segment", segment_id: selection.segmentId };
+  if (selection.kind === "clip") {
+    return { kind: "clip", track_id: selection.trackId, clip_id: selection.clipId ?? null };
+  }
+  throw new HostContractError(`Unsupported editor selection kind: ${String(selection.kind)}`);
+}
+
+function selectionFromHost(selection) {
+  if (!selection || selection.kind === "project_root") return { kind: "none" };
+  if (selection.kind === "scene") return { kind: "scene", sceneId: selection.scene_id };
+  if (selection.kind === "object") {
+    return { kind: "object", sceneId: selection.scene_id, objectId: selection.object_id };
+  }
+  if (selection.kind === "segment") return { kind: "segment", segmentId: selection.segment_id };
+  if (selection.kind === "clip") {
+    return { kind: "clip", trackId: selection.track_id, clipId: selection.clip_id ?? null };
+  }
+  return { kind: "none" };
+}
+
+function normalizeResumePosition(content) {
+  return {
+    revisionId: content.revision_id,
+    view: content.view,
+    selection: selectionFromHost(content.selection),
+    playheadMs: Math.max(0, durationSeconds(content.playhead) * 1000),
+    updatedAtMs: content.updated_at_ms ?? null
+  };
 }
 
 /**
@@ -98,6 +135,38 @@ export function createTauriBridge(invoke, options = {}) {
         throw new HostContractError("Host revision response is missing composition.scenes");
       }
       return content;
+    },
+    async saveResumePosition({ actorId, projectId, revisionId, view, selection, playheadMs }) {
+      const content = await call(
+        {
+          method: "save_resume_position",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId),
+          revision_id: revisionId,
+          view,
+          selection: selectionToHost(selection),
+          playhead: {
+            ticks: Math.max(0, Math.max(0, Math.round(Number(playheadMs) || 0))),
+            timebase_num: 1,
+            timebase_den: 1000
+          }
+        },
+        "resume_position"
+      );
+      return content ? normalizeResumePosition(content) : null;
+    },
+    async getResumePosition({ actorId, projectId }) {
+      const content = await call(
+        {
+          method: "get_resume_position",
+          workspace_id: workspaceId,
+          project_id: requireProject(projectId),
+          actor_id: requireActor(actorId)
+        },
+        "resume_position"
+      );
+      return content ? normalizeResumePosition(content) : null;
     },
     async listEditingDrafts({ actorId, projectId }) {
       const content = await call(

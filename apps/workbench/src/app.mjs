@@ -86,14 +86,33 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   const runtimeWorkspaceId = workspaceIdOption ?? bridge?.workspaceId ?? null;
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
+  let resumeSaveTimer = null;
 
-  function rememberCurrentPosition() {
+  function rememberCurrentPosition({ immediate = false } = {}) {
     if (!context.projectId) return;
-    rememberProjectPosition(storage, runtimeWorkspaceId, actorId, context.projectId, {
+    const position = {
       view: context.view,
       selection: context.selection,
       playheadMs: context.playheadMs
-    });
+    };
+    rememberProjectPosition(storage, runtimeWorkspaceId, actorId, context.projectId, position);
+    if (!context.revisionId || typeof bridge?.saveResumePosition !== "function") return;
+    const snapshot = {
+      actorId,
+      projectId: context.projectId,
+      revisionId: context.revisionId,
+      ...position
+    };
+    if (resumeSaveTimer !== null) {
+      globalThis.clearTimeout(resumeSaveTimer);
+      resumeSaveTimer = null;
+    }
+    const send = () => {
+      resumeSaveTimer = null;
+      void bridge.saveResumePosition(snapshot).catch(() => {});
+    };
+    if (immediate) send();
+    else resumeSaveTimer = globalThis.setTimeout(send, 250);
   }
 
   function reconcileLoadedSelection(revision) {
@@ -1006,7 +1025,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         return false;
       }
     }
-    rememberCurrentPosition();
+    rememberCurrentPosition({ immediate: true });
     context = switchProjectContext(context, project);
     const savedPosition = readProjectPosition(storage, runtimeWorkspaceId, actorId, project.projectId);
     if (savedPosition) {
@@ -1017,7 +1036,34 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         playheadMs: savedPosition.playheadMs
       };
     }
-    rememberCurrentPosition();
+    rememberProjectPosition(storage, runtimeWorkspaceId, actorId, project.projectId, {
+      view: context.view,
+      selection: context.selection,
+      playheadMs: context.playheadMs
+    });
+    if (context.revisionId && typeof bridge?.getResumePosition === "function") {
+      const switchedGeneration = context.generation;
+      let remote = null;
+      try {
+        remote = await bridge.getResumePosition({ actorId, projectId: project.projectId });
+      } catch {
+        remote = null;
+      }
+      if (context.projectId !== project.projectId) return false;
+      if (remote && context.generation === switchedGeneration && remote.revisionId === context.revisionId) {
+        context = {
+          ...context,
+          view: remote.view,
+          selection: remote.selection,
+          playheadMs: remote.playheadMs
+        };
+        rememberProjectPosition(storage, runtimeWorkspaceId, actorId, project.projectId, {
+          view: context.view,
+          selection: context.selection,
+          playheadMs: context.playheadMs
+        });
+      }
+    }
     checksController.reset();
     exportController.reset();
     feedback.reset();
@@ -1089,7 +1135,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
   if (typeof globalThis.addEventListener === "function") {
     const flushDraftOnLeave = () => {
-      rememberCurrentPosition();
+      rememberCurrentPosition({ immediate: true });
       void draftsController.flush();
     };
     globalThis.addEventListener("pagehide", flushDraftOnLeave);

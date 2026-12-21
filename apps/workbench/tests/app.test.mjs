@@ -1341,6 +1341,47 @@ test("animation add/remove previews and storyboard scene reorder use real Host p
   assert.deepEqual(requests[2].commands[0].placement.ordered_refs, ["scene-2", "scene-1"]);
 });
 
+test("workbench prefers authoritative Host resume position and saves later position changes", async () => {
+  const memory = new Map();
+  const storage = {
+    getItem: (key) => memory.get(key) ?? null,
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key)
+  };
+  rememberProjectPosition(storage, "ws1", "alice", "p1", {
+    view: "storyboard",
+    selection: { kind: "scene", sceneId: "scene-1" },
+    playheadMs: 0
+  });
+  const saved = [];
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async getResumePosition({ projectId }) {
+      assert.equal(projectId, "p1");
+      return { revisionId: "r7", view: "timeline", selection: { kind: "none" }, playheadMs: 500 };
+    },
+    async saveResumePosition(position) {
+      saved.push(position);
+      return { ...position, updatedAtMs: 1 };
+    }
+  };
+  const controller = createWorkbench({ bridge, document: new FakeDocument(), actorId: "alice", workspaceId: "ws1", storage });
+  await controller.load();
+  let state = controller.getState();
+  assert.equal(state.context.projectId, "p1");
+  assert.equal(state.context.view, "timeline");
+  assert.equal(state.context.playheadMs, 500);
+  controller.changeView("animation");
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].view, "animation");
+  assert.equal(saved[0].revisionId, "r7");
+  assert.equal(saved[0].actorId, "alice");
+});
+
 test("new project form creates a real Host project and opens it", async () => {
   const document = new FakeDocument();
   let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];

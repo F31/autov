@@ -833,3 +833,9 @@
 ## 补记：动画/调序 UI 到 Host preview 的应用级集成回归
 - 新增 app.test 用例：真实装配 createWorkbench + 真实 revision；animation 视图选中 layer 后，UI 输入动画结束秒/值并点击预览，断言 previewChange 发出 add_animation（target layer-1、property opacity、values [1,0.25]）；点击预览移除断言 remove_animation（anim-1）；切 storyboard 点击后移按钮断言 set_primary_placement（ordered_refs 交换 scene-1/scene-2）。
 - 该用例验证上一轮修正后的 animation props 接线和 storyboard reorder props 真正到达正确 Inspector/回调；Node 测试合计 144 passed / 0 failed。本轮仅测试/文档变更，未改变运行时代码，最新部署包仍为上一条记录 25,709,485 字节。
+
+## 补记：R4 Phase 1 Host Resume Position 权威接入
+- tauri-bridge 新增 saveResumePosition/getResumePosition：构造 save_resume_position/get_resume_position HostRequest，EditorSelection 与 Host kind snake 结构互转（none↔project_root、scene/object/segment/clip stable ID），playheadMs↔RationalTime(1/1000)互转，response resume_position 归一化 {revisionId,view,selection,playheadMs,updatedAtMs}；requireActor/Project/workspaceId 注入保持。
+- app 的 rememberCurrentPosition：本地仍写 workspace-session 回退，同时 250ms 防抖调用 Host saveResumePosition；切换项目前/离页立即 flush（immediate）；switchProject 在设置上下文并应用本地缓存后，若 bridge.getResumePosition 可用则读取 Host，revisionId 与当前匹配且 context generation/project 未变时覆盖 view/selection/playhead 并写回本地缓存；Host 缺失或失败回退本地，不阻塞切换。
+- 新增 tauri-bridge 映射测试（workspace/actor/revision/selection/playhead 与归一化）及 app 测试（预置本地 storyboard，Host 返回 timeline+playheadMs 500 覆盖，随后 changeView animation 防抖保存 view animation）；Node 测试合计 146 passed / 0 failed。
+- 桌面壳重建 3m02s，最新部署包 25,710,891 字节，SHA-256 40be29384d24ce94ca4c30c76c943d08f8fa3fcb346f9e52cbaafaf0d04d8446。
