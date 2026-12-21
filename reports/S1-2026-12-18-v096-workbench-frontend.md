@@ -927,3 +927,6 @@
 ## 补记：双窗口草稿冲突与“刷新草稿”恢复（15.6 / 两窗口并发）
 - 真实两窗口（同一 Host/workspace）并发：两窗初始草稿 seq5；A 保存→seq6；B 旧 seq5 保存→真实 draft_conflict 提示“序号冲突…未静默覆盖…请复制内容并刷新草稿后再保存”，输入保留。发现缺口：错误文案要求刷新草稿但 UI 无入口。修复 workbench-left-pane 在 saveErrorKey=drafts.errorConflict 时渲染“刷新草稿”按钮（onRefreshDrafts→draftsController.load；i18n drafts.refresh），保留输入刷新 seq。重建后真实 GUI：B 刷新草稿→seq 6、输入保留、冲突消失→再保存成功 seq7/已保存。新增 controller 与 left-pane 2 项测试，Node 测试 165 passed / 0 failed。
 - 桌面壳重建 5m23s，最新 zip 25,715,916 字节，SHA-256 c311536d796fa971b7f15783c24c64baa8726601567a63029387e7be245cd7e8。
+
+## 补记：AI 助手“打开选中文本预演”焦点转移真机验证
+- 未配置模型时 AI 助手显示手工预演路径与当前选区对象；点击“打开选中文本预演”后助手关闭，focused 控件变为文本 Inspector 的“选中文本内容”textarea（selection [10,0]），验证从助手到手工编辑的焦点衔接。未改运行时代码。

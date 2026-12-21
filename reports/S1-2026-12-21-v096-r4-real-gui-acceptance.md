@@ -250,3 +250,9 @@
    - 新增 drafts-controller 测试（冲突→load 刷新 seq→save 成功）与 left-pane 测试（仅 errorConflict 显示刷新按钮且点击触发 onRefreshDrafts）。
 
 最新构建：桌面壳重建 5m23s，zip 25,715,916 字节，SHA-256 c311536d796fa971b7f15783c24c64baa8726601567a63029387e7be245cd7e8。
+
+## 追加真实 GUI 验证：AI 助手“打开选中文本预演”焦点转移
+
+34. **从助手边界到文本 Inspector 的手工路径**
+   - AI 设置已恢复默认关闭：打开 AI 助手显示“模型推理尚未接入；可继续使用右侧手工预演路径。当前选区：对象 layer-1797821152224-3 / 打开选中文本预演 / 关闭助手”。
+   - 点击“打开选中文本预演”：助手关闭，focused 控件变为右侧文本 Inspector 的 `Edit "选中文本内容"`（selection [10,0]），即焦点确实落在文本编辑框。
