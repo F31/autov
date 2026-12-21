@@ -582,3 +582,6 @@
 
 ## 2026-12-21 补记：Host ProjectCard 恢复位置归一化与最近项目自动恢复打包
 - host-adapter 归一化 resume_position；启动自动恢复按 Host 项目卡 updatedAtMs 最新项目；项目卡显示上次视图；桌面壳重建 5m10s，最新 zip 25,711,376 字节，SHA-256 a552102e52005e4bba09ae3a1fa7ec2b44b1354c58f273cdea481d1abab3f022，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：AI 建议主动 stale 失效打包
+- render 前 checkStale 主动校验 pending 目标/源文本/Revision，变化即 stale 并隐藏旧结果；桌面壳重建 3m53s，最新 zip 25,711,777 字节，SHA-256 dccdf68f0813caf5d0d7189132b31d4e6eea2bed419e4060126f91716c4043e7，17 个 manifest 文件/18 条校验和全部一致。

@@ -219,3 +219,33 @@ test("assistant uses a bound text selection range as source and passes it to app
   assert.equal(assistant.apply(), false);
   assert.equal(assistant.state, "stale");
 });
+
+test("assistant proactively marks a pending suggestion stale before apply", async () => {
+  let source = "原始口播";
+  let target = { sceneId: "scene-1", layerId: "layer-1", revisionId: "r7" };
+  const assistant = createAssistantController({
+    provider: { async complete() { return { text: "建议" }; } },
+    settings: { configured: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m" },
+    getSourceText: () => source,
+    getTarget: () => target,
+    isTargetCurrent: (pending) => pending
+      && pending.sceneId === target.sceneId
+      && pending.layerId === target.layerId
+      && pending.revisionId === target.revisionId,
+    applyText: () => {},
+    render: () => {}
+  });
+  await assistant.generate("rewrite");
+  assert.equal(assistant.state, "ready");
+  source = "手工改写";
+  assert.equal(assistant.checkStale(), true);
+  assert.equal(assistant.state, "stale");
+  assert.equal(assistant.errorKey, "assistant.error.targetChanged");
+  assert.equal(assistant.apply(), false);
+  assistant.dismiss();
+  source = "原始口播";
+  await assistant.generate("concise");
+  target = { ...target, revisionId: "r8" };
+  assert.equal(assistant.checkStale(), true);
+  assert.equal(assistant.state, "stale");
+});

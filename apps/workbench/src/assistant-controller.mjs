@@ -129,6 +129,19 @@ export function createAssistantController({
     render();
   }
 
+  function checkStale() {
+    if (!result || !["ready", "applied"].includes(state)) return false;
+    if (typeof getTarget !== "function") return false;
+    const currentTarget = getTarget();
+    const currentSource = String(getSourceText?.() ?? "").trim();
+    if (!currentTarget || !isTargetCurrent(pendingTarget) || !pendingSource || currentSource !== pendingSource) {
+      state = "stale";
+      errorKey = "assistant.error.targetChanged";
+      return true;
+    }
+    return false;
+  }
+
   function reset() {
     generation += 1;
     state = "idle";
@@ -142,6 +155,7 @@ export function createAssistantController({
     get action() { return pendingAction; },
     generate,
     apply,
+    checkStale,
     dismiss,
     reset
   };

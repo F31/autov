@@ -330,6 +330,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   function render() {
+    assistant.checkStale();
     if (!root) return;
     const activeFocusKey = getFocusKey(document.activeElement);
     root.replaceChildren();

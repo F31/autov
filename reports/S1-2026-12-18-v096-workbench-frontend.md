@@ -846,3 +846,8 @@
 - projects-page 卡片新增 projects.resumeView “上次位置：{view}” 文案（中英文），使用真实 Host resumePosition.view；保留 draftSummary 草稿数量。
 - 新增应用测试：两个 Host 项目卡分别有不同 updated_at_ms 的 resume_position，断言加载自动进入最新 p2、view animation、selection scene-2、playheadMs 250；Node 测试合计 147 passed / 0 failed。
 - 桌面壳重建 5m10s，最新部署包 25,711,376 字节，SHA-256 a552102e52005e4bba09ae3a1fa7ec2b44b1354c58f273cdea481d1abab3f022。
+
+## 补记：R4 AI 建议主动 stale
+- assistant-controller 新增 checkStale()：仅对 state ready/applied 的 pending suggestion 检查 getTarget/current target/isTargetCurrent/source snapshot；任一变化即 state=stale、errorKey=assistant.error.targetChanged，返回 true；app render 开头调用 assistant.checkStale()（非渲染型，不递归）。旧结果因 state 不在 ready/applied 不再显示，apply 前校验仍保留。
+- 新增 assistant 测试：生成 ready 后改源文本，checkStale 返回 true/状态 stale/apply false；重新生成后改 target revision 也立即 stale。Node 测试合计 148 passed / 0 failed。
+- 桌面壳重建 3m53s，最新部署包 25,711,777 字节，SHA-256 dccdf68f0813caf5d0d7189132b31d4e6eea2bed419e4060126f91716c4043e7。
