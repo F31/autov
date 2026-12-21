@@ -110,3 +110,28 @@ test("animation preview builder emits RemoveAnimation for a stable animation id"
   });
   assert.throws(() => requestRemoveAnimation({ ...common, sceneId: "scene-1", animationId: " " }), /must not be empty/);
 });
+
+test("scene-scoped preview commands bind the real scene target for proposal scope", () => {
+  const sceneTarget = [{ kind: "scene", scene_id: "scene-1" }];
+  const requests = [
+    requestSetLayerText({ ...common, sceneId: "scene-1", layerId: "layer-1", text: "txt" }),
+    requestSceneDuration({
+      ...common, sceneId: "scene-1", seconds: "2", previous: { timebase_num: 1, timebase_den: 1 }
+    }),
+    requestRemoveLayer({ ...common, sceneId: "scene-1", layerId: "layer-1" }),
+    requestRemoveScene({ ...common, sceneId: "scene-1" }),
+    requestLayerOpacity({ ...common, sceneId: "scene-1", layerId: "layer-1", opacity: "0.5" }),
+    requestLayerTransform({
+      ...common, sceneId: "scene-1", layerId: "layer-1",
+      candidate: { x: "0", y: "0", scaleX: "1", scaleY: "1", rotation: "0" }
+    }),
+    requestAddAnimation({
+      ...common, sceneId: "scene-1", layerId: "layer-1", animationId: "a1",
+      property: "opacity", seconds: "1", value: "0.5", startValue: 1
+    }),
+    requestRemoveAnimation({ ...common, sceneId: "scene-1", animationId: "a1" })
+  ];
+  for (const request of requests) assert.deepEqual(request.targets, sceneTarget);
+  assert.deepEqual(requestAddScene({ ...common, sceneId: "scene-new" }).targets, [{ kind: "project_root" }]);
+  assert.deepEqual(requestCommandsPreview({ ...common, commands: [{ command: "add_scene" }] }).targets, [{ kind: "project_root" }]);
+});

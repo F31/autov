@@ -796,3 +796,9 @@
 - 关闭工具抽屉仅改变 toolPanel 并 render，不清 candidate preview/state；导出“查看草稿”路径仍单独关闭并聚焦草稿输入。
 - 新增应用级测试：打开候选抽屉、预览后 Escape 关闭，断言候选标题消失、焦点回到 tool.candidate，再次打开仍显示 Adopt candidate；Node 测试合计 138 passed / 0 failed。
 - 桌面壳重建 5m10s，最新部署包 25,706,662 字节，SHA-256 ce18d18b735168e106ba42ff910071a456929a74a2be563459b0e8c147fa70dd。
+
+## 补记：R4 Phase 3 Proposal 目标范围收紧
+- preview-requests 的 base 支持 targets 参数；文本/场景时长/添加图层/移除图层与场景/透明度/变换/增加动画/移除动画共 11 个 scene-scoped builder 改为 targets=[{kind:"scene",scene_id}]；add_scene 与 requestCommandsPreview 保持 project_root。
+- 核对 Host proposal.rs：PreviewChangeResult 与 ProposalRecord 已持久化 Targets、base_revision_id、commands、command_digest、changed_objects、affected_scene_ids、warnings、missing_requirements、disposition、adopted_revision_id；validate_target_scope 对 Scene 目标约束命令范围，故收紧后 AI/手工 preview 都记录真实场景目标，不是前端自造 CreationProposal；AI 建议采用后触发的 previewTextRewrite 即写该 ProposalRecord，仍未新增独立 AI 元数据字段/审批动作表。
+- 新增 preview-requests 测试验证 8 类 scene-scoped commands targets 与 project_root 命令对照；Node 测试合计 139 passed / 0 failed。
+- 桌面壳重建 3m59s，最新部署包 25,706,713 字节，SHA-256 efd19a5489e849b291d5fadf6c0974cc59fd858c5458b00f63601a648a187e05。

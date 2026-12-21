@@ -5,12 +5,12 @@
 const TARGETS = [{ kind: "project_root" }];
 const DEFAULT_TRANSFORM = { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 };
 
-function base({ actorId, projectId, baseRevisionId, commands }) {
+function base({ actorId, projectId, baseRevisionId, commands, targets = TARGETS }) {
   return {
     actorId,
     projectId,
     baseRevisionId,
-    targets: TARGETS,
+    targets,
     inputDrafts: [],
     commands
   };
@@ -26,6 +26,7 @@ export function requestCommandsPreview({ actorId, projectId, baseRevisionId, com
 export function requestSetLayerText({ actorId, projectId, baseRevisionId, sceneId, layerId, text }) {
   if (text.trim().length === 0) throw new TypeError("candidate text must not be empty");
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -38,6 +39,7 @@ export function requestSceneDuration({ actorId, projectId, baseRevisionId, scene
   if (!Number.isFinite(value) || value <= 0) throw new TypeError("scene duration must be positive");
   const ticks = Math.max(1, Math.round((value * previous.timebase_den) / previous.timebase_num));
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -64,6 +66,7 @@ export function requestAddScene({ actorId, projectId, baseRevisionId, sceneId })
 
 export function requestAddTextLayer({ actorId, projectId, baseRevisionId, sceneId, layerId, text }) {
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -92,6 +95,7 @@ export function requestAddTextLayer({ actorId, projectId, baseRevisionId, sceneI
 
 export function requestAddRectLayer({ actorId, projectId, baseRevisionId, sceneId, layerId }) {
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -117,6 +121,7 @@ export function requestAddRectLayer({ actorId, projectId, baseRevisionId, sceneI
 
 export function requestAddImageLayer({ actorId, projectId, baseRevisionId, sceneId, layerId, reference }) {
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -141,6 +146,7 @@ export function requestAddImageLayer({ actorId, projectId, baseRevisionId, scene
 
 export function requestRemoveLayer({ actorId, projectId, baseRevisionId, sceneId, layerId }) {
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -150,6 +156,7 @@ export function requestRemoveLayer({ actorId, projectId, baseRevisionId, sceneId
 
 export function requestRemoveScene({ actorId, projectId, baseRevisionId, sceneId }) {
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -163,6 +170,7 @@ export function requestLayerOpacity({ actorId, projectId, baseRevisionId, sceneI
     throw new RangeError("layer opacity must be between 0 and 1");
   }
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -182,6 +190,7 @@ export function requestLayerTransform({ actorId, projectId, baseRevisionId, scen
     throw new RangeError("layer transform is invalid");
   }
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -213,6 +222,7 @@ export function requestAddAnimation({
   const endTicks = Math.round(durationSeconds * 1000);
   if (endTicks <= 0) throw new RangeError("animation time must be at least 1ms");
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,
@@ -237,6 +247,7 @@ export function requestRemoveAnimation({ actorId, projectId, baseRevisionId, sce
     throw new TypeError("animation id must not be empty");
   }
   return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
     actorId,
     projectId,
     baseRevisionId,

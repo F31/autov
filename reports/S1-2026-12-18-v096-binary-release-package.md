@@ -561,3 +561,6 @@
 
 ## 2026-12-21 补记：工具抽屉 Escape 关闭与触发按钮回焦打包
 - 工具抽屉支持 Escape 关闭并把焦点恢复到 tool.checks/tool.export/tool.candidate，关闭不取消候选预览；桌面壳重建 5m10s，最新 zip 25,706,662 字节，SHA-256 ce18d18b735168e106ba42ff910071a456929a74a2be563459b0e8c147fa70dd，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：场景作用域预览 targets 收紧打包
+- scene-scoped preview 命令 targets 由 project_root 收紧为真实 scene 目标，ProposalRecord 目标/影响范围更准确；桌面壳重建 3m59s，最新 zip 25,706,713 字节，SHA-256 efd19a5489e849b291d5fadf6c0974cc59fd858c5458b00f63601a648a187e05，17 个 manifest 文件/18 条校验和全部一致。
