@@ -7,7 +7,8 @@ export function renderTimeline({
   copy,
   composition,
   selection,
-  onSelectScene = () => {}
+  onSelectScene = () => {},
+  onSelectClip = () => {}
 }) {
   const timeline = element(document, "div");
   timeline.className = "timeline";
@@ -54,11 +55,16 @@ export function renderTimeline({
 
   for (const track of model.rows) {
     const nodes = track.clips.map((clip) => {
-      const node = element(document, "div", copy("timeline.trackClip", {
+      const node = element(document, "button", copy("timeline.trackClip", {
         label: clip.label, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
       }));
+      node.type = "button";
       node.className = "track-clip";
-      node.setAttribute("aria-pressed", String(selection?.kind === "clip" && selection.trackId === track.id));
+      node.setAttribute("aria-pressed", String(
+        selection?.kind === "clip" && selection.trackId === track.id
+        && (!selection.clipId || selection.clipId === clip.id)
+      ));
+      node.addEventListener("click", () => onSelectClip(track.id, clip.id));
       return node;
     });
     appendRow(copy(`timeline.trackKind.${track.kind}`), nodes, { emptyKey: "timeline.trackEmpty" });

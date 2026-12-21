@@ -693,6 +693,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
           rememberCurrentPosition();
           render();
+        },
+        onSelectClip: (trackId, clipId) => {
+          void draftsController.flush();
+          feedback.clear();
+          context = selectContext(context, { kind: "clip", trackId, clipId });
+          rememberCurrentPosition();
+          render();
         }
       }));
       const totalMs = scenes.reduce((sum, scene) => sum + (
@@ -869,7 +876,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         right.append(...renderTimelineInspector({
           document,
           copy,
-          composition: revisionController.revision?.composition
+          composition: revisionController.revision?.composition,
+          selection: context.selection
         }));
       }
 

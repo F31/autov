@@ -315,6 +315,7 @@ test("storyboard and timeline components consume real scenes/layers through call
   card.click();
   assert.equal(selectedScene, "scene-1");
   let selectedFromTimeline = null;
+  let selectedClip = null;
   const timeline = renderTimeline({
     document,
     copy: (key) => key,
@@ -329,7 +330,8 @@ test("storyboard and timeline components consume real scenes/layers through call
       }]
     },
     selection: { kind: "scene", sceneId: "scene-1" },
-    onSelectScene: (id) => { selectedFromTimeline = id; }
+    onSelectScene: (id) => { selectedFromTimeline = id; },
+    onSelectClip: (trackId, clipId) => { selectedClip = [trackId, clipId]; }
   });
   const rows = timeline.children[1].children;
   const visualClips = rows[0].children[1].children;
@@ -337,6 +339,8 @@ test("storyboard and timeline components consume real scenes/layers through call
   assert.equal(visualClips[0].getAttribute("aria-pressed"), "true");
   visualClips[0].click();
   assert.equal(selectedFromTimeline, "scene-1");
+  rows[1].children[1].children[0].click();
+  assert.deepEqual(selectedClip, ["audio-1", "clip-1"]);
   assert.ok(rows.some((row) => row.className === "timeline-row unbound"));
 });
 
@@ -472,6 +476,7 @@ test("brief and timeline inspectors render injected Host goal and composition fa
   const timeline = renderTimelineInspector({
     document,
     copy: (key) => key,
+    selection: { kind: "clip", trackId: "track-1", clipId: "clip-1" },
     composition: {
       primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
       tracks: [{
@@ -491,6 +496,7 @@ test("brief and timeline inspectors render injected Host goal and composition fa
   assert.ok(timeline.some((node) => node.textContent === "inspector.primaryTrack"));
   assert.ok(timeline.some((node) => node.textContent === "inspector.trackItem"));
   assert.ok(timeline.some((node) => node.textContent === "inspector.trackItemDetail"));
+  assert.ok(timeline.some((node) => node.textContent === "inspector.selectedClip"));
 });
 
 test("animation inspector forwards controlled opacity edits and remove intent", () => {

@@ -822,3 +822,10 @@
 - app 将既有 createMediaUrl(convertFileSrc) 传入 renderStageCanvas；新增 stage.imageLayerAlt 中英文文案与 .stage-image 样式；测试新增 image layer img src/alt 断言。
 - Node 测试 143 passed / 0 failed。真实 Tauri GUI 图片解码仍待设备验收。
 - 桌面壳重建 4m05s，最新部署包 25,709,306 字节，SHA-256 0556d5484af4dd717f3352fca6f07321b5ba1ab057787009946e734550174777。
+
+## 补记：R4 Phase 2 时间轴真实 Track Clip 选择
+- timeline.mjs 将 overlay/audio/caption 真实 TrackItem 节点从 div 改为 button（type=button），点击 onSelectClip(trackId, clipId)；aria-pressed 按 selection.kind=clip、trackId 匹配并支持 clipId 精确匹配；视觉 scene clip 行为不变。
+- app 接线 onSelectClip：flush 草稿、清提示、selectContext({kind:"clip",trackId,clipId})、rememberCurrentPosition、render；仍只写 EditorContext，不写时间事实。
+- timeline-inspector 接收 selection（app 传 context.selection），当 kind=clip 显示所选 track/clip/来源；新增 inspector.selectedClip 中英文文案。
+- 扩展 format-component 测试：真实 audio clip click 返回 [trackId, clipId]；timeline inspector selection 显示 selectedClip；Node 测试 143 passed / 0 failed。轨道/片段内容编辑仍缺 Host Resolved Timeline 合同。
+- 桌面壳重建 4m55s，最新部署包 25,709,485 字节，SHA-256 70377823b1e411d73e22ca9968786233865fdd3cad2bf7b99b9a5764ea765158。

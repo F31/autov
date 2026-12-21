@@ -52,12 +52,12 @@
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
    - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），按场景进入动画编辑入口；sequential placement 时按稳定 scene id 提供前移/后移按钮（边界禁用，onMoveScene 触发 candidate previewMoveScene→Host set_primary_placement）；选择/调序意图通过注入回调，不直接写 Revision。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
-   - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，轨道 clip 只按 selection 高亮；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
+   - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，真实 track clip 可点击通过 onSelectClip(trackId, clipId) 选择 EditorContext kind=clip 并按 selection 高亮（clipId 缺失时按 track 匹配）；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
    - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。
    - `components/stage-canvas.mjs`：预览工具条与 canvas；真实 Text/Rect/Image 属性生成 DOM 样式；Image 图层通过注入 mediaUrl(content_hash) 在图层按钮内渲染真实 `img`（src 为受控 autov-media URL、alt 为真实 asset id），无 adapter/不支持类型回退文案占位；图层选择通过 onSelectLayer 回调，不持有状态。
    - `components/transport.mjs`：播放/上一/下一/scrub/timecode 控件；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 状态归工作台。
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。
-   - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒。
+   - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒；selection.kind=clip 时显示所选片段 track/clip/来源。
    - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations 与 keyframes（time/value），无动画显示缺口；新增属性/结束秒/结束值输入与“预览添加动画”按钮（候选 kind=layer-animation），显示 from→to 差异；每个动画有精确 animation id 的“预览移除此动画”按钮（kind=remove-animation）；所有 preview/remove 意图通过回调交回工作台，不直接修改动画事实。
    - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
    - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；监听 select/keyup/mouseup 上报 selection range；preview/selection 回调交回工作台。

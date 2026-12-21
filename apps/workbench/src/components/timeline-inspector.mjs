@@ -1,8 +1,18 @@
 import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
 /** Read-only inspector for the real timeline composition tracks/placement. */
-export function renderTimelineInspector({ document, copy, composition }) {
+export function renderTimelineInspector({ document, copy, composition, selection = null }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
+  if (selection?.kind === "clip") {
+    const track = (composition?.tracks ?? []).find((item) => item.id === selection.trackId);
+    const clip = (track?.items ?? []).find((item) => item.id === selection.clipId);
+    nodes.push(element(document, "p", copy("inspector.selectedClip", {
+      track: selection.trackId ?? "—",
+      clip: selection.clipId ?? "—",
+      source: clip?.source?.kind === "scene" ? clip.source.scene_id
+        : clip?.source?.asset?.asset_id ?? "—"
+    })));
+  }
   const primary = composition?.primary_scene_track;
   if (primary) {
     nodes.push(element(document, "p", copy("inspector.primaryTrack", { id: primary.id })));

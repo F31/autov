@@ -573,3 +573,6 @@
 
 ## 2026-12-21 补记：舞台真实 Image 图层媒体预览打包
 - stage-canvas Image 图层通过 mediaUrl(content_hash) 渲染真实 autov-media img；桌面壳重建 4m05s，最新 zip 25,709,306 字节，SHA-256 0556d5484af4dd717f3352fca6f07321b5ba1ab057787009946e734550174777，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：真实时间轴轨道片段可选择打包
+- timeline 真实 track clips 可点击选择 kind=clip 选区，Timeline Inspector 显示所选 track/clip/来源；桌面壳重建 4m55s，最新 zip 25,709,485 字节，SHA-256 70377823b1e411d73e22ca9968786233865fdd3cad2bf7b99b9a5764ea765158，17 个 manifest 文件/18 条校验和全部一致。
