@@ -914,3 +914,6 @@
 - drafts-controller：saveDraft/listEditingDrafts 抛错后，尽力再 listEditingDrafts；若 Host 已有同 payload.text + 同 base_revision_id 的 project_root script 草稿，按回执丢失恢复 saved、清除恢复副本并同步 drafts；若当前文本已更新则继续补存；否则维持原 failed 分类。
 - 新增测试：drafts controller reconciles a lost receipt when Host persisted the same draft（Host 已落库但响应丢失 → saveState saved、draft 列表同步、恢复副本清除）；全量 Node 测试 162 passed / 0 failed。
 - 重建（桌面壳 5m50s）后真实 GUI 冒烟：草稿文案改为“回执对账重建后的草稿保存正常”，自动保存后草稿序号 2→3，状态“已保存 / 草稿已存本机·未采用”。最新 zip 25,714,786 字节，SHA-256 689986a497fdd1afe15349d1f637319f9afddee76818fb267546a8f636147f98。
+
+## 补记：在途草稿保存与切项目竞争 app 级测试（15.6）
+- 新增 app.test：switching projects waits for an in-flight draft save to finish。p1 草稿输入→saveDraftNow 返回挂起 Promise→switchProject(p2) 等待中（context.projectId 仍 p1）→resolve 保存→switchProject 完成后 context 为 p2，保存请求仍属 p1 且只有 1 次。与既有“保存失败阻断切换并提示”测试互补。Node 测试 163 passed / 0 failed。

@@ -1657,3 +1657,55 @@ test("playback transport ticks keep focus in the selected text editor", async ()
     globalThis.clearInterval = originalClearInterval;
   }
 });
+
+test("switching projects waits for an in-flight draft save to finish", async () => {
+  const document = new FakeDocument();
+  const projects = [
+    { project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 },
+    { project_id: "p2", name: "Two", head_revision_id: "r8", head_revision_number: 8 }
+  ];
+  let resolveSave = null;
+  const requests = [];
+  let savedDrafts = [];
+  const bridge = {
+    async listProjects() { return { projects }; },
+    async listEditingDrafts({ projectId }) { return projectId === "p1" ? savedDrafts : []; },
+    saveDraft(request) {
+      requests.push(request);
+      return new Promise((resolve) => {
+        resolveSave = () => {
+          savedDrafts = [{
+            draft_id: "d1",
+            draft_seq: 1,
+            kind: "script",
+            target: { kind: "project_root" },
+            base_revision_id: request.baseRevisionId,
+            payload: request.payload
+          }];
+          resolve({ draft_id: "d1", draft_seq: 1 });
+        };
+      });
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  const draftInput = descendants(document.root).find((node) =>
+    node.tagName === "textarea" && node.getAttribute("aria-label") === "Draft content");
+  assert.ok(draftInput);
+  draftInput.value = "keep while saving";
+  draftInput.dispatch("input");
+  const saving = controller.saveDraftNow();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].projectId, "p1");
+  const switching = controller.switchProject(controller.getState().projects[1]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(controller.getState().context.projectId, "p1");
+  assert.ok(resolveSave);
+  resolveSave();
+  await Promise.all([saving, switching]);
+  assert.equal(controller.getState().context.projectId, "p2");
+  assert.equal(requests.length, 1);
+});
