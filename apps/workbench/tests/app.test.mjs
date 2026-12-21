@@ -1270,6 +1270,77 @@ test("Escape closes the tool drawer, restores trigger focus and keeps the candid
   assert.equal(textOf(document.root).includes("Adopt candidate"), true);
 });
 
+test("animation add/remove previews and storyboard scene reorder use real Host preview commands", async () => {
+  const document = new FakeDocument();
+  const requests = [];
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          primary_scene_track: {
+            id: "primary",
+            placement: { mode: "sequential", ordered_refs: ["scene-1", "scene-2"], constraints: [] }
+          },
+          scenes: [
+            { id: "scene-1", duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }, layers: [
+              { id: "layer-1", opacity: 1, transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "text", text: "原文" } }
+            ], animations: [{ id: "anim-1", target_id: "layer-1", property: "opacity", keyframes: [{ time: { ticks: 0, timebase_num: 1, timebase_den: 1 }, value: 1 }] }] },
+            { id: "scene-2", duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }, layers: [] }
+          ],
+          tracks: []
+        }
+      };
+    },
+    async previewChange(payload) {
+      requests.push(payload);
+      const command = payload.commands[0];
+      return {
+        proposal_id: `prop-${requests.length}`,
+        base_revision_id: "r7",
+        changed_objects: [{ id: command.command === "remove_animation" ? command.animation_id : "changed" }],
+        input_drafts: []
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  controller.changeView("animation");
+  controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+  const seconds = descendants(document.root).find((node) =>
+    node.tagName === "input" && node.getAttribute("aria-label") === "Animation end time (seconds)");
+  const value = descendants(document.root).find((node) =>
+    node.tagName === "input" && node.getAttribute("aria-label") === "Animation end value");
+  assert.ok(seconds);
+  assert.ok(value);
+  seconds.value = "2";
+  seconds.dispatch("input");
+  value.value = "0.25";
+  value.dispatch("input");
+  clickButton(document, "Preview animation");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(requests[0].commands[0].command, "add_animation");
+  assert.equal(requests[0].commands[0].animation.target_id, "layer-1");
+  assert.equal(requests[0].commands[0].animation.property, "opacity");
+  assert.deepEqual(requests[0].commands[0].animation.keyframes.map((frame) => frame.value), [1, 0.25]);
+  clickButton(document, "Preview removing this animation");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(requests[1].commands[0].command, "remove_animation");
+  assert.equal(requests[1].commands[0].animation_id, "anim-1");
+  controller.changeView("storyboard");
+  clickButton(document, "Move scene scene-1 later");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(requests[2].commands[0].command, "set_primary_placement");
+  assert.deepEqual(requests[2].commands[0].placement.ordered_refs, ["scene-2", "scene-1"]);
+});
+
 test("new project form creates a real Host project and opens it", async () => {
   const document = new FakeDocument();
   let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];

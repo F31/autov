@@ -829,3 +829,7 @@
 - timeline-inspector 接收 selection（app 传 context.selection），当 kind=clip 显示所选 track/clip/来源；新增 inspector.selectedClip 中英文文案。
 - 扩展 format-component 测试：真实 audio clip click 返回 [trackId, clipId]；timeline inspector selection 显示 selectedClip；Node 测试 143 passed / 0 failed。轨道/片段内容编辑仍缺 Host Resolved Timeline 合同。
 - 桌面壳重建 4m55s，最新部署包 25,709,485 字节，SHA-256 70377823b1e411d73e22ca9968786233865fdd3cad2bf7b99b9a5764ea765158。
+
+## 补记：动画/调序 UI 到 Host preview 的应用级集成回归
+- 新增 app.test 用例：真实装配 createWorkbench + 真实 revision；animation 视图选中 layer 后，UI 输入动画结束秒/值并点击预览，断言 previewChange 发出 add_animation（target layer-1、property opacity、values [1,0.25]）；点击预览移除断言 remove_animation（anim-1）；切 storyboard 点击后移按钮断言 set_primary_placement（ordered_refs 交换 scene-1/scene-2）。
+- 该用例验证上一轮修正后的 animation props 接线和 storyboard reorder props 真正到达正确 Inspector/回调；Node 测试合计 144 passed / 0 failed。本轮仅测试/文档变更，未改变运行时代码，最新部署包仍为上一条记录 25,709,485 字节。
