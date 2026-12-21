@@ -933,3 +933,6 @@
 
 ## 补记：导出 head-change 错误提示不再被 reloadChecks 清空
 - 真实 GUI 发现：Revision10 准备导出→改稿采用到 Revision11→确认旧 prepared 导出时，“版本已变化，请重新选择导出版本”被 reloadChecks 的 feedback.clear 很快抹掉，用户看不到错误下一步。修复 export-controller：先 await reloadProjects/reloadChecks 再 feedback.set(message)；测试将 reloadChecks 改为 feedback.clear 以触发回归。重建后真实 GUI 重验提示持续显示（2s 后仍在），再点准备导出显示 Revision11·2场景·10.0秒→继续导出→已绑定 Revision 11/忽略草稿1份。Node 测试 165 passed。桌面壳重建 5m03s，最新 zip 25,716,162 字节，SHA-256 e80ef33eda6140782c2dcb165b0e00bebbb78db04323e3175b917563ff191f0b。
+
+## 补记：V096-T01～T08 证据矩阵
+- 新增 reports/S1-2026-12-21-v096-r4-acceptance-status.md，逐项列出 T01–T08 已验证的真实 GUI/CLI 证据、仅单测/契约证据、not_run 项与阻塞；明确当前全部未整体通过，未改 OpenSpec 勾选。
