@@ -9,7 +9,8 @@ export function createProjectMenuController({
   getContext,
   isCurrentResponse,
   reloadProjects,
-  reloadDeliveries
+  reloadDeliveries,
+  copy = (key) => key
 }) {
   let menuOpen = false;
   let versions = [];
@@ -70,7 +71,8 @@ export function createProjectMenuController({
       await bridge.restoreNamedVersion({
         actorId,
         projectId,
-        versionId: version.version_id
+        versionId: version.version_id,
+        name: copy("menu.versionCopyName", { label: version.label })
       });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       versionActionState = "restored";

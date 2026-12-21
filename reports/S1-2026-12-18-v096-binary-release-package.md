@@ -600,3 +600,6 @@
 
 ## 2026-12-21 补记：死导出与旧时间轴 i18n 清理打包
 - localChatCompletionsUrl、AUTOV_MEDIA_PROTOCOL、writeWorkspaceSession 收紧为模块内部；删除 timeline.audio/timeline.caption 4 个旧中英文键（i18n TOTAL 526→524）；未使用导出扫描 none，Node 测试 159 passed。桌面壳重建 5m57s，最新 zip 25,713,254 字节，SHA-256 eec4cacc5de0f623f8617a7c9089e92f62f0adf7e2a105c40f885b5120553eb7，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：恢复命名版本副本独立命名
+- Host RestoreNamedVersionRequest.name 已支持但前端未传；tauri-bridge.restoreNamedVersion 现支持可选 name，project-menu-controller 以 copy(menu.versionCopyName) 传“{label}（副本）”，app 注入 copy。真实 GUI 再次恢复为副本显示“送审前-验收-20261221（副本）”，项目页 4 个项目，原项目仍 1 份草稿。Node 测试 159 passed。桌面壳重建 4m45s，最新 zip 25,713,227 字节，SHA-256 6029a7c17532672b0824a0ab83e94bf15901a50582ce58b4b76c1530ed1535f9，17 个 manifest 文件/18 条校验和全部一致。

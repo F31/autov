@@ -882,3 +882,6 @@
 
 ## 补记：死导出与旧 i18n 清理
 - 扫描发现 localChatCompletionsUrl（local-ai-provider）、AUTOV_MEDIA_PROTOCOL（media-url）、writeWorkspaceSession（workspace-session）仅模块内部使用，export 收紧为内部；时间轴重写后遗留的 timeline.audio、timeline.caption 中英文 4 键无引用，删除；i18n 计数 526→524，未使用导出扫描 none。Node 测试 159 passed / 0 failed；桌面壳重建 5m57s，最新部署包 25,713,254 字节，SHA-256 eec4cacc5de0f623f8617a7c9089e92f62f0adf7e2a105c40f885b5120553eb7。
+
+## 补记：恢复命名版本副本独立命名
+- 真实 GUI 发现恢复为副本后与原件同名。Host RestoreNamedVersionRequest.name 已有，bridge 未传；现 tauri-bridge.restoreNamedVersion 支持可选 name（非空才发送），project-menu-controller.restoreVersion 以注入 copy 生成 menu.versionCopyName（zh {label}（副本）/en {label} (copy)），app 传 copy。真实 GUI 验证恢复后项目页显示“送审前-验收-20261221（副本）”，共 4 个项目（原项目仍 1 份草稿、副本无草稿）。Node 测试 159 passed；桌面壳重建 4m45s，最新部署包 25,713,227 字节，SHA-256 6029a7c17532672b0824a0ab83e94bf15901a50582ce58b4b76c1530ed1535f9。

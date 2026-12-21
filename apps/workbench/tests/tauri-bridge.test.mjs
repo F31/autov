@@ -224,6 +224,11 @@ test("Tauri bridge maps naming and restoring a named version", async () => {
   assert.equal(requests[1].method, "restore_named_version");
   assert.equal(requests[1].source_project_id, "p1");
   assert.equal(requests[1].version_id, "v1");
+  assert.equal(requests[1].name, undefined);
+  await bridge.restoreNamedVersion({
+    actorId: "alice", projectId: "p1", versionId: "v1", name: "送审前（副本）"
+  });
+  assert.equal(requests[2].name, "送审前（副本）");
 });
 
 test("Tauri bridge maps project rename copy and state actions", async () => {

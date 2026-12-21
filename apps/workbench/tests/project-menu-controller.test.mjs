@@ -47,6 +47,7 @@ test("project menu controller handles versions, backups, menu toggle and invalid
   assert.equal(controller.versions[0].version_id, "ver-1");
   await controller.restoreVersion(controller.versions[0]);
   assert.equal(calls[1].versionId, "ver-1");
+  assert.equal(calls[1].name, "menu.versionCopyName");
   assert.equal(controller.versionActionState, "restored");
   assert.equal(projectReloads, 1);
   await controller.createBackup();

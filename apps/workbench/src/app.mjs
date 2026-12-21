@@ -187,6 +187,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   const projectMenu = createProjectMenuController({
     bridge,
     actorId,
+    copy,
     render: () => render(),
     getContext: () => context,
     isCurrentResponse: isCurrentProjectResponse,

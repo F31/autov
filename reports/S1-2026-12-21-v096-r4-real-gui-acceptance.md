@@ -158,3 +158,14 @@
      4. 工作台 按钮
      5. 素材 按钮
    - 证明真实 WebView 键盘焦点可按 DOM 顺序推进到主界面控件；完整全页焦点环与读屏语义仍待后续专项验收。
+
+## 追加真实 GUI 验证：恢复命名版本副本使用独立名称
+
+21. **恢复为副本的区分命名**
+   - 真实 GUI 恢复命名版本后，项目页出现与原件同名的 `R4真实验收-20261221`，无法区分原件/副本。
+   - 核对 Host 合同：`RestoreNamedVersionRequest` 已有可选 `name: Option<String>`；tauri-bridge.restoreNamedVersion 未传。
+   - 修复：bridge 接受可选 name 并仅在非空时传入请求；project-menu-controller.restoreVersion 通过注入 copy 生成本地化副本名（`menu.versionCopyName`：中文 `{label}（副本）` / 英文 `{label} (copy)`）；app 传入 copy。
+   - 重建后真实 GUI 再次打开项目菜单 → 恢复为副本：提示“已恢复为独立副本”，项目页显示 `送审前-验收-20261221（副本）`，共 4 个项目；原验收项目仍 1 份草稿、上次位置：脚本分镜，副本无草稿。
+   - Node 测试 159 passed；新增 project-menu-controller 断言 restoreVersion 传 name；新增 tauri-bridge 断言无 name 时不传、传 name 时请求包含 name。
+
+最新构建：桌面壳重建 4m45s，zip 25,713,227 字节，SHA-256 6029a7c17532672b0824a0ab83e94bf15901a50582ce58b4b76c1530ed1535f9。
