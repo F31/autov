@@ -567,3 +567,6 @@
 
 ## 2026-12-21 补记：AI 选区级改写与 animation props 接线修正打包
 - 文本 Inspector 上报选区范围；AI 有选区只改写选区、无选区改整段口播，选区变化 stale；修正 animation candidate props 误传 text Inspector；桌面壳重建 4m33s，最新 zip 25,707,649 字节，SHA-256 0cbfaeed3b5741cedd50018883bd2b9f5a47b94cf3a235c883c9ec6308ee3ca0，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：场景顺序前移/后移预览打包
+- storyboard 新增 sequential placement 前移/后移按钮，previewMoveScene 保留 constraints 并经既有 set_primary_placement 命令预览/采用；桌面壳重建 5m24s，最新 zip 25,709,001 字节，SHA-256 5d847725fb3ab53e744d26c82c286274e6d2544df1cc89d2eadb0879bbc8cfe6，17 个 manifest 文件/18 条校验和全部一致。

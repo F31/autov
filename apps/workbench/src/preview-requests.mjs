@@ -254,3 +254,21 @@ export function requestRemoveAnimation({ actorId, projectId, baseRevisionId, sce
     commands: [{ command: "remove_animation", scene_id: sceneId, animation_id: animationId.trim() }]
   });
 }
+
+export function requestSetPrimaryPlacement({ actorId, projectId, baseRevisionId, placement }) {
+  if (!placement || !["sequential", "free"].includes(placement.mode)) {
+    throw new TypeError("primary placement requires sequential or free mode");
+  }
+  if (placement.mode === "sequential" && !Array.isArray(placement.ordered_refs)) {
+    throw new TypeError("sequential placement requires ordered_refs");
+  }
+  if (placement.mode === "free" && !Array.isArray(placement.explicit_placements)) {
+    throw new TypeError("free placement requires explicit_placements");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "set_primary_placement", placement }]
+  });
+}

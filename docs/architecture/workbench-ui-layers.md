@@ -36,7 +36,7 @@
    - `dom.mjs`：共享 DOM element 工厂，供 app、components、pages 统一复用；已删除各模块中 27 份重复本地实现。
    - `format.mjs`：RationalTime 秒数、Transform 摘要（无 DOM/Host 依赖）。
    - `inspector-defaults.mjs`：纯候选默认值同步（opacity/transform/duration/text），选定对象变化时初始化，但相同对象保留已编辑候选值；不访问 DOM/Host。
-   - `preview-requests.mjs`：纯 Host preview_change 请求构造与输入校验（text/duration/scene/layer/opacity/transform/animation）；把 UI 意图映射为真实 Command，不调用 Host、不改状态；scoped 命令（文本/时长/图层/动画）targets 绑定真实 `{kind:"scene",scene_id}`，add_scene/自由命令保持 project_root；Host 由既有 preview_change 持久化 ProposalRecord（base、commands、digest、changed_objects、affected_scene_ids、warnings、disposition）。
+   - `preview-requests.mjs`：纯 Host preview_change 请求构造与输入校验（text/duration/scene/layer/opacity/transform/animation/primary placement）；把 UI 意图映射为真实 Command，不调用 Host、不改状态；scoped 命令（文本/时长/图层/动画）targets 绑定真实 `{kind:"scene",scene_id}`，add_scene/自由命令/set_primary_placement 保持 project_root；Host 由既有 preview_change 持久化 ProposalRecord（base、commands、digest、changed_objects、affected_scene_ids、warnings、disposition）。
    - `recovery.mjs`：按 actor/project 隔离的短期本机恢复副本。
    - `locate.mjs`：稳定 CheckTarget 到选区与目标 ID 的纯映射。
    - `errors.mjs`：Host 错误到本地化下一步文案。
@@ -50,7 +50,7 @@
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
    - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId,selectionStart,selectionEnd} 与源文本快照，采用前校验目标/选区/源文本/Revision，否则 stale 不套用到新目标；采用通过 applyText(value,target) 只替换绑定选区或整段文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
-   - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；新增真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），新增按场景进入动画编辑的动作入口；选择意图通过注入回调，不写 Revision。
+   - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），按场景进入动画编辑入口；sequential placement 时按稳定 scene id 提供前移/后移按钮（边界禁用，onMoveScene 触发 candidate previewMoveScene→Host set_primary_placement）；选择/调序意图通过注入回调，不直接写 Revision。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
    - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，轨道 clip 只按 selection 高亮；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
    - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。

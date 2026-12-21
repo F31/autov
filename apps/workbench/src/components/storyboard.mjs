@@ -11,8 +11,10 @@ export function renderStoryboard({
   selectedScene,
   checks = null,
   selection = null,
+  placementMode = null,
   onSelectTextLayer = () => {},
   onOpenAnimation = () => {},
+  onMoveScene = () => {},
   onSelectScene
 }) {
   const storyboard = element(document, "div");
@@ -98,6 +100,24 @@ export function renderStoryboard({
       actions.append(open);
     }
   }
-  storyboard.append(storyHeader, cards, scriptList, actions);
+  const orderActions = element(document, "div");
+  orderActions.className = "storyboard-order-actions";
+  if (scenes.length > 1 && placementMode === "sequential") {
+    orderActions.append(element(document, "span", copy("storyboard.orderLabel")));
+    scenes.forEach((scene, index) => {
+      const earlier = element(document, "button", copy("storyboard.moveEarlier", { scene: scene.id }));
+      earlier.type = "button";
+      earlier.className = "scene-order-action";
+      earlier.disabled = index === 0;
+      earlier.addEventListener("click", () => onMoveScene(scene.id, "earlier"));
+      const later = element(document, "button", copy("storyboard.moveLater", { scene: scene.id }));
+      later.type = "button";
+      later.className = "scene-order-action";
+      later.disabled = index === scenes.length - 1;
+      later.addEventListener("click", () => onMoveScene(scene.id, "later"));
+      orderActions.append(earlier, later);
+    });
+  }
+  storyboard.append(storyHeader, cards, scriptList, actions, orderActions);
   return storyboard;
 }

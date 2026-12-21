@@ -13,6 +13,7 @@ import {
   requestRemoveLayer,
   requestRemoveScene,
   requestSceneDuration,
+  requestSetPrimaryPlacement,
   requestSetLayerText
 } from "../src/preview-requests.mjs";
 
@@ -134,4 +135,17 @@ test("scene-scoped preview commands bind the real scene target for proposal scop
   for (const request of requests) assert.deepEqual(request.targets, sceneTarget);
   assert.deepEqual(requestAddScene({ ...common, sceneId: "scene-new" }).targets, [{ kind: "project_root" }]);
   assert.deepEqual(requestCommandsPreview({ ...common, commands: [{ command: "add_scene" }] }).targets, [{ kind: "project_root" }]);
+});
+
+test("primary placement builder reorders only as a project-root preview command", () => {
+  const placement = {
+    mode: "sequential",
+    ordered_refs: ["scene-2", "scene-1"],
+    constraints: []
+  };
+  const request = requestSetPrimaryPlacement({ ...common, placement });
+  assert.equal(request.commands[0].command, "set_primary_placement");
+  assert.deepEqual(request.commands[0].placement, placement);
+  assert.deepEqual(request.targets, [{ kind: "project_root" }]);
+  assert.throws(() => requestSetPrimaryPlacement({ ...common, placement: { mode: "bad" } }), /sequential or free/);
 });

@@ -3,6 +3,7 @@ import {
   requestAddImageLayer,
   requestAddAnimation,
   requestRemoveAnimation,
+  requestSetPrimaryPlacement,
   requestAddRectLayer,
   requestAddScene,
   requestAddTextLayer,
@@ -30,7 +31,8 @@ export function createCandidateController({
   copy,
   getNewLayerText,
   reloadProjects,
-  afterAdopt
+  afterAdopt,
+  getComposition = null
 }) {
   let commandsJson = "";
   let preview = null;
@@ -207,6 +209,26 @@ export function createCandidateController({
     }), "remove-animation");
   }
 
+  function previewMoveScene(sceneId, direction) {
+    const placement = getComposition?.()?.primary_scene_track?.placement;
+    if (!placement || placement.mode !== "sequential") return Promise.resolve();
+    const ordered = [...(placement.ordered_refs ?? [])];
+    const index = ordered.indexOf(sceneId);
+    const target = index + (direction === "earlier" ? -1 : direction === "later" ? 1 : 0);
+    if (index < 0 || target < 0 || target >= ordered.length || target === index) return Promise.resolve();
+    [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+    return runPreview(({ context, projectId }) => requestSetPrimaryPlacement({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      placement: {
+        mode: "sequential",
+        ordered_refs: ordered,
+        constraints: placement.constraints ?? []
+      }
+    }), "placement");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -321,6 +343,7 @@ export function createCandidateController({
     previewLayerTransform,
     previewAddAnimation,
     previewRemoveAnimation,
+    previewMoveScene,
     replaceInspectorSelection,
     replaceTextRange,
     adoptCandidate,

@@ -809,3 +809,10 @@
 - 修正上一轮 app 误把 candidateAnimationProperty/Seconds/Value 注入 text-inspector 而非 animation-inspector 的接线错误；现动画候选值真实传入 animation Inspector。
 - 新增 assistant 选区源文本/stale 测试与 candidate selection/replaceTextRange 测试；Node 测试合计 141 passed / 0 failed。
 - 桌面壳重建 4m33s，最新部署包 25,707,649 字节，SHA-256 0cbfaeed3b5741cedd50018883bd2b9f5a47b94cf3a235c883c9ec6308ee3ca0。
+
+## 补记：R4 Phase 2 场景顺序调整预览
+- preview-requests 新增 requestSetPrimaryPlacement（sequential/free 结构校验，project_root target，输出 set_primary_placement 命令）。
+- candidate-controller 新增 previewMoveScene(sceneId, direction)：仅在 sequential placement、目标存在且非边界时交换相邻稳定 scene id，保留 constraints，走既有 runPreview/preview_change，previewKind=placement，adopt/dismiss 由统一候选处理；free 模式/缺目标/边界不产生请求。
+- storyboard 新增 storyboard-order-actions：仅 scenes>1 且 placementMode=sequential 显示每场景前移/后移按钮（边界 disabled），点击 onMoveScene(sceneId,"earlier"|"later")；app 注入回调清提示并调用 candidate.previewMoveScene。
+- 新增 builder、candidate 顺序/约束保留与 storyboard 按钮测试；Node 测试合计 143 passed / 0 failed。时间轴轨道/片段编辑仍需 Host Resolved Timeline。
+- 桌面壳重建 5m24s，最新部署包 25,709,001 字节，SHA-256 5d847725fb3ab53e744d26c82c286274e6d2544df1cc89d2eadb0879bbc8cfe6。

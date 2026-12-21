@@ -344,6 +344,7 @@ test("storyboard cards show real narration, layer kinds, animations and scene is
   const document = { createElement: (tag) => new Button(tag) };
   let selectedText = null;
   let openedAnimation = null;
+  let movedScene = null;
   const storyboard = renderStoryboard({
     document,
     copy: (key) => key,
@@ -357,16 +358,18 @@ test("storyboard cards show real narration, layer kinds, animations and scene is
       ],
       animations: [{ id: "anim-1" }],
       duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }
-    }],
+    }, { id: "scene-2", layers: [], duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } } }],
     selectedScene: null,
     selection: { kind: "object", sceneId: "scene-1", objectId: "layer-text" },
+    placementMode: "sequential",
     checks: {
       issues: [{ severity: "warning", target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-text" } } }],
       draft_issues: [{ severity: "error", target: { kind: "scene", target: { scene_id: "scene-1" } } }]
     },
     onSelectScene: () => {},
     onSelectTextLayer: (sceneId, layerId) => { selectedText = [sceneId, layerId]; },
-    onOpenAnimation: (sceneId) => { openedAnimation = sceneId; }
+    onOpenAnimation: (sceneId) => { openedAnimation = sceneId; },
+    onMoveScene: (sceneId, direction) => { movedScene = [sceneId, direction]; }
   });
   const card = storyboard.children[1].children[0];
   for (const key of ["storyboard.narration", "storyboard.layerKinds", "storyboard.animationCount", "storyboard.issueBadge"]) {
@@ -379,6 +382,10 @@ test("storyboard cards show real narration, layer kinds, animations and scene is
   assert.deepEqual(selectedText, ["scene-1", "layer-text"]);
   storyboard.children[3].children[1].click();
   assert.equal(openedAnimation, "scene-1");
+  const orderActions = storyboard.children[4];
+  assert.equal(orderActions.children[1].disabled, true);
+  orderActions.children[2].click();
+  assert.deepEqual(movedScene, ["scene-1", "later"]);
 });
 
 test("stage canvas renders real layer properties and forwards layer selection", () => {

@@ -508,6 +508,9 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .script-row[aria-pressed="true"] { border-color: var(--accent); color: var(--text); }
 .storyboard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
 .storyboard-actions span { color: var(--muted); font-size: 10px; }
+.storyboard-order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.storyboard-order-actions span { color: var(--muted); font-size: 10px; }
+.scene-order-action { min-height: 0; padding: 4px 6px; font-size: 10px; color: var(--sub); }
 .delivery-table { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; max-width: 760px; }
 .delivery-row {
   display: grid;

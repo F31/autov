@@ -227,6 +227,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     requestNonce,
     copy,
     getNewLayerText: () => workspaceUi.newLayerText,
+    getComposition: () => revisionController.revision?.composition,
     reloadProjects: () => workspaceProjects.reloadProjects(),
     afterAdopt: () => {
       void draftsController.load();
@@ -736,6 +737,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         selectedScene,
         checks: checksController.checks,
         selection: context.selection,
+        placementMode: revisionController.revision?.composition?.primary_scene_track?.placement?.mode ?? null,
         onSelectTextLayer: (sceneId, layerId) => {
           void draftsController.flush();
           feedback.clear();
@@ -749,6 +751,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           context = switchViewContext(context, "animation");
           rememberCurrentPosition();
           render();
+        },
+        onMoveScene: (sceneId, direction) => {
+          feedback.clear();
+          void candidate.previewMoveScene(sceneId, direction);
         },
         onSelectScene: (sceneId) => {
           void draftsController.flush();
