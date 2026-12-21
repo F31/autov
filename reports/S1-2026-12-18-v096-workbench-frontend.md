@@ -917,3 +917,6 @@
 
 ## 补记：在途草稿保存与切项目竞争 app 级测试（15.6）
 - 新增 app.test：switching projects waits for an in-flight draft save to finish。p1 草稿输入→saveDraftNow 返回挂起 Promise→switchProject(p2) 等待中（context.projectId 仍 p1）→resolve 保存→switchProject 完成后 context 为 p2，保存请求仍属 p1 且只有 1 次。与既有“保存失败阻断切换并提示”测试互补。Node 测试 163 passed / 0 failed。
+
+## 补记：P4-02 完整 Tab 焦点环真机抽查
+- 脚本分镜视图自“保存草稿”连续 Tab 44 步回到同一按钮闭环。焦点依次覆盖保存草稿、场景/图层添加删除、文本按钮、播放/下一场景/播放位置 Slider、故事板场景/脚本行/动画入口/顺序调整、时间轴 clip、文本 Inspector 四控件、语言、主导航、项目 ComboBox、项目菜单、四视图、视频检查/候选/导出/AI 助手、草稿内容。所有 focused 控件均有可访问名称，无空名、无跳出工作台。读屏语义逐控件核对仍待补充。未改运行时代码。
