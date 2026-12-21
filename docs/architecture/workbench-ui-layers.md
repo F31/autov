@@ -46,7 +46,7 @@
    - `components/asset-card.mjs`：素材卡片，只渲染真实 asset/引用状态/GetAsset 详情并转发 attach/detach、purpose、详情回调。
    - `components/delivery-detail.mjs`：验收报告详情与人工复核控件；逐项展示 required_outputs/losses/warnings/evidence_refs 与 ReviewRecord 决策、actor、时间、备注；reviewState/notes 与写入回调由工作台注入，view 不直接调用 Host。
    - `media-url.mjs` / `components/media-preview.mjs`：仅以 64 位小写 content hash 经 Tauri convertFileSrc 生成 `autov-media` URL；白名单 MIME 的图片/视频预览组件，无 bridge/不支持类型时不产生假占位。
-   - `components/tool-drawer.mjs`：临时工具抽屉（检查/导出/候选）唯一挂载入口；带 dialog 语义、标题与关闭按钮，不占用右侧选区 Inspector。
+   - `components/tool-drawer.mjs`：临时工具抽屉（检查/导出/候选）唯一挂载入口；带 dialog 语义、标题与关闭按钮；Escape 优先关闭并回焦 tool.checks/tool.export/tool.candidate 触发按钮，关闭不取消 candidate 预览，不占用右侧选区 Inspector。
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
    - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId} 与源文本快照，采用前校验目标/源文本/Revision，否则 stale 不套用到新目标；采用先写候选文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
@@ -66,7 +66,7 @@
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
    - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入。
-   - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查与助手入口；所有导航/动作意图由工作台回调注入。
+   - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查/候选/导出/助手入口；工具按钮带稳定 focus key（tool.checks/tool.candidate/tool.export）；所有导航/动作意图由工作台回调注入。
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，对 session lastProjectId 显示“上次编辑”标记，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。

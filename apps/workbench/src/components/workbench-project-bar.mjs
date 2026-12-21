@@ -86,16 +86,19 @@ export function renderWorkbenchProjectBar({
     ? copy("checks.topButtonStale")
     : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
   checkTop.className = "top-action";
+  markFocusable(checkTop, "tool.checks");
   checkTop.type = "button";
   checkTop.addEventListener("click", () => onChecks());
   projectbar.append(checkTop);
   const candidateButton = element(document, "button", copy("candidates.open"));
   candidateButton.className = "top-action";
+  markFocusable(candidateButton, "tool.candidate");
   candidateButton.type = "button";
   candidateButton.addEventListener("click", () => onCandidate());
   projectbar.append(candidateButton);
   const exportButton = element(document, "button", copy("export.label"));
   exportButton.className = "top-action";
+  markFocusable(exportButton, "tool.export");
   exportButton.type = "button";
   exportButton.addEventListener("click", () => onExport());
   projectbar.append(exportButton);

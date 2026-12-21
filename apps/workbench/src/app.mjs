@@ -851,10 +851,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       if (workspaceUi.toolPanel) {
         const titleKey = workspaceUi.toolPanel === "checks" ? "checks.label"
           : workspaceUi.toolPanel === "export" ? "export.label" : "candidates.toolTitle";
-        const tool = createToolDrawer({ document, copy, titleKey, onClose: () => {
-          workspaceUi.closeToolPanel();
-          render();
-        } });
+        const tool = createToolDrawer({ document, copy, titleKey, onClose: closeActiveToolPanel });
         if (workspaceUi.toolPanel === "checks") {
           appendChecksInspector(tool.body, {
             document,
@@ -1018,6 +1015,19 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
+  function toolFocusKey(panel) {
+    return panel === "checks" ? "tool.checks"
+      : panel === "export" ? "tool.export"
+        : panel === "candidate" ? "tool.candidate" : null;
+  }
+
+  function closeActiveToolPanel() {
+    const key = toolFocusKey(workspaceUi.toolPanel);
+    workspaceUi.closeToolPanel();
+    render();
+    if (key) restoreFocus(root, key);
+  }
+
   async function loadWorkspace() {
     await workspaceProjects.load();
     if (workspaceProjects.status !== "ready" || context.projectId) return;
@@ -1034,6 +1044,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         projectMenu.closeMenu();
         render();
         restoreFocus(root, "project.menu");
+      } else if (workspaceUi.toolPanel) {
+        closeActiveToolPanel();
       } else if (workspaceUi.assistantOpen) {
         workspaceUi.setAssistantOpen(false);
         render();

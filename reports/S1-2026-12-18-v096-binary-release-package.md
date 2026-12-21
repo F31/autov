@@ -558,3 +558,6 @@
 
 ## 2026-12-21 补记：本地 AI 口播快捷动作打包
 - assistant 新增 rewrite/colloquial/concise/expand 四组受控提示词与助手抽屉快捷按钮，仍走同一目标绑定/stale 校验/preview_change；桌面壳重建 4m01s，最新 zip 25,706,728 字节，SHA-256 9e0a213e40b1bdbf54f16257d6949720cc57de94f79ee626322efb75a6494cd5，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：工具抽屉 Escape 关闭与触发按钮回焦打包
+- 工具抽屉支持 Escape 关闭并把焦点恢复到 tool.checks/tool.export/tool.candidate，关闭不取消候选预览；桌面壳重建 5m10s，最新 zip 25,706,662 字节，SHA-256 ce18d18b735168e106ba42ff910071a456929a74a2be563459b0e8c147fa70dd，17 个 manifest 文件/18 条校验和全部一致。

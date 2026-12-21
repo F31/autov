@@ -790,3 +790,9 @@
 - assistant-drawer 在已配置时显示“通俗化/精简/扩写”快捷按钮与说明；主生成按钮传递 rewrite，快捷按钮传递对应 action；app onGenerate 接 action。新增 i18n assistant.quickActionsLabel 与 assistant.action.*。
 - 新增快捷动作提示词/状态/未知 action 回落测试，扩展抽屉回调测试；Node 测试合计 137 passed / 0 failed。
 - 桌面壳重建 4m01s，最新部署包 25,706,728 字节，SHA-256 9e0a213e40b1bdbf54f16257d6949720cc57de94f79ee626322efb75a6494cd5。
+
+## 补记：R4 工具抽屉 Escape/焦点回归
+- projectbar 的 check/candidate/export 顶部按钮标记稳定 focus key tool.checks/tool.candidate/tool.export；app 新增 toolFocusKey/closeActiveToolPanel，工具抽屉关闭按钮与 root Escape 优先处理 toolPanel 并 restoreFocus 到对应触发按钮；Escape 优先级 project menu > tool drawer > assistant。
+- 关闭工具抽屉仅改变 toolPanel 并 render，不清 candidate preview/state；导出“查看草稿”路径仍单独关闭并聚焦草稿输入。
+- 新增应用级测试：打开候选抽屉、预览后 Escape 关闭，断言候选标题消失、焦点回到 tool.candidate，再次打开仍显示 Adopt candidate；Node 测试合计 138 passed / 0 failed。
+- 桌面壳重建 5m10s，最新部署包 25,706,662 字节，SHA-256 ce18d18b735168e106ba42ff910071a456929a74a2be563459b0e8c147fa70dd。

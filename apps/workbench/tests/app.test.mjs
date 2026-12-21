@@ -1240,6 +1240,36 @@ test("missing restored object falls back to its scene with a notice after revisi
   assert.deepEqual(readProjectPosition(storage, "ws1", "alice", "p1").selection, { kind: "scene", sceneId: "scene-1" });
 });
 
+test("Escape closes the tool drawer, restores trigger focus and keeps the candidate preview", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async previewChange() {
+      return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "o1" }], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await controller.loadDrafts();
+  clickButton(document, "Candidates");
+  const input = descendants(document.root).find((node) =>
+    node.tagName === "textarea" && node.getAttribute("aria-label") === "Candidate commands JSON");
+  input.value = '[{"kind":"set_project_name"}]';
+  input.dispatch("input");
+  await controller.previewCandidate();
+  assert.equal(textOf(document.root).includes("1 objects affected"), true);
+  document.root.dispatch("keydown", { key: "Escape" });
+  assert.equal(textOf(document.root).includes("Change candidates"), false);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "tool.candidate");
+  clickButton(document, "Candidates");
+  assert.equal(textOf(document.root).includes("Adopt candidate"), true);
+});
+
 test("new project form creates a real Host project and opens it", async () => {
   const document = new FakeDocument();
   let projects = [{ project_id: "p1", name: "旧项目", head_revision_id: "r1", head_revision_number: 1 }];
