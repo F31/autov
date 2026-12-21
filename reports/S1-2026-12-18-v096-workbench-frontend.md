@@ -859,3 +859,9 @@
 
 ## 补记：R4 真实 GUI 追加验收（动画/设置/助手边界）
 - 真实窗口追加验证：动画编辑右栏唯一 Inspector；动画结束 2 秒/结束值 0.25 预览显示 动画 opacity：1→0.25（2秒）/影响1对象，采用后 Revision5、animation-…·opacity·2关键帧（0.00s→1, 2.00s→0.25）；移除预览采用后 Revision6 动画清空。设置页本地 AI 默认关闭说明与远程 URL 校验显示“设置无效…”；未配置 AI 助手显示“模型推理尚未接入/打开选中文本预演”。本轮无运行时代码变更，Node 测试 154 passed，部署包不变。
+
+## 补记：R4 真实 GUI 命名版本/检查面板验收与状态文案修复
+- 真实 GUI 打开项目菜单（ExpandCollapse.Expand）→ 保存命名版本 送审前-验收-20261221 · rev-a8fc2c4f5ffd-6（提示已保存命名版本）→ 恢复为副本（提示已恢复为独立副本）；项目页 3 个项目，原项目仍 1 份草稿且上次位置动画编辑，副本无草稿。
+- 视频检查面板真实显示规则集 v096-check-v1、输入 2fd6e174e90c、覆盖不完整和逐 scope coverage；草稿预检 draft.base_stale 消息与建议；点击复查显示“复查结果：问题仍存在”。
+- 发现并修复：passed=false 且 blocking=0/complete=false 时原一律显示“发现阻断问题”。checks-inspector 现按 blocking>0→checks.blocked、complete===false→checks.incompleteStatus（“检查覆盖不完整，尚未全部验证；请查看未覆盖范围。”）、否则 checks.issuesFound；“checks.countsDetail”在未通过且非 stale 时始终显示。新增 i18n checks.incompleteStatus/checks.issuesFound 与组件测试（incomplete 不显示 blocked；blocking 才显示 blocked+countsDetail）。Node 测试 155 passed / 0 failed。
+- 桌面壳重建 3m23s，最新部署包 25,712,825 字节，SHA-256 05b09867efe89a61fca205c344cde411a3ce70a466b302c7ca7da73f0ee1b153。

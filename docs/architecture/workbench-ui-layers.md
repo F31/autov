@@ -62,7 +62,7 @@
    - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
    - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；监听 select/keyup/mouseup 上报 selection range；preview/selection 回调交回工作台。
    - `components/candidate-panel.mjs`：高级命令 JSON、preview/采用/取消与候选状态；预览/采用/取消动作由工作台回调和 Host 合同执行。
-   - `components/checks-inspector.mjs`：视频检查面板；消费真实 CheckSnapshot 的 counts/issues/evidence 与 scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts，refresh/locate/revalidate 通过回调交回工作台。
+   - `components/checks-inspector.mjs`：视频检查面板；消费真实 CheckSnapshot 的 counts/issues/evidence 与 scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts；状态文案按 Host 语义区分 passed / stale / blocking（counts.blocking>0）/ incomplete（complete=false）/ 非阻断问题，不再把未覆盖误报为阻断问题；refresh/locate/revalidate 通过回调交回工作台。
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
    - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入。

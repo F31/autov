@@ -27,8 +27,14 @@ export function appendChecksInspector(parent, {
     parent.append(statusMessage(document, copy("checks.stale")));
   } else if (checks.passed) {
     parent.append(statusMessage(document, copy("checks.passed")));
-  } else {
+  } else if ((checks.counts?.blocking ?? 0) > 0) {
     parent.append(statusMessage(document, copy("checks.blocked")));
+  } else if (checks.complete === false) {
+    parent.append(statusMessage(document, copy("checks.incompleteStatus")));
+  } else {
+    parent.append(statusMessage(document, copy("checks.issuesFound")));
+  }
+  if (checks && !checks.stale && !checks.passed) {
     parent.append(element(document, "p", copy("checks.count", { count: checks.counts?.total ?? 0 })));
     if (checks.counts) {
       parent.append(element(document, "p", copy("checks.countsDetail", {

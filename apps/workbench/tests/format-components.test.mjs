@@ -674,11 +674,38 @@ test("checks inspector renders evidence and forwards locate/revalidate intents",
   assert.ok(issueRow.children.some((node) => node.textContent === "checks.evidenceList"));
   assert.ok(parent.children.some((node) => node.textContent === "checks.meta"));
   assert.ok(parent.children.some((node) => node.textContent === "checks.coverageItem"));
+  assert.ok(parent.children.includes("checks.incompleteStatus"));
+  assert.equal(parent.children.includes("checks.blocked"), false);
   const locate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.locate");
   locate.click();
   const revalidate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");
   revalidate.click();
   assert.deepEqual(calls, ["locate:issue-1", "revalidate:issue-1"]);
+});
+
+test("checks inspector reports blocking status only when blocking counts exist", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  appendChecksInspector(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    checks: {
+      stale: false,
+      passed: false,
+      complete: true,
+      counts: { error: 1, warning: 0, info: 0, blocking: 1, total: 1 },
+      issues: [],
+      draft_issues: []
+    },
+    checkDetail: null,
+    onRefresh: () => {},
+    onLocate: () => {},
+    onRevalidate: () => {}
+  });
+  assert.equal(parent.children.includes("checks.blocked"), true);
+  assert.equal(parent.children.some((node) => node.textContent === "checks.countsDetail"), true);
 });
 
 test("delivery detail renders real outputs, losses, warnings, evidence and review record", () => {

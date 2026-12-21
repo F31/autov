@@ -588,3 +588,6 @@
 
 ## 2026-12-21 补记：真实 GUI 验收修复打包（project_create / epoch 回执 / document 级 Escape / add_scene placement）
 - 用户批准 CUA 后完成真实 Autov 窗口验收；发现并修复 5 个真实 GUI 阻断/缺陷（详见 reports/S1-2026-12-21-v096-r4-real-gui-acceptance.md）。桌面壳重建 5m13s，最新 zip 25,712,776 字节，SHA-256 fbe84e0cf230e0f220b890f00462ba1cc5a676216a9f4e01adfd317ca6baaae8，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：检查状态文案修正与命名版本真实 GUI 验收打包
+- 真实 GUI 发现并修复 checks 状态误报：passed=false/blocking=0/complete=false 原显示“发现阻断问题”；现区分阻断/覆盖不完整/非阻断问题并补测试（Node 155 passed）。真实 GUI 验证命名版本保存（送审前-验收-20261221 · rev-a8fc2c4f5ffd-6）与恢复为独立副本（项目页 3 个项目、原项目保留草稿），视频检查面板覆盖/草稿预检 draft.base_stale/复查“问题仍存在”。桌面壳重建 3m23s，最新 zip 25,712,825 字节，SHA-256 05b09867efe89a61fca205c344cde411a3ce70a466b302c7ca7da73f0ee1b153，17 个 manifest 文件/18 条校验和全部一致。
