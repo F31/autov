@@ -856,3 +856,6 @@
 - 实测通过：新建验收项目（修 project_create 标签后）、添加场景→采用候选 Revision2、添加文本层→采用候选 Revision3、草稿自动保存（draft-4b7432…序号1，已保存/草稿已存本机·未采用）、重启恢复项目/Revision3/选中文本对象/草稿、脚本行选择真实文本且右栏唯一文本 Inspector、导出准备显示真实预检与未采用草稿、继续导出显示“已绑定 Revision 3/本次导出已忽略草稿 1 份”、Esc 关闭工具抽屉并回焦导出按钮、修复后添加场景进入 sequential 主轨（Revision4、总时长10.0秒、时间轴画面出现新场景片段）。
 - 真实 GUI 发现并修复：bridge project_create 请求标签与 HostRequest serde 不一致（新增 method↔HostRequest 枚举对账测试）；drafts 保存回执被选区 generation 变化丢弃导致“保存中…”卡住（改 controller epoch+projectId，无变化 flush 不重发）；revision 加载同类风险（改 epoch+projectId+revisionId）；Escape keydown 从 #app 改挂 document；add_scene 预览追加 set_primary_placement 进入主轨（保留 constraints）。Node 测试 154 passed / 0 failed。
 - 限制：当前模型不支持图片输入，本轮未取得新截图，证据为真实窗口可访问性树/Document 文本与控件 focused 状态；完整 Tab 键盘/读屏、两窗口并发、存储满、真实模型/媒体播放仍未测；R4/Base 整体仍未完成。
+
+## 补记：R4 真实 GUI 追加验收（动画/设置/助手边界）
+- 真实窗口追加验证：动画编辑右栏唯一 Inspector；动画结束 2 秒/结束值 0.25 预览显示 动画 opacity：1→0.25（2秒）/影响1对象，采用后 Revision5、animation-…·opacity·2关键帧（0.00s→1, 2.00s→0.25）；移除预览采用后 Revision6 动画清空。设置页本地 AI 默认关闭说明与远程 URL 校验显示“设置无效…”；未配置 AI 助手显示“模型推理尚未接入/打开选中文本预演”。本轮无运行时代码变更，Node 测试 154 passed，部署包不变。
