@@ -179,6 +179,38 @@ export function createDraftsController({
             }
           } catch (error) {
             if (!isCurrentProject(startEpoch, projectId)) return;
+            let reconciled = null;
+            if (typeof bridge.listEditingDrafts === "function") {
+              try {
+                const loaded = await bridge.listEditingDrafts({ actorId, projectId });
+                if (!isCurrentProject(startEpoch, projectId)) return;
+                if (Array.isArray(loaded)) reconciled = loaded;
+              } catch {
+                // Keep the original save error; receipt reconciliation is best-effort.
+              }
+            }
+            const persisted = reconciled?.find((draft) =>
+              draft.kind === "script"
+              && draft.target?.kind === "project_root"
+              && draft.base_revision_id === baseRevisionId
+              && draft.payload?.text === payload
+            );
+            if (persisted) {
+              lastResponse = { epoch: startEpoch, projectId };
+              drafts = reconciled;
+              if (version === editVersion) {
+                savedVersion = version;
+                saveState = "saved";
+                saveErrorKey = null;
+                recoveredNotice = false;
+                draftStale = false;
+                clearRecoveryCopy(storage, actorId, projectId);
+              } else {
+                saveState = "saving";
+                savingRequested = text.trim().length > 0;
+              }
+              continue;
+            }
             lastResponse = { epoch: startEpoch, projectId };
             saveState = "failed";
             saveErrorKey = classifySaveError(error);

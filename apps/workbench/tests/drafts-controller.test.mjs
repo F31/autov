@@ -23,6 +23,7 @@ function makeDeps(overrides = {}) {
         base_revision_id: request.baseRevisionId,
         payload: request.payload
       }];
+      if (overrides.savePersistsThenFails) throw overrides.saveError ?? new Error("response lost");
     }
   };
   const controller = createDraftsController({
@@ -109,6 +110,20 @@ test("drafts controller keeps input and recovery copy when Host save fails", asy
   assert.equal(controller.saveState, "failed");
   assert.equal(controller.text, "Keep me");
   assert.equal(recovery.get("p1").text, "Keep me");
+});
+
+test("drafts controller reconciles a lost receipt when Host persisted the same draft", async () => {
+  const { controller, recovery, calls } = makeDeps({ savePersistsThenFails: true });
+  controller.input("Persisted despite lost response");
+  await controller.save();
+  assert.equal(calls.length, 1);
+  assert.equal(controller.saveState, "saved");
+  assert.equal(controller.saveErrorKey, null);
+  assert.equal(controller.text, "Persisted despite lost response");
+  assert.equal(controller.drafts.length, 1);
+  assert.equal(controller.drafts[0].payload.text, "Persisted despite lost response");
+  assert.equal(controller.drafts[0].base_revision_id, "r7");
+  assert.equal(recovery.has("p1"), false);
 });
 
 test("drafts controller debounces input and flushes the latest text with one timer", async () => {

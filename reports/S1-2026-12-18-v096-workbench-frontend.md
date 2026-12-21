@@ -909,3 +909,8 @@
 
 ## 更正与补记：播放不抢文本焦点真实 GUI 通过（P4-02）
 - 上一轮已记录 app 级自动化测试（161 passed）。随后完成真实 GUI 验证：UIA 激活播放后状态为暂停/播放中，立即 setValue 聚焦文本 Inspector textarea，读取 `Edit focused 选中文本内容`；800ms（~3 ticks）后 focused 仍为同一 Edit 且仍播放中（暂停按钮仍存在）；随后暂停后 focused 仍在该 Edit。真机“播放不抢文本焦点”通过；此前 UIA Invoke 会聚焦播放按钮的观察不用于判定。无运行时代码改动，部署包未重建。
+
+## 补记：草稿回执丢失对账（15.6 故障注入）
+- drafts-controller：saveDraft/listEditingDrafts 抛错后，尽力再 listEditingDrafts；若 Host 已有同 payload.text + 同 base_revision_id 的 project_root script 草稿，按回执丢失恢复 saved、清除恢复副本并同步 drafts；若当前文本已更新则继续补存；否则维持原 failed 分类。
+- 新增测试：drafts controller reconciles a lost receipt when Host persisted the same draft（Host 已落库但响应丢失 → saveState saved、draft 列表同步、恢复副本清除）；全量 Node 测试 162 passed / 0 failed。
+- 重建（桌面壳 5m50s）后真实 GUI 冒烟：草稿文案改为“回执对账重建后的草稿保存正常”，自动保存后草稿序号 2→3，状态“已保存 / 草稿已存本机·未采用”。最新 zip 25,714,786 字节，SHA-256 689986a497fdd1afe15349d1f637319f9afddee76818fb267546a8f636147f98。

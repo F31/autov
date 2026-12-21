@@ -603,3 +603,6 @@
 
 ## 2026-12-21 补记：恢复命名版本副本独立命名
 - Host RestoreNamedVersionRequest.name 已支持但前端未传；tauri-bridge.restoreNamedVersion 现支持可选 name，project-menu-controller 以 copy(menu.versionCopyName) 传“{label}（副本）”，app 注入 copy。真实 GUI 再次恢复为副本显示“送审前-验收-20261221（副本）”，项目页 4 个项目，原项目仍 1 份草稿。Node 测试 159 passed。桌面壳重建 4m45s，最新 zip 25,713,227 字节，SHA-256 6029a7c17532672b0824a0ab83e94bf15901a50582ce58b4b76c1530ed1535f9，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：草稿回执丢失对账
+- drafts-controller 保存异常后尽力 listEditingDrafts 对账：Host 已有同 payload/base 的 project_root script 草稿时恢复 saved、清理恢复副本（回执丢失）；新增测试；Node 测试 162 passed。重建后真实 GUI 草稿自动保存正常（序号 2→3/已保存/草稿已存本机·未采用）。桌面壳重建 5m50s，最新 zip 25,714,786 字节，SHA-256 689986a497fdd1afe15349d1f637319f9afddee76818fb267546a8f636147f98，17 个 manifest 文件/18 条校验和全部一致。
