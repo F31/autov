@@ -920,3 +920,6 @@
 
 ## 补记：P4-02 完整 Tab 焦点环真机抽查
 - 脚本分镜视图自“保存草稿”连续 Tab 44 步回到同一按钮闭环。焦点依次覆盖保存草稿、场景/图层添加删除、文本按钮、播放/下一场景/播放位置 Slider、故事板场景/脚本行/动画入口/顺序调整、时间轴 clip、文本 Inspector 四控件、语言、主导航、项目 ComboBox、项目菜单、四视图、视频检查/候选/导出/AI 助手、草稿内容。所有 focused 控件均有可访问名称，无空名、无跳出工作台。读屏语义逐控件核对仍待补充。未改运行时代码。
+
+## 补记：真实 GUI i18n 中英文切换往返
+- 键盘聚焦语言 ComboBox：Down+Enter 切 en，Document 渲染为 Yingxu Workbench/Home/Projects/Workbench.../Brief/Storyboard/Animation/Timeline/Video checks/Candidates/Export/AI assistant/Draft saved locally·not adopted/Saved；Tab 43 步到 Language ComboBox，Up+Enter 切回 zh-CN 恢复中文界面。UIA SetValue 对 ComboBox 不生效，使用真实键盘。未改运行时代码。

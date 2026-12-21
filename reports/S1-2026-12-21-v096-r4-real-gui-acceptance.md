@@ -229,3 +229,10 @@
    - 路径覆盖：保存草稿 → 场景按钮 → 添加场景 → 新文本层内容 → 添加文本层 → 添加矩形层 → 删除选中场景 → 文本图层按钮 → 播放 → 下一场景 → 播放位置 Slider → 故事板场景/脚本行/动画入口/场景顺序 → 主轨 clip → 选中文本/替换文本/替换选区/预演文本修改 → 语言 ComboBox → 首页/项目/工作台/素材/任务/交付/设置 → 项目 ComboBox → 打开项目菜单 → 四视图 → 视频检查/候选/导出/AI 助手 → 草稿内容 → 保存草稿。
    - 所有 focused 控件均有可访问名称（未发现空名）；没有焦点跳出工作台的控件；顺序沿 DOM 循环。
    - 说明：这是真实窗口键盘可达性抽查；读屏语义仍需逐控件专项核对（角色/描述/值变化播报）。
+
+## 追加真实 GUI 验证：中英文界面切换往返
+
+31. **语言 ComboBox 真实键盘切换**
+   - 真实窗口聚焦“语言”ComboBox → `Down` + `Enter` 切到 en：Document 标题变为 “Yingxu Workbench”，导航 Home / Projects / Workbench / Materials / Jobs / Delivery / Settings、视图 Brief / Storyboard / Animation / Timeline、工具 Video checks / Candidates / Export / AI assistant、草稿 “Draft saved locally · not adopted” / “Saved” / “Draft draft-… · sequence 3” 等均为英文。
+   - Tab 43 步到 “Language” ComboBox → `Up` + `Enter` 切回 zh-CN：恢复“映序工作台 / 首页… / 创作方案… / 视频检查 / 候选 / 导出 / AI 助手 / 草稿已存本机·未采用”。
+   - 说明：i18n 真实界面切换可用；UIA SetValue 对 ComboBox 不触发变更，必须用真实键盘。
