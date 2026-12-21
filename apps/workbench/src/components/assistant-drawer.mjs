@@ -30,8 +30,16 @@ export function renderAssistantDrawer({
     const generate = element(document, "button", copy(ai.state === "generating" ? "assistant.generating" : "assistant.generate"));
     generate.type = "button";
     generate.disabled = ai.state === "generating";
-    generate.addEventListener("click", () => onGenerate());
+    generate.addEventListener("click", () => onGenerate("rewrite"));
     drawer.append(generate);
+    drawer.append(element(document, "p", copy("assistant.quickActionsLabel")));
+    for (const action of ["colloquial", "concise", "expand"]) {
+      const quick = element(document, "button", copy(`assistant.action.${action}`));
+      quick.type = "button";
+      quick.disabled = ai.state === "generating";
+      quick.addEventListener("click", () => onGenerate(action));
+      drawer.append(quick);
+    }
     if (ai.state === "generating") drawer.append(element(document, "p", copy("assistant.generating")));
     if (ai.state === "empty") drawer.append(element(document, "p", copy(ai.errorKey ?? "assistant.empty")));
     if ((ai.state === "failed" || ai.state === "stale") && ai.errorKey) {

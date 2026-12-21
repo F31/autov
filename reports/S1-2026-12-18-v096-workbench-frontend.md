@@ -784,3 +784,9 @@
 - app 的 assistantTextTarget 仅当当前 selection 的 layer 是真实 text 内容时返回目标；采用后 applyText 写候选文本并 onApplied 触发现有 candidate.previewTextRewrite → Host preview_change，不直接写 Revision；仍不宣称持久 CreationProposal 记录完成。
 - assistant-drawer 增加 empty 的 targetRequired 文案与 stale 错误显示；新增 assistant-controller 目标绑定/版本变化/源文本陈旧测试，Node 测试合计 136 passed / 0 failed。
 - 桌面壳重建 4m10s，最新部署包 25,706,113 字节，SHA-256 847491092fca4b40f4f658adfe1c30e409413b3cff8c97d2aba86e1c6d7000a7。
+
+## 补记：R4 Phase 3 AI 口播快捷动作
+- assistant-controller 支持 generate(action=rewrite|colloquial|concise|expand)，四组受控 system prompt；action 与目标/源文本/Revision 一起绑定，未知 action 回落 rewrite；apply 前校验仍生效；不更改模型配置/外发范围。
+- assistant-drawer 在已配置时显示“通俗化/精简/扩写”快捷按钮与说明；主生成按钮传递 rewrite，快捷按钮传递对应 action；app onGenerate 接 action。新增 i18n assistant.quickActionsLabel 与 assistant.action.*。
+- 新增快捷动作提示词/状态/未知 action 回落测试，扩展抽屉回调测试；Node 测试合计 137 passed / 0 failed。
+- 桌面壳重建 4m01s，最新部署包 25,706,728 字节，SHA-256 9e0a213e40b1bdbf54f16257d6949720cc57de94f79ee626322efb75a6494cd5。

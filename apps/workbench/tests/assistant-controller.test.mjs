@@ -91,7 +91,7 @@ test("configured assistant drawer exposes generate, apply and dismiss intents", 
       result: "suggestion",
       errorKey: null
     },
-    onGenerate: () => calls.push("generate"),
+    onGenerate: (action) => calls.push(`generate:${action}`),
     onApply: () => calls.push("apply"),
     onDismiss: () => calls.push("dismiss"),
     onManual: () => {},
@@ -100,9 +100,10 @@ test("configured assistant drawer exposes generate, apply and dismiss intents", 
   assert.equal(drawer.children.some((node) => node.textContent === "assistant.localReady"), true);
   assert.equal(drawer.children.some((node) => node.textContent === "suggestion"), true);
   drawer.children.find((node) => node.textContent === "assistant.generate").click();
+  drawer.children.find((node) => node.textContent === "assistant.action.concise").click();
   drawer.children.find((node) => node.textContent === "assistant.apply").click();
   drawer.children.find((node) => node.textContent === "assistant.dismiss").click();
-  assert.deepEqual(calls, ["generate", "apply", "dismiss"]);
+  assert.deepEqual(calls, ["generate:rewrite", "generate:concise", "apply", "dismiss"]);
 });
 
 test("assistant binds suggestion to target, source and revision and enters shared preview on apply", async () => {
@@ -146,4 +147,34 @@ test("assistant binds suggestion to target, source and revision and enters share
   await assistant.generate();
   assert.equal(assistant.state, "empty");
   assert.equal(assistant.errorKey, "assistant.error.targetRequired");
+});
+
+test("assistant quick actions send distinct rewrite instructions through the same bound flow", async () => {
+  const prompts = [];
+  const target = { sceneId: "scene-1", layerId: "layer-1", revisionId: "r7" };
+  const assistant = createAssistantController({
+    provider: {
+      async complete({ messages }) {
+        prompts.push(messages[0].content);
+        return { text: "建议文本" };
+      }
+    },
+    settings: { configured: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m" },
+    getSourceText: () => "原始口播",
+    getTarget: () => target,
+    isTargetCurrent: () => true,
+    applyText: () => {},
+    render: () => {}
+  });
+  for (const action of ["colloquial", "concise", "expand"]) {
+    await assistant.generate(action);
+    assert.equal(assistant.action, action);
+    assert.equal(assistant.state, "ready");
+  }
+  assert.equal(prompts[0].includes("通俗易懂"), true);
+  assert.equal(prompts[1].includes("精简"), true);
+  assert.equal(prompts[2].includes("扩写"), true);
+  assert.equal(new Set(prompts).size, 3);
+  await assistant.generate("not-an-action");
+  assert.equal(assistant.action, "rewrite");
 });

@@ -920,7 +920,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             result: assistant.result,
             errorKey: assistant.errorKey
           },
-          onGenerate: () => void assistant.generate(),
+          onGenerate: (action) => void assistant.generate(action),
           onApply: () => assistant.apply(),
           onDismiss: () => assistant.dismiss(),
           onManual: () => {

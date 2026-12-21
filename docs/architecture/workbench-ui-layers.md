@@ -48,7 +48,7 @@
    - `media-url.mjs` / `components/media-preview.mjs`：仅以 64 位小写 content hash 经 Tauri convertFileSrc 生成 `autov-media` URL；白名单 MIME 的图片/视频预览组件，无 bridge/不支持类型时不产生假占位。
    - `components/tool-drawer.mjs`：临时工具抽屉（检查/导出/候选）唯一挂载入口；带 dialog 语义、标题与关闭按钮，不占用右侧选区 Inspector。
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
-   - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId} 与源文本快照，采用前校验目标/源文本/Revision，否则 stale 不套用到新目标；采用先写候选文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离。
+   - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId} 与源文本快照，采用前校验目标/源文本/Revision，否则 stale 不套用到新目标；采用先写候选文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
    - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；新增真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），新增按场景进入动画编辑的动作入口；选择意图通过注入回调，不写 Revision。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。

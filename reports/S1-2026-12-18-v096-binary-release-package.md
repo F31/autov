@@ -555,3 +555,6 @@
 
 ## 2026-12-21 补记：AI 建议目标/源文本/Revision 绑定并进入共享候选预览打包
 - assistant 生成绑定 stable text target/source/revision；目标或源文本/版本变化标 stale 不套用；采用后触发现有 previewTextRewrite→Host preview_change；桌面壳重建 4m10s，最新 zip 25,706,113 字节，SHA-256 847491092fca4b40f4f658adfe1c30e409413b3cff8c97d2aba86e1c6d7000a7，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：本地 AI 口播快捷动作打包
+- assistant 新增 rewrite/colloquial/concise/expand 四组受控提示词与助手抽屉快捷按钮，仍走同一目标绑定/stale 校验/preview_change；桌面壳重建 4m01s，最新 zip 25,706,728 字节，SHA-256 9e0a213e40b1bdbf54f16257d6949720cc57de94f79ee626322efb75a6494cd5，17 个 manifest 文件/18 条校验和全部一致。
