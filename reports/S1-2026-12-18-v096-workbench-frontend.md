@@ -906,3 +906,6 @@
 ## 补记：播放不抢文本焦点 app 级测试（P4-02）
 - 新增 app.test：playback transport ticks keep focus in the selected text editor。通过真实 app render：聚焦文本 Inspector textarea（data-focus-key=inspector.text）→点击播放（aria-label=Play）触发 toggle render→调用 interval tick→document.activeElement 仍为该 textarea 且焦点键未变。依赖既有 playback-controller 断言：tick 不调用 render（rendered 仍为 1），只更新 timecode 文本/scrub 值。
 - 真实 GUI 尝试用 UIA Invoke 播放会本身把焦点移到播放/暂停按钮，因此不能以此判定；真机“播放不抢文本焦点”仍为 not_run，需用真实鼠标点击或人工验证。Node 测试 161 passed / 0 failed。
+
+## 更正与补记：播放不抢文本焦点真实 GUI 通过（P4-02）
+- 上一轮已记录 app 级自动化测试（161 passed）。随后完成真实 GUI 验证：UIA 激活播放后状态为暂停/播放中，立即 setValue 聚焦文本 Inspector textarea，读取 `Edit focused 选中文本内容`；800ms（~3 ticks）后 focused 仍为同一 Edit 且仍播放中（暂停按钮仍存在）；随后暂停后 focused 仍在该 Edit。真机“播放不抢文本焦点”通过；此前 UIA Invoke 会聚焦播放按钮的观察不用于判定。无运行时代码改动，部署包未重建。
