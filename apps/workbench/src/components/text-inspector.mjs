@@ -10,6 +10,7 @@ export function appendTextInspector(parent, {
   candidatePreview,
   candidatePreviewKind,
   onTextInput,
+  onTextSelectionChange = () => {},
   onReplacementInput,
   onReplaceSelection,
   onPreviewText
@@ -22,6 +23,10 @@ export function appendTextInspector(parent, {
   textInput.setAttribute("aria-label", copy("inspector.textLabel"));
   textInput.value = candidateText;
   textInput.addEventListener("input", () => onTextInput(textInput.value));
+  const reportSelection = () => onTextSelectionChange(textInput.selectionStart, textInput.selectionEnd);
+  textInput.addEventListener("select", reportSelection);
+  textInput.addEventListener("keyup", reportSelection);
+  textInput.addEventListener("mouseup", reportSelection);
   parent.append(textInput);
   const replacementInput = element(document, "textarea");
   replacementInput.className = "field inspector-text";

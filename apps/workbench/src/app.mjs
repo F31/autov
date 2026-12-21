@@ -111,7 +111,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     const scene = scenes.find((item) => item.id === selection.sceneId);
     const layer = (scene?.layers ?? []).find((item) => item.id === selection.objectId);
     if (!layer || layer.content?.kind !== "text") return null;
-    return { sceneId: selection.sceneId, layerId: selection.objectId, revisionId: context.revisionId };
+    return {
+      sceneId: selection.sceneId,
+      layerId: selection.objectId,
+      revisionId: context.revisionId,
+      selectionStart: candidate.textSelectionStart,
+      selectionEnd: candidate.textSelectionEnd
+    };
   }
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
@@ -233,16 +239,28 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       fetchImpl: typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : undefined
     }),
     settings: aiSettings,
-    getSourceText: () => candidate.text,
+    getSourceText: () => {
+      const start = candidate.textSelectionStart;
+      const end = candidate.textSelectionEnd;
+      return start < end ? candidate.text.slice(start, end) : candidate.text;
+    },
     getTarget: () => assistantTextTarget(),
     isTargetCurrent: (target) => {
       const current = assistantTextTarget();
       return Boolean(current && target
         && current.sceneId === target.sceneId
         && current.layerId === target.layerId
-        && current.revisionId === target.revisionId);
+        && current.revisionId === target.revisionId
+        && current.selectionStart === target.selectionStart
+        && current.selectionEnd === target.selectionEnd);
     },
-    applyText: (value) => candidate.setText(value),
+    applyText: (value, target) => {
+      if (target && target.selectionStart < target.selectionEnd) {
+        candidate.replaceTextRange(target.selectionStart, target.selectionEnd, value);
+      } else {
+        candidate.setText(value);
+      }
+    },
     onApplied: (target) => {
       if (target) void candidate.previewTextRewrite(target.sceneId, target.layerId);
     },
@@ -773,10 +791,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             replacement: candidate.replacement,
             candidatePreview: candidate.preview,
             candidatePreviewKind: candidate.previewKind,
-            candidateAnimationProperty: candidate.animationProperty,
-            candidateAnimationSeconds: candidate.animationSeconds,
-            candidateAnimationValue: candidate.animationValue,
             onTextInput: (value) => candidate.setText(value),
+            onTextSelectionChange: (start, end) => candidate.setTextSelection(start, end),
             onReplacementInput: (value) => candidate.setReplacement(value),
             onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
             onPreviewText: () => void candidate.previewTextRewrite(selectedScene.id, selectedTextLayer.id)
@@ -826,6 +842,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             candidateTransform: candidate.transform,
             candidatePreview: candidate.preview,
             candidatePreviewKind: candidate.previewKind,
+            candidateAnimationProperty: candidate.animationProperty,
+            candidateAnimationSeconds: candidate.animationSeconds,
+            candidateAnimationValue: candidate.animationValue,
             onOpacityInput: (value) => candidate.setOpacity(value),
             onPreviewOpacity: (sceneId, layerId) => void candidate.previewLayerOpacity(sceneId, layerId),
             onTransformInput: (field, value) => candidate.setTransformField(field, value),

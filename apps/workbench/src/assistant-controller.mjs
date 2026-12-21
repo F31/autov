@@ -114,7 +114,7 @@ export function createAssistantController({
         return false;
       }
     }
-    applyText(result);
+    applyText(result, pendingTarget ? { ...pendingTarget } : null);
     state = "applied";
     errorKey = null;
     render();

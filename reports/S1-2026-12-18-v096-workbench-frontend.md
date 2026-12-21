@@ -802,3 +802,10 @@
 - 核对 Host proposal.rs：PreviewChangeResult 与 ProposalRecord 已持久化 Targets、base_revision_id、commands、command_digest、changed_objects、affected_scene_ids、warnings、missing_requirements、disposition、adopted_revision_id；validate_target_scope 对 Scene 目标约束命令范围，故收紧后 AI/手工 preview 都记录真实场景目标，不是前端自造 CreationProposal；AI 建议采用后触发的 previewTextRewrite 即写该 ProposalRecord，仍未新增独立 AI 元数据字段/审批动作表。
 - 新增 preview-requests 测试验证 8 类 scene-scoped commands targets 与 project_root 命令对照；Node 测试合计 139 passed / 0 failed。
 - 桌面壳重建 3m59s，最新部署包 25,706,713 字节，SHA-256 efd19a5489e849b291d5fadf6c0974cc59fd858c5458b00f63601a648a187e05。
+
+## 补记：R4 Phase 3 AI 选区级改写
+- candidate-controller 新增 textSelectionStart/textSelectionEnd、setTextSelection、replaceTextRange；syncDefaults 在 text 目标变化时重置选区；text-inspector 监听 select/keyup/mouseup 通过 onTextSelectionChange 上报选区，app 写入候选选区状态。
+- assistant app 接线：assistantTextTarget 带 selectionStart/End；getSourceText 有选区取 candidate.text.slice(start,end)，否则整段；isTargetCurrent 比较选区范围；applyText(value,target) 有选区用 replaceTextRange、否则 setText；onApplied 仍走 previewTextRewrite → Host preview_change；选区/文本/Revision 变化均 stale。
+- 修正上一轮 app 误把 candidateAnimationProperty/Seconds/Value 注入 text-inspector 而非 animation-inspector 的接线错误；现动画候选值真实传入 animation Inspector。
+- 新增 assistant 选区源文本/stale 测试与 candidate selection/replaceTextRange 测试；Node 测试合计 141 passed / 0 failed。
+- 桌面壳重建 4m33s，最新部署包 25,707,649 字节，SHA-256 0cbfaeed3b5741cedd50018883bd2b9f5a47b94cf3a235c883c9ec6308ee3ca0。

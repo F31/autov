@@ -103,3 +103,30 @@ test("candidate controller fails preview on invalid opacity and reports failure 
   assert.equal(controller.state, "failed");
   assert.equal(controller.preview, null);
 });
+
+test("candidate controller tracks text selection and replaces only the bound range", () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const controller = createCandidateController({
+    bridge: {},
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  controller.setText("Hello wonderful world");
+  controller.setTextSelection(6, 15);
+  assert.equal(controller.textSelectionStart, 6);
+  assert.equal(controller.textSelectionEnd, 15);
+  controller.replaceTextRange(6, 15, "great");
+  assert.equal(controller.text, "Hello great world");
+  assert.equal(controller.textSelectionStart, 11);
+  assert.equal(controller.textSelectionEnd, 11);
+  controller.setTextSelection(-5, 999);
+  assert.equal(controller.textSelectionStart, 0);
+  assert.equal(controller.textSelectionEnd, "Hello great world".length);
+});

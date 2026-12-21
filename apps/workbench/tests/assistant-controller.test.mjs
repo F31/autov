@@ -178,3 +178,44 @@ test("assistant quick actions send distinct rewrite instructions through the sam
   await assistant.generate("not-an-action");
   assert.equal(assistant.action, "rewrite");
 });
+
+test("assistant uses a bound text selection range as source and passes it to apply", async () => {
+  let fullText = "Hello wonderful world";
+  let start = 6;
+  let end = 15;
+  let seenPrompt = null;
+  let applied = null;
+  const target = () => ({
+    sceneId: "scene-1", layerId: "layer-1", revisionId: "r7",
+    selectionStart: start, selectionEnd: end
+  });
+  const assistant = createAssistantController({
+    provider: {
+      async complete({ messages }) {
+        seenPrompt = messages[1].content;
+        return { text: "great" };
+      }
+    },
+    settings: { configured: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m" },
+    getSourceText: () => start < end ? fullText.slice(start, end) : fullText,
+    getTarget: target,
+    isTargetCurrent: (pending) => {
+      const current = target();
+      return Object.keys(current).every((key) => current[key] === pending[key]);
+    },
+    applyText: (value, pending) => { applied = { value, pending }; },
+    render: () => {}
+  });
+  await assistant.generate("colloquial");
+  assert.equal(seenPrompt, "wonderful");
+  assert.equal(assistant.apply(), true);
+  assert.equal(applied.value, "great");
+  assert.equal(applied.pending.selectionStart, 6);
+  assert.equal(applied.pending.selectionEnd, 15);
+  assistant.dismiss();
+  await assistant.generate("concise");
+  start = 0;
+  end = 5;
+  assert.equal(assistant.apply(), false);
+  assert.equal(assistant.state, "stale");
+});

@@ -21,7 +21,7 @@
    - `deliveries-controller.mjs`：交付历史状态切片（current/all reports、scope/filter、详情展开 id）；loadCurrent/loadAll/toggleScope/clearFilters/toggleDetails/reset 经注入依赖读取 Host。
    - `project-menu-controller.mjs`：项目名菜单状态切片（menuOpen/versions/versionLabel/versionActionState/backupJson/backupState）；命名版本、恢复版本、创建/恢复备份与菜单切换通过注入 bridge/reload 回调完成。
    - `project-operations-controller.mjs`：项目操作状态切片（query/stateFilter/draftsOnly、新项目输入、rename 状态、actionState）；create/rename/fork/set_state 经注入 bridge 调用 Host，onCreated/reloadProjects 由工作台提供。
-   - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、duration、opacity、transform、animationProperty/animationSeconds/animationValue）；syncDefaults + 全部 preview_*（含 previewAddAnimation 通过既有 AddAnimation 命令生成单段关键帧动画、previewRemoveAnimation 通过 RemoveAnimation 预览）+ adopt/dismiss + 选区替换；Host 写、reload、afterAdopt 全部注入。
+   - `candidate-controller.mjs`：候选编辑状态切片（commands/preview/previewKind/state、text/replacement、textSelectionStart/textSelectionEnd、duration、opacity、transform、animationProperty/animationSeconds/animationValue）；syncDefaults + 全部 preview_*（含 previewAddAnimation 通过既有 AddAnimation 命令生成单段关键帧动画、previewRemoveAnimation 通过 RemoveAnimation 预览）+ adopt/dismiss + 选区替换 + setTextSelection/replaceTextRange；Host 写、reload、afterAdopt 全部注入。
    - `drafts-controller.mjs`：草稿编辑/保存/恢复状态切片（drafts/text/saveState/saveErrorKey/recoveredNotice/draftStale）；默认 350ms 防抖输入自动保存、切镜头/导航/切项目/离页 flush，in-flight 版本化回执隔离，保存成功后保留当前输入并清理恢复副本；切项目保存失败不切换并明确提示；draft_conflict/idempotency_conflict→conflict 文案、io/database/full→storage 文案、project_busy→busy 文案，均保留可复制输入；Host save/list、恢复副本、requestNonce 与 render 注入。
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
@@ -48,7 +48,7 @@
    - `media-url.mjs` / `components/media-preview.mjs`：仅以 64 位小写 content hash 经 Tauri convertFileSrc 生成 `autov-media` URL；白名单 MIME 的图片/视频预览组件，无 bridge/不支持类型时不产生假占位。
    - `components/tool-drawer.mjs`：临时工具抽屉（检查/导出/候选）唯一挂载入口；带 dialog 语义、标题与关闭按钮；Escape 优先关闭并回焦 tool.checks/tool.export/tool.candidate 触发按钮，关闭不取消 candidate 预览，不占用右侧选区 Inspector。
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
-   - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId} 与源文本快照，采用前校验目标/源文本/Revision，否则 stale 不套用到新目标；采用先写候选文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
+   - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId,selectionStart,selectionEnd} 与源文本快照，采用前校验目标/选区/源文本/Revision，否则 stale 不套用到新目标；采用通过 applyText(value,target) 只替换绑定选区或整段文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
    - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；新增真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），新增按场景进入动画编辑的动作入口；选择意图通过注入回调，不写 Revision。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
@@ -60,7 +60,7 @@
    - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒。
    - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations 与 keyframes（time/value），无动画显示缺口；新增属性/结束秒/结束值输入与“预览添加动画”按钮（候选 kind=layer-animation），显示 from→to 差异；每个动画有精确 animation id 的“预览移除此动画”按钮（kind=remove-animation）；所有 preview/remove 意图通过回调交回工作台，不直接修改动画事实。
    - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
-   - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；preview 回调交回工作台。
+   - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；监听 select/keyup/mouseup 上报 selection range；preview/selection 回调交回工作台。
    - `components/candidate-panel.mjs`：高级命令 JSON、preview/采用/取消与候选状态；预览/采用/取消动作由工作台回调和 Host 合同执行。
    - `components/checks-inspector.mjs`：视频检查面板；消费真实 CheckSnapshot 的 counts/issues/evidence 与 scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts，refresh/locate/revalidate 通过回调交回工作台。
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。

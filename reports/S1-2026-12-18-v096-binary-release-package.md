@@ -564,3 +564,6 @@
 
 ## 2026-12-21 补记：场景作用域预览 targets 收紧打包
 - scene-scoped preview 命令 targets 由 project_root 收紧为真实 scene 目标，ProposalRecord 目标/影响范围更准确；桌面壳重建 3m59s，最新 zip 25,706,713 字节，SHA-256 efd19a5489e849b291d5fadf6c0974cc59fd858c5458b00f63601a648a187e05，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：AI 选区级改写与 animation props 接线修正打包
+- 文本 Inspector 上报选区范围；AI 有选区只改写选区、无选区改整段口播，选区变化 stale；修正 animation candidate props 误传 text Inspector；桌面壳重建 4m33s，最新 zip 25,707,649 字节，SHA-256 0cbfaeed3b5741cedd50018883bd2b9f5a47b94cf3a235c883c9ec6308ee3ca0，17 个 manifest 文件/18 条校验和全部一致。

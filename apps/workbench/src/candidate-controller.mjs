@@ -48,8 +48,11 @@ export function createCandidateController({
   let animationProperty = "opacity";
   let animationSeconds = "";
   let animationValue = "";
+  let textSelectionStart = 0;
+  let textSelectionEnd = 0;
 
   function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
+    const previousTextTargetKey = textTargetKey;
     const result = syncInspectorDefaults({
       selectedLayer,
       selectedScene,
@@ -72,6 +75,10 @@ export function createCandidateController({
     durationSceneId = result.candidateDurationSceneId;
     text = result.candidateText;
     textTargetKey = result.candidateTextTargetKey;
+    if (textTargetKey !== previousTextTargetKey) {
+      textSelectionStart = 0;
+      textSelectionEnd = 0;
+    }
   }
 
   async function runPreview(buildRequest, kind) {
@@ -209,6 +216,22 @@ export function createCandidateController({
     render();
   }
 
+  function setTextSelection(start, end) {
+    const boundedStart = Math.max(0, Math.min(text.length, Number.isInteger(start) ? start : 0));
+    const boundedEnd = Math.max(boundedStart, Math.min(text.length, Number.isInteger(end) ? end : boundedStart));
+    textSelectionStart = boundedStart;
+    textSelectionEnd = boundedEnd;
+  }
+
+  function replaceTextRange(start, end, value) {
+    const boundedStart = Math.max(0, Math.min(text.length, Number.isInteger(start) ? start : 0));
+    const boundedEnd = Math.max(boundedStart, Math.min(text.length, Number.isInteger(end) ? end : boundedStart));
+    text = text.slice(0, boundedStart) + String(value ?? "") + text.slice(boundedEnd);
+    textSelectionStart = boundedStart + String(value ?? "").length;
+    textSelectionEnd = textSelectionStart;
+    render();
+  }
+
   async function adoptCandidate() {
     const context = getContext();
     if (!context.projectId || !bridge || !preview) return;
@@ -272,6 +295,8 @@ export function createCandidateController({
     get animationProperty() { return animationProperty; },
     get animationSeconds() { return animationSeconds; },
     get animationValue() { return animationValue; },
+    get textSelectionStart() { return textSelectionStart; },
+    get textSelectionEnd() { return textSelectionEnd; },
     setCommandsJson(value) { commandsJson = value; },
     setText(value) { text = value; },
     setReplacement(value) { replacement = value; },
@@ -281,6 +306,7 @@ export function createCandidateController({
     setAnimationProperty(value) { animationProperty = value; },
     setAnimationSeconds(value) { animationSeconds = value; },
     setAnimationValue(value) { animationValue = value; },
+    setTextSelection,
     syncDefaults,
     previewCandidate,
     previewTextRewrite,
@@ -296,6 +322,7 @@ export function createCandidateController({
     previewAddAnimation,
     previewRemoveAnimation,
     replaceInspectorSelection,
+    replaceTextRange,
     adoptCandidate,
     dismissCandidate,
     resetForProjectSwitch
