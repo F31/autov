@@ -879,3 +879,6 @@
 ## 补记：R4 真实 GUI 手工文本编辑与 Tab 焦点抽查
 - 手工文本编辑真实 GUI：选中文本图层 → 脚本分镜唯一文本 Inspector → 改“选中文本内容”为“手工改编后的口播文本”→“预演文本修改”显示预演差异（已采用旧文本 / 候选新文本）→候选抽屉“影响1个对象/采用候选”→采用后 Revision 7→8，场景与故事板口播更新；无运行时代码改动。
 - 真实键盘 Tab 连续 5 次焦点依次：语言 ComboBox → 首页 → 项目 → 工作台 → 素材（来自真实窗口 accessibility tree focused 状态）；完整 Tab 环/读屏语义仍未全面验收。
+
+## 补记：死导出与旧 i18n 清理
+- 扫描发现 localChatCompletionsUrl（local-ai-provider）、AUTOV_MEDIA_PROTOCOL（media-url）、writeWorkspaceSession（workspace-session）仅模块内部使用，export 收紧为内部；时间轴重写后遗留的 timeline.audio、timeline.caption 中英文 4 键无引用，删除；i18n 计数 526→524，未使用导出扫描 none。Node 测试 159 passed / 0 failed；桌面壳重建 5m57s，最新部署包 25,713,254 字节，SHA-256 eec4cacc5de0f623f8617a7c9089e92f62f0adf7e2a105c40f885b5120553eb7。

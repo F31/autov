@@ -19,7 +19,7 @@ export function normalizeLocalBaseUrl(input) {
   return url.toString().replace(/\/+$/, "");
 }
 
-export function localChatCompletionsUrl(baseUrl) {
+function localChatCompletionsUrl(baseUrl) {
   const normalized = normalizeLocalBaseUrl(baseUrl);
   return normalized.endsWith("/chat/completions") ? normalized : `${normalized}/chat/completions`;
 }

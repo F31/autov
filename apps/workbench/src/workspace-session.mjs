@@ -73,7 +73,7 @@ export function readWorkspaceSession(storage, workspaceId, actorId) {
   }
 }
 
-export function writeWorkspaceSession(storage, workspaceId, actorId, session) {
+function writeWorkspaceSession(storage, workspaceId, actorId, session) {
   if (!storage?.setItem) return false;
   try {
     storage.setItem(workspaceSessionKey(workspaceId, actorId), JSON.stringify({

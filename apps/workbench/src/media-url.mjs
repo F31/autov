@@ -1,4 +1,4 @@
-export const AUTOV_MEDIA_PROTOCOL = "autov-media";
+const AUTOV_MEDIA_PROTOCOL = "autov-media";
 
 export function isContentHash(value) {
   return typeof value === "string" && /^[0-9a-f]{64}$/.test(value);

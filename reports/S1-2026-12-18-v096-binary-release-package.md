@@ -597,3 +597,6 @@
 
 ## 2026-12-21 补记：助手 applied 自 stale、设置页矛盾文案与 CORS 说明打包
 - 真实 GUI 用本机 OpenAI 兼容传输桩验证完整链路并发现/修复：assistant.checkStale 仅对 state=ready 生效（applied 后源文本改写不再自判 stale）；settings-page configured 时不再输出 aiNotConnected（只显示 aiReady）；aiScope/assistant.error.network 注明回环端点需允许 http://tauri.localhost 的 CORS 预检与 POST（真实 WebView OPTIONS 预检 + POST 已验证）。验收后关闭 AI 设置并清空地址模型，stub 已停止。Node 测试 159 passed。桌面壳重建 5m14s，最新 zip 25,713,231 字节，SHA-256 27ccc7ad134df9a73cc167eb87a3d6af7f168970dc6f864e108a5c41a3080917，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：死导出与旧时间轴 i18n 清理打包
+- localChatCompletionsUrl、AUTOV_MEDIA_PROTOCOL、writeWorkspaceSession 收紧为模块内部；删除 timeline.audio/timeline.caption 4 个旧中英文键（i18n TOTAL 526→524）；未使用导出扫描 none，Node 测试 159 passed。桌面壳重建 5m57s，最新 zip 25,713,254 字节，SHA-256 eec4cacc5de0f623f8617a7c9089e92f62f0adf7e2a105c40f885b5120553eb7，17 个 manifest 文件/18 条校验和全部一致。
