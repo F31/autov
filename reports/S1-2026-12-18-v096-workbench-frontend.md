@@ -778,3 +778,9 @@
 - animation-inspector 每个真实 animation 条目增加“预览移除此动画”按钮（使用稳定 animation.id），kind=remove-animation 时显示 remove diff 文案；app 注入回调。
 - 新增 builder 测试及动画 Inspector 移除预览回调测试；Node 测试合计 135 passed / 0 failed。
 - 桌面壳重建 5m50s，最新部署包 25,705,063 字节，SHA-256 3fc89194e5e7a46f504ca47acd56af4b424cebafd6078146a175e512582d03b9。
+
+## 补记：AI 助手建议的目标绑定与共享预览路径
+- assistant-controller 新增 getTarget/isTargetCurrent/onApplied 注入：generate 前要求真实 text 图层目标（否则 empty + assistant.error.targetRequired），生成时记录 stable {sceneId,layerId,revisionId} 与源文本快照；apply 前核对目标、源文本与 Revision，变化则 state=stale + assistant.error.targetChanged，不调用 applyText/onApplied。
+- app 的 assistantTextTarget 仅当当前 selection 的 layer 是真实 text 内容时返回目标；采用后 applyText 写候选文本并 onApplied 触发现有 candidate.previewTextRewrite → Host preview_change，不直接写 Revision；仍不宣称持久 CreationProposal 记录完成。
+- assistant-drawer 增加 empty 的 targetRequired 文案与 stale 错误显示；新增 assistant-controller 目标绑定/版本变化/源文本陈旧测试，Node 测试合计 136 passed / 0 failed。
+- 桌面壳重建 4m10s，最新部署包 25,706,113 字节，SHA-256 847491092fca4b40f4f658adfe1c30e409413b3cff8c97d2aba86e1c6d7000a7。

@@ -1,14 +1,26 @@
 /**
  * Explicit local-assistant invocation state. It only calls an already
  * configured loopback provider after a user gesture, keeps the result as a
- * suggestion and requires another explicit action to apply it to candidate
- * text. Revision writes never happen here.
+ * suggestion bound to the stable text target/base and source snapshot, and
+ * requires another explicit action to apply it into the shared candidate
+ * preview path. Revision writes never happen here.
  */
-export function createAssistantController({ provider, settings, getSourceText, applyText, render }) {
+export function createAssistantController({
+  provider,
+  settings,
+  getSourceText,
+  getTarget = null,
+  isTargetCurrent = () => true,
+  applyText,
+  onApplied = null,
+  render
+}) {
   let state = "idle";
   let result = "";
   let errorKey = null;
   let generation = 0;
+  let pendingTarget = null;
+  let pendingSource = null;
 
   function errorMessageKey(error) {
     const message = String(error?.message ?? "");
@@ -19,20 +31,35 @@ export function createAssistantController({ provider, settings, getSourceText, a
     return "assistant.error.unknown";
   }
 
+  function clearSuggestion() {
+    result = "";
+    errorKey = null;
+    pendingTarget = null;
+    pendingSource = null;
+  }
+
   async function generate() {
     if (!settings.configured) return;
+    const target = typeof getTarget === "function" ? getTarget() : null;
+    if (typeof getTarget === "function" && (!target || !target.sceneId || !target.layerId)) {
+      state = "empty";
+      clearSuggestion();
+      errorKey = "assistant.error.targetRequired";
+      render();
+      return;
+    }
     const source = String(getSourceText?.() ?? "").trim();
     if (source.length === 0) {
       state = "empty";
-      result = "";
-      errorKey = null;
+      clearSuggestion();
       render();
       return;
     }
     const token = ++generation;
     state = "generating";
-    result = "";
-    errorKey = null;
+    clearSuggestion();
+    pendingTarget = target ? { ...target } : null;
+    pendingSource = source;
     render();
     try {
       const response = await provider.complete({
@@ -61,25 +88,41 @@ export function createAssistantController({ provider, settings, getSourceText, a
   }
 
   function apply() {
-    if (!result) return;
+    if (!result) return false;
+    if (typeof getTarget === "function") {
+      const currentTarget = getTarget();
+      const currentSource = String(getSourceText?.() ?? "").trim();
+      if (
+        !currentTarget ||
+        !isTargetCurrent(pendingTarget) ||
+        !pendingSource ||
+        currentSource !== pendingSource
+      ) {
+        state = "stale";
+        errorKey = "assistant.error.targetChanged";
+        render();
+        return false;
+      }
+    }
     applyText(result);
     state = "applied";
+    errorKey = null;
     render();
+    onApplied?.(pendingTarget);
+    return true;
   }
 
   function dismiss() {
     generation += 1;
     state = "idle";
-    result = "";
-    errorKey = null;
+    clearSuggestion();
     render();
   }
 
   function reset() {
     generation += 1;
     state = "idle";
-    result = "";
-    errorKey = null;
+    clearSuggestion();
   }
 
   return {

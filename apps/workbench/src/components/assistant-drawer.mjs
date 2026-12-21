@@ -33,8 +33,10 @@ export function renderAssistantDrawer({
     generate.addEventListener("click", () => onGenerate());
     drawer.append(generate);
     if (ai.state === "generating") drawer.append(element(document, "p", copy("assistant.generating")));
-    if (ai.state === "empty") drawer.append(element(document, "p", copy("assistant.empty")));
-    if (ai.state === "failed" && ai.errorKey) drawer.append(element(document, "p", copy(ai.errorKey)));
+    if (ai.state === "empty") drawer.append(element(document, "p", copy(ai.errorKey ?? "assistant.empty")));
+    if ((ai.state === "failed" || ai.state === "stale") && ai.errorKey) {
+      drawer.append(element(document, "p", copy(ai.errorKey)));
+    }
     if (ai.result && ["ready", "applied"].includes(ai.state)) {
       drawer.append(element(document, "h3", copy("assistant.resultTitle")));
       drawer.append(element(document, "p", ai.result));

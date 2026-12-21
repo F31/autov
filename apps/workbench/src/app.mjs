@@ -104,6 +104,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (result.noticeKey) feedback.set(result.noticeKey);
   }
 
+  function assistantTextTarget() {
+    const selection = context.selection;
+    if (selection?.kind !== "object") return null;
+    const scenes = revisionController.revision?.composition?.scenes ?? [];
+    const scene = scenes.find((item) => item.id === selection.sceneId);
+    const layer = (scene?.layers ?? []).find((item) => item.id === selection.objectId);
+    if (!layer || layer.content?.kind !== "text") return null;
+    return { sceneId: selection.sceneId, layerId: selection.objectId, revisionId: context.revisionId };
+  }
+
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
   const aiSettings = createAiSettingsController({ storage, render: () => render() });
@@ -224,7 +234,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     }),
     settings: aiSettings,
     getSourceText: () => candidate.text,
+    getTarget: () => assistantTextTarget(),
+    isTargetCurrent: (target) => {
+      const current = assistantTextTarget();
+      return Boolean(current && target
+        && current.sceneId === target.sceneId
+        && current.layerId === target.layerId
+        && current.revisionId === target.revisionId);
+    },
     applyText: (value) => candidate.setText(value),
+    onApplied: (target) => {
+      if (target) void candidate.previewTextRewrite(target.sceneId, target.layerId);
+    },
     render: () => render()
   });
   const deliveryReview = createDeliveryReviewController({

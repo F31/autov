@@ -104,3 +104,46 @@ test("configured assistant drawer exposes generate, apply and dismiss intents", 
   drawer.children.find((node) => node.textContent === "assistant.dismiss").click();
   assert.deepEqual(calls, ["generate", "apply", "dismiss"]);
 });
+
+test("assistant binds suggestion to target, source and revision and enters shared preview on apply", async () => {
+  let source = "原始口播";
+  let target = { sceneId: "scene-1", layerId: "layer-1", revisionId: "r7" };
+  let applied = null;
+  let onApplied = null;
+  const assistant = createAssistantController({
+    provider: { async complete() { return { text: "新口播" }; } },
+    settings: { configured: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m" },
+    getSourceText: () => source,
+    getTarget: () => target,
+    isTargetCurrent: (pending) => pending
+      && pending.sceneId === target.sceneId
+      && pending.layerId === target.layerId
+      && pending.revisionId === target.revisionId,
+    applyText: (value) => { applied = value; },
+    onApplied: (pending) => { onApplied = pending; },
+    render: () => {}
+  });
+  await assistant.generate();
+  assert.equal(assistant.apply(), true);
+  assert.equal(applied, "新口播");
+  assert.deepEqual(onApplied, { sceneId: "scene-1", layerId: "layer-1", revisionId: "r7" });
+  assistant.dismiss();
+  await assistant.generate();
+  target = { ...target, revisionId: "r8" };
+  assert.equal(assistant.apply(), false);
+  assert.equal(assistant.state, "stale");
+  assert.equal(assistant.errorKey, "assistant.error.targetChanged");
+  assert.equal(applied, "新口播");
+  target = { ...target, revisionId: "r7" };
+  assistant.dismiss();
+  await assistant.generate();
+  source = "手工改过的口播";
+  assert.equal(assistant.apply(), false);
+  assert.equal(assistant.state, "stale");
+  source = "原始口播";
+  assistant.dismiss();
+  target = { sceneId: null, layerId: null, revisionId: "r7" };
+  await assistant.generate();
+  assert.equal(assistant.state, "empty");
+  assert.equal(assistant.errorKey, "assistant.error.targetRequired");
+});

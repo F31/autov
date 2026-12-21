@@ -552,3 +552,6 @@
 
 ## 2026-12-21 补记：RemoveAnimation 候选预览打包
 - 新增 requestRemoveAnimation/previewRemoveAnimation 与动画 Inspector 按稳定 animation id 的移除预览按钮；桌面壳重建 5m50s，最新 zip 25,705,063 字节，SHA-256 3fc89194e5e7a46f504ca47acd56af4b424cebafd6078146a175e512582d03b9，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：AI 建议目标/源文本/Revision 绑定并进入共享候选预览打包
+- assistant 生成绑定 stable text target/source/revision；目标或源文本/版本变化标 stale 不套用；采用后触发现有 previewTextRewrite→Host preview_change；桌面壳重建 4m10s，最新 zip 25,706,113 字节，SHA-256 847491092fca4b40f4f658adfe1c30e409413b3cff8c97d2aba86e1c6d7000a7，17 个 manifest 文件/18 条校验和全部一致。
