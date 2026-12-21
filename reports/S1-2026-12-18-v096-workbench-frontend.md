@@ -899,3 +899,6 @@
 - 给 demo Host 加 AUTOV_FFMPEG/AUTOV_FFPROBE 环境后，真实 PNG fixture 探针成功：job-4ffd088ea5e5cb29c2e889b0 succeeded，产出 media_probe artifact artifact-f7ba982495f65bbee1e80a46（1280×720 / 40ms / 25fps / video_codec png / has_audio false，content_hash 864239c9…）。未做桌面真实播放验证。
 - 试图 CreateLocalImportPlan 导入 PNG 被拒 authorization_required（trusted local approval/import channel）；autov-approve.exe import-file 必须在真实交互终端手输 CONFIRM 确认访问/使用权，未绕过。因此真实 image layer 及可定位 asset.production_representation issue 仍未构造（not_run）。
 - 误用默认 workspace 创建的仓库根 .autov 与额外 Host/worker 已停止并删除；demo Host 10904 / desktop 24276 恢复运行。测试保持 160 passed；无运行时代码改动，部署包未重建。
+
+## 补记：R4 取消候选保留草稿 + 四视图切换不写 Revision 真实验收
+- 真实 GUI：文本 Inspector 改文本→预演文本修改→候选抽屉“影响1个对象/采用候选/取消候选”→取消候选后显示“候选已取消，草稿保留”，Revision 9 不变、已采用文本不变、草稿保留且已保存、候选抽屉无采用候选。随后切换创作方案/动画编辑/时间轴/脚本分镜四视图，头部均为 Revision 9。未改运行时代码。

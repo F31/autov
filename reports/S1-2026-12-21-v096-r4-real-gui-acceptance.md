@@ -204,3 +204,12 @@
    - 合规后续：用户如允许，可在真实终端执行 `autov-approve.exe import-file --path <fixture> --purpose import_for_editing --max-bytes <n> --declarant <name> --workspace <workspace>` 并手动输入 CONFIRM，之后可继续用 Host attach/add_image_layer 流程。
 
 说明：过程中有一次 probe CLI 未带 --workspace，在仓库根误建 `.autov` 并启动额外 Host/worker；已停止该 Host/worker、删除误建 `.autov`，恢复 demo Host（PID 10904）与桌面（PID 24276）；demo 工作区保留 probe job 与 artifact 作为真实证据；桌面重启正常恢复验收项目 Revision 9。
+
+## 追加真实 GUI 验证：取消候选保留草稿与四视图切换不写 Revision
+
+27. **取消候选保留草稿**
+   - 在 Revision 9、已采用文本“固定版本后的再次编辑”下，于文本 Inspector 把选中文本内容改为“取消候选不应改变已采用内容”，点击“预演文本修改”。
+   - 候选抽屉显示预演差异（已采用/候选）、影响 1 个对象、采用候选/取消候选。
+   - 点击“取消候选”：显示“候选已取消，草稿保留”；Revision 仍为 9；已采用文本仍为“固定版本后的再次编辑”；草稿 `验收草稿：自动保存测试` 仍显示“已保存 / 草稿已存本机·未采用”；候选抽屉不再提供“采用候选”。
+28. **四视图切换不写 Revision**
+   - 依次切换 创作方案 → 动画编辑 → 时间轴 → 脚本分镜：四次头部均为 Revision 9，视图切换未产生新 Revision。
