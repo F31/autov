@@ -1596,3 +1596,64 @@ test("add text layer button previews add_layer with user text", async () => {
   assert.equal(request.commands[0].layer.content.asset.content_hash, "hash-1");
   assert.equal(request.commands[0].layer.content.width, 640);
 });
+
+test("playback transport ticks keep focus in the selected text editor", async () => {
+  const document = new FakeDocument();
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  let tick = null;
+  let nextTimerId = 0;
+  globalThis.setInterval = (fn) => { tick = fn; nextTimerId += 1; return nextTimerId; };
+  globalThis.clearInterval = () => { tick = null; };
+  try {
+    const bridge = {
+      async listProjects() {
+        return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+      },
+      async listEditingDrafts() { return []; },
+      async listNamedVersions() { return []; },
+      async listProjectDeliveries() { return []; },
+      async getRevision() {
+        return {
+          revision_id: "r7",
+          composition: {
+            scenes: [{
+              id: "scene-1",
+              duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+              layers: [{ id: "layer-1", content: { kind: "text", text: "旧文本" } }]
+            }]
+          }
+        };
+      }
+    };
+    const controller = createWorkbench({ bridge, document, actorId: "alice" });
+    await controller.load();
+    controller.setLocale("en");
+    await controller.switchProject(controller.getState().projects[0]);
+    await controller.loadRevision();
+    controller.changeView("storyboard");
+    const layerButton = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
+    assert.ok(layerButton);
+    layerButton.dispatch("click");
+    const textEditor = descendants(document.root).find((node) =>
+      node.tagName === "textarea" && node.getAttribute("aria-label") === "Selected text content");
+    assert.ok(textEditor);
+    textEditor.focus();
+    assert.equal(document.activeElement, textEditor);
+    assert.equal(textEditor.getAttribute("data-focus-key"), "inspector.text");
+    const playButton = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play");
+    assert.ok(playButton);
+    playButton.dispatch("click");
+    assert.ok(tick);
+    const focusedAfterPlay = document.activeElement;
+    assert.equal(focusedAfterPlay.getAttribute("data-focus-key"), "inspector.text");
+    assert.equal(focusedAfterPlay.tagName, "textarea");
+    tick();
+    assert.equal(document.activeElement, focusedAfterPlay);
+    assert.equal(document.activeElement.getAttribute("data-focus-key"), "inspector.text");
+    controller.destroy();
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+  }
+});

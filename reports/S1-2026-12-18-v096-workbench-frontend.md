@@ -902,3 +902,7 @@
 
 ## 补记：R4 取消候选保留草稿 + 四视图切换不写 Revision 真实验收
 - 真实 GUI：文本 Inspector 改文本→预演文本修改→候选抽屉“影响1个对象/采用候选/取消候选”→取消候选后显示“候选已取消，草稿保留”，Revision 9 不变、已采用文本不变、草稿保留且已保存、候选抽屉无采用候选。随后切换创作方案/动画编辑/时间轴/脚本分镜四视图，头部均为 Revision 9。未改运行时代码。
+
+## 补记：播放不抢文本焦点 app 级测试（P4-02）
+- 新增 app.test：playback transport ticks keep focus in the selected text editor。通过真实 app render：聚焦文本 Inspector textarea（data-focus-key=inspector.text）→点击播放（aria-label=Play）触发 toggle render→调用 interval tick→document.activeElement 仍为该 textarea 且焦点键未变。依赖既有 playback-controller 断言：tick 不调用 render（rendered 仍为 1），只更新 timecode 文本/scrub 值。
+- 真实 GUI 尝试用 UIA Invoke 播放会本身把焦点移到播放/暂停按钮，因此不能以此判定；真机“播放不抢文本焦点”仍为 not_run，需用真实鼠标点击或人工验证。Node 测试 161 passed / 0 failed。
