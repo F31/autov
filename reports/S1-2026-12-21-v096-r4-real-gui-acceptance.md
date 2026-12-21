@@ -169,3 +169,12 @@
    - Node 测试 159 passed；新增 project-menu-controller 断言 restoreVersion 传 name；新增 tauri-bridge 断言无 name 时不传、传 name 时请求包含 name。
 
 最新构建：桌面壳重建 4m45s，zip 25,713,227 字节，SHA-256 6029a7c17532672b0824a0ab83e94bf15901a50582ce58b4b76c1530ed1535f9。
+
+## 追加真实 GUI 验证：已绑定导出版本固定不受后续编辑影响
+
+22. **导出绑定 Revision 固定**
+   - 在 Revision 8（2 个场景 · 10.0 秒）打开导出抽屉：显示“Revision 8 · 2 个场景 · 10.0 秒 / 存在 1 份未采用草稿 / 查看草稿 / 继续导出已采用版”。
+   - 点击“继续导出已采用版”：显示“已绑定 Revision 8 / 本次导出已忽略草稿 1 份”。
+   - 关闭抽屉后手工编辑文本为“固定版本后的再次编辑”→预演→候选抽屉→采用候选：Revision 8 → **Revision 9**。
+   - 再次打开导出抽屉：仍显示“已绑定 Revision 8 / 本次导出已忽略草稿 1 份”，未随 Revision 9 改变。
+   - 说明有草稿导出的绑定固定在所选 Revision；继续编辑产生新 Revision 不会改写已绑定交付（后续真实产物/验收记录仍待渲染管线交付）。
