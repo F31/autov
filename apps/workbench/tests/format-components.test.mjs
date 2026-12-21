@@ -402,10 +402,12 @@ test("stage canvas renders real layer properties and forwards layer selection", 
       id: "scene-1",
       layers: [
         { id: "layer-1", opacity: 0.5, transform: { x: 9, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "text", text: "Real text", font_size: 42, color: { r: 255, g: 255, b: 255, a: 255 } } },
-        { id: "layer-2", opacity: 1, transform: {}, content: { kind: "rect", width: 480, height: 270, corner_radius: 12, color: { r: 90, g: 120, b: 180, a: 255 } } }
+        { id: "layer-2", opacity: 1, transform: {}, content: { kind: "rect", width: 480, height: 270, corner_radius: 12, color: { r: 90, g: 120, b: 180, a: 255 } } },
+        { id: "layer-image", opacity: 1, transform: {}, content: { kind: "image", asset: { asset_id: "asset-img", content_hash: "c".repeat(64) }, width: 640, height: 360 } }
       ]
     },
     selectionLabel: { key: "selection.object", id: "layer-1" },
+    mediaUrl: (hash) => `http://autov-media.localhost/${hash}`,
     onSelectLayer: (id) => { selectedLayer = id; }
   });
   assert.equal(toolbar.children[0].textContent, "panel.storyboard:");
@@ -419,6 +421,10 @@ test("stage canvas renders real layer properties and forwards layer selection", 
   assert.ok(textLayer.getAttribute("style").includes("translate(9px, 2px)"));
   previewLayers.children[1].click();
   assert.equal(selectedLayer, "layer-2");
+  const imageLayer = previewLayers.children[2];
+  assert.equal(imageLayer.children[0].tagName, "img");
+  assert.equal(imageLayer.children[0].getAttribute("src"), `http://autov-media.localhost/${"c".repeat(64)}`);
+  assert.equal(imageLayer.children[0].getAttribute("alt"), "stage.imageLayerAlt:asset-img");
 });
 
 test("transport component updates timecode on scrub and forwards playback intents", () => {

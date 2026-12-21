@@ -12,6 +12,7 @@ export function renderStageCanvas({
   selection,
   selectedScene,
   selectionLabel,
+  mediaUrl = null,
   onSelectLayer
 }) {
   const stageToolbar = element(document, "div");
@@ -57,8 +58,19 @@ export function renderStageCanvas({
       }
       layerNode.setAttribute("style", styleParts.join(";"));
     } else if (kind === "image") {
-      layerNode.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
+      const assetId = layer.content?.asset?.asset_id ?? "";
+      const previewUrl = typeof mediaUrl === "function" ? mediaUrl(layer.content?.asset?.content_hash) : null;
       layerNode.setAttribute("style", `opacity:${layerOpacity};transform:${transformCss}`);
+      if (previewUrl) {
+        const image = element(document, "img");
+        image.className = "stage-image";
+        image.setAttribute("src", previewUrl);
+        image.setAttribute("alt", copy("stage.imageLayerAlt", { id: assetId }));
+        layerNode.setAttribute("aria-label", copy("stage.imageLayer", { id: assetId }));
+        layerNode.append(image);
+      } else {
+        layerNode.textContent = copy("stage.imageLayer", { id: assetId });
+      }
     } else {
       layerNode.textContent = "";
       layerNode.setAttribute("aria-label", copy("stage.shapeLayer"));

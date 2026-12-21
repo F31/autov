@@ -54,7 +54,7 @@
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
    - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，轨道 clip 只按 selection 高亮；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
    - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。
-   - `components/stage-canvas.mjs`：预览工具条与 canvas；真实 Text/Rect/Image 属性生成 DOM 样式，图层选择通过 onSelectLayer 回调，不持有状态。
+   - `components/stage-canvas.mjs`：预览工具条与 canvas；真实 Text/Rect/Image 属性生成 DOM 样式；Image 图层通过注入 mediaUrl(content_hash) 在图层按钮内渲染真实 `img`（src 为受控 autov-media URL、alt 为真实 asset id），无 adapter/不支持类型回退文案占位；图层选择通过 onSelectLayer 回调，不持有状态。
    - `components/transport.mjs`：播放/上一/下一/scrub/timecode 控件；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 状态归工作台。
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。
    - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒。

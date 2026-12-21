@@ -816,3 +816,9 @@
 - storyboard 新增 storyboard-order-actions：仅 scenes>1 且 placementMode=sequential 显示每场景前移/后移按钮（边界 disabled），点击 onMoveScene(sceneId,"earlier"|"later")；app 注入回调清提示并调用 candidate.previewMoveScene。
 - 新增 builder、candidate 顺序/约束保留与 storyboard 按钮测试；Node 测试合计 143 passed / 0 failed。时间轴轨道/片段编辑仍需 Host Resolved Timeline。
 - 桌面壳重建 5m24s，最新部署包 25,709,001 字节，SHA-256 5d847725fb3ab53e744d26c82c286274e6d2544df1cc89d2eadb0879bbc8cfe6。
+
+## 补记：R4 Phase 2 舞台真实 Image 图层画面
+- stage-canvas 新增 mediaUrl 注入；Image 图层从 layer.content.asset.content_hash 生成受控 URL，在图层 button 内渲染真实 img（src/alt/aria-label），保留 opacity/transform 样式；无 mediaUrl、不支持类型或无效 hash 回退原 asset id 文案占位，不伪造预览。
+- app 将既有 createMediaUrl(convertFileSrc) 传入 renderStageCanvas；新增 stage.imageLayerAlt 中英文文案与 .stage-image 样式；测试新增 image layer img src/alt 断言。
+- Node 测试 143 passed / 0 failed。真实 Tauri GUI 图片解码仍待设备验收。
+- 桌面壳重建 4m05s，最新部署包 25,709,306 字节，SHA-256 0556d5484af4dd717f3352fca6f07321b5ba1ab057787009946e734550174777。

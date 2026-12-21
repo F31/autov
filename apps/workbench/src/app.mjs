@@ -687,6 +687,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         selection: context.selection,
         selectedScene,
         selectionLabel: selected,
+        mediaUrl,
         onSelectLayer: (layerId) => {
           if (!selectedScene) return;
           context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
