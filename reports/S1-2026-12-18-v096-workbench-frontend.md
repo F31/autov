@@ -894,3 +894,8 @@
 
 ## 补记：i18n 静态引用缺键自动化测试
 - 审计 zh-CN 与 en 各 525 个键、键集一致、源码所有静态 copy/t 引用无缺失。将缺键检查新增为 apps/workbench/tests/i18n.test.mjs 第 3 项测试（保留原有 locale 键一致与插值/fallback 测试）；Node 测试 160 passed / 0 failed。测试-only 变更，无需重建部署包。
+
+## 补记：真实 ffprobe 探针成功；本地素材导入受 trusted approval 阻塞
+- 给 demo Host 加 AUTOV_FFMPEG/AUTOV_FFPROBE 环境后，真实 PNG fixture 探针成功：job-4ffd088ea5e5cb29c2e889b0 succeeded，产出 media_probe artifact artifact-f7ba982495f65bbee1e80a46（1280×720 / 40ms / 25fps / video_codec png / has_audio false，content_hash 864239c9…）。未做桌面真实播放验证。
+- 试图 CreateLocalImportPlan 导入 PNG 被拒 authorization_required（trusted local approval/import channel）；autov-approve.exe import-file 必须在真实交互终端手输 CONFIRM 确认访问/使用权，未绕过。因此真实 image layer 及可定位 asset.production_representation issue 仍未构造（not_run）。
+- 误用默认 workspace 创建的仓库根 .autov 与额外 Host/worker 已停止并删除；demo Host 10904 / desktop 24276 恢复运行。测试保持 160 passed；无运行时代码改动，部署包未重建。

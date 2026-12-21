@@ -189,3 +189,18 @@
    - 导出抽屉按 Esc：抽屉关闭，focused 回到 `导出` 按钮。
 24. **草稿类检查目标定位**
    - 检查面板中 `draft.base_stale` → 点击“定位”：显示“该检查目标无法映射到当前编辑器选区”（按设计，草稿目标没有编辑器选区），原文本对象选区保持不变，未崩溃。
+
+## 真实媒体探针与本地素材导入的授权边界
+
+25. **真实 PNG 媒体探针成功（CLI / Host）**
+   - 以 `AUTOV_FFMPEG` / `AUTOV_FFPROBE` 环境启动 demo Core Host，执行 `autov probe --source apps/autov-app/tests/fixtures/frame_720p.png --no-wait --workspace target/autov-demo-workspace`。
+   - 探针 job `job-4ffd088ea5e5cb29c2e889b0`，plan `plan-1eac705b4d222545cdd18d9e`，状态 **succeeded**，completed_nodes 1/1。
+   - job result 产出 `media_probe` artifact `artifact-f7ba982495f65bbee1e80a46`（content_hash `864239c9c7efe39e2515952dfb4f73217b12a18ee57dac744bb41ffd8d932208`）；读取 blob 内容：`has_video: true`、`width: 1280`、`height: 720`、`duration_ms: 40`、`frame_rate: 25/1`、`video_codec: "png"`、`has_audio: false`。
+   - 结论：Host 真实 ffprobe 能力与 media_probe artifact 落盘可用；尚未做桌面 `<img>`/Range 播放验证。
+26. **本地导入 asset 需要用户授权确认（未绕过）**
+   - 尝试通过 `CreateLocalImportPlan` 导入 PNG fixture：普通 HostClient 返回 `authorization_required`（message: “this change requires the trusted local approval/import channel”）。
+   - 官方 `autov-approve.exe import-file` 要求真实交互终端（stdin/stdout 必须为 terminal），并提示输入 `CONFIRM` 确认该本地文件访问/使用权。该确认只能由用户完成，本轮未自动化输入或绕过。
+   - 结果：无法将 PNG 注册为 Asset/import representation，因此未能构造真实 image layer 及带 layer 目标的 `asset.production_representation` 检查问题；“真实 scene/layer issue → 定位 → 选中 → 复查”仍为 **not_run**。
+   - 合规后续：用户如允许，可在真实终端执行 `autov-approve.exe import-file --path <fixture> --purpose import_for_editing --max-bytes <n> --declarant <name> --workspace <workspace>` 并手动输入 CONFIRM，之后可继续用 Host attach/add_image_layer 流程。
+
+说明：过程中有一次 probe CLI 未带 --workspace，在仓库根误建 `.autov` 并启动额外 Host/worker；已停止该 Host/worker、删除误建 `.autov`，恢复 demo Host（PID 10904）与桌面（PID 24276）；demo 工作区保留 probe job 与 artifact 作为真实证据；桌面重启正常恢复验收项目 Revision 9。
