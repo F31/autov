@@ -48,7 +48,7 @@
    - `media-url.mjs` / `components/media-preview.mjs`：仅以 64 位小写 content hash 经 Tauri convertFileSrc 生成 `autov-media` URL；白名单 MIME 的图片/视频预览组件，无 bridge/不支持类型时不产生假占位。
    - `components/tool-drawer.mjs`：临时工具抽屉（检查/导出/候选）唯一挂载入口；带 dialog 语义、标题与关闭按钮；Escape 优先关闭并回焦 tool.checks/tool.export/tool.candidate 触发按钮，关闭不取消 candidate 预览，不占用右侧选区 Inspector。
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
-   - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId,selectionStart,selectionEnd} 与源文本快照，采用前校验目标/选区/源文本/Revision，否则 stale 不套用到新目标；checkStale 在每次 render 前主动校验 pending 建议（目标/源文本/Revision 变化即 stale，隐藏旧结果并显示提示）；采用通过 applyText(value,target) 只替换绑定选区或整段文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
+   - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId,selectionStart,selectionEnd} 与源文本快照，采用前校验目标/选区/源文本/Revision，否则 stale 不套用到新目标；checkStale 在每次 render 前仅对 state=ready 的待采用建议校验（目标/源文本/Revision 变化即 stale，隐藏旧结果并显示提示；applied 后的候选由 candidate preview 管理，不再因采用改写源文本而被误判 stale）；采用通过 applyText(value,target) 只替换绑定选区或整段文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
    - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），按场景进入动画编辑入口；sequential placement 时按稳定 scene id 提供前移/后移按钮（边界禁用，onMoveScene 触发 candidate previewMoveScene→Host set_primary_placement）；选择/调序意图通过注入回调，不直接写 Revision。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
@@ -68,7 +68,7 @@
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入。
    - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查/候选/导出/助手入口；工具按钮带稳定 focus key（tool.checks/tool.candidate/tool.export）；所有导航/动作意图由工作台回调注入。
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
-   - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host。
+   - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host；本地 AI 默认关闭，configured 时只显示 aiReady 不再同时显示 aiNotConnected；aiScope 注明回环端点需允许 http://tauri.localhost 的 CORS 预检与 POST。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，对 session lastProjectId 显示“上次编辑”标记，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。
    - `pages/projects-page.mjs`：我的项目 view；只接收项目摘要、筛选值和操作回调，展示真实 draftSummary 草稿计数与 resumePosition.view “上次位置”文案；搜索/筛选/新建/改名/复制/归档/备份等写入仍由工作台调用 Host。
    - `pages/delivery-page.mjs`：交付历史 view；只接收真实 AcceptanceReport、范围/状态筛选与详情渲染回调，人工验收写入仍由工作台调用 Host。

@@ -130,7 +130,7 @@ export function createAssistantController({
   }
 
   function checkStale() {
-    if (!result || !["ready", "applied"].includes(state)) return false;
+    if (!result || state !== "ready") return false;
     if (typeof getTarget !== "function") return false;
     const currentTarget = getTarget();
     const currentSource = String(getSourceText?.() ?? "").trim();

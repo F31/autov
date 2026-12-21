@@ -120,3 +120,23 @@
 - Node 测试 157 passed / 0 failed；OpenSpec strict 8 passed。重建后真实 GUI 冒烟：重启恢复原项目 Revision 6，打开视频检查抽屉显示正确覆盖/草稿预检/复查状态。
 
 最新构建：桌面壳重建 4m52s，zip 25,713,042 字节，SHA-256 093ce0f3699054605d26661f49c3dfcca93660fd6cce0422dec82187ae764d11。
+
+## 追加真实 GUI 验证：本地 OpenAI 兼容传输桩全链路
+
+18. **本地 AI 设置 → 助手快捷动作 → 采用建议 → 候选预览 → 采用候选**
+   - 启动临时本机 HTTP 服务 `http://127.0.0.1:17891/v1/chat/completions`（stub-model，仅返回固定文本的传输桩，**不是实际模型**）。
+   - 设置页勾选“启用本地 AI 端点”（UIA Toggle.Toggle），填 Base URL `http://127.0.0.1:17891/v1`、模型 `stub-model`，点击“保存本地 AI 设置”→ 显示“本地 AI 已启用：http://127.0.0.1:17891/v1 · 模型 stub-model / 本地 AI 设置已保存。”
+   - 发现问题 A：启用后页面顶部仍显示“本地 AI 未启用：助手保持手工路径…”。修复 settings-page：configured 时不再输出 aiNotConnected，仅输出 aiReady；重建后验证不再矛盾。
+   - 打开 AI 助手：显示“本地模型已配置：http://127.0.0.1:17891/v1 · stub-model / 只有点击生成时才请求本机端点；结果先作为建议，需你采用后才进入候选文本。”
+   - 用脚本列表行选真实文本图层后点击“通俗化”：
+     - 首次真实 GUI 失败显示“无法连接本地模型端点。”，stub 日志无 WebView 请求。
+     - 排查：WebView Origin 是 `http://tauri.localhost`，JSON POST 前会先发 `OPTIONS /v1/chat/completions` 的 CORS 预检；原 stub 返回 404 无 CORS 头。给 stub 加 Access-Control-Allow-Origin/Headers/Methods 后，日志记录 OPTIONS(origin http://tauri.localhost) + POST(model stub-model, stream false, system=通俗化 prompt, user=这是真实验收口播文本)。
+     - 修复/文档：settings.aiScope 与 assistant.error.network 明确回环端点需允许来自 http://tauri.localhost 的 CORS 预检与 POST。
+     - CORS 通过后真实界面显示“本地模型建议 / 验收桩改写：这是真实验收口播文本（通俗化）/ 采用为候选文本 / 放弃建议”。
+   - 发现问题 B：点击“采用为候选文本”后立即显示“原选中的文本、目标或版本已变化，此建议已失效，请重新生成。”。
+     - 原因：applyText 把候选文本改为改写结果后，app render 调用 assistant.checkStale 时仍对 state=applied 比较旧源文本快照，必然 stale。
+     - 修复：checkStale 只对 state=ready 的待采用建议生效；applied 后的结果由 candidate preview 管理。新增测试：apply 更新源文本后 checkStale false，state 保持 applied。
+   - 重建后重跑真实 GUI：通俗化 → 建议 → 采用为候选文本 → 显示“已采用为候选文本”（不再 stale）→ 打开候选抽屉显示“影响 1 个对象 / 采用候选 / 取消候选” → 采用候选后 Revision 6 → **Revision 7**，场景与故事板口播文本更新为“验收桩改写：这是真实验收口播文本（通俗化）”。
+   - 清理：验收后在真实设置页取消启用并保存（显示“本地 AI 未启用…”），清空 Base URL 与模型名称输入，保持默认关闭；临时 stub 服务已停止，临时 server 脚本删除（日志保留于 target 供复查）。
+
+最新构建：桌面壳重建 5m14s，zip 25,713,231 字节，SHA-256 27ccc7ad134df9a73cc167eb87a3d6af7f168970dc6f864e108a5c41a3080917。

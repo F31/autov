@@ -26,6 +26,7 @@ import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
 import { renderAppShell } from "../src/components/app-shell.mjs";
+import { renderSettingsPage } from "../src/pages/settings-page.mjs";
 import { syncInspectorDefaults } from "../src/inspector-defaults.mjs";
 
 class Button {
@@ -947,4 +948,26 @@ test("inspector defaults sync on selection change without resetting edited candi
   assert.equal(edited.candidateOpacity, "0.75");
   assert.equal(edited.candidateDuration, "9");
   assert.equal(edited.candidateText, "Edited");
+});
+
+test("settings page shows either disabled or ready local AI message, never both", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const common = {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    supportedLocales: ["zh-CN"],
+    locale: "zh-CN",
+    workspaceId: "default",
+    actorId: "alice",
+    storageAvailable: true,
+    onLocaleChange: () => {}
+  };
+  const disabled = renderSettingsPage({ ...common, localAi: { enabled: false, baseUrl: "", model: "", configured: false, state: "idle" } });
+  assert.equal(disabled.some((node) => node.textContent === "settings.aiNotConnected"), true);
+  assert.equal(disabled.some((node) => node.textContent === "settings.aiReady"), false);
+  const ready = renderSettingsPage({ ...common, localAi: { enabled: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m", configured: true, state: "saved" } });
+  assert.equal(ready.some((node) => node.textContent === "settings.aiNotConnected"), false);
+  assert.equal(ready.some((node) => node.textContent === "settings.aiReady"), true);
 });

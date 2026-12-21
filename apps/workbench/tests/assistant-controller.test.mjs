@@ -249,3 +249,30 @@ test("assistant proactively marks a pending suggestion stale before apply", asyn
   assert.equal(assistant.checkStale(), true);
   assert.equal(assistant.state, "stale");
 });
+
+test("assistant stays applied after apply updates the source text and does not self-stale", async () => {
+  let source = "原始口播";
+  const target = { sceneId: "scene-1", layerId: "layer-1", revisionId: "r7" };
+  let applied = null;
+  const assistant = createAssistantController({
+    provider: { async complete() { return { text: "改写后的口播" }; } },
+    settings: { configured: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m" },
+    getSourceText: () => source,
+    getTarget: () => target,
+    isTargetCurrent: (pending) => pending
+      && pending.sceneId === target.sceneId
+      && pending.layerId === target.layerId
+      && pending.revisionId === target.revisionId,
+    applyText: (value) => { applied = value; source = value; },
+    render: () => {},
+    onApplied: () => { assistant.checkStale(); }
+  });
+  await assistant.generate("colloquial");
+  assert.equal(assistant.state, "ready");
+  assert.equal(assistant.apply(), true);
+  assert.equal(applied, "改写后的口播");
+  assert.equal(assistant.state, "applied");
+  assert.equal(assistant.errorKey, null);
+  assert.equal(assistant.checkStale(), false);
+  assert.equal(assistant.state, "applied");
+});

@@ -594,3 +594,6 @@
 
 ## 2026-12-21 补记：项目作用域回执判定（加载/adopt/dismiss）打包
 - 新增 app 项目作用域 isCurrentProjectResponse，修复 assets/checks/deliveries/jobs/project-menu/workspace-projects 的加载/动作回执与 candidate adopt/dismiss 写回执被选区 generation 误丢弃（preview 保持严格 generation）。Node 测试 157 passed。真实 GUI 追加验收时间轴视图主场景轨/镜头 clip aria-pressed true、项目菜单生成项目备份真实 JSON（format_version 1/source_project_id/source_head_revision_id/name/goal）；修复后重启冒烟正常。桌面壳重建 4m52s，最新 zip 25,713,042 字节，SHA-256 093ce0f3699054605d26661f49c3dfcca93660fd6cce0422dec82187ae764d11，17 个 manifest 文件/18 条校验和全部一致。
+
+## 2026-12-21 补记：助手 applied 自 stale、设置页矛盾文案与 CORS 说明打包
+- 真实 GUI 用本机 OpenAI 兼容传输桩验证完整链路并发现/修复：assistant.checkStale 仅对 state=ready 生效（applied 后源文本改写不再自判 stale）；settings-page configured 时不再输出 aiNotConnected（只显示 aiReady）；aiScope/assistant.error.network 注明回环端点需允许 http://tauri.localhost 的 CORS 预检与 POST（真实 WebView OPTIONS 预检 + POST 已验证）。验收后关闭 AI 设置并清空地址模型，stub 已停止。Node 测试 159 passed。桌面壳重建 5m14s，最新 zip 25,713,231 字节，SHA-256 27ccc7ad134df9a73cc167eb87a3d6af7f168970dc6f864e108a5c41a3080917，17 个 manifest 文件/18 条校验和全部一致。

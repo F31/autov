@@ -43,7 +43,7 @@ export function renderSettingsPage({
   nodes.push(element(document, "h2", copy("settings.storageTitle")));
   nodes.push(element(document, "p", copy(storageAvailable ? "settings.storageAvailable" : "settings.storageUnavailable")));
   nodes.push(element(document, "h2", copy("settings.aiTitle")));
-  nodes.push(element(document, "p", copy("settings.aiNotConnected")));
+  if (!localAi?.configured) nodes.push(element(document, "p", copy("settings.aiNotConnected")));
   if (localAi) {
     nodes.push(element(document, "h3", copy("settings.aiLocalTitle")));
     nodes.push(element(document, "p", copy("settings.aiScope")));

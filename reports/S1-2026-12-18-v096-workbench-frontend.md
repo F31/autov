@@ -870,3 +870,8 @@
 - 同类根因修复：app 新增 isCurrentProjectResponse（只按当前 projectId 判定）注入 workspaceProjects/deliveriesController/projectMenu/checksController/jobsController/assetsController 的加载/动作回执；candidate-controller 新增 isProjectCurrent（app 传项目作用域）用于 adopt/dismiss 写回执；preview 仍用严格 generation 隔离。新增 app 测试（loadChecks 期间 select 改变 generation 仍应用→Video checks · 1）与 candidate 测试（adopt 期间 generation 变化仍 adopted），Node 测试 157 passed / 0 failed。
 - 真实 GUI 追加验证：时间轴视图右栏显示 时间轴与轨道/主场景轨 primary-scene-track/顺序放置 1 个场景；真实镜头 clip 点击后 aria-pressed true；项目菜单“生成项目备份”真实返回备份 JSON 填充文本域（format_version 1/workspace_id/source_project_id/source_head_revision_id/name/goal 等）；未执行从 JSON 恢复。重建后真实 GUI 重启恢复现有 Revision6 并打开视频检查面板显示正确覆盖/草稿预检/复查状态。
 - 桌面壳重建 4m52s，最新部署包 25,713,042 字节，SHA-256 093ce0f3699054605d26661f49c3dfcca93660fd6cce0422dec82187ae764d11。
+
+## 补记：R4 本地 AI 全链路真实验收（传输桩）与两处 UI 缺陷修复
+- 真实 GUI 用本机 OpenAI 兼容传输桩（http://127.0.0.1:17891/v1，stub-model，固定响应，非实际模型）走通：设置启用→保存→助手显示本地模型已配置→选真实文本图层点通俗化→显示本地模型建议→采用为候选文本→候选抽屉显示影响1个对象/采用候选→采用候选 Revision6→7，故事板/场景口播更新为改写文本。stub 日志显示预检 OPTIONS + POST（Origin http://tauri.localhost，model stub-model，stream false，system=通俗化 prompt）。验收后已取消启用并清空 Base URL/模型名，stub 服务已停止。
+- 真实 GUI 发现并修复：1) applied 后 checkStale 仍对比旧源文本快照导致刚采用即显示“原选中的文本、目标或版本已变化，此建议已失效”；修复为 checkStale 仅对 ready 生效，新增 applied 后源文本变化的测试；2) 设置页启用后同时显示“本地 AI 未启用”与“本地 AI 已启用”；修复为 configured 时只显示 aiReady，新增 renderSettingsPage 测试；3) 明确 CORS 预检要求：settings.aiScope 说明端点需允许来自 http://tauri.localhost 的 CORS 预检与 POST，assistant.error.network 同步提示。Node 测试 159 passed / 0 failed。
+- 桌面壳重建 5m14s，最新部署包 25,713,231 字节，SHA-256 27ccc7ad134df9a73cc167eb87a3d6af7f168970dc6f864e108a5c41a3080917。
