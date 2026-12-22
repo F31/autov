@@ -1039,3 +1039,11 @@
 - 真机：验收副本 rev3（flags false）→勾选静音/锁定→预览 diff“轨道属性：静音 关 → 开 · 锁定 关 → 开”→候选影响1对象·2场景·0警告→采用→Rev4（CLI muted=true locked=true，start=1500 dur=2250 source_range=250..1750 未变）→取消锁定→预览 diff“静音 开 → 开 · 锁定 开 → 关”→采用→Rev5（CLI muted=true locked=false，items 未变，head/aggregate=5）。
 - 构建：app bins 13m12s、desktop 14m02s；zip 25,993,014 字节 SHA-256 3fe1a0fe37f095305cc4d817fbf772b8ba2f9135cdec72e3057b4cf7a1224b57；Host 37044 / desktop 26340。
 - 边界：demo workspace 的 assets/project assets 均为空，所以旁白/字幕资产绑定仍未实现；本轮只 track 静音/锁定 flags。
+
+## 2026-12-22 实现：R4-UI-16d 时间轴轨道增删（空的 audio/caption 轨道）
+- 合同/core（协议 16→17）：新增 CompositionCommand::AddTrack{track} 与 RemoveTrack{track_id}；Add 拒绝重复 id（AlreadyExists），Remove 拒绝 missing/locked；只改 tracks，旧 Revision 不变；project_root-only。
+- 前端：preview-requests.requestAddTrack（audio|caption、空 items、boolean flags、整数 z_order）及 requestRemoveTrack；candidate-controller previewAddTrack（requestNonce 稳定 track-id、z_order=max+1）与 previewRemoveTrack（previewKind add-track/remove-track）；timeline-inspector 缺失 audio/caption 时显示添加按钮，每条 track 显示“删除轨道 {id}”（locked disabled）；app 注入回调；i18n。
+- 测试：core AddTrack/RemoveTrack（成功、重复、删除、缺失、锁轨拒绝、旧 comp 不变）；Node builder/candidate/inspector + app 级 add_track/remove_track preview 断言；Node 197 passed / 0 failed；Rust 387 passed / 2 ignored / 0 failed。
+- 真机：验收副本 Rev5（只有 audio track）→添加字幕轨→候选采用→Rev6（CLI tracks=2: audio,caption；时间轴字幕轨“该轨暂无片段”）；点击删除轨道→候选采用→Rev7（CLI tracks=1 audio；字幕提示恢复），audio flags muted=true locked=false、start/duration/source_range 未变。
+- 构建：app bins 日志 67m31s（系统休眠/时钟跳跃）、desktop16m31s；zip 26,048,080 字节 SHA-256 a6ad38d1e6bd353bc15634039ba52c8fbb202c1684191d0f50fa7d97b51726ce；Host 45040 / desktop 41820。
+- 边界：仅增删空轨道，不含旁白/字幕 asset 绑定或轨道项新增；workspace assets/project_assets 仍为空。

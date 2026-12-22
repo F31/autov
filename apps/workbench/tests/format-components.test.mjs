@@ -1253,3 +1253,29 @@ test("timeline inspector toggles clip track flags and shows the flags diff", () 
   assert.deepEqual(calls, ["muted:false", "locked:false", "preview:audio-1"]);
   assert.ok(allNodes.some((node) => node.textContent === "inspector.clipTrackFlagsDiff"));
 });
+
+test("timeline inspector offers add-track for missing kinds and remove-track for real tracks", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const nodes = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selection: { kind: "none" },
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: [] } },
+      tracks: [{ id: "audio-1", kind: "audio", muted: false, locked: false, items: [] }]
+    },
+    onAddTrack: (kind) => calls.push(`add:${kind}`),
+    onRemoveTrack: (trackId) => calls.push(`remove:${trackId}`)
+  });
+  const allNodes = nodes.flatMap((node) => flattenNodes(node));
+  const addCaption = allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.addTrack.caption");
+  assert.ok(addCaption);
+  assert.equal(allNodes.some((node) => node.tagName === "button" && node.textContent === "inspector.addTrack.audio"), false);
+  addCaption.click();
+  const remove = allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.removeTrack");
+  assert.ok(remove);
+  remove.click();
+  assert.deepEqual(calls, ["add:caption", "remove:audio-1"]);
+});

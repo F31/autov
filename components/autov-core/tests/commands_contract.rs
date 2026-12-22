@@ -987,3 +987,68 @@ fn set_track_flags_toggles_mute_and_lock_without_changing_the_items() {
     .expect("primary track flags apply");
     assert!(primary.composition.primary_scene_track.muted);
 }
+
+#[test]
+fn add_and_remove_track_commands_round_trip_and_enforce_identity_and_lock() {
+    let base = base_composition();
+    let track_id = TrackId::new("caption-track").expect("track id");
+    let track = Track {
+        id: track_id.clone(),
+        kind: TrackKind::Caption,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: Vec::new(),
+    };
+    let added = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddTrack {
+            track: track.clone(),
+        }],
+    )
+    .expect("add track applies");
+    assert_eq!(added.composition.tracks.len(), 1);
+    assert_eq!(added.composition.tracks[0].id, track_id);
+    assert_eq!(added.changed_objects.len(), 1);
+    assert_eq!(base.tracks.len(), 0);
+
+    let duplicate = apply_composition_commands(
+        &added.composition,
+        &[CompositionCommand::AddTrack { track }],
+    )
+    .expect_err("duplicate track id must reject");
+    assert_eq!(duplicate.code, ErrorCode::AlreadyExists);
+
+    let removed = apply_composition_commands(
+        &added.composition,
+        &[CompositionCommand::RemoveTrack {
+            track_id: track_id.clone(),
+        }],
+    )
+    .expect("remove track applies");
+    assert!(removed.composition.tracks.is_empty());
+
+    let missing = apply_composition_commands(
+        &base,
+        &[CompositionCommand::RemoveTrack {
+            track_id: track_id.clone(),
+        }],
+    )
+    .expect_err("missing track must reject");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+
+    let mut locked = base.clone();
+    locked.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Caption,
+        z_order: 1,
+        muted: false,
+        locked: true,
+        items: Vec::new(),
+    });
+    let error =
+        apply_composition_commands(&locked, &[CompositionCommand::RemoveTrack { track_id }])
+            .expect_err("locked track must not be removed");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(locked.tracks.len(), 1);
+}

@@ -415,3 +415,12 @@
    - 说明：workspace 的 assets/project assets 均为空，旁白/字幕资产绑定仍未做。
 
 最终构建：zip 25,993,014 字节 SHA-256 3fe1a0fe37f095305cc4d817fbf772b8ba2f9135cdec72e3057b4cf7a1224b57；Host 37044 / desktop 26340；Node 194 passed。
+
+## 2026-12-22 追加真实验收：R4-UI-16d 增删轨道
+
+55. **添加空字幕轨与删除**
+   - 协议 17 真机：验收副本 Rev5（仅 acceptance-audio）时间轴 inspector 显示“删除轨道 acceptance-audio”“添加字幕轨”；点击添加字幕轨→候选采用→Rev6，时间轴显示“字幕轨 / 该轨暂无片段”，右侧显示 `轨道 track-… · 字幕 · 0 个片段`，CLI 核对 tracks=2（audio,caption）。
+   - 点击“删除轨道 track-…”→候选采用→Rev7，字幕轨恢复“未生成/绑定”提示，CLI tracks=1（audio）；audio muted=true locked=false，与 item start 1.5/duration2.25/source_range0.25–1.75 均未变；head/aggregate=7。
+   - 边界：只增删空 track，不含旁白/字幕 asset 绑定。
+
+最终构建：zip 26,048,080 字节 SHA-256 a6ad38d1e6bd353bc15634039ba52c8fbb202c1684191d0f50fa7d97b51726ce；Host 45040 / desktop 41820；Node 197 passed，Rust 387 passed / 2 ignored。

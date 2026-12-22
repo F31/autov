@@ -654,3 +654,6 @@
 
 ## 2026-12-22 R4-UI-16c SetTrackFlags（协议 16）
 - 新增 track flags 可写命令（muted/locked，可解锁）+ builder/candidate/sets inspector + app/i18n；Node 194 passed。真机验收副本 Rev3→Rev4 muted=true/locked=true→Rev5 muted=true/locked=false，items/source_range 未变。app bins 13m12s、desktop 14m02s，zip 25,993,014 字节 SHA-256 3fe1a0fe37f095305cc4d817fbf772b8ba2f9135cdec72e3057b4cf7a1224b57。
+
+## 2026-12-22 R4-UI-16d 轨道增删（协议 17）
+- 新增 AddTrack/RemoveTrack 合同+core；builder/candidate/inspector/app 增删轨道按钮与 preview。Node 197 passed，Rust 387 passed / 2 ignored。真机 Rev5→Rev6 增加空字幕轨→Rev7 删除，audio track 不变。app bins 日志 67m31s（休眠/时钟跳跃）、desktop 16m31s；zip 26,048,080 字节 SHA-256 a6ad38d1e6bd353bc15634039ba52c8fbb202c1684191d0f50fa7d97b51726ce。
