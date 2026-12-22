@@ -392,7 +392,10 @@ test("script workspace shows real narration, layer kinds, animations and scene i
   assert.equal(scriptRow.getAttribute("aria-pressed"), "true");
   scriptRow.click();
   assert.deepEqual(selectedText, ["scene-1", "layer-text"]);
-  allNodes.find((node) => node.tagName === "button" && node.textContent === "storyboard.openAnimation").click();
+  const animationActions = allNodes.filter((node) => String(node.className ?? "").includes("scene-animation-action"));
+  assert.equal(animationActions.length, 1);
+  assert.ok(allNodes.some((node) => node.textContent === "scriptWorkspace.sequence"));
+  animationActions[0].click();
   assert.equal(openedAnimation, "scene-1");
   const orderActions = allNodes.find((node) => node.className === "storyboard-order-actions");
   assert.equal(orderActions.children[1].disabled, true);
@@ -1047,4 +1050,24 @@ test("brief workspace renders real goal details and names missing Host fields ho
   const visitEmpty = (node) => { emptyNodes.push(node); for (const child of node.children ?? []) visitEmpty(child); };
   visitEmpty(renderBriefWorkspace({ document, copy: (key) => key, goal: null }));
   assert.ok(emptyNodes.some((node) => node.textContent === "briefWorkspace.noGoal"));
+});
+
+test("brief workspace calls out not-set fields and links to the storyboard surface", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let opened = 0;
+  const allNodes = [];
+  const visit = (node) => { allNodes.push(node); for (const child of node.children ?? []) visit(child); };
+  visit(renderBriefWorkspace({
+    document,
+    copy: (key) => key,
+    goal: { title: "Bare goal" },
+    onOpenStoryboard: () => { opened += 1; }
+  }));
+  assert.equal(allNodes.filter((node) => node.textContent === "briefWorkspace.notSet").length, 3);
+  assert.ok(allNodes.some((node) => node.textContent === "briefWorkspace.description"));
+  assert.equal(allNodes.some((node) => node.textContent === "briefWorkspace.noDescription"), false);
+  const open = allNodes.find((node) => node.tagName === "button" && node.textContent === "briefWorkspace.openStoryboard");
+  assert.ok(open);
+  open.click();
+  assert.equal(opened, 1);
 });

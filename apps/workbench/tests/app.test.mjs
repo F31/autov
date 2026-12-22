@@ -1743,6 +1743,11 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   assert.equal(hasClass("previewtoolbar"), false);
   assert.ok(leftPane());
   assert.equal(leftToggle().getAttribute("aria-expanded"), "true");
+  const openStoryboard = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Open storyboard");
+  assert.ok(openStoryboard);
+  openStoryboard.dispatch("click");
+  assert.equal(hasClass("script-workspace"), true);
+  controller.changeView("brief");
   controller.changeView("storyboard");
   assert.equal(hasClass("script-workspace"), true);
   assert.equal(hasClass("previewtoolbar"), false);

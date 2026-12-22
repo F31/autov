@@ -953,3 +953,10 @@
 - app 移除 onSelectProject，改注入 onOpenProjects（flush 草稿 + activePage=projects + render）。新增 i18n editor.backToProjects（返回我的项目 / Back to projects）。
 - 组件测试断言工作台无项目 select、projectcrumb/meta 内含 revision-badge 与 save-badge、返回/切视图/检查/助手回调；新增 app 级回归测试：在带草稿项目 Revision11 点击返回进入 My projects、active project 不变、再点 Workbench 回原项目仍 Revision7/11。真实 GUI：项目 ComboBox 0 个、唯一 “R4真实验收-20261221 ▾” 菜单、返回我的项目→5 项目页、继续编辑原带草稿项目→Revision11、Expand 项目菜单后 Esc 回焦“打开项目菜单 R4真实验收-20261221”。Node 测试 169 passed / 0 failed。
 - 桌面壳重建 6m02s，最新 zip 25,720,340 字节，SHA-256 15ad96373d8565aabf653e3cc2160da9be718764214acd47dc020afbe27d600b。
+
+## 2026-12-22 实现：R4-UI-04/05 细化
+- `brief-workspace.mjs`：加 `briefWorkspace.readOnly`（只读 · 来自 Core Host）；goal 内始终显示“目标描述/画幅/帧率”三格，缺值显示 briefWorkspace.notSet（未设置）；新增 onOpenStoryboard 回调与“查看脚本分镜”按钮（app 注入 changeView("storyboard")）；新增 i18n 键 readOnly/description/notSet/openStoryboard 并移除不再使用的 noDescription。
+- `script-workspace.mjs`：索引每张镜头卡增加 scriptWorkspace.sequence（镜头 N）；详情动画入口只针对当前 selectedScene（一个按钮、class primary），顺序调整只显示当前 selectedScene 的前移/后移（边界禁用）；不再为所有镜头堆入口；app 的 brief 调用传入 onOpenStoryboard。
+- 新增测试：brief 未设置字段/无 noDescription/openStoryboard 回调；script 仅一个 scene-animation-action、含 sequence；app 里 brief 点击 Open storyboard 后进入 script-workspace。全量 Node 测试 170 passed / 0 failed。
+- 真实 GUI：brief 显示“只读 · 来自 Core Host / 目标描述 未设置 / 画幅 未设置 / 帧率 未设置 / 待接入的创作设置 / 查看脚本分镜”；点击进入“脚本分镜”，索引显示“镜头 1 / 镜头 2”，详情只剩 1 个当前镜头动画入口和 1 对前移/后移按钮。
+- 桌面壳重建 5m50s，最新 zip 25,721,337 字节，SHA-256 b776d2303eedf93ffa4f155ad5ba12be3eb640916e477a8263b429fa9c566d2b。

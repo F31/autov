@@ -621,3 +621,6 @@
 
 ## 2026-12-22 R4-UI-03 项目条分组重构打包
 - 移除重复项目下拉，保留唯一项目名 ▾ 菜单；新增返回我的项目按钮；Revision/保存状态分组 projectcrumb-meta；工具组 projectbar-actions；left.toggle 保留；新增 CSS 与 i18n editor.backToProjects。真实 GUI 验证项目 ComboBox 数 0、返回项目页/继续编辑回原项目、项目菜单 Expand/Esc 回焦。Node 测试 169 passed。桌面壳重建 6m02s，最新 zip 25,720,340 字节，SHA-256 15ad96373d8565aabf653e3cc2160da9be718764214acd47dc020afbe27d600b，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 R4-UI-04/05 细化打包
+- brief-workspace 新增只读标记/描述画幅帧率缺失字段 notSet/查看脚本分镜；script-workspace 镜头序号、仅当前镜头动画入口与顺序按钮；新测试，Node 170 passed。桌面壳重建 5m50s，最新 zip 25,721,337 字节，SHA-256 b776d2303eedf93ffa4f155ad5ba12be3eb640916e477a8263b429fa9c566d2b，17 个 manifest 文件/18 条校验和一致。

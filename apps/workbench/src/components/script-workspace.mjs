@@ -41,7 +41,7 @@ export function renderScriptWorkspace({
   if (scenes.length === 0) {
     index.append(element(document, "p", copy("stage.noScenes")));
   } else {
-    for (const scene of scenes) {
+    for (const [indexInList, scene] of scenes.entries()) {
       const isSelected = selectedScene?.id === scene.id;
       const nav = element(document, "button", scene.id);
       nav.type = "button";
@@ -54,6 +54,9 @@ export function renderScriptWorkspace({
           ? durationSeconds(scene.duration.duration).toFixed(1)
           : "—"
       })));
+      const sequence = element(document, "span", copy("scriptWorkspace.sequence", { index: indexInList + 1 }));
+      sequence.className = "script-index-number";
+      nav.append(sequence);
       const textLayer = (scene.layers ?? []).find((layer) => layer.content?.kind === "text");
       const text = String(textLayer?.content?.text ?? "").trim();
       const narration = element(document, "p", text
@@ -130,35 +133,30 @@ export function renderScriptWorkspace({
 
     const actions = element(document, "div");
     actions.className = "storyboard-actions";
-    if (scenes.length > 0) {
-      actions.append(element(document, "span", copy("storyboard.actionsLabel")));
-      for (const scene of scenes) {
-        const open = element(document, "button", copy("storyboard.openAnimation", { scene: scene.id }));
-        open.type = "button";
-        open.className = "scene-animation-action";
-        open.addEventListener("click", () => onOpenAnimation(scene.id));
-        actions.append(open);
-      }
-    }
+    actions.append(element(document, "span", copy("storyboard.actionsLabel")));
+    const open = element(document, "button", copy("storyboard.openAnimation", { scene: selectedScene.id }));
+    open.type = "button";
+    open.className = "scene-animation-action primary";
+    open.addEventListener("click", () => onOpenAnimation(selectedScene.id));
+    actions.append(open);
     detail.append(actions);
 
     const orderActions = element(document, "div");
     orderActions.className = "storyboard-order-actions";
     if (scenes.length > 1 && placementMode === "sequential") {
       orderActions.append(element(document, "span", copy("storyboard.orderLabel")));
-      scenes.forEach((scene, indexInList) => {
-        const earlier = element(document, "button", copy("storyboard.moveEarlier", { scene: scene.id }));
-        earlier.type = "button";
-        earlier.className = "scene-order-action";
-        earlier.disabled = indexInList === 0;
-        earlier.addEventListener("click", () => onMoveScene(scene.id, "earlier"));
-        const later = element(document, "button", copy("storyboard.moveLater", { scene: scene.id }));
-        later.type = "button";
-        later.className = "scene-order-action";
-        later.disabled = indexInList === scenes.length - 1;
-        later.addEventListener("click", () => onMoveScene(scene.id, "later"));
-        orderActions.append(earlier, later);
-      });
+      const selectedIndex = scenes.findIndex((scene) => scene.id === selectedScene.id);
+      const earlier = element(document, "button", copy("storyboard.moveEarlier", { scene: selectedScene.id }));
+      earlier.type = "button";
+      earlier.className = "scene-order-action";
+      earlier.disabled = selectedIndex <= 0;
+      earlier.addEventListener("click", () => onMoveScene(selectedScene.id, "earlier"));
+      const later = element(document, "button", copy("storyboard.moveLater", { scene: selectedScene.id }));
+      later.type = "button";
+      later.className = "scene-order-action";
+      later.disabled = selectedIndex === scenes.length - 1;
+      later.addEventListener("click", () => onMoveScene(selectedScene.id, "later"));
+      orderActions.append(earlier, later);
     }
     detail.append(orderActions);
   }

@@ -600,7 +600,10 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 }
 .creative-form h3 { margin: 0 0 8px; font-size: 15px; }
 .creative-form > p { color: var(--sub); }
-.creative-form > p:first-of-type { color: var(--text); font-size: 16px; font-weight: 600; margin: 6px 0; }
+.creative-form > p.goal-title { color: var(--text); font-size: 16px; font-weight: 600; margin: 6px 0; }
+.creative-note { margin: 0 0 6px; color: var(--muted) !important; font-size: 11px !important; }
+.script-index-number { color: var(--accent) !important; font-size: 10px !important; letter-spacing: .2px; }
+.creative-form > .primary { margin-top: 8px; }
 .creative-gap { border-style: dashed; }
 .creative-gap h3 { color: var(--sub); }
 .creative-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
