@@ -882,6 +882,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             draftClip,
             document,
             copy,
+            markFocusable,
             resolvedTimeline: timelineController.resolved,
             selection: context.selection,
             playheadMs,

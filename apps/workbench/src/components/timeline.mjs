@@ -16,6 +16,7 @@ function fixedPercent(value) {
 export function renderTimeline({
   document,
   copy,
+  markFocusable = () => {},
   resolvedTimeline,
   selection,
   playheadMs = 0,
@@ -133,6 +134,7 @@ export function renderTimeline({
       }));
       node.type = "button";
       node.className = "track-clip";
+      markFocusable(node, `timeline.clip.${track.id}.${clip.id}`);
       node.setAttribute("aria-pressed", String(
         selection?.kind === "clip" && selection.trackId === track.id
         && (!selection.clipId || selection.clipId === clip.id)
@@ -150,6 +152,7 @@ export function renderTimeline({
       });
       if (typeof onMoveClip === "function") {
         node.title = copy("timeline.trackClipDragHint");
+        node.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
         let drag = null;
         const samePointer = (event) => drag && (drag.pointerId === undefined
           || event.pointerId === undefined || drag.pointerId === event.pointerId);
@@ -199,6 +202,15 @@ export function renderTimeline({
         };
         node.addEventListener("pointerup", (event) => finishDrag(event, false));
         node.addEventListener("pointercancel", (event) => finishDrag(event, true));
+        node.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault?.();
+          const direction = event.key === "ArrowRight" ? 1 : -1;
+          const step = event.shiftKey ? 0.5 : 0.1;
+          const maxStart = Math.max(0, spanSeconds - clip.durationSeconds);
+          const nextStart = Math.round(Math.max(0, Math.min(maxStart, clip.startSeconds + direction * step)) * 10) / 10;
+          if (nextStart !== clip.startSeconds) onMoveClip(track.id, clip.id, nextStart);
+        });
       }
       return node;
     });

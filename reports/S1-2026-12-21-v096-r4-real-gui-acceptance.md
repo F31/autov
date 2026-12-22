@@ -450,3 +450,12 @@
    - 第一次 relative 拖拽因 clip 在视口外坐标越界被参数校验拒绝、UI 无变化；ScrollIntoView 后重试成功。
 
 最终构建：zip 26,100,315 字节 SHA-256 06a14e816169804815f87eb3ad8f3046131253c3ed2c9315ec75a2d163efe438；Host 54560 / desktop 11156；Node 205 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-22 追加真实验收：R4-UI-16h 键盘微调 clip 起点
+
+59. **聚焦 clip → ←/→ → 预览 → 采用**
+   - protocol19 真机 fork r4-timeline-drag-acceptance Rev2（start=2000）。ScrollIntoView 后 window click 聚焦 clip，按 Right：起始秒 2.1、标签 2.1s 起，Button focused 保持同一 focus key。
+   - Shift+Right → 2.6；Left → 2.5；点击“预览时间调整”显示“时间调整：起始 2 → 2.5 秒 · 时长 2.25 → 2.25 秒”；采用→Revision3。
+   - CLI：Rev3 start=2500，Rev2 start=2000，原 Rev7 start=1500；duration=2250、source_range=250..1750、muted=true/locked=false 均未变。
+
+最终构建：zip 26,101,101 字节 SHA-256 05abefd89a24b558772cbd67152887c5913e61a3e02924f25c6dfaf7bc4e6649；Host 56052 / desktop 49676；Node 206 passed，Rust 389 passed / 2 ignored。

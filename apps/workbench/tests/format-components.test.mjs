@@ -1374,3 +1374,38 @@ test("timeline pointer drag forms a draft clip start and renders it at the draft
   const draftClip = draftRows.find((row) => row.children[0].textContent === "timeline.trackKind.audio").children[1].children[0];
   assert.equal(draftClip.getAttribute("style").includes("left:30.000%"), true);
 });
+
+test("timeline clip arrow keys nudge the draft start and expose a stable focus key", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1 });
+  const resolvedTimeline = {
+    revision_id: "r7",
+    total_duration: rt(5),
+    primary_scene_track: { id: "primary", muted: false, locked: false, gaps: [], placements: [{ scene_id: "scene-1", start: rt(0), end: rt(5), duration: rt(5), placement_index: 0 }] },
+    tracks: [{ id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, clips: [{ item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rt(0), end: rt(2), duration: rt(2) }] }]
+  };
+  const moves = [];
+  const timeline = renderTimeline({
+    document,
+    copy: (key) => key,
+    markFocusable: (node, key) => node.setAttribute("data-focus-key", key),
+    resolvedTimeline,
+    totalMs: 5000,
+    onMoveClip: (...args) => moves.push(args)
+  });
+  const rows = flattenNodes(timeline).find((node) => node.className === "timeline-rows").children;
+  const clip = rows.find((row) => row.children[0].textContent === "timeline.trackKind.audio").children[1].children[0];
+  assert.equal(clip.getAttribute("data-focus-key"), "timeline.clip.audio-1.clip-1");
+  assert.equal(clip.getAttribute("aria-keyshortcuts"), "ArrowLeft ArrowRight");
+  const fire = (event) => {
+    for (const entry of clip.listeners) if (entry.type === "keydown") entry.listener({ target: clip, preventDefault() {}, ...event });
+  };
+  fire({ key: "ArrowRight" });
+  assert.deepEqual(moves.at(-1), ["audio-1", "clip-1", 0.1]);
+  fire({ key: "ArrowRight", shiftKey: true });
+  assert.deepEqual(moves.at(-1), ["audio-1", "clip-1", 0.5]);
+  fire({ key: "ArrowLeft" });
+  assert.equal(moves.length, 2);
+  fire({ key: "Enter" });
+  assert.equal(moves.length, 2);
+});

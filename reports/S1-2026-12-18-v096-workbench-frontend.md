@@ -1069,3 +1069,9 @@
 - 真机：fork r4-timeline-drag-acceptance Rev1（start 1500）；ScrollIntoView 后窗口 relative 拖拽 +81px 约+0.5s→起始秒 1.5→2、clip 标签 2.0s 起、仍 Revision1；预览显示“时间调整：起始 1.5 → 2 秒 · 时长 2.25 → 2.25 秒”；采用→Rev2；CLI start=2000，duration/source_range/flags 未变，原 Rev7 仍 start=1500。
 - 构建：app bins0.68s（无 Rust 重编）、desktop5m09s；zip 26,100,315 字节 SHA-256 06a14e816169804815f87eb3ad8f3046131253c3ed2c9315ec75a2d163efe438；Host 54560 / desktop 11156。
 - 仍属草稿交互：拖拽松手后不自动提交，必须 Preview timing→候选采用；无键盘拖动替代。
+
+## 2026-12-22 实现：R4-UI-16h 时间轴 clip 键盘微调（←/→）
+- timeline clip 加 markFocusable（data-focus-key=timeline.clip.{track}.{clip}）、aria-keyshortcuts；ArrowLeft/Right 以 0.1s（Shift 0.5s）修改草稿 start，按 span-duration clamp 后调用同一 onMoveClip；app 传 markFocusable 保持重渲染后 focus。
+- 测试：timeline 键盘单测（focus key、shortcuts、0.1/0.5、clamp 不派发、其他键忽略）+ app 拖拽后 Right→1.6 focus 保持→Left→1.5 集成；Node 206 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
+- 真机：fork r4-timeline-drag-acceptance Rev2 start=2000；ScrollIntoView→click 聚焦 clip→Right→2.1（Button focused 保持）→Shift+Right→2.6→Left→2.5→预览“起始 2 → 2.5 秒”→采用→Rev3；CLI start=2500，duration=2250/source_range=250..1750/flags 未变；Rev2 与原 Rev7 未变。
+- 构建：app bins0.26s（无 Rust 重编）、desktop5m13s；zip 26,101,101 字节 SHA-256 05abefd89a24b558772cbd67152887c5913e61a3e02924f25c6dfaf7bc4e6649；Host 56052 / desktop 49676。

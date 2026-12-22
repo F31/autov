@@ -666,3 +666,6 @@
 
 ## 2026-12-22 R4-UI-16g timeline clip 拖拽移动
 - pointer 拖拽只改 draft start（不写 Host），Preview timing 发 set_track_item_timing；app 集成+timeline 单测，Node 205 passed，Rust 389 passed（未改 Rust）。真机 fork Rev1 start1500→Rev2 start2000（拖拽 +81px 约 0.5s），duration/source_range/flags 未变，原 Rev7 不变。desktop 5m09s、app bins0.68s，zip 26,100,315 字节 SHA-256 06a14e816169804815f87eb3ad8f3046131253c3ed2c9315ec75a2d163efe438。
+
+## 2026-12-22 R4-UI-16h timeline clip 键盘微调
+- ←/→ 0.1s，Shift 0.5s，仅改 draft start 并保持 focus；markFocusable/aria-keyshortcuts；Node 206 passed，Rust 389 passed（未改）。真机 Rev2 start2000→Right2.1→Shift+Right2.6→Left2.5→采用 Rev3 start2500；duration/source_range/flags 未变。desktop 5m13s、app bins0.26s，zip 26,101,101 字节 SHA-256 05abefd89a24b558772cbd67152887c5913e61a3e02924f25c6dfaf7bc4e6649。
