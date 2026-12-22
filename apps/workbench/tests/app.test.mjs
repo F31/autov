@@ -2143,6 +2143,13 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(previewRequests.length, 5);
   assert.deepEqual(previewRequests[4].commands[0], { command: "remove_track", track_id: "audio-1" });
+  nodes = descendants(document.root);
+  const removeClip = nodes.find((node) => node.tagName === "button" && node.textContent === "Remove selected clip");
+  assert.ok(removeClip);
+  removeClip.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 6);
+  assert.deepEqual(previewRequests[5].commands[0], { command: "remove_track_item", track_id: "audio-1", item_id: "clip-1" });
 });
 
 test("timeline asset binding uses the project asset library and previews add_track_item", async () => {

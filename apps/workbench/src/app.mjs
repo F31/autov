@@ -1056,7 +1056,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onAddTrack: (kind) => void candidate.previewAddTrack(kind),
           onRemoveTrack: (trackId) => void candidate.previewRemoveTrack(trackId),
           bindableAssets,
-          onBindAsset: (trackId, asset) => void candidate.previewBindTrackItem(trackId, asset)
+          onBindAsset: (trackId, asset) => void candidate.previewBindTrackItem(trackId, asset),
+          onRemoveTrackItem: (trackId, itemId) => void candidate.previewRemoveTrackItem(trackId, itemId)
         }));
       }
 

@@ -1306,3 +1306,25 @@ test("timeline inspector offers real asset binding only for tracks that exist", 
   assert.deepEqual(calls, ["bind:audio-1:asset-audio"]);
   assert.ok(allNodes.some((node) => node.textContent === "inspector.bindAsset.empty"));
 });
+
+test("timeline inspector forwards removing the selected clip with a preview intent", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const nodes = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: [] } },
+      tracks: [{ id: "audio-1", kind: "audio", muted: false, locked: false, items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }] }]
+    },
+    timing: { start: "0", duration: "2", sourceStart: "", sourceEnd: "", trackMuted: false, trackLocked: false },
+    onRemoveTrackItem: (trackId, itemId) => calls.push(`remove-item:${trackId}:${itemId}`)
+  });
+  const allNodes = nodes.flatMap((node) => flattenNodes(node));
+  const remove = allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.removeTrackItem");
+  assert.ok(remove);
+  remove.click();
+  assert.deepEqual(calls, ["remove-item:audio-1:clip-1"]);
+});

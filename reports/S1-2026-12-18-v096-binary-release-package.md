@@ -660,3 +660,6 @@
 
 ## 2026-12-22 R4-UI-16e AddTrackItem / 素材绑定 UI（协议18）
 - 新增 AddTrackItem 合同/core 与 command_asset_refs 采集；preview builder/candidate previewBindTrackItem；app asset library 过滤 audio/caption；inspector 绑定候选按钮与空态。Node 201 passed，Rust 388 passed / 2 ignored；真机空态确认（无资产，不伪造）。app bins15m59s、desktop16m23s，zip 26,080,044 字节 SHA-256 d39951c71c5d9588c114d52da8ffa24471d1fa705ebe04e86131f06e128aae62。
+
+## 2026-12-22 R4-UI-16f RemoveTrackItem（协议19）
+- 新增 RemoveTrackItem 合同/core（item 移除、锁轨/缺失拒绝）、builder/candidate/inspector/app 移除所选片段按钮；Node 204 passed，Rust 389 passed / 2 ignored。真机 fork Rev1→2 移除 acceptance-clip、原 Rev7 仍保留。app bins15m12s desktop16m29s，zip 26,098,345 字节 SHA-256 9d7c32cb79dad7b8d2b6a93495e77dc1e65ff5d7f0d03e9ef6bbacc3eaf1a20b。

@@ -431,3 +431,30 @@ test("candidate controller binds an asset to a track as a default five-second cl
   await controller.previewBindTrackItem("", { asset_id: "x", content_hash: "y" });
   assert.equal(requests.length, 1);
 });
+
+test("candidate controller previews removing the selected track item", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const requests = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        requests.push(request);
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  await controller.previewRemoveTrackItem("audio-1", "clip-1");
+  assert.deepEqual(requests[0].commands[0], { command: "remove_track_item", track_id: "audio-1", item_id: "clip-1" });
+  assert.equal(controller.previewKind, "remove-track-item");
+  await controller.previewRemoveTrackItem("", "clip-1");
+  assert.equal(requests.length, 1);
+});

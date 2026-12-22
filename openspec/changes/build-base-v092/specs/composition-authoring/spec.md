@@ -123,6 +123,19 @@ CompositionCommand SHALL include `AddTrackItem { track_id, item }` to add a Trac
 - **WHEN** 应用 AddTrackItem
 - **THEN** 返回 validation_failed/already_exists/not_found 或既有资产权限错误，且不产生部分修改
 
+### Requirement: 时间轴轨道片段移除命令
+CompositionCommand SHALL include `RemoveTrackItem { track_id, item_id }`. It SHALL remove only the matching item from an existing non-primary track, MUST reject locked tracks or missing tracks/items, MUST require project-root preview targets, and MUST leave other items and prior Revisions unchanged.
+
+#### Scenario: 移除真实轨道片段
+- **GIVEN** audio track 含 clip item
+- **WHEN** 以 project_root target 预览并采用 RemoveTrackItem 的 track_id/item_id
+- **THEN** 新 Revision 的该 track.items 不再含此 item，其他轨道/items 与旧 Revision 不变
+
+#### Scenario: 移除被锁轨或不存在的目标拒绝
+- **GIVEN** 轨道 locked=true，或 track_id/item_id 不存在
+- **WHEN** 应用 RemoveTrackItem
+- **THEN** 返回 validation_failed 或 not_found，且不产生部分修改
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

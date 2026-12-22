@@ -1147,3 +1147,70 @@ fn add_track_item_binds_an_asset_to_a_track_and_checks_identity_lock_and_duratio
     .expect_err("zero duration must reject");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
+
+#[test]
+fn remove_track_item_removes_only_the_selected_item_and_checks_lock_and_identity() {
+    let mut base = base_composition();
+    let track_id = TrackId::new("audio-track").expect("track id");
+    let item_id = TrackItemId::new("voice-1").expect("track item id");
+    base.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Audio,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: item_id.clone(),
+            source: TrackItemSource::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("audio-asset").expect("asset id"),
+                    content_hash: ContentHash::from_bytes(b"audio"),
+                },
+            },
+            start: RationalTime::new(0, 1, 1).expect("time"),
+            duration: RationalTime::new(2, 1, 1).expect("time"),
+            source_range: None,
+        }],
+    });
+    let removed = apply_composition_commands(
+        &base,
+        &[CompositionCommand::RemoveTrackItem {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+        }],
+    )
+    .expect("remove track item applies");
+    assert!(removed.composition.tracks[0].items.is_empty());
+    assert_eq!(removed.changed_objects.len(), 1);
+    assert_eq!(base.tracks[0].items.len(), 1);
+
+    let missing_item = apply_composition_commands(
+        &base,
+        &[CompositionCommand::RemoveTrackItem {
+            track_id: track_id.clone(),
+            item_id: TrackItemId::new("missing-item").expect("track item id"),
+        }],
+    )
+    .expect_err("missing item must reject");
+    assert_eq!(missing_item.code, ErrorCode::NotFound);
+
+    let missing_track = apply_composition_commands(
+        &base,
+        &[CompositionCommand::RemoveTrackItem {
+            track_id: TrackId::new("missing-track").expect("track id"),
+            item_id: item_id.clone(),
+        }],
+    )
+    .expect_err("missing track must reject");
+    assert_eq!(missing_track.code, ErrorCode::NotFound);
+
+    let mut locked = base.clone();
+    locked.tracks[0].locked = true;
+    let error = apply_composition_commands(
+        &locked,
+        &[CompositionCommand::RemoveTrackItem { track_id, item_id }],
+    )
+    .expect_err("locked track must reject removal");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(locked.tracks[0].items.len(), 1);
+}

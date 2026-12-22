@@ -432,3 +432,12 @@
    - assets/project_assets 为空，所以真实绑定 GUI 流程仍未运行；AddTrackItem 的 asset source、project_assets∩library 过滤和 0–5s 默认 clip 由 core、builder、candidate、inspector、app 测试覆盖。
 
 最终构建：zip 26,080,044 字节 SHA-256 d39951c71c5d9588c114d52da8ffa24471d1fa705ebe04e86131f06e128aae62；Host 54252 / desktop 19480；Node 201 passed，Rust 388 passed / 2 ignored。
+
+## 2026-12-22 追加真实验收：R4-UI-16f 移除 track item
+
+57. **移除所选 clip**
+   - CLI fork 原验收副本 Rev7 为 r4-timeline-remove-acceptance Rev1（含 acceptance-audio/acceptance-clip）；为保护原项目未直接修改 Rev7。
+   - protocol19 真机：fork 时间轴选中 clip 出现“移除所选片段”→点击预览→候选抽屉→采用候选→Revision1→2；时间轴旁白轨“该轨暂无片段”；右侧 audio track 0 个片段；选中恢复未选择对象。
+   - CLI：fork Rev1 items=1、Rev2 items=0（audio track 仍存在）；原验收副本 Rev7 仍 items=1，说明原数据未被破坏。
+
+最终构建：zip 26,098,345 字节 SHA-256 9d7c32cb79dad7b8d2b6a93495e77dc1e65ff5d7f0d03e9ef6bbacc3eaf1a20b；Host 48124 / desktop 23396；Node 204 passed，Rust 389 passed / 2 ignored。

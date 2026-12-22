@@ -22,7 +22,8 @@ export function renderTimelineInspector({
   onAddTrack = null,
   onRemoveTrack = null,
   bindableAssets = null,
-  onBindAsset = null
+  onBindAsset = null,
+  onRemoveTrackItem = null
 }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
   const selectedTrack = selection?.kind === "clip"
@@ -151,6 +152,13 @@ export function renderTimelineInspector({
           fromLocked: flagText(selectedTrack.locked === true),
           toLocked: flagText(timing.trackLocked === true)
         })));
+      }
+      if (typeof onRemoveTrackItem === "function") {
+        const removeItem = element(document, "button", copy("inspector.removeTrackItem"));
+        removeItem.type = "button";
+        markFocusable(removeItem, "clip.remove");
+        removeItem.addEventListener("click", () => onRemoveTrackItem(selectedTrack.id, selectedClip.id));
+        nodes.push(removeItem);
       }
     }
   }

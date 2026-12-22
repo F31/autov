@@ -441,6 +441,23 @@ fn apply_one(
             track.items.push(item.clone());
             changed.push(changed_object("track_item", item.id.clone()));
         }
+        CompositionCommand::RemoveTrackItem { track_id, item_id } => {
+            let track = composition
+                .tracks
+                .iter_mut()
+                .find(|track| &track.id == track_id)
+                .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+            if track.locked {
+                return Err(CoreError::validation("track is manually locked"));
+            }
+            let index = track
+                .items
+                .iter()
+                .position(|item| &item.id == item_id)
+                .ok_or_else(|| CoreError::not_found(format!("track item {item_id} not found")))?;
+            track.items.remove(index);
+            changed.push(changed_object("track_item", item_id));
+        }
         CompositionCommand::AddManualLock { lock } => {
             if composition.manual_locks.contains(lock) {
                 return Err(CoreError::new(

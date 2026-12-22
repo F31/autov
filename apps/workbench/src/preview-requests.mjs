@@ -456,3 +456,18 @@ export function requestAddTrackItem({ actorId, projectId, baseRevisionId, trackI
     commands: [{ command: "add_track_item", track_id: trackId.trim(), item }]
   });
 }
+
+export function requestRemoveTrackItem({ actorId, projectId, baseRevisionId, trackId, itemId }) {
+  if (typeof trackId !== "string" || trackId.trim().length === 0) {
+    throw new TypeError("track id must not be empty");
+  }
+  if (typeof itemId !== "string" || itemId.trim().length === 0) {
+    throw new TypeError("track item id must not be empty");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "remove_track_item", track_id: trackId.trim(), item_id: itemId.trim() }]
+  });
+}

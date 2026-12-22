@@ -20,7 +20,8 @@ import {
   requestSetTrackFlags,
   requestAddTrack,
   requestRemoveTrack,
-  requestAddTrackItem
+  requestAddTrackItem,
+  requestRemoveTrackItem
 } from "../src/preview-requests.mjs";
 
 const common = { actorId: "alice", projectId: "p1", baseRevisionId: "r7" };
@@ -249,4 +250,12 @@ test("track item binding builder validates asset refs and emits add_track_item",
   assert.deepEqual(request.targets, [{ kind: "project_root" }]);
   assert.throws(() => requestAddTrackItem({ ...common, trackId: "audio-1", item: { ...item, source: { kind: "asset", asset: {} } } }), /asset_id and content_hash/);
   assert.throws(() => requestAddTrackItem({ ...common, trackId: "audio-1", item: { ...item, duration: { ticks: 0, timebase_num: 1, timebase_den: 1000 } } }), /positive duration/);
+});
+
+test("remove track item builder validates ids and emits remove_track_item", () => {
+  const request = requestRemoveTrackItem({ ...common, trackId: "audio-1", itemId: "clip-1" });
+  assert.deepEqual(request.commands[0], { command: "remove_track_item", track_id: "audio-1", item_id: "clip-1" });
+  assert.deepEqual(request.targets, [{ kind: "project_root" }]);
+  assert.throws(() => requestRemoveTrackItem({ ...common, trackId: "", itemId: "clip-1" }), /track id/);
+  assert.throws(() => requestRemoveTrackItem({ ...common, trackId: "audio-1", itemId: "" }), /track item id/);
 });

@@ -20,7 +20,8 @@ import {
   requestSetTrackFlags,
   requestAddTrack,
   requestRemoveTrack,
-  requestAddTrackItem
+  requestAddTrackItem,
+  requestRemoveTrackItem
 } from "./preview-requests.mjs";
 
 /**
@@ -367,6 +368,17 @@ export function createCandidateController({
     }), "add-track-item");
   }
 
+  function previewRemoveTrackItem(trackId, itemId) {
+    if (!trackId || !itemId) return Promise.resolve();
+    return runPreview(({ context, projectId }) => requestRemoveTrackItem({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      trackId,
+      itemId
+    }), "remove-track-item");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -513,6 +525,7 @@ export function createCandidateController({
     previewAddTrack,
     previewRemoveTrack,
     previewBindTrackItem,
+    previewRemoveTrackItem,
     syncClipTiming,
     replaceInspectorSelection,
     replaceTextRange,

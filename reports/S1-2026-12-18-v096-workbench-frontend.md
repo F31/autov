@@ -1054,3 +1054,10 @@
 - 测试：core AddTrackItem（asset 绑定、command_asset_refs、重复、缺失、锁轨、零时长）；Node request builder、candidate previewBindTrackItem、inspector 绑定/空态、app 级 library→Bind narration.wav→add_track_item preview；Node 201 passed / 0 failed；Rust 388 passed / 2 ignored / 0 failed。
 - 真机：验收副本 Rev7 时间轴显示“绑定旁白素材 / 将添加为 0–5 秒片段… / 暂无可绑定的旁白/音频素材；请先在素材库导入并授权。”，没有可点击假候选（workspace assets/project_assets 均为空）。真实素材绑定 GUI 流程无法执行，等待素材导入/授权后补验。
 - 构建：app bins15m59s、desktop16m23s；zip 26,080,044 字节 SHA-256 d39951c71c5d9588c114d52da8ffa24471d1fa705ebe04e86131f06e128aae62；Host 54252 / desktop 19480。
+
+## 2026-12-22 实现：R4-UI-16f RemoveTrackItem
+- 合同/core（协议18→19）：新增 CompositionCommand::RemoveTrackItem{track_id,item_id}；缺失 track/item NotFound、锁轨 ValidationFailed；仅移除非 primary 轨道中指定 item，其他 items/旧 Revision 不变；project_root-only。
+- 前端：requestRemoveTrackItem、candidate previewRemoveTrackItem（remove-track-item）、timeline-inspector 选中 clip 时“移除所选片段”按钮，app 注入回调；i18n。
+- 测试：core remove 成功/旧 comp/缺失 item/track/锁轨；Node builder/candidate/inspector/app remove_track_item preview。Node 204 passed / 0 failed；Rust 389 passed / 2 ignored / 0 failed。
+- 真机：CLI fork 原验收副本 Rev7 为 r4-timeline-remove-acceptance Rev1（含 acceptance-clip）；真机选 clip→移除所选片段→候选采用→Rev2，轨道 audio 仍 1 条 items=0，时间轴“该轨暂无片段”，选中恢复未选择；CLI 核对 fork Rev1 items1、Rev2 items0、原 Rev7 仍 items1。
+- 构建：app bins15m12s、desktop16m29s；zip 26,098,345 字节 SHA-256 9d7c32cb79dad7b8d2b6a93495e77dc1e65ff5d7f0d03e9ef6bbacc3eaf1a20b；Host 48124 / desktop 23396。

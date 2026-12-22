@@ -378,6 +378,10 @@ pub enum CompositionCommand {
         track_id: TrackId,
         item: TrackItem,
     },
+    RemoveTrackItem {
+        track_id: TrackId,
+        item_id: TrackItemId,
+    },
     AddManualLock {
         lock: ManualLock,
     },
