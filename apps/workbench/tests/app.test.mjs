@@ -232,10 +232,10 @@ test("adopting a candidate refreshes the revision projection and keeps drafts", 
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadDrafts();
   clickButton(document, "Candidates");
-  const textareas = descendants(document.root).filter((node) => node.tagName === "textarea");
-  assert.equal(textareas.length, 2);
-  textareas[1].value = '[{"kind":"set_project_name"}]';
-  textareas[1].dispatch("input");
+  const candidateTextarea = descendants(document.root).find((node) => node.tagName === "textarea" && node.getAttribute("aria-label") === "Candidate commands JSON");
+  assert.ok(candidateTextarea);
+  candidateTextarea.value = '[{"kind":"set_project_name"}]';
+  candidateTextarea.dispatch("input");
   await controller.previewCandidate();
   await controller.adoptCandidate();
   await controller.loadDrafts();
@@ -1928,4 +1928,54 @@ test("assistant can be pinned into the right column and closing resets the pin",
   assert.equal(drawer(), undefined);
   assert.equal(String(editorbody().className).includes("assistant-pinned"), false);
   assert.ok(descendants(document.root).some((node) => node.tagName === "button" && node.textContent === "AI assistant"));
+});
+
+test("brief form saves the video goal through metadata CAS and refreshes the project", async () => {
+  const document = new FakeDocument();
+  let projects = [{
+    project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7, metadata_version: 2,
+    goal: { title: "Old goal", description: "Old description", target_fps: { num: 30, den: 1 }, target_width: 1920, target_height: 1080 }
+  }];
+  const calls = [];
+  const bridge = {
+    async listProjects() { return { projects }; },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() { return { revision_id: "r7", composition: { scenes: [] } }; },
+    async updateProjectGoal(args) {
+      calls.push(args);
+      projects = [{ ...projects[0], metadata_version: args.expectedMetadataVersion + 1, goal: args.goal }];
+      return { ...projects[0] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  let nodes = descendants(document.root);
+  const title = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Goal title");
+  assert.ok(title);
+  assert.equal(title.value, "Old goal");
+  title.value = "New goal";
+  title.dispatch("input");
+  nodes = descendants(document.root);
+  const duration = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Target duration (seconds)");
+  assert.ok(duration);
+  duration.value = "45";
+  duration.dispatch("input");
+  nodes = descendants(document.root);
+  const save = nodes.find((node) => node.tagName === "button" && node.textContent === "Save video goal");
+  assert.ok(save);
+  save.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].expectedMetadataVersion, 2);
+  assert.equal(calls[0].goal.title, "New goal");
+  assert.deepEqual(calls[0].goal.target_duration, { ticks: 45000, timebase_num: 1, timebase_den: 1000 });
+  const state = controller.getState();
+  assert.equal(state.projects[0].goal.title, "New goal");
+  assert.equal(state.projects[0].metadataVersion, 3);
+  assert.equal(textOf(document.root).includes("Video goal saved"), true);
 });

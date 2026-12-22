@@ -1046,48 +1046,52 @@ test("left workbench pane offers draft refresh only for sequence conflicts", () 
   assert.equal(storagePane.children.some((node) => node.textContent === "drafts.refresh"), false);
 });
 
-test("brief workspace renders real goal details and names missing Host fields honestly", () => {
+test("brief workspace renders editable goal fields and forwards input, save and storyboard intents", () => {
   const document = { createElement: (tag) => new Button(tag) };
-  const allNodes = [];
-  const visit = (node) => { allNodes.push(node); for (const child of node.children ?? []) visit(child); };
-  visit(renderBriefWorkspace({
+  const calls = [];
+  const draft = { title: "Real goal", description: "Real description", fps: "30", width: "1920", height: "1080", targetDuration: "60", audience: "Learners", style: "Technical", narrationEnabled: true, subtitleEnabled: false };
+  const nodes = flattenNodes(renderBriefWorkspace({
     document,
     copy: (key) => key,
-    goal: { title: "Real goal", description: "Real description", target_fps: { num: 30, den: 1 }, target_width: 1920, target_height: 1080 }
+    markFocusable: () => {},
+    goal: { title: "Real goal" },
+    draft,
+    saveState: "idle",
+    onFieldInput: (field, value) => calls.push(`${field}:${value}`),
+    onSaveGoal: () => calls.push("save"),
+    onOpenStoryboard: () => calls.push("storyboard")
   }));
-  for (const key of ["briefWorkspace.title", "briefWorkspace.goal", "briefWorkspace.resolution", "briefWorkspace.fps", "briefWorkspace.pendingTitle", "briefWorkspace.pendingHint"]) {
-    assert.ok(allNodes.some((node) => node.textContent === key), key);
+  const inputs = nodes.filter((node) => node.tagName === "input" || node.tagName === "textarea");
+  for (const key of ["briefWorkspace.titleLabel", "briefWorkspace.description", "briefWorkspace.fpsLabel", "briefWorkspace.width", "briefWorkspace.height", "briefWorkspace.durationLabel", "briefWorkspace.audience", "briefWorkspace.style", "briefWorkspace.narration", "briefWorkspace.subtitle"]) {
+    assert.ok(inputs.some((node) => node.getAttribute("aria-label") === key), key);
   }
-  assert.ok(allNodes.some((node) => node.textContent === "Real goal"));
-  assert.ok(allNodes.some((node) => node.textContent === "Real description"));
-  assert.ok(allNodes.some((node) => node.textContent === "1920×1080"));
-  assert.ok(allNodes.some((node) => node.textContent === "30"));
-  const emptyNodes = [];
-  const visitEmpty = (node) => { emptyNodes.push(node); for (const child of node.children ?? []) visitEmpty(child); };
-  visitEmpty(renderBriefWorkspace({ document, copy: (key) => key, goal: null }));
-  assert.ok(emptyNodes.some((node) => node.textContent === "briefWorkspace.noGoal"));
+  assert.equal(inputs.find((node) => node.getAttribute("aria-label") === "briefWorkspace.titleLabel").value, "Real goal");
+  assert.equal(inputs.find((node) => node.getAttribute("aria-label") === "briefWorkspace.description").value, "Real description");
+  assert.equal(inputs.find((node) => node.getAttribute("aria-label") === "briefWorkspace.width").value, "1920");
+  assert.equal(inputs.find((node) => node.getAttribute("aria-label") === "briefWorkspace.narration").checked, true);
+  const fps = inputs.find((node) => node.getAttribute("aria-label") === "briefWorkspace.fpsLabel");
+  fps.value = "24";
+  for (const listener of fps.listeners) if (listener.type === "input") listener.listener({ target: fps });
+  const save = nodes.find((node) => node.tagName === "button" && node.textContent === "briefWorkspace.save");
+  save.click();
+  const storyboard = nodes.find((node) => node.tagName === "button" && node.textContent === "briefWorkspace.openStoryboard");
+  storyboard.click();
+  assert.deepEqual(calls, ["fps:24", "save", "storyboard"]);
+  assert.equal(nodes.some((node) => node.textContent === "briefWorkspace.noGoal"), false);
 });
 
-test("brief workspace calls out not-set fields and links to the storyboard surface", () => {
+test("brief workspace shows save states and keeps optional fields blank until edited", () => {
   const document = { createElement: (tag) => new Button(tag) };
-  let opened = 0;
-  const allNodes = [];
-  const visit = (node) => { allNodes.push(node); for (const child of node.children ?? []) visit(child); };
-  visit(renderBriefWorkspace({
-    document,
-    copy: (key) => key,
-    goal: { title: "Bare goal" },
-    onOpenStoryboard: () => { opened += 1; }
-  }));
-  assert.equal(allNodes.filter((node) => node.textContent === "briefWorkspace.notSet").length, 3);
-  assert.ok(allNodes.some((node) => node.textContent === "briefWorkspace.description"));
-  assert.equal(allNodes.some((node) => node.textContent === "briefWorkspace.noDescription"), false);
-  const open = allNodes.find((node) => node.tagName === "button" && node.textContent === "briefWorkspace.openStoryboard");
-  assert.ok(open);
-  open.click();
-  assert.equal(opened, 1);
+  const draft = { title: "Bare goal", description: "", fps: "", width: "", height: "", targetDuration: "", audience: "", style: "", narrationEnabled: null, subtitleEnabled: null };
+  const invalidNodes = flattenNodes(renderBriefWorkspace({ document, copy: (key) => key, draft, saveState: "invalid", onFieldInput: () => {}, onSaveGoal: () => {} }));
+  assert.ok(invalidNodes.some((node) => node.textContent === "briefWorkspace.invalid"));
+  const savedNodes = flattenNodes(renderBriefWorkspace({ document, copy: (key) => key, draft, saveState: "saved", onFieldInput: () => {}, onSaveGoal: () => {} }));
+  assert.ok(savedNodes.some((node) => node.textContent === "briefWorkspace.saved"));
+  const title = invalidNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "briefWorkspace.titleLabel");
+  assert.equal(title.value, "Bare goal");
+  assert.equal(invalidNodes.find((node) => node.getAttribute("aria-label") === "briefWorkspace.audience").value, "");
+  assert.equal(invalidNodes.find((node) => node.getAttribute("aria-label") === "briefWorkspace.narration").checked, false);
 });
-
 test("timeline scales clips by real seconds and exposes movable playhead refs", () => {
   const document = { createElement: (tag) => new Button(tag) };
   const timeline = renderTimeline({

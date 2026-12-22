@@ -24,7 +24,8 @@ use autov_contracts::project::{
     ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest,
     ForkProjectRequest, NameRevisionRequest, NamedVersion, Project, ProjectCopyResult,
     ProjectCreateResult, ProjectOrigin, ProjectOriginKind, ProjectState, RenameProjectRequest,
-    RestoreNamedVersionRequest, Revision, SetProjectStateRequest, VideoGoalSpec,
+    RestoreNamedVersionRequest, Revision, SetProjectStateRequest, UpdateProjectGoalRequest,
+    VideoGoalSpec,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -655,6 +656,44 @@ pub fn rename_project(
             .ok_or_else(|| {
                 CoreError::new(ErrorCode::Internal, "project missing after metadata update")
                     .with_stage("project.metadata")
+            })
+    })
+}
+
+pub fn update_project_goal(
+    uow: &mut dyn UnitOfWork,
+    request: &UpdateProjectGoalRequest,
+    now_ms: i64,
+) -> CoreResult<Project> {
+    validate_actor(&request.actor)?;
+    request.goal.validate()?;
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("project {} not found", request.project_id))
+            })?;
+        ensure_expected_metadata_version(&project, request.expected_metadata_version)?;
+        ensure_project_writable(&project)?;
+        let updated = repositories.projects().update_goal_cas(
+            &request.project_id,
+            request.expected_metadata_version,
+            &request.goal,
+            now_ms,
+        )?;
+        if !updated {
+            return Err(metadata_conflict(
+                &request.project_id,
+                request.expected_metadata_version,
+            ));
+        }
+        repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::new(ErrorCode::Internal, "project missing after goal update")
+                    .with_stage("project.goal")
             })
     })
 }

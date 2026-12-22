@@ -270,6 +270,39 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
         Ok(updated == 1)
     }
 
+    fn update_goal_cas(
+        &mut self,
+        project_id: &ProjectId,
+        expected_metadata_version: u64,
+        goal: &VideoGoalSpec,
+        updated_at_ms: i64,
+    ) -> CoreResult<bool> {
+        let expected_version = to_sql_unsigned(expected_metadata_version, "metadata_version")?;
+        let next_version = expected_version.checked_add(1).ok_or_else(|| {
+            CoreError::validation("project metadata version overflow").with_stage("storage.sqlite")
+        })?;
+        let goal_json = encode_json(goal, "video goal")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE project_projects
+                 SET goal_json = ?1,
+                     metadata_version = ?2,
+                     updated_at_ms = ?3
+                 WHERE project_id = ?4
+                   AND metadata_version = ?5",
+                params![
+                    goal_json.as_str(),
+                    next_version,
+                    updated_at_ms,
+                    project_id.as_str(),
+                    expected_version,
+                ],
+            )
+            .map_err(|error| sqlite_error("update project goal", error))?;
+        Ok(updated == 1)
+    }
+
     fn insert_origin(&mut self, origin: &ProjectOrigin) -> CoreResult<()> {
         let source_kind = encode_token(&origin.source_kind, "project origin kind")?;
         self.transaction

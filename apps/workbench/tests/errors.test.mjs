@@ -12,6 +12,7 @@ test("Host error reasons map to localized next-step keys", () => {
 
 test("unknown or malformed Host errors use the generic localized next step", () => {
   assert.equal(errorMessageKey({ code: "revision_conflict" }), "errors.exportHeadChanged");
+  assert.equal(errorMessageKey({ code: "project_metadata_conflict" }), "errors.projectMetadataConflict");
   assert.equal(errorMessageKey({ code: "unknown", details: { reason: "unexpected" } }), "errors.generic");
   assert.equal(errorMessageKey(new Error("network")), "errors.generic");
   assert.equal(errorMessageKey(null), "errors.generic");

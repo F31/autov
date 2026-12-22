@@ -318,6 +318,18 @@ export function createTauriBridge(invoke, options = {}) {
         "project"
       );
     },
+    async updateProjectGoal({ actorId, projectId, expectedMetadataVersion, goal }) {
+      return await call(
+        {
+          method: "update_project_goal",
+          project_id: requireProject(projectId),
+          expected_metadata_version: expectedMetadataVersion,
+          goal,
+          actor: requireActor(actorId)
+        },
+        "project"
+      );
+    },
     async forkProject({ actorId, projectId, name = null, newProjectId = null }) {
       return await call(
         {

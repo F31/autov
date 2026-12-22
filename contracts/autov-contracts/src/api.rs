@@ -35,7 +35,7 @@ use crate::project::{
     AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult, ApplyCommandsRequest,
     CommandResult, CreateProjectRequest, ForkProjectRequest, NameRevisionRequest, NamedVersion,
     Project, ProjectCopyResult, ProjectCreateResult, ProjectOrigin, RenameProjectRequest,
-    RestoreNamedVersionRequest, Revision, SetProjectStateRequest,
+    RestoreNamedVersionRequest, Revision, SetProjectStateRequest, UpdateProjectGoalRequest,
 };
 use crate::project_backup::{
     ProjectBackup, ProjectBackupRequest, RestoreProjectBackupRequest, RestoreProjectBackupResult,
@@ -48,7 +48,7 @@ use crate::proposal::{
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 12;
+pub const HOST_PROTOCOL_VERSION: u32 = 13;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -319,6 +319,7 @@ pub enum HostRequest {
     AdoptProposal(AdoptProposalRequest),
     DismissProposal(DismissProposalRequest),
     RenameProject(RenameProjectRequest),
+    UpdateProjectGoal(UpdateProjectGoalRequest),
     NameRevision(NameRevisionRequest),
     ForkProject(ForkProjectRequest),
     RestoreNamedVersion(RestoreNamedVersionRequest),

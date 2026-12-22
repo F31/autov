@@ -1,6 +1,6 @@
 # R4-P3 合同提案：视频目标更新与只读 Resolved Timeline
 
-> 状态：**Proposed — 未批准、未实现**。本报告不修改 Host 合同、Schema、OpenSpec 勾选或运行时行为。
+> 状态：**Partially accepted and implemented (2026-12-22)**。用户指示按推荐方案推进：D1–D3 的 UpdateProjectGoal 已实现并真机验收；ResolvedTimeline 仍为 Proposed，未实现。
 > 日期：2026-12-22
 > 依据：R4 指南 §03（四视图/选区/右侧编辑）、§05（AI/检查边界）、R4 gap plan Phase 2–3；现有 contracts/Autov Host 合同。
 > 当前前端已完成：R4-UI-01/02 四视图与左栏折叠、R4-UI-03 项目条、R4-UI-04/05 创作方案/脚本分镜、R4-UI-06/07 动画 Inspector 与时间轴视觉层、R4-UI-09 反馈分层、R4-UI-11 助手固定、R4-UI-12/13/14 公共页面/图标/响应式。
@@ -118,6 +118,10 @@ HostRequest::ResolveTimeline(ResolveTimelineRequest)
 
 ## 6. 当前状态与边界
 
-- 本提案**未修改任何 Host 合同、Schema、协议版本、Rust 代码或 UI 运行时代码**。
-- 现有 brief 中的「待接入的创作设置」与时间轴本地只读投影仍然是诚实降级；没有伪造受众/风格/时间轴编辑字段。
-- 需用户/产品对 §4 的决策点明确选择后，再按第 5 节开始合同与实现；在此之前不宣称 Goal 编辑/Resolved Timeline 已完成。
+- **UpdateProjectGoal 已实现（2026-12-22）**：用户指示按推荐方案推进后，采用 D1「直接 metadata CAS」、D2「最小可选字段」、D3「协议 12→13」。实际请求形状沿用既有 rename/state 的项目级 metadata 请求：`{project_id, expected_metadata_version, goal, actor}`，**不带 workspace_id**（原提案里的 workspace_id 只是建议名）。
+- 已新增 `VideoGoalSpec` 可选字段：`target_duration`、`audience`、`style`、`narration_enabled`、`subtitle_enabled`（serde default 兼容旧 JSON；None 不序列化）；新增 `UpdateProjectGoalRequest`、`HostRequest::UpdateProjectGoal`、ProjectRepository.update_goal_cas（只更新 goal_json/metadata_version/updated_at_ms，不写 Revision）、core `update_project_goal` 与 service dispatch。
+- 前端已接入：brief 表单（标题/描述/fps/画幅/目标时长/受众/风格/旁白/字幕）→ projectOps.goalDraft → `updateProjectGoal`；带 dirty/saving/saved/invalid/failed 状态、focus key 与 project_metadata_conflict 本地化错误。未做预演/候选；按 D1 是直接 metadata CAS 保存。
+- 验证：Rust 全量 **382 passed / 2 ignored / 0 failed**（新增 UpdateProjectGoal 合约测试）；workbench Node **180 passed / 0 failed**（新增 bridge/controller/app 测试）；真实 GUI 修改目标标题/30fps/1920×1080/45s/受众/风格/旁白+字幕并保存显示“视频目标已保存”；CLI 核对 metadata_version 1→2、aggregate_version 11 与 head Revision 11 未变，全部新字段持久化。
+- 构建：桌面 release 18m01s；补重建 `autov-app --bins`（Host/CLI）15m18s 后协议 13 才与桌面匹配；最新 zip 25,734,652 字节，SHA-256 ab7ecb8b25d9ba2aa973cc4e41e5f808ede5a7fe6ba8932045d7397f32a33726。
+- **ResolvedTimeline 未实现（仍 Proposed）**：D4/D5 的请求/响应范围、可写编辑边界尚待后续按同一顺序推进；时间轴仍用现有本地只读投影，不宣称 ResolvedTimeline/可写时间轴已完成。
+- 真实 GUI 多宽度/读屏/两窗口并发等仍未专项完成；本报告不把它们视为通过。

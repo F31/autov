@@ -13,5 +13,6 @@ export function errorMessageKey(error) {
     return REASON_KEYS[reason];
   }
   if (error?.code === "revision_conflict") return "errors.exportHeadChanged";
+  if (error?.code === "project_metadata_conflict") return "errors.projectMetadataConflict";
   return "errors.generic";
 }

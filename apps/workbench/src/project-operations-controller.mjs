@@ -1,3 +1,43 @@
+import { errorMessageKey } from "./errors.mjs";
+import { durationSeconds } from "./format.mjs";
+
+function goalDraftFromGoal(goal) {
+  const fps = goal?.target_fps;
+  const duration = goal?.target_duration;
+  return {
+    title: goal?.title ?? "",
+    description: goal?.description ?? "",
+    fps: fps ? String(fps.den ? fps.num / fps.den : fps.num) : "",
+    width: goal?.target_width != null ? String(goal.target_width) : "",
+    height: goal?.target_height != null ? String(goal.target_height) : "",
+    targetDuration: duration ? String(durationSeconds(duration)) : "",
+    audience: goal?.audience ?? "",
+    style: goal?.style ?? "",
+    narrationEnabled: goal?.narration_enabled ?? null,
+    subtitleEnabled: goal?.subtitle_enabled ?? null
+  };
+}
+
+function parseFps(raw) {
+  if (String(raw ?? "").trim() === "") return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return Number.isInteger(value) ? { num: value, den: 1 } : { num: Math.round(value * 1000), den: 1000 };
+}
+
+function parsePositiveInt(raw) {
+  if (String(raw ?? "").trim() === "") return null;
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function parseDuration(raw) {
+  if (String(raw ?? "").trim() === "") return null;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return { ticks: Math.round(value * 1000), timebase_num: 1, timebase_den: 1000 };
+}
+
 /**
  * Project operations state slice: list search/filter, new-project inputs,
  * inline rename state and Host create/rename/fork/state actions.
@@ -19,6 +59,10 @@ export function createProjectOperationsController({
   let actionState = "idle";
   let renameProjectId = null;
   let renameProjectValue = "";
+  let goalProjectId = null;
+  let goalDraft = null;
+  let goalState = "idle";
+  let goalErrorKey = null;
 
   function setQuery(value) {
     query = value;
@@ -124,6 +168,72 @@ export function createProjectOperationsController({
     newProjectName = value;
   }
 
+  function syncGoal(project) {
+    const projectId = project?.projectId ?? null;
+    if (projectId === goalProjectId) return;
+    goalProjectId = projectId;
+    goalDraft = project ? goalDraftFromGoal(project.goal) : null;
+    goalState = "idle";
+    goalErrorKey = null;
+  }
+
+  function setGoalField(field, value) {
+    if (!goalDraft) return;
+    goalDraft = { ...goalDraft, [field]: value };
+    goalState = "dirty";
+    goalErrorKey = null;
+    render();
+  }
+
+  async function saveGoal(project) {
+    if (!bridge || !project || !goalDraft) return;
+    const title = goalDraft.title.trim();
+    const fps = parseFps(goalDraft.fps);
+    const width = parsePositiveInt(goalDraft.width);
+    const height = parsePositiveInt(goalDraft.height);
+    const duration = parseDuration(goalDraft.targetDuration);
+    const rawInvalid = (field, raw) => String(raw ?? "").trim() !== "" && field === null;
+    if (!title || rawInvalid(fps, goalDraft.fps) || rawInvalid(width, goalDraft.width)
+      || rawInvalid(height, goalDraft.height) || rawInvalid(duration, goalDraft.targetDuration)) {
+      goalState = "invalid";
+      goalErrorKey = "briefWorkspace.invalid";
+      render();
+      return;
+    }
+    goalState = "saving";
+    goalErrorKey = null;
+    render();
+    try {
+      await bridge.updateProjectGoal({
+        actorId,
+        projectId: project.projectId,
+        expectedMetadataVersion: project.metadataVersion,
+        goal: {
+          title,
+          description: goalDraft.description.trim() ? goalDraft.description : null,
+          target_fps: fps,
+          target_width: width,
+          target_height: height,
+          target_duration: duration,
+          audience: goalDraft.audience.trim() ? goalDraft.audience : null,
+          style: goalDraft.style.trim() ? goalDraft.style : null,
+          narration_enabled: goalDraft.narrationEnabled,
+          subtitle_enabled: goalDraft.subtitleEnabled
+        }
+      });
+      await reloadProjects();
+      const refreshed = getProjects().find((item) => item.projectId === project.projectId);
+      goalDraft = goalDraftFromGoal(refreshed?.goal ?? goalDraft);
+      goalProjectId = project.projectId;
+      goalState = "saved";
+      goalErrorKey = null;
+    } catch (error) {
+      goalState = "failed";
+      goalErrorKey = errorMessageKey(error);
+    }
+    render();
+  }
+
   async function createNewProject() {
     if (!bridge) return;
     const name = newProjectName.trim();
@@ -161,6 +271,10 @@ export function createProjectOperationsController({
     renameProjectValue = "";
     stateFilter = "all";
     draftsOnly = false;
+    goalProjectId = null;
+    goalDraft = null;
+    goalState = "idle";
+    goalErrorKey = null;
   }
 
   return {
@@ -172,6 +286,9 @@ export function createProjectOperationsController({
     get actionState() { return actionState; },
     get renameProjectId() { return renameProjectId; },
     get renameProjectValue() { return renameProjectValue; },
+    get goalDraft() { return goalDraft; },
+    get goalState() { return goalState; },
+    get goalErrorKey() { return goalErrorKey; },
     setQuery,
     clearQuery,
     setStateFilter,
@@ -185,6 +302,9 @@ export function createProjectOperationsController({
     changeState,
     setNewProjectName,
     createNewProject,
+    syncGoal,
+    setGoalField,
+    saveGoal,
     resetForProjectSwitch
   };
 }

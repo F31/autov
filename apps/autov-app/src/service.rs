@@ -460,6 +460,14 @@ impl HostService {
                     SystemClock.now_ms(),
                 )?)))
             }
+            HostRequest::UpdateProjectGoal(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Project(Some(project::update_project_goal(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?)))
+            }
             HostRequest::NameRevision(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::NamedVersion(project::name_revision(

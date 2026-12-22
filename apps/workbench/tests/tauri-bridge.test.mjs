@@ -523,3 +523,37 @@ test("every Tauri bridge request method matches a real HostRequest snake_case ta
   assert.ok(tags.has("project_create"));
   for (const method of used) assert.equal(tags.has(method), true, `bridge method ${method} is not a HostRequest tag`);
 });
+
+test("Tauri bridge maps UpdateProjectGoal metadata CAS requests", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    return { response: "project", content: { project_id: "p1", metadata_version: 4 } };
+  }, { workspaceId: "ws-session" });
+  const goal = {
+    title: "New goal",
+    description: "desc",
+    target_fps: { num: 30, den: 1 },
+    target_width: 1920,
+    target_height: 1080,
+    target_duration: { ticks: 60, timebase_num: 1, timebase_den: 1 },
+    audience: "learners",
+    style: "technical",
+    narration_enabled: true,
+    subtitle_enabled: false
+  };
+  const updated = await bridge.updateProjectGoal({
+    actorId: "alice",
+    projectId: "p1",
+    expectedMetadataVersion: 3,
+    goal
+  });
+  assert.equal(updated.metadata_version, 4);
+  assert.deepEqual(requests[0], {
+    method: "update_project_goal",
+    project_id: "p1",
+    expected_metadata_version: 3,
+    goal,
+    actor: "alice"
+  });
+});

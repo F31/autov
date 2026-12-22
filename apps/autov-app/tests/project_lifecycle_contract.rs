@@ -11,7 +11,7 @@ use autov_contracts::job::{
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
     NameRevisionRequest, ProjectOriginKind, ProjectState, RenameProjectRequest,
-    RestoreNamedVersionRequest, SetProjectStateRequest, VideoGoalSpec,
+    RestoreNamedVersionRequest, SetProjectStateRequest, UpdateProjectGoalRequest, VideoGoalSpec,
 };
 use autov_contracts::time::{Fps, RationalTime};
 use autov_core::compiler::ProductionCompileInput;
@@ -19,7 +19,7 @@ use autov_core::job::{cancel_job, get_job};
 use autov_core::plan::{create_production_plan, start_production};
 use autov_core::project::{
     apply_commands, create_project, fork_project, get_project, get_revision, list_named_versions,
-    name_revision, rename_project, restore_named_version, set_project_state,
+    name_revision, rename_project, restore_named_version, set_project_state, update_project_goal,
 };
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
@@ -637,4 +637,80 @@ fn get_snapshot(uow: &mut SqliteUnitOfWork, revision_id: &RevisionId) -> CoreRes
     let revision = get_revision(uow, revision_id)?
         .ok_or_else(|| CoreError::new(ErrorCode::MissingInput, "revision snapshot is missing"))?;
     Ok(revision.composition)
+}
+
+#[test]
+fn update_project_goal_uses_metadata_cas_without_touching_revision() -> CoreResult<()> {
+    let dir = TestDir::new("project-goal-update").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = project_id_for("project-goal-update");
+    let created = create_project(&mut uow, &create_request(project_id.clone()), 1_000)?;
+    let initial_revision_id = created.initial_revision.revision_id.clone();
+    assert_eq!(created.project.metadata_version, 1);
+
+    let mut goal = VideoGoalSpec::new("Updated creative goal");
+    goal.description = Some("Updated description".to_owned());
+    goal.target_fps = Some(Fps::new(30, 1).expect("fps"));
+    goal.target_width = Some(1920);
+    goal.target_height = Some(1080);
+    goal.target_duration = Some(RationalTime::new(60, 1, 1).expect("duration"));
+    goal.audience = Some("course learners".to_owned());
+    goal.style = Some("concise technical".to_owned());
+    goal.narration_enabled = Some(true);
+    goal.subtitle_enabled = Some(false);
+
+    let updated = update_project_goal(
+        &mut uow,
+        &UpdateProjectGoalRequest {
+            project_id: project_id.clone(),
+            expected_metadata_version: 1,
+            goal: goal.clone(),
+            actor: "test".to_owned(),
+        },
+        1_200,
+    )?;
+    assert_eq!(updated.goal, goal);
+    assert_eq!(updated.metadata_version, 2);
+    assert_eq!(updated.aggregate_version, created.project.aggregate_version);
+    assert_eq!(updated.head_revision_id, initial_revision_id);
+    let revision =
+        get_revision(&mut uow, &initial_revision_id)?.expect("initial revision remains readable");
+    assert_eq!(revision.revision_id, initial_revision_id);
+    assert_eq!(
+        revision.revision_number,
+        created.initial_revision.revision_number
+    );
+
+    let stale = update_project_goal(
+        &mut uow,
+        &UpdateProjectGoalRequest {
+            project_id: project_id.clone(),
+            expected_metadata_version: 1,
+            goal: VideoGoalSpec::new("Stale goal"),
+            actor: "test".to_owned(),
+        },
+        1_250,
+    )
+    .expect_err("stale goal update must conflict");
+    assert_eq!(stale.code, ErrorCode::ProjectMetadataConflict);
+
+    let mut invalid = goal;
+    invalid.target_duration = Some(RationalTime {
+        ticks: 0,
+        timebase_num: 1,
+        timebase_den: 1,
+    });
+    let error = update_project_goal(
+        &mut uow,
+        &UpdateProjectGoalRequest {
+            project_id,
+            expected_metadata_version: 2,
+            goal: invalid,
+            actor: "test".to_owned(),
+        },
+        1_300,
+    )
+    .expect_err("zero target duration must fail validation");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    Ok(())
 }

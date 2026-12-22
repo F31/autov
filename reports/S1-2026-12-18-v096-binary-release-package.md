@@ -636,3 +636,6 @@
 
 ## 2026-12-22 R4-UI-12/13/14 公共页面/图标/响应式
 - 页面密度：page-content padding/1370 max-width/29px h1/卡片 gap14；rail data-icon + CSS mask 原型 SVG；1360/1100/950 响应式。App shell data-icon 测试；真机首页/项目页正常。Node 177 passed。桌面壳重建 5m23s，最新 zip 25,726,641 字节，SHA-256 40cba85c6d59edcfcef8dff979c9c2a139e2a03d73c855781fffd10c65eccf1c，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 P3 UpdateProjectGoal（协议 13）
+- 新增 VideoGoalSpec 可选字段 + UpdateProjectGoal CAS 合同/仓储/服务/桥接 + brief 可编辑表单；Node 180 passed，Rust 382 passed / 2 ignored。桌面 release 18m01s，后重建 autov-app --bins 15m18s 使 Host/CLI 与 desktop 同协议 13；最终 zip 25,734,652 字节 SHA-256 ab7ecb8b25d9ba2aa973cc4e41e5f808ede5a7fe6ba8932045d7397f32a33726，17 manifest/18 checksum 一致。真机保存目标成功，metadata_version 1→2、head Revision 11/aggregate 11 未变。

@@ -6,6 +6,30 @@
 
 ## ADDED Requirements
 
+### Requirement: 视频目标元数据 CAS 更新
+Project SHALL provide an `UpdateProjectGoal` HostRequest that updates the project's `VideoGoalSpec` using `expected_metadata_version` CAS, without creating a Revision or changing Composition, `aggregate_version` or the head revision. `VideoGoalSpec` SHALL accept optional `target_duration`, `audience`, `style`, `narration_enabled` and `subtitle_enabled` fields; every optional field MUST round-trip when set and remain unset when omitted.
+
+#### Scenario: 目标更新不改变 Revision
+- **GIVEN** 一个 project 的 metadata_version 为 1、head Revision 为 r11
+- **WHEN** 客户端以 expected_metadata_version=1 调用 UpdateProjectGoal，提供合法的扩展目标
+- **THEN** Host 返回新 goal、metadata_version=2，aggregate_version 和 head Revision 保持原值
+- **AND** 既有 Revision r11 及其 Composition 仍不可变可读
+
+#### Scenario: 过期 metadata_version 拒绝覆盖
+- **GIVEN** 另一个客户端已经把项目 metadata_version 更新为 2
+- **WHEN** 客户端仍以 expected_metadata_version=1 提交 UpdateProjectGoal
+- **THEN** Host 返回 project_metadata_conflict，并且不修改 goal 或任何项目 metadata
+
+#### Scenario: 非法目标被拒绝
+- **GIVEN** 目标标题为空、帧率/画布尺寸非法，或 target_duration 不是正时长
+- **WHEN** 客户端提交 UpdateProjectGoal
+- **THEN** Host 返回 validation_failed，且不修改 goal 或 metadata_version
+
+#### Scenario: 非可写项目不能更新目标
+- **GIVEN** 项目处于 archived 或 recycled 状态
+- **WHEN** 客户端尝试 UpdateProjectGoal
+- **THEN** Host 按既有项目只读约束拒绝更新，不修改 goal
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

@@ -356,3 +356,11 @@
    - 顶部导航 Button 可访问名仍为 首页/项目/工作台/素材/任务/交付/设置（data-icon 不改变文本）。
 
 最新构建：桌面壳重建 5m23s，zip 25,726,641 字节，SHA-256 40cba85c6d59edcfcef8dff979c9c2a139e2a03d73c855781fffd10c65eccf1c。
+
+## 2026-12-22 追加真实验收：R4-UI-15 Goal 编辑（UpdateProjectGoal）
+
+49. **真机 Goal 编辑与保存**
+   - 原项目 project-1797821123512 baseline：metadata_version=1、aggregate_version=11、head rev-a8fc2c4f5ffd-11（Revision 11）、goal 仅 title。
+   - 真机在创作方案编辑：标题 → “R4真实验收-20261221 · 目标更新”，帧率 30，画布 1920×1080，目标时长 45s，受众 “R4 验收受众”，风格 “技术教程”，旁白与字幕 CheckBox 切换；点击“保存视频目标”显示“视频目标已保存”，右侧视频设置摘要更新（30 FPS / 1920 × 1080）。
+   - CLI 核对：metadata_version=2、aggregate_version=11、head_revision_id=rev-a8fc2c4f5ffd-11 / head_revision_number=11 未变；goal 持久化含 target_duration {ticks:45000,timebase_num:1,timebase_den:1000}、audience、style、narration_enabled=true、subtitle_enabled=true 和 30/1 fps、1920/1080。
+   - 首次构建后桌面新协议 13 与 dist 内旧协议 12 Host 不一致，出现“项目数据读取失败”；重建 autov-app --bins（Host/CLI）并重新打包后，`autov info --workspace target/autov-demo-workspace` 返回 protocol_version 13，正常恢复原项目与 Revision 11。

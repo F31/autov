@@ -23,6 +23,16 @@ pub struct VideoGoalSpec {
     pub target_width: Option<u32>,
     #[serde(default)]
     pub target_height: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_duration: Option<RationalTime>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub narration_enabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtitle_enabled: Option<bool>,
 }
 
 impl VideoGoalSpec {
@@ -33,6 +43,11 @@ impl VideoGoalSpec {
             target_fps: None,
             target_width: None,
             target_height: None,
+            target_duration: None,
+            audience: None,
+            style: None,
+            narration_enabled: None,
+            subtitle_enabled: None,
         }
     }
 
@@ -47,6 +62,23 @@ impl VideoGoalSpec {
         }
         if let Some(fps) = self.target_fps {
             fps.validate()?;
+        }
+        if let Some(duration) = self.target_duration {
+            duration.validate()?;
+            if duration.ticks <= 0 {
+                return Err(CoreError::validation(
+                    "video goal target duration must be positive",
+                ));
+            }
+        }
+        for (name, value) in [("audience", &self.audience), ("style", &self.style)] {
+            if let Some(text) = value {
+                if text.trim().is_empty() || text.chars().count() > 200 {
+                    return Err(CoreError::validation(format!(
+                        "video goal {name} must be 1-200 characters"
+                    )));
+                }
+            }
         }
         Ok(())
     }
@@ -125,6 +157,14 @@ pub struct RenameProjectRequest {
     pub project_id: ProjectId,
     pub expected_metadata_version: u64,
     pub name: String,
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UpdateProjectGoalRequest {
+    pub project_id: ProjectId,
+    pub expected_metadata_version: u64,
+    pub goal: VideoGoalSpec,
     pub actor: String,
 }
 

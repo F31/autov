@@ -24,7 +24,7 @@ use crate::ids::{
 use crate::job::{Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
-use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision};
+use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec};
 use crate::proposal::{ProposalDisposition, ProposalRecord, StoredProposalAdoption};
 use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
 use std::path::{Path, PathBuf};
@@ -119,6 +119,13 @@ pub trait ProjectRepository {
         name: &str,
         state: ProjectState,
         recycled_from_state: Option<ProjectState>,
+        updated_at_ms: i64,
+    ) -> CoreResult<bool>;
+    fn update_goal_cas(
+        &mut self,
+        project_id: &ProjectId,
+        expected_metadata_version: u64,
+        goal: &VideoGoalSpec,
         updated_at_ms: i64,
     ) -> CoreResult<bool>;
     fn insert_origin(&mut self, origin: &ProjectOrigin) -> CoreResult<()>;

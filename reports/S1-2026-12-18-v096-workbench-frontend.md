@@ -991,3 +991,11 @@
 - 新增 1360/1100/950 断点：page padding、h1 27、brand 副标题隐藏、editorbody 230/310、200/285、project-grid minmax200、<=950 page 无 max-width。
 - 新增 app shell data-icon 断言。真机首页呈现“本地优先 · 从创意到可编辑视频 / 你今天想创作什么视频？ / 新建项目 / 最近项目卡片 / 查看全部项目”；项目页仍 5 个项目和筛选/继续编辑操作。Node 测试 177 passed。
 - 桌面壳重建 5m23s，最新 zip 25,726,641 字节，SHA-256 40cba85c6d59edcfcef8dff979c9c2a139e2a03d73c855781fffd10c65eccf1c。
+
+## 2026-12-22 实现：R4-UI-15 VideoGoalSpec 可编辑 / UpdateProjectGoal metadata CAS
+- 合同（协议 12→13）：VideoGoalSpec 可选字段 target_duration/audience/style/narration_enabled/subtitle_enabled；UpdateProjectGoalRequest {project_id, expected_metadata_version, goal, actor}；HostRequest::UpdateProjectGoal；ProjectRepository.update_goal_cas（仅 goal_json/metadata_version/updated_at_ms）；core update_project_goal 校验 actor、goal、metadata CAS、项目可写；service dispatch 返回 Project。不创建 Revision、不改变 head/aggregate_version。
+- 前端：project-operations-controller 增加 goalDraft/goalState/goalErrorKey、syncGoal/setGoalField/saveGoal（秒→1000 timebase、fps→rational、可选字段 null/trim、CAS 读取 project.metadataVersion、reloadProjects）；brief-workspace 重写为可编辑表单（标题/描述/fps/画幅/目标时长/受众/风格/旁白/字幕 + 保存视频目标 + dirty/saving/saved/invalid/failed + focus key + 脚本分镜入口）；新增 i18n 字段标签/保存状态，errors.mjs 映射 project_metadata_conflict。
+- 测试：Rust 新增 update_project_goal_uses_metadata_cas_without_touching_revision（version 1→2、aggregate/head 不变、stale conflict、零时长 validation）；Node 新增 bridge 映射、controller 编辑保存/非法阻断、app 级表单保存刷新、errors 映射；Node 全量 180 passed / 0 failed，Rust 全量 382 passed / 2 ignored / 0 failed。
+- 真机：brief 显示真实可编辑字段；修改标题为“R4真实验收-20261221 · 目标更新”，30fps、1920×1080、45s、受众 R4 验收受众、风格 技术教程、旁白/字幕 true，点击保存显示“视频目标已保存”；CLI 核对 project-1797821123512 metadata_version 1→2、aggregate_version 11、head rev-a8fc2c4f5ffd-11/Revision 11 未变、goal 全部字段持久化。
+- 构建：desktop release 18m01s；补重建 autov-app --bins 15m18s 解决旧 protocol-12 Host 导致握手失败（早期误用旧 dist Host 显示项目数据读取失败）；最终 zip 25,734,652 字节，SHA-256 ab7ecb8b25d9ba2aa973cc4e41e5f808ede5a7fe6ba8932045d7397f32a33726。
+- ResolvedTimeline 仍为 Proposed/未实现；CLI 尚未加 goal 更新子命令；多宽度/读屏/并发等未专项通过。

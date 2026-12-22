@@ -743,10 +743,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       ) ?? null;
       candidate.syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer });
       if (context.view === "brief") {
+        projectOps.syncGoal(project);
         center.append(renderBriefWorkspace({
           document,
           copy,
+          markFocusable,
           goal: project?.goal ?? null,
+          draft: projectOps.goalDraft,
+          saveState: projectOps.goalState,
+          errorKey: projectOps.goalErrorKey,
+          onFieldInput: (field, value) => projectOps.setGoalField(field, value),
+          onSaveGoal: () => void projectOps.saveGoal(project),
           onOpenStoryboard: () => changeView("storyboard")
         }));
       } else if (context.view === "storyboard") {
