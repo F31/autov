@@ -92,3 +92,24 @@ test("workspace UI controller collapses the left pane by default only for storyb
   assert.equal(ui.isLeftPaneOpen("storyboard"), false);
   assert.equal(ui.isLeftPaneOpen("brief"), true);
 });
+
+test("assistant pin state resets when the assistant closes or the project switches", () => {
+  const ui = createWorkspaceUiController({ render: () => {} });
+  assert.equal(ui.assistantPinned, false);
+  ui.setAssistantOpen(true);
+  assert.equal(ui.toggleAssistantPinned(), true);
+  assert.equal(ui.assistantPinned, true);
+  assert.equal(ui.toggleAssistant(), false);
+  assert.equal(ui.assistantPinned, false);
+  ui.setAssistantOpen(true);
+  ui.toggleAssistantPinned();
+  assert.equal(ui.assistantPinned, true);
+  ui.setAssistantOpen(false);
+  assert.equal(ui.assistantPinned, false);
+  ui.setAssistantOpen(true);
+  ui.toggleAssistantPinned();
+  assert.equal(ui.assistantPinned, true);
+  ui.resetForProjectSwitch();
+  assert.equal(ui.assistantOpen, false);
+  assert.equal(ui.assistantPinned, false);
+});

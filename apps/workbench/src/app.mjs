@@ -628,8 +628,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     });
 
     const leftPaneOpen = workspaceUi.isLeftPaneOpen(context.view);
+    const assistantPinned = workspaceUi.assistantOpen && workspaceUi.assistantPinned;
     const editorbody = element(document, "main");
-    editorbody.className = `editorbody${leftPaneOpen ? "" : " left-collapsed"}`;
+    editorbody.className = `editorbody${leftPaneOpen ? "" : " left-collapsed"}${assistantPinned ? " assistant-pinned" : ""}`;
     setBusy(editorbody, isBusy(draftsController.saveState, candidate.state));
     if (workspaceProjects.status === "loading") {
       const empty = element(document, "section", copy("status.loading"));
@@ -1032,6 +1033,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         editorbody.append(...visiblePanes, renderAssistantDrawer({
           document,
           copy,
+          markFocusable,
+          pinned: assistantPinned,
+          onTogglePin: () => {
+            workspaceUi.toggleAssistantPinned();
+            render();
+          },
           selectionLabel: selected,
           ai: {
             configured: aiSettings.configured,

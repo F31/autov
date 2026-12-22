@@ -976,3 +976,11 @@
 - 新增 app 级测试：状态栏 role/文案/常驻；checks 加载失败在 root 显示 feedback-toast 且 parent=root；dismiss 后 toast 移除、状态栏保留。全量 Node 测试 174 passed。
 - 真机：显示“工作区 default · 用户 local-user / R4真实验收-20261221 · Revision 11 · 动画编辑”；检查面板“定位”草稿问题触发 toast“该检查目标无法映射到当前编辑器选区”并带“关闭提示”；点击关闭后 toast 消失、状态栏仍在。
 - 桌面壳重建 5m27s，最新 zip 25,725,061 字节，SHA-256 6b537aad99a36833b3575818c949327cda5b2a866fe63f0d211b9cfeb8ba67b4。
+
+## 2026-12-22 实现：R4-UI-11 助手布局/固定
+- `workspace-ui-controller` 增 `assistantPinned` 状态与 `toggleAssistantPinned`；`setAssistantOpen(false)`、`toggleAssistant()` 关闭分支、`resetForProjectSwitch` 均清除 pinned。
+- `assistant-drawer` 增固定/取消固定按钮（i18n assistant.pin/unpin；aria-pressed；focus key assistant.pin；pinned 类）；无模型状态与手工/关闭回调保持不变。
+- app 在 assistant 打开且 pinned 时给 editorbody 加 `assistant-pinned`，助手作为第四列静态侧栏（290|1fr|350|320；左栏收起时 1fr|350|320；≤1350/≤1100/≤900 有栅格回退）；未固定仍为右下角 fixed overlay。固定可在宽屏压缩画布而不是遮挡。
+- 测试：workspace UI pinned 重置；drawer pinned class/aria-pressed/pin 回调；app 级点击 pin 后 drawer=assistant-drawer pinned、editorbody.className 含 assistant-pinned，关闭后 pin 清零。Node 测试 177 passed。
+- 真机验证：打开 AI 助手点“固定到右侧”（Toggle）→ 按钮变“取消固定”=true，助手仍在；固定时 Text“画布预览” bounds x=1126、播放滑块 width=181；取消固定后 x=1486、width=308（压缩画布非覆盖）；固定后 Esc 关闭并回焦“AI 助手”按钮，重开显示“固定到右侧”=false（pinned 已重置）。
+- 桌面壳重建 4m54s，最新 zip 25,725,851 字节，SHA-256 91191cdb19041fc2466fdfc353a1abcab4b16bc2a9a9088d523979d1cbba15d8。

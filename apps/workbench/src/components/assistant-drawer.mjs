@@ -6,17 +6,29 @@ import { element } from "../dom.mjs";
 export function renderAssistantDrawer({
   document,
   copy,
+  markFocusable = () => {},
   selectionLabel,
   onManual,
   onClose,
+  pinned = false,
+  onTogglePin = null,
   ai = null,
   onGenerate = () => {},
   onApply = () => {},
   onDismiss = () => {}
 }) {
   const drawer = element(document, "aside");
-  drawer.className = "assistant-drawer";
+  drawer.className = `assistant-drawer${pinned ? " pinned" : ""}`;
   drawer.append(element(document, "h2", copy("assistant.title")));
+  if (typeof onTogglePin === "function") {
+    const pin = element(document, "button", copy(pinned ? "assistant.unpin" : "assistant.pin"));
+    pin.type = "button";
+    pin.className = "assistant-pin";
+    pin.setAttribute("aria-pressed", String(pinned));
+    markFocusable(pin, "assistant.pin");
+    pin.addEventListener("click", () => onTogglePin());
+    drawer.append(pin);
+  }
   if (ai?.configured) {
     drawer.append(element(document, "p", copy("assistant.localReady", { endpoint: ai.baseUrl, model: ai.model })));
     drawer.append(element(document, "p", copy("assistant.localScope")));

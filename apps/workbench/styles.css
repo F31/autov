@@ -768,3 +768,45 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 @media (max-width: 900px) {
   .statusbar { padding: 0 10px; gap: 6px; font-size: 10px; }
 }
+
+/* R4-UI-11: assistant can be pinned as a right-side column instead of a corner overlay */
+.editorbody.assistant-pinned { grid-template-columns: 290px minmax(0, 1fr) 350px 320px; }
+.editorbody.left-collapsed.assistant-pinned { grid-template-columns: minmax(0, 1fr) 350px 320px; }
+.assistant-drawer.pinned {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+  height: auto;
+  align-self: stretch;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+  box-shadow: none;
+  overflow: auto;
+}
+.assistant-drawer > .assistant-pin {
+  margin: 0 0 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.assistant-drawer > .assistant-pin[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: #8f9fff16;
+}
+@media (max-width: 1350px) {
+  .editorbody.assistant-pinned { grid-template-columns: 240px minmax(0, 1fr) 300px 290px; }
+  .editorbody.left-collapsed.assistant-pinned { grid-template-columns: minmax(0, 1fr) 300px 290px; }
+}
+@media (max-width: 1100px) {
+  .editorbody.assistant-pinned { grid-template-columns: 210px minmax(0, 1fr) 275px 280px; }
+  .editorbody.left-collapsed.assistant-pinned { grid-template-columns: minmax(0, 1fr) 275px 280px; }
+}
+@media (max-width: 900px) {
+  .editorbody.assistant-pinned,
+  .editorbody.left-collapsed.assistant-pinned { grid-template-columns: 1fr; }
+}

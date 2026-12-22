@@ -1117,3 +1117,26 @@ test("timeline scales clips by real seconds and exposes movable playhead refs", 
     assert.ok(playhead.getAttribute("style").startsWith("left:50.000%"));
   }
 });
+
+test("assistant drawer exposes pinned state and a pin toggle without a model", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const drawer = renderAssistantDrawer({
+    document,
+    copy: (key) => key,
+    markFocusable: (node, key) => node.setAttribute("data-focus-key", key),
+    selectionLabel: { key: "selection.object", id: "layer-1" },
+    pinned: true,
+    onTogglePin: () => calls.push("pin"),
+    onManual: () => {},
+    onClose: () => {}
+  });
+  assert.equal(drawer.className, "assistant-drawer pinned");
+  const pin = drawer.children.find((node) => node.textContent === "assistant.unpin");
+  assert.ok(pin);
+  assert.equal(pin.getAttribute("aria-pressed"), "true");
+  assert.equal(pin.getAttribute("data-focus-key"), "assistant.pin");
+  pin.click();
+  assert.deepEqual(calls, ["pin"]);
+  assert.ok(drawer.children.some((node) => node.textContent === "assistant.unavailable"));
+});

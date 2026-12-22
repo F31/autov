@@ -2,6 +2,7 @@
 export function createWorkspaceUiController({ render }) {
   let activePage = "workbench";
   let assistantOpen = false;
+  let assistantPinned = false;
   let newLayerText = "";
   let toolPanel = null;
   let closedLeftViews = new Set(["storyboard"]);
@@ -9,6 +10,7 @@ export function createWorkspaceUiController({ render }) {
   return {
     get activePage() { return activePage; },
     get assistantOpen() { return assistantOpen; },
+    get assistantPinned() { return assistantPinned; },
     get newLayerText() { return newLayerText; },
     get toolPanel() { return toolPanel; },
     isLeftPaneOpen(view) {
@@ -19,11 +21,21 @@ export function createWorkspaceUiController({ render }) {
     },
     setAssistantOpen(open) {
       assistantOpen = open;
+      if (!open) assistantPinned = false;
     },
     toggleAssistant() {
       assistantOpen = !assistantOpen;
+      if (!assistantOpen) assistantPinned = false;
       render();
       return assistantOpen;
+    },
+    toggleAssistantPinned() {
+      if (!assistantOpen) {
+        assistantPinned = false;
+      } else {
+        assistantPinned = !assistantPinned;
+      }
+      return assistantPinned;
     },
     setNewLayerText(value) {
       newLayerText = value;
@@ -42,6 +54,7 @@ export function createWorkspaceUiController({ render }) {
     },
     resetForProjectSwitch() {
       assistantOpen = false;
+      assistantPinned = false;
       newLayerText = "";
       toolPanel = null;
       closedLeftViews = new Set(["storyboard"]);

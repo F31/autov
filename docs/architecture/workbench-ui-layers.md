@@ -26,7 +26,7 @@
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入；该错误先 await reloadProjects/reloadChecks 再设置 feedback，避免 checks reload 的 feedback.clear 清掉“版本已变化，请重新选择导出版本”的可操作提示。
-   - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel/closedLeftViews）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）、按视图的 left pane 开合（脚本分镜默认收起，其它视图默认展开）与 resetForProjectSwitch，渲染由工作台注入。
+   - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/assistantPinned/newLayerText/toolPanel/closedLeftViews）；页面切换、助手开关与固定（关闭/项目切换时清除 pinned）、toolPanel 单开互斥（checks/export/candidate）、按视图的 left pane 开合（脚本分镜默认收起，其它视图默认展开）与 resetForProjectSwitch，渲染由工作台注入。
     - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 读取 Composition 后按 controller epoch + 当前 projectId/revisionId 校验回执（不依赖会随选区变化的 generation），加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 递增 epoch 并清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
    - `workspace-session.mjs`：本地位置缓存/回退；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/领域事实；启动自动恢复优先选 Host 项目卡 resume_position.updatedAtMs 最新的项目，没有 Host resume 才用本地 lastProjectId；切项目优先从 Host get_resume_position 读取（revisionId 与当前匹配时覆盖本地），Host 不可用/无桥接方法回退本地；视图/选区/播放头变化经 250ms 防抖调用 save_resume_position，切项目/离页立即 flush。
@@ -65,7 +65,7 @@
    - `components/candidate-panel.mjs`：高级命令 JSON 收进原生 `<details class="candidate-advanced">`（summary 为“高级：命令 JSON”，默认折叠），内部含候选命令 JSON 文本域与“预览改动”按钮；preview/采用/取消与候选状态由工作台回调和 Host 合同执行。
    - `components/checks-inspector.mjs`：视频检查面板；消费真实 CheckSnapshot 的 counts/issues/evidence 与 scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts；状态文案按 Host 语义区分 passed / stale / blocking（counts.blocking>0）/ incomplete（complete=false）/ 非阻断问题，不再把未覆盖误报为阻断问题；refresh/locate/revalidate 通过回调交回工作台。
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
-   - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
+   - `components/assistant-drawer.mjs`：助手边界抽屉；新增固定按钮（assistant.pin/unpin，aria-pressed，focus key assistant.pin）与 pinned 类；固定时由 app 放入 editorbody 第四列（宽屏压缩画布、窄屏回退），未固定时保留右下角临时 overlay；manual/close 仍通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入；保存失败且 saveErrorKey=drafts.errorConflict 时渲染“刷新草稿”按钮（onRefreshDrafts→draftsController.load），保留当前输入并刷新 Host 草稿序号后可重新保存。
    - `components/workbench-project-bar.mjs`：R4-UI-03 重构后不再渲染重复的项目 `<select>`；顶部为返回我的项目（project.back）+ 唯一项目名 ▾ 菜单入口（project.menu，aria-expanded）+ 项目名下方的 Revision/保存状态分组（projectcrumb-meta）+ 四视图 tabs + left.toggle（aria-expanded/aria-controls，显示左栏/收起左栏）+ 收进 `.projectbar-actions` 的检查/候选/导出/助手入口；工具按钮保留稳定 focus key（tool.checks/tool.candidate/tool.export/assistant.open），所有导航/动作意图由工作台回调注入。
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。

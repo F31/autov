@@ -1890,3 +1890,42 @@ test("workspace statusbar is persistent and feedback renders as a dismissible gl
   assert.equal(nodes.some((node) => node.className === "feedback-toast"), false);
   assert.ok(nodes.some((node) => node.className === "statusbar"));
 });
+
+test("assistant can be pinned into the right column and closing resets the pin", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() { return { revision_id: "r7", composition: { scenes: [] } }; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  let nodes = descendants(document.root);
+  const openAssistant = nodes.find((node) => node.tagName === "button" && node.textContent === "AI assistant");
+  assert.ok(openAssistant);
+  openAssistant.dispatch("click");
+  nodes = descendants(document.root);
+  const drawer = () => descendants(document.root).find((node) => String(node.className ?? "").startsWith("assistant-drawer"));
+  const editorbody = () => descendants(document.root).find((node) => node.tagName === "main");
+  assert.equal(drawer().className, "assistant-drawer");
+  assert.equal(String(editorbody().className).includes("assistant-pinned"), false);
+  const pin = descendants(drawer()).find((node) => node.tagName === "button" && node.textContent === "Pin to the right");
+  assert.ok(pin);
+  pin.dispatch("click");
+  assert.equal(drawer().className, "assistant-drawer pinned");
+  assert.equal(String(editorbody().className).includes("assistant-pinned"), true);
+  assert.ok(descendants(drawer()).some((node) => node.tagName === "button" && node.textContent === "Unpin"));
+  const close = descendants(drawer()).find((node) => node.tagName === "button" && node.textContent === "Close assistant");
+  assert.ok(close);
+  close.dispatch("click");
+  assert.equal(drawer(), undefined);
+  assert.equal(String(editorbody().className).includes("assistant-pinned"), false);
+  assert.ok(descendants(document.root).some((node) => node.tagName === "button" && node.textContent === "AI assistant"));
+});
