@@ -627,3 +627,6 @@
 
 ## 2026-12-22 R4-UI-06/07 时间轴视觉层与动画 Inspector 分组打包
 - timeline 增加标尺/等比例 clip/playhead refs 并修复 track clip onSelectClip；animation-inspector 分区；candidate-panel 高级 JSON details；新增 3 项测试，Node 173 passed。桌面壳重建 6m03s，最新 zip 25,723,285 字节，SHA-256 517349b287c1997e770ce21025fd0cefe3bd5c94f0f36cf0b5f5449f7a0a979f，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 R4-UI-09 状态栏与反馈 toast
+- 新增 statusbar/feedback-toast 组件并接入页面与工作台；feedback 从 center inline 移到全局可关闭 toast；shell 增第4行状态栏；i18n 键。app 测试覆盖状态栏/taost 关闭；Node 174 passed。桌面壳重建 5m27s，最新 zip 25,725,061 字节，SHA-256 6b537aad99a36833b3575818c949327cda5b2a866fe63f0d211b9cfeb8ba67b4，17 个 manifest 文件/18 条校验和一致。

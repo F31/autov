@@ -332,3 +332,11 @@
 45. **动画 Inspector 分组**
    - 真机 animation view 显示“对象属性 / 对象 layer-...-3 / 类型文本 / 不透明度 1 / 变换… / 不透明度 / 变换参数 / 图层动画 / 危险操作 / 删除选中图层”。
    - 候选抽屉中“高级：命令 JSON”为 Button expanded=false（默认折叠）；ExpandCollapse.Expand 后出现 Edit“候选命令 JSON”与“预览改动”，视觉噪声减少。
+
+## 2026-12-22 追加真实验收：R4-UI-09 反馈分层
+
+46. **常驻状态栏与全局 toast**
+   - 真机 Document 末尾显示“工作区 default · 用户 local-user”与“R4真实验收-20261221 · Revision 11 · 动画编辑”。
+   - 打开视频检查，对草稿问题点“定位”：显示 toast“该检查目标无法映射到当前编辑器选区”，可用“关闭提示”按钮关闭；关闭后 toast 消失，状态栏文本保留。
+
+最新构建：桌面壳重建 5m27s，zip 25,725,061 字节，SHA-256 6b537aad99a36833b3575818c949327cda5b2a866fe63f0d211b9cfeb8ba67b4。

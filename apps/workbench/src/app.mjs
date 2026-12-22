@@ -44,6 +44,8 @@ import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
+import { renderStatusBar } from "./components/status-bar.mjs";
+import { renderFeedbackToast } from "./components/feedback-toast.mjs";
 import { createPlaybackController } from "./playback-controller.mjs";
 import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
@@ -367,6 +369,28 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }
       }
     });
+    const statusProject = workspaceProjects.projects.find((item) => item.projectId === context.projectId);
+    const statusLocation = workspaceUi.activePage === "workbench"
+      ? copy(`nav.${context.view}`)
+      : copy(`rail.${workspaceUi.activePage}`);
+    const statusBar = renderStatusBar({
+      document,
+      copy,
+      workspaceId: runtimeWorkspaceId,
+      actorId,
+      projectName: statusProject?.name ?? null,
+      revisionNumber: context.revisionNumber,
+      locationLabel: statusLocation
+    });
+    const feedbackToast = renderFeedbackToast({
+      document,
+      copy,
+      message: feedback.message,
+      onDismiss: () => {
+        feedback.clear();
+        render();
+      }
+    });
 
     if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(workspaceUi.activePage)) {
       const page = element(document, "section");
@@ -544,7 +568,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onSaveAi: () => aiSettings.save()
         }));
       }
-      root.append(header, rail, page);
+      root.append(header, rail, page, statusBar);
+      if (feedbackToast) root.append(feedbackToast);
       restoreFocus(root, activeFocusKey);
       return;
     }
@@ -850,7 +875,6 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         if (timelineView) center.append(timelineView);
         center.append(element(document, "p", copy("stage.note")));
       }
-      if (feedback.message) center.append(statusMessage(document, copy(feedback.message)));
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
       if (context.view === "brief") {
@@ -1036,7 +1060,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       }
       if (toolDrawerNode) editorbody.append(toolDrawerNode);
     }
-    root.append(header, rail, projectbar, editorbody);
+    root.append(header, rail, projectbar, editorbody, statusBar);
+    if (feedbackToast) root.append(feedbackToast);
     restoreFocus(root, activeFocusKey);
   }
 

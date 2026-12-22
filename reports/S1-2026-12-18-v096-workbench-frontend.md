@@ -968,3 +968,11 @@
 - 测试：时间轴 4s/6s→40%/60% 宽度与 10s 刻度/playhead refs；playback-controller tick 移动 playhead 不 render；app-level audio track clip 点击产生 kind=clip 选区。全量 Node 测试 173 passed / 0 failed。
 - 真实 GUI：时间轴显示“时间 0.0s 2.5s 5.0s 7.5s 10.0s”、5.0s 镜头 clip、旁白/字幕未绑定；动画视图显示 对象属性/不透明度/变换参数/图层动画/危险操作；候选抽屉“高级：命令 JSON”默认折叠（expanded=false），Expand 后出现“候选命令 JSON”文本域与“预览改动”。
 - 桌面壳重建 6m03s，最新 zip 25,723,285 字节，SHA-256 517349b287c1997e770ce21025fd0cefe3bd5c94f0f36cf0b5f5449f7a0a979f。
+
+## 2026-12-22 实现：R4-UI-09 反馈系统分层
+- 新增 `components/status-bar.mjs`：常驻 footer.statusbar（role=contentinfo），左显示 工作区/用户，右显示 项目名 · Revision · 当前页/视图；页面和工作台两个 render 分支都挂载。
+- 新增 `components/feedback-toast.mjs`：全局 feedback toast，role=status aria-live=polite aria-atomic，展示 feedback.message 文案并带“关闭提示”（onDismiss 清空并重渲染）。已从中央内容内联移除 feedback，改挂 root 末尾（fixed 底部）。
+- shell grid 改为 4 行（最后一行状态栏）；新增 statusbar/feedback-toast CSS；新增 i18n statusbar.label/statusbar.workspace/feedback.dismiss。
+- 新增 app 级测试：状态栏 role/文案/常驻；checks 加载失败在 root 显示 feedback-toast 且 parent=root；dismiss 后 toast 移除、状态栏保留。全量 Node 测试 174 passed。
+- 真机：显示“工作区 default · 用户 local-user / R4真实验收-20261221 · Revision 11 · 动画编辑”；检查面板“定位”草稿问题触发 toast“该检查目标无法映射到当前编辑器选区”并带“关闭提示”；点击关闭后 toast 消失、状态栏仍在。
+- 桌面壳重建 5m27s，最新 zip 25,725,061 字节，SHA-256 6b537aad99a36833b3575818c949327cda5b2a866fe63f0d211b9cfeb8ba67b4。

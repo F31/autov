@@ -1851,3 +1851,42 @@ test("timeline track clip selection uses the working Host composition selection"
   assert.equal(selection.trackId, "audio-1");
   assert.equal(selection.clipId, "clip-1");
 });
+
+test("workspace statusbar is persistent and feedback renders as a dismissible global toast", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listChecks() { throw new Error("checks unavailable"); },
+    async getRevision() { return { revision_id: "r7", composition: { scenes: [] } }; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  let nodes = descendants(document.root);
+  const statusbar = nodes.find((node) => node.className === "statusbar");
+  assert.ok(statusbar);
+  assert.equal(statusbar.getAttribute("role"), "contentinfo");
+  assert.equal(textOf(statusbar).includes("Workspace"), true);
+  assert.equal(textOf(statusbar).includes("local-user") || textOf(statusbar).includes("alice"), true);
+  assert.equal(textOf(statusbar).includes("Revision 7"), true);
+  await controller.loadChecks();
+  nodes = descendants(document.root);
+  const toast = nodes.find((node) => node.className === "feedback-toast");
+  assert.ok(toast);
+  assert.equal(toast.getAttribute("role"), "status");
+  assert.equal(toast.getAttribute("aria-live"), "polite");
+  assert.equal(toast.parent, document.root);
+  const dismiss = descendants(toast).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Dismiss message");
+  assert.ok(dismiss);
+  dismiss.dispatch("click");
+  nodes = descendants(document.root);
+  assert.equal(nodes.some((node) => node.className === "feedback-toast"), false);
+  assert.ok(nodes.some((node) => node.className === "statusbar"));
+});
