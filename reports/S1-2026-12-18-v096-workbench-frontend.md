@@ -1061,3 +1061,11 @@
 - 测试：core remove 成功/旧 comp/缺失 item/track/锁轨；Node builder/candidate/inspector/app remove_track_item preview。Node 204 passed / 0 failed；Rust 389 passed / 2 ignored / 0 failed。
 - 真机：CLI fork 原验收副本 Rev7 为 r4-timeline-remove-acceptance Rev1（含 acceptance-clip）；真机选 clip→移除所选片段→候选采用→Rev2，轨道 audio 仍 1 条 items=0，时间轴“该轨暂无片段”，选中恢复未选择；CLI 核对 fork Rev1 items1、Rev2 items0、原 Rev7 仍 items1。
 - 构建：app bins15m12s、desktop16m29s；zip 26,098,345 字节 SHA-256 9d7c32cb79dad7b8d2b6a93495e77dc1e65ff5d7f0d03e9ef6bbacc3eaf1a20b；Host 48124 / desktop 23396。
+
+## 2026-12-22 实现：R4-UI-16g clip 拖拽移动（草稿 → Preview timing → 采用）
+- timeline.mjs：draftClip 覆盖渲染位置；pointerdown 读取 lane 宽度，pointermove 按 dx/width*span 秒换算、clamp 0..(span-duration)，仅更新本地节点位置；pointerup 才 onMoveClip，pointercancel 回退；拖动后 suppress 后续 click，避免覆盖 drag draft。
+- app：传入 draftClip（基于 candidate.clipStart 与 clip 选区）及 onMoveClip（选中 clip→syncClipTiming→setClipStart→render，不直接写 Revision）；i18n 拖动 helpText；CSS cursor grab/touch-action none。
+- 测试：timeline 拖动单测（400px lane/5s span/dx120→1.5s，draftClip 左 30%）；app timing 测试（500px/dx150→1.5s，草稿输入/标签/位置更新，Preview timing 仍发 set_track_item_timing）。Node 205 passed / 0 failed；Rust 无改动（上轮全量 389 passed / 2 ignored）。
+- 真机：fork r4-timeline-drag-acceptance Rev1（start 1500）；ScrollIntoView 后窗口 relative 拖拽 +81px 约+0.5s→起始秒 1.5→2、clip 标签 2.0s 起、仍 Revision1；预览显示“时间调整：起始 1.5 → 2 秒 · 时长 2.25 → 2.25 秒”；采用→Rev2；CLI start=2000，duration/source_range/flags 未变，原 Rev7 仍 start=1500。
+- 构建：app bins0.68s（无 Rust 重编）、desktop5m09s；zip 26,100,315 字节 SHA-256 06a14e816169804815f87eb3ad8f3046131253c3ed2c9315ec75a2d163efe438；Host 54560 / desktop 11156。
+- 仍属草稿交互：拖拽松手后不自动提交，必须 Preview timing→候选采用；无键盘拖动替代。

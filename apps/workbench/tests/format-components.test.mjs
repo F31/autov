@@ -1328,3 +1328,49 @@ test("timeline inspector forwards removing the selected clip with a preview inte
   remove.click();
   assert.deepEqual(calls, ["remove-item:audio-1:clip-1"]);
 });
+
+test("timeline pointer drag forms a draft clip start and renders it at the draft position", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1 });
+  const resolvedTimeline = {
+    revision_id: "r7",
+    total_duration: rt(5),
+    primary_scene_track: {
+      id: "primary", muted: false, locked: false, gaps: [],
+      placements: [{ scene_id: "scene-1", start: rt(0), end: rt(5), duration: rt(5), placement_index: 0 }]
+    },
+    tracks: [{
+      id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false,
+      clips: [{ item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rt(0), end: rt(2), duration: rt(2) }]
+    }]
+  };
+  let move = null;
+  const timeline = renderTimeline({
+    document, copy: (key) => key, resolvedTimeline, totalMs: 5000,
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    onMoveClip: (trackId, clipId, startSeconds) => { move = [trackId, clipId, startSeconds]; }
+  });
+  const allNodes = flattenNodes(timeline);
+  const rows = allNodes.find((node) => node.className === "timeline-rows").children;
+  const audioRow = rows.find((row) => row.children[0].textContent === "timeline.trackKind.audio");
+  const clip = audioRow.children[1].children[0];
+  clip.parent = { getBoundingClientRect: () => ({ width: 400 }) };
+  const fire = (type, event = {}) => {
+    for (const entry of clip.listeners) if (entry.type === type) entry.listener({ target: clip, ...event });
+  };
+  fire("pointerdown", { button: 0, pointerId: 1, clientX: 100 });
+  fire("pointermove", { pointerId: 1, clientX: 220 });
+  assert.equal(move, null);
+  assert.equal(clip.getAttribute("style").includes("left:30.000%"), true);
+  fire("pointerup", { pointerId: 1, clientX: 220 });
+  assert.deepEqual(move, ["audio-1", "clip-1", 1.5]);
+
+  const draftTimeline = renderTimeline({
+    document, copy: (key) => key, resolvedTimeline, totalMs: 5000,
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    draftClip: { trackId: "audio-1", clipId: "clip-1", startSeconds: 1.5 }
+  });
+  const draftRows = flattenNodes(draftTimeline).find((node) => node.className === "timeline-rows").children;
+  const draftClip = draftRows.find((row) => row.children[0].textContent === "timeline.trackKind.audio").children[1].children[0];
+  assert.equal(draftClip.getAttribute("style").includes("left:30.000%"), true);
+});

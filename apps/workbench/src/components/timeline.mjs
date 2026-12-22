@@ -21,7 +21,9 @@ export function renderTimeline({
   playheadMs = 0,
   totalMs = 0,
   onSelectScene = () => {},
-  onSelectClip = () => {}
+  onSelectClip = () => {},
+  draftClip = null,
+  onMoveClip = null
 }) {
   const timeline = element(document, "div");
   timeline.className = "timeline";
@@ -35,6 +37,14 @@ export function renderTimeline({
       .map((clip) => clip.startSeconds + clip.durationSeconds)
   );
   const spanSeconds = Math.max(Number.isFinite(totalMs) ? totalMs / 1000 : 0, clipEnd);
+  if (draftClip && Number.isFinite(draftClip.startSeconds)) {
+    const draftTrack = model.rows.find((track) => track.id === draftClip.trackId);
+    const draftCandidate = draftTrack?.clips.find((clip) => clip.id === draftClip.clipId);
+    if (draftCandidate) {
+      const maxStart = Math.max(0, spanSeconds - draftCandidate.durationSeconds);
+      draftCandidate.startSeconds = Math.max(0, Math.min(maxStart, draftClip.startSeconds));
+    }
+  }
   const spanMs = spanSeconds > 0 ? spanSeconds * 1000 : 1;
   const playheads = [];
 
@@ -128,7 +138,68 @@ export function renderTimeline({
         && (!selection.clipId || selection.clipId === clip.id)
       ));
       positionClip(node, clip);
-      node.addEventListener("click", () => onSelectClip(track.id, clip.id));
+      let suppressClick = false;
+      node.addEventListener("click", (event) => {
+        if (suppressClick) {
+          suppressClick = false;
+          event.preventDefault?.();
+          event.stopPropagation?.();
+          return;
+        }
+        onSelectClip(track.id, clip.id);
+      });
+      if (typeof onMoveClip === "function") {
+        node.title = copy("timeline.trackClipDragHint");
+        let drag = null;
+        const samePointer = (event) => drag && (drag.pointerId === undefined
+          || event.pointerId === undefined || drag.pointerId === event.pointerId);
+        node.addEventListener("pointerdown", (event) => {
+          if ((event.button ?? 0) !== 0 || !(spanSeconds > 0)) return;
+          const lane = node.parentElement ?? node.parent;
+          const width = Number(lane?.getBoundingClientRect?.().width ?? 0);
+          if (!(width > 0)) return;
+          drag = {
+            pointerId: event.pointerId,
+            startX: Number(event.clientX),
+            originalStart: clip.startSeconds,
+            width,
+            nextStart: clip.startSeconds,
+            moved: false
+          };
+          try {
+            node.setPointerCapture?.(event.pointerId);
+          } catch {}
+        });
+        node.addEventListener("pointermove", (event) => {
+          if (!samePointer(event)) return;
+          const deltaX = Number(event.clientX) - drag.startX;
+          if (!Number.isFinite(deltaX) || Math.abs(deltaX) < 3) return;
+          drag.moved = true;
+          const maxStart = Math.max(0, spanSeconds - clip.durationSeconds);
+          const rawStart = drag.originalStart + (deltaX / drag.width) * spanSeconds;
+          drag.nextStart = Math.round(Math.max(0, Math.min(maxStart, rawStart)) * 100) / 100;
+          positionClip(node, { ...clip, startSeconds: drag.nextStart });
+        });
+        const finishDrag = (event, cancelled) => {
+          if (!samePointer(event)) return;
+          const finished = drag;
+          drag = null;
+          try {
+            node.releasePointerCapture?.(finished.pointerId);
+          } catch {}
+          if (cancelled) {
+            positionClip(node, clip);
+            return;
+          }
+          if (finished.moved && finished.nextStart !== clip.startSeconds) {
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+            onMoveClip(track.id, clip.id, finished.nextStart);
+          }
+        };
+        node.addEventListener("pointerup", (event) => finishDrag(event, false));
+        node.addEventListener("pointercancel", (event) => finishDrag(event, true));
+      }
       return node;
     });
     appendRow(copy(`timeline.trackKind.${track.kind}`), nodes, { emptyKey: "timeline.trackEmpty" });

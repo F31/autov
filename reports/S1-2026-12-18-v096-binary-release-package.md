@@ -663,3 +663,6 @@
 
 ## 2026-12-22 R4-UI-16f RemoveTrackItem（协议19）
 - 新增 RemoveTrackItem 合同/core（item 移除、锁轨/缺失拒绝）、builder/candidate/inspector/app 移除所选片段按钮；Node 204 passed，Rust 389 passed / 2 ignored。真机 fork Rev1→2 移除 acceptance-clip、原 Rev7 仍保留。app bins15m12s desktop16m29s，zip 26,098,345 字节 SHA-256 9d7c32cb79dad7b8d2b6a93495e77dc1e65ff5d7f0d03e9ef6bbacc3eaf1a20b。
+
+## 2026-12-22 R4-UI-16g timeline clip 拖拽移动
+- pointer 拖拽只改 draft start（不写 Host），Preview timing 发 set_track_item_timing；app 集成+timeline 单测，Node 205 passed，Rust 389 passed（未改 Rust）。真机 fork Rev1 start1500→Rev2 start2000（拖拽 +81px 约 0.5s），duration/source_range/flags 未变，原 Rev7 不变。desktop 5m09s、app bins0.68s，zip 26,100,315 字节 SHA-256 06a14e816169804815f87eb3ad8f3046131253c3ed2c9315ec75a2d163efe438。

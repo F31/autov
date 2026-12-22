@@ -2069,6 +2069,18 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
   assert.ok(durationInput);
   assert.equal(startInput.value, "0");
   assert.equal(durationInput.value, "2");
+  let dragNodes = descendants(document.root);
+  const dragClip = dragNodes.filter((node) => node.className === "track-clip" && node.tagName === "button")[1];
+  dragClip.parent.getBoundingClientRect = () => ({ width: 500 });
+  dragClip.dispatch("pointerdown", { button: 0, pointerId: 1, clientX: 100 });
+  dragClip.dispatch("pointermove", { pointerId: 1, clientX: 250 });
+  dragClip.dispatch("pointerup", { pointerId: 1, clientX: 250 });
+  dragNodes = descendants(document.root);
+  const draggedStartInput = dragNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Start seconds");
+  assert.equal(draggedStartInput.value, "1.5");
+  const draggedClip = dragNodes.filter((node) => node.className === "track-clip" && node.tagName === "button")[1];
+  assert.equal(draggedClip.textContent.includes("from 1.5s"), true);
+  assert.equal(draggedClip.getAttribute("style").includes("left:30.000%"), true);
   startInput.value = "1.5";
   startInput.dispatch("input");
   durationInput.value = "2.25";

@@ -873,7 +873,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         let timelineView = null;
         let timelineFallback = null;
         if (context.view === "timeline" && timelineController.resolved) {
+          const draftClipStart = Number(candidate.clipStart);
+          const draftClip = context.selection.kind === "clip"
+            && candidate.clipStart !== "" && Number.isFinite(draftClipStart)
+            ? { trackId: context.selection.trackId, clipId: context.selection.clipId, startSeconds: draftClipStart }
+            : null;
           timelineView = renderTimeline({
+            draftClip,
             document,
             copy,
             resolvedTimeline: timelineController.resolved,
@@ -891,6 +897,19 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               void draftsController.flush();
               feedback.clear();
               context = selectContext(context, { kind: "clip", trackId, clipId });
+              rememberCurrentPosition();
+              render();
+            },
+            onMoveClip: (trackId, clipId, startSeconds) => {
+              const dragTrack = (revisionController.revision?.composition?.tracks ?? [])
+                .find((track) => track.id === trackId);
+              const dragItem = dragTrack?.items?.find((item) => item.id === clipId);
+              if (!dragTrack || !dragItem) return;
+              void draftsController.flush();
+              feedback.clear();
+              context = selectContext(context, { kind: "clip", trackId, clipId });
+              candidate.syncClipTiming(dragTrack, dragItem);
+              candidate.setClipStart(String(startSeconds));
               rememberCurrentPosition();
               render();
             }

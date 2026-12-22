@@ -422,6 +422,8 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   color: #c6d6f2;
   font-size: 10px;
   text-align: left;
+  cursor: grab;
+  touch-action: none;
 }
 .tracks .track-clip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px #aabcff44; }
 .timeline-rows { display: grid; gap: 6px; }

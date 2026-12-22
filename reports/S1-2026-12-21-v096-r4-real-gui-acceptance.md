@@ -441,3 +441,12 @@
    - CLI：fork Rev1 items=1、Rev2 items=0（audio track 仍存在）；原验收副本 Rev7 仍 items=1，说明原数据未被破坏。
 
 最终构建：zip 26,098,345 字节 SHA-256 9d7c32cb79dad7b8d2b6a93495e77dc1e65ff5d7f0d03e9ef6bbacc3eaf1a20b；Host 48124 / desktop 23396；Node 204 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-22 追加真实验收：R4-UI-16g 拖拽移动 clip
+
+58. **指针拖拽→草稿→Preview timing→采用**
+   - 真机 protocol19 fork r4-timeline-drag-acceptance Rev1（acceptance-clip start=1500）。选中 clip 后用 accessibility ScrollItem.ScrollIntoView 入视口，窗口 relative 拖拽 +81px（约 +0.5s）：起始秒 Spinner 从 1.5→2，clip 标签 1.5s 起→2.0s 起，仍 Revision1（只是草稿）。
+   - 点击“预览时间调整”：显示“时间调整：起始 1.5 → 2 秒 · 时长 2.25 → 2.25 秒”；候选采用→Rev2；CLI 核对 start=2000，duration=2250、source_range=250..1750、muted=true/locked=false 未变；原 Rev7 仍 start=1500。
+   - 第一次 relative 拖拽因 clip 在视口外坐标越界被参数校验拒绝、UI 无变化；ScrollIntoView 后重试成功。
+
+最终构建：zip 26,100,315 字节 SHA-256 06a14e816169804815f87eb3ad8f3046131253c3ed2c9315ec75a2d163efe438；Host 54560 / desktop 11156；Node 205 passed，Rust 389 passed / 2 ignored。
