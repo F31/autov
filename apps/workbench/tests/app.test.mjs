@@ -2019,3 +2019,69 @@ test("brief form saves the video goal through metadata CAS and refreshes the pro
   assert.equal(state.projects[0].metadataVersion, 3);
   assert.equal(textOf(document.root).includes("Video goal saved"), true);
 });
+
+test("timeline clip timing edits preview a real set_track_item_timing command", async () => {
+  const document = new FakeDocument();
+  const previewRequests = [];
+  const resolvedTracks = [{
+    id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false,
+    clips: [{ item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rationalTime(0), end: rationalTime(2), duration: rationalTime(2) }]
+  }];
+  const bridge = {
+    async listProjects() { return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] }; },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: rationalTime(5) }, layers: [] }],
+          primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
+          tracks: [{
+            id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false,
+            items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rationalTime(0), duration: rationalTime(2) }]
+          }]
+        }
+      };
+    },
+    async resolveTimeline() { return resolvedTimelineFixture({ tracks: resolvedTracks }); },
+    async previewChange(request) {
+      previewRequests.push(request);
+      return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ kind: "track_item", id: "clip-1" }], affected_scene_ids: ["scene-1"], warnings: [], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  controller.changeView("timeline");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  let nodes = descendants(document.root);
+  const clips = nodes.filter((node) => node.className === "track-clip" && node.tagName === "button");
+  assert.equal(clips.length, 2);
+  clips[1].dispatch("click");
+  nodes = descendants(document.root);
+  const startInput = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Start seconds");
+  const durationInput = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Duration (seconds)");
+  assert.ok(startInput);
+  assert.ok(durationInput);
+  assert.equal(startInput.value, "0");
+  assert.equal(durationInput.value, "2");
+  startInput.value = "1.5";
+  startInput.dispatch("input");
+  durationInput.value = "2.25";
+  durationInput.dispatch("input");
+  nodes = descendants(document.root);
+  nodes.find((node) => node.tagName === "button" && node.textContent === "Preview timing change").dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 1);
+  assert.equal(previewRequests[0].commands[0].command, "set_track_item_timing");
+  assert.equal(previewRequests[0].commands[0].track_id, "audio-1");
+  assert.equal(previewRequests[0].commands[0].item_id, "clip-1");
+  assert.deepEqual(previewRequests[0].commands[0].start, { ticks: 1500, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(previewRequests[0].commands[0].duration, { ticks: 2250, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(previewRequests[0].targets, [{ kind: "project_root" }]);
+  assert.equal(textOf(document.root).includes("Timing change: start 0 → 1.5s · duration 2 → 2.25s"), true);
+});

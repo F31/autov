@@ -888,3 +888,6 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   margin: 8px 0;
   resize: vertical;
 }
+
+/* R4-UI-16a: selected track clip timing editor */
+.inspector-clip-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; color: var(--sub); font-size: 11px; }

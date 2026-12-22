@@ -748,7 +748,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
         layer.id === context.selection.objectId && layer.content?.kind === "text"
       ) ?? null;
+      const selectedTrack = context.selection.kind === "clip"
+        ? (revisionController.revision?.composition?.tracks ?? []).find((track) => track.id === context.selection.trackId) ?? null
+        : null;
+      const selectedTrackItem = selectedTrack?.items?.find((item) => item.id === context.selection.clipId) ?? null;
       candidate.syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer });
+      candidate.syncClipTiming(selectedTrack, selectedTrackItem);
       if (context.view === "brief") {
         projectOps.syncGoal(project);
         center.append(renderBriefWorkspace({
@@ -1008,8 +1013,15 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         right.append(...renderTimelineInspector({
           document,
           copy,
+          markFocusable,
           composition: revisionController.revision?.composition,
-          selection: context.selection
+          selection: context.selection,
+          timing: { start: candidate.clipStart, duration: candidate.clipDuration },
+          candidatePreview: candidate.preview,
+          candidatePreviewKind: candidate.previewKind,
+          onTimingStartInput: (value) => candidate.setClipStart(value),
+          onTimingDurationInput: (value) => candidate.setClipDuration(value),
+          onPreviewTiming: (trackId, item) => void candidate.previewTrackItemTiming(trackId, item)
         }));
       }
 

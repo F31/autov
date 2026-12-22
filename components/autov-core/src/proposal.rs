@@ -754,7 +754,8 @@ fn validate_target_scope(
         let allowed = match command {
             CompositionCommand::SetCanvas { .. }
             | CompositionCommand::AddScene { .. }
-            | CompositionCommand::SetPrimaryPlacement { .. } => false,
+            | CompositionCommand::SetPrimaryPlacement { .. }
+            | CompositionCommand::SetTrackItemTiming { .. } => false,
             CompositionCommand::RemoveScene { scene_id } => scene_targets.contains(scene_id),
             CompositionCommand::SetSceneDuration { scene_id, .. }
             | CompositionCommand::AddLayer { scene_id, .. }

@@ -1015,3 +1015,11 @@
 - i18n：assistant.composerLabel/composerPlaceholder/composerGenerate/composerHint、assistant.error.instructionRequired/TooLong、candidates.impact（zh-CN/en）；测试新增 assistant-controller/drawer composer 与 candidate impact 断言；Node 184 passed / 0 failed。
 - 真机（仅回环 OpenAI 兼容 stub，127.0.0.1:17893 / stub-model，非真实模型）：设置页启用保存显示“本地 AI 已启用”→助手出现自定义改写指令输入与“按指令改写”→输入“改得更口语化，保留原事实”生成“更自然的口播（自定义指令建议）”→stub 日志 model=stub-model/stream=false/messages=2/system 含指令/user=“导出前二次改稿”→采用为候选文本→候选面板显示“影响 1 个对象 · 1 个场景 · 0 条警告”→取消候选并恢复本地 AI 未启用、清空端点。
 - desktop 重建 5m18s；最新 zip 25,886,912 字节 SHA-256 d9496388de2a9e66cce44ae90215bcf5864f0c9e1832b861a0c9eacc80aa6c38；Host 38532/desktop 43128。
+
+## 2026-12-22 实现：R4-UI-16a 时间轴 track clip 时点调整（可写最小切片）
+- 合同/核心：CompositionCommand 新增 SetTrackItemTiming {track_id,item_id,start,duration}；apply 校验时间与 duration>0、拒绝 locked track/缺失 track/item（not_found），只写 item.start/duration 与 changed_objects(track_item)；proposal target scope 归为 project_root-only；协议 13→14。
+- 前端：preview-requests.requestSetTrackItemTiming（秒→1/1000 timebase，非负 start/正 duration 校验）；candidate-controller 新增 clip timing 草稿（syncClipTiming/setClipStart/setClipDuration/previewTrackItemTiming，previewKind track-timing）；timeline-inspector 选中 clip 提供“起始秒/时长（秒）/预览时间调整”与 from→to diff；app 选中 clip 时注入 timing 状态/回调。
+- 测试：core commands_contract 成功更新/锁轨拒绝/零时长拒绝/旧 composition 不变；Node preview builder、candidate controller、timeline inspector、app clip-timing preview、i18n 均新增断言；Node 188 passed / 0 failed；Rust 384 passed / 2 ignored / 0 failed。
+- 真机：用 core seeding 生成验收副本项目 r4-timeline-timing-acceptance rev1（从原项目 head 复制并添加 audio track acceptance-audio / acceptance-clip 0–2s）；桌面选 clip 后显示起始 0、时长 2，设置 1.5/2.25 预览显示 diff 且仍 Revision 1；候选显示“影响 1 个对象 · 2 个场景 · 0 条警告”，采用后 Revision 1→2，时间轴显示“1.5s 起 · 2.3s”，详情显示“1.50s 起 · 2.25s”；CLI 核对 rev1 仍0/2s、rev2 1500/2250 timebase 1/1000、source_range 未改，head/aggregate=2。
+- 构建：app bins 14m55s、desktop 14m55s；最新 zip 25,926,835 字节 SHA-256 2693fd9728aaf6f52a789ca2c0368d38564ad01b6fc43aeb42e0842cc2d021f4；Host 57112/desktop 39736。
+- 边界：仅已有 track item 的时间调整；不含旁白/字幕绑定、source_range 媒体裁切、拖拽移动、primary scene clip 时间编辑。

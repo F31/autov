@@ -314,6 +314,36 @@ fn apply_one(
             composition.primary_scene_track.placement = placement.clone();
             changed.push(changed_object("placement", "primary"));
         }
+        CompositionCommand::SetTrackItemTiming {
+            track_id,
+            item_id,
+            start,
+            duration,
+        } => {
+            start.validate()?;
+            duration.validate()?;
+            if duration.ticks <= 0 {
+                return Err(CoreError::validation(
+                    "track item duration must be positive",
+                ));
+            }
+            let track = composition
+                .tracks
+                .iter_mut()
+                .find(|track| &track.id == track_id)
+                .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+            if track.locked {
+                return Err(CoreError::validation("track is manually locked"));
+            }
+            let item = track
+                .items
+                .iter_mut()
+                .find(|item| &item.id == item_id)
+                .ok_or_else(|| CoreError::not_found(format!("track item {item_id} not found")))?;
+            item.start = *start;
+            item.duration = *duration;
+            changed.push(changed_object("track_item", item_id));
+        }
         CompositionCommand::AddManualLock { lock } => {
             if composition.manual_locks.contains(lock) {
                 return Err(CoreError::new(

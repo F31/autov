@@ -6,7 +6,7 @@ use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::{
     AnimationId, ComponentInstanceId, LayerId, NamedVersionId, ProjectId, RevisionId, SceneId,
-    WorkspaceId,
+    TrackId, TrackItemId, WorkspaceId,
 };
 use crate::time::{Fps, RationalTime};
 use serde::{Deserialize, Serialize};
@@ -349,6 +349,12 @@ pub enum CompositionCommand {
     },
     SetPrimaryPlacement {
         placement: PlacementMode,
+    },
+    SetTrackItemTiming {
+        track_id: TrackId,
+        item_id: TrackItemId,
+        start: RationalTime,
+        duration: RationalTime,
     },
     AddManualLock {
         lock: ManualLock,

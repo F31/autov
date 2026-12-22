@@ -645,3 +645,6 @@
 
 ## 2026-12-22 R4-UI-18 助手 composer / 自由指令 / 影响摘要
 - assistant-controller 自定义 instruction 走现有 messages，空/超长本地拒绝；drawer composer；candidate-panel 显示 changed_objects/affected_scene_ids/warnings 真实摘要；Node 184 passed。真机以回环 stub 验证 composer→建议→采用→候选（1 对象/1 场景/0 警告），随后恢复 AI 未启用。desktop 重建 5m18s，最新 zip 25,886,912 字节 SHA-256 d9496388de2a9e66cce44ae90215bcf5864f0c9e1832b861a0c9eacc80aa6c38，17 manifest/18 checksum 一致。
+
+## 2026-12-22 R4-UI-16a SetTrackItemTiming（协议 14）
+- 新增 track clip start/duration 可写命令、preview builder、candidate clip timing 草稿、timeline inspector 时间字段/预览 diff；Node 188 passed，Rust 384 passed / 2 ignored。app bins 14m55s、desktop 14m55s，最新 zip 25,926,835 字节 SHA-256 2693fd9728aaf6f52a789ca2c0368d38564ad01b6fc43aeb42e0842cc2d021f4；真机验收副本 rev1→rev2 时间从 0/2s 变为 1.5/2.25s，旧 revision 未变。

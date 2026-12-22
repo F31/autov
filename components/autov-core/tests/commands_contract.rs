@@ -3,11 +3,13 @@ use autov_contracts::component::{
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, Layer, LayerContent, LockedProperty, ManualLock, PlacementMode,
-    TextLayer, Transform, COMPOSITION_SCHEMA_VERSION,
+    TextLayer, Track, TrackItem, TrackItemSource, TrackKind, Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::ErrorCode;
-use autov_contracts::ids::{AssetId, ComponentInstanceId, LayerId, PackId, SceneId};
+use autov_contracts::ids::{
+    AssetId, ComponentInstanceId, LayerId, PackId, SceneId, TrackId, TrackItemId,
+};
 use autov_contracts::project::CompositionCommand;
 use autov_contracts::time::RationalTime;
 use autov_core::commands::apply_composition_commands;
@@ -767,4 +769,79 @@ fn component_override_locks_block_matching_set_and_clear() {
         }],
     )
     .expect("unlocked override property can be set");
+}
+
+#[test]
+fn set_track_item_timing_updates_only_the_selected_track_item() {
+    let mut base = base_composition();
+    let track_id = TrackId::new("audio-track").expect("track id");
+    let item_id = TrackItemId::new("voice-1").expect("track item id");
+    base.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Audio,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: item_id.clone(),
+            source: TrackItemSource::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("audio-asset").expect("asset id"),
+                    content_hash: ContentHash::from_bytes(b"audio"),
+                },
+            },
+            start: RationalTime::new(1, 1, 1).expect("time"),
+            duration: RationalTime::new(2, 1, 1).expect("time"),
+            source_range: None,
+        }],
+    });
+    let applied = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackItemTiming {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            start: RationalTime::new(3, 1, 1).expect("time"),
+            duration: RationalTime::new(4, 1, 1).expect("time"),
+        }],
+    )
+    .expect("timing update applies");
+    let item = &applied.composition.tracks[0].items[0];
+    assert_eq!(item.start, RationalTime::new(3, 1, 1).expect("time"));
+    assert_eq!(item.duration, RationalTime::new(4, 1, 1).expect("time"));
+    assert_eq!(item.source_range, None);
+    assert_eq!(applied.changed_objects.len(), 1);
+    assert_eq!(
+        base.tracks[0].items[0].start,
+        RationalTime::new(1, 1, 1).expect("time")
+    );
+
+    let mut locked = base.clone();
+    locked.tracks[0].locked = true;
+    let error = apply_composition_commands(
+        &locked,
+        &[CompositionCommand::SetTrackItemTiming {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            start: RationalTime::new(0, 1, 1).expect("time"),
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        }],
+    )
+    .expect_err("locked track must reject timing changes");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        locked.tracks[0].items[0].start,
+        RationalTime::new(1, 1, 1).expect("time")
+    );
+
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackItemTiming {
+            track_id,
+            item_id,
+            start: RationalTime::new(0, 1, 1).expect("time"),
+            duration: RationalTime::new(0, 1, 1).expect("time"),
+        }],
+    )
+    .expect_err("zero duration must reject");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
 }

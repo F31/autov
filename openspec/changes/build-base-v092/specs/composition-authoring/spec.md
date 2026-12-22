@@ -54,6 +54,20 @@ Host SHALL provide read-only `ResolveTimeline` scoped by workspace, project, act
 - **AND** 请求中/失败时显示 loading 或本地化错误与重试，不退回本地 placement/gap 计算
 - **AND** 同一 project+revision 的重复渲染复用结果，迟到响应不覆盖较新的 revision，切换项目清空结果
 
+### Requirement: 时间轴片段时点命令
+CompositionCommand SHALL include `SetTrackItemTiming { track_id, item_id, start, duration }` to change an existing non-primary track item's placement time. It MUST require project-root preview targets, reject locked tracks, missing items and non-positive duration, and leave source_range and the previous Revision unchanged.
+
+#### Scenario: 时间轴片段移动裁切生成新 Revision
+- **GIVEN** 一个 audio track item 为 start=0s、duration=2s
+- **WHEN** 预览并采用 SetTrackItemTiming start=1.5s、duration=2.25s（target project_root）
+- **THEN** 新 Revision 的该 item 时间变为 1000 分秒基准的 1500ms/2250ms，changed_objects 含该 track_item
+- **AND** 上一 Revision 的该 item 仍为原时间，source_range 不变
+
+#### Scenario: 锁定或非法片段时间拒绝
+- **GIVEN** 轨道 locked=true，或 duration<=0，或 track/item 缺失
+- **WHEN** 应用 SetTrackItemTiming
+- **THEN** 返回 validation_failed/not_found，且不产生部分修改
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

@@ -384,3 +384,13 @@
    - 说明：真实模型语义质量、真实本地推理延迟仍未验收；本证据只验证 composer→Provider messages→建议→显式采用候选的真实传输与边界。
 
 最新构建：desktop 5m18s，zip 25,886,912 字节，SHA-256 d9496388de2a9e66cce44ae90215bcf5864f0c9e1832b861a0c9eacc80aa6c38；Host 38532 / desktop 43128；Node 184 passed / 0 failed。
+
+## 2026-12-22 追加真实验收：R4-UI-16a 时间轴 clip 时间调整
+
+52. **可写 track clip 时间（最小切片）**
+   - 为不改原项目，用 core API 在 demo workspace 创建验收副本 `r4-timeline-timing-acceptance`（rev1，从原项目 head composition 复制并加 audio track `acceptance-audio` / item `acceptance-clip` 0–2s）；临时 seed 测试已删除。
+   - 真机时间轴（protocol 14）: 旁白轨显示 `acceptance-clip · 来源 scene-1797821136144-1 · 0.00s 起 · 2.00s`；选 clip → 详情显示“片段时点（秒）/起始秒 0/时长（秒）2”，设置 1.5/2.25 → “预览时间调整”显示“时间调整：起始 0 → 1.5 秒 · 时长 2 → 2.25 秒”，仍 Revision 1；候选“影响 1 个对象 · 2 个场景 · 0 条警告” → “采用候选” → Revision 2，时间轴显示“1.5s 起 · 2.3s”，详情“1.50s 起 · 2.25s”。
+   - CLI 核对：rev1 0/2s（1/1 timebase），rev2 start 1500/1/1000、duration 2250/1/1000，source_range 未改（null），head_revision_number/aggregate_version=2。
+   - 边界：仅已有 track item 的时间调整；不含旁白/字幕绑定、source_range 实际媒体裁切、拖拽移动、primary scene clip 编辑。
+
+最终构建：zip 25,926,835 字节，SHA-256 2693fd9728aaf6f52a789ca2c0368d38564ad01b6fc43aeb42e0842cc2d021f4；Host 57112 / desktop 39736；Node 188 passed，Rust 384 passed / 2 ignored。

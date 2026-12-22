@@ -279,3 +279,45 @@ export function requestSetPrimaryPlacement({ actorId, projectId, baseRevisionId,
     commands: [{ command: "set_primary_placement", placement }]
   });
 }
+
+export function requestSetTrackItemTiming({
+  actorId,
+  projectId,
+  baseRevisionId,
+  trackId,
+  itemId,
+  startSeconds,
+  durationSeconds
+}) {
+  if (typeof trackId !== "string" || trackId.trim().length === 0) {
+    throw new TypeError("track id must not be empty");
+  }
+  if (typeof itemId !== "string" || itemId.trim().length === 0) {
+    throw new TypeError("track item id must not be empty");
+  }
+  const startValue = Number(startSeconds);
+  if (!Number.isFinite(startValue) || startValue < 0) {
+    throw new TypeError("track item start must be non-negative");
+  }
+  const durationValue = Number(durationSeconds);
+  if (!Number.isFinite(durationValue) || durationValue <= 0) {
+    throw new TypeError("track item duration must be positive");
+  }
+  const toTime = (value, allowZero) => ({
+    ticks: allowZero ? Math.max(0, Math.round(value * 1000)) : Math.max(1, Math.round(value * 1000)),
+    timebase_num: 1,
+    timebase_den: 1000
+  });
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "set_track_item_timing",
+      track_id: trackId.trim(),
+      item_id: itemId.trim(),
+      start: toTime(startValue, true),
+      duration: toTime(durationValue, false)
+    }]
+  });
+}

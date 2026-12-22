@@ -1154,3 +1154,36 @@ test("assistant drawer exposes pinned state and a pin toggle without a model", (
   assert.deepEqual(calls, ["pin"]);
   assert.ok(drawer.children.some((node) => node.textContent === "assistant.unavailable"));
 });
+
+test("timeline inspector edits selected clip timing and shows the preview diff", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const nodes = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: [] } },
+      tracks: [{ id: "audio-1", kind: "audio", muted: false, locked: false, items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 1, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }] }]
+    },
+    timing: { start: "1", duration: "2" },
+    candidatePreview: { proposal_id: "prop-1" },
+    candidatePreviewKind: "track-timing",
+    onTimingStartInput: (value) => calls.push(`start:${value}`),
+    onTimingDurationInput: (value) => calls.push(`duration:${value}`),
+    onPreviewTiming: (trackId, item) => calls.push(`preview:${trackId}:${item.id}`)
+  });
+  const allNodes = nodes.flatMap((node) => flattenNodes(node));
+  const start = allNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.clipStartLabel");
+  const duration = allNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.clipDurationLabel");
+  assert.equal(start.value, "1");
+  assert.equal(duration.value, "2");
+  start.value = "1.5";
+  for (const listener of start.listeners) if (listener.type === "input") listener.listener({ target: start });
+  duration.value = "2.25";
+  for (const listener of duration.listeners) if (listener.type === "input") listener.listener({ target: duration });
+  allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.previewClipTiming").click();
+  assert.deepEqual(calls, ["start:1.5", "duration:2.25", "preview:audio-1:clip-1"]);
+  assert.ok(allNodes.some((node) => node.textContent === "inspector.clipTimingDiff"));
+});

@@ -14,7 +14,8 @@ import {
   requestRemoveScene,
   requestSceneDuration,
   requestSetPrimaryPlacement,
-  requestSetLayerText
+  requestSetLayerText,
+  requestSetTrackItemTiming
 } from "../src/preview-requests.mjs";
 
 const common = { actorId: "alice", projectId: "p1", baseRevisionId: "r7" };
@@ -162,4 +163,24 @@ test("add_scene builder can append the new stable scene to sequential primary pl
   assert.equal(request.commands[1].command, "set_primary_placement");
   assert.deepEqual(request.commands[1].placement, placement);
   assert.throws(() => requestAddScene({ ...common, sceneId: "scene-new", placement: { mode: "free" } }), /sequential/);
+});
+
+test("track item timing builder emits a project-root command with millisecond timebase", () => {
+  const request = requestSetTrackItemTiming({
+    ...common,
+    trackId: "audio-1",
+    itemId: "clip-1",
+    startSeconds: "1.5",
+    durationSeconds: "2.25"
+  });
+  assert.equal(request.commands.length, 1);
+  assert.equal(request.commands[0].command, "set_track_item_timing");
+  assert.equal(request.commands[0].track_id, "audio-1");
+  assert.equal(request.commands[0].item_id, "clip-1");
+  assert.deepEqual(request.commands[0].start, { ticks: 1500, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(request.commands[0].duration, { ticks: 2250, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(request.targets, [{ kind: "project_root" }]);
+  assert.throws(() => requestSetTrackItemTiming({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "1", durationSeconds: "0" }), /duration must be positive/);
+  assert.throws(() => requestSetTrackItemTiming({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "-1", durationSeconds: "1" }), /start must be non-negative/);
+  assert.throws(() => requestSetTrackItemTiming({ ...common, trackId: "", itemId: "clip-1", startSeconds: "1", durationSeconds: "1" }), /track id/);
 });

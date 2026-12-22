@@ -1,4 +1,5 @@
 import { syncInspectorDefaults } from "./inspector-defaults.mjs";
+import { durationSeconds } from "./format.mjs";
 import {
   requestAddImageLayer,
   requestAddAnimation,
@@ -13,7 +14,8 @@ import {
   requestRemoveLayer,
   requestRemoveScene,
   requestSceneDuration,
-  requestSetLayerText
+  requestSetLayerText,
+  requestSetTrackItemTiming
 } from "./preview-requests.mjs";
 
 /**
@@ -53,6 +55,11 @@ export function createCandidateController({
   let animationValue = "";
   let textSelectionStart = 0;
   let textSelectionEnd = 0;
+  let clipStart = "";
+  let clipDuration = "";
+  let clipTimingKey = null;
+  let clipTimingTrackId = null;
+  let clipTimingItemId = null;
 
   function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
     const previousTextTargetKey = textTargetKey;
@@ -100,6 +107,16 @@ export function createCandidateController({
       if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
+  }
+
+  function syncClipTiming(track, item) {
+    const key = track && item ? `${track.id}:${item.id}` : null;
+    if (key === clipTimingKey) return;
+    clipTimingKey = key;
+    clipTimingTrackId = track?.id ?? null;
+    clipTimingItemId = item?.id ?? null;
+    clipStart = item ? String(durationSeconds(item.start)) : "";
+    clipDuration = item ? String(durationSeconds(item.duration)) : "";
   }
 
   function previewCandidate() {
@@ -241,6 +258,21 @@ export function createCandidateController({
     }), "placement");
   }
 
+  function previewTrackItemTiming(trackId, item) {
+    if (!item || trackId !== clipTimingTrackId || item.id !== clipTimingItemId) {
+      return Promise.resolve();
+    }
+    return runPreview(({ context, projectId }) => requestSetTrackItemTiming({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      trackId,
+      itemId: item.id,
+      startSeconds: clipStart,
+      durationSeconds: clipDuration
+    }), "track-timing");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -318,6 +350,11 @@ export function createCandidateController({
     commandsJson = "";
     preview = null;
     state = "idle";
+    clipTimingKey = null;
+    clipTimingTrackId = null;
+    clipTimingItemId = null;
+    clipStart = "";
+    clipDuration = "";
   }
 
   return {
@@ -335,6 +372,8 @@ export function createCandidateController({
     get animationValue() { return animationValue; },
     get textSelectionStart() { return textSelectionStart; },
     get textSelectionEnd() { return textSelectionEnd; },
+    get clipStart() { return clipStart; },
+    get clipDuration() { return clipDuration; },
     setCommandsJson(value) { commandsJson = value; },
     setText(value) { text = value; },
     setReplacement(value) { replacement = value; },
@@ -344,6 +383,8 @@ export function createCandidateController({
     setAnimationProperty(value) { animationProperty = value; },
     setAnimationSeconds(value) { animationSeconds = value; },
     setAnimationValue(value) { animationValue = value; },
+    setClipStart(value) { clipStart = value; },
+    setClipDuration(value) { clipDuration = value; },
     setTextSelection,
     syncDefaults,
     previewCandidate,
@@ -360,6 +401,8 @@ export function createCandidateController({
     previewAddAnimation,
     previewRemoveAnimation,
     previewMoveScene,
+    previewTrackItemTiming,
+    syncClipTiming,
     replaceInspectorSelection,
     replaceTextRange,
     adoptCandidate,

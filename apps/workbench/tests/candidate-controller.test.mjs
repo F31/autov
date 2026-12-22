@@ -232,3 +232,46 @@ test("candidate adopt receipt survives a selection-driven generation change when
   assert.equal(controller.preview, null);
   assert.equal(afterAdopt, 1);
 });
+
+test("candidate controller edits clip timing defaults and previews the selected track item", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const requests = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        requests.push(request);
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  const track = { id: "audio-1" };
+  const item = { id: "clip-1", start: { ticks: 1, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } };
+  controller.syncClipTiming(track, item);
+  assert.equal(controller.clipStart, "1");
+  assert.equal(controller.clipDuration, "2");
+  controller.setClipStart("1.5");
+  controller.setClipDuration("2.25");
+  controller.syncClipTiming(track, item);
+  assert.equal(controller.clipStart, "1.5");
+  assert.equal(controller.clipDuration, "2.25");
+  await controller.previewTrackItemTiming("audio-1", item);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].commands[0].command, "set_track_item_timing");
+  assert.deepEqual(requests[0].commands[0].start, { ticks: 1500, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(requests[0].commands[0].duration, { ticks: 2250, timebase_num: 1, timebase_den: 1000 });
+  assert.equal(controller.previewKind, "track-timing");
+  await controller.previewTrackItemTiming("another-track", item);
+  assert.equal(requests.length, 1);
+  controller.syncClipTiming({ id: "audio-1" }, { id: "clip-2", start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 4, timebase_num: 1, timebase_den: 1 } });
+  assert.equal(controller.clipStart, "0");
+  assert.equal(controller.clipDuration, "4");
+});
