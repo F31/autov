@@ -109,6 +109,7 @@ export function renderWorkbenchProjectBar({
   undoButton.type = "button";
   undoButton.disabled = !canUndo;
   undoButton.setAttribute("aria-label", copy("history.undo"));
+  undoButton.setAttribute("aria-keyshortcuts", "Control+Z Meta+Z");
   undoButton.title = copy(canUndo ? "history.undo" : "history.undoUnavailable");
   markFocusable(undoButton, "history.undo");
   undoButton.addEventListener("click", () => onUndo());
@@ -117,6 +118,7 @@ export function renderWorkbenchProjectBar({
   redoButton.type = "button";
   redoButton.disabled = !canRedo;
   redoButton.setAttribute("aria-label", copy("history.redo"));
+  redoButton.setAttribute("aria-keyshortcuts", "Control+Shift+Z Meta+Shift+Z Control+Y");
   redoButton.title = copy(canRedo ? "history.redo" : "history.redoUnavailable");
   markFocusable(redoButton, "history.redo");
   redoButton.addEventListener("click", () => onRedo());

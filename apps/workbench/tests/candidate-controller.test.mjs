@@ -473,6 +473,8 @@ test("candidate controller replays inverse timeline commands through preview and
       return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
     },
     async adoptProposal() {
+      const command = requests.at(-1)?.commands?.[0];
+      if (command?.command === "set_track_item_timing") item.start = command.start;
       revision += 1;
       context.revisionId = `r${revision}`;
       return { unchanged: false, revision: { revision_id: `r${revision}` } };
@@ -515,6 +517,29 @@ test("candidate controller replays inverse timeline commands through preview and
   assert.equal(requests[2].commands[0].start.ticks, 2000);
   assert.equal(context.revisionId, "r4");
   assert.equal(controller.canUndo, true);
+  assert.equal(controller.canRedo, false);
+
+  controller.setClipStart("2.5");
+  await controller.previewTrackItemTiming("audio-1", item);
+  await controller.adoptCandidate();
+  assert.equal(context.revisionId, "r5");
+  assert.equal(item.start.ticks, 2500);
+  assert.equal(await controller.undoLast(), true);
+  assert.equal(requests.at(-1).commands[0].start.ticks, 2000);
+  assert.equal(context.revisionId, "r6");
+  assert.equal(controller.canUndo, true);
+  assert.equal(await controller.undoLast(), true);
+  assert.equal(requests.at(-1).commands[0].start.ticks, 1500);
+  assert.equal(context.revisionId, "r7");
+  assert.equal(controller.canUndo, false);
+  assert.equal(controller.canRedo, true);
+  assert.equal(await controller.redoLast(), true);
+  assert.equal(requests.at(-1).commands[0].start.ticks, 2000);
+  assert.equal(context.revisionId, "r8");
+  assert.equal(controller.canRedo, true);
+  assert.equal(await controller.redoLast(), true);
+  assert.equal(requests.at(-1).commands[0].start.ticks, 2500);
+  assert.equal(context.revisionId, "r9");
   assert.equal(controller.canRedo, false);
 });
 

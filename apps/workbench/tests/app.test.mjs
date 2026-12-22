@@ -2232,3 +2232,78 @@ test("timeline asset binding uses the project asset library and previews add_tra
   assert.deepEqual(command.item.duration, { ticks: 5000, timebase_num: 1, timebase_den: 1000 });
   assert.deepEqual(command.item.start, { ticks: 0, timebase_num: 1, timebase_den: 1000 });
 });
+
+test("Ctrl/Cmd+Z and Ctrl+Y drive undo and redo unless focus is inside a text field", async () => {
+  const document = new FakeDocument();
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1 });
+  let revision = 7;
+  let duration = rt(5);
+  const previews = [];
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: `r${revision}`, head_revision_number: revision }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listProjectAssets() { return []; },
+    async getRevision() {
+      return {
+        revision_id: `r${revision}`,
+        composition: {
+          scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: rt(duration.ticks) }, layers: [], animations: [] }],
+          primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"], constraints: [] } },
+          tracks: []
+        }
+      };
+    },
+    async previewChange(request) {
+      previews.push(request);
+      return { proposal_id: `prop-${previews.length}`, base_revision_id: `r${revision}`, changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal() {
+      const command = previews.at(-1)?.commands?.[0];
+      if (command?.command === "set_scene_duration") duration = command.duration;
+      revision += 1;
+      return { unchanged: false, revision: { revision_id: `r${revision}` } };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  controller.changeView("animation");
+  controller.select({ kind: "scene", sceneId: "scene-1" });
+  const durationInput = descendants(document.root).find((node) => node.tagName === "input"
+    && /Scene duration|场景时长/.test(node.getAttribute("aria-label") ?? ""));
+  assert.ok(durationInput);
+  assert.equal(durationInput.value, "5");
+  durationInput.value = "6";
+  durationInput.dispatch("input");
+  await controller.previewSceneDuration({ id: "scene-1", duration: { kind: "fixed", duration: rt(5) } });
+  await controller.adoptCandidate();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(controller.getState().context.revisionNumber, 8);
+
+  document.dispatch("keydown", { key: "z", ctrlKey: true, target: { tagName: "INPUT" } });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(controller.getState().context.revisionNumber, 8);
+
+  document.dispatch("keydown", { key: "z", ctrlKey: true, target: { tagName: "DIV" } });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(controller.getState().context.revisionNumber, 9);
+  assert.equal(previews.at(-1).commands[0].duration.ticks, 5);
+
+  document.dispatch("keydown", { key: "y", ctrlKey: true, target: { tagName: "DIV" } });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(controller.getState().context.revisionNumber, 10);
+  assert.equal(previews.at(-1).commands[0].duration.ticks, 6);
+
+  document.dispatch("keydown", { key: "z", ctrlKey: true, target: { tagName: "DIV" } });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(controller.getState().context.revisionNumber, 11);
+  document.dispatch("keydown", { key: "z", ctrlKey: true, shiftKey: true, target: { tagName: "DIV" } });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(controller.getState().context.revisionNumber, 12);
+});

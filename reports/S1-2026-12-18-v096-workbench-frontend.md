@@ -1093,3 +1093,12 @@
 - 真机：fork r4-timeline-drag-acceptance Rev11，动画编辑 scene1 duration=5→输入6→预演 diff `时长差异：5 秒 → 6 秒`→采用 Rev12→Undo Rev13（Spinner/列表 5）→Redo Rev14（Spinner 6）；CLI 核对 Rev11 5、Rev12 6、Rev13 5、Rev14 6，scene2/track items 未变，head=14。
 - 最终 build：app bins0.47s、desktop2m58s；zip 26,104,782 字节 SHA-256 c2edeea0145f3b80c35d025056acffd6b56b525012531d267e77bce04f216f4b；Host 24660 / desktop 52392。
 - 仍限会话内栈、无键盘 Undo 快捷键；不支持 add_scene/remove_scene 等复杂命令。
+
+## 2026-12-23 收尾：R4-UI-19c Undo/Redo 快捷键、add_scene 逆命令与多步栈修复
+- app keydown：Ctrl/Cmd+Z Undo，Ctrl/Cmd+Shift+Z 与 Ctrl+Y Redo；input/textarea/select/contenteditable 内不拦截原生文本撤销；projectbar 按钮 aria-keyshortcuts。
+- history-commands：add_scene（含 sequential placement 双命令批）→remove_scene，单 add_scene→remove_scene；空 fixed remove_scene→add_scene+set_primary_placement；有图层/动画返回 null。
+- 多步 Undo/Redo 修复：每次 undo/redo 成功后同步更新 undoStack 与 redoStack 栈顶 afterRevisionId 为新 Revision，连续撤销/重做不被旧 Revision 期望阻断。
+- 测试：candidate undo 扩展多步（2.5→undo2.0→undo1.5→redo2.0→redo2.5）；app 快捷键（input 不触发、Ctrl+Z/Ctrl+Y/Ctrl+Z/Ctrl+Shift+Z）；history add_scene/remove_scene。Node 218 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
+- 真机：Rev15→Ctrl+Z Rev16 duration6→Ctrl+Y Rev17 7→Ctrl+Z Rev18 6→Ctrl+Shift+Z Rev19 7；Spinner focused 时 Ctrl+Z 被忽略（Rev21 不变）。Rev22 add scene→Ctrl+Z Rev23 移除；修多步 bug 后 Rev23→24 duration8→25 添加 scene→Ctrl+Z Rev26（3→2 scenes，撤销仍 enabled）→Ctrl+Z Rev27（duration8→7）。CLI 确认，head=27。
+- 最终 build：app bins0.11s、desktop3m50s；zip 26,105,283 字节 SHA-256 c4d7e3c6bec29e064b095e978f40dfae7b3c350d7e3d81886868c76a391014a1；Host 55164 / desktop 2564。
+- 仍为会话内栈；非空 remove_scene 以及场景/图层/动画之外命令未覆盖。

@@ -137,18 +137,23 @@ CompositionCommand SHALL include `RemoveTrackItem { track_id, item_id }`. It SHA
 - **THEN** 返回 validation_failed 或 not_found，且不产生部分修改
 
 ### Requirement: 可逆编辑的撤销与重做
-The workbench SHALL provide toolbar Undo/Redo for reversible edits. Each action MUST replay an inverse or forward command through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are session-only, clear on project switch or after an unsupported adopted change, and MUST disable when the current Revision no longer matches the recorded Revision.
+The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits. Each action MUST replay inverse/forward commands through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are session-only, clear on project switch or unsupported adopted change, and disable when the current Revision mismatches the recorded Revision. Keyboard shortcuts MUST NOT intercept text-input undo.
 
 #### Scenario: 撤销并重做一次时间轴时点修改
 - **GIVEN** 一个已采用的 set_track_item_timing 修改（RevN → RevN+1），且当前连接的是 RevN+1
 - **WHEN** 点击撤销并以 RevN+1 为 base 预览、采用其逆命令
 - **THEN** 创建含先前 start/duration 的 RevN+2，旧 Revision 保留；重做再创建含新时点的 RevN+3，且工具条禁用/启用状态与 revision 同步，UI 草稿字段从新加载的 Revision 重同步
-- **AND** 时间轴可逆集合为 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item；场景/图层/动画可逆集合为 set_layer_text、set_scene_duration(fixed)、add_layer、remove_layer、set_layer_opacity、set_layer_transform、add_animation、remove_animation、set_primary_placement
+- **AND** 时间轴可逆集合为 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item；场景/图层/动画可逆集合为 set_layer_text、set_scene_duration(fixed)、add_layer、remove_layer、set_layer_opacity、set_layer_transform、add_animation、remove_animation、set_primary_placement、add_scene(sequential batch)、空 remove_scene(fixed)
 
 #### Scenario: 不可逆操作与漂移阻止错误撤销
 - **GIVEN** 最近一次 adopt 的命令没有已知逆操作，或当前 Revision 与栈顶记录的期望 Revision 不同
 - **WHEN** 用户尝试撤销/重做
 - **THEN** 前一情况清空 undo/redo 栈，后一情况按钮禁用，不向旧 base 发送命令，也不自动改历史
+
+#### Scenario: 键盘快捷键不抢占文本输入撤销
+- **GIVEN** undo/redo 栈有可用项且焦点在非可编辑区域
+- **WHEN** 按下 Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z 或 Ctrl+Y
+- **THEN** 分别触发工具栏同样的 undoLast/redoLast；焦点在 input、textarea、select 或 contenteditable 时不得 preventDefault，保留原生文本撤销
 
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。

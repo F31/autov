@@ -478,3 +478,13 @@
    - CLI：Rev11 scene1 duration fixed ticks=5/1/1，Rev12=6/1/1，Rev13=5/1/1，Rev14=6/1/1；scene2 与 track items 未变；head/aggregate=14。
 
 最终构建：zip 26,104,782 字节 SHA-256 c2edeea0145f3b80c35d025056acffd6b56b525012531d267e77bce04f216f4b；Host 24660 / desktop 52392；Node 216 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加真实验收：R4-UI-19c 键盘快捷键、场景增删与多步撤销
+
+62. **Ctrl+Z/Ctrl+Y、输入框守卫、add_scene 与连续 Undo**
+   - protocol19 真机：动画编辑场景时长6→7 采用 Rev15；点击动画 tab 获焦 `Button focused`→Ctrl+Z Rev16（Spinner6）→Ctrl+Y Rev17（7）→Ctrl+Z Rev18（6）→Ctrl+Shift+Z Rev19（7）。
+   - 时长 Spinner 用 setValue 真正获焦（`Spinner focused`）后 Ctrl+Z 不触发应用 Undo，Revision 21 不变（先前 click 未让 input 获焦导致的假失败已确认是测试步骤问题）。
+   - 添加场景采用 Rev22（3 scenes）→Ctrl+Z Rev23（移除新 scene）。随后发现多步 Undo 因 Revision 期望未更新导致撤销按钮 disabled，修复后从 Rev23 做：duration8 Rev24→add_scene Rev25（scene-1797969619752-2）→Ctrl+Z Rev26（3→2 scenes，撤销仍 enabled）→Ctrl+Z Rev27（duration8→7）。
+   - CLI：Rev23 2 scenes dur7、Rev24 2 dur8、Rev25 3 dur8、Rev26 2 dur8、Rev27 2 dur7；head/aggregate=27。
+
+最终构建：zip 26,105,283 字节 SHA-256 c4d7e3c6bec29e064b095e978f40dfae7b3c350d7e3d81886868c76a391014a1；Host 55164 / desktop 2564；Node 218 passed，Rust 389 passed / 2 ignored。

@@ -675,3 +675,6 @@
 
 ## 2026-12-23 R4-UI-19b 扩大 Undo/Redo 覆盖（场景/图层/动画，共16类）
 - 逆命令新增9类并修复 revision-aware syncDefaults；Node 216 passed，Rust 389 passed。真机 scene1 duration 5→6 Rev12→Undo Rev13 5→Redo Rev14 6，CLI 验证。最终 zip 26,104,782 字节 SHA-256 c2edeea0145f3b80c35d025056acffd6b56b525012531d267e77bce04f216f4b；desktop2m58s、app bins0.47s。
+
+## 2026-12-23 R4-UI-19c Undo/Redo 快捷键/场景增删逆命令/多步修复
+- Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z、Ctrl+Y；输入框内不拦截；add_scene+placement 可逆，空 remove_scene 可逆；修复多步 undo redo 的 revision 期望。Node 218 passed，Rust 389 passed。真机 Rev23→24→25→Ctrl+Z Rev26→27，CLI 验证 scenes/duration。最终 zip 26,105,283 字节 SHA-256 c4d7e3c6bec29e064b095e978f40dfae7b3c350d7e3d81886868c76a391014a1；desktop3m50s、app bins0.11s。

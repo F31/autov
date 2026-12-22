@@ -464,6 +464,11 @@ export function createCandidateController({
           undoStack = [];
           redoStack = [];
         }
+        if (action === "undo" || action === "redo") {
+          const adoptedRevisionId = adopted?.revision?.revision_id ?? null;
+          if (undoStack.length > 0) undoStack[undoStack.length - 1].afterRevisionId = adoptedRevisionId;
+          if (redoStack.length > 0) redoStack[redoStack.length - 1].afterRevisionId = adoptedRevisionId;
+        }
       }
       historyAction = null;
       lastPreviewHistory = null;

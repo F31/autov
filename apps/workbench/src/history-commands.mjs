@@ -23,7 +23,21 @@ function findLayer(composition, sceneId, layerId) {
 }
 
 export function inverseTimelineCommands(commands, composition) {
-  if (!Array.isArray(commands) || commands.length !== 1 || !composition) return null;
+  if (!Array.isArray(commands) || commands.length === 0 || !composition) return null;
+  if (commands.length === 2
+    && commands[0].command === "add_scene"
+    && commands[1].command === "set_primary_placement") {
+    const added = commands[0];
+    const previousPlacement = composition.primary_scene_track?.placement;
+    const nextPlacement = commands[1].placement;
+    if (!previousPlacement || !nextPlacement) return null;
+    if (previousPlacement.mode !== "sequential" || nextPlacement.mode !== "sequential") return null;
+    const expectedOrder = [...(previousPlacement.ordered_refs ?? []), added.scene_id];
+    if (JSON.stringify(nextPlacement.ordered_refs ?? []) !== JSON.stringify(expectedOrder)) return null;
+    if (JSON.stringify(nextPlacement.constraints ?? []) !== JSON.stringify(previousPlacement.constraints ?? [])) return null;
+    return [{ command: "remove_scene", scene_id: added.scene_id }];
+  }
+  if (commands.length !== 1) return null;
   const [command] = commands;
   if (!command || typeof command.command !== "string") return null;
   switch (command.command) {
@@ -138,6 +152,23 @@ export function inverseTimelineCommands(commands, composition) {
       return composition.primary_scene_track?.placement
         ? [{ command: "set_primary_placement", placement: clone(composition.primary_scene_track.placement) }]
         : null;
+    case "add_scene":
+      return command.scene_id
+        ? [{ command: "remove_scene", scene_id: command.scene_id }]
+        : null;
+    case "remove_scene": {
+      const scene = findScene(composition, command.scene_id);
+      if (!scene || scene.duration?.kind !== "fixed" || !scene.duration.duration) return null;
+      if ((scene.layers ?? []).length > 0 || (scene.animations ?? []).length > 0) return null;
+      const inverse = [{
+        command: "add_scene",
+        scene_id: command.scene_id,
+        duration: clone(scene.duration.duration)
+      }];
+      const placement = composition.primary_scene_track?.placement;
+      if (placement) inverse.push({ command: "set_primary_placement", placement: clone(placement) });
+      return inverse;
+    }
     default:
       return null;
   }

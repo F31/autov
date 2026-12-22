@@ -1338,6 +1338,24 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   const keydownTarget = typeof document.addEventListener === "function" ? document : root;
   if (keydownTarget && typeof keydownTarget.addEventListener === "function") {
     keydownTarget.addEventListener("keydown", (event) => {
+      const target = event?.target;
+      const targetTag = typeof target?.tagName === "string" ? target.tagName.toLowerCase() : "";
+      const textEditing = target?.isContentEditable === true || ["input", "textarea", "select"].includes(targetTag);
+      if ((event?.ctrlKey || event?.metaKey) && !event.altKey && !textEditing) {
+        const key = String(event.key ?? "").toLowerCase();
+        const wantsUndo = key === "z" && !event.shiftKey;
+        const wantsRedo = (key === "z" && event.shiftKey) || key === "y";
+        if (wantsUndo && candidate.canUndo) {
+          event.preventDefault?.();
+          void candidate.undoLast();
+          return;
+        }
+        if (wantsRedo && candidate.canRedo) {
+          event.preventDefault?.();
+          void candidate.redoLast();
+          return;
+        }
+      }
       if (event?.key !== "Escape") return;
       if (projectMenu.menuOpen) {
         projectMenu.closeMenu();

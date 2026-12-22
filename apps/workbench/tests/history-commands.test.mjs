@@ -167,3 +167,27 @@ test("inverseTimelineCommands reverses layer and animation add/remove with full 
     command: "remove_animation", scene_id: "scene-1", animation_id: "missing"
   }], comp), null);
 });
+
+test("inverseTimelineCommands reverses add_scene batches and empty remove_scene edits", () => {
+  const comp = richComposition();
+  const previous = comp.primary_scene_track.placement;
+  const next = { mode: "sequential", ordered_refs: ["scene-1", "scene-2"], constraints: [] };
+  assert.deepEqual(inverseTimelineCommands([
+    { command: "add_scene", scene_id: "scene-2", duration: rt(5) },
+    { command: "set_primary_placement", placement: next }
+  ], comp), [{ command: "remove_scene", scene_id: "scene-2" }]);
+  assert.deepEqual(inverseTimelineCommands([
+    { command: "add_scene", scene_id: "scene-2", duration: rt(5) },
+    { command: "set_primary_placement", placement: { mode: "sequential", ordered_refs: ["scene-2", "scene-1"], constraints: [] } }
+  ], comp), null);
+
+  const empty = richComposition();
+  empty.scenes.push({ id: "scene-2", duration: { kind: "fixed", duration: rt(5000, 1000) }, layers: [], animations: [] });
+  empty.primary_scene_track.placement = { mode: "sequential", ordered_refs: ["scene-1", "scene-2"], constraints: [] };
+  assert.deepEqual(inverseTimelineCommands([{ command: "remove_scene", scene_id: "scene-2" }], empty), [
+    { command: "add_scene", scene_id: "scene-2", duration: rt(5000, 1000) },
+    { command: "set_primary_placement", placement: { mode: "sequential", ordered_refs: ["scene-1", "scene-2"], constraints: [] } }
+  ]);
+  assert.equal(inverseTimelineCommands([{ command: "remove_scene", scene_id: "scene-1" }], empty), null);
+  assert.deepEqual(previous.ordered_refs, ["scene-1"]);
+});
