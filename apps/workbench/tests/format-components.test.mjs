@@ -872,22 +872,28 @@ test("workbench project bar renders project/revision state and forwards navigati
     view: "storyboard",
     views: ["storyboard", "animation"],
     checks: { stale: true, counts: { total: 2 } },
-    onSelectProject: (id) => calls.push(`project:${id}`),
+    onOpenProjects: () => calls.push("projects"),
     onToggleMenu: () => calls.push("menu"),
     onChangeView: (view) => calls.push(`view:${view}`),
     onChecks: () => calls.push("checks"),
     onToggleAssistant: () => calls.push("assistant")
   });
   assert.equal(revisionText, "editor.revision");
-  const select = projectbar.children.find((node) => node.tagName === "select");
-  select.value = "p2";
-  for (const listener of select.listeners) if (listener.type === "change") listener.listener();
+  assert.equal(projectbar.children.some((node) => node.tagName === "select"), false);
+  const crumb = projectbar.children.find((node) => node.className === "projectcrumb");
+  assert.ok(crumb);
+  assert.ok(crumb.children.some((node) => node.textContent === "One ▾"));
+  const meta = crumb.children.find((node) => node.className === "projectcrumb-meta");
+  assert.equal(meta.children.some((node) => node.className === "revision-badge"), true);
+  assert.equal(meta.children.some((node) => node.className === "save-badge"), true);
+  projectbar.children.find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "editor.backToProjects").click();
   const nav = projectbar.children.find((node) => node.className === "view-tabs");
   const animation = nav.children.find((node) => node.textContent === "nav.animation");
   animation.click();
-  projectbar.children.find((node) => node.textContent === "checks.topButtonStale").click();
-  projectbar.children.find((node) => node.textContent === "assistant.open").click();
-  assert.deepEqual(calls, ["project:p2", "view:animation", "checks", "assistant"]);
+  const actions = projectbar.children.find((node) => node.className === "projectbar-actions");
+  actions.children.find((node) => node.textContent === "checks.topButtonStale").click();
+  actions.children.find((node) => node.textContent === "assistant.open").click();
+  assert.deepEqual(calls, ["projects", "view:animation", "checks", "assistant"]);
 });
 
 test("app shell renders locale and rail state and forwards navigation intents", () => {

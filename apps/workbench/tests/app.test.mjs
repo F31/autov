@@ -1764,3 +1764,35 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   controller.changeView("brief");
   assert.equal(hasClass("creative-surface brief-workspace"), true);
 });
+
+test("project bar back button opens My projects without changing the active project", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [
+        { project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 },
+        { project_id: "p2", name: "Two", head_revision_id: "r8", head_revision_number: 8 }
+      ] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() { return { revision_id: "r7", composition: { scenes: [] } }; }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  assert.equal(descendants(document.root).filter((node) => node.tagName === "select" && node.getAttribute("aria-label") === "Projects").length, 0);
+  const back = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Back to projects");
+  assert.ok(back);
+  back.dispatch("click");
+  assert.equal(textOf(document.root).includes("My projects"), true);
+  assert.equal(controller.getState().context.projectId, "p1");
+  const workbench = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Workbench");
+  assert.ok(workbench);
+  workbench.dispatch("click");
+  assert.equal(controller.getState().context.projectId, "p1");
+  assert.equal(textOf(document.root).includes("Revision 7"), true);
+});

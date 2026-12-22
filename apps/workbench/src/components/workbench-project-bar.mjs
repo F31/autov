@@ -1,7 +1,8 @@
 import { element } from "../dom.mjs";
 /**
- * Workbench project bar: project selector, project menu trigger, revision/save
- * badges, view tabs, checks and assistant entry. State/actions are injected.
+ * Workbench project bar: one project-name menu entry with grouped revision/save
+ * state, view tabs, left-pane toggle and the grouped tool actions. Every
+ * navigation/action intent is injected by the workbench.
  */
 export function renderWorkbenchProjectBar({
   document,
@@ -18,7 +19,7 @@ export function renderWorkbenchProjectBar({
   views,
   checks,
   leftPaneOpen = true,
-  onSelectProject,
+  onOpenProjects = null,
   onToggleMenu,
   onChangeView,
   onChecks,
@@ -27,41 +28,39 @@ export function renderWorkbenchProjectBar({
   onCandidate = () => {},
   onToggleAssistant
 }) {
-  const projectSelect = element(document, "select");
-  projectSelect.className = "project-select";
-  markFocusable(projectSelect, "project");
-  projectSelect.setAttribute("aria-label", copy("projects.label"));
-  const placeholder = element(document, "option", projects.length ? copy("projects.choose") : copy("projects.none"));
-  placeholder.value = "";
-  projectSelect.append(placeholder);
-  for (const item of projects) {
-    const option = element(document, "option", item.name);
-    option.value = item.projectId;
-    option.selected = item.projectId === currentProjectId;
-    projectSelect.append(option);
-  }
-  projectSelect.addEventListener("change", () => onSelectProject(projectSelect.value));
-
   const projectbar = element(document, "div");
   projectbar.className = "projectbar";
-  projectbar.append(projectSelect);
+  if (typeof onOpenProjects === "function") {
+    const back = element(document, "button", "←");
+    back.type = "button";
+    back.className = "project-back";
+    back.setAttribute("aria-label", copy("editor.backToProjects"));
+    markFocusable(back, "project.back");
+    back.addEventListener("click", () => onOpenProjects());
+    projectbar.append(back);
+  }
+
   const project = projects.find((item) => item.projectId === currentProjectId);
+  const crumb = element(document, "div");
+  crumb.className = "projectcrumb";
   if (statusReady && currentProjectId) {
     const menuButton = element(document, "button", `${project?.name ?? ""} ▾`);
     menuButton.className = "menu-trigger";
-    markFocusable(menuButton, "project.menu");
     menuButton.type = "button";
+    markFocusable(menuButton, "project.menu");
     menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
     menuButton.setAttribute("aria-expanded", String(projectMenuOpen));
     menuButton.addEventListener("click", () => onToggleMenu());
-    projectbar.append(menuButton);
+    crumb.append(menuButton);
   }
   const revisionText = revisionNumber === null
     ? copy("editor.noRevision")
     : copy("editor.revision", { number: revisionNumber });
   const revisionBadge = element(document, "span", revisionText);
   revisionBadge.className = "revision-badge";
-  projectbar.append(revisionBadge);
+  const meta = element(document, "div");
+  meta.className = "projectcrumb-meta";
+  meta.append(revisionBadge);
   const topSaveKey = saveState === "saving" ? "drafts.saving"
     : saveState === "saved" ? "drafts.savedUnadopted"
       : saveState === "failed" ? "drafts.saveFailed"
@@ -70,8 +69,12 @@ export function renderWorkbenchProjectBar({
   if (topSaveKey) {
     const saveBadge = element(document, "span", copy(topSaveKey));
     saveBadge.className = "save-badge";
-    projectbar.append(saveBadge);
+    saveBadge.setAttribute("role", "status");
+    meta.append(saveBadge);
   }
+  crumb.append(meta);
+  projectbar.append(crumb);
+
   const nav = element(document, "nav");
   nav.className = "view-tabs";
   for (const item of views) {
@@ -94,6 +97,9 @@ export function renderWorkbenchProjectBar({
     leftToggle.addEventListener("click", () => onToggleLeftPane());
     projectbar.append(leftToggle);
   }
+
+  const actions = element(document, "div");
+  actions.className = "projectbar-actions";
   const checkTop = element(document, "button", checks?.stale
     ? copy("checks.topButtonStale")
     : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
@@ -101,24 +107,22 @@ export function renderWorkbenchProjectBar({
   markFocusable(checkTop, "tool.checks");
   checkTop.type = "button";
   checkTop.addEventListener("click", () => onChecks());
-  projectbar.append(checkTop);
   const candidateButton = element(document, "button", copy("candidates.open"));
   candidateButton.className = "top-action";
   markFocusable(candidateButton, "tool.candidate");
   candidateButton.type = "button";
   candidateButton.addEventListener("click", () => onCandidate());
-  projectbar.append(candidateButton);
   const exportButton = element(document, "button", copy("export.label"));
   exportButton.className = "top-action";
   markFocusable(exportButton, "tool.export");
   exportButton.type = "button";
   exportButton.addEventListener("click", () => onExport());
-  projectbar.append(exportButton);
   const assistantButton = element(document, "button", copy("assistant.open"));
   assistantButton.className = "top-action";
   assistantButton.type = "button";
   markFocusable(assistantButton, "assistant.open");
   assistantButton.addEventListener("click", () => onToggleAssistant());
-  projectbar.append(assistantButton);
+  actions.append(checkTop, candidateButton, exportButton, assistantButton);
+  projectbar.append(actions);
   return { projectbar, revisionText };
 }

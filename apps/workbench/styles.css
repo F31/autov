@@ -651,3 +651,36 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   .creative-grid,
   .script-index { grid-template-columns: 1fr; }
 }
+
+/* R4-UI-03: grouped project bar */
+.projectcrumb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1 1 240px; }
+.projectcrumb .menu-trigger {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 680;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.projectcrumb .menu-trigger:hover { color: var(--accent); background: transparent; }
+.projectcrumb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 16px; }
+.projectbar .view-tabs { margin-left: 0; }
+.project-back {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--sub);
+  font-size: 16px;
+  line-height: 1;
+}
+.projectbar-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+@media (max-width: 1180px) {
+  .projectbar-actions { margin-left: 0; }
+}

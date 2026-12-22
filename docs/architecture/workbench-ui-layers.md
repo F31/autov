@@ -67,7 +67,7 @@
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
    - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入；保存失败且 saveErrorKey=drafts.errorConflict 时渲染“刷新草稿”按钮（onRefreshDrafts→draftsController.load），保留当前输入并刷新 Host 草稿序号后可重新保存。
-   - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查/候选/导出/助手入口；工具按钮带稳定 focus key（tool.checks/tool.candidate/tool.export）；新增 left.toggle 按钮（aria-expanded/aria-controls，显示左栏/收起左栏），意图由工作台注入；所有导航/动作意图由工作台回调注入。
+   - `components/workbench-project-bar.mjs`：R4-UI-03 重构后不再渲染重复的项目 `<select>`；顶部为返回我的项目（project.back）+ 唯一项目名 ▾ 菜单入口（project.menu，aria-expanded）+ 项目名下方的 Revision/保存状态分组（projectcrumb-meta）+ 四视图 tabs + left.toggle（aria-expanded/aria-controls，显示左栏/收起左栏）+ 收进 `.projectbar-actions` 的检查/候选/导出/助手入口；工具按钮保留稳定 focus key（tool.checks/tool.candidate/tool.export/assistant.open），所有导航/动作意图由工作台回调注入。
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host；本地 AI 默认关闭，configured 时只显示 aiReady 不再同时显示 aiNotConnected；aiScope 注明回环端点需允许 http://tauri.localhost 的 CORS 预检与 POST。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，对 session lastProjectId 显示“上次编辑”标记，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。

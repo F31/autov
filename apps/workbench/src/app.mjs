@@ -565,9 +565,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       views: VIEWS,
       checks: checksController.checks,
       leftPaneOpen: workspaceUi.isLeftPaneOpen(context.view),
-      onSelectProject: (projectId) => {
-        const selectedProject = workspaceProjects.projects.find((item) => item.projectId === projectId);
-        if (selectedProject) switchProject(selectedProject);
+      onOpenProjects: () => {
+        void draftsController.flush();
+        workspaceUi.setActivePage("projects");
+        render();
       },
       onToggleMenu: () => void projectMenu.toggleMenu(),
       onToggleLeftPane: () => {

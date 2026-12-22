@@ -947,3 +947,9 @@
 - workspace-ui-controller 增 closedLeftViews（storyboard 默认收起、其它默认展开、按视图 toggle、切项目重置）；workbench-project-bar 增 left.toggle（aria-expanded/aria-controls）；app 仅挂载打开的左栏（项目菜单打开时强制显示以保证菜单可达）。
 - 真实 GUI 验证：brief 无画布预览、显示创作方案+待接入；脚本分镜显示镜头索引/详情、默认左栏收起（expanded=false 显示左栏）；animation 有画布预览无故事板/时间轴且左栏展开；timeline 有舞台+时间轴、右栏轨道属性；左栏按钮 ExpandCollapse.Collapse/Expand 切换成功、焦点留在按钮。新增 3 项测试（brief workspace、script workspace 结构适配、left pane 状态与 view-specific layout），Node 测试 168 passed / 0 failed。
 - 桌面壳重建 5m44s，最新 zip 25,719,928 字节，SHA-256 baad660d93cb16cdcaf4e6a791cfc8f8c7eb7f79c8757da58dde58f895bf6278。
+
+## 2026-12-22 实现：R4-UI-03 项目条分组重构
+- `workbench-project-bar.mjs` 重构：移除重复的项目 `<select>`（原同时存在项目下拉和名称 ▾）；新增“返回我的项目”按钮（aria-label editor.backToProjects、focus key project.back）；唯一项目名 ▾ 菜单入口保持在 `projectcrumb` 顶部，Revision/保存状态收进 `projectcrumb-meta` 分组（保存状态带 role=status）；四视图 tabs；left.toggle；工具按钮收进 `.projectbar-actions` 右侧组。新增 CSS：projectcrumb 纵向两行、菜单按钮 16px/ellipsis、project-back 32px、窄屏 wrap。
+- app 移除 onSelectProject，改注入 onOpenProjects（flush 草稿 + activePage=projects + render）。新增 i18n editor.backToProjects（返回我的项目 / Back to projects）。
+- 组件测试断言工作台无项目 select、projectcrumb/meta 内含 revision-badge 与 save-badge、返回/切视图/检查/助手回调；新增 app 级回归测试：在带草稿项目 Revision11 点击返回进入 My projects、active project 不变、再点 Workbench 回原项目仍 Revision7/11。真实 GUI：项目 ComboBox 0 个、唯一 “R4真实验收-20261221 ▾” 菜单、返回我的项目→5 项目页、继续编辑原带草稿项目→Revision11、Expand 项目菜单后 Esc 回焦“打开项目菜单 R4真实验收-20261221”。Node 测试 169 passed / 0 failed。
+- 桌面壳重建 6m02s，最新 zip 25,720,340 字节，SHA-256 15ad96373d8565aabf653e3cc2160da9be718764214acd47dc020afbe27d600b。
