@@ -931,6 +931,7 @@ test("app shell renders locale and rail state and forwards navigation intents", 
   language.value = "en";
   for (const listener of language.listeners) if (listener.type === "change") listener.listener();
   assert.equal(rail.children.find((node) => node.textContent === "rail.home").getAttribute("aria-current"), "page");
+  assert.deepEqual(rail.children.map((node) => node.getAttribute("data-icon")), ["home", "projects", "workbench", "materials", "jobs", "delivery", "settings"]);
   rail.children.find((node) => node.textContent === "rail.projects").click();
   assert.deepEqual(calls, ["locale:en", "page:projects"]);
 });

@@ -68,7 +68,7 @@
    - `components/assistant-drawer.mjs`：助手边界抽屉；新增固定按钮（assistant.pin/unpin，aria-pressed，focus key assistant.pin）与 pinned 类；固定时由 app 放入 editorbody 第四列（宽屏压缩画布、窄屏回退），未固定时保留右下角临时 overlay；manual/close 仍通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入；保存失败且 saveErrorKey=drafts.errorConflict 时渲染“刷新草稿”按钮（onRefreshDrafts→draftsController.load），保留当前输入并刷新 Host 草稿序号后可重新保存。
    - `components/workbench-project-bar.mjs`：R4-UI-03 重构后不再渲染重复的项目 `<select>`；顶部为返回我的项目（project.back）+ 唯一项目名 ▾ 菜单入口（project.menu，aria-expanded）+ 项目名下方的 Revision/保存状态分组（projectcrumb-meta）+ 四视图 tabs + left.toggle（aria-expanded/aria-controls，显示左栏/收起左栏）+ 收进 `.projectbar-actions` 的检查/候选/导出/助手入口；工具按钮保留稳定 focus key（tool.checks/tool.candidate/tool.export/assistant.open），所有导航/动作意图由工作台回调注入。
-   - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
+   - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台；rail 按钮带 `data-icon` token，CSS mask 使用原型 monoline SVG 图标且不改变可访问名称。
    - `components/status-bar.mjs`：全局底部状态栏（role=contentinfo），显示工作区/用户、当前项目名、Revision、位置标签；页面与工作台分支都挂载（R4-UI-09）。
    - `components/feedback-toast.mjs`：全局反馈 toast（role=status、aria-live=polite、aria-atomic），展示交互 feedback 文案并带“关闭提示”按钮（onDismiss→feedback.clear+render）；从中央内容 inline 位置独立，不阻断页面首屏。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host；本地 AI 默认关闭，configured 时只显示 aiReady 不再同时显示 aiNotConnected；aiScope 注明回环端点需允许 http://tauri.localhost 的 CORS 预检与 POST。

@@ -984,3 +984,10 @@
 - 测试：workspace UI pinned 重置；drawer pinned class/aria-pressed/pin 回调；app 级点击 pin 后 drawer=assistant-drawer pinned、editorbody.className 含 assistant-pinned，关闭后 pin 清零。Node 测试 177 passed。
 - 真机验证：打开 AI 助手点“固定到右侧”（Toggle）→ 按钮变“取消固定”=true，助手仍在；固定时 Text“画布预览” bounds x=1126、播放滑块 width=181；取消固定后 x=1486、width=308（压缩画布非覆盖）；固定后 Esc 关闭并回焦“AI 助手”按钮，重开显示“固定到右侧”=false（pinned 已重置）。
 - 桌面壳重建 4m54s，最新 zip 25,725,851 字节，SHA-256 91191cdb19041fc2466fdfc353a1abcab4b16bc2a9a9088d523979d1cbba15d8。
+
+## 2026-12-22 实现：R4-UI-12/13/14 公共页面密度 / 图标 / 响应式
+- `.page-content` 统一 padding 30px 42px 44px；直接子元素 max-width 1370px 居中；h1 29px/行高1.25，h2 24px；project-grid gap 14、project-card min-height 124/padding 16/圆角10/hover 阴影；asset-grid gap 10；delivery-table max-width 960。
+- rail 按钮加 `data-icon` token（7 项），CSS `::before` 使用 data:image/svg+xml mask 显示原型的 monoline 图标（home/projects/workbench/materials/jobs/delivery/settings path）；未改按钮文本/可访问名。
+- 新增 1360/1100/950 断点：page padding、h1 27、brand 副标题隐藏、editorbody 230/310、200/285、project-grid minmax200、<=950 page 无 max-width。
+- 新增 app shell data-icon 断言。真机首页呈现“本地优先 · 从创意到可编辑视频 / 你今天想创作什么视频？ / 新建项目 / 最近项目卡片 / 查看全部项目”；项目页仍 5 个项目和筛选/继续编辑操作。Node 测试 177 passed。
+- 桌面壳重建 5m23s，最新 zip 25,726,641 字节，SHA-256 40cba85c6d59edcfcef8dff979c9c2a139e2a03d73c855781fffd10c65eccf1c。

@@ -633,3 +633,6 @@
 
 ## 2026-12-22 R4-UI-11 助手固定右侧
 - assistantPinned 状态与固定按钮（assistant.pin/unpin，aria-pressed），pinned 时作为 editorbody 第四列压缩画布，未固定保留 overlay；关闭/项目切换重置。真机验证画布预览 x 1486→1126、滑块宽 308→181 为压缩非覆盖；Esc 回焦、重开未固定。新测试，Node 177 passed。桌面壳重建 4m54s，最新 zip 25,725,851 字节，SHA-256 91191cdb19041fc2466fdfc353a1abcab4b16bc2a9a9088d523979d1cbba15d8，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 R4-UI-12/13/14 公共页面/图标/响应式
+- 页面密度：page-content padding/1370 max-width/29px h1/卡片 gap14；rail data-icon + CSS mask 原型 SVG；1360/1100/950 响应式。App shell data-icon 测试；真机首页/项目页正常。Node 177 passed。桌面壳重建 5m23s，最新 zip 25,726,641 字节，SHA-256 40cba85c6d59edcfcef8dff979c9c2a139e2a03d73c855781fffd10c65eccf1c，17 个 manifest 文件/18 条校验和一致。

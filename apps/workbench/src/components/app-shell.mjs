@@ -41,6 +41,7 @@ export function renderAppShell({
   for (const key of ["home", "projects", "workbench", "materials", "jobs", "delivery", "settings"]) {
     const railButton = element(document, "button", copy(`rail.${key}`));
     railButton.className = "rail-item";
+    railButton.setAttribute("data-icon", key);
     railButton.type = "button";
     if (key === activePage) {
       railButton.setAttribute("aria-current", "page");
