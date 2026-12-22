@@ -1123,3 +1123,8 @@
 - 真机：protocol19 fork r4-remove-scene-undo-acceptance 候选高级命令 JSON 设 set_canvas 1280×720→预览改动（影响1对象·3场景·0警告）→采用 Rev9（画面规格1280×720）→Undo Rev10（1920×1080）→Redo Rev11（1280×720）；CLI 确认 Rev8/9/10/11 canvas、scenes=3、tracks=1 未变，head=11。
 - 最终 build：app bins0.61s、desktop3m02s；zip 26,107,088 字节 SHA-256 90b67d51af780bedfcc3749a91a82e8f8beb2524c3ac601d45702fc64cc3d774；Host 38352 / desktop 4740。
 - set_layer_asset / manual lock 没有既有 UI 入口，仅单元/逆命令测试；组件实例命令仍不支持。
+
+## 2026-12-23 收尾：R4-UI-19g 组件属性命令逆覆盖
+- history-commands 新增 8 类：set_component_slot（仅旧值存在时回 set）、set_component_data_ref（旧 AssetRef/null）、set_component_override/clear_component_override、set/clear_component_style_override、set/clear_component_animation_intent（按旧值逆为 set 或 clear）；InstantiateComponent/DetachComponent 无安全逆，返回 null。
+- 测试：history-commands 组件 slot/data/override/style/intent 逆命令、缺失旧值返回 null；Node 224 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。组件命令暂无 UI 入口，只做单测。
+- 最终 build：app bins0.31s、desktop2m42s；zip 26,108,132 字节 SHA-256 1de40f72f6fd393919a26e4118a0cf7a0a5df30a12bfad639fb7e945265c1e92；Host 52860 / desktop 49308。

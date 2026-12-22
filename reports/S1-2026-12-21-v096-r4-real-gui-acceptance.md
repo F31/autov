@@ -516,3 +516,11 @@
    - CLI：Rev8 1920×1080、Rev9 1280×720、Rev10 1920×1080、Rev11 1280×720；scenes=3、tracks=1 未变；head/aggregate=11。set_layer_asset 与 manual lock 没有既有 UI 入口，仅单元测试覆盖。
 
 最终构建：zip 26,107,088 字节 SHA-256 90b67d51af780bedfcc3749a91a82e8f8beb2524c3ac601d45702fc64cc3d774；Host 38352 / desktop 4740；Node 223 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加：R4-UI-19g 组件属性逆命令（仅单测）
+
+66. **组件属性命令逆覆盖**
+   - history-commands 增加 set_component_slot、set_component_data_ref、set_component_override、clear_component_override、set_component_style_override、clear_component_style_override、set_component_animation_intent、clear_component_animation_intent 的旧值逆命令；InstantiateComponent/DetachComponent 仍返回 null（无安全逆）。
+   - 当前工作台没有组件属性编辑入口，因此仅单元测试验证（无真机证据，不宣称真实 GUI 可用）。
+
+最终构建：zip 26,108,132 字节 SHA-256 1de40f72f6fd393919a26e4118a0cf7a0a5df30a12bfad639fb7e945265c1e92；Host 52860 / desktop 49308；Node 224 passed，Rust 389 passed / 2 ignored。

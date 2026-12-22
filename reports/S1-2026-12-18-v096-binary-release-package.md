@@ -687,3 +687,6 @@
 
 ## 2026-12-23 R4-UI-19f 剩余非组件命令逆覆盖
 - set_canvas/set_layer_asset/add_manual_lock/remove_manual_lock 逆命令；22 类非组件 CompositionCommand 全有逆向。Node 223 passed，Rust 389 passed。真机候选 JSON set_canvas 1280×720 Rev9→Undo Rev10 1920×1080→Redo Rev11 1280×720；CLI确认 scenes/tracks 不变。最终 zip 26,107,088 字节 SHA-256 90b67d51af780bedfcc3749a91a82e8f8beb2524c3ac601d45702fc64cc3d774；desktop3m02s、app bins0.61s。
+
+## 2026-12-23 R4-UI-19g 组件属性命令逆覆盖
+- 新增 8 类组件属性逆命令（slot/dataRef/override/style/intent）；Instantiate/Detach 仍不支持。Node 224 passed，Rust 389 passed。仅单测（无组件 UI 入口）。最终 zip 26,108,132 字节 SHA-256 1de40f72f6fd393919a26e4118a0cf7a0a5df30a12bfad639fb7e945265c1e92；desktop2m42s、app bins0.31s。

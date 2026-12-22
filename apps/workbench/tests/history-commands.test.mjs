@@ -227,3 +227,64 @@ test("inverseTimelineCommands restores canvas, image asset and manual lock edits
   ]);
   assert.equal(inverseTimelineCommands([{ command: "remove_manual_lock", lock: { ...lock, property: "opacity" } }], comp), null);
 });
+
+test("inverseTimelineCommands restores component slot, data, override and style/intent values", () => {
+  const comp = {
+    components: [{
+      instance_id: "ci-1",
+      scene_id: "scene-1",
+      stable_subobject_ids: ["sub-1"],
+      slot_values: { title: { kind: "text", text: "Old title" } },
+      data_ref: { asset_id: "asset-old", content_hash: "hash-old" },
+      style_override: "style-old",
+      animation_intent: "intent-old",
+      manual_override: {
+        "sub-1": { text: "Old text", opacity: 0.5, transform: { x: 1, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 } }
+      }
+    }]
+  };
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_component_slot", instance_id: "ci-1", slot_name: "title", value: { kind: "text", text: "New" }
+  }], comp), [{
+    command: "set_component_slot", instance_id: "ci-1", slot_name: "title", value: { kind: "text", text: "Old title" }
+  }]);
+  assert.equal(inverseTimelineCommands([{
+    command: "set_component_slot", instance_id: "ci-1", slot_name: "missing", value: { kind: "number", value: 1 }
+  }], comp), null);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_component_data_ref", instance_id: "ci-1", data_ref: null
+  }], comp)[0].data_ref, { asset_id: "asset-old", content_hash: "hash-old" });
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_component_override", instance_id: "ci-1", subobject_id: "sub-1", property: "text", value: { kind: "text", text: "New" }
+  }], comp)[0].value, { kind: "text", text: "Old text" });
+  assert.equal(inverseTimelineCommands([{
+    command: "set_component_override", instance_id: "ci-1", subobject_id: "sub-1", property: "width", value: { kind: "width", width: 3 }
+  }], comp)[0].command, "clear_component_override");
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "clear_component_override", instance_id: "ci-1", subobject_id: "sub-1", property: "opacity"
+  }], comp)[0].value, { kind: "opacity", opacity: 0.5 });
+  assert.equal(inverseTimelineCommands([{
+    command: "clear_component_override", instance_id: "ci-1", subobject_id: "sub-1", property: "width"
+  }], comp), null);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_component_style_override", instance_id: "ci-1", style_id: "style-new"
+  }], comp)[0], { command: "set_component_style_override", instance_id: "ci-1", style_id: "style-old" });
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "clear_component_style_override", instance_id: "ci-1"
+  }], comp)[0], { command: "set_component_style_override", instance_id: "ci-1", style_id: "style-old" });
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_component_animation_intent", instance_id: "ci-1", intent_id: "intent-new"
+  }], comp)[0], { command: "set_component_animation_intent", instance_id: "ci-1", intent_id: "intent-old" });
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "clear_component_animation_intent", instance_id: "ci-1"
+  }], comp)[0], { command: "set_component_animation_intent", instance_id: "ci-1", intent_id: "intent-old" });
+  const noOverrides = { components: [{ instance_id: "ci-2" }] };
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_component_style_override", instance_id: "ci-2", style_id: "x"
+  }], noOverrides)[0], { command: "clear_component_style_override", instance_id: "ci-2" });
+  assert.equal(inverseTimelineCommands([{
+    command: "clear_component_style_override", instance_id: "ci-2"
+  }], noOverrides), null);
+  assert.equal(inverseTimelineCommands([{ command: "instantiate_component", instance: {} }], comp), null);
+  assert.equal(inverseTimelineCommands([{ command: "detach_component", instance_id: "ci-1" }], comp), null);
+});

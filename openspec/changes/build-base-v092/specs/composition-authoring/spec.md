@@ -144,6 +144,7 @@ The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits.
 - **WHEN** 点击撤销并以 RevN+1 为 base 预览、采用其逆命令
 - **THEN** 创建含先前 start/duration 的 RevN+2，旧 Revision 保留；重做再创建含新时点的 RevN+3，且工具条禁用/启用状态与 revision 同步，UI 草稿字段从新加载的 Revision 重同步
 - **AND** 时间轴可逆集合为 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item；场景/图层/动画可逆集合为 set_layer_text、set_scene_duration(fixed)、add_layer、remove_layer、set_layer_opacity、set_layer_transform、set_layer_asset、add_animation、remove_animation、set_primary_placement、set_canvas、add_manual_lock、remove_manual_lock、add_scene(sequential batch)、remove_scene(fixed，含 layers/animations 完整恢复)
+- **AND** 组件属性可逆集合为 set_component_slot（仅旧值存在时）、set_component_data_ref、set_component_override、clear_component_override、set_component_style_override、clear_component_style_override、set_component_animation_intent、clear_component_animation_intent；InstantiateComponent 与 DetachComponent 无安全逆命令，必须返回 null
 
 #### Scenario: 不可逆操作与漂移阻止错误撤销
 - **GIVEN** 最近一次 adopt 的命令没有已知逆操作，或当前 Revision 与栈顶记录的期望 Revision 不同

@@ -22,6 +22,26 @@ function findLayer(composition, sceneId, layerId) {
   return findScene(composition, sceneId)?.layers?.find((layer) => layer.id === layerId) ?? null;
 }
 
+function findComponent(composition, instanceId) {
+  return (composition?.components ?? [])
+    .find((instance) => instance.instance_id === instanceId) ?? null;
+}
+
+function componentOverrideValue(manual, property) {
+  if (!manual || typeof property !== "string") return null;
+  if (property === "transform" && manual.transform) return { kind: "transform", transform: clone(manual.transform) };
+  if (property === "opacity" && manual.opacity !== undefined) return { kind: "opacity", opacity: manual.opacity };
+  if (property === "text" && manual.text !== undefined) return { kind: "text", text: manual.text };
+  if (property === "color" && manual.color) return { kind: "color", color: clone(manual.color) };
+  if (property === "width" && manual.width !== undefined) return { kind: "width", width: manual.width };
+  if (property === "height" && manual.height !== undefined) return { kind: "height", height: manual.height };
+  if (property === "corner_radius" && manual.corner_radius !== undefined) {
+    return { kind: "corner_radius", corner_radius: manual.corner_radius };
+  }
+  if (property === "asset" && manual.asset) return { kind: "asset", asset: clone(manual.asset) };
+  return null;
+}
+
 export function inverseTimelineCommands(commands, composition) {
   if (!Array.isArray(commands) || commands.length === 0 || !composition) return null;
   if (commands.length === 2
@@ -167,6 +187,89 @@ export function inverseTimelineCommands(commands, composition) {
         .find((entry) => JSON.stringify(entry) === JSON.stringify(command.lock));
       if (!lock) return null;
       return [{ command: "add_manual_lock", lock: clone(lock) }];
+    }
+    case "set_component_slot": {
+      const instance = findComponent(composition, command.instance_id);
+      const previous = instance?.slot_values?.[command.slot_name];
+      if (!previous) return null;
+      return [{
+        command: "set_component_slot",
+        instance_id: command.instance_id,
+        slot_name: command.slot_name,
+        value: clone(previous)
+      }];
+    }
+    case "set_component_data_ref": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      return [{
+        command: "set_component_data_ref",
+        instance_id: command.instance_id,
+        data_ref: instance.data_ref ? clone(instance.data_ref) : null
+      }];
+    }
+    case "set_component_override": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      const manual = instance.manual_override?.[command.subobject_id];
+      const previous = componentOverrideValue(manual, command.property);
+      if (previous) {
+        return [{
+          command: "set_component_override",
+          instance_id: command.instance_id,
+          subobject_id: command.subobject_id,
+          property: command.property,
+          value: previous
+        }];
+      }
+      return [{
+        command: "clear_component_override",
+        instance_id: command.instance_id,
+        subobject_id: command.subobject_id,
+        property: command.property
+      }];
+    }
+    case "clear_component_override": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      const manual = instance.manual_override?.[command.subobject_id];
+      const previous = componentOverrideValue(manual, command.property);
+      if (!previous) return null;
+      return [{
+        command: "set_component_override",
+        instance_id: command.instance_id,
+        subobject_id: command.subobject_id,
+        property: command.property,
+        value: previous
+      }];
+    }
+    case "set_component_style_override": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      return instance.style_override
+        ? [{ command: "set_component_style_override", instance_id: command.instance_id, style_id: instance.style_override }]
+        : [{ command: "clear_component_style_override", instance_id: command.instance_id }];
+    }
+    case "clear_component_style_override": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      return instance.style_override
+        ? [{ command: "set_component_style_override", instance_id: command.instance_id, style_id: instance.style_override }]
+        : null;
+    }
+    case "set_component_animation_intent": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      return instance.animation_intent
+        ? [{ command: "set_component_animation_intent", instance_id: command.instance_id, intent_id: instance.animation_intent }]
+        : [{ command: "clear_component_animation_intent", instance_id: command.instance_id }];
+    }
+    case "clear_component_animation_intent": {
+      const instance = findComponent(composition, command.instance_id);
+      if (!instance) return null;
+      return instance.animation_intent
+        ? [{ command: "set_component_animation_intent", instance_id: command.instance_id, intent_id: instance.animation_intent }]
+        : null;
     }
     case "add_animation":
       return command.animation?.id
