@@ -1102,3 +1102,10 @@
 - 真机：Rev15→Ctrl+Z Rev16 duration6→Ctrl+Y Rev17 7→Ctrl+Z Rev18 6→Ctrl+Shift+Z Rev19 7；Spinner focused 时 Ctrl+Z 被忽略（Rev21 不变）。Rev22 add scene→Ctrl+Z Rev23 移除；修多步 bug 后 Rev23→24 duration8→25 添加 scene→Ctrl+Z Rev26（3→2 scenes，撤销仍 enabled）→Ctrl+Z Rev27（duration8→7）。CLI 确认，head=27。
 - 最终 build：app bins0.11s、desktop3m50s；zip 26,105,283 字节 SHA-256 c4d7e3c6bec29e064b095e978f40dfae7b3c350d7e3d81886868c76a391014a1；Host 55164 / desktop 2564。
 - 仍为会话内栈；非空 remove_scene 以及场景/图层/动画之外命令未覆盖。
+
+## 2026-12-23 收尾：R4-UI-19d remove_scene（含 layers/animations）完整恢复
+- history-commands：remove_scene(fixed) 逆命令由“仅空 scene”扩展为完整恢复批次：add_scene(原 duration)→add_layer 原顺序→add_animation→set_primary_placement 原 placement。RemoveScene 已被锁/组件/轨道引用阻止，无需复原这些。
+- 测试：history-commands 覆盖非空 scene 的完整逆命令列表（layer/animation/placement），Node 218 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
+- 真机 protocol19 fork r4-remove-scene-undo-acceptance（复制自 Rev27）：删除原 scene1 被“被 audio track item 引用”保护拒绝（正确）；新建 untracked scene `scene-1797970225951-1`（Rev2）→添加文本层（Rev3，layer-1797970237899-3，文本“新文本”）→删除选中场景（Rev4，3→2 scenes）→顶部 Undo（Rev5，2→3 scenes）。CLI 对照 Rev3/Rev5 的 scene JSON 完全相同、placement 相同，layer 内容恢复；head rev-c2ec35622c31-5，aggregate 5。
+- 最终 build：app bins0.42s、desktop4m32s；zip 26,105,133 字节 SHA-256 be8a28b2839b74a8c2e0678a1cce38a247f9b80b5c85a1c8e519e170041f0c95；Host 23460 / desktop 34924。
+- 仍为 session-only undo/redo 栈，非全部 CompositionCommand 覆盖。

@@ -159,12 +159,17 @@ export function inverseTimelineCommands(commands, composition) {
     case "remove_scene": {
       const scene = findScene(composition, command.scene_id);
       if (!scene || scene.duration?.kind !== "fixed" || !scene.duration.duration) return null;
-      if ((scene.layers ?? []).length > 0 || (scene.animations ?? []).length > 0) return null;
       const inverse = [{
         command: "add_scene",
         scene_id: command.scene_id,
         duration: clone(scene.duration.duration)
       }];
+      for (const layer of scene.layers ?? []) {
+        inverse.push({ command: "add_layer", scene_id: command.scene_id, layer: clone(layer) });
+      }
+      for (const animation of scene.animations ?? []) {
+        inverse.push({ command: "add_animation", scene_id: command.scene_id, animation: clone(animation) });
+      }
       const placement = composition.primary_scene_track?.placement;
       if (placement) inverse.push({ command: "set_primary_placement", placement: clone(placement) });
       return inverse;

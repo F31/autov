@@ -168,7 +168,7 @@ test("inverseTimelineCommands reverses layer and animation add/remove with full 
   }], comp), null);
 });
 
-test("inverseTimelineCommands reverses add_scene batches and empty remove_scene edits", () => {
+test("inverseTimelineCommands reverses add_scene batches and restores removed scene contents", () => {
   const comp = richComposition();
   const previous = comp.primary_scene_track.placement;
   const next = { mode: "sequential", ordered_refs: ["scene-1", "scene-2"], constraints: [] };
@@ -188,6 +188,11 @@ test("inverseTimelineCommands reverses add_scene batches and empty remove_scene 
     { command: "add_scene", scene_id: "scene-2", duration: rt(5000, 1000) },
     { command: "set_primary_placement", placement: { mode: "sequential", ordered_refs: ["scene-1", "scene-2"], constraints: [] } }
   ]);
-  assert.equal(inverseTimelineCommands([{ command: "remove_scene", scene_id: "scene-1" }], empty), null);
+  const restoreScene = inverseTimelineCommands([{ command: "remove_scene", scene_id: "scene-1" }], empty);
+  assert.equal(restoreScene[0].command, "add_scene");
+  assert.equal(restoreScene[1].command, "add_layer");
+  assert.deepEqual(restoreScene[1].layer, empty.scenes[0].layers[0]);
+  assert.equal(restoreScene[2].command, "add_animation");
+  assert.equal(restoreScene[3].command, "set_primary_placement");
   assert.deepEqual(previous.ordered_refs, ["scene-1"]);
 });

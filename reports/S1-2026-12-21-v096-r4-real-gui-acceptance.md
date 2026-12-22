@@ -488,3 +488,12 @@
    - CLI：Rev23 2 scenes dur7、Rev24 2 dur8、Rev25 3 dur8、Rev26 2 dur8、Rev27 2 dur7；head/aggregate=27。
 
 最终构建：zip 26,105,283 字节 SHA-256 c4d7e3c6bec29e064b095e978f40dfae7b3c350d7e3d81886868c76a391014a1；Host 55164 / desktop 2564；Node 218 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加真实验收：R4-UI-19d 删除含图层场景的完整 Undo
+
+63. **非空 remove_scene → add_scene/layers/animations/placement 恢复**
+   - protocol19 fork r4-remove-scene-undo-acceptance：先尝试删除含 audio track item 引用的原 scene1，被 Host 引用保护拒绝（候选操作失败，Revision 1 不变）；这是正确行为。
+   - 随后在当前 fork 用 UI 添加新 scene `scene-1797970225951-1`（Rev2，3 scenes），给它添加文本层（Rev3，1 图层，layer-1797970237899-3，文本“新文本”），删除选中场景（Rev4，scenes 3→2），点击顶部 Undo（Rev5，2→3 scenes）。
+   - CLI 对照：Rev1→5，head=rev-c2ec35622c31-5/aggregate5；Rev3 与 Rev5 的 scene JSON 字符串完全相同、primary placement ordered_refs 相同，恢复 layer ID/文本。
+
+最终构建：zip 26,105,133 字节 SHA-256 be8a28b2839b74a8c2e0678a1cce38a247f9b80b5c85a1c8e519e170041f0c95；Host 23460 / desktop 34924；Node 218 passed，Rust 389 passed / 2 ignored。

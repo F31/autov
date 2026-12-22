@@ -678,3 +678,6 @@
 
 ## 2026-12-23 R4-UI-19c Undo/Redo 快捷键/场景增删逆命令/多步修复
 - Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z、Ctrl+Y；输入框内不拦截；add_scene+placement 可逆，空 remove_scene 可逆；修复多步 undo redo 的 revision 期望。Node 218 passed，Rust 389 passed。真机 Rev23→24→25→Ctrl+Z Rev26→27，CLI 验证 scenes/duration。最终 zip 26,105,283 字节 SHA-256 c4d7e3c6bec29e064b095e978f40dfae7b3c350d7e3d81886868c76a391014a1；desktop3m50s、app bins0.11s。
+
+## 2026-12-23 R4-UI-19d remove_scene 完整恢复逆命令
+- remove_scene 逆命令支持含 layers/animations 的 fixed scene：add_scene→add_layer…→add_animation…→set_primary_placement。Node 218 passed，Rust 389 passed。真机 fork 新建 scene+文本层→删除→Undo，CLI 对照 scene JSON/placement 完全恢复。最终 zip 26,105,133 字节 SHA-256 be8a28b2839b74a8c2e0678a1cce38a247f9b80b5c85a1c8e519e170041f0c95；desktop4m32s、app bins0.42s。
