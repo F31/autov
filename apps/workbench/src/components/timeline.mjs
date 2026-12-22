@@ -1,5 +1,5 @@
 import { element } from "../dom.mjs";
-import { buildTimelineRows } from "../timeline-model.mjs";
+import { buildTimelineRowsFromResolved } from "../timeline-model.mjs";
 
 const PLAYHEAD_WIDTH = "2px";
 
@@ -16,7 +16,7 @@ function fixedPercent(value) {
 export function renderTimeline({
   document,
   copy,
-  composition,
+  resolvedTimeline,
   selection,
   playheadMs = 0,
   totalMs = 0,
@@ -28,7 +28,7 @@ export function renderTimeline({
   const timelineHead = element(document, "div");
   timelineHead.className = "timeline-head";
   timelineHead.append(element(document, "span", copy("timeline.title")), element(document, "span", copy("timeline.sequence")));
-  const model = buildTimelineRows(composition);
+  const model = buildTimelineRowsFromResolved(resolvedTimeline);
   const clipEnd = Math.max(
     0,
     ...[...model.visualClips, ...model.rows.flatMap((track) => track.clips)]

@@ -61,6 +61,7 @@ import { createChecksController } from "./checks-controller.mjs";
 import { createExportController } from "./export-controller.mjs";
 import { createWorkspaceUiController } from "./workspace-ui-controller.mjs";
 import { createRevisionController } from "./revision-controller.mjs";
+import { createTimelineController } from "./timeline-controller.mjs";
 import { createWorkspaceProjectsController } from "./workspace-projects-controller.mjs";
 import { createMediaUrl } from "./media-url.mjs";
 import { createAiSettingsController } from "./ai-settings-controller.mjs";
@@ -174,6 +175,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     setPlayheadMs: (next) => { context = { ...context, playheadMs: next }; },
     copy,
     render: () => render()
+  });
+  const timelineController = createTimelineController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context
   });
   const assetDetailController = createAssetDetailController({
     bridge,
@@ -816,9 +823,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             render();
           }
         }));
-        const totalMs = scenes.reduce((sum, scene) => sum + (
+        if (context.view === "timeline") timelineController.ensure(context);
+        const sceneTotalMs = scenes.reduce((sum, scene) => sum + (
           scene.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) * 1000 : 0
         ), 0);
+        const resolvedTotalMs = context.view === "timeline" && timelineController.resolved
+          ? durationSeconds(timelineController.resolved.total_duration) * 1000
+          : 0;
+        const totalMs = context.view === "timeline" && timelineController.resolved
+          ? resolvedTotalMs
+          : sceneTotalMs;
         const playheadMs = totalMs > 0 ? Math.min(context.playheadMs, totalMs) : 0;
         const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
         const transportView = renderTransport({
@@ -851,11 +865,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         });
         center.append(transportView.transport);
-        let timelineView = context.view === "timeline"
-          ? renderTimeline({
+        let timelineView = null;
+        let timelineFallback = null;
+        if (context.view === "timeline" && timelineController.resolved) {
+          timelineView = renderTimeline({
             document,
             copy,
-            composition: revisionController.revision?.composition,
+            resolvedTimeline: timelineController.resolved,
             selection: context.selection,
             playheadMs,
             totalMs,
@@ -873,14 +889,33 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               rememberCurrentPosition();
               render();
             }
-          })
-          : null;
+          });
+        } else if (context.view === "timeline") {
+          timelineFallback = element(document, "div");
+          timelineFallback.className = "timeline timeline-state";
+          timelineFallback.setAttribute("role", "status");
+          timelineFallback.setAttribute("aria-live", "polite");
+          timelineFallback.append(element(document, "p", copy(
+            timelineController.state === "error"
+              ? (timelineController.errorKey ?? "timeline.loadFailed")
+              : "timeline.loading"
+          )));
+          if (timelineController.state === "error") {
+            const retry = element(document, "button", copy("timeline.retry"));
+            retry.type = "button";
+            retry.className = "primary";
+            markFocusable(retry, "timeline.retry");
+            retry.addEventListener("click", () => timelineController.reload(context));
+            timelineFallback.append(retry);
+          }
+        }
         playback.setRefs({
           ...transportView.playbackRefs,
           playheads: timelineView?.playbackRefs?.playheads ?? [],
           playheadSpanMs: timelineView?.playbackRefs?.playheadSpanMs ?? 0
         });
         if (timelineView) center.append(timelineView);
+        if (timelineFallback) center.append(timelineFallback);
         center.append(element(document, "p", copy("stage.note")));
       }
 
@@ -1158,6 +1193,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assistant.reset();
     projectMenu.reset();
     revisionController.reset();
+    timelineController.reset();
     deliveriesController.reset();
     deliveryReview.reset();
     assetsController.reset();

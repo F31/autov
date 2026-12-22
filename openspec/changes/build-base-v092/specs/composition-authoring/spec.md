@@ -30,6 +30,30 @@ Project SHALL provide an `UpdateProjectGoal` HostRequest that updates the projec
 - **WHEN** 客户端尝试 UpdateProjectGoal
 - **THEN** Host 按既有项目只读约束拒绝更新，不修改 goal
 
+### Requirement: Resolved Timeline 只读合同
+Host SHALL provide read-only `ResolveTimeline` scoped by workspace, project, actor and optional revision (default head). Response SHALL include revision_id, total_duration, primary placements/gaps, and real track clips with stable ids, source, start, end and duration. It MUST be computed on demand, MUST NOT mutate a Revision, and MUST NOT invent absent audio/caption clips. Callers MUST NOT use it as writable.
+
+#### Scenario: 主场景轨解析包含 gap 与 track clips
+- **GIVEN** 一个 Revision 的 sequential primary placement 为 4s + 2s gap + 6s，且 audio track 有真实的 10s–14s clip
+- **WHEN** 客户端请求 ResolveTimeline（省略 revision_id）
+- **THEN** 响应的 placements 为 0–4s 与 6–12s，gaps 为 after_scene 开始的 2s gap，track clip 保留 stable item_id/source/start/end/duration
+- **AND** total_duration 覆盖 primary 与 track clip 的最大结束时间 14s
+- **AND** 不创建或修改 Revision
+
+#### Scenario: 指定 revision 与作用域失败
+- **GIVEN** 客户端指定该 project 的某个真实 revision_id
+- **WHEN** 请求 ResolveTimeline
+- **THEN** Host 返回该 revision 的只读解析结果；workspace 不匹配时返回 workspace_mismatch，其他项目/缺失 revision 被拒绝
+
+### Requirement: 时间轴前端消费 Host 解析结果
+前端 SHALL call ResolveTimeline for the current project revision. It MUST NOT recompute placement, gap or authoritative start/duration from Composition. It MUST show loading or localized error+retry until ready, reuse the result for the same project+revision, ignore stale responses, and clear on project switch.
+
+#### Scenario: 时间轴前端不重复解析权威时间
+- **GIVEN** 前端进入时间轴视图
+- **THEN** 它调用 ResolveTimeline 并只在 ready 后把 placements/gaps/tracks 格式化为显示行
+- **AND** 请求中/失败时显示 loading 或本地化错误与重试，不退回本地 placement/gap 计算
+- **AND** 同一 project+revision 的重复渲染复用结果，迟到响应不覆盖较新的 revision，切换项目清空结果
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

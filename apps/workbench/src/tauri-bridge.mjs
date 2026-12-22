@@ -136,6 +136,20 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async resolveTimeline({ actorId, projectId, revisionId = null }) {
+      const request = {
+        method: "resolve_timeline",
+        workspace_id: workspaceId,
+        project_id: requireProject(projectId),
+        actor_id: requireActor(actorId)
+      };
+      if (revisionId) request.revision_id = revisionId;
+      const content = await call(request, "resolved_timeline");
+      if (!content || !content.revision_id || !content.primary_scene_track || !Array.isArray(content.tracks)) {
+        throw new HostContractError("Host resolved timeline response is incomplete");
+      }
+      return content;
+    },
     async saveResumePosition({ actorId, projectId, revisionId, view, selection, playheadMs }) {
       const content = await call(
         {

@@ -36,4 +36,5 @@ pub mod semantic;
 pub mod semantic_source;
 pub mod speech;
 pub mod time;
+pub mod timeline;
 pub mod worker;

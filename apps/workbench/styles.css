@@ -867,3 +867,16 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 @media (max-width: 700px) {
   .brief-fields { grid-template-columns: 1fr; }
 }
+
+/* R4 Resolved Timeline loading/error state */
+.timeline-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--sub);
+}
+.timeline-state p { margin: 0; }

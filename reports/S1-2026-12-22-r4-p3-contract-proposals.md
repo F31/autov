@@ -1,6 +1,6 @@
 # R4-P3 合同提案：视频目标更新与只读 Resolved Timeline
 
-> 状态：**Partially accepted and implemented (2026-12-22)**。用户指示按推荐方案推进：D1–D3 的 UpdateProjectGoal 已实现并真机验收；ResolvedTimeline 仍为 Proposed，未实现。
+> 状态：**Accepted and implemented (2026-12-22)**。用户指示按推荐方案推进：UpdateProjectGoal（D1–D3）与 ResolvedTimeline（D4/D5 只读部分）均已实现并完成契约/真机验证；ResolvedTimeline 可写编辑仍明确不在本次范围。
 > 日期：2026-12-22
 > 依据：R4 指南 §03（四视图/选区/右侧编辑）、§05（AI/检查边界）、R4 gap plan Phase 2–3；现有 contracts/Autov Host 合同。
 > 当前前端已完成：R4-UI-01/02 四视图与左栏折叠、R4-UI-03 项目条、R4-UI-04/05 创作方案/脚本分镜、R4-UI-06/07 动画 Inspector 与时间轴视觉层、R4-UI-09 反馈分层、R4-UI-11 助手固定、R4-UI-12/13/14 公共页面/图标/响应式。
@@ -123,5 +123,5 @@ HostRequest::ResolveTimeline(ResolveTimelineRequest)
 - 前端已接入：brief 表单（标题/描述/fps/画幅/目标时长/受众/风格/旁白/字幕）→ projectOps.goalDraft → `updateProjectGoal`；带 dirty/saving/saved/invalid/failed 状态、focus key 与 project_metadata_conflict 本地化错误。未做预演/候选；按 D1 是直接 metadata CAS 保存。
 - 验证：Rust 全量 **382 passed / 2 ignored / 0 failed**（新增 UpdateProjectGoal 合约测试）；workbench Node **180 passed / 0 failed**（新增 bridge/controller/app 测试）；真实 GUI 修改目标标题/30fps/1920×1080/45s/受众/风格/旁白+字幕并保存显示“视频目标已保存”；CLI 核对 metadata_version 1→2、aggregate_version 11 与 head Revision 11 未变，全部新字段持久化。
 - 构建：桌面 release 18m01s；补重建 `autov-app --bins`（Host/CLI）15m18s 后协议 13 才与桌面匹配；最新 zip 25,734,652 字节，SHA-256 ab7ecb8b25d9ba2aa973cc4e41e5f808ede5a7fe6ba8932045d7397f32a33726。
-- **ResolvedTimeline 未实现（仍 Proposed）**：D4/D5 的请求/响应范围、可写编辑边界尚待后续按同一顺序推进；时间轴仍用现有本地只读投影，不宣称 ResolvedTimeline/可写时间轴已完成。
-- 真实 GUI 多宽度/读屏/两窗口并发等仍未专项完成；本报告不把它们视为通过。
+- **ResolvedTimeline 只读解析已实现（2026-12-22，协议保持 13）**：新增 contracts/timeline.rs 的 `ResolveTimelineRequest{workspace_id,project_id,actor_id,revision_id?}`、`ResolvedTimelineView{revision_id,total_duration,primary_scene_track{items/placements/gaps},tracks{id,kind,z_order,muted,locked,clips}}`；core `timeline::resolve_timeline` 验证 project workspace、revision 归属与 actor，复用 `Composition::resolve_primary_timeline()`，输出 gaps 与真实 track clips，total_duration 取 primary 与 track end 最大值；HostRequest::ResolveTimeline/service dispatch 已接入。前端新增 timeline-controller（按 projectId:revisionId 缓存、ensure 一次、迟到 epoch 隔离、errorKey、reload、reset）；bridge resolveTimeline；timeline-model 仅 `buildTimelineRowsFromResolved` 格式化 Host 结果，不再本地解 placement/gap；timeline 组件消费 resolvedTimeline；app 以 Host `total_duration` 作为 timeline span，loading/error+retry 占位。\n- ResolvedTimeline 验证：Rust 合约测试 resolved_timeline_projects_primary_gaps_and_track_clips（placements 0–4/6–12s、gap 2s、audio clip 10–14s、total 14s、revision 指定、workspace_mismatch）；Node 全量 **182 passed / 0 failed**（新增 timeline-controller + bridge resolved 映射）；Rust 全量 **383 passed / 2 ignored / 0 failed**。真机首次发现 `max(scene 总和, resolved)` 误用使 span 仍为 10s，已修正只用 Host total；重建后真机时间轴显示 `0.0 秒 / 5.0 秒`，刻度 0.0/1.3/2.5/3.8/5.0s，真实 clip 与未绑定提示正常。最终 zip 25,884,311 字节，SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e；Host 55724 / desktop 22368。
+- ResolvedTimeline **可写剪辑/移动/裁切命令仍不在本次范围**（D5 另立项）；本轮仅只读解析与展示。\n- 真实 GUI 多宽度/读屏/两窗口并发等仍未专项完成；本报告不把它们视为通过。

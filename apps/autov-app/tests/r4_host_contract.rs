@@ -544,3 +544,127 @@ fn r4_host_round_trip_covers_drafts_proposals_lifecycle_versions_and_backup(
     ));
     Ok(())
 }
+
+#[test]
+fn resolved_timeline_projects_primary_gaps_and_track_clips(
+) -> Result<(), Box<dyn std::error::Error>> {
+    use autov_contracts::composition::{
+        Canvas, Color, Composition, DurationSpec, PlacementMode, Scene, SequenceConstraint, Track,
+        TrackItem, TrackItemSource, TrackKind,
+    };
+    use autov_contracts::ids::{SceneId, TrackId, TrackItemId};
+    use autov_contracts::time::RationalTime;
+    use autov_contracts::timeline::ResolveTimelineRequest;
+
+    let directory = TestDir::new("r4-resolve-timeline")?;
+    let service = service(&directory);
+    let project_id = ProjectId::new("timeline-project")?;
+    let a = SceneId::new("scene-a")?;
+    let b = SceneId::new("scene-b")?;
+    let mut composition = Composition::empty(Canvas::new(1920, 1080, Color::opaque(0, 0, 0))?)?;
+    for (id, seconds) in [(a.clone(), 4), (b.clone(), 6)] {
+        composition.scenes.push(Scene {
+            id,
+            duration: DurationSpec::fixed(RationalTime::new(seconds, 1, 1)?)?,
+            layers: Vec::new(),
+            animations: Vec::new(),
+        });
+    }
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![a.clone(), b.clone()],
+        constraints: vec![SequenceConstraint::Gap {
+            after_scene: a.clone(),
+            duration: RationalTime::new(2, 1, 1)?,
+        }],
+    };
+    composition.tracks.push(Track {
+        id: TrackId::new("audio-main")?,
+        kind: TrackKind::Audio,
+        z_order: 2,
+        muted: true,
+        locked: false,
+        items: vec![TrackItem {
+            id: TrackItemId::new("voice-1")?,
+            source: TrackItemSource::Scene {
+                scene_id: a.clone(),
+            },
+            start: RationalTime::new(10, 1, 1)?,
+            duration: RationalTime::new(4, 1, 1)?,
+            source_range: None,
+        }],
+    });
+    composition.validate()?;
+    let created = match service.handle(HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+        workspace_id: workspace_id(),
+        project_id: Some(project_id.clone()),
+        name: "Timeline project".to_owned(),
+        goal: VideoGoalSpec::new("Timeline project"),
+        initial_composition: Some(composition),
+        actor: "test".to_owned(),
+    }))) {
+        HostResponse::ProjectCreated(created) => created,
+        other => panic!("project create failed: {other:?}"),
+    };
+    let revision_id = created.initial_revision.revision_id.clone();
+    let request = ResolveTimelineRequest {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+        actor_id: "test".to_owned(),
+        revision_id: None,
+    };
+    let resolved = match service.handle(HostRequest::ResolveTimeline(request)) {
+        HostResponse::ResolvedTimeline(view) => view,
+        other => panic!("unexpected timeline response: {other:?}"),
+    };
+    assert_eq!(resolved.revision_id, revision_id);
+    assert_eq!(resolved.total_duration, RationalTime::new(14, 1, 1)?);
+    assert_eq!(resolved.primary_scene_track.placements.len(), 2);
+    assert_eq!(resolved.primary_scene_track.placements[0].scene_id, a);
+    assert_eq!(
+        resolved.primary_scene_track.placements[0].start,
+        RationalTime::new(0, 1, 1)?
+    );
+    assert_eq!(
+        resolved.primary_scene_track.placements[1].start,
+        RationalTime::new(6, 1, 1)?
+    );
+    assert_eq!(resolved.primary_scene_track.gaps.len(), 1);
+    assert_eq!(resolved.primary_scene_track.gaps[0].after_scene, a);
+    assert_eq!(
+        resolved.primary_scene_track.gaps[0].duration,
+        RationalTime::new(2, 1, 1)?
+    );
+    assert_eq!(resolved.tracks.len(), 1);
+    assert_eq!(resolved.tracks[0].kind, TrackKind::Audio);
+    assert_eq!(resolved.tracks[0].id, TrackId::new("audio-main")?);
+    assert!(resolved.tracks[0].muted);
+    assert_eq!(resolved.tracks[0].clips.len(), 1);
+    let clip = &resolved.tracks[0].clips[0];
+    assert_eq!(clip.item_id, TrackItemId::new("voice-1")?);
+    assert_eq!(clip.start, RationalTime::new(10, 1, 1)?);
+    assert_eq!(clip.end, RationalTime::new(14, 1, 1)?);
+    assert!(matches!(clip.source, TrackItemSource::Scene { .. }));
+
+    let explicit_revision = service.handle(HostRequest::ResolveTimeline(ResolveTimelineRequest {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+        actor_id: "test".to_owned(),
+        revision_id: Some(revision_id),
+    }));
+    assert!(matches!(
+        explicit_revision,
+        HostResponse::ResolvedTimeline(_)
+    ));
+
+    let mismatch = service.handle(HostRequest::ResolveTimeline(ResolveTimelineRequest {
+        workspace_id: WorkspaceId::new("other-workspace")?,
+        project_id,
+        actor_id: "test".to_owned(),
+        revision_id: None,
+    }));
+    assert!(matches!(
+        mismatch,
+        HostResponse::Error(error) if error.code == ErrorCode::WorkspaceMismatch
+    ));
+    Ok(())
+}

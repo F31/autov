@@ -999,3 +999,11 @@
 - 真机：brief 显示真实可编辑字段；修改标题为“R4真实验收-20261221 · 目标更新”，30fps、1920×1080、45s、受众 R4 验收受众、风格 技术教程、旁白/字幕 true，点击保存显示“视频目标已保存”；CLI 核对 project-1797821123512 metadata_version 1→2、aggregate_version 11、head rev-a8fc2c4f5ffd-11/Revision 11 未变、goal 全部字段持久化。
 - 构建：desktop release 18m01s；补重建 autov-app --bins 15m18s 解决旧 protocol-12 Host 导致握手失败（早期误用旧 dist Host 显示项目数据读取失败）；最终 zip 25,734,652 字节，SHA-256 ab7ecb8b25d9ba2aa973cc4e41e5f808ede5a7fe6ba8932045d7397f32a33726。
 - ResolvedTimeline 仍为 Proposed/未实现；CLI 尚未加 goal 更新子命令；多宽度/读屏/并发等未专项通过。
+
+## 2026-12-22 实现：ResolvedTimeline 只读合同与前端口径迁移
+- 合同：新增 contracts/timeline.rs：ResolveTimelineRequest（workspace_id/project_id/actor_id/revision_id?）、ResolvedTimelineView（revision_id/total_duration/primary_scene_track[id,muted,locked,placements,gaps]/tracks[id,kind,z_order,muted,locked,clips[id,source,start,end,duration,source_range]]）；HostRequest::ResolveTimeline 与 HostResponse::ResolvedTimeline（协议保持 13）。
+- Core：timeline::resolve_timeline 校验 workspace/actor/revision 归属，复用 composition.resolve_primary_timeline()，显式生成 gaps，返回真实 track clips；total_duration = primary 与所有 track clip end 最大值；不写 Revision。
+- 前端：bridge.resolveTimeline（校验 ResolvedTimeline 形状）；新增 timeline-controller（按 projectId:revisionId 缓存、ensure/reload/reset、迟到 epoch 隔离、errorKey）；app timeline 视图 ensure，span 只取 Host total_duration；loading/error+重试；项目切 reset；timeline-model 改为 buildTimelineRowsFromResolved 只做显示格式化（不再本地解析 placement/gap）；timeline 组件改用 resolvedTimeline。
+- 测试：Rust 新增 resolved_timeline_projects_primary_gaps_and_track_clips（placements 0–4/6–12、2s gap、audio clip 10–14、total 14、显式 revision、workspace mismatch）；Node 新增 timeline-controller 状态/迟到/重试/reset 与 bridge resolved 映射，更新 timeline-model/timeline/app fixtures。Node 全量 182 passed / 0 failed；Rust 全量 383 passed / 2 ignored / 0 failed；OpenSpec 8 passed。
+- 真机：首次实现错误地用 max(scene 总和=10s, resolved.total=5s) 导致 span 仍 10s；修正为 timeline 视图只用 Host total。重建 desktop 2m22s 后真机显示 `0.0 秒 / 5.0 秒`，刻度 0.0/1.3/2.5/3.8/5.0s，scene clip 0.0s 起 5.0s，旁白/字幕未绑定提示，无 loading/error。ResolvedTimeline 可写编辑仍未实现。
+- 最终构建：先重建 app bins（15m20s，含 resolve_timeline Host）、desktop 13m38s；span 修正后 desktop 重建 2m22s。最终 zip 25,884,311 字节 SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e；Host 55724 / desktop 22368。

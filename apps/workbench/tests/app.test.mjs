@@ -93,6 +93,36 @@ function textOf(root) {
   return descendants(root).map((node) => node.textContent).join("\n");
 }
 
+
+function rationalTime(ticks) {
+  return { ticks, timebase_num: 1, timebase_den: 1 };
+}
+
+function resolvedTimelineFixture({ revisionId = "r7", placements = [{ sceneId: "scene-1", start: 0, duration: 5 }], gaps = [], tracks = [], total = 5 } = {}) {
+  return {
+    revision_id: revisionId,
+    total_duration: rationalTime(total),
+    primary_scene_track: {
+      id: "primary-scene-track",
+      muted: false,
+      locked: false,
+      placements: placements.map((placement, index) => ({
+        scene_id: placement.sceneId,
+        start: rationalTime(placement.start),
+        end: rationalTime(placement.start + placement.duration),
+        duration: rationalTime(placement.duration),
+        placement_index: index
+      })),
+      gaps: gaps.map((gap) => ({
+        after_scene: gap.afterScene,
+        start: rationalTime(gap.start),
+        end: rationalTime(gap.start + gap.duration),
+        duration: rationalTime(gap.duration)
+      }))
+    },
+    tracks
+  };
+}
 function clickButton(document, label) {
   const node = descendants(document.root).find((item) =>
     item.tagName === "button" && (item.textContent === label || item.textContent.startsWith(label)));
@@ -927,6 +957,7 @@ test("brief and animation views show view-specific real project and layer proper
   const document = new FakeDocument();
   let opacityPreviewRequest;
   const bridge = {
+    async resolveTimeline() { return resolvedTimelineFixture(); },
     async listProjects() {
       return {
         projects: [{
@@ -1218,6 +1249,7 @@ test("editor positions survive project switches and a workbench restart without 
     { project_id: "p2", name: "Two", head_revision_id: "r8", head_revision_number: 8 }
   ];
   const bridge = {
+    async resolveTimeline() { return resolvedTimelineFixture(); },
     async listProjects() { return { projects }; },
     async listEditingDrafts() { return []; }
   };
@@ -1711,6 +1743,7 @@ test("switching projects waits for an in-flight draft save to finish", async () 
 test("view-specific center surfaces and the collapsible left pane are real and independent", async () => {
   const document = new FakeDocument();
   const bridge = {
+    async resolveTimeline() { return resolvedTimelineFixture(); },
     async listProjects() {
       return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
     },
@@ -1764,6 +1797,7 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   assert.equal(hasClass("timeline"), false);
   assert.ok(leftPane());
   controller.changeView("timeline");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(hasClass("previewtoolbar"), true);
   assert.equal(hasClass("timeline"), true);
   controller.changeView("brief");
@@ -1805,6 +1839,9 @@ test("project bar back button opens My projects without changing the active proj
 test("timeline track clip selection uses the working Host composition selection", async () => {
   const document = new FakeDocument();
   const bridge = {
+    async resolveTimeline() {
+      return resolvedTimelineFixture({ total: 9, tracks: [{ id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, clips: [{ item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rationalTime(0), end: rationalTime(2), duration: rationalTime(2) }] }] });
+    },
     async listProjects() {
       return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
     },
@@ -1838,11 +1875,14 @@ test("timeline track clip selection uses the working Host composition selection"
   await controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   controller.changeView("timeline");
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const nodes = [];
   const visit = (node) => { nodes.push(node); for (const child of node.children ?? []) visit(child); };
   visit(document.root);
   const timeline = nodes.find((node) => node.className === "timeline");
   assert.ok(timeline);
+  const scrub = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Playhead (seconds)");
+  assert.equal(scrub.max, "9");
   const clips = nodes.filter((node) => node.className === "track-clip" && node.tagName === "button");
   assert.equal(clips.length, 2);
   clips[1].dispatch("click");

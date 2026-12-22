@@ -328,14 +328,17 @@ test("script workspace and timeline components consume real scenes/layers throug
   const timeline = renderTimeline({
     document,
     copy: (key) => key,
-    composition: {
-      scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } } }],
-      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
+    resolvedTimeline: {
+      revision_id: "r7",
+      total_duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
+      primary_scene_track: {
+        id: "primary", muted: false, locked: false,
+        placements: [{ scene_id: "scene-1", start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, end: { ticks: 2, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 }, placement_index: 0 }],
+        gaps: []
+      },
       tracks: [{
-        id: "audio-1",
-        kind: "audio",
-        z_order: 0,
-        items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }]
+        id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false,
+        clips: [{ item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, end: { ticks: 2, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }]
       }]
     },
     selection: { kind: "scene", sceneId: "scene-1" },
@@ -1097,12 +1100,17 @@ test("timeline scales clips by real seconds and exposes movable playhead refs", 
   const timeline = renderTimeline({
     document,
     copy: (key) => key,
-    composition: {
-      scenes: [
-        { id: "a", duration: { kind: "fixed", duration: { ticks: 4, timebase_num: 1, timebase_den: 1 } } },
-        { id: "b", duration: { kind: "fixed", duration: { ticks: 6, timebase_num: 1, timebase_den: 1 } } }
-      ],
-      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["a", "b"] } },
+    resolvedTimeline: {
+      revision_id: "r7",
+      total_duration: { ticks: 10, timebase_num: 1, timebase_den: 1 },
+      primary_scene_track: {
+        id: "primary", muted: false, locked: false,
+        placements: [
+          { scene_id: "a", start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, end: { ticks: 4, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 4, timebase_num: 1, timebase_den: 1 }, placement_index: 0 },
+          { scene_id: "b", start: { ticks: 4, timebase_num: 1, timebase_den: 1 }, end: { ticks: 10, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 6, timebase_num: 1, timebase_den: 1 }, placement_index: 1 }
+        ],
+        gaps: []
+      },
       tracks: []
     },
     selection: { kind: "none" }

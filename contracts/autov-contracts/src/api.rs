@@ -46,6 +46,7 @@ use crate::proposal::{
     PreviewChangeResult, ProposalRecord,
 };
 use crate::time::Fps;
+use crate::timeline::{ResolveTimelineRequest, ResolvedTimelineView};
 use serde::{Deserialize, Serialize};
 
 pub const HOST_PROTOCOL_VERSION: u32 = 13;
@@ -303,6 +304,7 @@ pub enum HostRequest {
     RevisionGet {
         revision_id: RevisionId,
     },
+    ResolveTimeline(ResolveTimelineRequest),
     SaveDraft(SaveDraftRequest),
     ListEditingDrafts {
         workspace_id: WorkspaceId,
@@ -480,6 +482,7 @@ pub enum HostResponse {
     ExportPrepared(PreparedExport),
     ExportBound(ExportBinding),
     Revision(Option<Revision>),
+    ResolvedTimeline(ResolvedTimelineView),
     CommandsApplied(CommandResult),
     ComponentDetachPreview(ComponentDetachPreview),
     ArtifactsAdopted(AdoptPreparedArtifactsResult),

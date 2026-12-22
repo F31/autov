@@ -27,6 +27,7 @@ use autov_core::plan_support::{
     LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL,
 };
 use autov_core::project;
+use autov_core::timeline;
 use autov_core::transaction::within_transaction;
 use autov_core::{
     backup, capability_disclosure, capability_registry, checks, component_detach, component_packs,
@@ -354,6 +355,12 @@ impl HostService {
                 Ok(HostResponse::Revision(project::get_revision(
                     &mut uow,
                     &revision_id,
+                )?))
+            }
+            HostRequest::ResolveTimeline(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ResolvedTimeline(timeline::resolve_timeline(
+                    &mut uow, &request,
                 )?))
             }
             HostRequest::SaveDraft(request) => {

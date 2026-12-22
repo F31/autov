@@ -639,3 +639,6 @@
 
 ## 2026-12-22 P3 UpdateProjectGoal（协议 13）
 - 新增 VideoGoalSpec 可选字段 + UpdateProjectGoal CAS 合同/仓储/服务/桥接 + brief 可编辑表单；Node 180 passed，Rust 382 passed / 2 ignored。桌面 release 18m01s，后重建 autov-app --bins 15m18s 使 Host/CLI 与 desktop 同协议 13；最终 zip 25,734,652 字节 SHA-256 ab7ecb8b25d9ba2aa973cc4e41e5f808ede5a7fe6ba8932045d7397f32a33726，17 manifest/18 checksum 一致。真机保存目标成功，metadata_version 1→2、head Revision 11/aggregate 11 未变。
+
+## 2026-12-22 ResolvedTimeline 只读解析
+- 新增 ResolveTimeline 合同/core/bridge/timeline-controller，时间轴改为只消费 Host 解析并仅用 Host total_duration；Node 182 passed，Rust 383 passed / 2 ignored。两段构建：app bins 15m20s、desktop 13m38s；span 修正后 desktop 2m22s。最终 zip 25,884,311 字节 SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e，17 manifest/18 checksum 一致；真机时间轴 span 5.0s、刻度 0.0/1.3/2.5/3.8/5.0s。

@@ -364,3 +364,12 @@
    - 真机在创作方案编辑：标题 → “R4真实验收-20261221 · 目标更新”，帧率 30，画布 1920×1080，目标时长 45s，受众 “R4 验收受众”，风格 “技术教程”，旁白与字幕 CheckBox 切换；点击“保存视频目标”显示“视频目标已保存”，右侧视频设置摘要更新（30 FPS / 1920 × 1080）。
    - CLI 核对：metadata_version=2、aggregate_version=11、head_revision_id=rev-a8fc2c4f5ffd-11 / head_revision_number=11 未变；goal 持久化含 target_duration {ticks:45000,timebase_num:1,timebase_den:1000}、audience、style、narration_enabled=true、subtitle_enabled=true 和 30/1 fps、1920/1080。
    - 首次构建后桌面新协议 13 与 dist 内旧协议 12 Host 不一致，出现“项目数据读取失败”；重建 autov-app --bins（Host/CLI）并重新打包后，`autov info --workspace target/autov-demo-workspace` 返回 protocol_version 13，正常恢复原项目与 Revision 11。
+
+## 2026-12-22 追加真实验收：ResolvedTimeline 只读
+
+50. **Host-resolved 时间轴与 span 修正**
+   - 首次重建（app bins 15m20s + desktop 13m38s）后真机时间轴由 Host resolved 数据渲染；发现 app 用 `max(scene 总和=10s, resolved.total_duration=5s)` 保留了旧 10s span，与 Host 解析的 primary placement 不一致。
+   - 修正 app 在 timeline 视图只用 resolved.total_duration，重建 desktop（2m22s）重启后：时间轴时间为 0.0s/1.3s/2.5s/3.8s/5.0s，transport 显示 `0.0 秒 / 5.0 秒`，画面 clip `镜头 scene-1797822507658-1 · 0.0s 起 · 5.0s`，旁白/字幕未绑定提示保留，无 loading/error。旧 `0.0 秒 / 10.0 秒` 不再出现。
+   - 附加：Host 合约测试验证 gap 与真实 track clips（4s+2s gap+6s、audio 10–14s、total 14s）；真实 demo 画面仅 1 个 primary placement、无附加 tracks，因此真机未显示 gap/track 行。
+
+最终构建：zip 25,884,311 字节，SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e；Host 55724 / desktop 22368；Node 182 passed，Rust 383 passed / 2 ignored，OpenSpec 8 passed。

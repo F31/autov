@@ -53,8 +53,9 @@
    - `components/script-workspace.mjs`：脚本分镜主内容面（script index + detail 双栏）；索引显示镜头序号、真实 scene.id、时长/图层/口播摘要/局部问题角标；详情只展示当前选中镜头的口播脚本行（按稳定 scene/layer id 选中，aria-pressed）、图层类别数、动画数、进入动画编辑（仅当前镜头）与顺序前移/后移（仅当前镜头，边界禁用）；所有选择/调序经注入回调，不直接写 Revision。原 `storyboard.mjs` 列表实现删除。
    - `components/brief-workspace.mjs`：创作方案主内容面（可编辑 VideoGoalSpec）；标题/描述/fps/画幅/目标时长/受众/风格/旁白/字幕经受控输入回调写入 projectOps.goalDraft；`保存视频目标` 调用 Host `UpdateProjectGoal`（metadata_version CAS，不改 Revision/Composition）；显示 dirty/saving/saved/invalid/failed 状态；“下一步”含查看脚本分镜；全部输入有稳定 focus key。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
-   - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；新增真实时间刻度尺（按 spanSeconds 五等分）、按 duration 等比例的绝对定位 clip（left/width 百分比）、真实 playhead 指示（playheadMs/span；返回 playbackRefs.playheads 供播放 tick/拖动时直接移动）；视觉镜头 clip 可点击选 scene，真实 track clip 通过 onSelectClip(trackId, clipId) 选择 EditorContext kind=clip（app 在 timeline 视图接入）；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
-   - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。
+   - `components/timeline.mjs`：时间轴真实只读投影，消费 Host `ResolvedTimeline`（不再读取 composition 自行解析 placement/gap）；按 span 五等分刻度、按 duration 等比例 clip、playhead 及 playbackRefs；保留 scene clip 选择、真实 track clip onSelectClip(trackId,clipId) 与未绑定 audio/caption 提示；resolved 未就绪时不渲染该组件（app 显示 loading/error+重试）。
+   - `timeline-model.mjs`：`buildTimelineRowsFromResolved` 只把 Host 返回的 placements/gaps/tracks/clips 格式化成显示 row/clip；不再本地计算 placement、gap 或权威 start/duration。
+   - `timeline-controller.mjs`：按 projectId:revisionId 缓存 ResolvedTimeline 请求；ensure 只发一次、迟到响应按 epoch/context 隔离、errorKey 本地化、reload 重试、reset 清项目；保证同一 project+revision 重复 render 复用。
    - `components/stage-canvas.mjs`：预览工具条与 canvas；真实 Text/Rect/Image 属性生成 DOM 样式；Image 图层通过注入 mediaUrl(content_hash) 在图层按钮内渲染真实 `img`（src 为受控 autov-media URL、alt 为真实 asset id），无 adapter/不支持类型回退文案占位；图层选择通过 onSelectLayer 回调，不持有状态。
    - `components/transport.mjs`：播放/上一/下一/scrub/timecode 控件；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 状态归工作台。
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。

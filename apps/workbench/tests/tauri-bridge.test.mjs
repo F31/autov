@@ -557,3 +557,35 @@ test("Tauri bridge maps UpdateProjectGoal metadata CAS requests", async () => {
     actor: "alice"
   });
 });
+
+test("Tauri bridge maps ResolveTimeline requests and validates the resolved view shape", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    return {
+      response: "resolved_timeline",
+      content: {
+        revision_id: "r7",
+        total_duration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+        primary_scene_track: { id: "primary", muted: false, locked: false, placements: [], gaps: [] },
+        tracks: []
+      }
+    };
+  }, { workspaceId: "ws-session" });
+  const view = await bridge.resolveTimeline({ actorId: "alice", projectId: "p1", revisionId: "r7" });
+  assert.equal(view.revision_id, "r7");
+  assert.deepEqual(requests[0], {
+    method: "resolve_timeline",
+    workspace_id: "ws-session",
+    project_id: "p1",
+    actor_id: "alice",
+    revision_id: "r7"
+  });
+  await bridge.resolveTimeline({ actorId: "alice", projectId: "p1" });
+  assert.equal(Object.hasOwn(requests[1], "revision_id"), false);
+  const incomplete = createTauriBridge(async () => ({
+    response: "resolved_timeline",
+    content: { revision_id: "r7", tracks: [] }
+  }), { workspaceId: "ws-session" });
+  await assert.rejects(() => incomplete.resolveTimeline({ actorId: "alice", projectId: "p1", revisionId: "r7" }), /resolved timeline response is incomplete/);
+});
