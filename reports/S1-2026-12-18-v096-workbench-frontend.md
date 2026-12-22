@@ -1116,3 +1116,10 @@
 - 测试：edit-history-session 2；candidate persist/hydrate；app 跨重启 hydration。Node 222 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
 - 真机两次重启：fork r4-remove-scene-undo-acceptance Rev5 dur7→dur8 采用 Rev6→Undo enabled→停止 Host/desktop 同 workspace 重启→恢复 Rev6 后 Undo 自动 enabled→Undo Rev7/dur7→再次重启→Redo 自动 enabled→Redo Rev8/dur8；CLI 验证 head/aggregate=8，Rev5 7/Rev6 8/Rev7 7/Rev8 8。
 - 最终 build：app bins1.03s、desktop3m23s；zip 26,107,086 字节 SHA-256 76b9f5651bd2a3b572d999c62e997a33c84a741ea6a4c7fbdc610d287021fecf；Host 39084 / desktop 52820。
+
+## 2026-12-23 收尾：R4-UI-19f 剩余非组件命令逆覆盖
+- history-commands 新增 4 类逆命令：set_canvas←原 canvas；set_layer_asset←原 image layer asset；add_manual_lock↔remove_manual_lock（原 lock 匹配）。至此所有 22 类非组件 CompositionCommand 都有逆命令生成；组件实例类命令仍未覆盖并清栈。
+- 测试：history-commands 新增 1 个测试含 4 类逆命令与 missing lock null；Node 223 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
+- 真机：protocol19 fork r4-remove-scene-undo-acceptance 候选高级命令 JSON 设 set_canvas 1280×720→预览改动（影响1对象·3场景·0警告）→采用 Rev9（画面规格1280×720）→Undo Rev10（1920×1080）→Redo Rev11（1280×720）；CLI 确认 Rev8/9/10/11 canvas、scenes=3、tracks=1 未变，head=11。
+- 最终 build：app bins0.61s、desktop3m02s；zip 26,107,088 字节 SHA-256 90b67d51af780bedfcc3749a91a82e8f8beb2524c3ac601d45702fc64cc3d774；Host 38352 / desktop 4740。
+- set_layer_asset / manual lock 没有既有 UI 入口，仅单元/逆命令测试；组件实例命令仍不支持。

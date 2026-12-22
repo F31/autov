@@ -196,3 +196,34 @@ test("inverseTimelineCommands reverses add_scene batches and restores removed sc
   assert.equal(restoreScene[3].command, "set_primary_placement");
   assert.deepEqual(previous.ordered_refs, ["scene-1"]);
 });
+
+test("inverseTimelineCommands restores canvas, image asset and manual lock edits", () => {
+  const lock = { scene_id: "scene-1", layer_id: "layer-1", property: "text" };
+  const comp = {
+    canvas: { width: 1920, height: 1080, background: { r: 1, g: 2, b: 3, a: 255 } },
+    scenes: [{
+      id: "scene-1",
+      duration: { kind: "fixed", duration: rt(5000, 1000) },
+      layers: [{ id: "layer-1", opacity: 1, transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 }, content: { kind: "image", asset: { asset_id: "asset-1", content_hash: "hash-1" } } }],
+      animations: []
+    }],
+    manual_locks: [lock],
+    tracks: []
+  };
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_canvas", width: 1080, height: 1920, background: { r: 0, g: 0, b: 0, a: 255 }
+  }], comp), [{
+    command: "set_canvas", width: 1920, height: 1080, background: { r: 1, g: 2, b: 3, a: 255 }
+  }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_layer_asset", scene_id: "scene-1", layer_id: "layer-1",
+    asset: { asset_id: "asset-2", content_hash: "hash-2" }
+  }], comp)[0].asset, { asset_id: "asset-1", content_hash: "hash-1" });
+  assert.deepEqual(inverseTimelineCommands([{ command: "remove_manual_lock", lock }], comp), [
+    { command: "add_manual_lock", lock }
+  ]);
+  assert.deepEqual(inverseTimelineCommands([{ command: "add_manual_lock", lock }], comp), [
+    { command: "remove_manual_lock", lock }
+  ]);
+  assert.equal(inverseTimelineCommands([{ command: "remove_manual_lock", lock: { ...lock, property: "opacity" } }], comp), null);
+});

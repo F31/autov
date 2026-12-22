@@ -507,3 +507,12 @@
    - CLI：Rev5 dur7、Rev6 dur8、Rev7 dur7、Rev8 dur8，head/aggregate=8；所有 undo/redo 都是新 Revision，未删除历史。
 
 最终构建：zip 26,107,086 字节 SHA-256 76b9f5651bd2a3b572d999c62e997a33c84a741ea6a4c7fbdc610d287021fecf；Host 39084 / desktop 52820；Node 222 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加真实验收：R4-UI-19f set_canvas Undo/Redo
+
+65. **高级命令 JSON 修改 canvas 后撤销重做**
+   - protocol19 真机 fork r4-remove-scene-undo-acceptance Rev8：打开候选抽屉→展开“高级：命令 JSON”→输入 `set_canvas 1280×720`→“预览改动”显示影响1对象·3场景·0警告→采用 Rev9，画面规格1280×720。
+   - 顶部 Undo→Rev10，画面规格恢复1920×1080；Redo→Rev11，恢复1280×720。
+   - CLI：Rev8 1920×1080、Rev9 1280×720、Rev10 1920×1080、Rev11 1280×720；scenes=3、tracks=1 未变；head/aggregate=11。set_layer_asset 与 manual lock 没有既有 UI 入口，仅单元测试覆盖。
+
+最终构建：zip 26,107,088 字节 SHA-256 90b67d51af780bedfcc3749a91a82e8f8beb2524c3ac601d45702fc64cc3d774；Host 38352 / desktop 4740；Node 223 passed，Rust 389 passed / 2 ignored。

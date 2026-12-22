@@ -138,6 +138,36 @@ export function inverseTimelineCommands(commands, composition) {
         transform: clone(layer.transform)
       }];
     }
+    case "set_layer_asset": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer || layer.content?.kind !== "image" || !layer.content.asset) return null;
+      return [{
+        command: "set_layer_asset",
+        scene_id: command.scene_id,
+        layer_id: command.layer_id,
+        asset: clone(layer.content.asset)
+      }];
+    }
+    case "set_canvas": {
+      const canvas = composition.canvas;
+      if (!canvas) return null;
+      return [{
+        command: "set_canvas",
+        width: canvas.width,
+        height: canvas.height,
+        background: clone(canvas.background)
+      }];
+    }
+    case "add_manual_lock":
+      return command.lock
+        ? [{ command: "remove_manual_lock", lock: clone(command.lock) }]
+        : null;
+    case "remove_manual_lock": {
+      const lock = (composition.manual_locks ?? [])
+        .find((entry) => JSON.stringify(entry) === JSON.stringify(command.lock));
+      if (!lock) return null;
+      return [{ command: "add_manual_lock", lock: clone(lock) }];
+    }
     case "add_animation":
       return command.animation?.id
         ? [{ command: "remove_animation", scene_id: command.scene_id, animation_id: command.animation.id }]

@@ -684,3 +684,6 @@
 
 ## 2026-12-23 R4-UI-19e Undo/Redo 本地持久化与重启 hydration
 - edit-history-session（workspace/actor/project，最多20，校验/损坏安全）+ candidate persist/hydrate（revision精确匹配）+ app render hydration。Node 222 passed，Rust 389 passed。真机两次重启：Rev6 dur8→Undo 自动启用→Rev7 dur7→再重启→Redo→Rev8 dur8；CLI确认。最终 zip 26,107,086 字节 SHA-256 76b9f5651bd2a3b572d999c62e997a33c84a741ea6a4c7fbdc610d287021fecf；desktop3m23s、app bins1.03s。
+
+## 2026-12-23 R4-UI-19f 剩余非组件命令逆覆盖
+- set_canvas/set_layer_asset/add_manual_lock/remove_manual_lock 逆命令；22 类非组件 CompositionCommand 全有逆向。Node 223 passed，Rust 389 passed。真机候选 JSON set_canvas 1280×720 Rev9→Undo Rev10 1920×1080→Redo Rev11 1280×720；CLI确认 scenes/tracks 不变。最终 zip 26,107,088 字节 SHA-256 90b67d51af780bedfcc3749a91a82e8f8beb2524c3ac601d45702fc64cc3d774；desktop3m02s、app bins0.61s。
