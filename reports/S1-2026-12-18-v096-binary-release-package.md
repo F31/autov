@@ -681,3 +681,6 @@
 
 ## 2026-12-23 R4-UI-19d remove_scene 完整恢复逆命令
 - remove_scene 逆命令支持含 layers/animations 的 fixed scene：add_scene→add_layer…→add_animation…→set_primary_placement。Node 218 passed，Rust 389 passed。真机 fork 新建 scene+文本层→删除→Undo，CLI 对照 scene JSON/placement 完全恢复。最终 zip 26,105,133 字节 SHA-256 be8a28b2839b74a8c2e0678a1cce38a247f9b80b5c85a1c8e519e170041f0c95；desktop4m32s、app bins0.42s。
+
+## 2026-12-23 R4-UI-19e Undo/Redo 本地持久化与重启 hydration
+- edit-history-session（workspace/actor/project，最多20，校验/损坏安全）+ candidate persist/hydrate（revision精确匹配）+ app render hydration。Node 222 passed，Rust 389 passed。真机两次重启：Rev6 dur8→Undo 自动启用→Rev7 dur7→再重启→Redo→Rev8 dur8；CLI确认。最终 zip 26,107,086 字节 SHA-256 76b9f5651bd2a3b572d999c62e997a33c84a741ea6a4c7fbdc610d287021fecf；desktop3m23s、app bins1.03s。

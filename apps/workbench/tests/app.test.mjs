@@ -2307,3 +2307,73 @@ test("Ctrl/Cmd+Z and Ctrl+Y drive undo and redo unless focus is inside a text fi
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(controller.getState().context.revisionNumber, 12);
 });
+
+test("workbench rehydrates undo history after restart only for the matching revision", async () => {
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1 });
+  let revision = 7;
+  let duration = 5;
+  const previews = [];
+  const values = new Map();
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); }
+  };
+  const bridge = {
+    async listProjects() { return { projects: [{ project_id: "p1", name: "One", head_revision_id: `r${revision}`, head_revision_number: revision }] }; },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listProjectAssets() { return []; },
+    async getRevision() {
+      return {
+        revision_id: `r${revision}`,
+        composition: {
+          scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: rt(duration) }, layers: [], animations: [] }],
+          primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"], constraints: [] } },
+          tracks: []
+        }
+      };
+    },
+    async previewChange(request) {
+      previews.push(request);
+      return { proposal_id: `prop-${previews.length}`, base_revision_id: `r${revision}`, changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal() {
+      const command = previews.at(-1)?.commands?.[0];
+      if (command?.command === "set_scene_duration") duration = command.duration.ticks;
+      revision += 1;
+      return { unchanged: false, revision: { revision_id: `r${revision}` } };
+    }
+  };
+  const firstDoc = new FakeDocument();
+  const first = createWorkbench({ bridge, document: firstDoc, actorId: "alice", storage });
+  await first.load();
+  first.setLocale("en");
+  await first.switchProject(first.getState().projects[0]);
+  await first.loadRevision();
+  first.changeView("animation");
+  first.select({ kind: "scene", sceneId: "scene-1" });
+  const durationInput = descendants(firstDoc.root).find((node) => node.tagName === "input"
+    && /Scene duration|场景时长/.test(node.getAttribute("aria-label") ?? ""));
+  durationInput.value = "6";
+  durationInput.dispatch("input");
+  await first.previewSceneDuration({ id: "scene-1", duration: { kind: "fixed", duration: rt(5) } });
+  await first.adoptCandidate();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(first.getState().context.revisionNumber, 8);
+
+  const secondDoc = new FakeDocument();
+  const second = createWorkbench({ bridge, document: secondDoc, actorId: "alice", storage });
+  await second.load();
+  second.setLocale("en");
+  await second.switchProject(second.getState().projects[0]);
+  await second.loadRevision();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const undo = descendants(secondDoc.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Undo");
+  assert.ok(undo);
+  assert.equal(undo.disabled, false);
+  undo.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(second.getState().context.revisionNumber, 9);
+  assert.equal(previews.at(-1).commands[0].duration.ticks, 5);
+});

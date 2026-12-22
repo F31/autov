@@ -60,6 +60,7 @@ import { createInteractionFeedback } from "./interaction-feedback.mjs";
 import { createChecksController } from "./checks-controller.mjs";
 import { createExportController } from "./export-controller.mjs";
 import { createWorkspaceUiController } from "./workspace-ui-controller.mjs";
+import { readEditHistory, rememberEditHistory } from "./edit-history-session.mjs";
 import { createRevisionController } from "./revision-controller.mjs";
 import { createTimelineController } from "./timeline-controller.mjs";
 import { createWorkspaceProjectsController } from "./workspace-projects-controller.mjs";
@@ -265,6 +266,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     copy,
     getNewLayerText: () => workspaceUi.newLayerText,
     getComposition: () => revisionController.revision?.composition,
+    loadHistory: (projectId) => readEditHistory(storage, runtimeWorkspaceId, actorId, projectId),
+    saveHistory: (projectId, history) => rememberEditHistory(storage, runtimeWorkspaceId, actorId, projectId, history),
     reloadProjects: () => workspaceProjects.reloadProjects(),
     afterAdopt: () => {
       void draftsController.load();
@@ -350,6 +353,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   function render() {
     assistant.checkStale();
     if (!root) return;
+    if (context.projectId && context.revisionId) {
+      candidate.hydrateHistory(context.projectId, context.revisionId);
+    }
     const activeFocusKey = getFocusKey(document.activeElement);
     root.replaceChildren();
     document.title = copy("app.title");

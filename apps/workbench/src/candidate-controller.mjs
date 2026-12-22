@@ -42,7 +42,9 @@ export function createCandidateController({
   getNewLayerText,
   reloadProjects,
   afterAdopt,
-  getComposition = null
+  getComposition = null,
+  loadHistory = null,
+  saveHistory = null
 }) {
   let commandsJson = "";
   let preview = null;
@@ -77,6 +79,7 @@ export function createCandidateController({
   let undoStack = [];
   let redoStack = [];
   let historyAction = null;
+  let historyHydratedProject = null;
 
   function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer, revisionId = null }) {
     const revisionChanged = revisionId !== inspectorRevisionId;
@@ -474,6 +477,7 @@ export function createCandidateController({
       lastPreviewHistory = null;
       preview = null;
       state = "adopted";
+      persistHistory();
       await reloadProjects();
       afterAdopt();
     } catch {
@@ -524,6 +528,30 @@ export function createCandidateController({
     return getContext().revisionId === entry.afterRevisionId;
   }
 
+  function persistHistory() {
+    const context = getContext();
+    if (!context.projectId || typeof saveHistory !== "function") return;
+    saveHistory(context.projectId, { undo: undoStack, redo: redoStack });
+  }
+
+  function hydrateHistory(projectId, revisionId) {
+    if (!projectId || historyHydratedProject === projectId) return;
+    historyHydratedProject = projectId;
+    if (typeof loadHistory !== "function" || !revisionId) return;
+    const saved = loadHistory(projectId);
+    if (!saved) return;
+    const undo = Array.isArray(saved.undo) ? saved.undo : [];
+    const redo = Array.isArray(saved.redo) ? saved.redo : [];
+    const topMatches = (stack) => stack.length === 0
+      || stack[stack.length - 1].afterRevisionId === revisionId;
+    if (!topMatches(undo) || !topMatches(redo)) {
+      if (typeof saveHistory === "function") saveHistory(projectId, { undo: [], redo: [] });
+      return;
+    }
+    undoStack = undo;
+    redoStack = redo;
+  }
+
   function canUndo() {
     return undoStack.length > 0 && !preview && state !== "adopting" && historyMatches(undoStack);
   }
@@ -569,6 +597,7 @@ export function createCandidateController({
     undoStack = [];
     redoStack = [];
     historyAction = null;
+    historyHydratedProject = null;
   }
 
   return {
@@ -638,6 +667,7 @@ export function createCandidateController({
     adoptCandidate,
     undoLast,
     redoLast,
+    hydrateHistory,
     dismissCandidate,
     resetForProjectSwitch
   };

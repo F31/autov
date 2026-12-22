@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCandidateController } from "../src/candidate-controller.mjs";
+import { readEditHistory, rememberEditHistory } from "../src/edit-history-session.mjs";
 
 test("candidate controller previews, adopts, dismisses and syncs editable defaults", async () => {
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
@@ -597,4 +598,74 @@ test("syncClipTiming keeps a draft within one revision and resyncs from the new 
   assert.equal(controller.clipStart, "2");
   controller.syncClipTiming(track, { ...item, start: rt(1200) }, "r2");
   assert.equal(controller.clipStart, "1.2");
+});
+
+test("candidate controller persists undo history and hydrates only for the matching revision", async () => {
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1000 });
+  const context = { projectId: "p1", revisionId: "r1", generation: 1 };
+  let revision = 1;
+  const item = { id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rt(1500), duration: rt(2250), source_range: null };
+  const composition = { tracks: [{ id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, items: [item] }] };
+  const requests = [];
+  const storageValues = new Map();
+  const storage = {
+    getItem(key) { return storageValues.has(key) ? storageValues.get(key) : null; },
+    setItem(key, value) { storageValues.set(key, String(value)); }
+  };
+  const bridge = {
+    async previewChange(request) {
+      requests.push(request);
+      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal() {
+      const command = requests.at(-1)?.commands?.[0];
+      if (command?.command === "set_track_item_timing") item.start = command.start;
+      revision += 1;
+      context.revisionId = `r${revision}`;
+      return { unchanged: false, revision: { revision_id: context.revisionId } };
+    }
+  };
+  const options = {
+    bridge,
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "Hello",
+    reloadProjects: async () => {},
+    afterAdopt: () => {},
+    getComposition: () => composition,
+    loadHistory: (projectId) => readEditHistory(storage, "ws1", "alice", projectId),
+    saveHistory: (projectId, history) => rememberEditHistory(storage, "ws1", "alice", projectId, history)
+  };
+  const first = createCandidateController(options);
+  first.syncClipTiming(composition.tracks[0], item);
+  first.setClipStart("2");
+  await first.previewTrackItemTiming("audio-1", item);
+  await first.adoptCandidate();
+  assert.equal(context.revisionId, "r2");
+  assert.equal(readEditHistory(storage, "ws1", "alice", "p1").undo.length, 1);
+
+  const restarted = createCandidateController(options);
+  assert.equal(restarted.canUndo, false);
+  restarted.hydrateHistory("p1", "r2");
+  assert.equal(restarted.canUndo, true);
+  assert.equal(restarted.canRedo, false);
+  assert.equal(await restarted.undoLast(), true);
+  assert.equal(context.revisionId, "r3");
+  assert.equal(item.start.ticks, 1500);
+  assert.equal(readEditHistory(storage, "ws1", "alice", "p1").redo.length, 1);
+
+  const afterUndoReload = createCandidateController(options);
+  afterUndoReload.hydrateHistory("p1", "r3");
+  assert.equal(afterUndoReload.canUndo, false);
+  assert.equal(afterUndoReload.canRedo, true);
+
+  const stale = createCandidateController(options);
+  stale.hydrateHistory("p1", "r999");
+  assert.equal(stale.canUndo, false);
+  assert.equal(stale.canRedo, false);
+  assert.deepEqual(readEditHistory(storage, "ws1", "alice", "p1"), { undo: [], redo: [] });
 });

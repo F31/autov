@@ -497,3 +497,13 @@
    - CLI 对照：Rev1→5，head=rev-c2ec35622c31-5/aggregate5；Rev3 与 Rev5 的 scene JSON 字符串完全相同、primary placement ordered_refs 相同，恢复 layer ID/文本。
 
 最终构建：zip 26,105,133 字节 SHA-256 be8a28b2839b74a8c2e0678a1cce38a247f9b80b5c85a1c8e519e170041f0c95；Host 23460 / desktop 34924；Node 218 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加真实验收：R4-UI-19e Undo/Redo 跨重启持久化
+
+64. **真实关闭/重启后 Undo/Redo hydration**
+   - 协议19 fork r4-remove-scene-undo-acceptance：Rev5 duration7，初始撤销 disabled；时长改8→预演→候选采用→Rev6，撤销 enabled（历史写入 localStorage）。
+   - 等待落盘后停止 Host+desktop、同 workspace 重启（epoch189）：恢复 R4场景删除撤销验收 Rev6，顶部“撤销”**自动 enabled**；点击撤销→Rev7，Spinner/场景列表 duration7，重做 enabled。
+   - 再次重启：恢复 Rev7，顶部“重做”自动 enabled；点击重做→Rev8，Spinner duration8。
+   - CLI：Rev5 dur7、Rev6 dur8、Rev7 dur7、Rev8 dur8，head/aggregate=8；所有 undo/redo 都是新 Revision，未删除历史。
+
+最终构建：zip 26,107,086 字节 SHA-256 76b9f5651bd2a3b572d999c62e997a33c84a741ea6a4c7fbdc610d287021fecf；Host 39084 / desktop 52820；Node 222 passed，Rust 389 passed / 2 ignored。

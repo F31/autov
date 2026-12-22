@@ -137,7 +137,7 @@ CompositionCommand SHALL include `RemoveTrackItem { track_id, item_id }`. It SHA
 - **THEN** 返回 validation_failed 或 not_found，且不产生部分修改
 
 ### Requirement: 可逆编辑的撤销与重做
-The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits. Each action MUST replay inverse/forward commands through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are session-only, clear on project switch or unsupported adopted change, and disable when the current Revision mismatches the recorded Revision. Keyboard shortcuts MUST NOT intercept text-input undo.
+The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits. Each action MUST replay inverse/forward commands through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are client-local, persist per workspace/actor/project, are discarded on invalid data/revision mismatch or unsupported adopted changes, and MUST NOT intercept text-input undo.
 
 #### Scenario: 撤销并重做一次时间轴时点修改
 - **GIVEN** 一个已采用的 set_track_item_timing 修改（RevN → RevN+1），且当前连接的是 RevN+1
@@ -154,6 +154,12 @@ The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits.
 - **GIVEN** undo/redo 栈有可用项且焦点在非可编辑区域
 - **WHEN** 按下 Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z 或 Ctrl+Y
 - **THEN** 分别触发工具栏同样的 undoLast/redoLast；焦点在 input、textarea、select 或 contenteditable 时不得 preventDefault，保留原生文本撤销
+
+#### Scenario: 重启只在 Revision 匹配时恢复历史提示
+- **GIVEN** 当前 head Revision 为 rN，且本地保存的 undo/redo 栈顶 afterRevisionId 为 rN
+- **WHEN** 应用重启并重新加载该项目
+- **THEN** 顶部 Undo/Redo 按保存的栈恢复可用状态，点击后仍通过 PreviewChange/AdoptProposal 生成新 Revision
+- **AND** 若当前 head 与保存栈顶不匹配或数据无效，则丢弃保存的提示并禁用，不向旧 base 发送命令
 
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。

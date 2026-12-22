@@ -1109,3 +1109,10 @@
 - 真机 protocol19 fork r4-remove-scene-undo-acceptance（复制自 Rev27）：删除原 scene1 被“被 audio track item 引用”保护拒绝（正确）；新建 untracked scene `scene-1797970225951-1`（Rev2）→添加文本层（Rev3，layer-1797970237899-3，文本“新文本”）→删除选中场景（Rev4，3→2 scenes）→顶部 Undo（Rev5，2→3 scenes）。CLI 对照 Rev3/Rev5 的 scene JSON 完全相同、placement 相同，layer 内容恢复；head rev-c2ec35622c31-5，aggregate 5。
 - 最终 build：app bins0.42s、desktop4m32s；zip 26,105,133 字节 SHA-256 be8a28b2839b74a8c2e0678a1cce38a247f9b80b5c85a1c8e519e170041f0c95；Host 23460 / desktop 34924。
 - 仍为 session-only undo/redo 栈，非全部 CompositionCommand 覆盖。
+
+## 2026-12-23 实现：R4-UI-19e Undo/Redo 本地持久化与重启 hydration
+- 新增 edit-history-session.mjs：按 workspace/actor/project 存 version1 `{undo,redo}` 栈（最多20，命令数组形状校验，损坏数据返回空）；仍是非权威客户端提示，所有回放走 Host preview_change/adopt_proposal。
+- candidate：loadHistory/saveHistory 注入；adopt/undo/redo 后持久化；hydrateHistory(projectId,revisionId) 仅在两栈非空栈顶 afterRevisionId 均等于当前 Revision 时恢复，不匹配写回空栈；切项目清 hydration 标记；app render 调用并在候选控制器注入读写。
+- 测试：edit-history-session 2；candidate persist/hydrate；app 跨重启 hydration。Node 222 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
+- 真机两次重启：fork r4-remove-scene-undo-acceptance Rev5 dur7→dur8 采用 Rev6→Undo enabled→停止 Host/desktop 同 workspace 重启→恢复 Rev6 后 Undo 自动 enabled→Undo Rev7/dur7→再次重启→Redo 自动 enabled→Redo Rev8/dur8；CLI 验证 head/aggregate=8，Rev5 7/Rev6 8/Rev7 7/Rev8 8。
+- 最终 build：app bins1.03s、desktop3m23s；zip 26,107,086 字节 SHA-256 76b9f5651bd2a3b572d999c62e997a33c84a741ea6a4c7fbdc610d287021fecf；Host 39084 / desktop 52820。
