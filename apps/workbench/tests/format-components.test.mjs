@@ -1220,3 +1220,36 @@ test("timeline inspector edits clip source range and shows the trim diff", () =>
   assert.deepEqual(calls, ["sourceStart:0.25", "sourceEnd:1.75", "preview:audio-1:clip-1"]);
   assert.ok(allNodes.some((node) => node.textContent === "inspector.clipSourceRangeDiff"));
 });
+
+test("timeline inspector toggles clip track flags and shows the flags diff", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const nodes = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: [] } },
+      tracks: [{ id: "audio-1", kind: "audio", muted: false, locked: false, items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }] }]
+    },
+    timing: { start: "0", duration: "2", sourceStart: "", sourceEnd: "", trackMuted: true, trackLocked: true },
+    candidatePreview: { proposal_id: "prop-1" },
+    candidatePreviewKind: "track-flags",
+    onTimingTrackMutedInput: (value) => calls.push(`muted:${value}`),
+    onTimingTrackLockedInput: (value) => calls.push(`locked:${value}`),
+    onPreviewTrackFlags: (trackId) => calls.push(`preview:${trackId}`)
+  });
+  const allNodes = nodes.flatMap((node) => flattenNodes(node));
+  const muted = allNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.clipTrackMuted");
+  const locked = allNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.clipTrackLocked");
+  assert.equal(muted.checked, true);
+  assert.equal(locked.checked, true);
+  muted.checked = false;
+  for (const listener of muted.listeners) if (listener.type === "change") listener.listener({ target: muted });
+  locked.checked = false;
+  for (const listener of locked.listeners) if (listener.type === "change") listener.listener({ target: locked });
+  allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.previewClipTrackFlags").click();
+  assert.deepEqual(calls, ["muted:false", "locked:false", "preview:audio-1"]);
+  assert.ok(allNodes.some((node) => node.textContent === "inspector.clipTrackFlagsDiff"));
+});

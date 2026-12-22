@@ -891,3 +891,5 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 
 /* R4-UI-16a: selected track clip timing editor */
 .inspector-clip-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; color: var(--sub); font-size: 11px; }
+
+.inspector-clip-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 6px 10px 6px 0; color: var(--sub); font-size: 12px; cursor: pointer; }

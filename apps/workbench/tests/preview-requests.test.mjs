@@ -16,7 +16,8 @@ import {
   requestSetPrimaryPlacement,
   requestSetLayerText,
   requestSetTrackItemTiming,
-  requestSetTrackItemSourceRange
+  requestSetTrackItemSourceRange,
+  requestSetTrackFlags
 } from "../src/preview-requests.mjs";
 
 const common = { actorId: "alice", projectId: "p1", baseRevisionId: "r7" };
@@ -205,4 +206,17 @@ test("track item source range builder sets a half-open range or clears it with e
   assert.throws(() => requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "0.5", endSeconds: "" }), /both start and end/);
   assert.throws(() => requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "2", endSeconds: "2" }), /end must be after start/);
   assert.throws(() => requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "-1", endSeconds: "2" }), /non-negative/);
+});
+
+test("track flags builder emits set_track_flags only with boolean values", () => {
+  const request = requestSetTrackFlags({ ...common, trackId: "audio-1", muted: true, locked: false });
+  assert.deepEqual(request.commands[0], {
+    command: "set_track_flags",
+    track_id: "audio-1",
+    muted: true,
+    locked: false
+  });
+  assert.deepEqual(request.targets, [{ kind: "project_root" }]);
+  assert.throws(() => requestSetTrackFlags({ ...common, trackId: "", muted: true, locked: false }), /track id/);
+  assert.throws(() => requestSetTrackFlags({ ...common, trackId: "audio-1", muted: "yes", locked: false }), /boolean/);
 });

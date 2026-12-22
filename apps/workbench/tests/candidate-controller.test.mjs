@@ -320,3 +320,43 @@ test("candidate controller edits clip source range and previews set_track_item_s
   await controller.previewTrackItemSourceRange("audio-1", item);
   assert.equal(requests[1].commands[0].source_range, null);
 });
+
+test("candidate controller previews real track flags from the selected clip track", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const requests = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        requests.push(request);
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-1" }], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  const track = { id: "audio-1", muted: false, locked: false };
+  const item = { id: "clip-1", start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } };
+  controller.syncClipTiming(track, item);
+  assert.equal(controller.clipTrackMuted, false);
+  assert.equal(controller.clipTrackLocked, false);
+  controller.setClipTrackMuted(true);
+  controller.setClipTrackLocked(true);
+  await controller.previewTrackFlags("audio-1");
+  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[0].commands[0], {
+    command: "set_track_flags",
+    track_id: "audio-1",
+    muted: true,
+    locked: true
+  });
+  assert.equal(controller.previewKind, "track-flags");
+  await controller.previewTrackFlags("other-track");
+  assert.equal(requests.length, 1);
+});

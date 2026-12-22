@@ -934,3 +934,56 @@ fn set_track_item_source_range_sets_and_clears_the_half_open_interval() {
     .expect_err("empty interval must reject");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
+
+#[test]
+fn set_track_flags_toggles_mute_and_lock_without_changing_the_items() {
+    let mut base = base_composition();
+    let track_id = TrackId::new("audio-track").expect("track id");
+    base.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Audio,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: Vec::new(),
+    });
+    let applied = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackFlags {
+            track_id: track_id.clone(),
+            muted: true,
+            locked: true,
+        }],
+    )
+    .expect("track flags apply");
+    let track = &applied.composition.tracks[0];
+    assert!(track.muted);
+    assert!(track.locked);
+    assert!(track.items.is_empty());
+    assert_eq!(applied.changed_objects.len(), 1);
+    assert!(!base.tracks[0].muted);
+
+    let unlocked = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::SetTrackFlags {
+            track_id: track_id.clone(),
+            muted: true,
+            locked: false,
+        }],
+    )
+    .expect("a locked track can still be unlocked");
+    assert!(unlocked.composition.tracks[0].muted);
+    assert!(!unlocked.composition.tracks[0].locked);
+
+    let primary_id = base.primary_scene_track.id.clone();
+    let primary = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackFlags {
+            track_id: primary_id,
+            muted: true,
+            locked: false,
+        }],
+    )
+    .expect("primary track flags apply");
+    assert!(primary.composition.primary_scene_track.muted);
+}

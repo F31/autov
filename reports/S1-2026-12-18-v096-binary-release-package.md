@@ -651,3 +651,6 @@
 
 ## 2026-12-22 R4-UI-16b SetTrackItemSourceRange（协议 15）
 - 新增 source_range 可写命令/core/validation/builder/candidate 草稿/inspector 入出点字段与 range diff；Node 191 passed（Rust 384+source test）。app bins 11m59s、desktop 13m49s；zip 25,969,669 字节 SHA-256 8bc3563bde945e29f891e0960ef0e7d11530a66c6b7ac7b6f63ec37eb5d62c8d；真机 Rev2→3 source_range 0.25–1.75s，旧 Revision 未变。
+
+## 2026-12-22 R4-UI-16c SetTrackFlags（协议 16）
+- 新增 track flags 可写命令（muted/locked，可解锁）+ builder/candidate/sets inspector + app/i18n；Node 194 passed。真机验收副本 Rev3→Rev4 muted=true/locked=true→Rev5 muted=true/locked=false，items/source_range 未变。app bins 13m12s、desktop 14m02s，zip 25,993,014 字节 SHA-256 3fe1a0fe37f095305cc4d817fbf772b8ba2f9135cdec72e3057b4cf7a1224b57。

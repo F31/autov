@@ -16,7 +16,8 @@ import {
   requestSceneDuration,
   requestSetLayerText,
   requestSetTrackItemSourceRange,
-  requestSetTrackItemTiming
+  requestSetTrackItemTiming,
+  requestSetTrackFlags
 } from "./preview-requests.mjs";
 
 /**
@@ -63,6 +64,8 @@ export function createCandidateController({
   let clipTimingItemId = null;
   let clipSourceStart = "";
   let clipSourceEnd = "";
+  let clipTrackMuted = false;
+  let clipTrackLocked = false;
 
   function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
     const previousTextTargetKey = textTargetKey;
@@ -122,6 +125,8 @@ export function createCandidateController({
     clipDuration = item ? String(durationSeconds(item.duration)) : "";
     clipSourceStart = item?.source_range ? String(durationSeconds(item.source_range.start)) : "";
     clipSourceEnd = item?.source_range ? String(durationSeconds(item.source_range.end)) : "";
+    clipTrackMuted = track?.muted === true;
+    clipTrackLocked = track?.locked === true;
   }
 
   function previewCandidate() {
@@ -293,6 +298,18 @@ export function createCandidateController({
     }), "track-source-range");
   }
 
+  function previewTrackFlags(trackId) {
+    if (!trackId || trackId !== clipTimingTrackId) return Promise.resolve();
+    return runPreview(({ context, projectId }) => requestSetTrackFlags({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      trackId,
+      muted: clipTrackMuted,
+      locked: clipTrackLocked
+    }), "track-flags");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -377,6 +394,8 @@ export function createCandidateController({
     clipDuration = "";
     clipSourceStart = "";
     clipSourceEnd = "";
+    clipTrackMuted = false;
+    clipTrackLocked = false;
   }
 
   return {
@@ -398,6 +417,8 @@ export function createCandidateController({
     get clipDuration() { return clipDuration; },
     get clipSourceStart() { return clipSourceStart; },
     get clipSourceEnd() { return clipSourceEnd; },
+    get clipTrackMuted() { return clipTrackMuted; },
+    get clipTrackLocked() { return clipTrackLocked; },
     setCommandsJson(value) { commandsJson = value; },
     setText(value) { text = value; },
     setReplacement(value) { replacement = value; },
@@ -411,6 +432,8 @@ export function createCandidateController({
     setClipDuration(value) { clipDuration = value; },
     setClipSourceStart(value) { clipSourceStart = value; },
     setClipSourceEnd(value) { clipSourceEnd = value; },
+    setClipTrackMuted(value) { clipTrackMuted = Boolean(value); },
+    setClipTrackLocked(value) { clipTrackLocked = Boolean(value); },
     setTextSelection,
     syncDefaults,
     previewCandidate,
@@ -429,6 +452,7 @@ export function createCandidateController({
     previewMoveScene,
     previewTrackItemTiming,
     previewTrackItemSourceRange,
+    previewTrackFlags,
     syncClipTiming,
     replaceInspectorSelection,
     replaceTextRange,

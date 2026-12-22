@@ -82,6 +82,20 @@ CompositionCommand SHALL include `SetTrackItemSourceRange { track_id, item_id, s
 - **WHEN** 应用 SetTrackItemSourceRange
 - **THEN** 返回 validation_failed/not_found，且不产生部分修改
 
+### Requirement: 时间轴轨道属性命令
+CompositionCommand SHALL include `SetTrackFlags { track_id, muted, locked }` to update both boolean flags on the primary or an existing track. It MUST require project-root preview target, MUST be allowed on a locked track so it can be unlocked, and MUST NOT alter any track item.
+
+#### Scenario: 静音锁定与解锁
+- **GIVEN** 一个 audio track muted=false、locked=false
+- **WHEN** 预览并采用 SetTrackFlags muted=true、locked=true
+- **THEN** 新 Revision 的 track 两 flags 均为 true，items 与旧 Revision 不变
+- **AND** 对该 locked track 再采用 SetTrackFlags muted=true、locked=false 可以解锁
+
+#### Scenario: 不存在轨道或作用域不符
+- **GIVEN** project_root target 的 track_id 不存在，或 preview target 不是 project_root
+- **WHEN** 预览或应用 SetTrackFlags
+- **THEN** 返回 not_found / validation_failed，不产生部分修改
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

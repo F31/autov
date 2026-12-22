@@ -15,7 +15,10 @@ export function renderTimelineInspector({
   onPreviewTiming = () => {},
   onTimingSourceStartInput = () => {},
   onTimingSourceEndInput = () => {},
-  onPreviewSourceRange = () => {}
+  onPreviewSourceRange = () => {},
+  onTimingTrackMutedInput = () => {},
+  onTimingTrackLockedInput = () => {},
+  onPreviewTrackFlags = () => {}
 }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
   const selectedTrack = selection?.kind === "clip"
@@ -107,6 +110,42 @@ export function renderTimelineInspector({
           fromEnd: selectedClip.source_range ? String(durationSeconds(selectedClip.source_range.end)) : "—",
           toStart: String(timing.sourceStart ?? "").trim() || "—",
           toEnd: String(timing.sourceEnd ?? "").trim() || "—"
+        })));
+      }
+      nodes.push(element(document, "h3", copy("inspector.clipTrackFlags")));
+      const mutedLabel = element(document, "label");
+      mutedLabel.className = "inspector-clip-toggle";
+      const mutedInput = element(document, "input");
+      mutedInput.type = "checkbox";
+      mutedInput.checked = timing.trackMuted === true;
+      mutedInput.setAttribute("aria-label", copy("inspector.clipTrackMuted"));
+      markFocusable(mutedInput, "clip.trackMuted");
+      mutedInput.addEventListener("change", () => onTimingTrackMutedInput(mutedInput.checked));
+      mutedLabel.append(mutedInput, element(document, "span", copy("inspector.clipTrackMuted")));
+      nodes.push(mutedLabel);
+      const lockedLabel = element(document, "label");
+      lockedLabel.className = "inspector-clip-toggle";
+      const lockedInput = element(document, "input");
+      lockedInput.type = "checkbox";
+      lockedInput.checked = timing.trackLocked === true;
+      lockedInput.setAttribute("aria-label", copy("inspector.clipTrackLocked"));
+      markFocusable(lockedInput, "clip.trackLocked");
+      lockedInput.addEventListener("change", () => onTimingTrackLockedInput(lockedInput.checked));
+      lockedLabel.append(lockedInput, element(document, "span", copy("inspector.clipTrackLocked")));
+      nodes.push(lockedLabel);
+      const flagsPreview = element(document, "button", copy("inspector.previewClipTrackFlags"));
+      flagsPreview.type = "button";
+      flagsPreview.className = "primary";
+      markFocusable(flagsPreview, "clip.previewTrackFlags");
+      flagsPreview.addEventListener("click", () => onPreviewTrackFlags(selectedTrack.id));
+      nodes.push(flagsPreview);
+      if (candidatePreview && candidatePreviewKind === "track-flags") {
+        const flagText = (value) => copy(value ? "inspector.trackFlagOn" : "inspector.trackFlagOff");
+        nodes.push(element(document, "p", copy("inspector.clipTrackFlagsDiff", {
+          fromMuted: flagText(selectedTrack.muted === true),
+          toMuted: flagText(timing.trackMuted === true),
+          fromLocked: flagText(selectedTrack.locked === true),
+          toLocked: flagText(timing.trackLocked === true)
         })));
       }
     }

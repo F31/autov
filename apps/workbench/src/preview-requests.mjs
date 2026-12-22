@@ -371,3 +371,23 @@ export function requestSetTrackItemSourceRange({
     }]
   });
 }
+
+export function requestSetTrackFlags({ actorId, projectId, baseRevisionId, trackId, muted, locked }) {
+  if (typeof trackId !== "string" || trackId.trim().length === 0) {
+    throw new TypeError("track id must not be empty");
+  }
+  if (typeof muted !== "boolean" || typeof locked !== "boolean") {
+    throw new TypeError("track flags require boolean muted and locked values");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "set_track_flags",
+      track_id: trackId.trim(),
+      muted,
+      locked
+    }]
+  });
+}

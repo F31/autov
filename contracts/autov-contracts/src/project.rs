@@ -361,6 +361,11 @@ pub enum CompositionCommand {
         item_id: TrackItemId,
         source_range: Option<TimeInterval>,
     },
+    SetTrackFlags {
+        track_id: TrackId,
+        muted: bool,
+        locked: bool,
+    },
     AddManualLock {
         lock: ManualLock,
     },

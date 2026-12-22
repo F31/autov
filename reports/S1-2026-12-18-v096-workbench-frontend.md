@@ -1031,3 +1031,11 @@
 - 真机：验收副本 r4-timeline-timing-acceptance Rev2（clip start1.5s duration2.25s）选 clip→素材入点0.25/出点1.75→预览显示“素材范围：— → 0.25 秒 · — → 1.75 秒”，仍 Rev2→候选影响1对象·2场景·0警告→采用→Rev3；CLI 核对 rev3 source_range start250/1/1000 end1750/1/1000，rev2 source_range 未设置、rev2/rev3 start/duration 未变，head/aggregate=3。
 - 构建：app bins 11m59s、desktop 13m49s；zip 25,969,669 字节 SHA-256 8bc3563bde945e29f891e0960ef0e7d11530a66c6b7ac7b6f63ec37eb5d62c8d；Host 35848 / desktop 42496。
 - 边界：仅 source_range 元数据（TimeInterval）调整；不含实际媒体解码裁切、旁白/字幕资产绑定、拖拽移动、primary scene clip 时间编辑。
+
+## 2026-12-22 实现：R4-UI-16c 时间轴轨道静音/锁定 flags
+- 合同/core（协议 15→16）：新增 CompositionCommand::SetTrackFlags{track_id,muted,locked}；支持 primary 或普通 track；不因 locked 拒绝（保证可解锁）；只改 flags、不动 items；project_root-only classify。
+- 前端：requestSetTrackFlags boolean 校验；candidate-controller clipTrackMuted/clipTrackLocked + setter + previewTrackFlags（track-flags）；syncClipTiming 从 selected track 读 flags；timeline-inspector 静音/锁定 CheckBox、预览轨道属性按钮、flags diff；app timing 注入 flags 与回调；i18n 中英钥匙。
+- 测试：core SetTrackFlags toggles mute/lock without item change（含锁定可解锁和 primary）；Node builder/candidate/inspector/app 新增 flags preview 断言；Node 194 passed / 0 failed。
+- 真机：验收副本 rev3（flags false）→勾选静音/锁定→预览 diff“轨道属性：静音 关 → 开 · 锁定 关 → 开”→候选影响1对象·2场景·0警告→采用→Rev4（CLI muted=true locked=true，start=1500 dur=2250 source_range=250..1750 未变）→取消锁定→预览 diff“静音 开 → 开 · 锁定 开 → 关”→采用→Rev5（CLI muted=true locked=false，items 未变，head/aggregate=5）。
+- 构建：app bins 13m12s、desktop 14m02s；zip 25,993,014 字节 SHA-256 3fe1a0fe37f095305cc4d817fbf772b8ba2f9135cdec72e3057b4cf7a1224b57；Host 37044 / desktop 26340。
+- 边界：demo workspace 的 assets/project assets 均为空，所以旁白/字幕资产绑定仍未实现；本轮只 track 静音/锁定 flags。

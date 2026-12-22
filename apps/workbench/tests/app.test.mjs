@@ -2104,4 +2104,26 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
     end: { ticks: 1750, timebase_num: 1, timebase_den: 1000 }
   });
   assert.equal(textOf(document.root).includes("Source range: — → 0.25s · — → 1.75s"), true);
+  nodes = descendants(document.root);
+  const muteInput = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Mute track");
+  const lockInput = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Lock track");
+  assert.ok(muteInput);
+  assert.ok(lockInput);
+  assert.equal(muteInput.checked, false);
+  assert.equal(lockInput.checked, false);
+  muteInput.checked = true;
+  muteInput.dispatch("change");
+  lockInput.checked = true;
+  lockInput.dispatch("change");
+  nodes = descendants(document.root);
+  nodes.find((node) => node.tagName === "button" && node.textContent === "Preview track properties").dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 3);
+  assert.deepEqual(previewRequests[2].commands[0], {
+    command: "set_track_flags",
+    track_id: "audio-1",
+    muted: true,
+    locked: true
+  });
+  assert.equal(textOf(document.root).includes("Track properties: mute off → on · lock off → on"), true);
 });

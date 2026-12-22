@@ -1020,7 +1020,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             start: candidate.clipStart,
             duration: candidate.clipDuration,
             sourceStart: candidate.clipSourceStart,
-            sourceEnd: candidate.clipSourceEnd
+            sourceEnd: candidate.clipSourceEnd,
+            trackMuted: candidate.clipTrackMuted,
+            trackLocked: candidate.clipTrackLocked
           },
           candidatePreview: candidate.preview,
           candidatePreviewKind: candidate.previewKind,
@@ -1029,7 +1031,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onPreviewTiming: (trackId, item) => void candidate.previewTrackItemTiming(trackId, item),
           onTimingSourceStartInput: (value) => candidate.setClipSourceStart(value),
           onTimingSourceEndInput: (value) => candidate.setClipSourceEnd(value),
-          onPreviewSourceRange: (trackId, item) => void candidate.previewTrackItemSourceRange(trackId, item)
+          onPreviewSourceRange: (trackId, item) => void candidate.previewTrackItemSourceRange(trackId, item),
+          onTimingTrackMutedInput: (value) => candidate.setClipTrackMuted(value),
+          onTimingTrackLockedInput: (value) => candidate.setClipTrackLocked(value),
+          onPreviewTrackFlags: (trackId) => void candidate.previewTrackFlags(trackId)
         }));
       }
 

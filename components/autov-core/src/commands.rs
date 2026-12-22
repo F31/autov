@@ -370,6 +370,25 @@ fn apply_one(
             item.source_range = validated_range;
             changed.push(changed_object("track_item", item_id));
         }
+        CompositionCommand::SetTrackFlags {
+            track_id,
+            muted,
+            locked,
+        } => {
+            if &composition.primary_scene_track.id == track_id {
+                composition.primary_scene_track.muted = *muted;
+                composition.primary_scene_track.locked = *locked;
+            } else {
+                let track = composition
+                    .tracks
+                    .iter_mut()
+                    .find(|track| &track.id == track_id)
+                    .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+                track.muted = *muted;
+                track.locked = *locked;
+            }
+            changed.push(changed_object("track", track_id));
+        }
         CompositionCommand::AddManualLock { lock } => {
             if composition.manual_locks.contains(lock) {
                 return Err(CoreError::new(

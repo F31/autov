@@ -404,3 +404,14 @@
    - 边界：只验证 Composition 中 source_range 元数据，不是媒体解码后的实际裁切/转码验证。
 
 最终构建：zip 25,969,669 字节 SHA-256 8bc3563bde945e29f891e0960ef0e7d11530a66c6b7ac7b6f63ec37eb5d62c8d；Host 35848 / desktop 42496；Node 191 passed。
+
+## 2026-12-22 追加真实验收：R4-UI-16c 轨道静音/锁定
+
+54. **轨道属性开关与解锁**
+   - 验收副本 r4-timeline-timing-acceptance Rev3（track muted=false locked=false）；真机 timeline inspector 显示 CheckBox“静音轨道/锁定轨道”和“预览轨道属性”。
+   - 勾选两者→预览显示“轨道属性：静音 关 → 开 · 锁定 关 → 开”，仍 Rev3；候选“影响 1 个对象 · 2 个场景 · 0 条警告”→“采用候选”→Rev4，轨道摘要“静音：true · 锁定：true”。
+   - CLI：Rev4 muted=true locked=true，start=1500 dur=2250 source_range=250..1750 未变。
+   - 真机取消“锁定轨道”→预览 diff“静音 开 → 开 · 锁定 开 → 关”→采用→Rev5；CLI Rev5 muted=true locked=false，items/source_range 未变，head/aggregate=5。
+   - 说明：workspace 的 assets/project assets 均为空，旁白/字幕资产绑定仍未做。
+
+最终构建：zip 25,993,014 字节 SHA-256 3fe1a0fe37f095305cc4d817fbf772b8ba2f9135cdec72e3057b4cf7a1224b57；Host 37044 / desktop 26340；Node 194 passed。
