@@ -199,6 +199,10 @@ export function inverseTimelineCommands(commands, composition) {
         value: clone(previous)
       }];
     }
+    case "instantiate_component":
+      return command.instance?.instance_id
+        ? [{ command: "remove_component_instance", instance_id: command.instance.instance_id }]
+        : null;
     case "set_component_data_ref": {
       const instance = findComponent(composition, command.instance_id);
       if (!instance) return null;

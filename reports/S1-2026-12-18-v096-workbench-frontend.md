@@ -1128,3 +1128,10 @@
 - history-commands 新增 8 类：set_component_slot（仅旧值存在时回 set）、set_component_data_ref（旧 AssetRef/null）、set_component_override/clear_component_override、set/clear_component_style_override、set/clear_component_animation_intent（按旧值逆为 set 或 clear）；InstantiateComponent/DetachComponent 无安全逆，返回 null。
 - 测试：history-commands 组件 slot/data/override/style/intent 逆命令、缺失旧值返回 null；Node 224 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。组件命令暂无 UI 入口，只做单测。
 - 最终 build：app bins0.31s、desktop2m42s；zip 26,108,132 字节 SHA-256 1de40f72f6fd393919a26e4118a0cf7a0a5df30a12bfad639fb7e945265c1e92；Host 52860 / desktop 49308。
+
+## 2026-12-23 收尾：R4-UI-19h RemoveComponentInstance / InstantiateComponent 逆命令
+- 合同/core（协议19→20）：新增 CompositionCommand::RemoveComponentInstance{instance_id}；仅移除已有组件实例，缺失 NotFound、被 manual lock 引用 ValidationFailed；target 允许 project_root／instance／其 scene；旧 Revision 不变。
+- history-commands：instantiate_component 逆为 remove_component_instance；DetachComponent 仍无安全逆 null。至此除 DetachComponent 外 CompositionCommand 都有逆命令或旧值逆映射。
+- 测试：core roundtrip/missing/locked；history instantiate 逆命令断言。Node 224 passed / 0 failed；Rust 390 passed / 2 ignored / 0 failed。
+- 真机只读：protocol20 info/desktop 正常加载 Rev11，无协议错误。组件命令无工作台 UI 入口，未做组件 GUI 操作。
+- 最终 build：app bins6m54s、desktop18m34s；zip 26,131,267 字节 SHA-256 fad2215d83fea78bf362f3ae62ceb781bf96d23a394315ebf22f05ff60dc0a26；Host 37388 / desktop 42748。

@@ -524,3 +524,11 @@
    - 当前工作台没有组件属性编辑入口，因此仅单元测试验证（无真机证据，不宣称真实 GUI 可用）。
 
 最终构建：zip 26,108,132 字节 SHA-256 1de40f72f6fd393919a26e4118a0cf7a0a5df30a12bfad639fb7e945265c1e92；Host 52860 / desktop 49308；Node 224 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加：R4-UI-19h protocol20 只读启动确认
+
+67. **RemoveComponentInstance 与协议20**
+   - 新增 RemoveComponentInstance 合同/core（成功 roundtrip、缺失 NotFound、锁引用拒绝）及 InstantiateComponent 的 Undo 逆命令；DetachComponent 仍无安全逆。
+   - 组件命令没有工作台 UI 入口，未做真实 GUI 编辑操作；仅通过 `autov info` + 桌面只读加载确认 protocol20（epoch193）正常，恢复 Rev11 无项目数据读取失败。
+
+最终构建：zip 26,131,267 字节 SHA-256 fad2215d83fea78bf362f3ae62ceb781bf96d23a394315ebf22f05ff60dc0a26；Host 37388 / desktop 42748；Node 224 passed，Rust 390 passed / 2 ignored / 0 failed。

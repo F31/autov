@@ -136,6 +136,19 @@ CompositionCommand SHALL include `RemoveTrackItem { track_id, item_id }`. It SHA
 - **WHEN** 应用 RemoveTrackItem
 - **THEN** 返回 validation_failed 或 not_found，且不产生部分修改
 
+### Requirement: 组件实例移除命令
+CompositionCommand SHALL include `RemoveComponentInstance { instance_id }` for reversing an InstantiateComponent. It MUST remove only an existing component instance, reject missing or manually locked instances, bind only to project_root / its instance / its scene targets, and leave prior Revisions unchanged.
+
+#### Scenario: 移除实例恢复实例化前状态
+- **GIVEN** 一个已实例化且未锁定的 ComponentInstance
+- **WHEN** 以 project_root 预览并采用 RemoveComponentInstance 的 instance_id
+- **THEN** 新 Revision 的 components 不再含该实例，旧 Revision 保留
+
+#### Scenario: 移除实例的缺失与锁定拒绝
+- **GIVEN** instance_id 不存在，或实例被 manual lock 引用
+- **WHEN** 应用 RemoveComponentInstance
+- **THEN** 返回 not_found 或 validation_failed，且不产生部分修改
+
 ### Requirement: 可逆编辑的撤销与重做
 The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits. Each action MUST replay inverse/forward commands through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are client-local, persist per workspace/actor/project, are discarded on invalid data/revision mismatch or unsupported adopted changes, and MUST NOT intercept text-input undo.
 
@@ -144,7 +157,7 @@ The workbench SHALL provide toolbar and keyboard Undo/Redo for reversible edits.
 - **WHEN** 点击撤销并以 RevN+1 为 base 预览、采用其逆命令
 - **THEN** 创建含先前 start/duration 的 RevN+2，旧 Revision 保留；重做再创建含新时点的 RevN+3，且工具条禁用/启用状态与 revision 同步，UI 草稿字段从新加载的 Revision 重同步
 - **AND** 时间轴可逆集合为 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item；场景/图层/动画可逆集合为 set_layer_text、set_scene_duration(fixed)、add_layer、remove_layer、set_layer_opacity、set_layer_transform、set_layer_asset、add_animation、remove_animation、set_primary_placement、set_canvas、add_manual_lock、remove_manual_lock、add_scene(sequential batch)、remove_scene(fixed，含 layers/animations 完整恢复)
-- **AND** 组件属性可逆集合为 set_component_slot（仅旧值存在时）、set_component_data_ref、set_component_override、clear_component_override、set_component_style_override、clear_component_style_override、set_component_animation_intent、clear_component_animation_intent；InstantiateComponent 与 DetachComponent 无安全逆命令，必须返回 null
+- **AND** 组件属性可逆集合为 set_component_slot（仅旧值存在时）、set_component_data_ref、set_component_override、clear_component_override、set_component_style_override、clear_component_style_override、set_component_animation_intent、clear_component_animation_intent；InstantiateComponent 逆为 RemoveComponentInstance，DetachComponent 无安全逆命令，必须返回 null
 
 #### Scenario: 不可逆操作与漂移阻止错误撤销
 - **GIVEN** 最近一次 adopt 的命令没有已知逆操作，或当前 Revision 与栈顶记录的期望 Revision 不同

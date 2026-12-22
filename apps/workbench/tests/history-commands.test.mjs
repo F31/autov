@@ -285,6 +285,9 @@ test("inverseTimelineCommands restores component slot, data, override and style/
   assert.equal(inverseTimelineCommands([{
     command: "clear_component_style_override", instance_id: "ci-2"
   }], noOverrides), null);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "instantiate_component", instance: { instance_id: "ci-1" }
+  }], comp), [{ command: "remove_component_instance", instance_id: "ci-1" }]);
   assert.equal(inverseTimelineCommands([{ command: "instantiate_component", instance: {} }], comp), null);
   assert.equal(inverseTimelineCommands([{ command: "detach_component", instance_id: "ci-1" }], comp), null);
 });

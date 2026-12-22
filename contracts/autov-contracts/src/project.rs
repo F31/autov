@@ -391,6 +391,9 @@ pub enum CompositionCommand {
     InstantiateComponent {
         instance: ComponentInstance,
     },
+    RemoveComponentInstance {
+        instance_id: ComponentInstanceId,
+    },
     SetComponentSlot {
         instance_id: ComponentInstanceId,
         slot_name: String,

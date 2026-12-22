@@ -1214,3 +1214,77 @@ fn remove_track_item_removes_only_the_selected_item_and_checks_lock_and_identity
     assert_eq!(error.code, ErrorCode::ValidationFailed);
     assert_eq!(locked.tracks[0].items.len(), 1);
 }
+
+#[test]
+fn remove_component_instance_round_trips_and_rejects_missing_or_locked_instances() {
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let base = apply_composition_commands(
+        &base_composition(),
+        &[CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        }],
+    )
+    .expect("base scene")
+    .composition;
+    let instance_id = ComponentInstanceId::new("component-1").expect("instance id");
+    let instance = ComponentInstance {
+        instance_id: instance_id.clone(),
+        scene_id: scene_id.clone(),
+        component_id: "card".to_owned(),
+        pack_id: PackId::new("pack-card").expect("pack"),
+        pack_version: "1".to_owned(),
+        pack_hash: ContentHash::from_bytes(b"pack-card-v1"),
+        stable_subobject_ids: vec!["title".to_owned()],
+        slot_values: Default::default(),
+        data_ref: None,
+        style_override: None,
+        animation_intent: None,
+        manual_override: Default::default(),
+    };
+    let instantiated = apply_composition_commands(
+        &base,
+        &[CompositionCommand::InstantiateComponent {
+            instance: instance.clone(),
+        }],
+    )
+    .expect("instantiate");
+    assert_eq!(instantiated.composition.components.len(), 1);
+
+    let removed = apply_composition_commands(
+        &instantiated.composition,
+        &[CompositionCommand::RemoveComponentInstance {
+            instance_id: instance_id.clone(),
+        }],
+    )
+    .expect("remove component instance");
+    assert!(removed.composition.components.is_empty());
+    assert_eq!(instantiated.composition.components.len(), 1);
+
+    let missing = apply_composition_commands(
+        &base,
+        &[CompositionCommand::RemoveComponentInstance {
+            instance_id: instance_id.clone(),
+        }],
+    )
+    .expect_err("missing instance must reject");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+
+    let mut locked = instantiated.composition.clone();
+    locked.manual_locks.push(ManualLock {
+        scene_id,
+        layer_id: None,
+        component_instance_id: Some(instance_id.clone()),
+        slot_name: None,
+        subobject_id: None,
+        override_property: None,
+        property: LockedProperty::Transform,
+    });
+    let error = apply_composition_commands(
+        &locked,
+        &[CompositionCommand::RemoveComponentInstance { instance_id }],
+    )
+    .expect_err("locked instance must reject");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(locked.components.len(), 1);
+}

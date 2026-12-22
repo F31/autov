@@ -787,6 +787,7 @@ fn validate_target_scope(
             }
             CompositionCommand::SetComponentSlot { instance_id, .. }
             | CompositionCommand::SetComponentDataRef { instance_id, .. }
+            | CompositionCommand::RemoveComponentInstance { instance_id }
             | CompositionCommand::DetachComponent { instance_id, .. }
             | CompositionCommand::SetComponentOverride { instance_id, .. }
             | CompositionCommand::ClearComponentOverride { instance_id, .. }

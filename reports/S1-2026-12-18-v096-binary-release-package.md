@@ -690,3 +690,6 @@
 
 ## 2026-12-23 R4-UI-19g 组件属性命令逆覆盖
 - 新增 8 类组件属性逆命令（slot/dataRef/override/style/intent）；Instantiate/Detach 仍不支持。Node 224 passed，Rust 389 passed。仅单测（无组件 UI 入口）。最终 zip 26,108,132 字节 SHA-256 1de40f72f6fd393919a26e4118a0cf7a0a5df30a12bfad639fb7e945265c1e92；desktop2m42s、app bins0.31s。
+
+## 2026-12-23 R4-UI-19h RemoveComponentInstance（协议20）
+- 新增 RemoveComponentInstance 合同/core 与 InstantiateComponent 逆命令；core roundtrip/missing/locked测试，Node 224，Rust 390。真机只读确认 protocol20 正常加载；组件无 UI 入口未做 GUI 操作。最终 zip 26,131,267 字节 SHA-256 fad2215d83fea78bf362f3ae62ceb781bf96d23a394315ebf22f05ff60dc0a26；desktop18m34s、app bins6m54s。

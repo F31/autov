@@ -49,7 +49,7 @@ use crate::time::Fps;
 use crate::timeline::{ResolveTimelineRequest, ResolvedTimelineView};
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 19;
+pub const HOST_PROTOCOL_VERSION: u32 = 20;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {

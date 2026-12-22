@@ -494,6 +494,26 @@ fn apply_one(
             composition.components.push(instance.clone());
             changed.push(changed_object("component", &instance.instance_id));
         }
+        CompositionCommand::RemoveComponentInstance { instance_id } => {
+            if composition
+                .manual_locks
+                .iter()
+                .any(|lock| lock.component_instance_id.as_ref() == Some(instance_id))
+            {
+                return Err(CoreError::validation(
+                    "component instance has manual locks; unlock before removal",
+                ));
+            }
+            let index = composition
+                .components
+                .iter()
+                .position(|component| &component.instance_id == instance_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("component instance {instance_id} not found"))
+                })?;
+            composition.components.remove(index);
+            changed.push(changed_object("component", instance_id));
+        }
         CompositionCommand::SetComponentSlot {
             instance_id,
             slot_name,
