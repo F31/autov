@@ -459,3 +459,13 @@
    - CLI：Rev3 start=2500，Rev2 start=2000，原 Rev7 start=1500；duration=2250、source_range=250..1750、muted=true/locked=false 均未变。
 
 最终构建：zip 26,101,101 字节 SHA-256 05abefd89a24b558772cbd67152887c5913e61a3e02924f25c6dfaf7bc4e6649；Host 56052 / desktop 49676；Node 206 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-22 追加真实验收：R4-UI-19a 时间轴撤销/重做
+
+60. **逆命令 Undo → Redo 新 Revision**
+   - protocol19 真机 fork r4-timeline-drag-acceptance：先经键盘 2.6→采用 Rev4→Undo Rev5（start2.5）→Redo Rev6（2.6）；CLI 确认 Rev3 2.5、Rev4 2.6、Rev5 2.5。
+   - 发现并修复 UI sync：Undo 后 Spinner 滞后一拍（显示上一状态），改为 syncClipTiming 接 loaded revision id；重建后从 Rev8 2.6→Right 2.7→采用 Rev9→Undo Rev10（Spinner/标签 2.6）→Redo Rev11（Spinner/标签 2.7）。
+   - CLI：Rev9 start=2700、Rev10=2600、Rev11=2700，duration=2250、source_range=250..1750、muted=true/locked=false 均未变；head/aggregate=11。
+   - 边界：undo/redo 栈仅客户端会话内，重启清空；仅覆盖 7 类时间轴命令；无键盘快捷键。
+
+最终构建：zip 26,103,668 字节 SHA-256 57c5faec4b9770a8debb4e1cde295649c59ed8398fb6a730bf6d02465a6a7d28；Host 51488 / desktop 48756；Node 213 passed，Rust 389 passed / 2 ignored。

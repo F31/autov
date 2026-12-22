@@ -597,6 +597,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       views: VIEWS,
       checks: checksController.checks,
       leftPaneOpen: workspaceUi.isLeftPaneOpen(context.view),
+      canUndo: candidate.canUndo,
+      canRedo: candidate.canRedo,
+      onUndo: () => void candidate.undoLast(),
+      onRedo: () => void candidate.redoLast(),
       onOpenProjects: () => {
         void draftsController.flush();
         workspaceUi.setActivePage("projects");
@@ -753,7 +757,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         : null;
       const selectedTrackItem = selectedTrack?.items?.find((item) => item.id === context.selection.clipId) ?? null;
       candidate.syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer });
-      candidate.syncClipTiming(selectedTrack, selectedTrackItem);
+      candidate.syncClipTiming(selectedTrack, selectedTrackItem, revisionController.revision?.revision_id ?? null);
       if (context.view === "brief") {
         projectOps.syncGoal(project);
         center.append(renderBriefWorkspace({
@@ -909,7 +913,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               void draftsController.flush();
               feedback.clear();
               context = selectContext(context, { kind: "clip", trackId, clipId });
-              candidate.syncClipTiming(dragTrack, dragItem);
+              candidate.syncClipTiming(dragTrack, dragItem, revisionController.revision?.revision_id ?? null);
               candidate.setClipStart(String(startSeconds));
               rememberCurrentPosition();
               render();

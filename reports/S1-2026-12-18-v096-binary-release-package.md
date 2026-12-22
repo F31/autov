@@ -669,3 +669,6 @@
 
 ## 2026-12-22 R4-UI-16h timeline clip 键盘微调
 - ←/→ 0.1s，Shift 0.5s，仅改 draft start 并保持 focus；markFocusable/aria-keyshortcuts；Node 206 passed，Rust 389 passed（未改）。真机 Rev2 start2000→Right2.1→Shift+Right2.6→Left2.5→采用 Rev3 start2500；duration/source_range/flags 未变。desktop 5m13s、app bins0.26s，zip 26,101,101 字节 SHA-256 05abefd89a24b558772cbd67152887c5913e61a3e02924f25c6dfaf7bc4e6649。
+
+## 2026-12-22 R4-UI-19a 时间轴撤销/重做（会话内逆命令栈）
+- 新增 inverseTimelineCommands、candidate undo/redo 栈（preview/adopt 新 Revision）、projectbar ↶/↷；修复 Undo/Redo 后草稿 sync 滞后（revision-aware）。Node 213 passed，Rust 389 passed。真机 Rev9 2.7→Undo Rev10 2.6→Redo Rev11 2.7，Spinner/标签同步，CLI 验证；其他字段不变。最终 zip 26,103,668 字节 SHA-256 57c5faec4b9770a8debb4e1cde295649c59ed8398fb6a730bf6d02465a6a7d28；desktop6m10s、app bins0.76s。

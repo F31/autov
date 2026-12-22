@@ -425,6 +425,7 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   cursor: grab;
   touch-action: none;
 }
+.top-action:disabled { opacity: .42; cursor: not-allowed; }
 .tracks .track-clip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px #aabcff44; }
 .timeline-rows { display: grid; gap: 6px; }
 .timeline-row { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: start; gap: 8px; color: var(--sub); font-size: 11px; }

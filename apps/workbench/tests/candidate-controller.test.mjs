@@ -458,3 +458,118 @@ test("candidate controller previews removing the selected track item", async () 
   await controller.previewRemoveTrackItem("", "clip-1");
   assert.equal(requests.length, 1);
 });
+
+test("candidate controller replays inverse timeline commands through preview and adopt for undo and redo", async () => {
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1000 });
+  const context = { projectId: "p1", revisionId: "r1", generation: 1 };
+  let revision = 1;
+  const item = { id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rt(1500), duration: rt(2250), source_range: null };
+  const track = { id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, items: [item] };
+  const composition = { tracks: [track] };
+  const requests = [];
+  const bridge = {
+    async previewChange(request) {
+      requests.push(request);
+      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal() {
+      revision += 1;
+      context.revisionId = `r${revision}`;
+      return { unchanged: false, revision: { revision_id: `r${revision}` } };
+    }
+  };
+  const controller = createCandidateController({
+    bridge,
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "Hello",
+    reloadProjects: async () => {},
+    afterAdopt: () => {},
+    getComposition: () => composition
+  });
+  controller.syncClipTiming(track, item);
+  controller.setClipStart("2");
+  await controller.previewTrackItemTiming("audio-1", item);
+  await controller.adoptCandidate();
+  assert.equal(controller.canUndo, true);
+  assert.equal(controller.canRedo, false);
+  assert.equal(requests[0].commands[0].command, "set_track_item_timing");
+  assert.equal(requests[0].commands[0].start.ticks, 2000);
+
+  assert.equal(await controller.undoLast(), true);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].commands[0].command, "set_track_item_timing");
+  assert.equal(requests[1].commands[0].start.ticks, 1500);
+  assert.equal(context.revisionId, "r3");
+  assert.equal(controller.canUndo, false);
+  assert.equal(controller.canRedo, true);
+  controller.syncClipTiming(track, item, "r3");
+  assert.equal(controller.clipStart, "1.5");
+
+  assert.equal(await controller.redoLast(), true);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2].commands[0].start.ticks, 2000);
+  assert.equal(context.revisionId, "r4");
+  assert.equal(controller.canUndo, true);
+  assert.equal(controller.canRedo, false);
+});
+
+test("candidate controller clears undo and redo after a non-invertible adopted change", async () => {
+  const context = { projectId: "p1", revisionId: "r1", generation: 1 };
+  const requests = [];
+  const bridge = {
+    async previewChange(request) {
+      requests.push(request);
+      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal() { return { unchanged: false, revision: { revision_id: "r2" } }; }
+  };
+  const controller = createCandidateController({
+    bridge,
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "Hello",
+    reloadProjects: async () => {},
+    afterAdopt: () => {},
+    getComposition: () => ({ tracks: [] })
+  });
+  controller.setCommandsJson(JSON.stringify([{ command: "set_layer_text", scene_id: "s1", layer_id: "l1", text: "x" }]));
+  await controller.previewCandidate();
+  await controller.adoptCandidate();
+  assert.equal(controller.canUndo, false);
+  assert.equal(controller.canRedo, false);
+});
+
+test("syncClipTiming keeps a draft within one revision and resyncs from the new revision after undo/redo", async () => {
+  const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1000 });
+  const context = { projectId: "p1", revisionId: "r1", generation: 1 };
+  const track = { id: "audio-1", kind: "audio", muted: false, locked: false, items: [] };
+  const item = { id: "clip-1", start: rt(1500), duration: rt(2250), source_range: null };
+  const controller = createCandidateController({
+    bridge: {},
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  controller.syncClipTiming(track, item, "r1");
+  assert.equal(controller.clipStart, "1.5");
+  controller.setClipStart("2");
+  controller.syncClipTiming(track, item, "r1");
+  assert.equal(controller.clipStart, "2");
+  controller.syncClipTiming(track, { ...item, start: rt(1200) }, "r2");
+  assert.equal(controller.clipStart, "1.2");
+});

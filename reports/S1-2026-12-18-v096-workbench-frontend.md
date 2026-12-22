@@ -1075,3 +1075,13 @@
 - 测试：timeline 键盘单测（focus key、shortcuts、0.1/0.5、clamp 不派发、其他键忽略）+ app 拖拽后 Right→1.6 focus 保持→Left→1.5 集成；Node 206 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
 - 真机：fork r4-timeline-drag-acceptance Rev2 start=2000；ScrollIntoView→click 聚焦 clip→Right→2.1（Button focused 保持）→Shift+Right→2.6→Left→2.5→预览“起始 2 → 2.5 秒”→采用→Rev3；CLI start=2500，duration=2250/source_range=250..1750/flags 未变；Rev2 与原 Rev7 未变。
 - 构建：app bins0.26s（无 Rust 重编）、desktop5m13s；zip 26,101,101 字节 SHA-256 05abefd89a24b558772cbd67152887c5913e61a3e02924f25c6dfaf7bc4e6649；Host 56052 / desktop 49676。
+
+## 2026-12-22 实现：R4-UI-19a 时间轴逆命令栈 Undo / Redo（会话内）
+- history-commands.mjs：inverseTimelineCommands 覆盖 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item；仅单命令且原目标存在才生成逆命令。
+- candidate-controller：保存 preview request/逆命令；adopt 成功维护 session-only undo/redo 栈（普通 adopt 清 redo、不可逆 adopt 清双栈、afterRevisionId 不匹配禁用、切项目清栈）；undoLast/redoLast 通过 requestCommandsPreview→previewChange→adoptProposal 创建新 Revision。
+- projectbar：顶部 ↶/↷ 按钮（aria-label 撤销/重做、disabled/title 提示）；app 传 candidate.canUndo/canRedo/onUndo/onRedo。
+- 修复：Undo/Redo 后 Spinner 草稿滞后一拍；syncClipTiming 增加 revisionId，app 传已加载 revisionController.revision.revision_id（而非先变但内容未 reload 的 context.revisionId），新 revision 加载后重同步。
+- 测试：history-commands 3；candidate undo→redo、不可逆 adopt 清栈、revision-aware sync；projectbar 按钮。Node 213 passed / 0 failed；Rust 389 passed / 2 ignored（未改 Rust）。
+- 真机：Rev4 2.6→Undo Rev5 2.5→Redo Rev6 2.6；修复 sync 后重启 Rev8 2.6→Right2.7→Rev9→Undo Rev10（Spinner/标签2.6）→Redo Rev11（2.7）；CLI Rev9 2700/Rev10 2600/Rev11 2700，其余时点/片源范围/flags 未变，head=aggregate=11。
+- 最终 build：app bins0.76s、desktop6m10s；zip 26,103,668 字节 SHA-256 57c5faec4b9770a8debb4e1cde295649c59ed8398fb6a730bf6d02465a6a7d28；Host 51488 / desktop 48756。
+- 边界：栈仅客户端会话内，重启清空；仅7类时间轴命令；无 Ctrl+Z 快捷键；undo/redo 仍写新 Revision、不删除历史；不属于完整 R4-UI-19。

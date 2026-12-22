@@ -1409,3 +1409,42 @@ test("timeline clip arrow keys nudge the draft start and expose a stable focus k
   fire({ key: "Enter" });
   assert.equal(moves.length, 2);
 });
+
+test("workbench project bar exposes undo and redo affordances with disabled state and callbacks", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const { projectbar } = renderWorkbenchProjectBar({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    projects: [{ projectId: "p1", name: "One" }],
+    currentProjectId: "p1",
+    statusReady: true,
+    projectMenuOpen: false,
+    revisionNumber: 2,
+    saveState: "saved",
+    draftText: "",
+    view: "timeline",
+    views: ["timeline"],
+    checks: { counts: { total: 0 } },
+    leftPaneOpen: true,
+    canUndo: true,
+    canRedo: false,
+    onUndo: () => calls.push("undo"),
+    onRedo: () => calls.push("redo"),
+    onOpenProjects: () => {}, onToggleMenu: () => {}, onChangeView: () => {},
+    onChecks: () => {}, onToggleLeftPane: () => {}, onExport: () => {},
+    onCandidate: () => {}, onToggleAssistant: () => {}
+  });
+  const actions = projectbar.children.find((node) => node.className === "projectbar-actions");
+  const undo = actions.children.find((node) => node.getAttribute("aria-label") === "history.undo");
+  const redo = actions.children.find((node) => node.getAttribute("aria-label") === "history.redo");
+  assert.ok(undo);
+  assert.ok(redo);
+  assert.equal(undo.disabled, false);
+  assert.equal(redo.disabled, true);
+  assert.equal(undo.title, "history.undo");
+  assert.equal(redo.title, "history.redoUnavailable");
+  undo.click();
+  assert.deepEqual(calls, ["undo"]);
+});

@@ -19,6 +19,10 @@ export function renderWorkbenchProjectBar({
   views,
   checks,
   leftPaneOpen = true,
+  canUndo = false,
+  canRedo = false,
+  onUndo = () => {},
+  onRedo = () => {},
   onOpenProjects = null,
   onToggleMenu,
   onChangeView,
@@ -100,6 +104,22 @@ export function renderWorkbenchProjectBar({
 
   const actions = element(document, "div");
   actions.className = "projectbar-actions";
+  const undoButton = element(document, "button", "↶");
+  undoButton.className = "top-action history-action";
+  undoButton.type = "button";
+  undoButton.disabled = !canUndo;
+  undoButton.setAttribute("aria-label", copy("history.undo"));
+  undoButton.title = copy(canUndo ? "history.undo" : "history.undoUnavailable");
+  markFocusable(undoButton, "history.undo");
+  undoButton.addEventListener("click", () => onUndo());
+  const redoButton = element(document, "button", "↷");
+  redoButton.className = "top-action history-action";
+  redoButton.type = "button";
+  redoButton.disabled = !canRedo;
+  redoButton.setAttribute("aria-label", copy("history.redo"));
+  redoButton.title = copy(canRedo ? "history.redo" : "history.redoUnavailable");
+  markFocusable(redoButton, "history.redo");
+  redoButton.addEventListener("click", () => onRedo());
   const checkTop = element(document, "button", checks?.stale
     ? copy("checks.topButtonStale")
     : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
@@ -122,7 +142,7 @@ export function renderWorkbenchProjectBar({
   assistantButton.type = "button";
   markFocusable(assistantButton, "assistant.open");
   assistantButton.addEventListener("click", () => onToggleAssistant());
-  actions.append(checkTop, candidateButton, exportButton, assistantButton);
+  actions.append(undoButton, redoButton, checkTop, candidateButton, exportButton, assistantButton);
   projectbar.append(actions);
   return { projectbar, revisionText };
 }

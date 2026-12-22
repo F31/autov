@@ -23,6 +23,7 @@ import {
   requestAddTrackItem,
   requestRemoveTrackItem
 } from "./preview-requests.mjs";
+import { inverseTimelineCommands } from "./history-commands.mjs";
 
 /**
  * Candidate editing state slice: edit buffers, preview lifecycle and adopt /
@@ -64,12 +65,17 @@ export function createCandidateController({
   let clipStart = "";
   let clipDuration = "";
   let clipTimingKey = null;
+  let clipTimingRevisionId = null;
   let clipTimingTrackId = null;
   let clipTimingItemId = null;
   let clipSourceStart = "";
   let clipSourceEnd = "";
   let clipTrackMuted = false;
   let clipTrackLocked = false;
+  let lastPreviewHistory = null;
+  let undoStack = [];
+  let redoStack = [];
+  let historyAction = null;
 
   function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
     const previousTextTargetKey = textTargetKey;
@@ -106,23 +112,31 @@ export function createCandidateController({
     if (!context.projectId || !bridge || !context.revisionId) return;
     const projectId = context.projectId;
     const startGeneration = context.generation;
+    let request = null;
+    lastPreviewHistory = null;
     try {
-      const request = buildRequest({ context, projectId });
+      request = buildRequest({ context, projectId });
       const result = await bridge.previewChange(request);
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       preview = result;
       previewKind = kind;
       state = "idle";
+      lastPreviewHistory = {
+        commands: request.commands,
+        baseRevisionId: request.base_revision_id,
+        inverse: inverseTimelineCommands(request.commands, getComposition?.())
+      };
     } catch {
       if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
 
-  function syncClipTiming(track, item) {
+  function syncClipTiming(track, item, revisionId = null) {
     const key = track && item ? `${track.id}:${item.id}` : null;
-    if (key === clipTimingKey) return;
+    if (key === clipTimingKey && revisionId === clipTimingRevisionId) return;
     clipTimingKey = key;
+    clipTimingRevisionId = revisionId;
     clipTimingTrackId = track?.id ?? null;
     clipTimingItemId = item?.id ?? null;
     clipStart = item ? String(durationSeconds(item.start)) : "";
@@ -410,12 +424,14 @@ export function createCandidateController({
     const projectId = context.projectId;
     const startGeneration = context.generation;
     const candidate = preview;
+    const action = historyAction;
+    const historyRecord = lastPreviewHistory;
     const isCurrentWrite = (current, generation, project) =>
       (isProjectCurrent ?? isCurrentResponse)(current, generation, project);
     state = "adopting";
     render();
     try {
-      await bridge.adoptProposal({
+      const adopted = await bridge.adoptProposal({
         actorId,
         projectId,
         proposalId: candidate.proposal_id,
@@ -424,14 +440,87 @@ export function createCandidateController({
         idempotencyKey: `workbench-adopt-${requestNonce()}`
       });
       if (!isCurrentWrite(context, startGeneration, projectId)) return;
+      if (adopted?.unchanged !== true) {
+        if (action === "undo" && undoStack.length > 0) {
+          const entry = undoStack.pop();
+          entry.afterRevisionId = adopted?.revision?.revision_id ?? null;
+          redoStack.push(entry);
+        } else if (action === "redo" && redoStack.length > 0) {
+          const entry = redoStack.pop();
+          entry.afterRevisionId = adopted?.revision?.revision_id ?? null;
+          undoStack.push(entry);
+        } else if (action === null && historyRecord?.inverse) {
+          undoStack.push({
+            undo: historyRecord.inverse,
+            redo: historyRecord.commands,
+            afterRevisionId: adopted?.revision?.revision_id ?? null
+          });
+          redoStack = [];
+        } else if (action === null) {
+          undoStack = [];
+          redoStack = [];
+        }
+      }
+      historyAction = null;
+      lastPreviewHistory = null;
       preview = null;
       state = "adopted";
       await reloadProjects();
       afterAdopt();
     } catch {
       if (isCurrentWrite(context, startGeneration, projectId)) state = "failed";
+      historyAction = null;
+      lastPreviewHistory = null;
     }
     if (isCurrentWrite(context, startGeneration, projectId)) render();
+    return state === "adopted";
+  }
+
+  async function undoLast() {
+    if (!canUndo()) return false;
+    historyAction = "undo";
+    await runPreview(({ context, projectId }) => requestCommandsPreview({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      commands: undoStack[undoStack.length - 1].undo
+    }), "history-undo");
+    if (!preview || previewKind !== "history-undo") {
+      historyAction = null;
+      return false;
+    }
+    return await adoptCandidate();
+  }
+
+  async function redoLast() {
+    if (!canRedo()) return false;
+    historyAction = "redo";
+    await runPreview(({ context, projectId }) => requestCommandsPreview({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      commands: redoStack[redoStack.length - 1].redo
+    }), "history-redo");
+    if (!preview || previewKind !== "history-redo") {
+      historyAction = null;
+      return false;
+    }
+    return await adoptCandidate();
+  }
+
+  function historyMatches(stack) {
+    const entry = stack[stack.length - 1];
+    if (!entry) return false;
+    if (!entry.afterRevisionId) return true;
+    return getContext().revisionId === entry.afterRevisionId;
+  }
+
+  function canUndo() {
+    return undoStack.length > 0 && !preview && state !== "adopting" && historyMatches(undoStack);
+  }
+
+  function canRedo() {
+    return redoStack.length > 0 && !preview && state !== "adopting" && historyMatches(redoStack);
   }
 
   async function dismissCandidate() {
@@ -457,6 +546,7 @@ export function createCandidateController({
     preview = null;
     state = "idle";
     clipTimingKey = null;
+    clipTimingRevisionId = null;
     clipTimingTrackId = null;
     clipTimingItemId = null;
     clipStart = "";
@@ -465,6 +555,10 @@ export function createCandidateController({
     clipSourceEnd = "";
     clipTrackMuted = false;
     clipTrackLocked = false;
+    lastPreviewHistory = null;
+    undoStack = [];
+    redoStack = [];
+    historyAction = null;
   }
 
   return {
@@ -488,6 +582,8 @@ export function createCandidateController({
     get clipSourceEnd() { return clipSourceEnd; },
     get clipTrackMuted() { return clipTrackMuted; },
     get clipTrackLocked() { return clipTrackLocked; },
+    get canUndo() { return canUndo(); },
+    get canRedo() { return canRedo(); },
     setCommandsJson(value) { commandsJson = value; },
     setText(value) { text = value; },
     setReplacement(value) { replacement = value; },
@@ -530,6 +626,8 @@ export function createCandidateController({
     replaceInspectorSelection,
     replaceTextRange,
     adoptCandidate,
+    undoLast,
+    redoLast,
     dismissCandidate,
     resetForProjectSwitch
   };
