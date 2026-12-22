@@ -2126,4 +2126,21 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
     locked: true
   });
   assert.equal(textOf(document.root).includes("Track properties: mute off → on · lock off → on"), true);
+  nodes = descendants(document.root);
+  const addCaptionTrack = nodes.find((node) => node.tagName === "button" && node.textContent === "Add caption track");
+  assert.ok(addCaptionTrack);
+  addCaptionTrack.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 4);
+  assert.equal(previewRequests[3].commands[0].command, "add_track");
+  assert.equal(previewRequests[3].commands[0].track.kind, "caption");
+  assert.equal(previewRequests[3].commands[0].track.z_order, 1);
+  assert.deepEqual(previewRequests[3].commands[0].track.items, []);
+  nodes = descendants(document.root);
+  const removeAudioTrack = nodes.find((node) => node.tagName === "button" && node.textContent === "Remove track audio-1");
+  assert.ok(removeAudioTrack);
+  removeAudioTrack.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 5);
+  assert.deepEqual(previewRequests[4].commands[0], { command: "remove_track", track_id: "audio-1" });
 });

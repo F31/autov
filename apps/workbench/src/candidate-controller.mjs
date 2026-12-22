@@ -17,7 +17,9 @@ import {
   requestSetLayerText,
   requestSetTrackItemSourceRange,
   requestSetTrackItemTiming,
-  requestSetTrackFlags
+  requestSetTrackFlags,
+  requestAddTrack,
+  requestRemoveTrack
 } from "./preview-requests.mjs";
 
 /**
@@ -310,6 +312,39 @@ export function createCandidateController({
     }), "track-flags");
   }
 
+  function previewAddTrack(kind) {
+    if (!["audio", "caption"].includes(kind)) return Promise.resolve();
+    const tracks = getComposition?.()?.tracks ?? [];
+    const zOrder = tracks.reduce((highest, track) => {
+      const value = Number.isInteger(track.z_order) ? track.z_order : 0;
+      return Math.max(highest, value);
+    }, 0) + 1;
+    const track = {
+      id: `track-${requestNonce()}`,
+      kind,
+      z_order: zOrder,
+      muted: false,
+      locked: false,
+      items: []
+    };
+    return runPreview(({ context, projectId }) => requestAddTrack({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      track
+    }), "add-track");
+  }
+
+  function previewRemoveTrack(trackId) {
+    if (!trackId) return Promise.resolve();
+    return runPreview(({ context, projectId }) => requestRemoveTrack({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      trackId
+    }), "remove-track");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -453,6 +488,8 @@ export function createCandidateController({
     previewTrackItemTiming,
     previewTrackItemSourceRange,
     previewTrackFlags,
+    previewAddTrack,
+    previewRemoveTrack,
     syncClipTiming,
     replaceInspectorSelection,
     replaceTextRange,

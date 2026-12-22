@@ -389,6 +389,33 @@ fn apply_one(
             }
             changed.push(changed_object("track", track_id));
         }
+        CompositionCommand::AddTrack { track } => {
+            if &composition.primary_scene_track.id == &track.id
+                || composition
+                    .tracks
+                    .iter()
+                    .any(|existing| existing.id == track.id)
+            {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("track {} already exists", track.id),
+                ));
+            }
+            composition.tracks.push(track.clone());
+            changed.push(changed_object("track", track.id.clone()));
+        }
+        CompositionCommand::RemoveTrack { track_id } => {
+            let index = composition
+                .tracks
+                .iter()
+                .position(|track| &track.id == track_id)
+                .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+            if composition.tracks[index].locked {
+                return Err(CoreError::validation("track is manually locked"));
+            }
+            composition.tracks.remove(index);
+            changed.push(changed_object("track", track_id));
+        }
         CompositionCommand::AddManualLock { lock } => {
             if composition.manual_locks.contains(lock) {
                 return Err(CoreError::new(

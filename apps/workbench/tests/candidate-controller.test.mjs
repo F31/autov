@@ -360,3 +360,37 @@ test("candidate controller previews real track flags from the selected clip trac
   await controller.previewTrackFlags("other-track");
   assert.equal(requests.length, 1);
 });
+
+test("candidate controller previews adding an empty track and removing an existing track", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const requests = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        requests.push(request);
+        return { proposal_id: `prop-${requests.length}`, base_revision_id: "r7", changed_objects: [{}], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {},
+    getComposition: () => ({ tracks: [{ id: "audio-old", kind: "audio", z_order: 2, muted: false, locked: false, items: [] }] })
+  });
+  await controller.previewAddTrack("caption");
+  assert.deepEqual(requests[0].commands[0], {
+    command: "add_track",
+    track: { id: "track-n1", kind: "caption", z_order: 3, muted: false, locked: false, items: [] }
+  });
+  assert.equal(controller.previewKind, "add-track");
+  await controller.previewAddTrack("overlay");
+  assert.equal(requests.length, 1);
+  await controller.previewRemoveTrack("audio-old");
+  assert.deepEqual(requests[1].commands[0], { command: "remove_track", track_id: "audio-old" });
+  assert.equal(controller.previewKind, "remove-track");
+});

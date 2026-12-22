@@ -18,7 +18,9 @@ export function renderTimelineInspector({
   onPreviewSourceRange = () => {},
   onTimingTrackMutedInput = () => {},
   onTimingTrackLockedInput = () => {},
-  onPreviewTrackFlags = () => {}
+  onPreviewTrackFlags = () => {},
+  onAddTrack = null,
+  onRemoveTrack = null
 }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
   const selectedTrack = selection?.kind === "clip"
@@ -185,6 +187,24 @@ export function renderTimelineInspector({
           seconds: durationSeconds(item.duration).toFixed(2)
         })));
       }
+      if (typeof onRemoveTrack === "function") {
+        const removeTrack = element(document, "button", copy("inspector.removeTrack", { id: track.id }));
+        removeTrack.type = "button";
+        removeTrack.disabled = track.locked === true;
+        markFocusable(removeTrack, `track.remove.${track.id}`);
+        removeTrack.addEventListener("click", () => onRemoveTrack(track.id));
+        nodes.push(removeTrack);
+      }
+    }
+  }
+  if (typeof onAddTrack === "function") {
+    for (const kind of ["audio", "caption"]) {
+      if (tracks.some((track) => track.kind === kind)) continue;
+      const addTrack = element(document, "button", copy(`inspector.addTrack.${kind}`));
+      addTrack.type = "button";
+      markFocusable(addTrack, `track.add.${kind}`);
+      addTrack.addEventListener("click", () => onAddTrack(kind));
+      nodes.push(addTrack);
     }
   }
   return nodes;

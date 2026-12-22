@@ -96,6 +96,20 @@ CompositionCommand SHALL include `SetTrackFlags { track_id, muted, locked }` to 
 - **WHEN** 预览或应用 SetTrackFlags
 - **THEN** 返回 not_found / validation_failed，不产生部分修改
 
+### Requirement: 时间轴轨道增删命令
+CompositionCommand SHALL include `AddTrack { track }` and `RemoveTrack { track_id }`. Add SHALL reject duplicate track ids; Remove SHALL reject missing or locked tracks. Both MUST require project-root preview targets and MUST leave prior Revisions unchanged; new tracks start as real Composition track facts, not UI-only rows.
+
+#### Scenario: 添加空字幕轨与删除
+- **GIVEN** 一个 Composition 只有 primary track，没有非 primary track
+- **WHEN** 以 project_root 预览并采用 AddTrack {id:"caption-track",kind:"caption",items:[]}
+- **THEN** 新 Revision 的 tracks 包含该 caption track，旧 Revision 仍无该 track
+- **AND** 再以 RemoveTrack 删除它后新 Revision 不再含该 track
+
+#### Scenario: 重复 ID、缺失与锁定拒绝
+- **GIVEN** 已存在同 id 的 track，或 RemoveTrack 的 id 缺失/对应 locked track
+- **WHEN** 应用对应命令
+- **THEN** 分别返回 already_exists、not_found 或 validation_failed，且不产生部分修改
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

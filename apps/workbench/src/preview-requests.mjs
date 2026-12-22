@@ -391,3 +391,36 @@ export function requestSetTrackFlags({ actorId, projectId, baseRevisionId, track
     }]
   });
 }
+
+export function requestAddTrack({ actorId, projectId, baseRevisionId, track }) {
+  if (!track || typeof track !== "object" || typeof track.id !== "string" || track.id.trim().length === 0) {
+    throw new TypeError("new track requires a non-empty id");
+  }
+  if (!["audio", "caption"].includes(track.kind)) {
+    throw new TypeError("new track kind must be audio or caption");
+  }
+  if (!Array.isArray(track.items) || track.items.length !== 0) {
+    throw new TypeError("new timeline track starts empty");
+  }
+  if (typeof track.muted !== "boolean" || typeof track.locked !== "boolean" || !Number.isInteger(track.z_order)) {
+    throw new TypeError("new track requires boolean flags and integer z_order");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "add_track", track }]
+  });
+}
+
+export function requestRemoveTrack({ actorId, projectId, baseRevisionId, trackId }) {
+  if (typeof trackId !== "string" || trackId.trim().length === 0) {
+    throw new TypeError("track id must not be empty");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "remove_track", track_id: trackId.trim() }]
+  });
+}

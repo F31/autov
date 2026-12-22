@@ -17,7 +17,9 @@ import {
   requestSetLayerText,
   requestSetTrackItemTiming,
   requestSetTrackItemSourceRange,
-  requestSetTrackFlags
+  requestSetTrackFlags,
+  requestAddTrack,
+  requestRemoveTrack
 } from "../src/preview-requests.mjs";
 
 const common = { actorId: "alice", projectId: "p1", baseRevisionId: "r7" };
@@ -219,4 +221,16 @@ test("track flags builder emits set_track_flags only with boolean values", () =>
   assert.deepEqual(request.targets, [{ kind: "project_root" }]);
   assert.throws(() => requestSetTrackFlags({ ...common, trackId: "", muted: true, locked: false }), /track id/);
   assert.throws(() => requestSetTrackFlags({ ...common, trackId: "audio-1", muted: "yes", locked: false }), /boolean/);
+});
+
+test("track add/remove builders emit project-root add_track and remove_track commands", () => {
+  const track = { id: "track-1", kind: "caption", z_order: 1, muted: false, locked: false, items: [] };
+  const add = requestAddTrack({ ...common, track });
+  assert.deepEqual(add.commands[0], { command: "add_track", track });
+  assert.deepEqual(add.targets, [{ kind: "project_root" }]);
+  assert.throws(() => requestAddTrack({ ...common, track: { ...track, kind: "overlay" } }), /audio or caption/);
+  assert.throws(() => requestAddTrack({ ...common, track: { ...track, items: [{ id: "x" }] } }), /starts empty/);
+  const remove = requestRemoveTrack({ ...common, trackId: "track-1" });
+  assert.deepEqual(remove.commands[0], { command: "remove_track", track_id: "track-1" });
+  assert.throws(() => requestRemoveTrack({ ...common, trackId: "" }), /track id/);
 });
