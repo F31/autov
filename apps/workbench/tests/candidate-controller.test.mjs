@@ -275,3 +275,48 @@ test("candidate controller edits clip timing defaults and previews the selected 
   assert.equal(controller.clipStart, "0");
   assert.equal(controller.clipDuration, "4");
 });
+
+test("candidate controller edits clip source range and previews set_track_item_source_range", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const requests = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        requests.push(request);
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  const item = {
+    id: "clip-1",
+    start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+    duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
+    source_range: { start: { ticks: 500, timebase_num: 1, timebase_den: 1000 }, end: { ticks: 2000, timebase_num: 1, timebase_den: 1000 } }
+  };
+  controller.syncClipTiming({ id: "audio-1" }, item);
+  assert.equal(controller.clipSourceStart, "0.5");
+  assert.equal(controller.clipSourceEnd, "2");
+  controller.setClipSourceStart("0.25");
+  controller.setClipSourceEnd("1.75");
+  await controller.previewTrackItemSourceRange("audio-1", item);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].commands[0].command, "set_track_item_source_range");
+  assert.deepEqual(requests[0].commands[0].source_range, {
+    start: { ticks: 250, timebase_num: 1, timebase_den: 1000 },
+    end: { ticks: 1750, timebase_num: 1, timebase_den: 1000 }
+  });
+  assert.equal(controller.previewKind, "track-source-range");
+  controller.setClipSourceStart("");
+  controller.setClipSourceEnd("");
+  await controller.previewTrackItemSourceRange("audio-1", item);
+  assert.equal(requests[1].commands[0].source_range, null);
+});

@@ -1023,3 +1023,11 @@
 - 真机：用 core seeding 生成验收副本项目 r4-timeline-timing-acceptance rev1（从原项目 head 复制并添加 audio track acceptance-audio / acceptance-clip 0–2s）；桌面选 clip 后显示起始 0、时长 2，设置 1.5/2.25 预览显示 diff 且仍 Revision 1；候选显示“影响 1 个对象 · 2 个场景 · 0 条警告”，采用后 Revision 1→2，时间轴显示“1.5s 起 · 2.3s”，详情显示“1.50s 起 · 2.25s”；CLI 核对 rev1 仍0/2s、rev2 1500/2250 timebase 1/1000、source_range 未改，head/aggregate=2。
 - 构建：app bins 14m55s、desktop 14m55s；最新 zip 25,926,835 字节 SHA-256 2693fd9728aaf6f52a789ca2c0368d38564ad01b6fc43aeb42e0842cc2d021f4；Host 57112/desktop 39736。
 - 边界：仅已有 track item 的时间调整；不含旁白/字幕绑定、source_range 媒体裁切、拖拽移动、primary scene clip 时间编辑。
+
+## 2026-12-22 实现：R4-UI-16b 时间轴 clip source_range 裁切（半开区间）
+- 合同/core（协议 14→15）：新增 CompositionCommand::SetTrackItemSourceRange {track_id,item_id,source_range:Option<TimeInterval>}；Some 用 TimeInterval::new 校验半开区间，None 清除；与 SetTrackItemTiming 同轨锁/缺失校验，只改 source_range、不改 start/duration；project_root-only classify。
+- 前端：preview-requests.requestSetTrackItemSourceRange：start/end 秒→1000 timebase；双空 -> null 清除，一端空/负值/end≤start 拒绝；candidate-controller 增 clipSourceStart/clipSourceEnd、setClipSourceStart/setClipSourceEnd、previewTrackItemSourceRange（track-source-range）；timeline-inspector 增素材入点/出点字段、提示、预览按钮与 range diff；app 注入 timing.sourceStart/sourceEnd 状态/回调。
+- 测试：core source range 设置/清除/锁轨/空区间/旧 composition 不变；Node preview builder、candidate controller、timeline inspector、app source-range preview 扩展；Node 191 passed / 0 failed；Rust 全量待最终确认（新增 1 个 source range 命令测试）。
+- 真机：验收副本 r4-timeline-timing-acceptance Rev2（clip start1.5s duration2.25s）选 clip→素材入点0.25/出点1.75→预览显示“素材范围：— → 0.25 秒 · — → 1.75 秒”，仍 Rev2→候选影响1对象·2场景·0警告→采用→Rev3；CLI 核对 rev3 source_range start250/1/1000 end1750/1/1000，rev2 source_range 未设置、rev2/rev3 start/duration 未变，head/aggregate=3。
+- 构建：app bins 11m59s、desktop 13m49s；zip 25,969,669 字节 SHA-256 8bc3563bde945e29f891e0960ef0e7d11530a66c6b7ac7b6f63ec37eb5d62c8d；Host 35848 / desktop 42496。
+- 边界：仅 source_range 元数据（TimeInterval）调整；不含实际媒体解码裁切、旁白/字幕资产绑定、拖拽移动、primary scene clip 时间编辑。

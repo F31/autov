@@ -11,7 +11,7 @@ use autov_contracts::ids::{
     AssetId, ComponentInstanceId, LayerId, PackId, SceneId, TrackId, TrackItemId,
 };
 use autov_contracts::project::CompositionCommand;
-use autov_contracts::time::RationalTime;
+use autov_contracts::time::{RationalTime, TimeInterval};
 use autov_core::commands::apply_composition_commands;
 
 fn text_layer(id: &str) -> Layer {
@@ -843,5 +843,94 @@ fn set_track_item_timing_updates_only_the_selected_track_item() {
         }],
     )
     .expect_err("zero duration must reject");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
+fn set_track_item_source_range_sets_and_clears_the_half_open_interval() {
+    let mut base = base_composition();
+    let track_id = TrackId::new("audio-track").expect("track id");
+    let item_id = TrackItemId::new("voice-1").expect("track item id");
+    base.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Audio,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: item_id.clone(),
+            source: TrackItemSource::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("audio-asset").expect("asset id"),
+                    content_hash: ContentHash::from_bytes(b"audio"),
+                },
+            },
+            start: RationalTime::new(1, 1, 1).expect("time"),
+            duration: RationalTime::new(2, 1, 1).expect("time"),
+            source_range: None,
+        }],
+    });
+    let range = TimeInterval::new(
+        RationalTime::new(500, 1, 1000).expect("time"),
+        RationalTime::new(2, 1, 1).expect("time"),
+    )
+    .expect("range");
+    let applied = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackItemSourceRange {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            source_range: Some(range),
+        }],
+    )
+    .expect("source range applies");
+    assert_eq!(
+        applied.composition.tracks[0].items[0].source_range,
+        Some(range)
+    );
+    assert_eq!(
+        applied.composition.tracks[0].items[0].duration,
+        RationalTime::new(2, 1, 1).expect("time")
+    );
+    assert_eq!(applied.changed_objects.len(), 1);
+    assert_eq!(base.tracks[0].items[0].source_range, None);
+
+    let cleared = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::SetTrackItemSourceRange {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            source_range: None,
+        }],
+    )
+    .expect("clear source range");
+    assert_eq!(cleared.composition.tracks[0].items[0].source_range, None);
+
+    let mut locked = base.clone();
+    locked.tracks[0].locked = true;
+    let error = apply_composition_commands(
+        &locked,
+        &[CompositionCommand::SetTrackItemSourceRange {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            source_range: Some(range),
+        }],
+    )
+    .expect_err("locked track must reject source range");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let empty = TimeInterval {
+        start: RationalTime::new(2, 1, 1).expect("time"),
+        end: RationalTime::new(2, 1, 1).expect("time"),
+    };
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackItemSourceRange {
+            track_id,
+            item_id,
+            source_range: Some(empty),
+        }],
+    )
+    .expect_err("empty interval must reject");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }

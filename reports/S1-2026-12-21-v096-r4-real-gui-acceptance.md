@@ -394,3 +394,13 @@
    - 边界：仅已有 track item 的时间调整；不含旁白/字幕绑定、source_range 实际媒体裁切、拖拽移动、primary scene clip 编辑。
 
 最终构建：zip 25,926,835 字节，SHA-256 2693fd9728aaf6f52a789ca2c0368d38564ad01b6fc43aeb42e0842cc2d021f4；Host 57112 / desktop 39736；Node 188 passed，Rust 384 passed / 2 ignored。
+
+## 2026-12-22 追加真实验收：R4-UI-16b clip source_range 裁切
+
+53. **真实 TimeInterval 入点/出点**
+   - 验收副本 r4-timeline-timing-acceptance 当前 Rev2（clip start 1.5s / duration 2.25s）；真机时间轴选中 clip，出现“素材裁切范围（秒，可选）/素材入点（秒）/素材出点（秒）/预览素材范围”。
+   - 素材入点 0.25、出点 1.75 → 预览显示“素材范围：— → 0.25 秒 · — → 1.75 秒”，Revision 仍 2；候选显示“影响 1 个对象 · 2 个场景 · 0 条警告”，采用后“候选已采用”且 Revision 2→3。
+   - CLI 核对：Rev3 source_range start=250/1/1000、end=1750/1/1000；Rev2 source_range 未设置；Rev2/Rev3 的 item start=1500/1/1000、duration=2250/1/1000 未变；head_revision_number/aggregate_version=3。
+   - 边界：只验证 Composition 中 source_range 元数据，不是媒体解码后的实际裁切/转码验证。
+
+最终构建：zip 25,969,669 字节 SHA-256 8bc3563bde945e29f891e0960ef0e7d11530a66c6b7ac7b6f63ec37eb5d62c8d；Host 35848 / desktop 42496；Node 191 passed。

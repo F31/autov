@@ -2084,4 +2084,24 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
   assert.deepEqual(previewRequests[0].commands[0].duration, { ticks: 2250, timebase_num: 1, timebase_den: 1000 });
   assert.deepEqual(previewRequests[0].targets, [{ kind: "project_root" }]);
   assert.equal(textOf(document.root).includes("Timing change: start 0 → 1.5s · duration 2 → 2.25s"), true);
+  nodes = descendants(document.root);
+  const sourceStartInput = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Source in point (seconds)");
+  const sourceEndInput = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Source out point (seconds)");
+  assert.ok(sourceStartInput);
+  assert.ok(sourceEndInput);
+  assert.equal(sourceStartInput.value, "");
+  sourceStartInput.value = "0.25";
+  sourceStartInput.dispatch("input");
+  sourceEndInput.value = "1.75";
+  sourceEndInput.dispatch("input");
+  nodes = descendants(document.root);
+  nodes.find((node) => node.tagName === "button" && node.textContent === "Preview source range").dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 2);
+  assert.equal(previewRequests[1].commands[0].command, "set_track_item_source_range");
+  assert.deepEqual(previewRequests[1].commands[0].source_range, {
+    start: { ticks: 250, timebase_num: 1, timebase_den: 1000 },
+    end: { ticks: 1750, timebase_num: 1, timebase_den: 1000 }
+  });
+  assert.equal(textOf(document.root).includes("Source range: — → 0.25s · — → 1.75s"), true);
 });

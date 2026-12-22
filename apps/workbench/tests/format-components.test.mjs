@@ -1187,3 +1187,36 @@ test("timeline inspector edits selected clip timing and shows the preview diff",
   assert.deepEqual(calls, ["start:1.5", "duration:2.25", "preview:audio-1:clip-1"]);
   assert.ok(allNodes.some((node) => node.textContent === "inspector.clipTimingDiff"));
 });
+
+test("timeline inspector edits clip source range and shows the trim diff", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const nodes = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selection: { kind: "clip", trackId: "audio-1", clipId: "clip-1" },
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: [] } },
+      tracks: [{ id: "audio-1", kind: "audio", muted: false, locked: false, items: [{ id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } }] }]
+    },
+    timing: { start: "0", duration: "2", sourceStart: "0.5", sourceEnd: "2" },
+    candidatePreview: { proposal_id: "prop-1" },
+    candidatePreviewKind: "track-source-range",
+    onTimingSourceStartInput: (value) => calls.push(`sourceStart:${value}`),
+    onTimingSourceEndInput: (value) => calls.push(`sourceEnd:${value}`),
+    onPreviewSourceRange: (trackId, item) => calls.push(`preview:${trackId}:${item.id}`)
+  });
+  const allNodes = nodes.flatMap((node) => flattenNodes(node));
+  const sourceStart = allNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.clipSourceStartLabel");
+  const sourceEnd = allNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.clipSourceEndLabel");
+  assert.equal(sourceStart.value, "0.5");
+  assert.equal(sourceEnd.value, "2");
+  sourceStart.value = "0.25";
+  for (const listener of sourceStart.listeners) if (listener.type === "input") listener.listener({ target: sourceStart });
+  sourceEnd.value = "1.75";
+  for (const listener of sourceEnd.listeners) if (listener.type === "input") listener.listener({ target: sourceEnd });
+  allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.previewClipSourceRange").click();
+  assert.deepEqual(calls, ["sourceStart:0.25", "sourceEnd:1.75", "preview:audio-1:clip-1"]);
+  assert.ok(allNodes.some((node) => node.textContent === "inspector.clipSourceRangeDiff"));
+});

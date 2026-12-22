@@ -12,7 +12,10 @@ export function renderTimelineInspector({
   candidatePreviewKind = null,
   onTimingStartInput = () => {},
   onTimingDurationInput = () => {},
-  onPreviewTiming = () => {}
+  onPreviewTiming = () => {},
+  onTimingSourceStartInput = () => {},
+  onTimingSourceEndInput = () => {},
+  onPreviewSourceRange = () => {}
 }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
   const selectedTrack = selection?.kind === "clip"
@@ -68,6 +71,42 @@ export function renderTimelineInspector({
           fromDuration: durationSeconds(selectedClip.duration),
           toStart: Number(timing.start),
           toDuration: Number(timing.duration)
+        })));
+      }
+      nodes.push(element(document, "h3", copy("inspector.clipSourceRange")));
+      nodes.push(element(document, "p", copy("inspector.clipSourceRangeHint")));
+      const sourceStartInput = element(document, "input");
+      sourceStartInput.type = "number";
+      sourceStartInput.min = "0";
+      sourceStartInput.step = "0.1";
+      sourceStartInput.className = "field";
+      sourceStartInput.value = timing.sourceStart ?? "";
+      sourceStartInput.setAttribute("aria-label", copy("inspector.clipSourceStartLabel"));
+      markFocusable(sourceStartInput, "clip.sourceStart");
+      sourceStartInput.addEventListener("input", () => onTimingSourceStartInput(sourceStartInput.value));
+      field("inspector.clipSourceStartLabel", sourceStartInput);
+      const sourceEndInput = element(document, "input");
+      sourceEndInput.type = "number";
+      sourceEndInput.min = "0";
+      sourceEndInput.step = "0.1";
+      sourceEndInput.className = "field";
+      sourceEndInput.value = timing.sourceEnd ?? "";
+      sourceEndInput.setAttribute("aria-label", copy("inspector.clipSourceEndLabel"));
+      markFocusable(sourceEndInput, "clip.sourceEnd");
+      sourceEndInput.addEventListener("input", () => onTimingSourceEndInput(sourceEndInput.value));
+      field("inspector.clipSourceEndLabel", sourceEndInput);
+      const previewRangeButton = element(document, "button", copy("inspector.previewClipSourceRange"));
+      previewRangeButton.type = "button";
+      previewRangeButton.className = "primary";
+      markFocusable(previewRangeButton, "clip.previewSourceRange");
+      previewRangeButton.addEventListener("click", () => onPreviewSourceRange(selectedTrack.id, selectedClip));
+      nodes.push(previewRangeButton);
+      if (candidatePreview && candidatePreviewKind === "track-source-range") {
+        nodes.push(element(document, "p", copy("inspector.clipSourceRangeDiff", {
+          fromStart: selectedClip.source_range ? String(durationSeconds(selectedClip.source_range.start)) : "—",
+          fromEnd: selectedClip.source_range ? String(durationSeconds(selectedClip.source_range.end)) : "—",
+          toStart: String(timing.sourceStart ?? "").trim() || "—",
+          toEnd: String(timing.sourceEnd ?? "").trim() || "—"
         })));
       }
     }

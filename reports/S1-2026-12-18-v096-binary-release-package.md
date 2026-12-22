@@ -648,3 +648,6 @@
 
 ## 2026-12-22 R4-UI-16a SetTrackItemTiming（协议 14）
 - 新增 track clip start/duration 可写命令、preview builder、candidate clip timing 草稿、timeline inspector 时间字段/预览 diff；Node 188 passed，Rust 384 passed / 2 ignored。app bins 14m55s、desktop 14m55s，最新 zip 25,926,835 字节 SHA-256 2693fd9728aaf6f52a789ca2c0368d38564ad01b6fc43aeb42e0842cc2d021f4；真机验收副本 rev1→rev2 时间从 0/2s 变为 1.5/2.25s，旧 revision 未变。
+
+## 2026-12-22 R4-UI-16b SetTrackItemSourceRange（协议 15）
+- 新增 source_range 可写命令/core/validation/builder/candidate 草稿/inspector 入出点字段与 range diff；Node 191 passed（Rust 384+source test）。app bins 11m59s、desktop 13m49s；zip 25,969,669 字节 SHA-256 8bc3563bde945e29f891e0960ef0e7d11530a66c6b7ac7b6f63ec37eb5d62c8d；真机 Rev2→3 source_range 0.25–1.75s，旧 Revision 未变。

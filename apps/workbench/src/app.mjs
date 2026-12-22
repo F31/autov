@@ -1016,12 +1016,20 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           composition: revisionController.revision?.composition,
           selection: context.selection,
-          timing: { start: candidate.clipStart, duration: candidate.clipDuration },
+          timing: {
+            start: candidate.clipStart,
+            duration: candidate.clipDuration,
+            sourceStart: candidate.clipSourceStart,
+            sourceEnd: candidate.clipSourceEnd
+          },
           candidatePreview: candidate.preview,
           candidatePreviewKind: candidate.previewKind,
           onTimingStartInput: (value) => candidate.setClipStart(value),
           onTimingDurationInput: (value) => candidate.setClipDuration(value),
-          onPreviewTiming: (trackId, item) => void candidate.previewTrackItemTiming(trackId, item)
+          onPreviewTiming: (trackId, item) => void candidate.previewTrackItemTiming(trackId, item),
+          onTimingSourceStartInput: (value) => candidate.setClipSourceStart(value),
+          onTimingSourceEndInput: (value) => candidate.setClipSourceEnd(value),
+          onPreviewSourceRange: (trackId, item) => void candidate.previewTrackItemSourceRange(trackId, item)
         }));
       }
 

@@ -68,6 +68,20 @@ CompositionCommand SHALL include `SetTrackItemTiming { track_id, item_id, start,
 - **WHEN** 应用 SetTrackItemTiming
 - **THEN** 返回 validation_failed/not_found，且不产生部分修改
 
+### Requirement: 时间轴素材范围命令
+CompositionCommand SHALL include `SetTrackItemSourceRange { track_id, item_id, source_range: Option<TimeInterval> }`. Some SHALL set a non-empty half-open source interval; None SHALL clear it. It MUST require project-root preview target, reject locked tracks and missing items, and leave previous Revision and item timing unchanged.
+
+#### Scenario: 设置与清除素材裁切范围
+- **GIVEN** 一个 audio track item 的 source_range 未设置
+- **WHEN** 以 project_root target 预览并采用 SetTrackItemSourceRange [0.5s,2s)
+- **THEN** 新 Revision 的 source_range 为 start=500/1/1000、end=2000/1/1000，item start/duration 与旧 Revision 不变
+- **AND** 以 source_range=None 预览采用后该 range 清空
+
+#### Scenario: 裁切非法范围或锁定轨道拒绝
+- **GIVEN** source_range 的 start>=end，或轨道 locked=true，或 track/item 缺失
+- **WHEN** 应用 SetTrackItemSourceRange
+- **THEN** 返回 validation_failed/not_found，且不产生部分修改
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

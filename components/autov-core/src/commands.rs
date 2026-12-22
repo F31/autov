@@ -9,6 +9,7 @@ use autov_contracts::content::{ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ComponentInstanceId, LayerId, SceneId};
 use autov_contracts::project::{ChangedObject, CompositionCommand};
+use autov_contracts::time::TimeInterval;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -342,6 +343,31 @@ fn apply_one(
                 .ok_or_else(|| CoreError::not_found(format!("track item {item_id} not found")))?;
             item.start = *start;
             item.duration = *duration;
+            changed.push(changed_object("track_item", item_id));
+        }
+        CompositionCommand::SetTrackItemSourceRange {
+            track_id,
+            item_id,
+            source_range,
+        } => {
+            let validated_range = match source_range {
+                Some(range) => Some(TimeInterval::new(range.start, range.end)?),
+                None => None,
+            };
+            let track = composition
+                .tracks
+                .iter_mut()
+                .find(|track| &track.id == track_id)
+                .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+            if track.locked {
+                return Err(CoreError::validation("track is manually locked"));
+            }
+            let item = track
+                .items
+                .iter_mut()
+                .find(|item| &item.id == item_id)
+                .ok_or_else(|| CoreError::not_found(format!("track item {item_id} not found")))?;
+            item.source_range = validated_range;
             changed.push(changed_object("track_item", item_id));
         }
         CompositionCommand::AddManualLock { lock } => {

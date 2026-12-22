@@ -15,7 +15,8 @@ import {
   requestSceneDuration,
   requestSetPrimaryPlacement,
   requestSetLayerText,
-  requestSetTrackItemTiming
+  requestSetTrackItemTiming,
+  requestSetTrackItemSourceRange
 } from "../src/preview-requests.mjs";
 
 const common = { actorId: "alice", projectId: "p1", baseRevisionId: "r7" };
@@ -183,4 +184,25 @@ test("track item timing builder emits a project-root command with millisecond ti
   assert.throws(() => requestSetTrackItemTiming({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "1", durationSeconds: "0" }), /duration must be positive/);
   assert.throws(() => requestSetTrackItemTiming({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "-1", durationSeconds: "1" }), /start must be non-negative/);
   assert.throws(() => requestSetTrackItemTiming({ ...common, trackId: "", itemId: "clip-1", startSeconds: "1", durationSeconds: "1" }), /track id/);
+});
+
+test("track item source range builder sets a half-open range or clears it with empty bounds", () => {
+  const withRange = requestSetTrackItemSourceRange({
+    ...common,
+    trackId: "audio-1",
+    itemId: "clip-1",
+    startSeconds: "0.5",
+    endSeconds: "2"
+  });
+  assert.equal(withRange.commands[0].command, "set_track_item_source_range");
+  assert.deepEqual(withRange.commands[0].source_range, {
+    start: { ticks: 500, timebase_num: 1, timebase_den: 1000 },
+    end: { ticks: 2000, timebase_num: 1, timebase_den: 1000 }
+  });
+  assert.deepEqual(withRange.targets, [{ kind: "project_root" }]);
+  const cleared = requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "", endSeconds: "" });
+  assert.equal(cleared.commands[0].source_range, null);
+  assert.throws(() => requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "0.5", endSeconds: "" }), /both start and end/);
+  assert.throws(() => requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "2", endSeconds: "2" }), /end must be after start/);
+  assert.throws(() => requestSetTrackItemSourceRange({ ...common, trackId: "audio-1", itemId: "clip-1", startSeconds: "-1", endSeconds: "2" }), /non-negative/);
 });

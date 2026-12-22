@@ -321,3 +321,53 @@ export function requestSetTrackItemTiming({
     }]
   });
 }
+
+export function requestSetTrackItemSourceRange({
+  actorId,
+  projectId,
+  baseRevisionId,
+  trackId,
+  itemId,
+  startSeconds,
+  endSeconds
+}) {
+  if (typeof trackId !== "string" || trackId.trim().length === 0) {
+    throw new TypeError("track id must not be empty");
+  }
+  if (typeof itemId !== "string" || itemId.trim().length === 0) {
+    throw new TypeError("track item id must not be empty");
+  }
+  const startRaw = String(startSeconds ?? "").trim();
+  const endRaw = String(endSeconds ?? "").trim();
+  let sourceRange = null;
+  if (startRaw !== "" || endRaw !== "") {
+    if (startRaw === "" || endRaw === "") {
+      throw new TypeError("source range requires both start and end seconds");
+    }
+    const start = Number(startRaw);
+    const end = Number(endRaw);
+    if (!Number.isFinite(start) || start < 0 || !Number.isFinite(end) || end < 0) {
+      throw new TypeError("source range bounds must be non-negative");
+    }
+    const startTicks = Math.round(start * 1000);
+    const endTicks = Math.round(end * 1000);
+    if (endTicks <= startTicks) {
+      throw new TypeError("source range end must be after start");
+    }
+    sourceRange = {
+      start: { ticks: startTicks, timebase_num: 1, timebase_den: 1000 },
+      end: { ticks: endTicks, timebase_num: 1, timebase_den: 1000 }
+    };
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "set_track_item_source_range",
+      track_id: trackId.trim(),
+      item_id: itemId.trim(),
+      source_range: sourceRange
+    }]
+  });
+}
