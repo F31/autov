@@ -939,3 +939,11 @@
 
 ## 补记：项目生命周期真实验收与 forkProject bug 修复
 - 真实 GUI：副本改名→项目已改名；复制先失败“项目操作失败”（forkProject 解构中 projectId 键重复导致 newProjectId 等同源 id）→修复为独立 newProjectId 参数并补 bridge 测试→重建后复制成功（4→5 项目，生命周期验收-20261222 副本/已创建项目副本）；归档/还原/筛选均正常（已归档1个→还原→全量5个进行中）；原验收项目与草稿未受影响。Node 测试 165 passed。桌面壳重建 4m09s，最新 zip 25,716,231 字节，SHA-256 ffd89fe344d03718a304a2c8ea9fa50f01e981f76407adf073e583d4ff0316f5。
+
+## 2026-12-22 实现：R4-UI-01/02 四视图真实版式 + 左栏折叠
+- 新增 `components/brief-workspace.mjs`：创作方案主内容面（真实 Goal title/description/fps/尺寸；受众/风格/目标时长/旁白/字幕标为待 Host 合同，不提供假输入）。
+- 新增 `components/script-workspace.mjs` 替换删除的 `storyboard.mjs`：script index + script detail 双栏；真实 scene id/时长/图层类别/动画数/口播摘要/问题角标；保留按稳定 id 选中口播行、进入动画编辑、顺序前移/后移预演。
+- app 按 context.view 渲染不同中间内容：brief→creative surface（无 stage）；storyboard→script workspace（无 stage/transport/timeline）；animation→stage+transport（无 storyboard/timeline）；timeline→stage+transport+timeline；右栏标题改为 视频设置/镜头编辑/对象属性/轨道属性，移除 brief/animation 内重复 h3。
+- workspace-ui-controller 增 closedLeftViews（storyboard 默认收起、其它默认展开、按视图 toggle、切项目重置）；workbench-project-bar 增 left.toggle（aria-expanded/aria-controls）；app 仅挂载打开的左栏（项目菜单打开时强制显示以保证菜单可达）。
+- 真实 GUI 验证：brief 无画布预览、显示创作方案+待接入；脚本分镜显示镜头索引/详情、默认左栏收起（expanded=false 显示左栏）；animation 有画布预览无故事板/时间轴且左栏展开；timeline 有舞台+时间轴、右栏轨道属性；左栏按钮 ExpandCollapse.Collapse/Expand 切换成功、焦点留在按钮。新增 3 项测试（brief workspace、script workspace 结构适配、left pane 状态与 view-specific layout），Node 测试 168 passed / 0 failed。
+- 桌面壳重建 5m44s，最新 zip 25,719,928 字节，SHA-256 baad660d93cb16cdcaf4e6a791cfc8f8c7eb7f79c8757da58dde58f895bf6278。

@@ -26,7 +26,7 @@
    - `interaction-feedback.mjs`：共享瞬态交互提示 state（localized message key），不访问 Host。
    - `checks-controller.mjs`：检查状态切片（checks/checkDetail）；load 与 revalidate 调 Host，revalidate 后通过注入 applySelection 映射选区，错误写 feedback。
    - `export-controller.mjs`：导出状态切片（prepared/bound）；prepare/confirm 调 Host，export_head_changed 后注入 reloadProjects/reloadChecks，错误文案由 errorMessageKey 注入；该错误先 await reloadProjects/reloadChecks 再设置 feedback，避免 checks reload 的 feedback.clear 清掉“版本已变化，请重新选择导出版本”的可操作提示。
-   - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）与 resetForProjectSwitch，渲染由工作台注入。
+   - `workspace-ui-controller.mjs`：工作台 UI 开关切片（activePage/assistantOpen/newLayerText/toolPanel/closedLeftViews）；页面切换、助手开关、toolPanel 单开互斥（checks/export/candidate）、按视图的 left pane 开合（脚本分镜默认收起，其它视图默认展开）与 resetForProjectSwitch，渲染由工作台注入。
     - `revision-controller.mjs`：当前 Revision state 切片；loadRevision 读取 Composition 后按 controller epoch + 当前 projectId/revisionId 校验回执（不依赖会随选区变化的 generation），加载成功后回调 onRevisionLoaded 做稳定选区校验，reset 递增 epoch 并清空。
    - `workspace-projects-controller.mjs`：工作区项目投影切片（projects/status）；load 首次读取并处理 hostMissing/loadFailed，reloadProjects 按当前上下文刷新并更新 revision 元数据，generation 与 context 写入由工作台注入。
    - `workspace-session.mjs`：本地位置缓存/回退；按 workspace+actor 存 lastProjectId 与 per-project {view, selection 稳定 ID, playheadMs}，只做 sanitize 的 UI 上下文恢复，不存草稿/领域事实；启动自动恢复优先选 Host 项目卡 resume_position.updatedAtMs 最新的项目，没有 Host resume 才用本地 lastProjectId；切项目优先从 Host get_resume_position 读取（revisionId 与当前匹配时覆盖本地），Host 不可用/无桥接方法回退本地；视图/选区/播放头变化经 250ms 防抖调用 save_resume_position，切项目/离页立即 flush。
@@ -50,7 +50,8 @@
    - `local-ai-provider.mjs` / `ai-settings-controller.mjs`：默认关闭的本地 OpenAI 兼容 Provider 合同与设置；仅回环 HTTP、显式保存后启用，未启用不外发；真实模型质量未验收。
    - `assistant-controller.mjs`：显式本地生成状态（idle/generating/ready/applied/failed/empty/stale）与建议结果；仅配置后用户点击才调用 Provider；生成时绑定 stable {sceneId,layerId,revisionId,selectionStart,selectionEnd} 与源文本快照，采用前校验目标/选区/源文本/Revision，否则 stale 不套用到新目标；checkStale 在每次 render 前仅对 state=ready 的待采用建议校验（目标/源文本/Revision 变化即 stale，隐藏旧结果并显示提示；applied 后的候选由 candidate preview 管理，不再因采用改写源文本而被误判 stale）；采用通过 applyText(value,target) 只替换绑定选区或整段文本并 onApplied 触发现有 previewTextRewrite → Host preview_change，不直接写 Revision；目标缺失/错误映射/迟到隔离；支持 rewrite/colloquial/concise/expand 四种动作提示词，均走同一目标绑定与候选链路。
    - `components/project-menu.mjs`：项目名菜单；渲染命名版本、交付摘要、备份 JSON 与关闭按钮，所有 Host 写入/状态仍由工作台回调。
-   - `components/storyboard.mjs`：故事板场景卡；显示真实 scene.id、图层数、固定时长、口播摘要（首个 text 图层）、文本/图片/矩形图层数、动画数量；通过 check-issue-index 只统计已采用 issues 中该 scene/其 layer 的局部问题角标；真实脚本列表行按稳定 scene/layer id 选中文本图层（aria-pressed 选中态），按场景进入动画编辑入口；sequential placement 时按稳定 scene id 提供前移/后移按钮（边界禁用，onMoveScene 触发 candidate previewMoveScene→Host set_primary_placement）；选择/调序意图通过注入回调，不直接写 Revision。
+   - `components/script-workspace.mjs`：脚本分镜主内容面（两栏 script index + detail）；索引显示真实 scene.id、时长/图层/口播摘要/局部问题角标；详情展示选中镜头的口播脚本行（按稳定 scene/layer id 选中，aria-pressed）、图层类型数、动画数、进入动画编辑入口；sequential placement 时提供前移/后移（边界禁用，onMoveScene→candidate previewMoveScene→Host set_primary_placement）；所有选择/调序经注入回调，不直接写 Revision。原 `storyboard.mjs` 列表实现删除。
+   - `components/brief-workspace.mjs`：创作方案主内容面；只显示真实 VideoGoalSpec 的 title/description/target_fps/target_width/target_height，并将受众/风格/目标时长/旁白/字幕明确标为待 Host 合同（不提供假输入）。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
    - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，真实 track clip 可点击通过 onSelectClip(trackId, clipId) 选择 EditorContext kind=clip 并按 selection 高亮（clipId 缺失时按 track 匹配）；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
    - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。
@@ -66,7 +67,7 @@
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
    - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。
    - `components/workbench-left-pane.mjs`：工作台左栏草稿/恢复提示/场景列表/场景与图层创建入口；所有草稿状态、恢复写入与 preview_change 意图由工作台回调注入；保存失败且 saveErrorKey=drafts.errorConflict 时渲染“刷新草稿”按钮（onRefreshDrafts→draftsController.load），保留当前输入并刷新 Host 草稿序号后可重新保存。
-   - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查/候选/导出/助手入口；工具按钮带稳定 focus key（tool.checks/tool.candidate/tool.export）；所有导航/动作意图由工作台回调注入。
+   - `components/workbench-project-bar.mjs`：项目选择、项目菜单触发、Revision/保存徽标、四视图 tabs、检查/候选/导出/助手入口；工具按钮带稳定 focus key（tool.checks/tool.candidate/tool.export）；新增 left.toggle 按钮（aria-expanded/aria-controls，显示左栏/收起左栏），意图由工作台注入；所有导航/动作意图由工作台回调注入。
    - `components/app-shell.mjs`：共享品牌 header/语言选择与 rail 导航；active page 与 locale 注入，导航意图通过回调交回工作台。
    - `pages/settings-page.mjs`：只生成设置页 DOM；workspace/actor/storage/locale 与更新回调由工作台注入，view 不读取全局状态或 Host；本地 AI 默认关闭，configured 时只显示 aiReady 不再同时显示 aiNotConnected；aiScope 注明回环端点需允许 http://tauri.localhost 的 CORS 预检与 POST。
    - `pages/home-page.mjs`：首页最近项目 view；按 Host updatedAtMs 动态排序，对 session lastProjectId 显示“上次编辑”标记，卡片点击通过 onOpenProject 回调回到工作台，不持有领域状态。

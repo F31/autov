@@ -9,7 +9,8 @@ import { renderDeliveryPage } from "../src/pages/delivery-page.mjs";
 import { renderJobsPage } from "../src/pages/jobs-page.mjs";
 import { renderMaterialsPage } from "../src/pages/materials-page.mjs";
 import { renderProjectMenu } from "../src/components/project-menu.mjs";
-import { renderStoryboard } from "../src/components/storyboard.mjs";
+import { renderScriptWorkspace } from "../src/components/script-workspace.mjs";
+import { renderBriefWorkspace } from "../src/components/brief-workspace.mjs";
 import { renderTimeline } from "../src/components/timeline.mjs";
 import { renderStageCanvas } from "../src/components/stage-canvas.mjs";
 import { renderTransport } from "../src/components/transport.mjs";
@@ -300,10 +301,10 @@ test("project menu renders injected versions/deliveries and forwards lifecycle i
   assert.ok(menu.children.some((node) => node.textContent === "menu.noVersions") === false);
 });
 
-test("storyboard and timeline components consume real scenes/layers through callbacks", () => {
+test("script workspace and timeline components consume real scenes/layers through callbacks", () => {
   const document = { createElement: (tag) => new Button(tag) };
   let selectedScene = null;
-  const storyboard = renderStoryboard({
+  const storyboard = renderScriptWorkspace({
     document,
     copy: (key, values = {}) => `${key}:${values.duration ?? ""}`,
     markFocusable: () => {},
@@ -311,7 +312,7 @@ test("storyboard and timeline components consume real scenes/layers through call
     selectedScene: null,
     onSelectScene: (id) => { selectedScene = id; }
   });
-  const card = storyboard.children[1].children[0];
+  const card = storyboard.children[1].children[0].children[1];
   assert.equal(card.children[0].textContent, "stage.sceneCardMeta:2.5");
   card.click();
   assert.equal(selectedScene, "scene-1");
@@ -345,12 +346,12 @@ test("storyboard and timeline components consume real scenes/layers through call
   assert.ok(rows.some((row) => row.className === "timeline-row unbound"));
 });
 
-test("storyboard cards show real narration, layer kinds, animations and scene issue badges", () => {
+test("script workspace shows real narration, layer kinds, animations and scene issue badges", () => {
   const document = { createElement: (tag) => new Button(tag) };
   let selectedText = null;
   let openedAnimation = null;
   let movedScene = null;
-  const storyboard = renderStoryboard({
+  const storyboard = renderScriptWorkspace({
     document,
     copy: (key) => key,
     markFocusable: () => {},
@@ -364,7 +365,7 @@ test("storyboard cards show real narration, layer kinds, animations and scene is
       animations: [{ id: "anim-1" }],
       duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }
     }, { id: "scene-2", layers: [], duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } } }],
-    selectedScene: null,
+    selectedScene: { id: "scene-1", animations: [{ id: "anim-1" }], layers: [{ id: "layer-text", content: { kind: "text", text: "这是真实口播" } }, { id: "layer-image", content: { kind: "image", asset: { asset_id: "a1" } } }, { id: "layer-rect", content: { kind: "rect" } }] },
     selection: { kind: "object", sceneId: "scene-1", objectId: "layer-text" },
     placementMode: "sequential",
     checks: {
@@ -376,18 +377,24 @@ test("storyboard cards show real narration, layer kinds, animations and scene is
     onOpenAnimation: (sceneId) => { openedAnimation = sceneId; },
     onMoveScene: (sceneId, direction) => { movedScene = [sceneId, direction]; }
   });
-  const card = storyboard.children[1].children[0];
+  const allNodes = [];
+  const visitNodes = (node) => {
+    allNodes.push(node);
+    for (const child of node.children ?? []) visitNodes(child);
+  };
+  visitNodes(storyboard);
+  const card = storyboard.children[1].children[0].children[1];
   for (const key of ["storyboard.narration", "storyboard.layerKinds", "storyboard.animationCount", "storyboard.issueBadge"]) {
-    assert.ok(card.children.some((node) => node.textContent === key), key);
+    assert.ok(allNodes.some((node) => node.textContent === key), key);
   }
-  assert.equal(card.children.some((node) => node.className === "scene-issue-badge warning"), true);
-  const scriptRow = storyboard.children[2].children[1];
+  assert.equal(allNodes.some((node) => node.className === "scene-issue-badge warning"), true);
+  const scriptRow = allNodes.find((node) => node.tagName === "button" && node.className === "script-row");
   assert.equal(scriptRow.getAttribute("aria-pressed"), "true");
   scriptRow.click();
   assert.deepEqual(selectedText, ["scene-1", "layer-text"]);
-  storyboard.children[3].children[1].click();
+  allNodes.find((node) => node.tagName === "button" && node.textContent === "storyboard.openAnimation").click();
   assert.equal(openedAnimation, "scene-1");
-  const orderActions = storyboard.children[4];
+  const orderActions = allNodes.find((node) => node.className === "storyboard-order-actions");
   assert.equal(orderActions.children[1].disabled, true);
   orderActions.children[2].click();
   assert.deepEqual(movedScene, ["scene-1", "later"]);
@@ -1012,4 +1019,26 @@ test("left workbench pane offers draft refresh only for sequence conflicts", () 
   const storagePane = new Button("aside");
   appendWorkbenchLeftPane(storagePane, { ...common, saveErrorKey: "drafts.errorStorage" });
   assert.equal(storagePane.children.some((node) => node.textContent === "drafts.refresh"), false);
+});
+
+test("brief workspace renders real goal details and names missing Host fields honestly", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const allNodes = [];
+  const visit = (node) => { allNodes.push(node); for (const child of node.children ?? []) visit(child); };
+  visit(renderBriefWorkspace({
+    document,
+    copy: (key) => key,
+    goal: { title: "Real goal", description: "Real description", target_fps: { num: 30, den: 1 }, target_width: 1920, target_height: 1080 }
+  }));
+  for (const key of ["briefWorkspace.title", "briefWorkspace.goal", "briefWorkspace.resolution", "briefWorkspace.fps", "briefWorkspace.pendingTitle", "briefWorkspace.pendingHint"]) {
+    assert.ok(allNodes.some((node) => node.textContent === key), key);
+  }
+  assert.ok(allNodes.some((node) => node.textContent === "Real goal"));
+  assert.ok(allNodes.some((node) => node.textContent === "Real description"));
+  assert.ok(allNodes.some((node) => node.textContent === "1920×1080"));
+  assert.ok(allNodes.some((node) => node.textContent === "30"));
+  const emptyNodes = [];
+  const visitEmpty = (node) => { emptyNodes.push(node); for (const child of node.children ?? []) visitEmpty(child); };
+  visitEmpty(renderBriefWorkspace({ document, copy: (key) => key, goal: null }));
+  assert.ok(emptyNodes.some((node) => node.textContent === "briefWorkspace.noGoal"));
 });

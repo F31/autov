@@ -1,7 +1,7 @@
 import { element } from "../dom.mjs";
 /** Brief inspector: read-only video settings projected from the real goal. */
 export function renderBriefInspector({ document, copy, goal }) {
-  const nodes = [element(document, "h3", copy("inspector.videoSettings"))];
+  const nodes = [];
   if (goal) {
     nodes.push(element(document, "p", copy("inspector.goalTitle", { title: goal.title ?? "" })));
     if (goal.description) nodes.push(element(document, "p", copy("inspector.goalDescription", { description: goal.description })));

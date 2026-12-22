@@ -997,6 +997,10 @@ test("brief and animation views show view-specific real project and layer proper
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   let text = textOf(document.root);
+  assert.equal(text.includes("Goal title: 演示目标"), true);
+  controller.changeView("animation");
+  text = textOf(document.root);
+  assert.equal(text.includes("1920×1080 · working version"), true);
   const scrub = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Playhead (seconds)");
   assert.ok(scrub);
   assert.equal(scrub.max, "5");
@@ -1011,8 +1015,6 @@ test("brief and animation views show view-specific real project and layer proper
   assert.ok(pause);
   pause.dispatch("click");
   assert.ok(descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play"));
-  assert.equal(text.includes("Goal title: 演示目标"), true);
-  assert.equal(text.includes("1920×1080 · working version"), true);
   const canvas = descendants(document.root).find((node) => node.className === "canvas");
   assert.equal(canvas.getAttribute("style").includes("aspect-ratio:1920/1080"), true);
   const shape = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Shape layer");
@@ -1025,8 +1027,6 @@ test("brief and animation views show view-specific real project and layer proper
   const previewText = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
   assert.equal(previewText.getAttribute("style").includes("opacity:0.8"), true);
   assert.equal(previewText.getAttribute("style").includes("transform:translate(1px, 2px) scale(1, 1) rotate(0deg)"), true);
-  assert.equal(text.includes("Target frame rate: 30 FPS"), true);
-  assert.equal(text.includes("Dimensions: 1920 × 1080"), true);
   controller.changeView("animation");
   controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
   text = textOf(document.root);
@@ -1156,6 +1156,7 @@ test("transport navigates real composition scenes with boundary guards", async (
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  controller.changeView("animation");
   let next = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Next scene");
   assert.equal(next.disabled, false);
   next.dispatch("click");
@@ -1631,26 +1632,23 @@ test("playback transport ticks keep focus in the selected text editor", async ()
     controller.setLocale("en");
     await controller.switchProject(controller.getState().projects[0]);
     await controller.loadRevision();
-    controller.changeView("storyboard");
-    const layerButton = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
-    assert.ok(layerButton);
-    layerButton.dispatch("click");
+    controller.changeView("animation");
     const textEditor = descendants(document.root).find((node) =>
-      node.tagName === "textarea" && node.getAttribute("aria-label") === "Selected text content");
+      node.tagName === "textarea" && node.getAttribute("aria-label") === "Draft content");
     assert.ok(textEditor);
     textEditor.focus();
     assert.equal(document.activeElement, textEditor);
-    assert.equal(textEditor.getAttribute("data-focus-key"), "inspector.text");
+    assert.equal(textEditor.getAttribute("data-focus-key"), "draft.input");
     const playButton = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play");
     assert.ok(playButton);
     playButton.dispatch("click");
     assert.ok(tick);
     const focusedAfterPlay = document.activeElement;
-    assert.equal(focusedAfterPlay.getAttribute("data-focus-key"), "inspector.text");
+    assert.equal(focusedAfterPlay.getAttribute("data-focus-key"), "draft.input");
     assert.equal(focusedAfterPlay.tagName, "textarea");
     tick();
     assert.equal(document.activeElement, focusedAfterPlay);
-    assert.equal(document.activeElement.getAttribute("data-focus-key"), "inspector.text");
+    assert.equal(document.activeElement.getAttribute("data-focus-key"), "draft.input");
     controller.destroy();
   } finally {
     globalThis.setInterval = originalSetInterval;
@@ -1708,4 +1706,61 @@ test("switching projects waits for an in-flight draft save to finish", async () 
   await Promise.all([saving, switching]);
   assert.equal(controller.getState().context.projectId, "p2");
   assert.equal(requests.length, 1);
+});
+
+test("view-specific center surfaces and the collapsible left pane are real and independent", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{
+            id: "scene-1",
+            duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+            layers: [{ id: "layer-1", content: { kind: "text", text: "旧文本" } }]
+          }],
+          tracks: []
+        }
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  const hasClass = (name) => descendants(document.root).some((node) => node.className === name);
+  const leftPane = () => descendants(document.root).find((node) => node.id === "workbench-left-pane");
+  const leftToggle = () => descendants(document.root).find((node) => node.getAttribute("data-focus-key") === "left.toggle");
+  assert.equal(hasClass("creative-surface brief-workspace"), true);
+  assert.equal(hasClass("previewtoolbar"), false);
+  assert.ok(leftPane());
+  assert.equal(leftToggle().getAttribute("aria-expanded"), "true");
+  controller.changeView("storyboard");
+  assert.equal(hasClass("script-workspace"), true);
+  assert.equal(hasClass("previewtoolbar"), false);
+  assert.equal(leftPane(), undefined);
+  assert.equal(leftToggle().getAttribute("aria-expanded"), "false");
+  leftToggle().dispatch("click");
+  assert.ok(leftPane());
+  assert.equal(leftToggle().getAttribute("aria-expanded"), "true");
+  leftToggle().dispatch("click");
+  assert.equal(leftPane(), undefined);
+  controller.changeView("animation");
+  assert.equal(hasClass("previewtoolbar"), true);
+  assert.equal(hasClass("script-workspace"), false);
+  assert.equal(hasClass("timeline"), false);
+  assert.ok(leftPane());
+  controller.changeView("timeline");
+  assert.equal(hasClass("previewtoolbar"), true);
+  assert.equal(hasClass("timeline"), true);
+  controller.changeView("brief");
+  assert.equal(hasClass("creative-surface brief-workspace"), true);
 });

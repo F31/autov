@@ -4,12 +4,16 @@ export function createWorkspaceUiController({ render }) {
   let assistantOpen = false;
   let newLayerText = "";
   let toolPanel = null;
+  let closedLeftViews = new Set(["storyboard"]);
 
   return {
     get activePage() { return activePage; },
     get assistantOpen() { return assistantOpen; },
     get newLayerText() { return newLayerText; },
     get toolPanel() { return toolPanel; },
+    isLeftPaneOpen(view) {
+      return !closedLeftViews.has(view);
+    },
     setActivePage(page) {
       activePage = page;
     },
@@ -31,10 +35,16 @@ export function createWorkspaceUiController({ render }) {
     closeToolPanel() {
       toolPanel = null;
     },
+    toggleLeftPane(view) {
+      if (closedLeftViews.has(view)) closedLeftViews.delete(view);
+      else closedLeftViews.add(view);
+      return !closedLeftViews.has(view);
+    },
     resetForProjectSwitch() {
       assistantOpen = false;
       newLayerText = "";
       toolPanel = null;
+      closedLeftViews = new Set(["storyboard"]);
     }
   };
 }

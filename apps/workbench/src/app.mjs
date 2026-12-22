@@ -27,7 +27,8 @@ import { renderJobsPage } from "./pages/jobs-page.mjs";
 import { renderMaterialsPage } from "./pages/materials-page.mjs";
 import { appendDeliveryDetail as renderDeliveryDetail } from "./components/delivery-detail.mjs";
 import { renderProjectMenu } from "./components/project-menu.mjs";
-import { renderStoryboard } from "./components/storyboard.mjs";
+import { renderScriptWorkspace } from "./components/script-workspace.mjs";
+import { renderBriefWorkspace } from "./components/brief-workspace.mjs";
 import { renderTimeline } from "./components/timeline.mjs";
 import { renderStageCanvas } from "./components/stage-canvas.mjs";
 import { renderTransport } from "./components/transport.mjs";
@@ -563,11 +564,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       view: context.view,
       views: VIEWS,
       checks: checksController.checks,
+      leftPaneOpen: workspaceUi.isLeftPaneOpen(context.view),
       onSelectProject: (projectId) => {
         const selectedProject = workspaceProjects.projects.find((item) => item.projectId === projectId);
         if (selectedProject) switchProject(selectedProject);
       },
       onToggleMenu: () => void projectMenu.toggleMenu(),
+      onToggleLeftPane: () => {
+        workspaceUi.toggleLeftPane(context.view);
+        render();
+      },
       onChangeView: changeView,
       onChecks: () => {
         const panel = workspaceUi.toggleToolPanel("checks");
@@ -595,8 +601,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       }
     });
 
+    const leftPaneOpen = workspaceUi.isLeftPaneOpen(context.view);
     const editorbody = element(document, "main");
-    editorbody.className = "editorbody";
+    editorbody.className = `editorbody${leftPaneOpen ? "" : " left-collapsed"}`;
     setBusy(editorbody, isBusy(draftsController.saveState, candidate.state));
     if (workspaceProjects.status === "loading") {
       const empty = element(document, "section", copy("status.loading"));
@@ -623,6 +630,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     } else {
       const left = element(document, "aside");
       left.className = "leftpane pane";
+      left.id = "workbench-left-pane";
       const center = element(document, "section");
       center.className = "centerpane mainpane";
       const right = element(document, "aside");
@@ -707,113 +715,120 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         layer.id === context.selection.objectId && layer.content?.kind === "text"
       ) ?? null;
       candidate.syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer });
-      center.append(...renderStageCanvas({
-        document,
-        copy,
-        view: context.view,
-        revisionText,
-        canvasSpec,
-        selection: context.selection,
-        selectedScene,
-        selectionLabel: selected,
-        mediaUrl,
-        onSelectLayer: (layerId) => {
-          if (!selectedScene) return;
-          context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
-          rememberCurrentPosition();
-          render();
-        },
-        onSelectClip: (trackId, clipId) => {
-          void draftsController.flush();
-          feedback.clear();
-          context = selectContext(context, { kind: "clip", trackId, clipId });
-          rememberCurrentPosition();
-          render();
+      if (context.view === "brief") {
+        center.append(renderBriefWorkspace({ document, copy, goal: project?.goal ?? null }));
+      } else if (context.view === "storyboard") {
+        center.append(renderScriptWorkspace({
+          document,
+          copy,
+          markFocusable,
+          scenes,
+          selectedScene,
+          checks: checksController.checks,
+          selection: context.selection,
+          placementMode: revisionController.revision?.composition?.primary_scene_track?.placement?.mode ?? null,
+          onSelectTextLayer: (sceneId, layerId) => {
+            void draftsController.flush();
+            feedback.clear();
+            context = selectContext(context, { kind: "object", sceneId, objectId: layerId });
+            rememberCurrentPosition();
+            render();
+          },
+          onOpenAnimation: (sceneId) => {
+            feedback.clear();
+            context = selectContext(context, { kind: "scene", sceneId });
+            context = switchViewContext(context, "animation");
+            rememberCurrentPosition();
+            render();
+          },
+          onMoveScene: (sceneId, direction) => {
+            feedback.clear();
+            void candidate.previewMoveScene(sceneId, direction);
+          },
+          onSelectScene: (sceneId) => {
+            void draftsController.flush();
+            context = selectContext(context, { kind: "scene", sceneId });
+            rememberCurrentPosition();
+            render();
+          }
+        }));
+      } else {
+        center.append(...renderStageCanvas({
+          document,
+          copy,
+          view: context.view,
+          revisionText,
+          canvasSpec,
+          selection: context.selection,
+          selectedScene,
+          selectionLabel: selected,
+          mediaUrl,
+          onSelectLayer: (layerId) => {
+            if (!selectedScene) return;
+            context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
+            rememberCurrentPosition();
+            render();
+          },
+          onSelectClip: (trackId, clipId) => {
+            void draftsController.flush();
+            feedback.clear();
+            context = selectContext(context, { kind: "clip", trackId, clipId });
+            rememberCurrentPosition();
+            render();
+          }
+        }));
+        const totalMs = scenes.reduce((sum, scene) => sum + (
+          scene.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) * 1000 : 0
+        ), 0);
+        const playheadMs = totalMs > 0 ? Math.min(context.playheadMs, totalMs) : 0;
+        const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
+        const transportView = renderTransport({
+          document,
+          copy,
+          markFocusable,
+          totalMs,
+          playheadMs,
+          canvasSpec,
+          isPlaying: playback.isPlaying,
+          currentSceneIndex,
+          sceneCount: scenes.length,
+          onTogglePlayback: () => playback.toggle(),
+          onPreviousScene: () => {
+            void draftsController.flush();
+            context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
+            rememberCurrentPosition();
+            render();
+          },
+          onNextScene: () => {
+            void draftsController.flush();
+            context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
+            rememberCurrentPosition();
+            render();
+          },
+          onScrub: (next) => {
+            context = setPlayheadContext(context, next);
+            rememberCurrentPosition();
+          }
+        });
+        playback.setRefs(transportView.playbackRefs);
+        center.append(transportView.transport);
+        if (context.view === "timeline") {
+          center.append(renderTimeline({
+            document,
+            copy,
+            composition: revisionController.revision?.composition,
+            selection: context.selection,
+            onSelectScene: (sceneId) => {
+              void draftsController.flush();
+              feedback.clear();
+              context = selectContext(context, { kind: "scene", sceneId });
+              rememberCurrentPosition();
+              render();
+            }
+          }));
         }
-      }));
-      const totalMs = scenes.reduce((sum, scene) => sum + (
-        scene.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) * 1000 : 0
-      ), 0);
-      const playheadMs = totalMs > 0 ? Math.min(context.playheadMs, totalMs) : 0;
-      const currentSceneIndex = scenes.findIndex((scene) => scene.id === selectedScene?.id);
-      const transportView = renderTransport({
-        document,
-        copy,
-        markFocusable,
-        totalMs,
-        playheadMs,
-        canvasSpec,
-        isPlaying: playback.isPlaying,
-        currentSceneIndex,
-        sceneCount: scenes.length,
-        onTogglePlayback: () => playback.toggle(),
-        onPreviousScene: () => {
-          void draftsController.flush();
-          context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex - 1].id });
-          rememberCurrentPosition();
-          render();
-        },
-        onNextScene: () => {
-          void draftsController.flush();
-          context = selectContext(context, { kind: "scene", sceneId: scenes[currentSceneIndex + 1].id });
-          rememberCurrentPosition();
-          render();
-        },
-        onScrub: (next) => {
-          context = setPlayheadContext(context, next);
-        rememberCurrentPosition();
-        }
-      });
-      playback.setRefs(transportView.playbackRefs);
-      center.append(transportView.transport);
-      center.append(renderStoryboard({
-        document,
-        copy,
-        markFocusable,
-        scenes,
-        selectedScene,
-        checks: checksController.checks,
-        selection: context.selection,
-        placementMode: revisionController.revision?.composition?.primary_scene_track?.placement?.mode ?? null,
-        onSelectTextLayer: (sceneId, layerId) => {
-          void draftsController.flush();
-          feedback.clear();
-          context = selectContext(context, { kind: "object", sceneId, objectId: layerId });
-          rememberCurrentPosition();
-          render();
-        },
-        onOpenAnimation: (sceneId) => {
-          feedback.clear();
-          context = selectContext(context, { kind: "scene", sceneId });
-          context = switchViewContext(context, "animation");
-          rememberCurrentPosition();
-          render();
-        },
-        onMoveScene: (sceneId, direction) => {
-          feedback.clear();
-          void candidate.previewMoveScene(sceneId, direction);
-        },
-        onSelectScene: (sceneId) => {
-          void draftsController.flush();
-          context = selectContext(context, { kind: "scene", sceneId });
-          rememberCurrentPosition();
-          render();
-        }
-      }));
-      center.append(renderTimeline({
-        document,
-        copy,
-        composition: revisionController.revision?.composition,
-        selection: context.selection,
-        onSelectScene: (sceneId) => {
-          void draftsController.flush();
-          feedback.clear();
-          context = selectContext(context, { kind: "scene", sceneId });
-          rememberCurrentPosition();
-          render();
-        }
-      }));
-      center.append(element(document, "p", copy("stage.note")));
+        center.append(element(document, "p", copy("stage.note")));
+      }
       if (feedback.message) center.append(statusMessage(document, copy(feedback.message)));
 
       right.append(element(document, "h2", copy(`panel.${context.view}`)));
@@ -967,8 +982,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         toolDrawerNode = tool.drawer;
       }
 
+      const visiblePanes = leftPaneOpen || projectMenu.menuOpen ? [left, center, right] : [center, right];
       if (workspaceUi.assistantOpen) {
-        editorbody.append(left, center, right, renderAssistantDrawer({
+        editorbody.append(...visiblePanes, renderAssistantDrawer({
           document,
           copy,
           selectionLabel: selected,
@@ -995,7 +1011,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           }
         }));
       } else {
-        editorbody.append(left, center, right);
+        editorbody.append(...visiblePanes);
       }
       if (toolDrawerNode) editorbody.append(toolDrawerNode);
     }

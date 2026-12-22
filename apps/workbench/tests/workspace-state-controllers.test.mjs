@@ -75,3 +75,20 @@ test("revision load still applies when selection changes its generation mid-flig
   await pending;
   assert.equal(controller.revision.revision_id, "r7");
 });
+
+test("workspace UI controller collapses the left pane by default only for storyboard and remembers toggles per view", () => {
+  const ui = createWorkspaceUiController({ render: () => {} });
+  assert.equal(ui.isLeftPaneOpen("storyboard"), false);
+  assert.equal(ui.isLeftPaneOpen("brief"), true);
+  assert.equal(ui.isLeftPaneOpen("animation"), true);
+  assert.equal(ui.isLeftPaneOpen("timeline"), true);
+  assert.equal(ui.toggleLeftPane("storyboard"), true);
+  assert.equal(ui.isLeftPaneOpen("storyboard"), true);
+  assert.equal(ui.toggleLeftPane("storyboard"), false);
+  assert.equal(ui.isLeftPaneOpen("storyboard"), false);
+  assert.equal(ui.toggleLeftPane("brief"), false);
+  assert.equal(ui.isLeftPaneOpen("brief"), false);
+  ui.resetForProjectSwitch();
+  assert.equal(ui.isLeftPaneOpen("storyboard"), false);
+  assert.equal(ui.isLeftPaneOpen("brief"), true);
+});

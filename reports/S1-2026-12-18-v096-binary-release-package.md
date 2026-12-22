@@ -615,3 +615,6 @@
 
 ## 2026-12-22 补记：forkProject 项目复制参数修复 + 生命周期验收
 - tauri-bridge.forkProject 重复解构 projectId 将 newProjectId 默认等同源 id → Host 创建冲突；修为 newProjectId 独立参数并补 bridge 断言。真实 GUI：副本改名→复制成功（项目 4→5，生命周期验收-20261222 副本）→归档→已归档筛选1个→还原→全量5个进行中。Node 测试 165 passed。桌面壳重建 4m09s，最新 zip 25,716,231 字节，SHA-256 ffd89fe344d03718a304a2c8ea9fa50f01e981f76407adf073e583d4ff0316f5，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 R4-UI-01/02 四视图真实版式与左栏折叠打包
+- 新增 brief-workspace / script-workspace；按 view 渲染不同主内容；右栏标题对齐；workspace-ui-controller 按视图 left pane 折叠（脚本分镜默认收起）；projectbar left.toggle；删除旧 storyboard.mjs。真实 GUI 四视图与左栏切换验证通过；Node 测试 168 passed。桌面壳重建 5m44s，最新 zip 25,719,928 字节，SHA-256 baad660d93cb16cdcaf4e6a791cfc8f8c7eb7f79c8757da58dde58f895bf6278，17 个 manifest 文件/18 条校验和一致。

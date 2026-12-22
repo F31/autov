@@ -30,7 +30,6 @@ export function appendAnimationInspector(parent, {
   onPreviewRemoveAnimation = () => {},
   onRemoveLayer
 }) {
-  parent.append(element(document, "h3", copy("inspector.objectProperties")));
   if (!selectedLayer) {
     parent.append(element(document, "p", copy("inspector.noObject")));
     return;

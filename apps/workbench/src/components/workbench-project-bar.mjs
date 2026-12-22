@@ -17,10 +17,12 @@ export function renderWorkbenchProjectBar({
   view,
   views,
   checks,
+  leftPaneOpen = true,
   onSelectProject,
   onToggleMenu,
   onChangeView,
   onChecks,
+  onToggleLeftPane = null,
   onExport = () => {},
   onCandidate = () => {},
   onToggleAssistant
@@ -82,6 +84,16 @@ export function renderWorkbenchProjectBar({
     nav.append(button);
   }
   projectbar.append(nav);
+  if (typeof onToggleLeftPane === "function") {
+    const leftToggle = element(document, "button", copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show"));
+    leftToggle.className = "top-action left-toggle";
+    leftToggle.type = "button";
+    markFocusable(leftToggle, "left.toggle");
+    leftToggle.setAttribute("aria-expanded", String(leftPaneOpen));
+    leftToggle.setAttribute("aria-controls", "workbench-left-pane");
+    leftToggle.addEventListener("click", () => onToggleLeftPane());
+    projectbar.append(leftToggle);
+  }
   const checkTop = element(document, "button", checks?.stale
     ? copy("checks.topButtonStale")
     : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
