@@ -14,6 +14,14 @@ function findItem(composition, trackId, itemId) {
   return findTrack(composition, trackId)?.items?.find((item) => item.id === itemId) ?? null;
 }
 
+function findScene(composition, sceneId) {
+  return (composition?.scenes ?? []).find((scene) => scene.id === sceneId) ?? null;
+}
+
+function findLayer(composition, sceneId, layerId) {
+  return findScene(composition, sceneId)?.layers?.find((layer) => layer.id === layerId) ?? null;
+}
+
 export function inverseTimelineCommands(commands, composition) {
   if (!Array.isArray(commands) || commands.length !== 1 || !composition) return null;
   const [command] = commands;
@@ -68,6 +76,68 @@ export function inverseTimelineCommands(commands, composition) {
       if (!item) return null;
       return [{ command: "add_track_item", track_id: command.track_id, item: clone(item) }];
     }
+    case "set_layer_text": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer || layer.content?.kind !== "text") return null;
+      return [{
+        command: "set_layer_text",
+        scene_id: command.scene_id,
+        layer_id: command.layer_id,
+        text: layer.content.text
+      }];
+    }
+    case "set_scene_duration": {
+      const scene = findScene(composition, command.scene_id);
+      if (!scene || scene.duration?.kind !== "fixed" || !scene.duration.duration) return null;
+      return [{
+        command: "set_scene_duration",
+        scene_id: command.scene_id,
+        duration: clone(scene.duration.duration)
+      }];
+    }
+    case "add_layer":
+      return command.layer?.id
+        ? [{ command: "remove_layer", scene_id: command.scene_id, layer_id: command.layer.id }]
+        : null;
+    case "remove_layer": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer) return null;
+      return [{ command: "add_layer", scene_id: command.scene_id, layer: clone(layer) }];
+    }
+    case "set_layer_opacity": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer) return null;
+      return [{
+        command: "set_layer_opacity",
+        scene_id: command.scene_id,
+        layer_id: command.layer_id,
+        opacity: layer.opacity
+      }];
+    }
+    case "set_layer_transform": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer) return null;
+      return [{
+        command: "set_layer_transform",
+        scene_id: command.scene_id,
+        layer_id: command.layer_id,
+        transform: clone(layer.transform)
+      }];
+    }
+    case "add_animation":
+      return command.animation?.id
+        ? [{ command: "remove_animation", scene_id: command.scene_id, animation_id: command.animation.id }]
+        : null;
+    case "remove_animation": {
+      const animation = findScene(composition, command.scene_id)?.animations
+        ?.find((entry) => entry.id === command.animation_id);
+      if (!animation) return null;
+      return [{ command: "add_animation", scene_id: command.scene_id, animation: clone(animation) }];
+    }
+    case "set_primary_placement":
+      return composition.primary_scene_track?.placement
+        ? [{ command: "set_primary_placement", placement: clone(composition.primary_scene_track.placement) }]
+        : null;
     default:
       return null;
   }

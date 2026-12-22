@@ -16,14 +16,15 @@ export function syncInspectorDefaults({
   candidateDurationSceneId,
   candidateDuration,
   candidateTextTargetKey,
-  candidateText
+  candidateText,
+  revisionChanged = false
 }) {
   if (selectedLayer) {
-    if (candidateOpacityLayerId !== selectedLayer.id) {
+    if (revisionChanged || candidateOpacityLayerId !== selectedLayer.id) {
       candidateOpacity = String(selectedLayer.opacity ?? 1);
       candidateOpacityLayerId = selectedLayer.id;
     }
-    if (candidateTransformLayerId !== selectedLayer.id) {
+    if (revisionChanged || candidateTransformLayerId !== selectedLayer.id) {
       const currentTransform = selectedLayer.transform ?? {};
       candidateTransform = {
         x: String(currentTransform.x ?? 0),
@@ -35,13 +36,13 @@ export function syncInspectorDefaults({
       candidateTransformLayerId = selectedLayer.id;
     }
   }
-  if (selectedScene && selectedFixedDuration && candidateDurationSceneId !== selectedScene.id) {
+  if (selectedScene && selectedFixedDuration && (revisionChanged || candidateDurationSceneId !== selectedScene.id)) {
     candidateDuration = String(durationSeconds(selectedFixedDuration));
     candidateDurationSceneId = selectedScene.id;
   }
   if (selectedTextLayer) {
     const targetKey = `${selectedScene.id}:${selectedTextLayer.id}`;
-    if (candidateTextTargetKey !== targetKey) {
+    if (revisionChanged || candidateTextTargetKey !== targetKey) {
       candidateText = selectedTextLayer.content?.text ?? "";
       candidateTextTargetKey = targetKey;
     }

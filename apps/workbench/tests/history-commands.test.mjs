@@ -81,3 +81,89 @@ test("inverseTimelineCommands refuses unsupported, multi-command or missing-targ
     command: "set_track_flags", track_id: "missing", muted: false, locked: false
   }], comp), null);
 });
+
+function richComposition() {
+  return {
+    scenes: [{
+      id: "scene-1",
+      duration: { kind: "fixed", duration: rt(5000, 1000) },
+      layers: [{
+        id: "layer-1",
+        opacity: 0.5,
+        transform: { x: 1, y: 2, scale_x: 1.5, scale_y: 1.5, rotation_deg: 30 },
+        content: { kind: "text", text: "Old text", font_family: "Microsoft YaHei", font_size: 42 }
+      }],
+      animations: [{
+        id: "anim-1",
+        target_id: "layer-1",
+        property: "opacity",
+        keyframes: [
+          { time: rt(0, 1000), value: 0.2 },
+          { time: rt(1000, 1000), value: 0.9 }
+        ]
+      }]
+    }],
+    primary_scene_track: {
+      id: "primary",
+      placement: { mode: "sequential", ordered_refs: ["scene-1"], constraints: [] }
+    },
+    tracks: []
+  };
+}
+
+test("inverseTimelineCommands restores previous layer, scene duration and placement edits", () => {
+  const comp = richComposition();
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_layer_text", scene_id: "scene-1", layer_id: "layer-1", text: "New text"
+  }], comp), [{
+    command: "set_layer_text", scene_id: "scene-1", layer_id: "layer-1", text: "Old text"
+  }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_scene_duration", scene_id: "scene-1", duration: rt(1000, 1000)
+  }], comp), [{
+    command: "set_scene_duration", scene_id: "scene-1", duration: rt(5000, 1000)
+  }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_layer_opacity", scene_id: "scene-1", layer_id: "layer-1", opacity: 0.2
+  }], comp)[0].opacity, 0.5);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_layer_transform", scene_id: "scene-1", layer_id: "layer-1",
+    transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 }
+  }], comp)[0].transform, comp.scenes[0].layers[0].transform);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_primary_placement",
+    placement: { mode: "sequential", ordered_refs: [], constraints: [] }
+  }], comp)[0].placement, comp.primary_scene_track.placement);
+
+  const auto = richComposition();
+  auto.scenes[0].duration = { kind: "auto", min: null, max: null };
+  assert.equal(inverseTimelineCommands([{
+    command: "set_scene_duration", scene_id: "scene-1", duration: rt(1000, 1000)
+  }], auto), null);
+});
+
+test("inverseTimelineCommands reverses layer and animation add/remove with full snapshots", () => {
+  const comp = richComposition();
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "add_layer", scene_id: "scene-1", layer: { id: "layer-2" }
+  }], comp), [{ command: "remove_layer", scene_id: "scene-1", layer_id: "layer-2" }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "remove_layer", scene_id: "scene-1", layer_id: "layer-1"
+  }], comp), [{
+    command: "add_layer", scene_id: "scene-1", layer: comp.scenes[0].layers[0]
+  }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "add_animation", scene_id: "scene-1", animation: { id: "anim-2" }
+  }], comp), [{ command: "remove_animation", scene_id: "scene-1", animation_id: "anim-2" }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "remove_animation", scene_id: "scene-1", animation_id: "anim-1"
+  }], comp), [{
+    command: "add_animation", scene_id: "scene-1", animation: comp.scenes[0].animations[0]
+  }]);
+  assert.equal(inverseTimelineCommands([{
+    command: "remove_layer", scene_id: "scene-1", layer_id: "missing"
+  }], comp), null);
+  assert.equal(inverseTimelineCommands([{
+    command: "remove_animation", scene_id: "scene-1", animation_id: "missing"
+  }], comp), null);
+});

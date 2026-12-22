@@ -73,11 +73,14 @@ export function createCandidateController({
   let clipTrackMuted = false;
   let clipTrackLocked = false;
   let lastPreviewHistory = null;
+  let inspectorRevisionId = null;
   let undoStack = [];
   let redoStack = [];
   let historyAction = null;
 
-  function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer }) {
+  function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer, revisionId = null }) {
+    const revisionChanged = revisionId !== inspectorRevisionId;
+    inspectorRevisionId = revisionId;
     const previousTextTargetKey = textTargetKey;
     const result = syncInspectorDefaults({
       selectedLayer,
@@ -91,7 +94,8 @@ export function createCandidateController({
       candidateDurationSceneId: durationSceneId,
       candidateDuration: duration,
       candidateTextTargetKey: textTargetKey,
-      candidateText: text
+      candidateText: text,
+      revisionChanged
     });
     opacity = result.candidateOpacity;
     opacityLayerId = result.candidateOpacityLayerId;
@@ -556,6 +560,7 @@ export function createCandidateController({
     clipTrackMuted = false;
     clipTrackLocked = false;
     lastPreviewHistory = null;
+    inspectorRevisionId = null;
     undoStack = [];
     redoStack = [];
     historyAction = null;

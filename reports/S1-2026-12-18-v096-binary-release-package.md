@@ -672,3 +672,6 @@
 
 ## 2026-12-22 R4-UI-19a 时间轴撤销/重做（会话内逆命令栈）
 - 新增 inverseTimelineCommands、candidate undo/redo 栈（preview/adopt 新 Revision）、projectbar ↶/↷；修复 Undo/Redo 后草稿 sync 滞后（revision-aware）。Node 213 passed，Rust 389 passed。真机 Rev9 2.7→Undo Rev10 2.6→Redo Rev11 2.7，Spinner/标签同步，CLI 验证；其他字段不变。最终 zip 26,103,668 字节 SHA-256 57c5faec4b9770a8debb4e1cde295649c59ed8398fb6a730bf6d02465a6a7d28；desktop6m10s、app bins0.76s。
+
+## 2026-12-23 R4-UI-19b 扩大 Undo/Redo 覆盖（场景/图层/动画，共16类）
+- 逆命令新增9类并修复 revision-aware syncDefaults；Node 216 passed，Rust 389 passed。真机 scene1 duration 5→6 Rev12→Undo Rev13 5→Redo Rev14 6，CLI 验证。最终 zip 26,104,782 字节 SHA-256 c2edeea0145f3b80c35d025056acffd6b56b525012531d267e77bce04f216f4b；desktop2m58s、app bins0.47s。

@@ -1085,3 +1085,11 @@
 - 真机：Rev4 2.6→Undo Rev5 2.5→Redo Rev6 2.6；修复 sync 后重启 Rev8 2.6→Right2.7→Rev9→Undo Rev10（Spinner/标签2.6）→Redo Rev11（2.7）；CLI Rev9 2700/Rev10 2600/Rev11 2700，其余时点/片源范围/flags 未变，head=aggregate=11。
 - 最终 build：app bins0.76s、desktop6m10s；zip 26,103,668 字节 SHA-256 57c5faec4b9770a8debb4e1cde295649c59ed8398fb6a730bf6d02465a6a7d28；Host 51488 / desktop 48756。
 - 边界：栈仅客户端会话内，重启清空；仅7类时间轴命令；无 Ctrl+Z 快捷键；undo/redo 仍写新 Revision、不删除历史；不属于完整 R4-UI-19。
+
+## 2026-12-23 扩展：R4-UI-19b 场景/图层/动画 Undo/Redo（共16类可逆命令）
+- history-commands：新增 9 类逆命令：set_layer_text、set_scene_duration(fixed)、add_layer、remove_layer、set_layer_opacity、set_layer_transform、add_animation、remove_animation、set_primary_placement；auto duration/缺失目标/多命令/未知仍返回 null 并清栈。
+- 修复同类滞后：syncDefaults 接 revisionId（loaded revision）；inspector-defaults 增 revisionChanged 强制重读同 scene/layer 的 duration/opacity/transform/text；app 传 revisionController.revision.revision_id；切项目重置 inspectorRevisionId。
+- 测试：history-commands 新2项、inspector-defaults revisionChanged；Node 216 passed / 0 failed；Rust 无改动 389 passed / 2 ignored。
+- 真机：fork r4-timeline-drag-acceptance Rev11，动画编辑 scene1 duration=5→输入6→预演 diff `时长差异：5 秒 → 6 秒`→采用 Rev12→Undo Rev13（Spinner/列表 5）→Redo Rev14（Spinner 6）；CLI 核对 Rev11 5、Rev12 6、Rev13 5、Rev14 6，scene2/track items 未变，head=14。
+- 最终 build：app bins0.47s、desktop2m58s；zip 26,104,782 字节 SHA-256 c2edeea0145f3b80c35d025056acffd6b56b525012531d267e77bce04f216f4b；Host 24660 / desktop 52392。
+- 仍限会话内栈、无键盘 Undo 快捷键；不支持 add_scene/remove_scene 等复杂命令。

@@ -756,7 +756,13 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         ? (revisionController.revision?.composition?.tracks ?? []).find((track) => track.id === context.selection.trackId) ?? null
         : null;
       const selectedTrackItem = selectedTrack?.items?.find((item) => item.id === context.selection.clipId) ?? null;
-      candidate.syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer });
+      candidate.syncDefaults({
+        selectedLayer,
+        selectedScene,
+        selectedFixedDuration,
+        selectedTextLayer,
+        revisionId: revisionController.revision?.revision_id ?? null
+      });
       candidate.syncClipTiming(selectedTrack, selectedTrackItem, revisionController.revision?.revision_id ?? null);
       if (context.view === "brief") {
         projectOps.syncGoal(project);

@@ -1448,3 +1448,35 @@ test("workbench project bar exposes undo and redo affordances with disabled stat
   undo.click();
   assert.deepEqual(calls, ["undo"]);
 });
+
+test("inspector defaults re-read the same selected objects when a new revision loads", () => {
+  const selectedLayer = {
+    id: "layer-2",
+    opacity: 0.4,
+    transform: { x: 9, y: 2, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+    content: { kind: "text", text: "New text" }
+  };
+  const input = {
+    selectedLayer,
+    selectedScene: { id: "scene-2" },
+    selectedFixedDuration: { ticks: 7, timebase_num: 1, timebase_den: 1 },
+    selectedTextLayer: selectedLayer,
+    candidateOpacityLayerId: "layer-2",
+    candidateOpacity: "0.75",
+    candidateTransformLayerId: "layer-2",
+    candidateTransform: { x: "1", y: "2", scaleX: "1.5", scaleY: "1.5", rotation: "30" },
+    candidateDurationSceneId: "scene-2",
+    candidateDuration: "9",
+    candidateTextTargetKey: "scene-2:layer-2",
+    candidateText: "Edited"
+  };
+  const same = syncInspectorDefaults(input);
+  assert.equal(same.candidateOpacity, "0.75");
+  assert.equal(same.candidateDuration, "9");
+  assert.equal(same.candidateText, "Edited");
+  const afterUndo = syncInspectorDefaults({ ...input, revisionChanged: true });
+  assert.equal(afterUndo.candidateOpacity, "0.4");
+  assert.equal(afterUndo.candidateTransform.x, "9");
+  assert.equal(afterUndo.candidateDuration, "7");
+  assert.equal(afterUndo.candidateText, "New text");
+});

@@ -136,14 +136,14 @@ CompositionCommand SHALL include `RemoveTrackItem { track_id, item_id }`. It SHA
 - **WHEN** 应用 RemoveTrackItem
 - **THEN** 返回 validation_failed 或 not_found，且不产生部分修改
 
-### Requirement: 时间轴可逆修改的撤销与重做
-The workbench SHALL provide toolbar Undo/Redo for timeline edits. Each action MUST replay an inverse or forward command through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are session-only, clear on project switch or after an unsupported adopted change, and MUST disable when the current Revision no longer matches the recorded Revision.
+### Requirement: 可逆编辑的撤销与重做
+The workbench SHALL provide toolbar Undo/Redo for reversible edits. Each action MUST replay an inverse or forward command through PreviewChange and AdoptProposal with the current base revision, creating a new Revision without deleting history. History hints are session-only, clear on project switch or after an unsupported adopted change, and MUST disable when the current Revision no longer matches the recorded Revision.
 
 #### Scenario: 撤销并重做一次时间轴时点修改
 - **GIVEN** 一个已采用的 set_track_item_timing 修改（RevN → RevN+1），且当前连接的是 RevN+1
 - **WHEN** 点击撤销并以 RevN+1 为 base 预览、采用其逆命令
 - **THEN** 创建含先前 start/duration 的 RevN+2，旧 Revision 保留；重做再创建含新时点的 RevN+3，且工具条禁用/启用状态与 revision 同步，UI 草稿字段从新加载的 Revision 重同步
-- **AND** 支持的可逆集合为 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item
+- **AND** 时间轴可逆集合为 set_track_item_timing、set_track_item_source_range、set_track_flags、add_track、remove_track、add_track_item、remove_track_item；场景/图层/动画可逆集合为 set_layer_text、set_scene_duration(fixed)、add_layer、remove_layer、set_layer_opacity、set_layer_transform、add_animation、remove_animation、set_primary_placement
 
 #### Scenario: 不可逆操作与漂移阻止错误撤销
 - **GIVEN** 最近一次 adopt 的命令没有已知逆操作，或当前 Revision 与栈顶记录的期望 Revision 不同

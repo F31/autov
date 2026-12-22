@@ -469,3 +469,12 @@
    - 边界：undo/redo 栈仅客户端会话内，重启清空；仅覆盖 7 类时间轴命令；无键盘快捷键。
 
 最终构建：zip 26,103,668 字节 SHA-256 57c5faec4b9770a8debb4e1cde295649c59ed8398fb6a730bf6d02465a6a7d28；Host 51488 / desktop 48756；Node 213 passed，Rust 389 passed / 2 ignored。
+
+## 2026-12-23 追加真实验收：R4-UI-19b 场景时长 Undo/Redo
+
+61. **非时间轴编辑的逆命令与 revision-aware 同步**
+   - protocol19 真机 fork r4-timeline-drag-acceptance Rev11，动画编辑选中 scene-1797821136144-1（duration=5）。场景时长输入设6→“预演时长修改”：显示“时长差异：5 秒 → 6 秒”→候选采用→Rev12，Spinner=6，撤销启用。
+   - 点击 Undo→Rev13，Spinner/场景列表同步回5；点击 Redo→Rev14，Spinner 同步回6。
+   - CLI：Rev11 scene1 duration fixed ticks=5/1/1，Rev12=6/1/1，Rev13=5/1/1，Rev14=6/1/1；scene2 与 track items 未变；head/aggregate=14。
+
+最终构建：zip 26,104,782 字节 SHA-256 c2edeea0145f3b80c35d025056acffd6b56b525012531d267e77bce04f216f4b；Host 24660 / desktop 52392；Node 216 passed，Rust 389 passed / 2 ignored。
