@@ -814,25 +814,40 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onScrub: (next) => {
             context = setPlayheadContext(context, next);
             rememberCurrentPosition();
+            if (timelineView) timelineView.setPlayhead(next);
           }
         });
-        playback.setRefs(transportView.playbackRefs);
         center.append(transportView.transport);
-        if (context.view === "timeline") {
-          center.append(renderTimeline({
+        let timelineView = context.view === "timeline"
+          ? renderTimeline({
             document,
             copy,
             composition: revisionController.revision?.composition,
             selection: context.selection,
+            playheadMs,
+            totalMs,
             onSelectScene: (sceneId) => {
               void draftsController.flush();
               feedback.clear();
               context = selectContext(context, { kind: "scene", sceneId });
               rememberCurrentPosition();
               render();
+            },
+            onSelectClip: (trackId, clipId) => {
+              void draftsController.flush();
+              feedback.clear();
+              context = selectContext(context, { kind: "clip", trackId, clipId });
+              rememberCurrentPosition();
+              render();
             }
-          }));
-        }
+          })
+          : null;
+        playback.setRefs({
+          ...transportView.playbackRefs,
+          playheads: timelineView?.playbackRefs?.playheads ?? [],
+          playheadSpanMs: timelineView?.playbackRefs?.playheadSpanMs ?? 0
+        });
+        if (timelineView) center.append(timelineView);
         center.append(element(document, "p", copy("stage.note")));
       }
       if (feedback.message) center.append(statusMessage(document, copy(feedback.message)));

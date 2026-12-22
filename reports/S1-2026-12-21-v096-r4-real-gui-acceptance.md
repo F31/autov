@@ -323,3 +323,12 @@
 观察：重启后自动恢复曾落到同名旧副本（project-copy-d100…，Revision 1、无草稿），经查该副本 resume_position.updated_at_ms（11:07:23）晚于原项目（10:35:53）；从项目页手工进入原项目 Revision 11 后返回/再操作正常。该行为符合“Host 项目卡最新 resume_position 优先”的恢复规则，属于同名副本的数据选择现象，不是返回按钮改了 activeProject；后续可用项目命名/清理避免混淆。
 
 最新构建：桌面壳重建 5m50s，zip 25,721,337 字节，SHA-256 b776d2303eedf93ffa4f155ad5ba12be3eb640916e477a8263b429fa9c566d2b。
+
+## 2026-12-22 追加真实验收：R4-UI-06/07 时间轴与动画 Inspector
+
+44. **时间轴视觉层**
+   - 真机时间轴 Document：“时间轴 / 顺序编排 / 时间 / 0.0s / 2.5s / 5.0s / 7.5s / 10.0s”，下方“画面 / 镜头 scene-1797822507658-1 · 0.0s 起 · 5.0s / 旁白轨未绑定… / 字幕轨未生成/绑定…”；右侧“轨道属性 / 主场景轨：primary-scene-track / 顺序放置 · 1 个场景…”。
+   - 新增单元断言：4s/6s 场景 clip left/width=0.000/40.000% 与 40.000/60.000%；playhead refs 经 setPlayhead(5000) 更新为 50%。真实 demo workspace 仅 1 个主轨 scene，无法在真机验证 track clip 点击；app 级 fake 测试验证 track clip 点击选择 kind=clip。
+45. **动画 Inspector 分组**
+   - 真机 animation view 显示“对象属性 / 对象 layer-...-3 / 类型文本 / 不透明度 1 / 变换… / 不透明度 / 变换参数 / 图层动画 / 危险操作 / 删除选中图层”。
+   - 候选抽屉中“高级：命令 JSON”为 Button expanded=false（默认折叠）；ExpandCollapse.Expand 后出现 Edit“候选命令 JSON”与“预览改动”，视觉噪声减少。

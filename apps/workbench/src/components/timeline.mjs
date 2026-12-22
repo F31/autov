@@ -1,12 +1,25 @@
 import { element } from "../dom.mjs";
 import { buildTimelineRows } from "../timeline-model.mjs";
 
-/** Read-only timeline projection of the real primary placement and composition tracks. */
+const PLAYHEAD_WIDTH = "2px";
+
+function fixedPercent(value) {
+  return `${(Math.max(0, Math.min(1, value)) * 100).toFixed(3)}%`;
+}
+
+/**
+ * Read-only timeline projection of the real primary placement and composition tracks.
+ * Clip positions and widths are derived from real seconds; the playhead reflects
+ * the editor playhead. Returning the element also exposes its playhead refs so
+ * playback ticks can move the marker without rebuilding the DOM.
+ */
 export function renderTimeline({
   document,
   copy,
   composition,
   selection,
+  playheadMs = 0,
+  totalMs = 0,
   onSelectScene = () => {},
   onSelectClip = () => {}
 }) {
@@ -15,21 +28,69 @@ export function renderTimeline({
   const timelineHead = element(document, "div");
   timelineHead.className = "timeline-head";
   timelineHead.append(element(document, "span", copy("timeline.title")), element(document, "span", copy("timeline.sequence")));
+  const model = buildTimelineRows(composition);
+  const clipEnd = Math.max(
+    0,
+    ...[...model.visualClips, ...model.rows.flatMap((track) => track.clips)]
+      .map((clip) => clip.startSeconds + clip.durationSeconds)
+  );
+  const spanSeconds = Math.max(Number.isFinite(totalMs) ? totalMs / 1000 : 0, clipEnd);
+  const spanMs = spanSeconds > 0 ? spanSeconds * 1000 : 1;
+  const playheads = [];
+
+  function appendPlayhead(lane) {
+    const playhead = element(document, "div");
+    playhead.className = "timeline-playhead";
+    playhead.setAttribute("aria-hidden", "true");
+    playhead.setAttribute("style", `left:${fixedPercent((Number.isFinite(playheadMs) ? playheadMs : 0) / spanMs)};width:${PLAYHEAD_WIDTH}`);
+    lane.append(playhead);
+    playheads.push(playhead);
+  }
+
+  function positionClip(node, clip) {
+    const start = clip.startSeconds / spanSeconds;
+    const width = Math.max(0.005, clip.durationSeconds / spanSeconds);
+    node.setAttribute("style", `left:${fixedPercent(start)};width:${fixedPercent(width)}`);
+  }
+
+  const body = element(document, "div");
+  body.className = "timeline-body";
+  if (spanSeconds > 0) {
+    const ruler = element(document, "div");
+    ruler.className = "timeline-ruler";
+    ruler.append(element(document, "span", copy("timeline.rulerLabel")));
+    const rulerLane = element(document, "div");
+    rulerLane.className = "timeline-ruler-lane";
+    for (let index = 0; index < 5; index += 1) {
+      const tick = element(document, "span", `${(spanSeconds * index / 4).toFixed(1)}s`);
+      tick.className = `timeline-tick${index === 0 ? " start" : index === 4 ? " end" : ""}`;
+      tick.setAttribute("style", `left:${fixedPercent(index / 4)}`);
+      rulerLane.append(tick);
+    }
+    appendPlayhead(rulerLane);
+    ruler.append(rulerLane);
+    body.append(ruler);
+  }
+
   const rows = element(document, "div");
   rows.className = "timeline-rows";
-  const model = buildTimelineRows(composition);
 
   function appendRow(label, clips, options = {}) {
     const row = element(document, "div");
     row.className = `timeline-row${options.unbound ? " unbound" : ""}`;
-    row.append(element(document, "span", label));
+    const rowLabel = element(document, "span", label);
+    rowLabel.className = "timeline-row-label";
+    row.append(rowLabel);
     const clipList = element(document, "div");
     clipList.className = "track-clips";
     if (clips.length === 0) {
-      clipList.append(element(document, "span", copy(options.emptyKey ?? "timeline.empty")));
+      const empty = element(document, "span", copy(options.emptyKey ?? "timeline.empty"));
+      empty.className = "timeline-empty";
+      clipList.append(empty);
     } else {
       for (const clip of clips) clipList.append(clip);
     }
+    appendPlayhead(clipList);
     row.append(clipList);
     rows.append(row);
   }
@@ -39,6 +100,7 @@ export function renderTimeline({
     if (clip.kind === "gap") {
       const gap = element(document, "div", copy("timeline.gap", { seconds: clip.durationSeconds.toFixed(1) }));
       gap.className = "track-clip gap";
+      positionClip(gap, clip);
       visualNodes.push(gap);
       continue;
     }
@@ -48,6 +110,7 @@ export function renderTimeline({
     button.type = "button";
     button.className = "track-clip";
     button.setAttribute("aria-pressed", String(selection?.kind === "scene" && selection.sceneId === clip.sceneId));
+    positionClip(button, clip);
     button.addEventListener("click", () => onSelectScene(clip.sceneId));
     visualNodes.push(button);
   }
@@ -64,6 +127,7 @@ export function renderTimeline({
         selection?.kind === "clip" && selection.trackId === track.id
         && (!selection.clipId || selection.clipId === clip.id)
       ));
+      positionClip(node, clip);
       node.addEventListener("click", () => onSelectClip(track.id, clip.id));
       return node;
     });
@@ -73,6 +137,15 @@ export function renderTimeline({
     if (model.rows.some((track) => track.kind === kind)) continue;
     appendRow(copy(`timeline.trackKind.${kind}`), [], { unbound: true, emptyKey: `timeline.unbound.${kind}` });
   }
-  timeline.append(timelineHead, rows);
+  body.append(rows);
+  timeline.append(timelineHead, body);
+
+  timeline.setPlayhead = (nextMs) => {
+    const left = fixedPercent((Number.isFinite(nextMs) ? nextMs : 0) / spanMs);
+    for (const playhead of playheads) {
+      playhead.setAttribute("style", `left:${left};width:${PLAYHEAD_WIDTH}`);
+    }
+  };
+  timeline.playbackRefs = { playheads, playheadSpanMs: spanMs };
   return timeline;
 }

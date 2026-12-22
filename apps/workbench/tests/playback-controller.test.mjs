@@ -43,3 +43,32 @@ test("playback controller ticks transport refs, stops at end and restarts from z
   assert.equal(controller.isPlaying, false);
   assert.equal(timerFn, null);
 });
+
+test("playback ticks move timeline playhead refs without rebuilding the DOM", () => {
+  let playhead = 0;
+  let rendered = 0;
+  let timerFn = null;
+  const controller = createPlaybackController({
+    getPlayheadMs: () => playhead,
+    setPlayheadMs: (value) => { playhead = value; },
+    copy: (key, params) => `${key}:${params.current}/${params.total}`,
+    render: () => { rendered += 1; },
+    setIntervalImpl: (fn) => { timerFn = fn; return 7; },
+    clearIntervalImpl: () => { timerFn = null; }
+  });
+  const moves = [];
+  const playheadRef = { setAttribute(name, value) { moves.push([name, value]); } };
+  controller.setRefs({
+    totalMs: 5000,
+    playheadSpanMs: 10000,
+    playheads: [playheadRef],
+    timecode: { textContent: "" },
+    scrub: { value: "0" }
+  });
+  controller.toggle();
+  timerFn();
+  assert.equal(playhead, 250);
+  assert.equal(rendered, 1);
+  assert.equal(moves.at(-1)[0], "style");
+  assert.equal(moves.at(-1)[1], "left:2.500%;width:2px");
+});

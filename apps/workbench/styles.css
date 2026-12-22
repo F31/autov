@@ -687,3 +687,34 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 @media (max-width: 1180px) {
   .projectbar-actions { margin-left: 0; }
 }
+
+/* R4-UI-07: proportional timeline ruler and playhead */
+.timeline-body { display: flex; flex-direction: column; gap: 0; }
+.timeline-ruler { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 24px; color: var(--muted); font-size: 10px; }
+.timeline-ruler-lane { position: relative; height: 20px; border-bottom: 1px solid var(--line); }
+.timeline-tick { position: absolute; top: 0; transform: translateX(-50%); color: var(--muted); font-size: 10px; line-height: 20px; white-space: nowrap; }
+.timeline-tick.start { transform: none; }
+.timeline-tick.end { transform: translateX(-100%); }
+.timeline .timeline-row { grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; }
+.timeline .timeline-row > .timeline-row-label { padding-top: 0; display: flex; align-items: center; color: var(--muted); font-size: 10px; }
+.timeline .track-clips { position: relative; display: block; min-height: 28px; height: 28px; padding: 0; border-radius: 4px; background: #ffffff05; }
+.timeline .track-clips > .track-clip { position: absolute; top: 0; bottom: 0; height: 100%; min-height: 0; margin: 0; padding: 3px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 4px; font-size: 10px; line-height: 1.5; text-align: left; }
+.timeline .track-clips > .track-clip.gap { padding: 3px 4px; border-style: dashed; color: var(--muted); }
+.timeline .track-clips > .timeline-empty { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); padding: 0; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.timeline-playhead { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--amber); z-index: 4; pointer-events: none; box-shadow: 0 0 6px #e9bb7555; }
+.timeline-ruler-lane > .timeline-playhead { top: 0; bottom: -5px; }
+.timeline-rows { gap: 6px; }
+
+/* R4-UI-06: grouped inspector sections and collapsible advanced commands */
+.inspector-section { padding: 10px 0; border-top: 1px solid var(--line); }
+.inspector-section:first-child { border-top: 0; padding-top: 0; }
+.inspector-section > h3 { margin: 0 0 8px; }
+.inspector-section > h4 { margin: 12px 0 5px; color: var(--sub); font-size: 11px; }
+.inspector-summary { color: var(--sub); }
+.inspector-summary > p { margin: 3px 0; }
+.inspector-danger { border-top-color: #5a3a3d; }
+.inspector-danger > h3 { color: var(--red); }
+.inspector-danger > button { color: var(--red); border-color: #6b4348; }
+.candidate-advanced { padding: 8px 0 2px; border-top: 1px solid var(--line); }
+.candidate-advanced > summary { cursor: pointer; color: var(--sub); font-size: 11px; padding: 4px 0; }
+.candidate-advanced > textarea { margin-top: 6px; }

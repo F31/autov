@@ -51,6 +51,15 @@ export function createPlaybackController({
         });
       }
       if (current.scrub) current.scrub.value = String(next / 1000);
+      const playheadSpanMs = current.playheadSpanMs > 0 ? current.playheadSpanMs : current.totalMs;
+      if (Array.isArray(current.playheads) && playheadSpanMs > 0) {
+        const left = `${(Math.min(1, next / playheadSpanMs) * 100).toFixed(3)}%`;
+        for (const playhead of current.playheads) {
+          if (playhead && typeof playhead.setAttribute === "function") {
+            playhead.setAttribute("style", `left:${left};width:2px`);
+          }
+        }
+      }
       if (next >= current.totalMs) stop();
     }, intervalMs);
   }

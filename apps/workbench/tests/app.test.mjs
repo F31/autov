@@ -1801,3 +1801,53 @@ test("project bar back button opens My projects without changing the active proj
   assert.equal(controller.getState().context.projectId, "p1");
   assert.equal(textOf(document.root).includes("Revision 7"), true);
 });
+
+test("timeline track clip selection uses the working Host composition selection", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }, layers: [] }],
+          primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
+          tracks: [{
+            id: "audio-1",
+            kind: "audio",
+            z_order: 0,
+            items: [{
+              id: "clip-1",
+              source: { kind: "scene", scene_id: "scene-1" },
+              start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+              duration: { ticks: 2, timebase_num: 1, timebase_den: 1 }
+            }]
+          }]
+        }
+      };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  controller.changeView("timeline");
+  const nodes = [];
+  const visit = (node) => { nodes.push(node); for (const child of node.children ?? []) visit(child); };
+  visit(document.root);
+  const timeline = nodes.find((node) => node.className === "timeline");
+  assert.ok(timeline);
+  const clips = nodes.filter((node) => node.className === "track-clip" && node.tagName === "button");
+  assert.equal(clips.length, 2);
+  clips[1].dispatch("click");
+  const selection = controller.getState().context.selection;
+  assert.equal(selection.kind, "clip");
+  assert.equal(selection.trackId, "audio-1");
+  assert.equal(selection.clipId, "clip-1");
+});

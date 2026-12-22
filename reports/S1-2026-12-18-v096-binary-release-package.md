@@ -624,3 +624,6 @@
 
 ## 2026-12-22 R4-UI-04/05 细化打包
 - brief-workspace 新增只读标记/描述画幅帧率缺失字段 notSet/查看脚本分镜；script-workspace 镜头序号、仅当前镜头动画入口与顺序按钮；新测试，Node 170 passed。桌面壳重建 5m50s，最新 zip 25,721,337 字节，SHA-256 b776d2303eedf93ffa4f155ad5ba12be3eb640916e477a8263b429fa9c566d2b，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 R4-UI-06/07 时间轴视觉层与动画 Inspector 分组打包
+- timeline 增加标尺/等比例 clip/playhead refs 并修复 track clip onSelectClip；animation-inspector 分区；candidate-panel 高级 JSON details；新增 3 项测试，Node 173 passed。桌面壳重建 6m03s，最新 zip 25,723,285 字节，SHA-256 517349b287c1997e770ce21025fd0cefe3bd5c94f0f36cf0b5f5449f7a0a979f，17 个 manifest 文件/18 条校验和一致。

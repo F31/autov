@@ -16,7 +16,9 @@ export function appendCandidatePanel(parent, {
   onAdopt,
   onCancel
 }) {
-  parent.append(element(document, "h3", copy("candidates.advanced")));
+  const advanced = element(document, "details");
+  advanced.className = "candidate-advanced";
+  advanced.append(element(document, "summary", copy("candidates.advanced")));
   const candidateInput = element(document, "textarea");
   candidateInput.className = "field code-field";
   markFocusable(candidateInput, "candidate.input");
@@ -24,12 +26,13 @@ export function appendCandidatePanel(parent, {
   candidateInput.placeholder = copy("candidates.commandsLabel");
   candidateInput.value = commandsJson;
   candidateInput.addEventListener("input", () => onCommandsChange(candidateInput.value));
-  parent.append(candidateInput);
+  advanced.append(candidateInput);
   const previewButton = element(document, "button", copy("candidates.preview"));
   previewButton.type = "button";
   markFocusable(previewButton, "candidate.preview");
   previewButton.addEventListener("click", () => onPreview());
-  parent.append(previewButton);
+  advanced.append(previewButton);
+  parent.append(advanced);
   if (preview) {
     parent.append(element(document, "p", copy("candidates.changed", {
       count: preview.changed_objects?.length ?? 0

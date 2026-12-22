@@ -13,7 +13,7 @@
    - 业务错误不吞掉为假成功；Host 结构化错误继续保留到 UI 文案映射。
 3. **Session state**
     - `editor-context.mjs` 只保存临时窗口状态：view / selection / playhead / generation。generation 只用于迟到预览/选区敏感回执的隔离；工作台另用项目作用域 `isCurrentProjectResponse` 授受资产/检查/交付/任务/命名版本/项目列表的加载回执与候选 adopt/dismiss 写回执（选区、视图、播放头变化不会使其失效，仅项目切换失效）；draft/revision 由各自 controller epoch+projectId 校验。
-   - `playback-controller.mjs`：播放状态切片（isPlaying/timer/refs）；playhead 与 render 由工作台注入，reset/destroy 清理定时器，不访问 Host。
+   - `playback-controller.mjs`：播放状态切片（isPlaying/timer/refs）；playhead 与 render 由工作台注入，reset/destroy 清理定时器，不访问 Host；tick 更新 timecode/scrub，并同步 timeline playbackRefs.playheads 的位置（不触发 render，保持输入焦点）。
    - `asset-detail-controller.mjs`：素材详情状态切片（id/data/state）；通过注入的 bridge.getAsset 加载，切换/关闭后忽略迟到响应，reset 清理。
    - `delivery-review-controller.mjs`：交付人工复核状态切片（notes/state/acceptanceId）；review 调 recordAcceptanceReview，成功后按 scope 注入 loader 重新读取。
    - `jobs-controller.mjs`：任务中心状态切片（jobs/state/filter/cancel/detail）；load/cancel/toggleDetail 通过注入 bridge 与 context 调用 Host，reset 清理。
@@ -53,16 +53,16 @@
    - `components/script-workspace.mjs`：脚本分镜主内容面（script index + detail 双栏）；索引显示镜头序号、真实 scene.id、时长/图层/口播摘要/局部问题角标；详情只展示当前选中镜头的口播脚本行（按稳定 scene/layer id 选中，aria-pressed）、图层类别数、动画数、进入动画编辑（仅当前镜头）与顺序前移/后移（仅当前镜头，边界禁用）；所有选择/调序经注入回调，不直接写 Revision。原 `storyboard.mjs` 列表实现删除。
    - `components/brief-workspace.mjs`：创作方案主内容面；显示真实 VideoGoalSpec 的 title/description/target_fps/target_width/target_height，并明确标出未设置字段（notSet）与“只读 · 来自 Core Host”；受众/风格/目标时长/旁白/字幕标为待 Host 合同，不提供假输入；含“查看脚本分镜”按钮通过注入回调进入 storyboard。
    - `check-issue-index.mjs`：纯 helper；按稳定 target 的 scene_id 只归属 scene/layer issues，忽略 draft_issues 与其他 scope，返回 {count, worstSeverity}。
-   - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；视觉镜头 clip 可点击选 scene，真实 track clip 可点击通过 onSelectClip(trackId, clipId) 选择 EditorContext kind=clip 并按 selection 高亮（clipId 缺失时按 track 匹配）；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
+   - `components/timeline.mjs`：时间轴真实只读投影；primarily sequential/free placements + gaps + 真实 overlay/audio/caption tracks/items；新增真实时间刻度尺（按 spanSeconds 五等分）、按 duration 等比例的绝对定位 clip（left/width 百分比）、真实 playhead 指示（playheadMs/span；返回 playbackRefs.playheads 供播放 tick/拖动时直接移动）；视觉镜头 clip 可点击选 scene，真实 track clip 通过 onSelectClip(trackId, clipId) 选择 EditorContext kind=clip（app 在 timeline 视图接入）；缺失 audio/caption track 显示 unbound 缺口提示，不伪造轨道片段。
    - `timeline-model.mjs`：时间轴纯视图模型；从 Composition primary_scene_track 与 tracks 计算 clips、start/duration 秒、gap、source label，不写时间事实。
    - `components/stage-canvas.mjs`：预览工具条与 canvas；真实 Text/Rect/Image 属性生成 DOM 样式；Image 图层通过注入 mediaUrl(content_hash) 在图层按钮内渲染真实 `img`（src 为受控 autov-media URL、alt 为真实 asset id），无 adapter/不支持类型回退文案占位；图层选择通过 onSelectLayer 回调，不持有状态。
    - `components/transport.mjs`：播放/上一/下一/scrub/timecode 控件；组件只更新本地 timecode 文本并转发播放/寻址回调，真实计时器与 playhead 状态归工作台。
    - `components/brief-inspector.mjs`：Brief 只读面板，由真实 Project goal 投影视频目标参数。
    - `components/timeline-inspector.mjs`：时间轴只读面板，由真实 Composition primary track/placement/tracks 生成；每个 track item 显示稳定 id、scene/asset 来源、start 与 duration 秒；selection.kind=clip 时显示所选片段 track/clip/来源。
-   - `components/animation-inspector.mjs`：动画 Inspector；由真实 layer opacity/transform 与候选值渲染输入和差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations 与 keyframes（time/value），无动画显示缺口；新增属性/结束秒/结束值输入与“预览添加动画”按钮（候选 kind=layer-animation），显示 from→to 差异；每个动画有精确 animation id 的“预览移除此动画”按钮（kind=remove-animation）；所有 preview/remove 意图通过回调交回工作台，不直接修改动画事实。
+   - `components/animation-inspector.mjs`：动画 Inspector；分组 section：对象摘要（id/类型/不透明度/变换摘要）、不透明度、变换参数、图层动画、危险操作；真实 layer opacity/transform 与候选值渲染输入/差异；列表展示该 scene 下 target_id 匹配当前 layer 的真实 animations/keyframes，无动画显示缺口；添加属性/结束秒/结束值输入与“预览添加动画”（layer-animation），每个动画有精确 animation id 的“预览移除此动画”（remove-animation）；所有 preview/remove 意图通过回调交回工作台，不直接修改动画事实。
    - `components/scene-duration-inspector.mjs`：受控场景时长编辑器与候选差异。
    - `components/text-inspector.mjs`：受控文本编辑、选区替换入口、改写候选差异；监听 select/keyup/mouseup 上报 selection range；preview/selection 回调交回工作台。
-   - `components/candidate-panel.mjs`：高级命令 JSON、preview/采用/取消与候选状态；预览/采用/取消动作由工作台回调和 Host 合同执行。
+   - `components/candidate-panel.mjs`：高级命令 JSON 收进原生 `<details class="candidate-advanced">`（summary 为“高级：命令 JSON”，默认折叠），内部含候选命令 JSON 文本域与“预览改动”按钮；preview/采用/取消与候选状态由工作台回调和 Host 合同执行。
    - `components/checks-inspector.mjs`：视频检查面板；消费真实 CheckSnapshot 的 counts/issues/evidence 与 scopes coverage/complete/rule_set_version/input_digest/stale_reason/draft_counts；状态文案按 Host 语义区分 passed / stale / blocking（counts.blocking>0）/ incomplete（complete=false）/ 非阻断问题，不再把未覆盖误报为阻断问题；refresh/locate/revalidate 通过回调交回工作台。
    - `components/export-panel.mjs`：导出预检/继续入口；消费 PreparedExport 的 revision_number/scene_count/duration_ms/empty/draft_count 与 ExportBinding 的 revision_number/ignored_draft_ids，prepare/continue 通过回调交回 Host，reviewDrafts 聚焦既有草稿字段。
    - `components/assistant-drawer.mjs`：明确模型未接入的助手边界抽屉；manual/close 通过回调返回既有 Inspector/触发按钮，不伪造模型结果。

@@ -30,6 +30,13 @@ import { renderAppShell } from "../src/components/app-shell.mjs";
 import { renderSettingsPage } from "../src/pages/settings-page.mjs";
 import { syncInspectorDefaults } from "../src/inspector-defaults.mjs";
 
+function flattenNodes(root) {
+  const result = [];
+  const visit = (node) => { result.push(node); for (const child of node.children ?? []) visit(child); };
+  visit(root);
+  return result;
+}
+
 class Button {
   constructor(tag) { this.tagName = tag; this.attributes = new Map(); this.children = []; this.listeners = []; this.textContent = ""; }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
@@ -335,9 +342,14 @@ test("script workspace and timeline components consume real scenes/layers throug
     onSelectScene: (id) => { selectedFromTimeline = id; },
     onSelectClip: (trackId, clipId) => { selectedClip = [trackId, clipId]; }
   });
-  const rows = timeline.children[1].children;
-  const visualClips = rows[0].children[1].children;
+  const timelineNodes = flattenNodes(timeline);
+  const rows = timelineNodes.find((node) => node.className === "timeline-rows").children;
+  const visualClips = rows[0].children[1].children.filter((node) => String(node.className ?? "").includes("track-clip"));
   assert.equal(visualClips.length, 1);
+  assert.ok(timelineNodes.some((node) => node.className === "timeline-ruler"));
+  assert.equal(timelineNodes.filter((node) => String(node.className ?? "").includes("timeline-tick")).length, 5);
+  assert.equal(timelineNodes.filter((node) => String(node.className ?? "").includes("timeline-tick")).at(-1).textContent, "2.0s");
+  assert.equal(timeline.playbackRefs.playheads.length, 4);
   assert.equal(visualClips[0].getAttribute("aria-pressed"), "true");
   visualClips[0].click();
   assert.equal(selectedFromTimeline, "scene-1");
@@ -549,20 +561,21 @@ test("animation inspector forwards controlled opacity edits and remove intent", 
     onPreviewRemoveAnimation: (sceneId, animationId) => { removedAnimation = `${sceneId}:${animationId}`; },
     onRemoveLayer: (sceneId, layerId) => { removed = `${sceneId}:${layerId}`; }
   });
-  const opacityInput = parent.children.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.opacityLabel");
+  const animationNodes = flattenNodes(parent);
+  const opacityInput = animationNodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.opacityLabel");
   opacityInput.value = "0.75";
   for (const listener of opacityInput.listeners) if (listener.type === "input") listener.listener();
   assert.equal(opacityValue, "0.75");
-  const remove = parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.removeLayer");
+  const remove = animationNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.removeLayer");
   remove.click();
   assert.equal(removed, "scene-1:layer-1");
   for (const key of ["inspector.animationsTitle", "inspector.animationItem", "inspector.keyframeItem"]) {
-    assert.equal(parent.children.some((node) => node.textContent === key), true, key);
+    assert.equal(animationNodes.some((node) => node.textContent === key), true, key);
   }
-  assert.equal(parent.children.some((node) => node.textContent === "inspector.animationDiff"), true);
-  parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.previewAnimation").click();
+  assert.equal(animationNodes.some((node) => node.textContent === "inspector.animationDiff"), true);
+  animationNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.previewAnimation").click();
   assert.equal(animationPreview, "scene-1:layer-1");
-  parent.children.find((node) => node.tagName === "button" && node.textContent === "inspector.removeAnimation").click();
+  animationNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.removeAnimation").click();
   assert.equal(removedAnimation, "scene-1:anim-1");
 });
 
@@ -634,11 +647,13 @@ test("candidate panel renders preview lifecycle and forwards command intents", (
     onAdopt: () => calls.push("adopt"),
     onCancel: () => calls.push("cancel")
   });
-  const input = parent.children.find((node) => node.tagName === "textarea");
+  const candidateNodes = flattenNodes(parent);
+  assert.equal(parent.children.some((node) => node.tagName === "details"), true);
+  const input = candidateNodes.find((node) => node.tagName === "textarea");
   input.value = "[]";
   for (const listener of input.listeners) if (listener.type === "input") listener.listener();
   assert.deepEqual(calls, ["edit:[]"]);
-  const buttons = parent.children.filter((node) => node.tagName === "button");
+  const buttons = candidateNodes.filter((node) => node.tagName === "button");
   buttons.find((node) => node.textContent === "candidates.preview").click();
   buttons.find((node) => node.textContent === "candidates.adopt").click();
   buttons.find((node) => node.textContent === "candidates.cancel").click();
@@ -1070,4 +1085,35 @@ test("brief workspace calls out not-set fields and links to the storyboard surfa
   assert.ok(open);
   open.click();
   assert.equal(opened, 1);
+});
+
+test("timeline scales clips by real seconds and exposes movable playhead refs", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const timeline = renderTimeline({
+    document,
+    copy: (key) => key,
+    composition: {
+      scenes: [
+        { id: "a", duration: { kind: "fixed", duration: { ticks: 4, timebase_num: 1, timebase_den: 1 } } },
+        { id: "b", duration: { kind: "fixed", duration: { ticks: 6, timebase_num: 1, timebase_den: 1 } } }
+      ],
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["a", "b"] } },
+      tracks: []
+    },
+    selection: { kind: "none" }
+  });
+  const nodes = flattenNodes(timeline);
+  const rows = nodes.find((node) => node.className === "timeline-rows").children;
+  const clips = rows[0].children[1].children.filter((node) => String(node.className ?? "").includes("track-clip"));
+  assert.equal(clips.length, 2);
+  assert.equal(clips[0].getAttribute("style"), "left:0.000%;width:40.000%");
+  assert.equal(clips[1].getAttribute("style"), "left:40.000%;width:60.000%");
+  const ticks = nodes.filter((node) => String(node.className ?? "").includes("timeline-tick"));
+  assert.equal(ticks[0].textContent, "0.0s");
+  assert.equal(ticks.at(-1).textContent, "10.0s");
+  assert.equal(timeline.playbackRefs.playheadSpanMs, 10000);
+  timeline.setPlayhead(5000);
+  for (const playhead of timeline.playbackRefs.playheads) {
+    assert.ok(playhead.getAttribute("style").startsWith("left:50.000%"));
+  }
 });

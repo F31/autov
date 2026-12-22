@@ -960,3 +960,11 @@
 - 新增测试：brief 未设置字段/无 noDescription/openStoryboard 回调；script 仅一个 scene-animation-action、含 sequence；app 里 brief 点击 Open storyboard 后进入 script-workspace。全量 Node 测试 170 passed / 0 failed。
 - 真实 GUI：brief 显示“只读 · 来自 Core Host / 目标描述 未设置 / 画幅 未设置 / 帧率 未设置 / 待接入的创作设置 / 查看脚本分镜”；点击进入“脚本分镜”，索引显示“镜头 1 / 镜头 2”，详情只剩 1 个当前镜头动画入口和 1 对前移/后移按钮。
 - 桌面壳重建 5m50s，最新 zip 25,721,337 字节，SHA-256 b776d2303eedf93ffa4f155ad5ba12be3eb640916e477a8263b429fa9c566d2b。
+
+## 2026-12-22 实现：R4-UI-06/07 时间轴视觉层与动画 Inspector 分组
+- 时间轴（`components/timeline.mjs`）：新增真实标尺（五等分显示 0.0s/2.5s/5.0s/7.5s/10.0s 于 10 秒示例）、按 duration 等比例的 clip（inline style left/width 百分比）、playhead 指示及 `timeline.playbackRefs`（playheads/playheadSpanMs）、`timeline.setPlayhead(ms)`；行高 28px、空轨提示；app 修复 `onSelectClip` 接线并传入 playheadMs/totalMs；播放 tick 通过 refs 同步 playhead 不触发 render；拖动时同步 setPlayhead。
+- 动画 Inspector：拆成 `inspector-section` 分区——对象摘要、不透明度、变换参数、图层动画、危险操作；新增 i18n 键 opacityTitle/dangerZone/dangerHint。
+- 候选面板：高级命令 JSON 改为原生 `<details class="candidate-advanced">`（summary “高级：命令 JSON”，默认折叠），展开后显示文本域和预览按钮。
+- 测试：时间轴 4s/6s→40%/60% 宽度与 10s 刻度/playhead refs；playback-controller tick 移动 playhead 不 render；app-level audio track clip 点击产生 kind=clip 选区。全量 Node 测试 173 passed / 0 failed。
+- 真实 GUI：时间轴显示“时间 0.0s 2.5s 5.0s 7.5s 10.0s”、5.0s 镜头 clip、旁白/字幕未绑定；动画视图显示 对象属性/不透明度/变换参数/图层动画/危险操作；候选抽屉“高级：命令 JSON”默认折叠（expanded=false），Expand 后出现“候选命令 JSON”文本域与“预览改动”。
+- 桌面壳重建 6m03s，最新 zip 25,723,285 字节，SHA-256 517349b287c1997e770ce21025fd0cefe3bd5c94f0f36cf0b5f5449f7a0a979f。

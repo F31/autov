@@ -1,6 +1,13 @@
 import { element } from "../dom.mjs";
 import { durationSeconds, transformSummary } from "../format.mjs";
 
+function appendSection(document, parent, className) {
+  const section = element(document, "section");
+  section.className = `inspector-section ${className}`;
+  parent.append(section);
+  return section;
+}
+
 /**
  * Animation Inspector for real layer opacity/transform and remove layer.
  * Candidate values are controlled by the workbench; this component only
@@ -35,92 +42,23 @@ export function appendAnimationInspector(parent, {
     return;
   }
   const transform = selectedLayer.transform ?? {};
-  parent.append(element(document, "p", copy("inspector.objectId", { id: selectedLayer.id })));
-  parent.append(element(document, "p", copy("inspector.objectKind", {
+
+  const summary = appendSection(document, parent, "inspector-summary");
+  summary.append(element(document, "p", copy("inspector.objectId", { id: selectedLayer.id })));
+  summary.append(element(document, "p", copy("inspector.objectKind", {
     kind: copy(`inspector.layerKind.${selectedLayer.content?.kind ?? "rect"}`)
   })));
-  parent.append(element(document, "p", copy("inspector.objectOpacity", { opacity: selectedLayer.opacity ?? 1 })));
-  parent.append(element(document, "p", copy("inspector.objectTransform", {
+  summary.append(element(document, "p", copy("inspector.objectOpacity", { opacity: selectedLayer.opacity ?? 1 })));
+  summary.append(element(document, "p", copy("inspector.objectTransform", {
     x: transform.x ?? 0,
     y: transform.y ?? 0,
     sx: transform.scale_x ?? 1,
     sy: transform.scale_y ?? 1,
     rotation: transform.rotation_deg ?? 0
   })));
-  const animations = (selectedScene?.animations ?? []).filter((animation) => animation.target_id === selectedLayer.id);
-  parent.append(element(document, "h3", copy("inspector.animationsTitle")));
-  if (animations.length === 0) {
-    parent.append(element(document, "p", copy("inspector.noAnimations")));
-  } else {
-    for (const animation of animations) {
-      parent.append(element(document, "p", copy("inspector.animationItem", {
-        id: animation.id,
-        property: animation.property,
-        count: (animation.keyframes ?? []).length
-      })));
-      for (const keyframe of animation.keyframes ?? []) {
-        parent.append(element(document, "p", copy("inspector.keyframeItem", {
-          time: durationSeconds(keyframe.time).toFixed(2),
-          value: keyframe.value
-        })));
-      }
-      const removeAnimation = element(document, "button", copy("inspector.removeAnimation"));
-      removeAnimation.type = "button";
-      removeAnimation.addEventListener("click", () => onPreviewRemoveAnimation(selectedScene.id, animation.id));
-      parent.append(removeAnimation);
-    }
-    if (candidatePreview && candidatePreviewKind === "remove-animation") {
-      parent.append(element(document, "p", copy("inspector.animationRemoveDiff", {
-        id: candidatePreview.changed_objects?.[0]?.id ?? "—"
-      })));
-    }
-  }
-  parent.append(element(document, "h3", copy("inspector.animationAddTitle")));
-  const propertySelect = element(document, "select");
-  propertySelect.setAttribute("aria-label", copy("inspector.animationPropertyLabel"));
-  for (const property of ["opacity", "x", "y", "scale_x", "scale_y", "rotation_deg"]) {
-    const option = element(document, "option", copy(`inspector.animationProperty.${property}`));
-    option.value = property;
-    option.selected = property === candidateAnimationProperty;
-    propertySelect.append(option);
-  }
-  propertySelect.addEventListener("change", () => onAnimationPropertyInput(propertySelect.value));
-  parent.append(propertySelect);
-  const animationSeconds = element(document, "input");
-  animationSeconds.type = "number";
-  animationSeconds.min = "0.001";
-  animationSeconds.step = "0.1";
-  animationSeconds.className = "field";
-  animationSeconds.setAttribute("aria-label", copy("inspector.animationSecondsLabel"));
-  animationSeconds.value = candidateAnimationSeconds;
-  animationSeconds.addEventListener("input", () => onAnimationSecondsInput(animationSeconds.value));
-  parent.append(animationSeconds);
-  const animationValue = element(document, "input");
-  animationValue.type = "number";
-  animationValue.step = "0.1";
-  animationValue.className = "field";
-  animationValue.setAttribute("aria-label", copy("inspector.animationValueLabel"));
-  animationValue.value = candidateAnimationValue;
-  animationValue.addEventListener("input", () => onAnimationValueInput(animationValue.value));
-  parent.append(animationValue);
-  const animationPreview = element(document, "button", copy("inspector.previewAnimation"));
-  animationPreview.type = "button";
-  animationPreview.addEventListener("click", () => onPreviewAnimation(selectedScene.id, selectedLayer));
-  parent.append(animationPreview);
-  if (candidatePreview && candidatePreviewKind === "layer-animation") {
-    const current = candidateAnimationProperty === "opacity" ? selectedLayer.opacity ?? 1
-      : candidateAnimationProperty === "x" ? transform.x ?? 0
-        : candidateAnimationProperty === "y" ? transform.y ?? 0
-          : candidateAnimationProperty === "scale_x" ? transform.scale_x ?? 1
-            : candidateAnimationProperty === "scale_y" ? transform.scale_y ?? 1
-              : transform.rotation_deg ?? 0;
-    parent.append(element(document, "p", copy("inspector.animationDiff", {
-      property: candidateAnimationProperty,
-      from: current,
-      to: Number(candidateAnimationValue),
-      seconds: candidateAnimationSeconds
-    })));
-  }
+
+  const opacitySection = appendSection(document, parent, "inspector-opacity");
+  opacitySection.append(element(document, "h3", copy("inspector.opacityTitle")));
   const opacityInput = element(document, "input");
   opacityInput.type = "number";
   opacityInput.min = "0";
@@ -131,18 +69,20 @@ export function appendAnimationInspector(parent, {
   markFocusable(opacityInput, "inspector.opacity");
   opacityInput.value = candidateOpacity;
   opacityInput.addEventListener("input", () => onOpacityInput(opacityInput.value));
-  parent.append(opacityInput);
+  opacitySection.append(opacityInput);
   const opacityPreview = element(document, "button", copy("inspector.previewOpacity"));
   opacityPreview.type = "button";
   opacityPreview.addEventListener("click", () => onPreviewOpacity(selectedScene.id, selectedLayer.id));
-  parent.append(opacityPreview);
+  opacitySection.append(opacityPreview);
   if (candidatePreview && candidatePreviewKind === "layer-opacity") {
-    parent.append(element(document, "p", copy("inspector.opacityDiff", {
+    opacitySection.append(element(document, "p", copy("inspector.opacityDiff", {
       from: selectedLayer.opacity ?? 1,
       to: Number(candidateOpacity)
     })));
   }
-  parent.append(element(document, "h3", copy("inspector.transformEdit")));
+
+  const transformSection = appendSection(document, parent, "inspector-transform");
+  transformSection.append(element(document, "h3", copy("inspector.transformEdit")));
   const transformFields = element(document, "div");
   transformFields.className = "transform-fields";
   for (const field of ["x", "y", "scaleX", "scaleY", "rotation"]) {
@@ -159,13 +99,13 @@ export function appendAnimationInspector(parent, {
     label.append(fieldInput);
     transformFields.append(label);
   }
-  parent.append(transformFields);
+  transformSection.append(transformFields);
   const transformPreview = element(document, "button", copy("inspector.previewTransform"));
   transformPreview.type = "button";
   transformPreview.addEventListener("click", () => onPreviewTransform(selectedScene.id, selectedLayer.id));
-  parent.append(transformPreview);
+  transformSection.append(transformPreview);
   if (candidatePreview && candidatePreviewKind === "layer-transform") {
-    parent.append(element(document, "p", copy("inspector.transformDiff", {
+    transformSection.append(element(document, "p", copy("inspector.transformDiff", {
       from: transformSummary(selectedLayer.transform ?? {}),
       to: transformSummary({
         x: Number(candidateTransform.x),
@@ -176,8 +116,88 @@ export function appendAnimationInspector(parent, {
       })
     })));
   }
+
+  const animationSection = appendSection(document, parent, "inspector-animations");
+  const animations = (selectedScene?.animations ?? []).filter((animation) => animation.target_id === selectedLayer.id);
+  animationSection.append(element(document, "h3", copy("inspector.animationsTitle")));
+  if (animations.length === 0) {
+    animationSection.append(element(document, "p", copy("inspector.noAnimations")));
+  } else {
+    for (const animation of animations) {
+      animationSection.append(element(document, "p", copy("inspector.animationItem", {
+        id: animation.id,
+        property: animation.property,
+        count: (animation.keyframes ?? []).length
+      })));
+      for (const keyframe of animation.keyframes ?? []) {
+        animationSection.append(element(document, "p", copy("inspector.keyframeItem", {
+          time: durationSeconds(keyframe.time).toFixed(2),
+          value: keyframe.value
+        })));
+      }
+      const removeAnimation = element(document, "button", copy("inspector.removeAnimation"));
+      removeAnimation.type = "button";
+      removeAnimation.addEventListener("click", () => onPreviewRemoveAnimation(selectedScene.id, animation.id));
+      animationSection.append(removeAnimation);
+    }
+    if (candidatePreview && candidatePreviewKind === "remove-animation") {
+      animationSection.append(element(document, "p", copy("inspector.animationRemoveDiff", {
+        id: candidatePreview.changed_objects?.[0]?.id ?? "—"
+      })));
+    }
+  }
+  animationSection.append(element(document, "h4", copy("inspector.animationAddTitle")));
+  const propertySelect = element(document, "select");
+  propertySelect.setAttribute("aria-label", copy("inspector.animationPropertyLabel"));
+  for (const property of ["opacity", "x", "y", "scale_x", "scale_y", "rotation_deg"]) {
+    const option = element(document, "option", copy(`inspector.animationProperty.${property}`));
+    option.value = property;
+    option.selected = property === candidateAnimationProperty;
+    propertySelect.append(option);
+  }
+  propertySelect.addEventListener("change", () => onAnimationPropertyInput(propertySelect.value));
+  animationSection.append(propertySelect);
+  const animationSeconds = element(document, "input");
+  animationSeconds.type = "number";
+  animationSeconds.min = "0.001";
+  animationSeconds.step = "0.1";
+  animationSeconds.className = "field";
+  animationSeconds.setAttribute("aria-label", copy("inspector.animationSecondsLabel"));
+  animationSeconds.value = candidateAnimationSeconds;
+  animationSeconds.addEventListener("input", () => onAnimationSecondsInput(animationSeconds.value));
+  animationSection.append(animationSeconds);
+  const animationValue = element(document, "input");
+  animationValue.type = "number";
+  animationValue.step = "0.1";
+  animationValue.className = "field";
+  animationValue.setAttribute("aria-label", copy("inspector.animationValueLabel"));
+  animationValue.value = candidateAnimationValue;
+  animationValue.addEventListener("input", () => onAnimationValueInput(animationValue.value));
+  animationSection.append(animationValue);
+  const animationPreview = element(document, "button", copy("inspector.previewAnimation"));
+  animationPreview.type = "button";
+  animationPreview.addEventListener("click", () => onPreviewAnimation(selectedScene.id, selectedLayer));
+  animationSection.append(animationPreview);
+  if (candidatePreview && candidatePreviewKind === "layer-animation") {
+    const current = candidateAnimationProperty === "opacity" ? selectedLayer.opacity ?? 1
+      : candidateAnimationProperty === "x" ? transform.x ?? 0
+        : candidateAnimationProperty === "y" ? transform.y ?? 0
+          : candidateAnimationProperty === "scale_x" ? transform.scale_x ?? 1
+            : candidateAnimationProperty === "scale_y" ? transform.scale_y ?? 1
+              : transform.rotation_deg ?? 0;
+    animationSection.append(element(document, "p", copy("inspector.animationDiff", {
+      property: candidateAnimationProperty,
+      from: current,
+      to: Number(candidateAnimationValue),
+      seconds: candidateAnimationSeconds
+    })));
+  }
+
+  const dangerSection = appendSection(document, parent, "inspector-danger");
+  dangerSection.append(element(document, "h3", copy("inspector.dangerZone")));
+  dangerSection.append(element(document, "p", copy("inspector.dangerHint")));
   const removeLayer = element(document, "button", copy("inspector.removeLayer"));
   removeLayer.type = "button";
   removeLayer.addEventListener("click", () => onRemoveLayer(selectedScene.id, selectedLayer.id));
-  parent.append(removeLayer);
+  dangerSection.append(removeLayer);
 }
