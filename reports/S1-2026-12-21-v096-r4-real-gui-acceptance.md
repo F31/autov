@@ -424,3 +424,11 @@
    - 边界：只增删空 track，不含旁白/字幕 asset 绑定。
 
 最终构建：zip 26,048,080 字节 SHA-256 a6ad38d1e6bd353bc15634039ba52c8fbb202c1684191d0f50fa7d97b51726ce；Host 45040 / desktop 41820；Node 197 passed，Rust 387 passed / 2 ignored。
+
+## 2026-12-22 追加真实验收：R4-UI-16e 素材绑定空态
+
+56. **AddTrackItem 绑定 UI / 无资产空态**
+   - 真机 protocol18 验收副本 Rev7：时间轴 inspector 显示“绑定旁白素材 / 将添加为 0–5 秒片段；绑定后可继续调整时点与素材范围。/ 暂无可绑定的旁白/音频素材；请先在素材库导入并授权。”；无可用 candidates、无可点击假绑定。
+   - assets/project_assets 为空，所以真实绑定 GUI 流程仍未运行；AddTrackItem 的 asset source、project_assets∩library 过滤和 0–5s 默认 clip 由 core、builder、candidate、inspector、app 测试覆盖。
+
+最终构建：zip 26,080,044 字节 SHA-256 d39951c71c5d9588c114d52da8ffa24471d1fa705ebe04e86131f06e128aae62；Host 54252 / desktop 19480；Node 201 passed，Rust 388 passed / 2 ignored。

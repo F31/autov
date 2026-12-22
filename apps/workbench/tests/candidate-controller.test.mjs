@@ -394,3 +394,40 @@ test("candidate controller previews adding an empty track and removing an existi
   assert.deepEqual(requests[1].commands[0], { command: "remove_track", track_id: "audio-old" });
   assert.equal(controller.previewKind, "remove-track");
 });
+
+test("candidate controller binds an asset to a track as a default five-second clip", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const requests = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        requests.push(request);
+        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  await controller.previewBindTrackItem("audio-1", { asset_id: "asset-audio", content_hash: "hash-audio" });
+  assert.deepEqual(requests[0].commands[0], {
+    command: "add_track_item",
+    track_id: "audio-1",
+    item: {
+      id: "clip-n1",
+      source: { kind: "asset", asset: { asset_id: "asset-audio", content_hash: "hash-audio" } },
+      start: { ticks: 0, timebase_num: 1, timebase_den: 1000 },
+      duration: { ticks: 5000, timebase_num: 1, timebase_den: 1000 },
+      source_range: null
+    }
+  });
+  assert.equal(controller.previewKind, "add-track-item");
+  await controller.previewBindTrackItem("", { asset_id: "x", content_hash: "y" });
+  assert.equal(requests.length, 1);
+});

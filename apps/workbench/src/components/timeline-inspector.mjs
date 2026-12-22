@@ -20,7 +20,9 @@ export function renderTimelineInspector({
   onTimingTrackLockedInput = () => {},
   onPreviewTrackFlags = () => {},
   onAddTrack = null,
-  onRemoveTrack = null
+  onRemoveTrack = null,
+  bindableAssets = null,
+  onBindAsset = null
 }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
   const selectedTrack = selection?.kind === "clip"
@@ -205,6 +207,29 @@ export function renderTimelineInspector({
       markFocusable(addTrack, `track.add.${kind}`);
       addTrack.addEventListener("click", () => onAddTrack(kind));
       nodes.push(addTrack);
+    }
+  }
+  if (typeof onBindAsset === "function" && bindableAssets) {
+    for (const kind of ["audio", "caption"]) {
+      const track = tracks.find((candidate) => candidate.kind === kind);
+      if (!track) continue;
+      nodes.push(element(document, "h3", copy(`inspector.bindAsset.${kind}`)));
+      nodes.push(element(document, "p", copy("inspector.bindAsset.hint")));
+      const candidates = bindableAssets[kind] ?? [];
+      if (candidates.length === 0) {
+        nodes.push(element(document, "p", copy("inspector.bindAsset.empty", {
+          kind: copy(`inspector.trackKind.${kind}`)
+        })));
+        continue;
+      }
+      for (const entry of candidates) {
+        const label = entry.asset.original_name ?? entry.asset.asset_id;
+        const button = element(document, "button", copy("inspector.bindAsset.use", { name: label }));
+        button.type = "button";
+        markFocusable(button, `track.bindAsset.${kind}.${entry.asset.asset_id}`);
+        button.addEventListener("click", () => onBindAsset(track.id, entry.asset));
+        nodes.push(button);
+      }
     }
   }
   return nodes;

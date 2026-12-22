@@ -19,7 +19,8 @@ import {
   requestSetTrackItemTiming,
   requestSetTrackFlags,
   requestAddTrack,
-  requestRemoveTrack
+  requestRemoveTrack,
+  requestAddTrackItem
 } from "./preview-requests.mjs";
 
 /**
@@ -345,6 +346,27 @@ export function createCandidateController({
     }), "remove-track");
   }
 
+  function previewBindTrackItem(trackId, asset) {
+    if (!trackId || !asset?.asset_id || !asset?.content_hash) return Promise.resolve();
+    const item = {
+      id: `clip-${requestNonce()}`,
+      source: {
+        kind: "asset",
+        asset: { asset_id: asset.asset_id, content_hash: asset.content_hash }
+      },
+      start: { ticks: 0, timebase_num: 1, timebase_den: 1000 },
+      duration: { ticks: 5000, timebase_num: 1, timebase_den: 1000 },
+      source_range: null
+    };
+    return runPreview(({ context, projectId }) => requestAddTrackItem({
+      actorId,
+      projectId,
+      baseRevisionId: context.revisionId,
+      trackId,
+      item
+    }), "add-track-item");
+  }
+
   function replaceInspectorSelection(input) {
     const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
@@ -490,6 +512,7 @@ export function createCandidateController({
     previewTrackFlags,
     previewAddTrack,
     previewRemoveTrack,
+    previewBindTrackItem,
     syncClipTiming,
     replaceInspectorSelection,
     replaceTextRange,

@@ -2,7 +2,7 @@ use crate::component::{
     ComponentInstance, ComponentOverrideProperty, ComponentOverrideValue, ComponentSlotValue,
 };
 use crate::composition::{
-    Animation, Composition, Layer, ManualLock, PlacementMode, Track, Transform,
+    Animation, Composition, Layer, ManualLock, PlacementMode, Track, TrackItem, Transform,
 };
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
@@ -373,6 +373,10 @@ pub enum CompositionCommand {
     },
     RemoveTrack {
         track_id: TrackId,
+    },
+    AddTrackItem {
+        track_id: TrackId,
+        item: TrackItem,
     },
     AddManualLock {
         lock: ManualLock,

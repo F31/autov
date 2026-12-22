@@ -1279,3 +1279,30 @@ test("timeline inspector offers add-track for missing kinds and remove-track for
   remove.click();
   assert.deepEqual(calls, ["add:caption", "remove:audio-1"]);
 });
+
+test("timeline inspector offers real asset binding only for tracks that exist", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const asset = { asset_id: "asset-audio", content_hash: "hash-audio", original_name: "narration.wav", media_type: "audio/wav" };
+  const nodes = renderTimelineInspector({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selection: { kind: "none" },
+    composition: {
+      primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: [] } },
+      tracks: [
+        { id: "audio-1", kind: "audio", muted: false, locked: false, items: [] },
+        { id: "caption-1", kind: "caption", muted: false, locked: false, items: [] }
+      ]
+    },
+    bindableAssets: { audio: [{ asset }], caption: [] },
+    onBindAsset: (trackId, selected) => calls.push(`bind:${trackId}:${selected.asset_id}`)
+  });
+  const allNodes = nodes.flatMap((node) => flattenNodes(node));
+  const bind = allNodes.find((node) => node.tagName === "button" && node.textContent === "inspector.bindAsset.use");
+  assert.ok(bind);
+  bind.click();
+  assert.deepEqual(calls, ["bind:audio-1:asset-audio"]);
+  assert.ok(allNodes.some((node) => node.textContent === "inspector.bindAsset.empty"));
+});

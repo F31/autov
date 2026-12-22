@@ -657,3 +657,6 @@
 
 ## 2026-12-22 R4-UI-16d 轨道增删（协议 17）
 - 新增 AddTrack/RemoveTrack 合同+core；builder/candidate/inspector/app 增删轨道按钮与 preview。Node 197 passed，Rust 387 passed / 2 ignored。真机 Rev5→Rev6 增加空字幕轨→Rev7 删除，audio track 不变。app bins 日志 67m31s（休眠/时钟跳跃）、desktop 16m31s；zip 26,048,080 字节 SHA-256 a6ad38d1e6bd353bc15634039ba52c8fbb202c1684191d0f50fa7d97b51726ce。
+
+## 2026-12-22 R4-UI-16e AddTrackItem / 素材绑定 UI（协议18）
+- 新增 AddTrackItem 合同/core 与 command_asset_refs 采集；preview builder/candidate previewBindTrackItem；app asset library 过滤 audio/caption；inspector 绑定候选按钮与空态。Node 201 passed，Rust 388 passed / 2 ignored；真机空态确认（无资产，不伪造）。app bins15m59s、desktop16m23s，zip 26,080,044 字节 SHA-256 d39951c71c5d9588c114d52da8ffa24471d1fa705ebe04e86131f06e128aae62。

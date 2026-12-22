@@ -424,3 +424,35 @@ export function requestRemoveTrack({ actorId, projectId, baseRevisionId, trackId
     commands: [{ command: "remove_track", track_id: trackId.trim() }]
   });
 }
+
+export function requestAddTrackItem({ actorId, projectId, baseRevisionId, trackId, item }) {
+  if (typeof trackId !== "string" || trackId.trim().length === 0) {
+    throw new TypeError("track id must not be empty");
+  }
+  if (!item || typeof item !== "object" || typeof item.id !== "string" || item.id.trim().length === 0) {
+    throw new TypeError("track item requires a non-empty id");
+  }
+  if (item.source?.kind === "asset") {
+    if (typeof item.source.asset?.asset_id !== "string" || typeof item.source.asset?.content_hash !== "string") {
+      throw new TypeError("asset track item requires asset_id and content_hash");
+    }
+  } else if (item.source?.kind === "scene") {
+    if (typeof item.source.scene_id !== "string" || item.source.scene_id.trim().length === 0) {
+      throw new TypeError("scene track item requires scene_id");
+    }
+  } else {
+    throw new TypeError("track item source must be asset or scene");
+  }
+  const validTime = (value) => value && Number.isInteger(value.ticks) && value.ticks >= 0
+    && Number.isInteger(value.timebase_num) && value.timebase_num > 0
+    && Number.isInteger(value.timebase_den) && value.timebase_den > 0;
+  if (!validTime(item.start) || !validTime(item.duration) || item.duration.ticks <= 0) {
+    throw new TypeError("track item requires valid start and positive duration");
+  }
+  return base({
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{ command: "add_track_item", track_id: trackId.trim(), item }]
+  });
+}

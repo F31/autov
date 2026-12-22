@@ -2144,3 +2144,63 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
   assert.equal(previewRequests.length, 5);
   assert.deepEqual(previewRequests[4].commands[0], { command: "remove_track", track_id: "audio-1" });
 });
+
+test("timeline asset binding uses the project asset library and previews add_track_item", async () => {
+  const document = new FakeDocument();
+  const previewRequests = [];
+  let librarySearches = 0;
+  const bridge = {
+    async listProjects() { return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] }; },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async listProjectAssets() {
+      return [{ reference: { asset_id: "asset-audio", content_hash: "hash-audio", purpose: "editing" }, available: true }];
+    },
+    async searchAssetLibrary() {
+      librarySearches += 1;
+      return [{
+        asset: { asset_id: "asset-audio", content_hash: "hash-audio", original_name: "narration.wav", media_type: "audio/wav", byte_len: 100 },
+        access_scope: { kind: "workspace" },
+        available: true
+      }];
+    },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: rationalTime(5) }, layers: [] }],
+          primary_scene_track: { id: "primary", placement: { mode: "sequential", ordered_refs: ["scene-1"] } },
+          tracks: [{ id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, items: [] }]
+        }
+      };
+    },
+    async resolveTimeline() {
+      return resolvedTimelineFixture({ tracks: [{ id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, clips: [] }] });
+    },
+    async previewChange(request) {
+      previewRequests.push(request);
+      return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ kind: "track_item", id: "clip-1" }], affected_scene_ids: [], warnings: [], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  await controller.switchProject(controller.getState().projects[0]);
+  await controller.loadRevision();
+  controller.changeView("timeline");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  let nodes = descendants(document.root);
+  assert.ok(librarySearches >= 1);
+  const bind = nodes.find((node) => node.tagName === "button" && node.textContent === "Bind narration.wav");
+  assert.ok(bind);
+  bind.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(previewRequests.length, 1);
+  const command = previewRequests[0].commands[0];
+  assert.equal(command.command, "add_track_item");
+  assert.equal(command.track_id, "audio-1");
+  assert.deepEqual(command.item.source, { kind: "asset", asset: { asset_id: "asset-audio", content_hash: "hash-audio" } });
+  assert.deepEqual(command.item.duration, { ticks: 5000, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(command.item.start, { ticks: 0, timebase_num: 1, timebase_den: 1000 });
+});

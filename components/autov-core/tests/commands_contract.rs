@@ -1052,3 +1052,98 @@ fn add_and_remove_track_commands_round_trip_and_enforce_identity_and_lock() {
     assert_eq!(error.code, ErrorCode::ValidationFailed);
     assert_eq!(locked.tracks.len(), 1);
 }
+
+#[test]
+fn add_track_item_binds_an_asset_to_a_track_and_checks_identity_lock_and_duration() {
+    use autov_core::content_refs::command_asset_refs;
+
+    let mut base = base_composition();
+    let track_id = TrackId::new("audio-track").expect("track id");
+    let item_id = TrackItemId::new("voice-1").expect("track item id");
+    let asset = AssetRef {
+        asset_id: AssetId::new("audio-asset").expect("asset id"),
+        content_hash: ContentHash::from_bytes(b"audio"),
+    };
+    base.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Audio,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: Vec::new(),
+    });
+    let item = TrackItem {
+        id: item_id.clone(),
+        source: TrackItemSource::Asset {
+            asset: asset.clone(),
+        },
+        start: RationalTime::new(0, 1, 1).expect("time"),
+        duration: RationalTime::new(5, 1, 1).expect("time"),
+        source_range: None,
+    };
+    let added = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddTrackItem {
+            track_id: track_id.clone(),
+            item: item.clone(),
+        }],
+    )
+    .expect("add track item applies");
+    assert_eq!(added.composition.tracks[0].items.len(), 1);
+    assert_eq!(added.composition.tracks[0].items[0].id, item_id);
+    assert_eq!(added.composition.tracks[0].items[0].source, item.source);
+    assert_eq!(added.changed_objects.len(), 1);
+    assert_eq!(base.tracks[0].items.len(), 0);
+    assert_eq!(
+        command_asset_refs(&[CompositionCommand::AddTrackItem {
+            track_id: track_id.clone(),
+            item: item.clone(),
+        }]),
+        vec![asset]
+    );
+
+    let duplicate = apply_composition_commands(
+        &added.composition,
+        &[CompositionCommand::AddTrackItem {
+            track_id: track_id.clone(),
+            item: item.clone(),
+        }],
+    )
+    .expect_err("duplicate track item must reject");
+    assert_eq!(duplicate.code, ErrorCode::AlreadyExists);
+
+    let missing = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddTrackItem {
+            track_id: TrackId::new("missing-track").expect("track id"),
+            item: item.clone(),
+        }],
+    )
+    .expect_err("missing track must reject");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+
+    let mut locked = base.clone();
+    locked.tracks[0].locked = true;
+    let error = apply_composition_commands(
+        &locked,
+        &[CompositionCommand::AddTrackItem {
+            track_id: track_id.clone(),
+            item: item.clone(),
+        }],
+    )
+    .expect_err("locked track must reject binding");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut zero = item;
+    zero.id = TrackItemId::new("zero-1").expect("track item id");
+    zero.duration = RationalTime::new(0, 1, 1).expect("time");
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::AddTrackItem {
+            track_id,
+            item: zero,
+        }],
+    )
+    .expect_err("zero duration must reject");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}

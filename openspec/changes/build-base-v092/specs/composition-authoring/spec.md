@@ -110,6 +110,19 @@ CompositionCommand SHALL include `AddTrack { track }` and `RemoveTrack { track_i
 - **WHEN** 应用对应命令
 - **THEN** 分别返回 already_exists、not_found 或 validation_failed，且不产生部分修改
 
+### Requirement: 时间轴轨道片段绑定命令
+CompositionCommand SHALL include `AddTrackItem { track_id, item }` to add a TrackItem to an existing non-primary track. It MUST reject locked tracks, missing tracks, duplicate item ids and non-positive durations, MUST require project-root preview targets, and AssetRef items MUST pass existing project asset usability checks. Prior Revisions MUST remain unchanged.
+
+#### Scenario: 绑定真实素材为轨道片段
+- **GIVEN** 一个已存在空 audio track 且项目有可用的 asset reference
+- **WHEN** 以 project_root target 预览并采用含该 AssetRef、0–5s 的 AddTrackItem
+- **THEN** 新 Revision 的 track.items 含该 item 且 changed_objects 记 track_item，旧 Revision 不变
+
+#### Scenario: 绑定被锁轨或非法数据拒绝
+- **GIVEN** 轨道 locked=true，或重复 item id，或 start/duration 非法，或 track 缺失/AssetRef 无权限
+- **WHEN** 应用 AddTrackItem
+- **THEN** 返回 validation_failed/already_exists/not_found 或既有资产权限错误，且不产生部分修改
+
 ### Requirement: Revision 单写与原子命令
 Project SHALL 唯一持有 Project、VideoGoalSpec、Revision 与分支头；创作修改 MUST 经 composition 纯命令批次，在同一事务中验证 base_revision、权限、Schema 与不变量，写入完整 IR 快照、CAS 更新 head 并记录幂等结果；批次要么全部生效要么全部失败，撤销/重做 MUST 创建新 Revision 而不删除历史。
 

@@ -1047,3 +1047,10 @@
 - 真机：验收副本 Rev5（只有 audio track）→添加字幕轨→候选采用→Rev6（CLI tracks=2: audio,caption；时间轴字幕轨“该轨暂无片段”）；点击删除轨道→候选采用→Rev7（CLI tracks=1 audio；字幕提示恢复），audio flags muted=true locked=false、start/duration/source_range 未变。
 - 构建：app bins 日志 67m31s（系统休眠/时钟跳跃）、desktop16m31s；zip 26,048,080 字节 SHA-256 a6ad38d1e6bd353bc15634039ba52c8fbb202c1684191d0f50fa7d97b51726ce；Host 45040 / desktop 41820。
 - 边界：仅增删空轨道，不含旁白/字幕 asset 绑定或轨道项新增；workspace assets/project_assets 仍为空。
+
+## 2026-12-22 实现：R4-UI-16e AddTrackItem 素材绑定合同与时间轴绑定 UI
+- 合同/core（协议17→18）：新增 CompositionCommand::AddTrackItem{track_id,item}；仅向现有非 primary track 添加，缺失 NotFound、锁轨 ValidationFailed、重复 item id AlreadyExists、duration>0/start 校验；AssetRef 仍由既有 validate_composition_asset_usability 校验权限；project_root-only；command_asset_refs 增 AddTrack/AddTrackItem 资产引用采集。
+- 前端：requestAddTrackItem 校验 track/item/source/start/duration；candidate-controller previewBindTrackItem(trackId,asset) 生成 requestNonce clip-id、AssetRef source、0–5s 默认片段，previewKind add-track-item；app 在 changeView/switchProject 时若 libraryState idle 则 loadLibrary，按 projectAssets refs ∩ library 过滤 audio/* 与 text/* 等 caption assets；timeline-inspector 为现有 audio/caption track 显示“绑定旁白素材/字幕素材”与真实候选按钮，无候选显示空态。
+- 测试：core AddTrackItem（asset 绑定、command_asset_refs、重复、缺失、锁轨、零时长）；Node request builder、candidate previewBindTrackItem、inspector 绑定/空态、app 级 library→Bind narration.wav→add_track_item preview；Node 201 passed / 0 failed；Rust 388 passed / 2 ignored / 0 failed。
+- 真机：验收副本 Rev7 时间轴显示“绑定旁白素材 / 将添加为 0–5 秒片段… / 暂无可绑定的旁白/音频素材；请先在素材库导入并授权。”，没有可点击假候选（workspace assets/project_assets 均为空）。真实素材绑定 GUI 流程无法执行，等待素材导入/授权后补验。
+- 构建：app bins15m59s、desktop16m23s；zip 26,080,044 字节 SHA-256 d39951c71c5d9588c114d52da8ffa24471d1fa705ebe04e86131f06e128aae62；Host 54252 / desktop 19480。

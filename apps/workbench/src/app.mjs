@@ -1010,6 +1010,24 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           });
         }
       } else if (context.view === "timeline") {
+        const projectAssetKeys = new Set(
+          assetsController.projectAssets
+            .filter((entry) => entry?.available !== false)
+            .map((entry) => entry.reference ?? entry)
+            .filter((reference) => reference?.asset_id && reference?.content_hash)
+            .map((reference) => `${reference.asset_id}:${reference.content_hash}`)
+        );
+        const linkedLibrary = assetsController.library.filter((entry) => {
+          if (!entry || entry.available === false || !entry.asset) return false;
+          return projectAssetKeys.has(`${entry.asset.asset_id}:${entry.asset.content_hash}`);
+        });
+        const bindableAssets = {
+          audio: linkedLibrary.filter((entry) => String(entry.asset.media_type ?? "").toLowerCase().startsWith("audio/")),
+          caption: linkedLibrary.filter((entry) => {
+            const kind = String(entry.asset.media_type ?? "").toLowerCase();
+            return kind.startsWith("text/") || kind === "application/x-subrip";
+          })
+        };
         right.append(...renderTimelineInspector({
           document,
           copy,
@@ -1036,7 +1054,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onTimingTrackLockedInput: (value) => candidate.setClipTrackLocked(value),
           onPreviewTrackFlags: (trackId) => void candidate.previewTrackFlags(trackId),
           onAddTrack: (kind) => void candidate.previewAddTrack(kind),
-          onRemoveTrack: (trackId) => void candidate.previewRemoveTrack(trackId)
+          onRemoveTrack: (trackId) => void candidate.previewRemoveTrack(trackId),
+          bindableAssets,
+          onBindAsset: (trackId, asset) => void candidate.previewBindTrackItem(trackId, asset)
         }));
       }
 
@@ -1147,6 +1167,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   function changeView(view) {
     feedback.clear();
     context = switchViewContext(context, view);
+    if (view === "timeline" && assetsController.libraryState === "idle") {
+      void assetsController.loadLibrary();
+    }
+    if (view === "timeline" && assetsController.libraryState === "idle") {
+      void assetsController.loadLibrary();
+    }
     rememberCurrentPosition();
     render();
   }
@@ -1238,6 +1264,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     void deliveriesController.loadCurrent();
     void revisionController.loadRevision();
     void assetsController.loadProjectAssets();
+    if (context.view === "timeline" && assetsController.libraryState === "idle") {
+      void assetsController.loadLibrary();
+    }
+    if (context.view === "timeline" && assetsController.libraryState === "idle") {
+      void assetsController.loadLibrary();
+    }
     return true;
   }
 

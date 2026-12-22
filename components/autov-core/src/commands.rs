@@ -416,6 +416,31 @@ fn apply_one(
             composition.tracks.remove(index);
             changed.push(changed_object("track", track_id));
         }
+        CompositionCommand::AddTrackItem { track_id, item } => {
+            item.start.validate()?;
+            item.duration.validate()?;
+            if item.duration.ticks <= 0 {
+                return Err(CoreError::validation(
+                    "track item duration must be positive",
+                ));
+            }
+            let track = composition
+                .tracks
+                .iter_mut()
+                .find(|track| &track.id == track_id)
+                .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+            if track.locked {
+                return Err(CoreError::validation("track is manually locked"));
+            }
+            if track.items.iter().any(|existing| existing.id == item.id) {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("track item {} already exists", item.id),
+                ));
+            }
+            track.items.push(item.clone());
+            changed.push(changed_object("track_item", item.id.clone()));
+        }
         CompositionCommand::AddManualLock { lock } => {
             if composition.manual_locks.contains(lock) {
                 return Err(CoreError::new(

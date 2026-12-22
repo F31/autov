@@ -759,7 +759,8 @@ fn validate_target_scope(
             | CompositionCommand::SetTrackItemSourceRange { .. }
             | CompositionCommand::SetTrackFlags { .. }
             | CompositionCommand::AddTrack { .. }
-            | CompositionCommand::RemoveTrack { .. } => false,
+            | CompositionCommand::RemoveTrack { .. }
+            | CompositionCommand::AddTrackItem { .. } => false,
             CompositionCommand::RemoveScene { scene_id } => scene_targets.contains(scene_id),
             CompositionCommand::SetSceneDuration { scene_id, .. }
             | CompositionCommand::AddLayer { scene_id, .. }
