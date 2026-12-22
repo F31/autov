@@ -13,6 +13,9 @@ export function renderAssistantDrawer({
   pinned = false,
   onTogglePin = null,
   ai = null,
+  instruction = "",
+  onInstructionChange = () => {},
+  onGenerateCustom = () => {},
   onGenerate = () => {},
   onApply = () => {},
   onDismiss = () => {}
@@ -39,6 +42,20 @@ export function renderAssistantDrawer({
     selection: copy(selectionLabel.key, { id: selectionLabel.id })
   })));
   if (ai?.configured) {
+    const composer = element(document, "textarea");
+    composer.className = "field assistant-composer";
+    composer.value = instruction;
+    composer.placeholder = copy("assistant.composerPlaceholder");
+    composer.setAttribute("aria-label", copy("assistant.composerLabel"));
+    composer.disabled = ai.state === "generating";
+    markFocusable(composer, "assistant.instruction");
+    composer.addEventListener("input", () => onInstructionChange(composer.value));
+    drawer.append(composer);
+    const compose = element(document, "button", copy(ai.state === "generating" ? "assistant.generating" : "assistant.composerGenerate"));
+    compose.type = "button";
+    compose.disabled = ai.state === "generating";
+    compose.addEventListener("click", () => onGenerateCustom());
+    drawer.append(compose, element(document, "p", copy("assistant.composerHint")));
     const generate = element(document, "button", copy(ai.state === "generating" ? "assistant.generating" : "assistant.generate"));
     generate.type = "button";
     generate.disabled = ai.state === "generating";

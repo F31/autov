@@ -1007,3 +1007,11 @@
 - 测试：Rust 新增 resolved_timeline_projects_primary_gaps_and_track_clips（placements 0–4/6–12、2s gap、audio clip 10–14、total 14、显式 revision、workspace mismatch）；Node 新增 timeline-controller 状态/迟到/重试/reset 与 bridge resolved 映射，更新 timeline-model/timeline/app fixtures。Node 全量 182 passed / 0 failed；Rust 全量 383 passed / 2 ignored / 0 failed；OpenSpec 8 passed。
 - 真机：首次实现错误地用 max(scene 总和=10s, resolved.total=5s) 导致 span 仍 10s；修正为 timeline 视图只用 Host total。重建 desktop 2m22s 后真机显示 `0.0 秒 / 5.0 秒`，刻度 0.0/1.3/2.5/3.8/5.0s，scene clip 0.0s 起 5.0s，旁白/字幕未绑定提示，无 loading/error。ResolvedTimeline 可写编辑仍未实现。
 - 最终构建：先重建 app bins（15m20s，含 resolve_timeline Host）、desktop 13m38s；span 修正后 desktop 重建 2m22s。最终 zip 25,884,311 字节 SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e；Host 55724 / desktop 22368。
+
+## 2026-12-22 实现：R4-UI-18 助手自定义指令 composer / 候选影响摘要
+- assistant-controller：instruction/setInstruction/generate("custom")；custom prompt 在既有 Provider messages 的 system 中注入“改写要求”，user 仍只含源文本；保留 stable target/source/Revision 绑定、迟到隔离、显式 apply 才进入候选；空指令与 >1200 字符在本地拒绝且不调用 Provider；reset 清空 instruction。
+- assistant-drawer：configured 时渲染 composer textarea（aria-label 自定义改写指令、focus key assistant.instruction、generating disabled）与“按指令改写”按钮、说明；保留原三快捷动作、建议采用与手工入口。
+- candidate-panel：影响摘要由仅对象数扩展为真实 changed_objects / affected_scene_ids / warnings 三项计数（缺失按 0），不猜测影响范围。
+- i18n：assistant.composerLabel/composerPlaceholder/composerGenerate/composerHint、assistant.error.instructionRequired/TooLong、candidates.impact（zh-CN/en）；测试新增 assistant-controller/drawer composer 与 candidate impact 断言；Node 184 passed / 0 failed。
+- 真机（仅回环 OpenAI 兼容 stub，127.0.0.1:17893 / stub-model，非真实模型）：设置页启用保存显示“本地 AI 已启用”→助手出现自定义改写指令输入与“按指令改写”→输入“改得更口语化，保留原事实”生成“更自然的口播（自定义指令建议）”→stub 日志 model=stub-model/stream=false/messages=2/system 含指令/user=“导出前二次改稿”→采用为候选文本→候选面板显示“影响 1 个对象 · 1 个场景 · 0 条警告”→取消候选并恢复本地 AI 未启用、清空端点。
+- desktop 重建 5m18s；最新 zip 25,886,912 字节 SHA-256 d9496388de2a9e66cce44ae90215bcf5864f0c9e1832b861a0c9eacc80aa6c38；Host 38532/desktop 43128。

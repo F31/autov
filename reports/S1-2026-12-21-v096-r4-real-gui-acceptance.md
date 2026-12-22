@@ -373,3 +373,14 @@
    - 附加：Host 合约测试验证 gap 与真实 track clips（4s+2s gap+6s、audio 10–14s、total 14s）；真实 demo 画面仅 1 个 primary placement、无附加 tracks，因此真机未显示 gap/track 行。
 
 最终构建：zip 25,884,311 字节，SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e；Host 55724 / desktop 22368；Node 182 passed，Rust 383 passed / 2 ignored，OpenSpec 8 passed。
+
+## 2026-12-22 追加真实验收：R4-UI-18 助手 composer/自由指令
+
+51. **配置、composer 与候选影响摘要**
+   - 设置页启用回环 OpenAI 兼容 stub（`http://127.0.0.1:17893/v1` / `stub-model`，非真实模型），显示“本地 AI 已启用”并保存；此前的 disabled 状态通过 UI 恢复。
+   - AI 助手抽屉出现“自定义改写指令”textarea、“按指令改写”按钮和说明；输入“改得更口语化，保留原事实”后生成“更自然的口播（自定义指令建议）”。
+   - stub 请求体：model=stub-model、stream=false、messages=2；system 以“改写要求：改得更口语化，保留原事实”结尾，user 仅为源文本“导出前二次改稿”。
+   - 点击“采用为候选文本”→候选面板显示“影响 1 个对象 · 1 个场景 · 0 条警告”，Revision 未改变；随后取消候选、关闭并清空本地 AI 设置（“本地 AI 未启用”），停止并删除临时 stub/日志。
+   - 说明：真实模型语义质量、真实本地推理延迟仍未验收；本证据只验证 composer→Provider messages→建议→显式采用候选的真实传输与边界。
+
+最新构建：desktop 5m18s，zip 25,886,912 字节，SHA-256 d9496388de2a9e66cce44ae90215bcf5864f0c9e1832b861a0c9eacc80aa6c38；Host 38532 / desktop 43128；Node 184 passed / 0 failed。

@@ -642,3 +642,6 @@
 
 ## 2026-12-22 ResolvedTimeline 只读解析
 - 新增 ResolveTimeline 合同/core/bridge/timeline-controller，时间轴改为只消费 Host 解析并仅用 Host total_duration；Node 182 passed，Rust 383 passed / 2 ignored。两段构建：app bins 15m20s、desktop 13m38s；span 修正后 desktop 2m22s。最终 zip 25,884,311 字节 SHA-256 a472fdf7b399fae019bfc58504c805029c5f52e6ee6fb76dfd220c37e01a043e，17 manifest/18 checksum 一致；真机时间轴 span 5.0s、刻度 0.0/1.3/2.5/3.8/5.0s。
+
+## 2026-12-22 R4-UI-18 助手 composer / 自由指令 / 影响摘要
+- assistant-controller 自定义 instruction 走现有 messages，空/超长本地拒绝；drawer composer；candidate-panel 显示 changed_objects/affected_scene_ids/warnings 真实摘要；Node 184 passed。真机以回环 stub 验证 composer→建议→采用→候选（1 对象/1 场景/0 警告），随后恢复 AI 未启用。desktop 重建 5m18s，最新 zip 25,886,912 字节 SHA-256 d9496388de2a9e66cce44ae90215bcf5864f0c9e1832b861a0c9eacc80aa6c38，17 manifest/18 checksum 一致。

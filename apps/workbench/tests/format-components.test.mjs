@@ -643,7 +643,7 @@ test("candidate panel renders preview lifecycle and forwards command intents", (
     markFocusable: () => {},
     statusMessage: (_document, text) => text,
     commandsJson: "[]",
-    preview: { changed_objects: [{}, {}] },
+    preview: { changed_objects: [{}, {}], affected_scene_ids: ["scene-1"], warnings: ["warn"] },
     state: "idle",
     onCommandsChange: (value) => calls.push(`edit:${value}`),
     onPreview: () => calls.push("preview"),
@@ -652,6 +652,7 @@ test("candidate panel renders preview lifecycle and forwards command intents", (
   });
   const candidateNodes = flattenNodes(parent);
   assert.equal(parent.children.some((node) => node.tagName === "details"), true);
+  assert.ok(candidateNodes.some((node) => node.textContent === "candidates.impact"));
   const input = candidateNodes.find((node) => node.tagName === "textarea");
   input.value = "[]";
   for (const listener of input.listeners) if (listener.type === "input") listener.listener();

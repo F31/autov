@@ -880,3 +880,11 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   color: var(--sub);
 }
 .timeline-state p { margin: 0; }
+
+/* R4-UI-18: explicit local assistant composer */
+.assistant-composer {
+  width: 100%;
+  min-height: 84px;
+  margin: 8px 0;
+  resize: vertical;
+}

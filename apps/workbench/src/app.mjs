@@ -1090,6 +1090,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             result: assistant.result,
             errorKey: assistant.errorKey
           },
+          instruction: assistant.instruction,
+          onInstructionChange: (value) => assistant.setInstruction(value),
+          onGenerateCustom: () => void assistant.generate("custom"),
           onGenerate: (action) => void assistant.generate(action),
           onApply: () => assistant.apply(),
           onDismiss: () => assistant.dismiss(),

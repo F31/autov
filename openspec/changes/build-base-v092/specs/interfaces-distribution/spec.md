@@ -111,6 +111,28 @@ Base SHALL 提供 list_projects、resume_project、save_draft、preview_change�
 - **THEN** 工作台切换到对应视图与目标，保留返回位置，焦点转到问题对象
 - **AND** 不自动应用修复；关闭抽屉只恢复焦点，不丢弃候选
 
+### Requirement: Assistant composer 自定义改写指令
+已配置本机助手 SHALL 提供自定义文本指令输入，并将指令与绑定选区/源文本送入既有消息合同。结果 MUST 仍为绑定目标、Revision 与源文本快照的建议，经显式采用后进入候选预览；空或超长指令 MUST 在本地拒绝且不发请求。助手显隐、关闭和打开 MUST NOT 创建 preview。
+
+#### Scenario: 自定义指令走同一绑定链路
+- **GIVEN** 已配置本地 Provider，选中真实文本图层，输入“改得更口语化”
+- **WHEN** 用户点击“按指令改写”
+- **THEN** Provider 收到包含该指令的 system 消息与原始源文本的 user 消息
+- **AND** 结果只在建议区，目标/源文本/Revision 变化后不得采用，显式采用后才进入候选
+
+#### Scenario: 空或过长指令不请求
+- **GIVEN** 自定义指令为空或超过 1200 字符
+- **WHEN** 用户点击按指令改写
+- **THEN** 显示本地化错误，Provider 调用次数不变
+
+### Requirement: Candidate 影响摘要
+候选预览 SHALL 展示真实 `changed_objects`、`affected_scene_ids` 与 `warnings` 的数量摘要；字段缺失按 0 显示，不得伪造影响范围或从对象列表猜造场景。
+
+#### Scenario: 影响摘要取真实 preview 结果
+- **GIVEN** Host 返回 2 个 changed_objects、1 个 affected_scene_id 与 1 条 warning
+- **WHEN** 候选面板显示该预览
+- **THEN** 摘要显示 2 个对象、1 个场景、1 条警告
+
 ### Requirement: CLI 与 Headless 契约
 CLI SHALL 使用同一应用契约，提供 JSON 输出与明确退出码；长任务 MUST 可返回 job_id 或等待至终态并保留结果引用，非交互模式缺少授权 MUST 以结构化错误退出；交互审批 MUST 使用用户可信渠道，自动化 MUST NOT 绕过桌面权限。诊断与日志默认写 stderr 并脱敏。
 

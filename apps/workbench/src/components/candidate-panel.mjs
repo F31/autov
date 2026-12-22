@@ -34,8 +34,10 @@ export function appendCandidatePanel(parent, {
   advanced.append(previewButton);
   parent.append(advanced);
   if (preview) {
-    parent.append(element(document, "p", copy("candidates.changed", {
-      count: preview.changed_objects?.length ?? 0
+    parent.append(element(document, "p", copy("candidates.impact", {
+      objects: preview.changed_objects?.length ?? 0,
+      scenes: preview.affected_scene_ids?.length ?? 0,
+      warnings: preview.warnings?.length ?? 0
     })));
     const adoptButton = element(document, "button", copy("candidates.adopt"));
     adoptButton.className = "primary";
