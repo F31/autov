@@ -612,3 +612,6 @@
 
 ## 2026-12-21 补记：导出 head 变化错误提示修复
 - export-controller：export_head_changed 时先 await reloadProjects/reloadChecks 再 feedback.set，避免 checksController.load() 的 feedback.clear() 抹掉“版本已变化，请重新选择导出版本”；测试 reloadChecks 改为真实 feedback.clear；Node 测试 165 passed。重建后真实 GUI 重验：错误提示持续显示→准备导出刷新 Revision11→继续导出已绑定 Revision 11。桌面壳重建 5m03s，最新 zip 25,716,162 字节，SHA-256 e80ef33eda6140782c2dcb165b0e00bebbb78db04323e3175b917563ff191f0b，17 个 manifest 文件/18 条校验和一致。
+
+## 2026-12-22 补记：forkProject 项目复制参数修复 + 生命周期验收
+- tauri-bridge.forkProject 重复解构 projectId 将 newProjectId 默认等同源 id → Host 创建冲突；修为 newProjectId 独立参数并补 bridge 断言。真实 GUI：副本改名→复制成功（项目 4→5，生命周期验收-20261222 副本）→归档→已归档筛选1个→还原→全量5个进行中。Node 测试 165 passed。桌面壳重建 4m09s，最新 zip 25,716,231 字节，SHA-256 ffd89fe344d03718a304a2c8ea9fa50f01e981f76407adf073e583d4ff0316f5，17 个 manifest 文件/18 条校验和一致。

@@ -247,8 +247,14 @@ test("Tauri bridge maps project rename copy and state actions", async () => {
   assert.equal(requests[0].expected_metadata_version, 3);
   assert.equal(requests[1].method, "fork_project");
   assert.equal(requests[1].name, "副本");
+  assert.equal(requests[1].source_project_id, "p1");
+  assert.equal(requests[1].project_id, null);
   assert.equal(requests[2].method, "set_project_state");
   assert.equal(requests[2].target_state, "archived");
+  await bridge.forkProject({ actorId: "alice", projectId: "p1", name: "指定新 id", newProjectId: "p9" });
+  assert.equal(requests[3].method, "fork_project");
+  assert.equal(requests[3].source_project_id, "p1");
+  assert.equal(requests[3].project_id, "p9");
 });
 
 test("Tauri bridge maps project backup creation and restore", async () => {

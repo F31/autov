@@ -318,7 +318,7 @@ export function createTauriBridge(invoke, options = {}) {
         "project"
       );
     },
-    async forkProject({ actorId, projectId, name = null, projectId: newProjectId = null }) {
+    async forkProject({ actorId, projectId, name = null, newProjectId = null }) {
       return await call(
         {
           method: "fork_project",

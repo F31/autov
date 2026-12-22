@@ -936,3 +936,6 @@
 
 ## 补记：V096-T01～T08 证据矩阵
 - 新增 reports/S1-2026-12-21-v096-r4-acceptance-status.md，逐项列出 T01–T08 已验证的真实 GUI/CLI 证据、仅单测/契约证据、not_run 项与阻塞；明确当前全部未整体通过，未改 OpenSpec 勾选。
+
+## 补记：项目生命周期真实验收与 forkProject bug 修复
+- 真实 GUI：副本改名→项目已改名；复制先失败“项目操作失败”（forkProject 解构中 projectId 键重复导致 newProjectId 等同源 id）→修复为独立 newProjectId 参数并补 bridge 测试→重建后复制成功（4→5 项目，生命周期验收-20261222 副本/已创建项目副本）；归档/还原/筛选均正常（已归档1个→还原→全量5个进行中）；原验收项目与草稿未受影响。Node 测试 165 passed。桌面壳重建 4m09s，最新 zip 25,716,231 字节，SHA-256 ffd89fe344d03718a304a2c8ea9fa50f01e981f76407adf073e583d4ff0316f5。
