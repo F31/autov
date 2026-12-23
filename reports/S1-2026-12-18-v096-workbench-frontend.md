@@ -1159,3 +1159,6 @@
 - 真实渲染：fork r4-remove-scene-undo-acceptance Rev16（2 个 Microsoft YaHei 文本层 + muted audio）autov render --fps30 --font Microsoft YaHei=msyh.ttc --key r4-muted-audio-render-v2 → job-76d1f28c7eb6dc1d88423053 succeeded 2/2，artifact-416c71862e89370f323f188c video/mp4 16104 bytes hash 845f34120dd90503a43d891d56a547cc029df71bd37061f7a251cbc5c56ec99b；ffprobe h264 1920x1080 30/1 10.000s 300 frames，无音频流；文件 hash 一致。
 - 真机 protocol20 Rev16 打开“导出”：旧 non-primary track 警告不再出现，准备导出可见。
 - 测试：Node 227 passed / 0 failed；Rust 391 passed / 2 ignored / 0 failed；OpenSpec 8 passed。最终 app bins5m43s、desktop6m53s；zip 26,133,554 字节 SHA-256 e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f；Host 53680 / desktop 39328。
+
+## 2026-12-23 V096-T05 四视图×layer 失效矩阵测试
+- 新增测试遍历 brief/storyboard/animation/timeline：选中 layer-1→加载删除该 layer 的 r2→四视图均回退 scene-1、提示 target missing、view 不变、previewChange/adoptProposal 零调用。Node 228 passed；其他失效类型仅 selection-recovery 单测，不宣称 T05 全量通过。

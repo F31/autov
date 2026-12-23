@@ -577,3 +577,9 @@
 73. **V096-T05 target invalid app test 补强**
    - missing restored object 测试的 bridge 新增 previewChange/adoptProposal 调用计数；加载有效 Revision 但上次选中 layer 已消失时，测试断言 mutationCalls=0、选区回退到 scene-1、显示 “The selected target no longer exists” 提示，并把恢复选区写入本地。
    - 与四视图 view-switch 指纹 hash 不变量合并后，目标失效与纯导航都有自动化证据；全部视图×失效组合仍未逐一枚举，V096-T05 / 15.3 仍保持部分证据。
+
+## 2026-12-23 追加自动化证据：四视图 × 选中 layer 失效
+
+74. **V096-T05 four-view invalid-target matrix**
+   - 新增 app 集成测试循环 `brief` / `storyboard` / `animation` / `timeline`：选中存在的 layer-1 后切到删除该 layer 的 r2；四视图均断言 selection 回退 scene-1、显示 “The selected target no longer exists”、context.view 保持原视图、previewChange/adoptProposal 调用数为 0。
+   - Node 228 passed / 0 failed。scene/clip/none 等其它失效类型有 selection-recovery 单测，尚未与四视图做全笛卡尔积；V096-T05 / 15.3 保持部分证据不勾选。

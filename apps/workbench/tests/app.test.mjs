@@ -2399,3 +2399,58 @@ test("workbench rehydrates undo history after restart only for the matching revi
   assert.equal(second.getState().context.revisionNumber, 9);
   assert.equal(previews.at(-1).commands[0].duration.ticks, 5);
 });
+
+test("all four views fall back safely without writes when the selected layer disappears", async () => {
+  for (const view of ["brief", "storyboard", "animation", "timeline"]) {
+    const document = new FakeDocument();
+    let mutationCalls = 0;
+    let currentRevision = {
+      revision_id: "r1",
+      composition: {
+        scenes: [{
+          id: "scene-1",
+          duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+          layers: [{ id: "layer-1", content: { kind: "text", text: "Old" } }]
+        }],
+        tracks: []
+      }
+    };
+    const bridge = {
+      async resolveTimeline() { return resolvedTimelineFixture({ revisionId: "r1" }); },
+      async listProjects() {
+        return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r1", head_revision_number: 1 }] };
+      },
+      async listEditingDrafts() { return []; },
+      async listNamedVersions() { return []; },
+      async listProjectDeliveries() { return []; },
+      async getRevision() { return currentRevision; },
+      async previewChange() { mutationCalls += 1; throw new Error("preview must not run for missing target"); },
+      async adoptProposal() { mutationCalls += 1; throw new Error("adopt must not run for missing target"); }
+    };
+    const controller = createWorkbench({ bridge, document, actorId: "alice" });
+    await controller.load();
+    controller.setLocale("en");
+    await controller.switchProject(controller.getState().projects[0]);
+    await controller.loadRevision();
+    controller.changeView(view);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+    assert.deepEqual(controller.getState().context.selection, { kind: "object", sceneId: "scene-1", objectId: "layer-1" });
+    currentRevision = {
+      revision_id: "r2",
+      composition: {
+        scenes: [{
+          id: "scene-1",
+          duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+          layers: []
+        }],
+        tracks: []
+      }
+    };
+    await controller.loadRevision();
+    assert.deepEqual(controller.getState().context.selection, { kind: "scene", sceneId: "scene-1" });
+    assert.equal(controller.getState().context.view, view);
+    assert.equal(textOf(document.root).includes("The selected target no longer exists"), true);
+    assert.equal(mutationCalls, 0);
+  }
+});
