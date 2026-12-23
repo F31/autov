@@ -602,3 +602,11 @@
    - 结论：真实渲染产物、导出绑定和 ready_for_review 报告已形成，但未形成 accepted 交付；T08 仍部分证据。
 
 最终构建：app bins1m39s、desktop4m36s；zip 26,134,191 字节 SHA-256 a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f；Host 35548 / desktop 7196；Node 229 passed，Rust 391 passed / 2 ignored。
+
+## 2026-12-23 追加真实验证：空项目导出阻断
+
+77. **V096-T08 empty project export block**
+   - 新建项目 r4-empty-export-acceptance Rev1 `rev-d3aaf5ff5277-1`。
+   - `autov export prepare`：empty=true、scene_count=0、duration_ms=0、draft_count=0。
+   - `autov export confirm --revision rev-d3aaf5ff5277-1 --expected-head rev-d3aaf5ff5277-1`：exit1；validation_failed，“project has no adopted scene content to export”，stage export.confirm，details.reason=empty_project。
+   - 空项目导出前阻断有真实 CLI 证据；未产生导出绑定。T08 仍因受信审批未完成、V5 多产物不继承等边界保持部分证据。
