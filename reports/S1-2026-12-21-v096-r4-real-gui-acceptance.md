@@ -616,4 +616,4 @@
 78. **new_revision_does_not_inherit_a_previous_acceptance_report 通过**
    - cargo test -p autov-app --test acceptance_report_contract new_revision_does_not_inherit_a_previous_acceptance_report：1 passed / 0 failed。
    - 结合真实 Rev16 export binding、真实渲染 AcceptanceReport（technical passed/ready_for_review）、空项目 confirm validation_failed(empty_project)、既有草稿+固定 V4 导出 GUI 证据，V096-T08 判定通过。
-   - Acceptance review 未人工 CONFIRM：报告仍 pending / ready_for_review，非 accepted；T08 通过不等于交付已 accepted。15.4 仍因 T01/T02/T07 未整体复验保持未完成。
+   - Acceptance review 未人工 CONFIRM：报告仍 pending / ready_for_review，非 accepted；T08 通过不等于交付已 accepted。15.4 仍因 T01/T07 未整体复验保持未完成；T02 于 2026-12-23 补证通过。
