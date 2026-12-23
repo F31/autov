@@ -1,0 +1,142 @@
+# V0.9.6/R4 工作台与原型 R4 的视觉/布局差距分析与优化规划
+
+日期：2026-12-23
+对照原型：`docs/映序_V0.9.5_UI交互原型_R4.html`
+对照实现：`apps/workbench/styles.css`、`apps/workbench/src/components/**`、`apps/workbench/src/pages/**`
+前置分析：`reports/S1-2026-12-22-r4-ui-ux-gap-analysis-and-plan.md`
+
+## 1. 结论
+
+当前工作台已经不是 12-22 时的“功能表单堆叠”：四视图内容面、可折叠左栏、分组项目条、Inspector 分组、时间轴标尺/播放头、固定状态栏、Toast、可固定 AI 助手、图标 rail 等都已落地。因此本轮不应重复执行旧 P0 计划，也不应重新换一套色板。
+
+**剩余差距主要是“原型级视觉完成度”和统一组件系统，不是功能缺口。** 对照代码/DOM（本轮无截图肉眼比对）观察到的最大差距是：
+
+1. **全局壳层没有严格锁成内嵌工作区**：原型是视口锁定的 header/rail/content/statusbar 结构、紧凑尺寸和分级断点；当前 `.shell` 仍是 min-height，`.projectbar` 可换行，三栏仍为 290/350，而不是原型最终叠层的约 216/326（工作板 200/342）。
+2. **顶栏/按钮体系仍是“文字表单按钮”风格**：视图切换是下划线 tab，不是 mode-pills；撤销/重做是字符；检查/候选/导出/助手的 action 始终占字；没有紧凑 icon+label 模式，也没有稳定的 primary/secondary/icon 按钮语法。
+3. **左栏的信息架构仍是长表单**：草稿 textarea、保存、场景列表、添加文字/矩形、新文本输入顺序堆叠；没有原型的左栏 tabs、当前镜头/层树、只读标记、上下文折叠按钮。
+4. **中区缺少原型最有辨识度的卡片语言**：没有 `r2-shot-grid` / 16:9 分镜缩略卡、场景编号/时长徽标、`hero/tiles`、`stage-overlay`、`preview-status`。当前 stage 最大 760px，原型约 980px；故事板仍是小号列表型按钮。
+5. **页面仍是“标题 + 段落 + 列表/卡片”**：原型首页有 hero/prompt、项目卡有 16:9 图，素材卡有类型色块图标，任务/交付有统计/进度结构，设置是两列 setting rows；当前大多为普通 p/h3 + 文本行。
+6. **原型的外围系统仍未实现**：浅色主题（`body.light`）、普通/专家模式（`.expert-only`/`mode-pills`）、模态（`modal-bg`）、统一窗格/抽屉 chrome、hover/loading/empty 的视觉层级。
+
+**基础色板与排版并不差**：当前深色 token 与原型 R4 接近，13px 正文/1.55 行高、accent 色、圆角、阴影方向一致。建议做“结构与组件对齐”，而不是全量换肤。
+
+## 2. 原型与当前的关键数值
+
+| 项目 | 原型 R4（多层样式叠后） | 当前 | 影响 |
+|---|---|---|---|
+| 壳层 | `100vh` 锁定网格；rail 约 66px；brand 约 48–50px；projectbar 约 62px；statusbar 26–28px | `.shell` 为 `min-height:100vh`，`grid-template-rows:auto auto 1fr` 加隐式 statusbar 行；brand min 58；projectbar min 58 且 `flex-wrap` | 工作区可能超出视口；层级更松散；不同窗口宽度下栏高/密度不一致 |
+| 工作区三栏 | 约 216/1fr/326；工作板约 200/1fr/342；窄屏约 180/300 | 290/1fr/350；左栏折叠后 1fr/350 | 当前左栏过宽、中央舞台被挤压，和原型比例明显不同 |
+| 视图切换 | `.mode-pills` 圆角实心选中态；约 12–13px；组内紧凑 | `.view-tab` 下划线选中态；在 projectbar 中独立成 nav | 视觉重心和“模式切换”感不同，原型更像模式切换而非页面 tab |
+| 顶栏动作 | 图标按钮 + tooltip/aria；动作成组；窄屏隐藏按钮文字 | `top-action` 大多为 11px 文字；撤销/重做是普通字符；所有 action 直接平铺 | 横向拥挤、可扫读性弱，和原型按钮风格差距最直观 |
+| 顶栏尺寸 | 单行、紧凑、分组明确 | 可 wrap，长标题/断点下会成多行 | 1440/1366 等窗口的稳定布局未保证 |
+| 时间轴 | 160–185px 固定高度；折叠 34px；track 28px；类型色块、label 列、ruler/playhead | 有不等高 padding；大致 28–34px 行与 ruler；无 `.timeline.collapsed`、无高度锁定 | 当前“时间关系”已有，缺版式一致性与可折叠性 |
+| 舞台画布 | 由容器高度决定宽度，最大约 980px；点阵 stage；`stage-overlay` / `preview-status` | 宽度上限 760px；有圆点背景；无 overlay/状态点 | 画布显小、状态不可见，视觉上不像主舞台 |
+| 卡片 | 项目/场景/素材/分镜都有 16:9 视觉区；tile、stat、plansteps、kit-preview | 项目卡是渐变文字卡；场景是文本 button；素材卡文本为主；无 shot 网格 | 页面“像文档而不像创作工具”；缩略图和层级是最明显的视觉落差来源 |
+| 主题/专家 | `body.light` token；`body.expert .expert-only`；普通/专家切换 | 仅深色；无 theme/expert UI 状态 | 原型的外围视觉体验缺失；但属于 P2，不应先做 |
+| 断点 | 约 1450/1120/950/680 多层（加视图内 1350/1120） | 1360/1100/950/900/700；主 290/350 在此前基本不缩 | 部分窗口宽度下会换行/挤压；需对齐布局密度而非简单缩字 |
+
+## 3. 逐屏差距（只列仍未对齐的）
+
+### 3.1 全局壳层与 rail
+
+- 原型把应用做成“固定视口的桌面工具”：`shell` 100vh、rail 固定、状态栏在底；当前工作台在 `min-height` 下自然增长，项目栏可换行，底部状态栏依赖隐式第 4 行。
+- 原型 rail 约 66px，图标 20px，项高约 55px；当前 rail 70px、图标 17px、项高 46px（min-height）。图标和标签层级偏小。
+- 原型有 `kits`/`knowledge` 等入口；当前 rail 只有 home/projects/workbench/materials/jobs/delivery/settings。**这些是否进入 Base/R4 需产品确认，不能为了像原型而新增假页面。**
+
+### 3.2 顶栏、视图切换、动作按钮
+
+- 原型最终以 `.mode-pills` 作为四视图切换主体；当前 `.view-tab` 只是带下划线的 tab。
+- 当前 projectbar 把名称、revision、保存状态、视图、左栏、撤销/重做、检查、候选、导出、助手全部平铺；原型拆分“名称+版本+状态 / 视图切换 / 工具动作”，并有图标按钮和窄屏显隐规则。
+- 当前按钮大小/边框/主次不统一：很多 `top-action` 是小号文字按钮，`primary` 在面板中不一致；原型具备明确的 iconbtn、primary、outline、quiet、disabled 层。
+
+### 3.3 左栏
+
+- 原型左栏有 `leftTabs` + 就地折叠按钮 + pane-scroll 内容；不同视图显示不同资源的树/列表。
+- 当前左栏永远是“草稿文案 → 保存 → 场景列表 → 添加场景/文本/矩形/删除”的纵向表单流；没有场景/图层树结构；草稿输入占用最显眼位置。
+- 原型有当前镜头编号、层行/图标、选中态、只读标记、编辑提示；当前场景列表只有 id + 元信息小字。
+- 左侧折叠按钮当前在项目条，文案“收起左栏/展开左栏”；原型是在左栏 tab 头内的图标按钮。
+
+### 3.4 创作方案 / 脚本分镜 / 中区舞台
+
+- 当前 `creative-surface` 和 `script-workspace` 都已有，但视觉上原型的分镜是 `r2-shot-grid` 16:9 缩略卡 + 标题/时长徽标；当前是文本 `script-nav` 行和 `script-detail` 面板。
+- 当前中央舞台是 760px 上限 + flex 居中的文字层预览；原型是视口等高（container query 约 980px）的 16:9 画布 + 点阵背景 + 顶部状态点 + loading/failed overlay。
+- 当前有 `preview-layers` 叠层，但没有“封面/缩略图/分镜画面”的视觉；从原型看，分镜和卡片是第一眼是否像“视频创作工作台”的决定性元素。
+- 创作方案当前已有可编辑字段（brief fields），但布局是普通 panel 表单，不是原型 `creative-form` + `creative-grid` 的分组布局（2 列 brief + 右侧计划摘要）。先不要新增无合同字段。
+
+### 3.5 右栏 Inspector
+
+- 当前已有 `inspector-section`、折叠 advanced JSON、clip field，但各 inspector 仍像字段清单：缺统一的 kicker/eyebrow 标题、section header、属性两列网格/fieldline、底部动作区和 sticky 焦点动作。
+- 需保留真实的 “影响/警告/预览/采用/取消” 文案和语义；视觉统一不能改动这些流程。
+- 需兼顾 350px（当前）改到 326px 后长文本不溢出。
+
+### 3.6 时间轴
+
+- 已经具备 ruler/playhead/proportional clip/drag；这部分只做视觉与容器对齐，不重做逻辑。
+- 缺原型 `timeline.collapsed`（34px）和固定高度；track label 列原型约 79px，当前 90px；clip 类型色目前仅有统一蓝色/绿色调，原型 audio/caption/overlay 语义色更明确。
+- 缺原型 `tracks-label` 图标/选中行背景的视觉表达，以及时间轴 head 的紧凑工具区。
+
+### 3.7 公共页面
+
+- **首页**：当前只有 kicker/title/lead + 最近项目卡 + “全部项目”；原型是 hero + promptbox + 3 张起步 tile + `recentProjects`。可以迁移“hero/开头行动”，但 promptbox/假推荐内容不能假实现。
+- **我的项目**：当前 project-card 为 220px min 的文字渐变卡，缺缩略图 `pic4`（16:9）、列表/网格切换、最近编辑徽标形态和工具栏节奏。
+- **素材**：当前 asset-card 文本 + 选中图预览；原型是类型色块缩略图、2 列栅格、搜索框和分类筛选。需用真实资产类型与真实缩略/占位，不伪造素材。
+- **任务/交付**：当前 `delivery-row` 是 flex/grid 文本条；原型有表格、状态 tag、进度条/统计块。可先做计数摘要、状态徽标、进度条。
+- **设置**：当前 h2 + 平铺 p/input；原型是 settingrow 两列 + switch + 分组。可迁移布局与开关视觉（保持实际 AI 设置语义）。
+- **Jobs**：当前文本行，无任务状态/进度图形；原型 `progress`/`.statgrid` 结构值得复用。
+
+### 3.8 外围：主题、专家、浮层、动效
+
+- 当前没有 `body.light` / 主题切换 / `expert-only` / `body.expert`（grep 验证）。
+- 当前 tool-drawer 固定 right/top/bottom/width 390；原型 drawer4 右/上/下留 12/110/34、宽 368、圆角 14、sticky head。当前无 `modal-bg` 体系。
+- 现有 toast 已实现；可补 `prefers-reduced-motion` 与过渡统一。
+- **重要边界**：原型含 `kits`、`knowledge`、`candidates`、`packs` 等页面以及假示例数据/AI/渲染。这些不是纯视觉任务；没有对应 Host 合同/范围批准时，不新增可点击假入口。
+
+## 4. 建议任务拆分与顺序
+
+> 编号沿用现有 R4-UI；`20` 为“原型对齐/视觉系统”新序列。全部以真实数据为前提、无新增核心状态；每项结束必须保持现有 Node/Rust/OpenSpec 基线明显不下降。
+
+### Phase 1 — 先统一骨架（P0，最大收益）
+
+| ID | 任务 | 关键改动 | 验收 |
+|---|---|---|---|
+| **R4-UI-20a** | 壳层、尺寸 token 与响应式重排 | 锁定 100vh 的工作台壳；对齐 rail/brand/projectbar/statusbar 高度；三栏改到约 216/326（工作板 200/342）；统一 `--space-*`、字号、圆角、阴影；移除过时尺寸 | 1920×1277 / 1440×900 / 1366×768 下工作区内无页面级纵向滚动；顶栏不换行；1920 下左/右栏宽度与目标一致；切项目/切视图/焦点回归 |
+| **R4-UI-20b** | 顶栏与按钮系统 | 四视图换 `mode-pills`；projectbar 分组为项目/模式/状态/动作；统一 iconbtn、有标签按钮、quiet、primary 尺寸；撤销/重做用图标按钮，ARIA 保留；窄屏隐藏文字而非挤压 | 一个可见项目名入口；四视图 active 由 pressed/aria 可读；1440/1100 顶栏不 wrap；按钮均有可访问名与 focus 环；原所有 action 登录/回归 |
+| **R4-UI-20c** | 左栏信息架构 v2 | 左栏加 context tabs（建议：结构 / 资源；文案与实现根据真实数据定），拖出折叠按钮；把场景/图层树作为主内容，草稿 textarea 移入可折叠“草稿”块或 drawer；底部统一添加/删除 action，危险操作降低显眼度；避免复制字段 | 脚本分镜默认收起/展开状态仍按既有偏好；展开可见场景→层行、选中/只读/问题徽标；Tab 环闭合；折叠后 canvas 变宽；不写 Revision/不丢草稿 |
+
+### Phase 2 — 中区与内容卡片（P1）
+
+| ID | 任务 | 关键改动 | 验收 |
+|---|---|---|---|
+| **R4-UI-20d** | 舞台与预览状态 chrome | `.stage` 按容器高度约束（接近 980px 上限）；添加真实的 preview-status（loading/ready/unsupported/失败）与 stage overlay；状态只能来自真实数据，不可用假进度 | 无 fake；1366/1920 不溢出；阻塞/未渲染状态与已存在的 export 警告一致；真实 stage 截图/无障碍 text |
+| **R4-UI-20e** | 分镜/脚本视觉卡片 | 引入 `r2-shot-grid` 风格 16:9 场景卡：编号/时长徽标/选中框/问题徽标/短旁白；保持真实 layer/text；把重复列表用途收敛到选中详情 | 每个 scene 来自真实 Composition；选择/排序/空态/长文本 ellipsis；现有脚本双栏的测试与焦点不变 |
+| **R4-UI-20f** | Inspector 统一视觉语法 | 统一 kicker/section header/section-line、字段 label+helper、两列字段、主次按钮、危险区、advanced `<details>` 位置；保持 Host 影响/警告/预检/采用流程 | 四类 Inspector rail/aria 同构；关键按钮在 1920 无需滚动可见；键盘 Tab/Esc 回焦；不改变业务文案含义 |
+| **R4-UI-20g** | 时间轴视觉对齐 | 固定 160–185px/chrome 与 34px collapse；track label 79px；类型语义色（audio/caption/overlay）；保留已实现的 ruler/playhead/比例 clip/drag；增加 head 工具状态 | 5s/10s clip 宽度与时长比例回归；折叠/展开不改数据；拖动/键盘/撤销回归；Rust 渲染语义不受影响 |
+
+### Phase 3 — 公共页面与外围系统（P1/P2）
+
+| ID | 任务 | 关键改动 | 验收 |
+|---|---|---|---|
+| **R4-UI-20h** | 首页/项目/素材卡片语言 | 首页 hero + 真实最近项目；项目缩略图槽（有真实画面才显示，否则类型占位）；素材类型色块/真实预览；任务/交付状态徽标与统计；筛选 toolbar 节奏 | 不增加假示例数据/假 prompt；空项目/0 素材/加载/失败均有分级；筛选/打开/归档/权限操作回归；1440 与 1920 网格列数合理 |
+| **R4-UI-20i** | 设置与状态页密度 | 设置分组两列、settingrow、switch 视觉；任务/交付进度条与 statgrid；toast/statusbar/错误 helper 统一 | 不改变 AI/本地设置真实语义；禁用/保存/失败明确；读屏可读；截图尺标 |
+| **R4-UI-20j** | 主题、专家模式与浮层系统 | `body.light` token；持久化 theme；普通/专家切换 + `expert-only` 技术字段；统一 modal/drawer sticky head 与窄屏覆盖；prefers-reduced-motion | 默认深色；刷新/切换只改 UI 偏好不写 Revision；浅色对比度检查；expert 隐藏/揭示真实 raw IDs 而不暴露秘密；键盘/焦点完好 |
+
+### Phase 4 — 视觉回归门禁
+
+- 建一个 `UI 视觉验收清单`（1920×1277、1440×900、1366×768、1100×800、950×768、680×900 六档；浅/深 + expert 2 态）。
+- 每个改动至少补：DOM 结构断言（不丢 aria/focus key）、键盘 Tab/Esc 回归、真实 GUI 树确认；能运行截图对比时再加截图差异。
+- 以“内容层级/间距/边界/滚动/按钮主次/响应式不溢出”为度量，不以“看起来像”一项代替功能保持不变。
+- 真正需要新 Host 合同的控件（如新的目标编辑字段、真实缩略帧）单独列为 blocked，先不做假按钮。
+
+## 5. 推荐执行顺序（可直接作为下一次迭代清单）
+
+1. **R4-UI-20a → 20b → 20c（一个迭代）**：先把骨架、按钮、左栏从“表单风”改成原型级工作台。
+2. **R4-UI-20d → 20e → 20f → 20g**：舞台/分镜/ Inspector / 时间轴，完成应用内视觉一致。
+3. **R4-UI-20h → 20i**：公共页面卡片与密度，统一视觉语言。
+4. **R4-UI-20j**：主题/专家/浮层；最后做，避免先加壳。
+
+## 6. 风险与边界
+
+- 原型是演示页，包含假数据、假 AI、假渲染和未在 Base/R4 范围内的页面。**不得把它们照搬成 UI 行为**；使用真实 Composition / Revision / Checks / Delivery / Job 数据，缺数据时走空态与“下一步”。
+- 当前 Node 229、Rust 391/2 ignored、OpenSpec 8 是回归基线；涉及结构重排后必须重跑或至少保持这些测试通过。
+- 当前没有自动截图对比基础设施；实施 20a 前应先拍 6 个尺寸的基线截图（人工/支持图片的模型或 DOM 测宽），否则“像原型”无法客观验收。
+- 本报告是**分析与规划**，本轮不修改运行时 UI 代码、不改 OpenSpec 勾选、不把任何既有任务标完。
