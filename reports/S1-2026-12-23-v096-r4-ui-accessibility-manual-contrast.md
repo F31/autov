@@ -71,3 +71,7 @@ body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }
 - Host 43680 / desktop 36416（CDP 9333）
 - Node 237 passed；Rust 391 / 2 ignored；OpenSpec strict 8 passed
 - working tree sourceCommit=0688c31（capture 时 sourceDirty=true，含本轮 light CSS/harness；提交见 git log）
+
+## 后续：M2 jobs 行修复（2026-12-23）
+
+M2 390px 的 `.delivery-row` 仍 3 列，实测多个文本宽度为0（详情按钮 width21 height136），对应 axe 4 unable +1 obscured。已在 `@media (max-width:700px)` 改单列并允许长ID换行；修复后 h3 180×19、计划190×17、生产任务44×17、0/2节点42×17、terminal reason319×51、详情按钮99×35。M2 after 仍 0 violations；nodes 162→157，jobs 的 unable/obscured 消失。`.brief-description`、候选 `.code-field`、project-menu `.code-field` 的 point 测试均命中自身 TEXTAREA，未证实真实遮挡（剩余 1 个 M2 .brief-description obscured 不判通过）。前/后截图在 reports/ui-baselines/2026-12-23-r4-m2-jobs-rowfix/。最终构建 3ca1e268 desktop5m33s zip26,147,474 Host51976/desktop43124。

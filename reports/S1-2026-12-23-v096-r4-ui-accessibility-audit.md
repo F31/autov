@@ -55,7 +55,7 @@
 axe 仍需人工复核的 **incomplete**（not violations）：
 
 - D4：19 项（全部 color-contrast；182 nodes）
-- M2：10 项（全部 color-contrast；162 nodes）
+- M2：10 项（全部 color-contrast；157 nodes；后续 M2 jobs 行修复后）
 
 这些 incomplete 未被视为通过；filter-bar 的 aria-prohibited-attr 已通过 `role="group"` 修复，其余见 [incomplete 复核报告](S1-2026-12-23-v096-r4-ui-accessibility-incomplete-review.md)。
 
@@ -80,8 +80,8 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 
 ## 构建 / 验证
 
-- desktop 最终 a11y 构建（含 filter-bar role=group 与 light-storyboard shot-empty 对比修复）：5m25s；zip 26,147,656 字节；SHA-256 `bf51273d7af8fc9fcb874cd3ac24af04e4236575658229831a73f5516c90d2c3`
-- Host 43680 / desktop 36416
+- desktop 最终 a11y 构建（含 filter-bar role、light shot-empty、M2 jobs 行布局）：5m33s；zip 26,147,474 字节；SHA-256 `3ca1e2689cb55108ff4e43fd390fd34458d0e98a855788638bcb8fc888704210`
+- Host 51976 / desktop 43124
 - Node 237 passed；Rust 391 passed / 2 ignored；OpenSpec strict 8 passed
 
 ## 边界
@@ -93,3 +93,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 ## 后续：手动对比复核与 light 补漏
 
 [手动对比复核报告](S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md) 按 gradient stops 人工计算主要渐变类；发现并修复 light storyboard `.shot-empty` 对比 2.42–2.79 → 7.54–8.68。variants 扩为 light-timeline/light-home/light-storyboard/light-animation/expert-candidate/assistant-open/focus-theme/hover-project 8 状态 × D1–D6=48 张；D4 8 状态 axe 0 violations / 8 incomplete（各1）。`reports/ui-audits/2026-12-23-r4-axe/after-d4-variants-axe.json`。最终构建 bf51273d、zip 26,147,656、Host43680/desktop36416。
+
+## 后续：M2 jobs 行布局修复
+
+M2 实测 `.delivery-row` 仍三列，h3/多个 p 的宽度为 0、详情按钮 21×136 → axe 4 个 unable contrast + 1 个 obscured。已在 ≤700px 改成单列（`.delivery-row {grid-template-columns:minmax(0,1fr)}`，所有子项 `grid-column:1; justify-self:start; max-width:100%`，长 ID overflow-wrap anywhere）。修复后 h3 180×19、计划 190×17、进度 42×17、terminal reason 319×51、详情按钮 99×35；M2 jobs 的 4 个 unable 与 1 个 obscured 消失。M2 10 个主状态 violations 仍 0，incomplete 10；nodes 162→157（只剩 1 个 obscured `.brief-description` 与 gradient/icon/short 类）。修复后 axe: `after-m2-axe.json`。

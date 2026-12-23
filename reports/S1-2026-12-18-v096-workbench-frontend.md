@@ -1234,3 +1234,6 @@
 
 ## 2026-12-23 manual contrast review
 - light storyboard shot-empty 2.42–2.79 → #b0b9c9 7.54–8.68; variants +light-storyboard/light-animation → 8/48; D4 variants axe 0 violations. Build bf51273d desktop5m25s zip26,147,656; Host43680/desktop36416. See reports/S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md.
+
+## 2026-12-23 M2 jobs row fix
+- delivery-row ≤700 single column; h3 0→180×19, detail 21×136→99×35; M2 axe still 0 violations, incomplete nodes162→157 (unable4/obscured1 jobs gone). Build 3ca1e268 desktop5m33s zip26,147,474 Host51976/desktop43124.

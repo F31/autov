@@ -1756,6 +1756,14 @@ body.expert .expert-only { display: revert !important; }
   #app.shell > .brand .header-prefs { gap: 3px; }
   .header-toggle { padding: 4px 6px; font-size: 9px; }
   .brand .locale-select { max-width: 104px; }
+  .delivery-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 0;
+  }
+  .delivery-row > * { grid-column: 1; justify-self: start; max-width: 100%; }
+  .delivery-row h3,
+  .delivery-row p { overflow-wrap: anywhere; }
 }
 
 /* Accessibility audit fixes (axe-core 4.10.2, D4 all states / M2) */

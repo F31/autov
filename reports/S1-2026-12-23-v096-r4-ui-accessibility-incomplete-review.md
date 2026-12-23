@@ -64,3 +64,11 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 ## 后续：手动对比复核（2026-12-23）
 
 见 [手动对比复核](S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)：按 CSS gradient stops 计算主要前景/背景，发现 light storyboard `.shot-empty` 2.42–2.79，已修 `body.light .scene-shot-thumb .shot-empty {color:#b0b9c9}` → 7.54–8.68；新增 light-storyboard / light-animation 变体后 D4 8 状态 axe 0 violations。obscured/unable 与其它 gradient 仍未逐项确定。
+
+## 后续：M2 jobs 行修复与 obscured 实测（2026-12-23）
+
+- M2 `.delivery-row` 修复前仍 3 列：h3 / p 多个 width=0，详情按钮 21×136，导致 axe unable x4 + obscured x1。
+- 修：≤700px `.delivery-row` 单列（grid-template-columns:minmax(0,1fr)，子项 grid-column1/justify-self:start，长 ID anywhere）→ h3 180×19、计划190×17、生产任务44×17、0/2节点42×17、terminal reason319×51、按钮99×35。
+- M2 after: violations0；incomplete 10；nodes 162→157（134 gradient/12 nontext/10 short/1 obscured）。jobs 的 unable x4 + obscured x1 消失，剩余 `.mark` gradient。
+- obscured 点测：D4 `.brief-description` 三点 elementFromPoint 全命中 TEXTAREA、solid #edf0f6/#14181f；候选 `.code-field` （details open）与 project-menu `.code-field` 也命中 TEXTAREA。未证实真实遮挡；`brief-description` M2 剩 1 incomplete 为 axe 无法判定，不判通过。
+- 前/后截图：reports/ui-baselines/2026-12-23-r4-m2-jobs-rowfix/before-M2-jobs-390x844.png、after-M2-jobs-390x844.png

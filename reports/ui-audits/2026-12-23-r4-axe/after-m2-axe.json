@@ -1,6 +1,6 @@
 {
   "schema": "autov.ui.axe-report.v1",
-  "capturedAt": "2026-12-23T07:21:38.671Z",
+  "capturedAt": "2026-12-23T08:10:47.449Z",
   "tool": "axe-core",
   "version": "4.10.2",
   "preset": "mobile",
@@ -2378,92 +2378,6 @@
                     "fontSize": "12.8pt (17px)",
                     "fontWeight": "bold",
                     "messageKey": "shortTextContent",
-                    "expectedContrastRatio": "4.5:1"
-                  }
-                }
-              ]
-            },
-            {
-              "target": "article:nth-child(1) > h3",
-              "html": "<h3 aria-level=\"2\">job-2a21851bbc1d7bb68b8bc562</h3>",
-              "failureSummary": "Fix any of the following:\n  Unable to determine contrast ratio",
-              "checks": [
-                {
-                  "id": "color-contrast",
-                  "message": "Unable to determine contrast ratio",
-                  "data": {
-                    "contrastRatio": 0,
-                    "fontSize": "9.0pt (12px)",
-                    "fontWeight": "normal",
-                    "expectedContrastRatio": "4.5:1"
-                  }
-                }
-              ]
-            },
-            {
-              "target": "article:nth-child(1) > p:nth-child(2)",
-              "html": "<p>计划 plan-6ad61fa0b38baab0b76c9fa2</p>",
-              "failureSummary": "Fix any of the following:\n  Unable to determine contrast ratio",
-              "checks": [
-                {
-                  "id": "color-contrast",
-                  "message": "Unable to determine contrast ratio",
-                  "data": {
-                    "contrastRatio": 0,
-                    "fontSize": "8.3pt (11px)",
-                    "fontWeight": "normal",
-                    "expectedContrastRatio": "4.5:1"
-                  }
-                }
-              ]
-            },
-            {
-              "target": "article:nth-child(1) > p:nth-child(4)",
-              "html": "<p>生产任务</p>",
-              "failureSummary": "Fix any of the following:\n  Unable to determine contrast ratio",
-              "checks": [
-                {
-                  "id": "color-contrast",
-                  "message": "Unable to determine contrast ratio",
-                  "data": {
-                    "contrastRatio": 0,
-                    "fontSize": "8.3pt (11px)",
-                    "fontWeight": "normal",
-                    "expectedContrastRatio": "4.5:1"
-                  }
-                }
-              ]
-            },
-            {
-              "target": "article:nth-child(1) > p:nth-child(5)",
-              "html": "<p>0/2 节点</p>",
-              "failureSummary": "Fix any of the following:\n  Unable to determine contrast ratio",
-              "checks": [
-                {
-                  "id": "color-contrast",
-                  "message": "Unable to determine contrast ratio",
-                  "data": {
-                    "contrastRatio": 0,
-                    "fontSize": "8.3pt (11px)",
-                    "fontWeight": "normal",
-                    "expectedContrastRatio": "4.5:1"
-                  }
-                }
-              ]
-            },
-            {
-              "target": "article:nth-child(1) > button",
-              "html": "<button type=\"button\" data-focus-key=\"jobs.detail.job-2a21851bbc1d7bb68b8bc562\">查看结果详情</button>",
-              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element",
-              "checks": [
-                {
-                  "id": "color-contrast",
-                  "message": "Element's background color could not be determined because it's partially obscured by another element",
-                  "data": {
-                    "contrastRatio": 0,
-                    "fontSize": "9.8pt (13px)",
-                    "fontWeight": "normal",
-                    "messageKey": "elmPartiallyObscured",
                     "expectedContrastRatio": "4.5:1"
                   }
                 }

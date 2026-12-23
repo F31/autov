@@ -414,3 +414,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 19. 手动对比复核与 light-storyboard 补漏（2026-12-23）
 
 对 axe incomplete 的 gradient/icon/short-text 做 CSS gradient-stop 对比核算。发现 body.light 下 `.scene-shot-thumb .shot-empty` 仍用 `--muted` #566278 在固定深色渐变上仅 2.42–2.79，已修 `body.light .scene-shot-thumb .shot-empty {color:#b0b9c9}`，实测 7.54–8.68（computed rgb(176,185,201)）。新增 light-storyboard / light-animation 变体（variants 6→8，48张，D1–D6 全 0 overflow），D4 8 variants axe 0 violations、各1 incomplete。报告 [手动对比复核](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)。构建 bf51273d desktop5m25s zip26,147,656；Host43680/desktop36416；Node237/Rust391/OpenSpec8。其它 obscured/unable 与未逐一计算的 gradient 仍未判定。
+
+## 20. M2 jobs 行布局修复与 obscured 点测（2026-12-23）
+
+M2 `.delivery-row` 无移动断点，h3/多个 p 宽度0、detail按钮21×136 → axe unable4+obscured1。已在 `@media(max-width:700px)` 改单列、子项 grid-column1/justify-self:start、ID overflow-wrap anywhere。修复后 h3 180×19、计划190×17、terminal reason319×51、按钮99×35；M2 violations0、incomplete10、nodes162→157（jobs unable/obscured消失）。obscured点测 brief-description/code-field 均命中 TEXTAREA，未证实真实遮挡。报告 [手动对比](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)。构建 3ca1e268 desktop5m33s zip26,147,474 Host51976/desktop43124；Node237/Rust391/OpenSpec8。
