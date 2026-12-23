@@ -387,7 +387,23 @@ for (const viewport of selectedViewports) {
               failureSummary: node.failureSummary
             }))
           })),
-          incomplete: result.incomplete.map((item) => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })),
+          incomplete: result.incomplete.map((item) => ({
+            id: item.id,
+            impact: item.impact,
+            help: item.help,
+            description: item.description,
+            helpUrl: item.helpUrl,
+            nodes: item.nodes.map((node) => ({
+              target: node.target.join(" "),
+              html: node.html,
+              failureSummary: node.failureSummary,
+              checks: [...(node.any ?? []), ...(node.all ?? []), ...(node.none ?? [])].map((check) => ({
+                id: check.id,
+                message: check.message,
+                data: check.data
+              }))
+            }))
+          })),
           passes: result.passes.length,
           incompleteCount: result.incomplete.length,
           inapplicable: result.inapplicable.length

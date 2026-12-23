@@ -54,10 +54,10 @@
 
 axe 仍需人工复核的 **incomplete**（not violations）：
 
-- D4：23 项（color-contrast 19、aria-prohibited-attr 4）
-- M2：14 项（color-contrast 10、aria-prohibited-attr 4）
+- D4：19 项（全部 color-contrast；182 nodes）
+- M2：10 项（全部 color-contrast；162 nodes）
 
-这些 incomplete 未被视为通过，也未在本次自动报告里改判；需要人工/视觉进一步审查。
+这些 incomplete 未被视为通过；filter-bar 的 aria-prohibited-attr 已通过 `role="group"` 修复，其余见 [incomplete 复核报告](S1-2026-12-23-v096-r4-ui-accessibility-incomplete-review.md)。
 
 ## 复现
 
@@ -80,12 +80,12 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 
 ## 构建 / 验证
 
-- desktop 最终 a11y 构建：2m01s；zip 26,147,672 字节；SHA-256 `c2cbf78efed9b6fc344bdf9ef31b75b2f57a354d625bd263758dd6d15c282da6`
-- Host / desktop：见收尾记录
+- desktop 最终 a11y 构建（含 filter-bar role=group）：4m51s；zip 26,147,662 字节；SHA-256 `6fa92df7602702ac00697d97d8e9231d1d3ebb72353374338ce1664778f1fdf5`
+- Host 36740 / desktop 976
 - Node 237 passed；Rust 391 passed / 2 ignored；OpenSpec strict 8 passed
 
 ## 边界
 
 - 只对 D4 全 19 状态与 M2 主 10 状态做 axe；未对 D1–D3/D5–D6 全部状态复审。
-- axe 的 incomplete 未人工判定；未做逐张视觉审查。
+- incomplete 已按 reason 分类（见复核报告）；剩余 color-contrast 仍需逐像素/视觉复核，未做逐张视觉审查。
 - screenshot baseline 已在后续刷新为 `3b86d79`：见 [基线刷新报告](S1-2026-12-23-v096-r4-ui-baseline-refresh.md)。

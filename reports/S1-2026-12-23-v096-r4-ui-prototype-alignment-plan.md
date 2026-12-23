@@ -406,3 +406,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 17. a11y 后基线刷新（2026-12-23）
 
 按 3b86d79 刷新 7 个截图集合共 135 张：D1–D6 6、M1–M3 3、主矩阵 60、variants 36、overlays 18、fault bridge 6、fault export 6。比较旧 manifest：87 张变化、48 张相同、0 缺失；fault bridge 6 张全同，其余各集合因对比度/ARIA 修复后重绘部分或全部更新。所有新 manifest sourceCommit=3b86d79；sourceDirty=true 仅因旧截图文件被重写。详见 [基线刷新报告](../../../reports/S1-2026-12-23-v096-r4-ui-baseline-refresh.md)。旧报告文字/哈希标记为历史，当前以 manifest 为准。构建仍 c2cbf78e，Host29304/desktop55588；Node237/Rust391/OpenSpec8。
+
+## 18. axe incomplete 复核与 filter-bar role 修复（2026-12-23）
+
+对 D4 19 状态 / M2 10 状态的 after axe.json 以完整 nodes/check data 复核：最初 incomplete 23/14；其中 aria-prohibited-attr 4 instances /5 nodes/视口（`.project-filters` div 带 aria-label 无 role）。已给 `createFilterBar` 加 `role="group"`并补测试，重建 `6fa92df7…`，复验 D4/M2 violations 仍 0，incomplete 降为 19/10（全部 color-contrast）：D4 nodess 182（gradient127/nontext33/short19/obscured3），M2 162（gradient134/nontext12/short10/obscured2/unable4）。其余属 axe 无法判定的 colors/gradients/icon glyphs，未改判为 pass；需渲染后人工像素 contrast 复核。报告 [incomplete复核](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-incomplete-review.md)。desktop build 6fa92df7、zip 26,147,662；Host36740/desktop976；Node237/Rust391/OpenSpec8。

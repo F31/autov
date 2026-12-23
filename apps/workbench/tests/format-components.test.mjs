@@ -65,6 +65,7 @@ test("reusable filter bar delegates state and pressed state to callers", () => {
     ]
   });
   assert.equal(bar.getAttribute("aria-label"), "Filters");
+  assert.equal(bar.getAttribute("role"), "group");
   assert.equal(bar.children.length, 2);
   assert.equal(bar.children[0].getAttribute("aria-pressed"), "true");
   assert.equal(bar.children[1].getAttribute("aria-pressed"), "false");

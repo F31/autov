@@ -1228,3 +1228,6 @@
 
 ## 2026-12-23 post-a11y baseline refresh
 - Refreshed after 3b86d79: 135 PNG across 7 sets; 87 changed/48 same/0 missing; manifests sourceCommit 3b86d79 (sourceDirty due rewritten screenshots). See reports/S1-2026-12-23-v096-r4-ui-baseline-refresh.md. Build c2cbf78e/Host29304/desktop55588.
+
+## 2026-12-23 axe incomplete review
+- filter-bar role=group fixes aria-prohibited-attr; D4/M2 incomplete 23/14→19/10 (all color-contrast); violations remain0. Build 6fa92df7 desktop4m51s zip26,147,662; Host36740/desktop976. See reports/S1-2026-12-23-v096-r4-ui-accessibility-incomplete-review.md.
