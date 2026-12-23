@@ -556,3 +556,9 @@
    - 与当日真实渲染 smoke 的 renderer terminal_reason 一致；不是渲染成功或已支持的宣称。trackCount=0 路径由 export-panel 单测确认不显示该警告。
 
 最终构建：zip 26,132,393 字节 SHA-256 e5fe69b35faa81e364156b15ab7f544f4c004ff50ea253df67c91fa78e5da935；Host 22760 / desktop 3612；Node 226 passed，Rust 390 passed / 2 ignored。
+
+## 2026-12-23 追加自动化证据：V096-T05 视图切换不改指纹
+
+71. **View switch fingerprint invariant（Node app test）**
+   - `view-specific center surfaces...` 测试新增：捕获 Host revision composition 的规范 JSON 的 SHA-256；经过创意方案→故事板→动画→时间线→创意方案切换并改变选区后，重新读取的 Host revision composition hash 不变；显式复核只增加 1 次 getRevision 读取；previewChange/adoptProposal 调用数均为 0；context.revisionId 仍为 r7。
+   - 仅补“切换视图不产生指纹变化”的自动化证据；全部视图×目标失效组合还未逐一重验，V096-T05 与 15.3 继续保持部分证据、不整体通过。

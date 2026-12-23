@@ -1149,3 +1149,6 @@
 - 测试：export-panel `trackCount=2` 出警告并带 count，`0` 不出；Node 226 passed / 0 failed；Rust 无改动 390 passed / 2 ignored。
 - 真机 protocol20 fork r4-remove-scene-undo-acceptance Rev16 顶部“导出”打开抽屉后显示该警告，计数1，与 render smoke terminal_reason 一致。
 - 最终 build：app bins0.60s、desktop5m38s；zip 26,132,393 字节 SHA-256 e5fe69b35faa81e364156b15ab7f544f4c004ff50ea253df67c91fa78e5da935；Host 22760 / desktop 3612。
+
+## 2026-12-23 V096-T05 视图切换指纹测试
+- app.test 复用 view-switch 测试：读取 Host revision composition 的 canonical JSON（JSON.stringify）SHA-256；四视图切换与选区变化后对比哈希一致，getRevision 只多一次主动复核读取，previewChange/adoptProposal 零调用，revisionId 仍 r7。仅自动化证据，不宣称 T05 全量通过。

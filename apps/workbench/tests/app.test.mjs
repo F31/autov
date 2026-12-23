@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createWorkbench } from "../src/app.mjs";
 import { readRecoveryCopy } from "../src/recovery.mjs";
 import { readProjectPosition, rememberProjectPosition } from "../src/workspace-session.mjs";
@@ -1742,6 +1743,8 @@ test("switching projects waits for an in-flight draft save to finish", async () 
 
 test("view-specific center surfaces and the collapsible left pane are real and independent", async () => {
   const document = new FakeDocument();
+  let revisionReads = 0;
+  let mutationCalls = 0;
   const bridge = {
     async resolveTimeline() { return resolvedTimelineFixture(); },
     async listProjects() {
@@ -1764,11 +1767,18 @@ test("view-specific center surfaces and the collapsible left pane are real and i
       };
     }
   };
+  const originalGetRevision = bridge.getRevision;
+  bridge.getRevision = async () => { revisionReads += 1; return await originalGetRevision(); };
+  bridge.previewChange = async () => { mutationCalls += 1; throw new Error("preview must not run during view navigation"); };
+  bridge.adoptProposal = async () => { mutationCalls += 1; throw new Error("adopt must not run during view navigation"); };
   const controller = createWorkbench({ bridge, document, actorId: "alice" });
   await controller.load();
   controller.setLocale("en");
   await controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  const baselineRevision = await bridge.getRevision();
+  const baselineHash = createHash("sha256").update(JSON.stringify(baselineRevision.composition)).digest("hex");
+  const readsBefore = revisionReads;
   const hasClass = (name) => descendants(document.root).some((node) => node.className === name);
   const leftPane = () => descendants(document.root).find((node) => node.id === "workbench-left-pane");
   const leftToggle = () => descendants(document.root).find((node) => node.getAttribute("data-focus-key") === "left.toggle");
@@ -1802,6 +1812,12 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   assert.equal(hasClass("timeline"), true);
   controller.changeView("brief");
   assert.equal(hasClass("creative-surface brief-workspace"), true);
+  const afterRevision = await bridge.getRevision();
+  const afterHash = createHash("sha256").update(JSON.stringify(afterRevision.composition)).digest("hex");
+  assert.equal(afterHash, baselineHash);
+  assert.equal(revisionReads, readsBefore + 1);
+  assert.equal(mutationCalls, 0);
+  assert.equal(controller.getState().context.revisionId, "r7");
 });
 
 test("project bar back button opens My projects without changing the active project", async () => {
