@@ -77,3 +77,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states all `
 ## 后续：D6 短窗口 stage 优化
 
 D6 的 workbench-animation stage359→400、timeline174→215；其余不变。matrix 60 张重拍（39相同/21变化，其中实质 stage变化2个state，其余为像素漂移）。见 [D6 报告](S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)。
+
+## 后续：R4-UI-28 干净重启后的基线纠正
+
+UI27 验证手动展开 storyboard 左栏后重拍，使旧 matrix storyboard states 带展开态；R4-UI-28 重启恢复默认后重新捕获：matrix 60（31 same/29 changed）、variants 48（7 same/41 changed），storyboard 6档 leftPane=null，timeline6档 leftPane保留。见 reports/S1-2026-12-23-v096-r4-ui-28-candidate-preview.md。

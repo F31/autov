@@ -30,6 +30,7 @@ import { assetVisualKind } from "../src/components/asset-card.mjs";
 import { renderAppShell } from "../src/components/app-shell.mjs";
 import { renderSettingsPage } from "../src/pages/settings-page.mjs";
 import { syncInspectorDefaults } from "../src/inspector-defaults.mjs";
+import { buildPreviewChanges } from "../src/preview-summary.mjs";
 
 function flattenNodes(root) {
   const result = [];
@@ -789,6 +790,99 @@ test("scene duration and text inspectors forward controlled edits and previews",
   preview.click();
   assert.equal(previewText, true);
   assert.ok(textParent.children.some((node) => node.className === "diff-panel"));
+});
+
+test("preview summary derives before and after values from the current composition", () => {
+  const composition = {
+    scenes: [{
+      id: "scene-1",
+      duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+      layers: [{
+        id: "layer-1",
+        opacity: 0.5,
+        transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+        content: { kind: "text", text: "旧文本" }
+      }],
+      animations: []
+    }],
+    tracks: [{
+      id: "audio-track",
+      kind: "audio",
+      muted: true,
+      locked: false,
+      items: [{
+        id: "clip-1",
+        start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+        duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
+        source_range: {
+          start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+          end: { ticks: 2, timebase_num: 1, timebase_den: 1 }
+        }
+      }]
+    }],
+    primary_scene_track: { placement: { mode: "sequential", ordered_refs: ["scene-1"] } }
+  };
+  const changes = buildPreviewChanges([
+    { command: "set_layer_text", scene_id: "scene-1", layer_id: "layer-1", text: "新文本" },
+    { command: "set_scene_duration", scene_id: "scene-1", duration: { ticks: 8, timebase_num: 1, timebase_den: 1 } },
+    { command: "set_layer_transform", scene_id: "scene-1", layer_id: "layer-1", transform: { x: 10, y: 20, scale_x: 2, scale_y: 1, rotation_deg: 45 } },
+    { command: "set_track_flags", track_id: "audio-track", muted: false, locked: true },
+    { command: "mystery_command", marker: "x" }
+  ], composition);
+  assert.equal(changes.length, 5);
+  assert.equal(changes[0].labelKey, "candidates.command.set_layer_text");
+  assert.equal(changes[0].target, "scene-1 / layer-1");
+  assert.equal(changes[0].before, "旧文本");
+  assert.equal(changes[0].after, "新文本");
+  assert.equal(changes[1].before, "5.00s");
+  assert.equal(changes[1].after, "8.00s");
+  assert.ok(changes[2].before.includes("x 0"));
+  assert.ok(changes[2].after.includes("x 10"));
+  assert.equal(changes[3].before, "muted true · locked false");
+  assert.equal(changes[3].after, "muted false · locked true");
+  assert.equal(changes[4].before, "—");
+  assert.ok(changes[4].after.includes("mystery_command"));
+});
+
+test("candidate panel renders a unified preview card and later action", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  const calls = [];
+  appendCandidatePanel(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    commandsJson: "[]",
+    preview: {
+      base_revision_id: "r7",
+      targets: [{ kind: "scene", scene_id: "scene-1" }],
+      changed_objects: [{ kind: "layer", id: "layer-1" }],
+      affected_scene_ids: ["scene-1"],
+      warnings: ["warn"],
+      missing_requirements: ["need-x"]
+    },
+    previewCommands: [{ command: "set_layer_text", scene_id: "scene-1", layer_id: "layer-1", text: "新的" }],
+    composition: { scenes: [{ id: "scene-1", layers: [{ id: "layer-1", content: { kind: "text", text: "旧" } }] }] },
+    state: "idle",
+    onCommandsChange: () => {},
+    onPreview: () => {},
+    onAdopt: () => calls.push("adopt"),
+    onCancel: () => calls.push("cancel"),
+    onLater: () => calls.push("later")
+  });
+  const nodes = flattenNodes(parent);
+  assert.ok(nodes.some((node) => node.className === "candidate-preview-card"));
+  assert.ok(nodes.some((node) => node.textContent === "candidates.previewTitle"));
+  assert.ok(nodes.some((node) => node.textContent === "candidates.baseRevision"));
+  assert.ok(nodes.some((node) => node.textContent === "candidates.target"));
+  assert.ok(nodes.some((node) => node.textContent === "旧"));
+  assert.ok(nodes.some((node) => node.textContent === "新的"));
+  assert.ok(nodes.some((node) => node.textContent === "warn"));
+  assert.ok(nodes.some((node) => node.textContent === "need-x"));
+  const actions = nodes.filter((node) => node.tagName === "button");
+  actions.find((node) => node.textContent === "candidates.later").click();
+  assert.deepEqual(calls, ["later"]);
 });
 
 test("candidate panel renders preview lifecycle and forwards command intents", () => {

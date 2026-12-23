@@ -753,3 +753,6 @@
 
 ## 2026-12-23 R4-UI-27 left context
 - desktop3m10s；zip 26,151,931 bytes SHA-256 d4746df1c08b870b35feda964d3b19fbf6658a331e1b34b7d710234e274df2ea；Host53172/desktop28152；Node241/OpenSpec8。
+
+## 2026-12-23 R4-UI-28 candidate preview
+- desktop4m29s；zip 26,154,862 bytes SHA-256 8913abda4317347a3cbebd6e04a73702122f7e13d08f239ebcd6dacb22f293dc；Host39216/desktop52220；Node243/OpenSpec8。

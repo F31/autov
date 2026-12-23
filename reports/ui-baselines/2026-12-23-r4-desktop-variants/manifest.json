@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-matrix.v1",
-  "capturedAt": "2026-12-23T10:14:25.755Z",
-  "sourceCommit": "fa3948b",
+  "capturedAt": "2026-12-23T10:39:12.830Z",
+  "sourceCommit": "5051e6b",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -98,8 +98,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-timeline-1920x1277.png",
-      "bytes": 192231,
-      "sha256": "622e93d09511ff1b5f229b01553d6f29dede479a4beb8f5cffc61f86392aad1e",
+      "bytes": 193457,
+      "sha256": "23662d0800a23508d199849efd7185c95a1aa406ced670e971998805679ab970",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -170,8 +170,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-home-1920x1277.png",
-      "bytes": 227069,
-      "sha256": "9e33d95fa8551b5a600a3cf4d9b0d6efc64c5b8fc896a1307e25fad311f0a1a2",
+      "bytes": 226500,
+      "sha256": "212f117a1cf0016e601395442ba35dbd4d4d88887a382f224e9394bef1c72344",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -224,8 +224,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-storyboard-1920x1277.png",
-      "bytes": 136660,
-      "sha256": "861713ebac189a2d0d771c14df5d8c46b40433e693c6898e7a07314352cca512",
+      "bytes": 151225,
+      "sha256": "cea5dc38966823e75e8585f0e77e9431c84ffbbcc5c933b5eeb3d8c95c7a0e53",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -271,10 +271,7 @@
             "width": 1854,
             "height": 1135
           },
-          "leftPane": {
-            "width": 216,
-            "height": 1135
-          },
+          "leftPane": null,
           "rightPane": {
             "width": 326,
             "height": 1135
@@ -290,8 +287,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-animation-1920x1277.png",
-      "bytes": 262694,
-      "sha256": "eedc529a103abc7acd2efab5971add8ddf2262170524ec37b6cbf607a85b60f5",
+      "bytes": 286460,
+      "sha256": "3f590e241af0edd75bf834070f6b19b5c5f4b094fb3315e23781775b9ceb13e0",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -359,8 +356,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-expert-candidate-1920x1277.png",
-      "bytes": 161396,
-      "sha256": "ab6d1d8036a425d7db78a97b96f8b798d8d367c4df8506cd57c70ef00449c2b3",
+      "bytes": 162408,
+      "sha256": "bd1282e835c24413cec5cbdcd9cd25918641958bfccccbbffe447e031b349c3d",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -431,8 +428,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-assistant-open-1920x1277.png",
-      "bytes": 210924,
-      "sha256": "d60ff00ed278a83b7331bf494e26f8f57c2aac5aef543d14019d0be048130c87",
+      "bytes": 212278,
+      "sha256": "a0790721ec6ca8d6f0fe319a0f9a24b056016a1b92c930dc408aa558a1d1a1c4",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -503,8 +500,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-focus-theme-1920x1277.png",
-      "bytes": 182207,
-      "sha256": "7bc9d6d16e4aac74f2018df5d26570f50358e0320faeb6f60038ad372f59b398",
+      "bytes": 183356,
+      "sha256": "883162309c641d3f3a5cb71a86b00541a8ac9f83d5673830679d9b2ab099f076",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -629,8 +626,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-timeline-1440x900.png",
-      "bytes": 171574,
-      "sha256": "ae14cb16af0d0d89ea8d07bc989af17ae5c587c38e5237faccd533086c367eea",
+      "bytes": 172825,
+      "sha256": "364e23e3e3b49409d3869883e50d723650b16cae460efe5e872a977454e96cb9",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -701,8 +698,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-home-1440x900.png",
-      "bytes": 201614,
-      "sha256": "c69a18db8ef572714e0392a396a641cc0f8d431e019d94f02424476f3c6f1efa",
+      "bytes": 202241,
+      "sha256": "83aafaccbf0e84169899bfd304c9dfb4928e51b26b6ebce30d708427f6bca659",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -755,8 +752,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-storyboard-1440x900.png",
-      "bytes": 150566,
-      "sha256": "b2056827497fb10bc174a70229451babd0d62ca69113c8ef37789c21bf7c9e4f",
+      "bytes": 156782,
+      "sha256": "090756b5be191d5384f3b070fa599a05f2e36ee8a6e294b8024f55830c194b20",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -802,10 +799,7 @@
             "width": 1374,
             "height": 757
           },
-          "leftPane": {
-            "width": 180,
-            "height": 757
-          },
+          "leftPane": null,
           "rightPane": {
             "width": 300,
             "height": 757
@@ -821,8 +815,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-animation-1440x900.png",
-      "bytes": 148797,
-      "sha256": "8927f317349c65b2b5cd1a3494eb55fbdc4c780e606dbdb74ae745ea63e1f832",
+      "bytes": 164494,
+      "sha256": "7b4b749cea60a35d24631423a1dae5cf6cb1963c3c591e9b6aa549b2aa419117",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -890,8 +884,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-expert-candidate-1440x900.png",
-      "bytes": 143019,
-      "sha256": "01ec67cffa5bba4f3e9864cf6fd928f2e41834bc52ef32a2db29cede74d95201",
+      "bytes": 143902,
+      "sha256": "17ce7cf1fffd110379d9391025303207cd6f79d53bf13c4682c21367213b91b0",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -962,8 +956,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-assistant-open-1440x900.png",
-      "bytes": 195234,
-      "sha256": "0af0c3d5f5faafab5792f7de2cec02ef7ffe306acadb7622a6fae6f1a1ea2dc0",
+      "bytes": 196649,
+      "sha256": "56a6bfb76e922ae61e63f50094f0d80c397148c8462bba5bc864087a0f567448",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1034,8 +1028,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-focus-theme-1440x900.png",
-      "bytes": 166856,
-      "sha256": "2f4088314a8f5f4bf059ce021dd34746b50e26b81465e0699a39491472bd5b37",
+      "bytes": 167933,
+      "sha256": "2faa10ded02ec6a66c7dc9cb9e43ae68b022cfe02c5900573a7726c5b51f6562",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1160,8 +1154,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-timeline-1366x768.png",
-      "bytes": 140337,
-      "sha256": "89af4cdfb4575c32e42b5b7d47e895b09e2e73c26718cf9b023315204a343dfd",
+      "bytes": 141534,
+      "sha256": "137ca3ead70cddf70ec653a1525ce92aeb6190be355309e35858b77ad187a250",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1286,8 +1280,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-storyboard-1366x768.png",
-      "bytes": 161923,
-      "sha256": "13b7e6ec94a5e275dbd9da46f3f95b8f984990fac37567202deb09220495b6fc",
+      "bytes": 112549,
+      "sha256": "09e0656ef8ef3d706a25232c5f95e4cdcbf4471c0311b93c25adefe8ba5b1e67",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1333,10 +1327,7 @@
             "width": 1300,
             "height": 625
           },
-          "leftPane": {
-            "width": 180,
-            "height": 625
-          },
+          "leftPane": null,
           "rightPane": {
             "width": 300,
             "height": 625
@@ -1352,8 +1343,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-animation-1366x768.png",
-      "bytes": 162525,
-      "sha256": "514a299065fdcf77cd758a304173ab4574c0eed10971d616647e543f8216ca8a",
+      "bytes": 174029,
+      "sha256": "b1fca61e3da2608765e62f099030c281dce5c61d2b229afd62370dd57fcac2d1",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1421,8 +1412,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-expert-candidate-1366x768.png",
-      "bytes": 114569,
-      "sha256": "d1e63f60860e2aa928ddbfde6daaf132284bff617c74d6d59fe0d6906b985af0",
+      "bytes": 115308,
+      "sha256": "93161cc21b5ba91d1597c82fa48fa71df4f16cdd1c0962c95f946340d769389d",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1493,8 +1484,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-assistant-open-1366x768.png",
-      "bytes": 157463,
-      "sha256": "43910e73381067fa877476b1d9c8b52481f4400c9edda5b7102aa571a429e666",
+      "bytes": 158814,
+      "sha256": "e83f957b6e58693b06e74f5cb31f569b53eb8af6461c2fa1981029a9489b68ca",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1565,8 +1556,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-focus-theme-1366x768.png",
-      "bytes": 136122,
-      "sha256": "2ab972c203d79ef3ae582868b10950000631fa2abda7018eb58a827aae0e2816",
+      "bytes": 137159,
+      "sha256": "eeb77dcb11be3818bb417eec51963274bc0b9e33435ff23cda700e421b3e2f9c",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1691,8 +1682,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-timeline-1280x820.png",
-      "bytes": 164650,
-      "sha256": "ba598d8a0fb248abc8d3233895d3f5d4b77f9b57bc74e1f7c40c9baa28f060d7",
+      "bytes": 165752,
+      "sha256": "4d956f023af89419884beae482e5f5cc1950188ece2649c7130e5087f502c226",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1817,8 +1808,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-storyboard-1280x820.png",
-      "bytes": 151970,
-      "sha256": "df5fc1ff9a20f1f17f5bbb29b1ccba7b5a492fbe9fd01955aa817b900fb76a37",
+      "bytes": 134275,
+      "sha256": "34a711a85fb7ece55da40238f09b7d611d4dd6cf9e754863f60ad6983c5e380b",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1864,10 +1855,7 @@
             "width": 1214,
             "height": 677
           },
-          "leftPane": {
-            "width": 180,
-            "height": 677
-          },
+          "leftPane": null,
           "rightPane": {
             "width": 300,
             "height": 677
@@ -1883,8 +1871,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-animation-1280x820.png",
-      "bytes": 148412,
-      "sha256": "4b5f33c74053c4958fd0eea62613794397a68082fb3d750a39fe07ef7e87df3f",
+      "bytes": 162579,
+      "sha256": "8c1fe28a5b7d0f5925a111cd69721603c8ae398a565f00f164292c98867debc7",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1952,8 +1940,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-expert-candidate-1280x820.png",
-      "bytes": 137010,
-      "sha256": "cfe9c49c8a14b0077e7740a9c5656840284f759331f2cf35299d7d3fbefcb763",
+      "bytes": 137793,
+      "sha256": "599d1399527e49d8ab71398fca1f0f7c4c05f23ed2b42e63abedb6306a20696e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2024,8 +2012,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-assistant-open-1280x820.png",
-      "bytes": 185066,
-      "sha256": "d6ee634be7c6a271dd73a31f1745ddd1b58b68e152daeeb19c1a195218619b32",
+      "bytes": 186392,
+      "sha256": "d3675b1a433a8bce96e32aaaaaea4a640e63c919e0f3ee4a5a0e7ad02dbf6da2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2096,8 +2084,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-focus-theme-1280x820.png",
-      "bytes": 159860,
-      "sha256": "154954ebf242be401c9e30f9a730dacff9b952a76c65c95f6105852c34aa957a",
+      "bytes": 160930,
+      "sha256": "114f9a90cdd09a21b177cee5cf5e167f10b49380c02394f77798f8210c8497ce",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2168,8 +2156,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-hover-project-1280x820.png",
-      "bytes": 197732,
-      "sha256": "95d66177058e82a5512fe7b9057bc02aa1c16094eb1b06d7381555d3659b5143",
+      "bytes": 196549,
+      "sha256": "75bf0b1b74e6ed2bb3483677cd11efb5cdc1e50ea3f9c146f6cb81516951511a",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2222,8 +2210,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-timeline-1100x800.png",
-      "bytes": 151651,
-      "sha256": "b726294b85d795d009fc3d8b44d0eefe90c540970db392098b8fd905a1eed2cd",
+      "bytes": 152586,
+      "sha256": "5cdaaab718216f5ad4545e0f0601a4bd6c4caf9b3fda7b156a3711c4f180c888",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2294,8 +2282,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-home-1100x800.png",
-      "bytes": 116464,
-      "sha256": "d4d959e83aea175249ec85c83537bcfbe5497afa54dd3a6fe6e862e0b759bbaf",
+      "bytes": 116876,
+      "sha256": "19b942a7b163f83076baa8ff52fa5d4885b0f294cb6c1f7e3963e03a85788bb9",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2348,8 +2336,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-storyboard-1100x800.png",
-      "bytes": 136123,
-      "sha256": "412da3def835ec97089be5a6fa60acf64850d0d3077320fe08233cee9d7f83bb",
+      "bytes": 145682,
+      "sha256": "55775e17a4cc3494b2f10ebe1945e9ffbad725b0d28df9547ca5dba180eecba7",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2395,10 +2383,7 @@
             "width": 1034,
             "height": 657
           },
-          "leftPane": {
-            "width": 160,
-            "height": 657
-          },
+          "leftPane": null,
           "rightPane": {
             "width": 280,
             "height": 657
@@ -2414,8 +2399,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-animation-1100x800.png",
-      "bytes": 115760,
-      "sha256": "8d266374e3c80b8bcc697bed0950ada55ed72c268c16be2edb7e49c1ddc9bfff",
+      "bytes": 128014,
+      "sha256": "d863b544ec1a301f7ca7778310afc52c0221431905d7c17c1b7ce65824b10595",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2483,8 +2468,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-expert-candidate-1100x800.png",
-      "bytes": 121018,
-      "sha256": "baf8301a224aa0f22eeea0a615705566ec8a19eb5350c42f8bc78002cf410d07",
+      "bytes": 121703,
+      "sha256": "ade1e9b963f11f20626b05696f3ccf99c6628d800a0f151c221db33609e40e06",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2555,8 +2540,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-assistant-open-1100x800.png",
-      "bytes": 174585,
-      "sha256": "515b409fd7128a08029f32e70107e3d1a4651a2dc926e1fafa84f17128140ad0",
+      "bytes": 175960,
+      "sha256": "4c6ec03b103bd42a9e42c37be967d502ce5f2f18ce48b9a84860f1483df951a9",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2627,8 +2612,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-focus-theme-1100x800.png",
-      "bytes": 149660,
-      "sha256": "85eba694b5e12050c6112cc7217144e87f942f84a2bad79e3b430d0b52197d7b",
+      "bytes": 150503,
+      "sha256": "58c5b678a6a1fb8518caa1acd1e15389f02ed9d76b55673ac356de9c7822ab54",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2753,8 +2738,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-timeline-960x640.png",
-      "bytes": 110293,
-      "sha256": "a06f4354d86a566d2f0724973a0fb979e596de0d873b618efbedcabbc9305179",
+      "bytes": 111330,
+      "sha256": "051dd10d1ede68b4b0d154fecc5478e7b22f4480b71774b1dedc17aaa52846d1",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2879,8 +2864,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-storyboard-960x640.png",
-      "bytes": 108331,
-      "sha256": "336e93a59d81ae0ba77142670ce2b6b5f9c754c6c9270f5c419f018a81e0abff",
+      "bytes": 108442,
+      "sha256": "7c2168bf2be73da6ba3ddffdd7da0c5ba233162f3144ced6150d6d66b21c5c75",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2926,10 +2911,7 @@
             "width": 894,
             "height": 497
           },
-          "leftPane": {
-            "width": 160,
-            "height": 497
-          },
+          "leftPane": null,
           "rightPane": {
             "width": 280,
             "height": 497
@@ -2945,8 +2927,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-animation-960x640.png",
-      "bytes": 97826,
-      "sha256": "bba9842f7d6e10c2c8f167ad6b8812a4673883042fd5f1b609335e3c45ee2872",
+      "bytes": 106452,
+      "sha256": "bdcfa8333392ae6fd44eddcfe90b0faa41a9e7344f815611b9e78b16a8f7a4d9",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3014,8 +2996,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-expert-candidate-960x640.png",
-      "bytes": 84253,
-      "sha256": "08335fdfb3de4ff1cf92382c8763744d37199c0d9b86756fd611a21be78b4639",
+      "bytes": 84976,
+      "sha256": "70e043059260aca9a0b5a04a3daac16ede1956fdafc651d9acd3245b2d8cd835",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3086,8 +3068,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-assistant-open-960x640.png",
-      "bytes": 124779,
-      "sha256": "a962b662836e809acf81061dc45be557caa1cd2111cea1e1879a94a5efc73c3d",
+      "bytes": 125970,
+      "sha256": "7bfa016a2467389c821c7b06989e26c416a83619e153141233f5a285fe0386b5",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3158,8 +3140,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-focus-theme-960x640.png",
-      "bytes": 108091,
-      "sha256": "e4a9d78ced1c4dc98a14963c87a0876d63f544ea29aced785f83495e4906e776",
+      "bytes": 109056,
+      "sha256": "73ebef1d197e6e918cadbf2502868c41c51f9de707a1d62ab15c66a37d67c95e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3230,8 +3212,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-hover-project-960x640.png",
-      "bytes": 130293,
-      "sha256": "8fd19afbc5ca14ea1e8e8cc3d0c074f2dd2884feccddeeb0a77d11df61a17830",
+      "bytes": 115708,
+      "sha256": "9ce15ab37d8a004860b3fad0e29ade0555c16c3d9b6e4c10030908e9011be946",
       "state": {
         "title": "映序工作台",
         "page": "首页",

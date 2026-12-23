@@ -89,3 +89,7 @@ V0.9.6 §22.1 四视图左栏表：
 - SHA-256 `d4746df1c08b870b35feda964d3b19fbf6658a331e1b34b7d710234e274df2ea`
 - Host 53172 / desktop 28152
 - 后续：R4-UI-28 Candidate 预演卡片 → R4-UI-29 modal/dialog
+
+## 基线纠正（UI28 2026-12-23）
+
+本回执重拍时沿用了 UI27 验证中手动展开的 storyboard 左栏状态，导致 matrix/variants 的 storyboard `regions.leftPane` 非空；UI28 重启后已重新按默认收起状态重拍。规范 baseline 以最新提交为准，UI27 功能仍按默认收起。

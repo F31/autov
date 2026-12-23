@@ -1216,11 +1216,14 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             statusMessage,
             commandsJson: candidate.commandsJson,
             preview: candidate.preview,
+            previewCommands: candidate.previewCommands,
+            composition: revisionController.revision?.composition ?? null,
             state: candidate.state,
             onCommandsChange: (value) => candidate.setCommandsJson(value),
             onPreview: () => void candidate.previewCandidate(),
             onAdopt: () => void candidate.adoptCandidate(),
-            onCancel: () => void candidate.dismissCandidate()
+            onCancel: () => void candidate.dismissCandidate(),
+            onLater: closeActiveToolPanel
           });
         }
         toolDrawerNode = tool.drawer;

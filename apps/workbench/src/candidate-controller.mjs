@@ -603,6 +603,7 @@ export function createCandidateController({
   return {
     get commandsJson() { return commandsJson; },
     get preview() { return preview; },
+    get previewCommands() { return lastPreviewHistory?.commands ?? []; },
     get previewKind() { return previewKind; },
     get state() { return state; },
     get text() { return text; },

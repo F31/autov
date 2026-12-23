@@ -1258,3 +1258,6 @@
 
 ## 2026-12-23 R4-UI-27 contextual left pane v1
 - view-specific primary tab labels/titles: brief 资料/项目资料 (goal + assets), storyboard 镜头/镜头导航 (default closed), animation 结构/场景列表 + summary(3 scenes/2 layers/0 media), timeline 轨道/轨道导航 (3 scenes,1 audio track). app passes view/tracks/projectAssets. Node241. Build d4746df1 desktop3m10s zip26,151,931 Host53172/desktop28152. All refs overflow false. axe all60 0/60rules/514nodes; variants48 0/48/441. See reports/S1-2026-12-23-v096-r4-ui-27-left-context.md.
+
+## 2026-12-23 R4-UI-28 candidate preview card
+- preview-summary builds before/after for 18 command types from preview commands + current composition; candidate cards show pending state, target, before→candidate, impact, warnings/missing, adopt/cancel/later. Later closes drawer and keeps preview, focus returns. Real storyboard text preview: 新文本→R4 UI28 预演文本; Revision21 unchanged. Node243. Axe card 0 violations/1 incomplete. Build8913abda desktop4m29s zip26,154,862 Host39216/desktop52220. Clean-restart baseline correction for storyboard left default closed. See reports/S1-2026-12-23-v096-r4-ui-28-candidate-preview.md.
