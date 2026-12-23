@@ -610,3 +610,10 @@
    - `autov export prepare`：empty=true、scene_count=0、duration_ms=0、draft_count=0。
    - `autov export confirm --revision rev-d3aaf5ff5277-1 --expected-head rev-d3aaf5ff5277-1`：exit1；validation_failed，“project has no adopted scene content to export”，stage export.confirm，details.reason=empty_project。
    - 空项目导出前阻断有真实 CLI 证据；未产生导出绑定。T08 仍因受信审批未完成、V5 多产物不继承等边界保持部分证据。
+
+## 2026-12-23 追加：V5 不继承验收契约重跑，V096-T08 判定通过
+
+78. **new_revision_does_not_inherit_a_previous_acceptance_report 通过**
+   - cargo test -p autov-app --test acceptance_report_contract new_revision_does_not_inherit_a_previous_acceptance_report：1 passed / 0 failed。
+   - 结合真实 Rev16 export binding、真实渲染 AcceptanceReport（technical passed/ready_for_review）、空项目 confirm validation_failed(empty_project)、既有草稿+固定 V4 导出 GUI 证据，V096-T08 判定通过。
+   - Acceptance review 未人工 CONFIRM：报告仍 pending / ready_for_review，非 accepted；T08 通过不等于交付已 accepted。15.4 仍因 T01/T02/T07 未整体复验保持未完成。

@@ -1,8 +1,8 @@
 # V0.9.6 R4 acceptance status (V096-T01–T08)
 
 > 日期：2026-12-21（2026-12-23 补记）
-> 结论（2026-12-23）：**V096-T05 通过，15.3 已勾选**；V096-T01–T04、T06–T08 仍部分证据，未整体通过。本文件汇总已复现的证据与剩余缺口。
-> 2026-12-23 最新构建：`e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f`（26,133,554 字节）
+> 结论（2026-12-23）：**V096-T05、V096-T08 通过，15.3 已勾选**；V096-T01–T04、T06–T07 仍部分证据，未整体通过。本文件汇总已复现的证据与剩余缺口。
+> 2026-12-23 最新构建：`a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f`（26,134,191 字节）
 > 2026-12-23：Node **229 passed / 0 failed**；OpenSpec strict **8 passed**；Rust **391 passed / 2 ignored**。
 
 | 验收 | 场景 | 已验证证据 | 仍缺 / 状态 |
@@ -14,7 +14,7 @@
 | V096-T05 | 四视图切换、目标失效、迟到预览、纯导航不改 Revision/指纹 | 真实 GUI：四视图切换 Revision 不变与 Inspector 联动。2026-12-23 自动化：四视图×{scene 缺失、object 所属 scene 缺失、clip 缺失、none} 完整矩阵（回退、提示、view 保持、零写调用，Node 229 passed）；view-switch fingerprint SHA-256 不变量；迟到回执隔离测试；此前四视图/Inspector 真实 GUI 证据 | **通过（2026-12-23）**：四类要求均有真实 GUI 或自动化证据，15.3 已勾选 |
 | V096-T06 | 选区/助手修改、迟到结果隔离、取消保留手稿、关闭 AI 零推理 | 真实 GUI：本地 OpenAI 兼容传输桩（不是真实模型）启用→通俗化→建议→采用为候选文本→候选抽屉“影响 1 个对象/采用候选”→采用 Revision 6→7；手工文本编辑 Revision 7→8；取消候选显示“候选已取消，草稿保留”且 Revision/已采用文本不变；AI 未配置时不发请求；Node：applied 后 source 改写不误判 stale、stale 规则、选区替换/迟到隔离 | 真实本地模型的质量/延迟/失败/超时证据未运行；**部分证据，未整体通过** |
 | V096-T07 | 检查计数/清单一致、定位、过期重查、缺证据与审阅分离 | 真实 GUI：规则集 v096-check-v1、输入摘要、逐 scope coverage、草稿预检 `draft.base_stale`、复查“问题仍存在”；修复状态误报后显示“检查覆盖不完整，尚未全部验证”；检查计数与清单一致；Node：checks 检查面板/定位 target 映射/状态分支测试 | 真实可定位的 scene/layer 检查问题（asset.production_representation）需要本地 asset fixture 导入，因 trusted approval 确认未运行；**部分证据，未整体通过** |
-| V096-T08 | 草稿+V4/V5 并存时固定 V4 导出、空项目阻断、V5 不继承验收 | 真实 GUI：撤销草稿导出绑定、head_changed 恢复等既有证据。2026-12-23：Rev16 export prepare→confirm 得到 binding-ce72…（head16）；autov acceptance create job-76d1… 报告 technical passed、required output satisfied、delivery ready_for_review。Node：审批错误分类/UX 文案测试 229 passed。 | 工作台“接受交付”按设计被 Host 以 authorization_required 拒绝（RecordAcceptanceReview 是 approval mutation），必须由用户通过 trusted CLI `autov-approve acceptance-review` 输入 CONFIRM；未代为批准，报告仍 review pending / ready_for_review，非 accepted；空项目真实 CLI 验证：export prepare empty=true/scene_count=0/duration_ms=0，export confirm validation_failed(reason=empty_project, stage=export.confirm)；真实多产物不继承验收仍未全量复验；**部分证据，未整体通过** |
+| V096-T08 | 草稿+V4/V5 并存时固定 V4 导出、空项目阻断、V5 不继承验收 | 真实 GUI：草稿+已采用绑定固定 V4、head_changed 后保留绑定、重新导出；真实 CLI：Rev16 export binding-ce72…、真实 job-76d1… acceptance report technical passed/required output satisfied/ready_for_review，空项目 export prepare empty=true → confirm validation_failed(reason=empty_project)。契约：new_revision_does_not_inherit_a_previous_acceptance_report 通过（2026-12-23 重跑），Schema/导出隔离契约既有。 | **通过（2026-12-23）**：导出绑定、空项目阻断、V5 不继承验收均有证据。受信 acceptance review 仍未人工 CONFIRM（报告 ready_for_review，非 accepted），这是交付审阅限制；不把 pending 当 accepted |
 
 ## 当前 not_run / 阻塞
 
