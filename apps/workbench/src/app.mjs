@@ -605,8 +605,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       leftPaneOpen: workspaceUi.isLeftPaneOpen(context.view),
       canUndo: candidate.canUndo,
       canRedo: candidate.canRedo,
-      onUndo: () => void candidate.undoLast(),
-      onRedo: () => void candidate.redoLast(),
+      onUndo: undoWithFeedback,
+      onRedo: redoWithFeedback,
       onOpenProjects: () => {
         void draftsController.flush();
         workspaceUi.setActivePage("projects");
@@ -1328,6 +1328,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
     if (key) restoreFocus(root, key);
   }
+  function undoWithFeedback() {
+    void candidate.undoLast().then((done) => {
+      if (done) feedback.set("history.undone");
+    });
+  }
+
+  function redoWithFeedback() {
+    void candidate.redoLast().then((done) => {
+      if (done) feedback.set("history.redone");
+    });
+  }
 
   async function loadWorkspace() {
     await workspaceProjects.load();
@@ -1353,12 +1364,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         const wantsRedo = (key === "z" && event.shiftKey) || key === "y";
         if (wantsUndo && candidate.canUndo) {
           event.preventDefault?.();
-          void candidate.undoLast();
+          undoWithFeedback();
           return;
         }
         if (wantsRedo && candidate.canRedo) {
           event.preventDefault?.();
-          void candidate.redoLast();
+          redoWithFeedback();
           return;
         }
       }

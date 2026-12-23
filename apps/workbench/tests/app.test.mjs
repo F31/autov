@@ -2294,11 +2294,13 @@ test("Ctrl/Cmd+Z and Ctrl+Y drive undo and redo unless focus is inside a text fi
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(controller.getState().context.revisionNumber, 9);
   assert.equal(previews.at(-1).commands[0].duration.ticks, 5);
+  assert.equal(textOf(document.root).includes("Undid one change in a new Revision."), true);
 
   document.dispatch("keydown", { key: "y", ctrlKey: true, target: { tagName: "DIV" } });
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.equal(controller.getState().context.revisionNumber, 10);
   assert.equal(previews.at(-1).commands[0].duration.ticks, 6);
+  assert.equal(textOf(document.root).includes("Redid one change in a new Revision."), true);
 
   document.dispatch("keydown", { key: "z", ctrlKey: true, target: { tagName: "DIV" } });
   await new Promise((resolve) => setTimeout(resolve, 30));

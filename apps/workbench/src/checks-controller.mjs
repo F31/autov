@@ -20,7 +20,9 @@ export function createChecksController({
     try {
       checks = await bridge.listChecks({ actorId, projectId: context.projectId });
       checkDetail = null;
-      feedback.clear();
+      if (feedback.message === "checks.notRun" || feedback.message === "checks.detailFailed") {
+        feedback.clear();
+      }
     } catch {
       feedback.set("checks.notRun");
     }

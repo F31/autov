@@ -51,6 +51,35 @@ test("checks controller loads snapshots, revalidates with selection and handles 
   assert.equal(controller.checkDetail, null);
 });
 
+test("checks load preserves an unrelated undo feedback toast and clears its own error", async () => {
+  const context = { projectId: "p1", generation: 1 };
+  const feedback = createInteractionFeedback({ render: () => {} });
+  let fail = false;
+  const controller = createChecksController({
+    bridge: {
+      async listChecks() {
+        if (fail) throw new Error("checks unavailable");
+        return { revision_id: "r7", counts: { total: 0 }, issues: [] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    feedback,
+    applySelection: () => {}
+  });
+  feedback.set("history.undone");
+  await controller.load();
+  assert.equal(feedback.message, "history.undone");
+  fail = true;
+  await controller.load();
+  assert.equal(feedback.message, "checks.notRun");
+  fail = false;
+  await controller.load();
+  assert.equal(feedback.message, null);
+});
+
 test("export controller prepares, confirms and recovers export_head_changed", async () => {
   const context = { projectId: "p1" };
   const feedback = createInteractionFeedback({ render: () => {} });

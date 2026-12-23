@@ -693,3 +693,6 @@
 
 ## 2026-12-23 R4-UI-19h RemoveComponentInstance（协议20）
 - 新增 RemoveComponentInstance 合同/core 与 InstantiateComponent 逆命令；core roundtrip/missing/locked测试，Node 224，Rust 390。真机只读确认 protocol20 正常加载；组件无 UI 入口未做 GUI 操作。最终 zip 26,131,267 字节 SHA-256 fad2215d83fea78bf362f3ae62ceb781bf96d23a394315ebf22f05ff60dc0a26；desktop18m34s、app bins6m54s。
+
+## 2026-12-23 R4-UI-19i Undo/Redo 成功反馈
+- 新增 toast 成功反馈，并修复 checksController.load 无条件清 feedback 导致 toast 消失。Node 225 passed，Rust 390。真机 Rev14→Undo Rev15 显示“已撤销一步…”，Redo Rev16 显示“已重做一步…”，1s后仍在；CLI确认。最终 zip 26,131,555 字节 SHA-256 f957ea35f2ce62400e6338233f2c8d89c0356552357188dc709426c0483a4179；desktop4m57s、app bins0.56s。

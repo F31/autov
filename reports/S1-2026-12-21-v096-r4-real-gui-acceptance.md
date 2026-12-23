@@ -532,3 +532,12 @@
    - 组件命令没有工作台 UI 入口，未做真实 GUI 编辑操作；仅通过 `autov info` + 桌面只读加载确认 protocol20（epoch193）正常，恢复 Rev11 无项目数据读取失败。
 
 最终构建：zip 26,131,267 字节 SHA-256 fad2215d83fea78bf362f3ae62ceb781bf96d23a394315ebf22f05ff60dc0a26；Host 37388 / desktop 42748；Node 224 passed，Rust 390 passed / 2 ignored / 0 failed。
+
+## 2026-12-23 追加真实验收：R4-UI-19i Undo/Redo 成功反馈
+
+68. **真实 GUI Undo/Redo toast 与异步清理修复**
+   - protocol20 fork r4-remove-scene-undo-acceptance：Rev14 点击顶部 Undo→Rev15，等待 1 秒仍显示“已撤销一步；已生成新版本。”；点击 Redo→Rev16，等待 1 秒显示“已重做一步；已生成新版本。”。
+   - 修复 toast 被 afterAdopt 触发的 checksController.load 异步无条件 feedback.clear 清掉的问题：现在只清 checks.notRun/checks.detailFailed 自身的检查错误。
+   - CLI：head/aggregate=16；Rev14/15/16 canvas 1920×1080、scenes=3。
+
+最终构建：zip 26,131,555 字节 SHA-256 f957ea35f2ce62400e6338233f2c8d89c0356552357188dc709426c0483a4179；Host 47932 / desktop 30836；Node 225 passed，Rust 390 passed / 2 ignored。

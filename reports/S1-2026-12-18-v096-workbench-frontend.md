@@ -1135,3 +1135,10 @@
 - 测试：core roundtrip/missing/locked；history instantiate 逆命令断言。Node 224 passed / 0 failed；Rust 390 passed / 2 ignored / 0 failed。
 - 真机只读：protocol20 info/desktop 正常加载 Rev11，无协议错误。组件命令无工作台 UI 入口，未做组件 GUI 操作。
 - 最终 build：app bins6m54s、desktop18m34s；zip 26,131,267 字节 SHA-256 fad2215d83fea78bf362f3ae62ceb781bf96d23a394315ebf22f05ff60dc0a26；Host 37388 / desktop 42748。
+
+## 2026-12-23 收尾：R4-UI-19i Undo/Redo 成功反馈
+- app：undoWithFeedback/redoWithFeedback，顶部按钮与 Ctrl/Cmd+Z、Ctrl+Y、Ctrl/Cmd+Shift+Z 共用；成功后 feedback.set("history.undone"/"history.redone")；i18n 中英补文案。
+- 修复真机 toast 不显示：checksController.load 成功后原无条件 feedback.clear；现仅在 feedback.message 为 checks.notRun/checks.detailFailed 时清除自己的错误，保留无关 toast。
+- 测试：checks controller feedback 回归（保留 history.undone、清 checks.notRun）；app 快捷键测试断言 undone/redone toast。Node 225 passed / 0 failed；Rust 无改动 390 passed / 2 ignored。
+- 真机 protocol20：fork r4-remove-scene-undo-acceptance Rev14 点击 Undo→Rev15，1 秒后仍显示“已撤销一步；已生成新版本。”；点击 Redo→Rev16，1 秒后显示“已重做一步；已生成新版本。”；CLI head=16，Rev14/15/16 canvas1920×1080 scenes3。
+- 最终 build：app bins0.56s、desktop4m57s；zip 26,131,555 字节 SHA-256 f957ea35f2ce62400e6338233f2c8d89c0356552357188dc709426c0483a4179；Host 47932 / desktop 30836。
