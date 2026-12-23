@@ -112,3 +112,7 @@ M1（768）/M2（390）/M3（360）×10 主状态 axe：violations 全 0，incom
 ## 后续：UI33 state-panel 无障碍复验（2026-12-23）
 
 after UI33 all60：0 violations / 60 incomplete rules / 514 nodes；variants48：0/48/441。loading panel role=status aria-busy=true；error panel role=alert；retry按钮有 jobs.retry/materials.retry focus key。详见 [R4-UI-33 报告](S1-2026-12-23-v096-r4-ui-33-state-panels.md)。
+
+## 后续：UI34 资产真实缩略图（2026-12-23）
+
+after UI34 all60：0 violations / 60 rules / 514 nodes；variants48：0/48/441。真实 thumbnail `<img>` 具 alt，无 thumbnail fallback 保持 aria-hidden；demo 0 assets 无 live `<img>` 截图。详见 [R4-UI-34 部分回执](S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md)。

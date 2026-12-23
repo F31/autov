@@ -477,3 +477,9 @@ D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/
 ## 34. R4-UI-33 空/错/加载态统一（2026-12-23）
 
 新增 components/state-panel.mjs renderStatePanel（section状态卡+h2+hint+可选真实action；loading role=status aria-busy，error role=alert，empty/info role=status；marker脉冲/reduced-motion）。home(0项目)、projects(搜索筛选空)、materials(loading/idle、failed修正原误用empty、empty、chooseProject)、jobs(同)、delivery(scope all/project loading/failed/empty/chooseProject) 和app workspace loading/hostMissing/loadFailed改用统一panel；app接materials assetsController.loadLibrary/jobs jobsController.load/delivery scope-aware loadAll|loadCurrent真实retry。Node246。真机D4 materials 0素材empty(role=status)、projects搜索无匹配empty、jobs Tauri回调故障注入error(role=alert/重试按钮jobs.retry)后点击重试恢复2 job。axe all60 0violations/60rules/514nodes，variants48 0/48/441；无新violations。UI33 gate(重拍当前clip selection基线) 144=102same+42noise+0reg passed。报告 [R4-UI-33](../../../reports/S1-2026-12-23-v096-r4-ui-33-state-panels.md)；build cc464b3c desktop4m14s zip26,160,397 Host2600/desktop27972。
+
+## 35. R4-UI-34 真实缩略 / 预览接入（部分：资产缩略图，2026-12-23）
+
+**资产真实缩略图已接**：assets-controller 在搜索成功后对 image/video asset 调现有 getAsset，读取真实 representations 中 representation_kind=thumbnail 的 content_hash，缓存 thumbnails map（token 失效保护/reset清空/单资产失败不影响library）。asset-card/renderMaterialsPage/app 接 thumbnail + mediaUrl，有真实 hash 时渲染 `<img class=asset-thumbnail loading=lazy decoding=async alt>` 并移除视觉区aria-hidden；无缩略/无mediaUrl保持原类型色块fallback。i18n+CSS；Node248。视觉gate 144=95same+49noise+0reg；axe all60 0/60/514、variants48 0/48/441。构建5m06s zip26,162,158 SHA b8b5767d… Host25348/desktop7952。
+
+**未完成（blocked）**：真实 renderer 场景帧/视频预览无 Host preview/frame 合同（CLI只有完整render，且有轨道支持边界）；项目卡/场景卡仍保留诚实占位。demo workspace assets=0/representations=0，无法live看到`<img>`；`<img>`路径只有Node单测，不算整项验收。报告 [R4-UI-34 部分回执](../../../reports/S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md)。

@@ -26,6 +26,7 @@ export function renderAssetCard({
   detailOpen,
   detailState,
   detail,
+  thumbnail = null,
   mediaUrl,
   onPurposeChange,
   onToggleReference,
@@ -36,9 +37,24 @@ export function renderAssetCard({
   const visualKind = assetVisualKind(asset.media_type);
   card.className = `asset-card asset-${visualKind}`;
   const visual = element(document, "div");
-  visual.className = `asset-visual ${visualKind}`;
-  visual.setAttribute("aria-hidden", "true");
-  visual.append(element(document, "span", copy(`materials.kind.${visualKind}`)));
+  const thumbnailUrl = thumbnail?.content_hash && typeof mediaUrl === "function"
+    ? mediaUrl(thumbnail.content_hash)
+    : null;
+  visual.className = `asset-visual ${visualKind}${thumbnailUrl ? " has-thumbnail" : ""}`;
+  if (thumbnailUrl) {
+    const thumbnailImage = element(document, "img");
+    thumbnailImage.className = "asset-thumbnail";
+    thumbnailImage.src = thumbnailUrl;
+    thumbnailImage.loading = "lazy";
+    thumbnailImage.decoding = "async";
+    thumbnailImage.alt = copy("materials.thumbnailAlt", {
+      name: asset.original_name || asset.asset_id || ""
+    });
+    visual.append(thumbnailImage);
+  } else {
+    visual.setAttribute("aria-hidden", "true");
+    visual.append(element(document, "span", copy(`materials.kind.${visualKind}`)));
+  }
   card.append(visual);
   card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
   card.append(element(document, "p", copy("materials.identity", {

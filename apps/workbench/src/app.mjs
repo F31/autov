@@ -573,6 +573,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           scopeFilter: assetsController.scopeFilter,
           assetLibrary: assetsController.library,
           assetsState: assetsController.libraryState,
+          thumbnails: assetsController.thumbnails,
           projectAssets: assetsController.projectAssets,
           purposes: assetsController.purposes,
           detailId: assetDetailController.id,

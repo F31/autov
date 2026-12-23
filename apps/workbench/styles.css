@@ -1543,6 +1543,8 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   color: #b7a7ed;
 }
 .asset-visual span { font-size: 20px; font-weight: 650; }
+.asset-visual.has-thumbnail { min-height: 0; overflow: hidden; background: #111720; }
+.asset-thumbnail { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .asset-visual.image { background: #20303c; color: #95c8ef; }
 .asset-visual.audio { background: #1a3431; color: #72d9b9; }
 .asset-visual.video { background: #263347; color: #b9cbf7; }

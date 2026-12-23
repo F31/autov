@@ -1276,3 +1276,6 @@
 
 ## 2026-12-23 R4-UI-33 state panels
 - state-panel shared component (loading role=status aria-busy, error role=alert, empty/info status). Public home/projects/materials/jobs/delivery and app workspace load states unified; materials/jobs no longer use empty text for failures; retry callbacks wired to real controllers. Real D4: materials empty, projects search-empty, jobs Tauri callback fault -> alert panel -> retry recovers 2 jobs. Node246. Axe all60 0viol/60/514, variants48 0/48/441. Gate after recapture current selection: 144=102same+42noise+0 regression. Build cc464b3c desktop4m14s zip26,160,397 Host2600/desktop27972. See reports/S1-2026-12-23-v096-r4-ui-33-state-panels.md.
+
+## 2026-12-23 R4-UI-34 partial: real asset thumbnails
+- assetsController loadLibrary → getAsset → representation_kind thumbnail content_hash → thumbnails map with token invalidation; image/video only. asset-card renders real img with alt when mediaUrl resolves, otherwise existing aria-hidden type tile fallback. Node248. Gate144=95same+49noise+0reg. Axe all60 0/60/514, variants48 0/48/441. Demo 0 assets → no live img; renderer scene preview still blocked. Build 5m06s zip26,162,158 SHA b8b5767d… Host25348/desktop7952. See reports/S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md.

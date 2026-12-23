@@ -765,3 +765,6 @@
 
 ## 2026-12-23 R4-UI-33 state panels
 - desktop4m14s；zip 26,160,397 bytes SHA-256 cc464b3c8f20d2fe1bfd4bc8b848dc5dd0435dc3aa9feebad0a36295cff628e5；Host2600/desktop27972；Node246/OpenSpec8。
+
+## 2026-12-23 R4-UI-34 partial asset thumbnails
+- desktop5m06s；zip 26,162,158 bytes SHA-256 b8b5767d50b359a5f6faada661058d7214f879cd8b829a32ef4b4385a279f5d6；Host25348/desktop7952；Node248/OpenSpec8。

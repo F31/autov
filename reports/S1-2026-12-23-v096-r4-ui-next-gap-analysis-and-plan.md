@@ -131,3 +131,5 @@
 - **R4-UI-32 已实施并验收**（2026-12-23）：视觉 diff 门禁脚本+一键捕获比较+阈值自测；144张基线 passed（119 same/25 minor noise/0 regression）；见 [R4-UI-32 回执](S1-2026-12-23-v096-r4-ui-32-visual-diff.md)。
 
 - **R4-UI-33 已实施并验收**（2026-12-23）：统一 public-page state-panel，materials/jobs/delivery 失败改用真实 error+retry；home/projects空态统一；见 [R4-UI-33 回执](S1-2026-12-23-v096-r4-ui-33-state-panels.md)。下一项 R4-UI-34 真实缩略/预览（依赖 renderer）。
+
+- **R4-UI-34 部分实施**（2026-12-23）：真实资产 `thumbnail` representation 已接素材卡（getAsset→thumbnail content_hash→mediaUrl img）；renderer 场景帧预览仍无 preview/frame 合同，blocked；demo 0 assets 无 live `<img>` 证据。见 [R4-UI-34 部分回执](S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md)。

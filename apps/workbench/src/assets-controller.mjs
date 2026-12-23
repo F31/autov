@@ -11,12 +11,44 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
   let purposes = {};
   let projectAssets = [];
   let actionState = "idle";
+  let thumbnails = {};
+  let thumbnailToken = 0;
+
+  async function loadThumbnails(entries, context, startGeneration, projectId, token) {
+    if (typeof bridge.getAsset !== "function") return;
+    const candidates = entries.filter((entry) => {
+      const mediaType = String(entry?.asset?.media_type ?? "").toLowerCase();
+      return (mediaType.startsWith("image/") || mediaType.startsWith("video/"))
+        && typeof entry?.asset?.asset_id === "string";
+    });
+    if (candidates.length === 0) return;
+    const loaded = await Promise.all(candidates.map(async (entry) => {
+      try {
+        const detail = await bridge.getAsset({ assetId: entry.asset.asset_id });
+        const thumbnail = (detail?.representations ?? []).find((representation) =>
+          representation.representation_kind === "thumbnail"
+          && typeof representation.content_hash === "string");
+        return thumbnail ? [entry.asset.asset_id, {
+          content_hash: thumbnail.content_hash,
+          media_type: thumbnail.media_type ?? "image/png"
+        }] : null;
+      } catch {
+        return null;
+      }
+    }));
+    if (token !== thumbnailToken || !isCurrentResponse(context, startGeneration, projectId)) return;
+    const next = { ...thumbnails };
+    for (const pair of loaded) if (pair) next[pair[0]] = pair[1];
+    thumbnails = next;
+    render();
+  }
 
   async function loadLibrary() {
     const context = getContext();
     if (!context.projectId || !bridge) return;
     const projectId = context.projectId;
     const startGeneration = context.generation;
+    const token = ++thumbnailToken;
     libraryState = "loading";
     render();
     try {
@@ -29,6 +61,7 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
       library = Array.isArray(loaded) ? loaded : [];
       libraryState = "ready";
       void loadProjectAssets();
+      void loadThumbnails(library, context, startGeneration, projectId, token);
     } catch {
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       library = [];
@@ -120,6 +153,7 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
   }
 
   function reset() {
+    thumbnailToken += 1;
     library = [];
     libraryState = "idle";
     query = "";
@@ -128,6 +162,7 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
     purposes = {};
     projectAssets = [];
     actionState = "idle";
+    thumbnails = {};
   }
 
   return {
@@ -138,6 +173,7 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
     get scopeFilter() { return scopeFilter; },
     get purposes() { return purposes; },
     get projectAssets() { return projectAssets; },
+    get thumbnails() { return thumbnails; },
     get actionState() { return actionState; },
     loadLibrary,
     loadProjectAssets,

@@ -28,7 +28,7 @@ import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
 import { renderStatePanel } from "../src/components/state-panel.mjs";
-import { assetVisualKind } from "../src/components/asset-card.mjs";
+import { assetVisualKind, renderAssetCard } from "../src/components/asset-card.mjs";
 import { renderAppShell } from "../src/components/app-shell.mjs";
 import { renderSettingsPage } from "../src/pages/settings-page.mjs";
 import { syncInspectorDefaults } from "../src/inspector-defaults.mjs";
@@ -2176,6 +2176,51 @@ test("asset visual kind is derived from real media type", () => {
   assert.equal(assetVisualKind("video/mp4"), "video");
   assert.equal(assetVisualKind("text/vtt"), "caption");
   assert.equal(assetVisualKind("application/json"), "data");
+});
+
+test("asset card uses a real thumbnail representation when mediaUrl can resolve it", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const thumbnailHash = "b".repeat(64);
+  const common = {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    entry: {
+      asset: {
+        asset_id: "asset-1",
+        content_hash: "a".repeat(64),
+        original_name: "frame.png",
+        media_type: "image/png",
+        byte_len: 100
+      },
+      available: true,
+      access_scope: { kind: "workspace" }
+    },
+    ownerName: null,
+    purpose: "editing",
+    attached: false,
+    detailOpen: false,
+    detailState: "idle",
+    detail: null,
+    mediaUrl: (hash) => `media://${hash}`,
+    onPurposeChange: () => {},
+    onToggleReference: () => {},
+    onToggleDetail: () => {}
+  };
+  const card = renderAssetCard({ ...common, thumbnail: { content_hash: thumbnailHash, media_type: "image/png" } });
+  const visual = card.children.find((node) => String(node.className).includes("asset-visual"));
+  assert.equal(visual.className, "asset-visual image has-thumbnail");
+  assert.equal(visual.getAttribute("aria-hidden"), null);
+  const image = visual.children[0];
+  assert.equal(image.tagName, "img");
+  assert.equal(image.src, `media://${thumbnailHash}`);
+  assert.equal(image.alt, "materials.thumbnailAlt");
+  assert.equal(image.loading, "lazy");
+  const fallback = renderAssetCard({ ...common, thumbnail: null });
+  const fallbackVisual = fallback.children.find((node) => String(node.className).includes("asset-visual"));
+  assert.equal(fallbackVisual.getAttribute("aria-hidden"), "true");
+  assert.equal(fallbackVisual.children[0].textContent, "materials.kind.image");
 });
 
 test("app shell exposes theme and expert toggles with accessible state", () => {

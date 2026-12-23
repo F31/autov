@@ -20,6 +20,7 @@ export function renderMaterialsPage({
   scopeFilter,
   assetLibrary,
   assetsState,
+  thumbnails = {},
   projectAssets,
   purposes,
   detailId,
@@ -151,6 +152,7 @@ export function renderMaterialsPage({
         detailState,
         detail,
         mediaUrl,
+        thumbnail: thumbnails[asset.asset_id] ?? null,
         onPurposeChange: (value) => onPurposeChange(asset.asset_id, value),
         onToggleReference,
         onToggleDetail
