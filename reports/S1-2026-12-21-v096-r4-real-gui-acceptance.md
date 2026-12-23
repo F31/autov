@@ -590,3 +590,15 @@
    - 新增 app 测试：四视图分别 × {scene 缺失→scene-1，object 所属 scene 缺失→scene-1，clip 缺失→none，none 保持}；每格断言回退后稳定选区、targetMissing 提示（none 除外）、context.view 不变、previewChange/adoptProposal 零调用。
    - 连同 view-switch 指纹 SHA-256 不变量、迟到回执隔离测试、此前真实 GUI 四视图/Inspector 证据，V096-T05 判定通过；15.3 勾选。其余 T01–T04、T06–T08 仍未整体通过。
    - Node 229 passed / 0 failed。
+
+## 2026-12-23 追加验收：Rev16 真实导出绑定 + AcceptanceReport + 审批门禁
+
+76. **真实产物 → export binding → acceptance report → 审批门禁**
+   - `autov export prepare`：head Rev16，3 scenes，18000ms，drafts 0，empty false。
+   - `autov export confirm --revision Rev16 --expected-head Rev16`：成功，binding `export-binding-ce72a7ef974431e906ed94c8`，无 ignored drafts。
+   - 对真实成功的 job-76d1f28c7eb6dc1d88423053 运行 `autov acceptance create`：得到 `acceptance-job-76d1f28c7eb6dc1d88423053`，required_outputs 1 项 satisfied，technical_status=passed，policy_status=not_required，review_status=pending，delivery_status=ready_for_review，losses/warnings 0，evidence_refs 2；delivery list 出现该报告。
+   - 工作台点击“接受交付” → Host 返回 `authorization_required` / `this change requires the trusted local approval/import channel` / stage `host.approval`。`RecordAcceptanceReview` 是 approval mutation，仅受信 `autov-approve acceptance-review`（需终端 CONFIRM）可提交；Agent 未自签、未输入 CONFIRM，报告仍 pending。
+   - 修复 UI 泛化“交付审阅失败”：delivery-review-controller 将 authorization_required 映射为 approvalRequired，delivery-detail/i18n 显示可操作提示：`autov-approve acceptance-review --job <job-id> --actor <actor> --decision accept|reject`（并按提示 CONFIRM）。重建后真机再次点击显示该提示且报告仍 pending。
+   - 结论：真实渲染产物、导出绑定和 ready_for_review 报告已形成，但未形成 accepted 交付；T08 仍部分证据。
+
+最终构建：app bins1m39s、desktop4m36s；zip 26,134,191 字节 SHA-256 a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f；Host 35548 / desktop 7196；Node 229 passed，Rust 391 passed / 2 ignored。

@@ -36,8 +36,8 @@ export function createDeliveryReviewController({
       state = decision === "accept" ? "accepted" : "rejected";
       if (getScope() === "all") await reloadAllDeliveries();
       else await reloadDeliveries();
-    } catch {
-      state = "failed";
+    } catch (error) {
+      state = error?.code === "authorization_required" ? "approvalRequired" : "failed";
     }
     render();
   }

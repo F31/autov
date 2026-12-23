@@ -90,6 +90,7 @@ export function appendDeliveryDetail(row, report, {
     const key = reviewState === "saving" ? "delivery.reviewSaving"
       : reviewState === "accepted" ? "delivery.reviewAccepted"
         : reviewState === "rejected" ? "delivery.reviewRejected"
+          : reviewState === "approvalRequired" ? "delivery.reviewApprovalRequired"
           : reviewState === "failed" ? "delivery.reviewFailed"
             : null;
     if (key) detail.append(statusMessage(document, copy(key)));

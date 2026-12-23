@@ -1165,3 +1165,8 @@
 
 ## 2026-12-23 V096-T05 全矩阵通过、15.3 勾选
 - 新增 app 测试四视图×{scene 缺失、object 所属 scene 缺失、clip 缺失、none}：回退、提示、view 保持、零写调用；与指纹不变量/迟到隔离/既有真实 GUI 证据合并，T05 通过，15.3 勾选。Node 229 passed / 0 failed；其他 T01–T04、T06–T08 未整体通过。
+
+## 2026-12-23 交付审阅授权错误提示
+- delivery-review-controller 捕获 `authorization_required` → state `approvalRequired`；delivery-detail/i18n 显示 trusted local approval 指引（`autov-approve acceptance-review --job … --actor … --decision accept|reject`，终端 CONFIRM）。测试覆盖该错误分类。真机点击“接受交付”显示新提示，报告仍 pending。
+- 真实 E2E：Rev16 export prepare/confirm 成功 binding-ce72…；真实 job-76d1… acceptance create → technical passed、delivery ready_for_review。工作台不能代替批准；T08 未整体通过。
+- 最终 app bins1m39s、desktop4m36s；zip 26,134,191 字节 SHA-256 a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f；Host 35548 / desktop 7196。

@@ -702,3 +702,6 @@
 
 ## 2026-12-23 R4-UI-17c muted audio 渲染支持与真实 Rev16 成片
 - provider renderer 允许空轨道和 muted audio；未静音 audio/overlay/caption 仍拒绝；工作台 warning count 同步 helper。Node 227、Rust 391。Rev16 对 2 个 CJK 文本层 + muted audio 真实渲染成功 job-76d1f28c…，mp4 16104 bytes hash 845f3412…，ffprobe 1920×1080 30fps 10s 300 frames。构建：app bins5m43s、desktop6m53s；zip 26,133,554 字节 SHA-256 e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f；Host53680/desktop39328。
+
+## 2026-12-23 交付审阅审批提示与真实交付绑定
+- delivery review authorization_required→approvalRequired 文案；Node 229/Rust 391。Rev16 export binding+acceptance report ready_for_review；trusted approval 未代签，报告 pending。最终 app bins1m39s、desktop4m36s；zip 26,134,191 字节 SHA-256 a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f；Host35548/desktop7196。

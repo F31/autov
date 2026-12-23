@@ -5,10 +5,15 @@ import { createDeliveryReviewController } from "../src/delivery-review-controlle
 test("delivery review controller records notes, reloads scope and handles failure", async () => {
   const calls = [];
   let fail = false;
+  let failureCode = null;
   const bridge = {
     async recordAcceptanceReview(input) {
       calls.push(input);
-      if (fail) throw new Error("write failed");
+      if (fail) {
+        const error = new Error("write failed");
+        error.code = failureCode;
+        throw error;
+      }
     }
   };
   let scope = "project";
@@ -45,6 +50,9 @@ test("delivery review controller records notes, reloads scope and handles failur
   fail = true;
   await controller.review(report, "reject");
   assert.equal(controller.state, "failed");
+  failureCode = "authorization_required";
+  await controller.review(report, "accept");
+  assert.equal(controller.state, "approvalRequired");
   controller.reset();
   assert.equal(controller.state, "idle");
   assert.equal(controller.acceptanceId, null);
