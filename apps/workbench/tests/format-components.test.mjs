@@ -1193,7 +1193,9 @@ test("workbench project bar renders project/revision state and forwards navigati
   const meta = crumb.children.find((node) => node.className === "projectcrumb-meta");
   assert.equal(meta.children.some((node) => node.className === "revision-badge"), true);
   assert.equal(meta.children.some((node) => node.className === "save-badge"), true);
-  projectbar.children.find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "editor.backToProjects").click();
+  const back = projectbar.children.find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "editor.backToProjects");
+  assert.equal(back.children[0].getAttribute("aria-hidden"), "true");
+  back.click();
   const nav = projectbar.children.find((node) => node.className === "view-tabs");
   const animation = nav.children.find((node) => node.textContent === "nav.animation");
   animation.click();
@@ -1222,6 +1224,9 @@ test("app shell renders locale and rail state and forwards navigation intents", 
     onNavigate: (key) => calls.push(`page:${key}`)
   });
   const language = header.children.find((node) => node.tagName === "select");
+  const mark = header.children.find((node) => node.className === "mark");
+  assert.equal(mark.textContent, "映");
+  assert.equal(mark.getAttribute("aria-hidden"), "true");
   language.value = "en";
   for (const listener of language.listeners) if (listener.type === "change") listener.listener();
   assert.equal(rail.children.find((node) => node.textContent === "rail.home").getAttribute("aria-current"), "page");
@@ -1742,6 +1747,8 @@ test("workbench project bar exposes undo and redo affordances with disabled stat
   assert.ok(redo);
   assert.equal(undo.disabled, false);
   assert.equal(redo.disabled, true);
+  assert.equal(undo.children[0].getAttribute("aria-hidden"), "true");
+  assert.equal(redo.children[0].getAttribute("aria-hidden"), "true");
   assert.equal(undo.title, "history.undo");
   assert.equal(redo.title, "history.redoUnavailable");
   undo.click();

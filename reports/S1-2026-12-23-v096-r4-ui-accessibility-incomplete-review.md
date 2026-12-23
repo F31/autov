@@ -75,3 +75,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 - M2 after: violations0；incomplete 10；nodes 162→157（134 gradient/12 nontext/10 short/1 obscured）。jobs 的 unable x4 + obscured x1 消失，剩余 `.mark` gradient。
 - obscured 点测：D4 `.brief-description` 三点 elementFromPoint 全命中 TEXTAREA、solid #edf0f6/#14181f；候选 `.code-field` （details open）与 project-menu `.code-field` 也命中 TEXTAREA。未证实真实遮挡；`brief-description` M2 剩 1 incomplete 为 axe 无法判定，不判通过。
 - 前/后截图：reports/ui-baselines/2026-12-23-r4-m2-jobs-rowfix/before-M2-jobs-390x844.png、after-M2-jobs-390x844.png
+
+## 后续：UI30 最终收敛（2026-12-23）
+
+最终 all60：0 violations / 60 incomplete rules / 526 nodes（gradient400, short60, icon48, obscured18）；D4 10 rules/78 nodes；variants48 0 violations/48/453。发现并修复选中图层 `.layer-tree-kind` 4.36→6.84。详见 [R4-UI-30 报告](S1-2026-12-23-v096-r4-ui-30-axe-incomplete.md)。注意不要再用 `.accessibility.*` 读 capture 数；计数在 capture 顶层 `violations[] / incomplete[] / incomplete[].nodes[]`。

@@ -21,6 +21,7 @@ export function renderAppShell({
   header.className = "brand";
   const mark = element(document, "span", "映");
   mark.className = "mark";
+  mark.setAttribute("aria-hidden", "true");
   const brandCopy = element(document, "div");
   brandCopy.className = "brand-copy";
   brandCopy.append(element(document, "h1", copy("brand.name")), element(document, "p", copy("brand.product")));

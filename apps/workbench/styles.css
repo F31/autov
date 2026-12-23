@@ -1211,7 +1211,7 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   background: #a9adf61b;
   box-shadow: inset 0 0 0 1px #a9adf655;
 }
-.layer-tree-kind { flex: none; color: var(--muted); font-size: 10px; }
+.layer-tree-kind { flex: none; color: var(--sub); font-size: 10px; }
 .layer-tree-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* R4-UI-20d: truthful preview status chrome and container-sized stage */

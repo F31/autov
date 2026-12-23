@@ -759,3 +759,6 @@
 
 ## 2026-12-23 R4-UI-29 confirm modal
 - desktop5m23s；zip 26,156,939 bytes SHA-256 d4d140b6df7e1266cd6b3fdcf0703968c5f94778ae8d0cd0dfa5bce694db700f；Host10660/desktop47752；Node244/OpenSpec8。
+
+## 2026-12-23 R4-UI-30 axe incomplete
+- desktop6m18s；zip 26,157,153 bytes SHA-256 0910f2cfbeaf7be50f1ea57796a0997476acfddaf48772a369659bfaee3c3bec；Host46824/desktop19788；Node244/OpenSpec8。

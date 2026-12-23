@@ -35,7 +35,10 @@ export function renderWorkbenchProjectBar({
   const projectbar = element(document, "div");
   projectbar.className = "projectbar";
   if (typeof onOpenProjects === "function") {
-    const back = element(document, "button", "←");
+    const back = element(document, "button");
+    const backGlyph = element(document, "span", "←");
+    backGlyph.setAttribute("aria-hidden", "true");
+    back.append(backGlyph);
     back.type = "button";
     back.className = "project-back";
     back.setAttribute("aria-label", copy("editor.backToProjects"));
@@ -107,7 +110,10 @@ export function renderWorkbenchProjectBar({
 
   const actions = element(document, "div");
   actions.className = "projectbar-actions";
-  const undoButton = element(document, "button", "↶");
+  const undoButton = element(document, "button");
+  const undoGlyph = element(document, "span", "↶");
+  undoGlyph.setAttribute("aria-hidden", "true");
+  undoButton.append(undoGlyph);
   undoButton.className = "top-action history-action";
   undoButton.type = "button";
   undoButton.disabled = !canUndo;
@@ -116,7 +122,10 @@ export function renderWorkbenchProjectBar({
   undoButton.title = copy(canUndo ? "history.undo" : "history.undoUnavailable");
   markFocusable(undoButton, "history.undo");
   undoButton.addEventListener("click", () => onUndo());
-  const redoButton = element(document, "button", "↷");
+  const redoButton = element(document, "button");
+  const redoGlyph = element(document, "span", "↷");
+  redoGlyph.setAttribute("aria-hidden", "true");
+  redoButton.append(redoGlyph);
   redoButton.className = "top-action history-action";
   redoButton.type = "button";
   redoButton.disabled = !canRedo;

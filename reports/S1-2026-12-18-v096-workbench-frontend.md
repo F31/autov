@@ -1264,3 +1264,6 @@
 
 ## 2026-12-23 R4-UI-29 shared confirmation modal
 - renderConfirmDialog: labelled role=dialog aria-modal, backdrop, cancel/confirm focus keys; remove scene opens confirmation first, preview only after confirm; inert+aria-hidden background, Tab trap, Esc precedence over candidate drawer, focus restore scene.remove; cancel/backdrop no preview; confirmed remove_scene candidate remains unadopted Revision21. Node244. D4/D6 no overflow, axe 0 violations/1 incomplete. Build d4d140b6 desktop5m23s zip26,156,939 Host10660/desktop47752. No modal-free baseline state diff. See reports/S1-2026-12-23-v096-r4-ui-29-confirm-modal.md.
+
+## 2026-12-23 R4-UI-30 axe incomplete
+- found real selected `.layer-tree-kind` contrast 4.36→6.84 (color var--sub); final all60 0 violations/60 rules/526 nodes; D4 10/78; variants48 0/48/453. decorative mark/arrow aria-hidden (screen-reader semantics; no axe count reduction). Manual gradients ratios and 5-point textarea point tests recorded; not WCAG pass. Node244. Build0910f2cf desktop6m18s zip26,157,153 Host46824/desktop19788. Matrix/variants baseline refreshed. See reports/S1-2026-12-23-v096-r4-ui-30-axe-incomplete.md.

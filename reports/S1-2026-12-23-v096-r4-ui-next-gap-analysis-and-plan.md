@@ -123,3 +123,5 @@
 - **R4-UI-28 已实施并验收**（2026-12-23）：统一 Candidate 预演卡（原值→候选值、目标、影响、warnings/missing、稍后查看）；见 [R4-UI-28 回执](S1-2026-12-23-v096-r4-ui-28-candidate-preview.md)。下一项 R4-UI-29 modal/dialog 统一层。
 
 - **R4-UI-29 已实施并验收**（2026-12-23）：modal/dialog 统一层，删除场景先确认后 preview；focus trap/Esc precedence/inert/回焦；见 [R4-UI-29 回执](S1-2026-12-23-v096-r4-ui-29-confirm-modal.md)。下一项 R4-UI-30 axe incomplete 收敛。
+
+- **R4-UI-30 已实施并验收**（2026-12-23）：axe incomplete 分类收敛，修复真实 `.layer-tree-kind` 4.36→6.84；最终 violations0；见 [R4-UI-30 回执](S1-2026-12-23-v096-r4-ui-30-axe-incomplete.md)。下一项 R4-UI-31 键盘/读屏专项。
