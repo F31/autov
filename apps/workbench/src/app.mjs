@@ -1122,6 +1122,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             statusMessage,
             prepared: exportController.prepared,
             bound: exportController.bound,
+            trackCount: revisionController.revision?.composition?.tracks?.length ?? 0,
             onPrepare: () => void exportController.prepare(),
             onReviewDrafts: () => {
               exportController.clearPrepared();

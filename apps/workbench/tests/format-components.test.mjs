@@ -1480,3 +1480,38 @@ test("inspector defaults re-read the same selected objects when a new revision l
   assert.equal(afterUndo.candidateDuration, "7");
   assert.equal(afterUndo.candidateText, "New text");
 });
+
+test("export panel warns that non-primary tracks are unsupported by the current 2D renderer", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  let warning = null;
+  appendExportPanel(parent, {
+    document,
+    copy: (key, values = {}) => `${key}:${values.count ?? ""}`,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => { warning = text; return text; },
+    prepared: null,
+    bound: null,
+    trackCount: 2,
+    onPrepare: () => {},
+    onReviewDrafts: () => {},
+    onContinue: () => {}
+  });
+  assert.equal(warning, "export.trackRendererUnsupported:2");
+  assert.ok(parent.children.includes(warning));
+  const clean = new Button("aside");
+  let cleanWarning = null;
+  appendExportPanel(clean, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => { cleanWarning = text; return text; },
+    prepared: null,
+    bound: null,
+    trackCount: 0,
+    onPrepare: () => {},
+    onReviewDrafts: () => {},
+    onContinue: () => {}
+  });
+  assert.equal(cleanWarning, null);
+});

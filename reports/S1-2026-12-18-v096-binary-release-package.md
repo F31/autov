@@ -696,3 +696,6 @@
 
 ## 2026-12-23 R4-UI-19i Undo/Redo 成功反馈
 - 新增 toast 成功反馈，并修复 checksController.load 无条件清 feedback 导致 toast 消失。Node 225 passed，Rust 390。真机 Rev14→Undo Rev15 显示“已撤销一步…”，Redo Rev16 显示“已重做一步…”，1s后仍在；CLI确认。最终 zip 26,131,555 字节 SHA-256 f957ea35f2ce62400e6338233f2c8d89c0356552357188dc709426c0483a4179；desktop4m57s、app bins0.56s。
+
+## 2026-12-23 R4-UI-17b 导出渲染阻塞预警
+- export-panel 在 revision tracks>0 时显示真实渲染不支持 non-primary tracks 的阻塞警告（count）；Node 226 passed，Rust 390。真机 Rev16 导出抽屉确认警告显示。最终 zip 26,132,393 字节 SHA-256 e5fe69b35faa81e364156b15ab7f544f4c004ff50ea253df67c91fa78e5da935；desktop5m38s、app bins0.60s。

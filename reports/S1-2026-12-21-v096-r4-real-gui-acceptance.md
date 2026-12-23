@@ -548,3 +548,11 @@
    - 含 audio track 的 fork r4-remove-scene-undo-acceptance Rev16 执行 autov render（Microsoft YaHei=msyh.ttc，30fps）：job-2a21851bbc1d7bb68b8bc562 `failed` 0/2，terminal_reason 为 `the M0 2D scene renderer does not draw overlay/caption/audio tracks (1 track(s) present); only the primary scene track is supported`。真实预览/成片的非 primary 轨道能力仍缺。
    - 另建 r4-real-render-acceptance：CLI apply 生成 1s scene-render + rect layer + sequential placement → rev-beea037e84cd-2；autov render --fps30 --font Segoe UI=segoeui.ttf → job-b4fbcd713e506b6ba5a054f5 `succeeded` 2/2；artifact-8fa935edcf75c7987f72b226 为 video/mp4 9890 bytes，content_hash 2310f9fac4a88f32c71ddf68c99b46b3b3c3dc365809c5607a21211c14ec21f7；ffprobe：h264 1920×1080 30/1 1.000s 30 frames，文件 sha256 相同。
    - 未勾选 6.2 / R4-UI-17：primary-only 路径只算基础验证，未覆盖多轨/CJK 文本 golden/真实素材/工作台预览 UI。详见 [真实渲染 smoke 报告](../reports/S1-2026-12-23-v096-real-render-smoke.md)。
+
+## 2026-12-23 追加真实验收：R4-UI-17b 导出前轨道渲染警告
+
+70. **含非 primary 轨道 Revision 的导出预警**
+   - protocol20 fork r4-remove-scene-undo-acceptance Rev16（1 条 audio track）点击顶部“导出”：抽屉显示“导出 / 准备导出”，并显示“当前 M0 2D renderer 尚不支持旁白/字幕/叠加等非 primary 轨道（此 Revision 有 1 条）。直接导出会在渲染阶段失败；请移除轨道后再导出或等待 renderer 支持。”
+   - 与当日真实渲染 smoke 的 renderer terminal_reason 一致；不是渲染成功或已支持的宣称。trackCount=0 路径由 export-panel 单测确认不显示该警告。
+
+最终构建：zip 26,132,393 字节 SHA-256 e5fe69b35faa81e364156b15ab7f544f4c004ff50ea253df67c91fa78e5da935；Host 22760 / desktop 3612；Node 226 passed，Rust 390 passed / 2 ignored。

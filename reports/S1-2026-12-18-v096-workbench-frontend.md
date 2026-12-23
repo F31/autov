@@ -1142,3 +1142,10 @@
 - 测试：checks controller feedback 回归（保留 history.undone、清 checks.notRun）；app 快捷键测试断言 undone/redone toast。Node 225 passed / 0 failed；Rust 无改动 390 passed / 2 ignored。
 - 真机 protocol20：fork r4-remove-scene-undo-acceptance Rev14 点击 Undo→Rev15，1 秒后仍显示“已撤销一步；已生成新版本。”；点击 Redo→Rev16，1 秒后显示“已重做一步；已生成新版本。”；CLI head=16，Rev14/15/16 canvas1920×1080 scenes3。
 - 最终 build：app bins0.56s、desktop4m57s；zip 26,131,555 字节 SHA-256 f957ea35f2ce62400e6338233f2c8d89c0356552357188dc709426c0483a4179；Host 47932 / desktop 30836。
+
+## 2026-12-23 R4-UI-17b 导出前的真实渲染阻塞警告
+- 现象：含 audio track 的 fork Rev16 执行 autov render 被 M0 2D renderer 拒绝（只支持 primary scene track）。
+- export-panel 增 trackCount（app 从当前 revision.composition.tracks.length 传入）；>0 时显示“当前 M0 2D renderer 尚不支持旁白/字幕/叠加等非 primary 轨道（此 Revision 有 {count} 条）。直接导出会在渲染阶段失败；请移除轨道后再导出或等待 renderer 支持。”；i18n 中英。
+- 测试：export-panel `trackCount=2` 出警告并带 count，`0` 不出；Node 226 passed / 0 failed；Rust 无改动 390 passed / 2 ignored。
+- 真机 protocol20 fork r4-remove-scene-undo-acceptance Rev16 顶部“导出”打开抽屉后显示该警告，计数1，与 render smoke terminal_reason 一致。
+- 最终 build：app bins0.60s、desktop5m38s；zip 26,132,393 字节 SHA-256 e5fe69b35faa81e364156b15ab7f544f4c004ff50ea253df67c91fa78e5da935；Host 22760 / desktop 3612。

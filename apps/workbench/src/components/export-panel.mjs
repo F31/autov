@@ -7,6 +7,7 @@ export function appendExportPanel(parent, {
   statusMessage,
   prepared,
   bound,
+  trackCount = 0,
   onPrepare,
   onReviewDrafts,
   onContinue
@@ -17,6 +18,9 @@ export function appendExportPanel(parent, {
   exportButton.type = "button";
   exportButton.addEventListener("click", () => onPrepare());
   parent.append(element(document, "h3", copy("export.label")), exportButton);
+  if (trackCount > 0) {
+    parent.append(statusMessage(document, copy("export.trackRendererUnsupported", { count: trackCount })));
+  }
   if (prepared) {
     parent.append(element(document, "p", copy("export.summary", {
       number: prepared.head_revision_number ?? "—",
