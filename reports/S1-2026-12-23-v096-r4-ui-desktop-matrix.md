@@ -1,5 +1,8 @@
 # V0.9.6 R4 工作台 D1–D6 全状态截图矩阵
 
+> **2026-12-23 a11y 后刷新**：本页截图/hash 已按源提交 `3b86d79` 重拍，见 [基线刷新报告](S1-2026-12-23-v096-r4-ui-baseline-refresh.md)；正文的旧 hash/字节数属于历史捕获，当前值以对应 manifest 为准。
+
+
 日期：2026-12-23
 源提交：`e62a076`（capture 时 working tree dirty=true：仅 harness 扩展未提交，运行时代码同 e62a076）
 方法：WebView2 CDP 自动切状态 + `Emulation.setDeviceMetricsOverride` + `Page.captureScreenshot`，deviceScaleFactor=1
@@ -66,4 +69,4 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states all `
 相关补充状态见 [变异/变体截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md)：light/expert/candidate drawer/assistant drawer/focus/hover，36 张，0 overflow。
 
 
-> 之后 a11y 修复改变了 timeline contrast 等样式；本目录截图是 a11y 前历史基线（e62a076/04a0e9c），需在下一轮重新捕获以刷新。
+> 2026-12-23 已按 a11y 后提交 3b86d79 刷新（timeline contrast 等样式已变化）；旧 hash/字节数留作历史对照。

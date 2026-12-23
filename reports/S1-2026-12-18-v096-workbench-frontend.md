@@ -1225,3 +1225,6 @@
 
 ## 2026-12-23 accessibility audit & fixes
 - axe-core4.10.2 D4 19: before 18 states/41 violations -> after 0; M2 10 ->0. Fixes role=main/aria labels/aria-level/tool-drawer div/contrast. Incomplete 23/14 pending manual. Build c2cbf78e desktop2m01s zip26,147,672; Host29304/desktop55588. Report reports/S1-2026-12-23-v096-r4-ui-accessibility-audit.md.
+
+## 2026-12-23 post-a11y baseline refresh
+- Refreshed after 3b86d79: 135 PNG across 7 sets; 87 changed/48 same/0 missing; manifests sourceCommit 3b86d79 (sourceDirty due rewritten screenshots). See reports/S1-2026-12-23-v096-r4-ui-baseline-refresh.md. Build c2cbf78e/Host29304/desktop55588.

@@ -88,4 +88,4 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 
 - 只对 D4 全 19 状态与 M2 主 10 状态做 axe；未对 D1–D3/D5–D6 全部状态复审。
 - axe 的 incomplete 未人工判定；未做逐张视觉审查。
-- 已提交的 screenshot baseline 是本次 a11y 修复之前的版本（作为历史基线保留）；当前构建的截图需按后续步骤刷新。
+- screenshot baseline 已在后续刷新为 `3b86d79`：见 [基线刷新报告](S1-2026-12-23-v096-r4-ui-baseline-refresh.md)。

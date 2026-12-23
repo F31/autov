@@ -402,3 +402,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 16. 可访问性审计与修复（axe-core 4.10.2，2026-12-23）
 
 通过 capture-ui-baseline 增 `--axe` / `--viewports`；D4 全 19 状态审计发现 18 状态/41 条 violations（heading-order12、landmark-unique10、color-contrast8、landmark-one-main8、aria-allowed-role3）。已修：公共页 role=main、左右 pane aria-label、structure/draft/menu/jobs/delivery heading aria-level、menu 子标题 aria-level3、tool drawer aside→div、dark timeline muted labels→sub/unbound opacity1、light --muted #566278 与 stage note。最终重建 c2cbf78e 后 D4 19 全 0 violations、M2 主 10 全 0；axe incomplete 仍 23/14 需人工复核；只审计 D4+M2。报告 [可访问性审计](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-audit.md)、原始 before/after axe json 在 reports/ui-audits/2026-12-23-r4-axe/。既有 screenshot baseline 为 a11y 前历史基线，待刷新。
+
+## 17. a11y 后基线刷新（2026-12-23）
+
+按 3b86d79 刷新 7 个截图集合共 135 张：D1–D6 6、M1–M3 3、主矩阵 60、variants 36、overlays 18、fault bridge 6、fault export 6。比较旧 manifest：87 张变化、48 张相同、0 缺失；fault bridge 6 张全同，其余各集合因对比度/ARIA 修复后重绘部分或全部更新。所有新 manifest sourceCommit=3b86d79；sourceDirty=true 仅因旧截图文件被重写。详见 [基线刷新报告](../../../reports/S1-2026-12-23-v096-r4-ui-baseline-refresh.md)。旧报告文字/哈希标记为历史，当前以 manifest 为准。构建仍 c2cbf78e，Host29304/desktop55588；Node237/Rust391/OpenSpec8。

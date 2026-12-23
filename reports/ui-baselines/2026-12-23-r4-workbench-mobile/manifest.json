@@ -1,9 +1,12 @@
 {
   "schema": "autov.ui.viewport-baseline.v1",
-  "capturedAt": "2026-12-23T04:57:16.691Z",
-  "sourceCommit": "272106c",
+  "capturedAt": "2026-12-23T05:52:56.210Z",
+  "sourceCommit": "3b86d79",
+  "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
+  "accessibility": null,
   "preset": "mobile",
+  "states": null,
   "sharedState": {
     "title": "映序工作台",
     "page": "工作台",
@@ -13,14 +16,26 @@
     "project": "R4场景删除撤销验收 ▾",
     "revision": "Revision 16"
   },
+  "sharedStates": {
+    "current": {
+      "title": "映序工作台",
+      "page": "工作台",
+      "view": "时间轴",
+      "theme": "dark",
+      "expert": false,
+      "project": "R4场景删除撤销验收 ▾",
+      "revision": "Revision 16"
+    }
+  },
   "viewports": [
     {
       "id": "M1",
+      "stateId": null,
       "width": 768,
       "height": 1024,
       "screenshot": "M1-768x1024.png",
-      "bytes": 80526,
-      "sha256": "91f27788c34ff10d617ea8c7b9cdfc5eb84434ebe4036d622cafb0f2ccce56f7",
+      "bytes": 80402,
+      "sha256": "f5bb233432271992f3450fac90ccaa7c24d497333a05e0909be6b005b3c949bb",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -29,6 +44,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 768,
           "innerHeight": 1024,
@@ -78,11 +102,12 @@
     },
     {
       "id": "M2",
+      "stateId": null,
       "width": 390,
       "height": 844,
       "screenshot": "M2-390x844.png",
-      "bytes": 64728,
-      "sha256": "164808a10d64456ac8e9a1c3e1dfc3ac0a984d876122e24c62f816565262540c",
+      "bytes": 64693,
+      "sha256": "e477f270b24a50e86f70657feeb6089bc08a9ac6ca719a26ad4ac96a396fd729",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -91,6 +116,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 390,
           "innerHeight": 844,
@@ -140,11 +174,12 @@
     },
     {
       "id": "M3",
+      "stateId": null,
       "width": 360,
       "height": 800,
       "screenshot": "M3-360x800.png",
-      "bytes": 65524,
-      "sha256": "dca11da571a86e3bf61e2991a9dc4d2f206edab26d1918f30ed5e94c371679ef",
+      "bytes": 65478,
+      "sha256": "9e0d98ae1d9638a27327d0465e3c28ca8724d5dabbc5606f8cc95f6190e742b8",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -153,6 +188,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 360,
           "innerHeight": 800,
@@ -201,6 +245,9 @@
       }
     }
   ],
-  "sourceDirty": true,
-  "captureNote": "Captured from the working tree containing the mobile single-column recovery after sourceCommit 272106c"
+  "summary": {
+    "captures": 3,
+    "horizontalOverflow": 0,
+    "verticalOverflow": 3
+  }
 }

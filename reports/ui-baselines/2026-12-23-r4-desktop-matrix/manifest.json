@@ -1,9 +1,10 @@
 {
   "schema": "autov.ui.viewport-matrix.v1",
-  "capturedAt": "2026-12-23T05:00:52.654Z",
-  "sourceCommit": "e62a076",
+  "capturedAt": "2026-12-23T05:53:38.735Z",
+  "sourceCommit": "3b86d79",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
+  "accessibility": null,
   "preset": "desktop",
   "states": [
     "home",
@@ -127,6 +128,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -162,8 +172,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-projects-1920x1277.png",
-      "bytes": 417983,
-      "sha256": "abb91f2766d94d4ffe042f30f6d284a3181aea3659320cb6e4285b913a26e69b",
+      "bytes": 425700,
+      "sha256": "d712ccce33ec1627f17a925ca0fd5ce0f255cc52d121c61f7e13d18fb6760b8c",
       "state": {
         "title": "映序工作台",
         "page": "项目",
@@ -172,6 +182,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -217,6 +236,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -252,8 +280,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-jobs-1920x1277.png",
-      "bytes": 64603,
-      "sha256": "9ee9c649f2bbf2f0cfd6258ce40c0e912c82b2e9b278bbe77d95ccf691f2963f",
+      "bytes": 64589,
+      "sha256": "668554d256014eea5699c13d43bec8492a7b8271805c2ea31f5ebc76215f46a8",
       "state": {
         "title": "映序工作台",
         "page": "任务",
@@ -262,6 +290,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -307,6 +344,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -352,6 +398,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -387,8 +442,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-workbench-brief-1920x1277.png",
-      "bytes": 91273,
-      "sha256": "ebed1efaadb11af2d4ac246ff199002831a2e4af7e81bb995999fe2058e3777a",
+      "bytes": 91259,
+      "sha256": "aa5513760cb1981db5263db8fa333ae3075f4897cd81d6fc75bd673d4caf18ce",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -397,6 +452,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -444,8 +508,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-workbench-storyboard-1920x1277.png",
-      "bytes": 142938,
-      "sha256": "1219608d3c4b890b90d249a5fd5bbd32ce9c0f7e07b42d0e97794214c8925de3",
+      "bytes": 142719,
+      "sha256": "a4f2b0e30d90fe2574452a0c2f10f8915d50c420569146ef1a089030b1e497dd",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -454,6 +518,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -498,8 +571,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-workbench-animation-1920x1277.png",
-      "bytes": 243756,
-      "sha256": "50c78922b1b86a4c1013ff8b1d81999df09074028c441f56c7cb9abf3f16e190",
+      "bytes": 243740,
+      "sha256": "0d80a5ccad6f6643a09070451a5f72fc44468e813a4a7732e5c962ce577849fe",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -508,6 +581,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -558,8 +640,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-workbench-timeline-1920x1277.png",
-      "bytes": 192088,
-      "sha256": "e9fdb9ba84fe23e1699d0d031de968e0c0ae458ca9441f9d48c46494d5c17a19",
+      "bytes": 191990,
+      "sha256": "db0515ca9430e9204f295ad483d93d2683a7433440e22bd87386ee088cd6a4ab",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -568,6 +650,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1920,
           "innerHeight": 1277,
@@ -621,8 +712,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-home-1440x900.png",
-      "bytes": 238019,
-      "sha256": "07382a7c6e88a40df711d445b487c65912c7512e9c4dd48bc32791f371f2ab44",
+      "bytes": 237941,
+      "sha256": "76f27ac3895f4d6a2b3f516900d6abeb67fd8c889b31f808b28d37d0a686c446",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -631,6 +722,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -676,6 +776,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -721,6 +830,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -766,6 +884,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -811,6 +938,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -856,6 +992,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -891,8 +1036,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-workbench-brief-1440x900.png",
-      "bytes": 83312,
-      "sha256": "446d69ba58ba6986114041e465a2ed1a87521bc1eb0b8f344c5d5490edb78e0c",
+      "bytes": 83295,
+      "sha256": "2c7b58a61bc945e57dc99830f0dc5e190425a33c2b0ee2bae11931198936510f",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -901,6 +1046,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -948,8 +1102,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-workbench-storyboard-1440x900.png",
-      "bytes": 147896,
-      "sha256": "8830578b7f208edac6883a0de25b495d4a45597b94401649624c111b76134781",
+      "bytes": 147975,
+      "sha256": "dd519ed0193cef452a394b3abd529958e9f108b55bcd2cddf7dde7da3a62ecc3",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -958,6 +1112,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -1002,8 +1165,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-workbench-animation-1440x900.png",
-      "bytes": 138000,
-      "sha256": "0fe65bc97115ab32bc04d26306db626c279700a89e880ccd460006205073000a",
+      "bytes": 137988,
+      "sha256": "a20d3a92179a9851d3168650eb64b555116a494eb02951348b021dcc2a3bfd43",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1012,6 +1175,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -1062,8 +1234,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-workbench-timeline-1440x900.png",
-      "bytes": 176314,
-      "sha256": "f4812bd7024f513f8f4ab213982f731238fa060c0d8bd21dfa6b1220fd15567f",
+      "bytes": 176180,
+      "sha256": "c863974ec8ea3a5aa9cde51fe8160492132cbae656c84ef0a5d7fbf74f7449c2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1072,6 +1244,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1440,
           "innerHeight": 900,
@@ -1125,8 +1306,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-home-1366x768.png",
-      "bytes": 215011,
-      "sha256": "16ef992595a4e7a1ed8491913c64b37695f6a4c95cee9f7f624c3ed672b210cd",
+      "bytes": 214505,
+      "sha256": "5ef86362cfb4901ca09a0e5c6eb39e4fd492ff8854c47f00d5322cccea57cab4",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -1135,6 +1316,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1180,6 +1370,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1225,6 +1424,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1270,6 +1478,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1315,6 +1532,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1360,6 +1586,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1395,8 +1630,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-workbench-brief-1366x768.png",
-      "bytes": 77625,
-      "sha256": "aff512b73b2d3cffbc4873b581c5a9f484317c305d7ebcb443358f1746cc67fc",
+      "bytes": 77608,
+      "sha256": "50eff65ddcf9edf77e02a80bedbb37d852eb136959b11331a6cb6caa986fbde5",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1405,6 +1640,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1452,8 +1696,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-workbench-storyboard-1366x768.png",
-      "bytes": 103957,
-      "sha256": "df721b061ca10d82ee84963697c65856fcf93e6f8f7549f0ec231cdf2a04a7bf",
+      "bytes": 103942,
+      "sha256": "20d96a7b8da3c4905bbd140a06f0cfbcd414785afd0c5cca650087ac48a9d783",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1462,6 +1706,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1506,8 +1759,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-workbench-animation-1366x768.png",
-      "bytes": 154229,
-      "sha256": "885434f7970a587363867784bb71a0890bfb23a84899c5d5dcae180afc559dc3",
+      "bytes": 154217,
+      "sha256": "46e8c54de7d8c18450d7afc054560309ee97d684805da18e6935d37de9d0abd3",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1516,6 +1769,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1566,8 +1828,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-workbench-timeline-1366x768.png",
-      "bytes": 146489,
-      "sha256": "616cbfd6f8786a1390be58c33c6d84bd4f96023ba84517ad083bde93be68e8d0",
+      "bytes": 146227,
+      "sha256": "065dac597b361a99021ea648b2cd0b3cab78338d1000e05463ea8aa2fb9f2648",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1576,6 +1838,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1366,
           "innerHeight": 768,
@@ -1639,6 +1910,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1684,6 +1964,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1729,6 +2018,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1774,6 +2072,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1819,6 +2126,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1864,6 +2180,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1909,6 +2234,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -1956,8 +2290,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-workbench-storyboard-1280x820.png",
-      "bytes": 125526,
-      "sha256": "914a67948bef61d81218b5450cb254577b9b6528ba68f0b8f79940660a9196f3",
+      "bytes": 125531,
+      "sha256": "0d568dec25421896645cafa87924eac5cd8269da5889d4e22af35c2fa4e57698",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1966,6 +2300,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -2020,6 +2363,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -2070,8 +2422,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-workbench-timeline-1280x820.png",
-      "bytes": 169883,
-      "sha256": "ee99cc64d96eee2a9cdd6435b134fff5beef9f3392397bf389fb0006d69b3dfb",
+      "bytes": 169804,
+      "sha256": "440974f7bb8392bcba5ee31a66f0264317edff4d53e2ba14358dc4aa1f0843a2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2080,6 +2432,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1280,
           "innerHeight": 820,
@@ -2133,8 +2494,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-home-1100x800.png",
-      "bytes": 133244,
-      "sha256": "fe33ddf89a4b25c852b6b8a256433a453db1a66db4f0e8836659957fbcac9014",
+      "bytes": 133574,
+      "sha256": "3371881eebbf1933575bc837607a45f535a98b3992a1aedb167e08886374b6a5",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2143,6 +2504,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2188,6 +2558,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2233,6 +2612,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2278,6 +2666,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2323,6 +2720,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2368,6 +2774,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2413,6 +2828,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2460,8 +2884,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-workbench-storyboard-1100x800.png",
-      "bytes": 136898,
-      "sha256": "f88aeebbefaeedc8230f14b93c9feca8cb4a354520e824e5903b251540a2c3bb",
+      "bytes": 136951,
+      "sha256": "828b9a6ccbc90e2fc20373602b8364bc9a84db252bcb3c74ecbb2513c750416e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2470,6 +2894,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2524,6 +2957,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2574,8 +3016,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-workbench-timeline-1100x800.png",
-      "bytes": 159073,
-      "sha256": "7234779be2ffea2292be77ad10c71e5562507338b50c5a9843cd5d716551f98a",
+      "bytes": 158972,
+      "sha256": "94a9aeed1a030efc6571aeaff8235ed2a57b5624e80bd509805d3dd61f41a2f9",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2584,6 +3026,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 1100,
           "innerHeight": 800,
@@ -2647,6 +3098,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2692,6 +3152,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2737,6 +3206,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2782,6 +3260,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2827,6 +3314,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2872,6 +3368,15 @@
         "expert": false,
         "project": null,
         "revision": null,
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2917,6 +3422,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -2974,6 +3488,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -3028,6 +3551,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,
@@ -3078,8 +3610,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-workbench-timeline-960x640.png",
-      "bytes": 115281,
-      "sha256": "b0367b21beebd43e991e90421aefda3e02e53ef5e795337429f9a7dedbefecf8",
+      "bytes": 115127,
+      "sha256": "53defe7125616bce6ddac74a9e9f5528ba3a897d72b44f82474711a3ee824ea6",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3088,6 +3620,15 @@
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
         "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
         "viewport": {
           "innerWidth": 960,
           "innerHeight": 640,

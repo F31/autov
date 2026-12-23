@@ -1,5 +1,8 @@
 # V0.9.6 R4 补充浮层截图：checks / export / project menu
 
+> **2026-12-23 a11y 后刷新**：本页截图/hash 已按源提交 `3b86d79` 重拍，见 [基线刷新报告](S1-2026-12-23-v096-r4-ui-baseline-refresh.md)；正文的旧 hash/字节数属于历史捕获，当前值以对应 manifest 为准。
+
+
 日期：2026-12-23
 源提交：`28b8082`（capture 时 sourceDirty=true：`--states overlays` harness 扩展未提交；运行时代码同 28b8082）
 方法：WebView2 CDP harness，`--states overlays --preset desktop`
