@@ -362,3 +362,11 @@
 - 未写 Revision/项目数据，UI 偏好独立。
 
 构建：desktop 5m54s；zip 26,146,720 bytes SHA-256 `383f9904bf88e8cf00ece9e9a6274fa531b3f9cc06444d074f76fc0e087e7d2e`；Host 40892 / desktop 44196（desktop 已重启并恢复默认偏好）。
+
+## 9. D1–D6 视口基线已捕获（2026-12-23）
+
+已新增 `scripts/capture-ui-baseline.mjs`，通过 WebView2 localhost CDP `Emulation.setDeviceMetricsOverride` + `Page.captureScreenshot` 捕获确定性 CSS 视口，写 PNG + `manifest.json`（state、overflow、region bounds、SHA-256、sourceCommit）。脚本不写应用数据，末尾清除 emulation。
+
+本轮基线：源 `83b82f4`，工作台·时间轴、dark、standard、Rev16。产物见 `reports/ui-baselines/2026-12-23-r4-workbench/` 与 [视口基线报告](../../../reports/S1-2026-12-23-v096-r4-ui-viewport-baseline.md)：D1 1920×1277、D2 1440×900、D3 1366×768、D4 1280×820、D5 1100×800、D6 960×640；六档均 `overflow.x/y=false`。
+
+边界：这是**当前时间轴单视图**的基线，不是四视图/项目/素材/交付/设置全 screenshot matrix；`--preset mobile` (M1–M3) 已预留但未运行。D6 的 stage 仅 454×174 而 timeline 固定 185，虽无页面溢出，仍是后续移动/窄窗布局优化证据。

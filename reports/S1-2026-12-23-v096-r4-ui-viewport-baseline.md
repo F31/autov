@@ -1,0 +1,57 @@
+# V0.9.6 R4 工作台 D1–D6 视口基线
+
+日期：2026-12-23
+源提交：`83b82f4`（20a–20j 首轮原型对齐完成后）
+方法：WebView2 CDP（`Emulation.setDeviceMetricsOverride` + `Page.captureScreenshot`），deviceScaleFactor=1
+当前界面状态：工作台 · **时间轴**视图 · 主题 **dark** · **standard**（expert=false）· 项目 `R4场景删除撤销验收` · Revision 16
+
+## 视口与截图
+
+目录：`reports/ui-baselines/2026-12-23-r4-workbench/`
+
+| 档位 | CSS 视口 | 范围 | 截图字节 | SHA-256 |
+|---|---:|---|---:|---|
+| D1 | 1920×1277 | 大屏 | 192,088 | `e9fdb9ba84fe23e1699d0d031de968e0c0ae458ca9441f9d48c46494d5c17a19` |
+| D2 | 1440×900 | 常见桌面大窗 | 176,314 | `f4812bd7024f513f8f4ab213982f731238fa060c0d8bd21dfa6b1220fd15567f` |
+| D3 | 1366×768 | 常见笔记本 | 146,489 | `616cbfd6f8786a1390be58c33c6d84bd4f96023ba84517ad083bde93be68e8d0` |
+| D4 | 1280×820 | Tauri 默认 | 169,917 | `e9e3088d7344b1b19b89c19b92df355ad9e758dde6872489c46767054a414a76` |
+| D5 | 1100×800 | 紧凑桌面 | 159,073 | `7234779be2ffea2292be77ad10c71e5562507338b50c5a9843cd5d716551f98a` |
+| D6 | 960×640 | Tauri 最小窗口 | 115,281 | `b0367b21beebd43e991e90421aefda3e02e53ef5e795337429f9a7dedbefecf8` |
+
+所有视口 `overflow.x=false`、`overflow.y=false`（document scrollWidth/scrollHeight 不大于 innerWidth/innerHeight）。
+
+## 几何快照（CSS px）
+
+| 档位 | brand h | left pane w | right pane w | stage w×h | timeline h |
+|---|---:|---:|---:|---:|---:|
+| D1 | 50 | 216 | 326 | 1312×811 | 185 |
+| D2 | 50 | 180 | 300 | 894×434 | 185 |
+| D3 | 50 | 180 | 300 | 820×302 | 185 |
+| D4 | 50 | 180 | 300 | 734×354 | 185 |
+| D5 | 50 | 160 | 280 | 594×334 | 185 |
+| D6 | 50 | 160 | 280 | 454×174 | 185 |
+
+这确认了 20a 的三栏断点（216/326 → 180/300 → 160/280）和 20g 的固定时间轴高度生效。D6 时 stage 只剩 174 CSS 高，时间轴 185；D6 仍无页面溢出，但可见空间非常紧，后续可作为移动端/窄窗结构优化的证据。
+
+## 复现
+
+1. Host 运行（例如现成 workspace）。
+2. 带 localhost CDP 端口重启 desktop：
+   ```powershell
+   $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9333'
+   Start-Process <dist>\bin\autov-desktop.exe
+   ```
+3. 捕获：
+   ```powershell
+   node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop `
+     --out reports/ui-baselines/2026-12-23-r4-workbench
+   ```
+4. 脚本会写六张 PNG 与 `manifest.json`（含 sourceCommit、每档 PNG SHA-256、state、overflow、region bounds）。完成后脚本调用 `Emulation.clearDeviceMetricsOverride` 回到真实窗口视口。
+5. `--preset mobile` 预留 M1 768×1024 / M2 390×844 / M3 360×800；本轮未运行（移动端未纳入当前必测范围）。
+
+## 验证与边界
+
+- 仅捕获当前选中的 **时间轴**视图（dark、standard、Rev16）；不是四视图/项目/素材/交付/设置所有状态的完整 screenshot matrix。
+- 本轮没有改变应用数据；基线前后 host/Revision/theme/expert/view 均不变（capture 只改视口）。
+- 图像内容只作后续人工/图像模型检查与回归比对；本轮以 Node 测试 + CDP geometry + screenshot 文件存在/哈希验证，未对截图做主观像素级判断。
+- 在 `83b82f4` 之后若 UI 有意变更，应重新捕获并更新此基线；对比时同时看 manifest 的 overflow 与区域 bounds。

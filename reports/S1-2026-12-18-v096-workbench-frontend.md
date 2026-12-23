@@ -1201,3 +1201,6 @@
 
 ## 2026-12-23 R4-UI-20j 主题/专家模式/浮层
 - ui-preferences localStorage；header 主题/专家 toggle；body.light/body.expert；candidate advanced expert-only；tool-drawer sticky；reduced motion。Node237 passed；真机切换/持久化/恢复默认验证。desktop5m54s zip 26,146,720 bytes SHA-256 383f9904bf88e8cf00ece9e9a6274fa531b3f9cc06444d074f76fc0e087e7d2e；Host40892/desktop44196。
+
+## 2026-12-23 D1–D6 UI viewport baseline
+- 新增 scripts/capture-ui-baseline.mjs（CDP Desktop/Mobile preset, screenshot+manifest）。在当前 83b82f4 / 工作台时间轴 / dark / standard / Rev16 捕获 D1–D6 PNG；6档全部 overflow.x/y=false。manifest + report: reports/S1-2026-12-23-v096-r4-ui-viewport-baseline.md。仅单视图基线；M预设未跑。
