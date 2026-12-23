@@ -27,13 +27,20 @@ export function renderProjectMenu({
 }) {
   const menu = element(document, "section");
   menu.className = "menu-panel";
-  menu.append(element(document, "h3", copy("menu.title")));
+  const menuHeading = element(document, "h3", copy("menu.title"));
+  menuHeading.setAttribute("aria-level", "2");
+  menu.append(menuHeading);
+  const appendSubheading = (key) => {
+    const heading = element(document, "h4", copy(key));
+    heading.setAttribute("aria-level", "3");
+    menu.append(heading);
+  };
   menu.append(element(document, "p", revisionText));
-  menu.append(element(document, "h4", copy("drafts.label")));
+  appendSubheading("drafts.label");
   menu.append(element(document, "p", drafts.length === 0
     ? copy("drafts.none")
     : copy("drafts.count", { count: drafts.length })));
-  menu.append(element(document, "h4", copy("menu.versions")));
+  appendSubheading("menu.versions");
   if (namedVersions.length === 0) {
     menu.append(element(document, "p", copy("menu.noVersions")));
   } else {
@@ -69,7 +76,7 @@ export function renderProjectMenu({
         : versionActionState === "failed" ? "menu.versionFailed"
           : null;
   if (versionStateKey) menu.append(statusMessage(document, copy(versionStateKey)));
-  menu.append(element(document, "h4", copy("menu.deliveries")));
+  appendSubheading("menu.deliveries");
   if (deliveriesState === "loading") {
     menu.append(statusMessage(document, copy("menu.deliveriesLoading")));
   } else if (deliveriesState === "failed") {
@@ -86,7 +93,7 @@ export function renderProjectMenu({
       }
     }
   }
-  menu.append(element(document, "h4", copy("menu.backup")));
+  appendSubheading("menu.backup");
   menu.append(element(document, "p", copy("menu.backupHint")));
   const backupButton = element(document, "button", copy("menu.backupCreate"));
   backupButton.type = "button";

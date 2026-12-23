@@ -76,7 +76,9 @@ export function renderJobsPage({
     for (const job of visibleJobs) {
       const row = element(document, "article");
       row.className = "delivery-row";
-      row.append(element(document, "h3", job.job_id));
+      const jobHeading = element(document, "h3", job.job_id);
+      jobHeading.setAttribute("aria-level", "2");
+      row.append(jobHeading);
       row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
       const stateLabel = element(document, "span", copy(`jobs.state.${job.state}`));
       stateLabel.className = `job-state status-${job.state}`;

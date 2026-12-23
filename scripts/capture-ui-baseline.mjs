@@ -10,6 +10,7 @@
  *   node scripts/capture-ui-baseline.mjs --out reports/ui-baselines/2026-12-23-r4-workbench
  *   node scripts/capture-ui-baseline.mjs --preset mobile --out target/ui-baseline-mobile
  *   node scripts/capture-ui-baseline.mjs --states all --out reports/ui-baselines/2026-12-23-r4-desktop-matrix
+ *   node scripts/capture-ui-baseline.mjs --states extended --viewports D4 --axe target/axe.min.js --out target/ui-audit
  *
  * This does not write application data. It only changes the emulated CSS
  * viewport while capturing screenshots and measuring geometry.
@@ -28,6 +29,9 @@ const port = Number(option("--port", "9333"));
 const preset = option("--preset", "desktop");
 const date = new Date().toISOString().slice(0, 10);
 const outDir = path.resolve(option("--out", `reports/ui-baselines/${date}-r4-workbench`));
+const axePath = option("--axe", null);
+const axeSource = axePath ? fs.readFileSync(path.resolve(axePath), "utf8") : null;
+const requestedViewportIds = option("--viewports", null)?.split(",").map((item) => item.trim()).filter(Boolean) ?? null;
 const stateMode = option("--states", "current");
 const viewStates = ["workbench-brief", "workbench-storyboard", "workbench-animation", "workbench-timeline"];
 const pageStates = ["home", "projects", "materials", "jobs", "delivery", "settings"];
@@ -70,6 +74,10 @@ if (preset === "all") {
 if (!viewports[preset]) {
   throw new Error(`unknown preset ${preset}; use desktop, mobile or all`);
 }
+const selectedViewports = requestedViewportIds
+  ? viewports[preset].filter((viewport) => requestedViewportIds.includes(viewport.id))
+  : viewports[preset];
+if (selectedViewports.length === 0) throw new Error("no viewports selected by --viewports");
 fs.mkdirSync(outDir, { recursive: true });
 
 const targets = await fetch(`http://127.0.0.1:${port}/json`).then((response) => response.json());
@@ -100,6 +108,10 @@ function call(method, params = {}) {
 }
 
 await call("Page.enable");
+if (axeSource) await call("Runtime.evaluate", { expression: axeSource, returnByValue: true });
+const axeVersion = axeSource
+  ? (await call("Runtime.evaluate", { expression: "axe.version", returnByValue: true })).result?.value ?? null
+  : null;
 
 function stateExpression() {
   return `JSON.stringify((() => {
@@ -336,7 +348,8 @@ async function restoreBaseline() {
 
 const results = [];
 const sharedStates = {};
-for (const viewport of viewports[preset]) {
+const axeDetails = [];
+for (const viewport of selectedViewports) {
   await call("Emulation.setDeviceMetricsOverride", {
     width: viewport.width,
     height: viewport.height,
@@ -358,6 +371,39 @@ for (const viewport of viewports[preset]) {
         expert: state.expert, project: state.project, revision: state.revision
       };
     }
+    let accessibility = null;
+    if (axeSource) {
+      const run = await call("Runtime.evaluate", {
+        expression: `axe.run(document).then((result) => JSON.stringify({
+          violations: result.violations.map((violation) => ({
+            id: violation.id,
+            impact: violation.impact,
+            help: violation.help,
+            description: violation.description,
+            helpUrl: violation.helpUrl,
+            nodes: violation.nodes.map((node) => ({
+              target: node.target.join(" "),
+              html: node.html,
+              failureSummary: node.failureSummary
+            }))
+          })),
+          incomplete: result.incomplete.map((item) => ({ id: item.id, impact: item.impact, nodes: item.nodes.length })),
+          passes: result.passes.length,
+          incompleteCount: result.incomplete.length,
+          inapplicable: result.inapplicable.length
+        }))`,
+        returnByValue: true,
+        awaitPromise: true
+      });
+      if (run.exceptionDetails) throw new Error(`axe failed: ${run.exceptionDetails.text}`);
+      const details = JSON.parse(run.result.value);
+      accessibility = {
+        violations: details.violations.length,
+        incomplete: details.incomplete.length,
+        ids: details.violations.map((violation) => violation.id)
+      };
+      axeDetails.push({ viewport: viewport.id, width: viewport.width, height: viewport.height, stateId, ...details });
+    }
     const shot = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
     const bytes = Buffer.from(shot.data, "base64");
     const filename = stateId === null
@@ -372,10 +418,23 @@ for (const viewport of viewports[preset]) {
       screenshot: filename,
       bytes: bytes.length,
       sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
-      state
+      state,
+      ...(accessibility ? { accessibility } : {})
     });
     console.log(`${viewport.id} ${stateId ?? "current"} ${viewport.width}x${viewport.height} ${bytes.length} bytes overflow=${state.overflow.x || state.overflow.y}`);
   }
+}
+if (axeSource) {
+  fs.writeFileSync(path.join(outDir, "axe.json"), JSON.stringify({
+    schema: "autov.ui.axe-report.v1",
+    capturedAt: new Date().toISOString(),
+    tool: "axe-core",
+    version: axeVersion,
+    preset,
+    states: selectedStates,
+    viewports: selectedViewports.map((viewport) => viewport.id),
+    captures: axeDetails
+  }, null, 2) + "\n");
 }
 if (selectedStates.some((stateId) => variantStates.includes(stateId) || overlayStates.includes(stateId))) await restoreBaseline();
 await call("Emulation.clearDeviceMetricsOverride");
@@ -399,6 +458,7 @@ const manifest = {
     }
   })(),
   capture: "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
+  accessibility: axeSource ? { tool: "axe-core", version: axeVersion, report: "axe.json" } : null,
   preset,
   states: currentOnly ? null : selectedStates,
   sharedState: sharedStates.current ?? null,

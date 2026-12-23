@@ -74,7 +74,9 @@ export function renderDeliveryPage({
       for (const { project, report } of visibleAllDeliveries) {
         const row = element(document, "article");
         row.className = "delivery-row";
-        row.append(element(document, "h3", report.acceptance_id));
+        const deliveryHeading = element(document, "h3", report.acceptance_id);
+        deliveryHeading.setAttribute("aria-level", "2");
+        row.append(deliveryHeading);
         row.append(element(document, "p", copy("delivery.projectItem", { name: project.name })));
         const statusLabel = element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`));
         statusLabel.className = `delivery-status status-${report.delivery_status}`;
@@ -99,7 +101,9 @@ export function renderDeliveryPage({
     for (const report of visibleDeliveries) {
       const row = element(document, "article");
       row.className = "delivery-row";
-      row.append(element(document, "h3", report.acceptance_id));
+      const deliveryHeading = element(document, "h3", report.acceptance_id);
+      deliveryHeading.setAttribute("aria-level", "2");
+      row.append(deliveryHeading);
       row.append(element(document, "p", report.revision_id ?? ""));
       const statusLabel = element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`));
       statusLabel.className = `delivery-status status-${report.delivery_status}`;

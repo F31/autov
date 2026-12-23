@@ -1,0 +1,91 @@
+# V0.9.6 R4 UI 可访问性审计（axe-core）
+
+日期：2026-12-23
+工具：axe-core **4.10.2**（CDN bundle 553,283 bytes；SHA-256 `B511CD9DEC01C76F4B2AD1723B66B6DB37D4C2EB4ED199076E1829D9EE7B75E3`）
+方法：WebView2 CDP 真实页面，`axe.run(document)`；通过 capture-ui-baseline 的 `--axe` / `--viewports` / `--states` 驱动。
+
+## 审计范围
+
+- **修复前** D4（1280×820）全部 19 状态：主矩阵 10 状态 + variants 6 + overlays 3。
+- **修复后** 同样 D4 全 19 状态。
+- **修复后** M2（390×844）主矩阵 10 状态。
+- 状态数据来自真实 demo workspace，工作台 Revision 16；没有修改项目/Revision。
+- 注：M2 的 `overflow.y=true` 属单列页面纵向滚动（20k 移动修复后预期），不是本次 axe 审计失败。
+
+## 修复前（D4）
+
+18 / 19 状态有违规；共 41 个 violation instances：
+
+| rule | occurrences |
+|---|---:|
+| heading-order | 12 |
+| landmark-unique | 10 |
+| color-contrast | 8 |
+| landmark-one-main | 8 |
+| aria-allowed-role | 3 |
+
+代表性违例：
+
+- 公共页无 main landmark
+- jobs/delivery 行 h3、structure panel h3、project menu 标题/子标题 heading 层级跳级
+- `#workbench-left-pane` landmark 不可区分（左右 pane 均无 label）
+- `.tool-drawer` 为 `<aside role="dialog">` 不允许
+- timeline 行 label/empty 对比不足（dark 3.32–4.36；light selected/muted 2.87–4.47），light stage note 3.8
+
+## 已修
+
+- 公共页面 `.page-content` 加 `role="main"`。
+- workbench 左右 pane 加 aria-label（新 i18n `workbench.leftPane` / `workbench.rightPane`）。
+- 结构/草稿/p菜单/jobs/delivery 的 h3 通过 `aria-level=2`，project menu 的四个 h4 通过 `aria-level=3`，形成连续层级。
+- tool drawer tag 从 `<aside>` 改 `<div>`（保留 `role=dialog` 和 aria-label）。
+- 对比度：
+  - dark timeline row label / `.timeline-empty` 改 `var(--sub)`
+  - `.timeline-row.unbound` opacity 由 .72 改 1
+  - light `--muted` #657187 → #566278
+  - light `.mainpane > p` 改 `var(--sub)`
+- 不改数据、不改变组件业务逻辑；仅 ARIA/标签/样式。
+
+## 修复后
+
+| 范围 | captures | violations | 违规状态 |
+|---|---:|---:|---:|
+| D4 全 19 状态 | 19 | **0** | 0 |
+| M2 主 10 状态 | 10 | **0** | 0 |
+
+axe 仍需人工复核的 **incomplete**（not violations）：
+
+- D4：23 项（color-contrast 19、aria-prohibited-attr 4）
+- M2：14 项（color-contrast 10、aria-prohibited-attr 4）
+
+这些 incomplete 未被视为通过，也未在本次自动报告里改判；需要人工/视觉进一步审查。
+
+## 复现
+
+```powershell
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9333'
+Start-Process <dist>\bin\autov-desktop.exe
+node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --viewports D4 `
+  --states extended --axe target/axe.min.js --out target/ui-audit-d4-final
+node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 `
+  --states all --axe target/axe.min.js --out target/ui-audit-m2-final
+```
+
+`target/axe.min.js` 是审计时从 CDN 下载的未跟踪文件；未作为产品依赖添加。
+
+## 产物
+
+- `reports/ui-audits/2026-12-23-r4-axe/before-d4-axe.json`（19 captures，修复前）
+- `reports/ui-audits/2026-12-23-r4-axe/after-d4-axe.json`（19 captures，修复后）
+- `reports/ui-audits/2026-12-23-r4-axe/after-m2-axe.json`（10 captures，修复后）
+
+## 构建 / 验证
+
+- desktop 最终 a11y 构建：2m01s；zip 26,147,672 字节；SHA-256 `c2cbf78efed9b6fc344bdf9ef31b75b2f57a354d625bd263758dd6d15c282da6`
+- Host / desktop：见收尾记录
+- Node 237 passed；Rust 391 passed / 2 ignored；OpenSpec strict 8 passed
+
+## 边界
+
+- 只对 D4 全 19 状态与 M2 主 10 状态做 axe；未对 D1–D3/D5–D6 全部状态复审。
+- axe 的 incomplete 未人工判定；未做逐张视觉审查。
+- 已提交的 screenshot baseline 是本次 a11y 修复之前的版本（作为历史基线保留）；当前构建的截图需按后续步骤刷新。

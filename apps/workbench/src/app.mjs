@@ -426,6 +426,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     if (["home", "projects", "delivery", "materials", "jobs", "settings"].includes(workspaceUi.activePage)) {
       const page = element(document, "section");
       page.className = "page-content";
+      page.setAttribute("role", "main");
       const pageProject = workspaceProjects.projects.find((item) => item.projectId === context.projectId);
       if (workspaceProjects.status === "loading") {
         page.append(element(document, "p", copy("status.loading")));
@@ -693,10 +694,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       const left = element(document, "aside");
       left.className = "leftpane pane";
       left.id = "workbench-left-pane";
+      left.setAttribute("aria-label", copy("workbench.leftPane"));
       const center = element(document, "section");
       center.className = "centerpane mainpane";
       const right = element(document, "aside");
       right.className = "rightpane pane";
+      right.setAttribute("aria-label", copy("workbench.rightPane"));
 
       if (projectMenu.menuOpen) {
         left.append(renderProjectMenu({

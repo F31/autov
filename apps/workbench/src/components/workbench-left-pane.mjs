@@ -77,7 +77,9 @@ export function appendWorkbenchLeftPane(parent, {
   structurePanel.setAttribute("role", "tabpanel");
   structurePanel.setAttribute("aria-hidden", String(leftTab !== "structure"));
 
-  structurePanel.append(element(document, "h3", copy("sceneList.title")));
+  const structureHeading = element(document, "h3", copy("sceneList.title"));
+  structureHeading.setAttribute("aria-level", "2");
+  structurePanel.append(structureHeading);
   if (scenes.length === 0) {
     structurePanel.append(element(document, "p", copy("stage.noScenes")));
   } else {
@@ -183,7 +185,9 @@ export function appendWorkbenchLeftPane(parent, {
   draftPanel.setAttribute("role", "tabpanel");
   draftPanel.setAttribute("aria-hidden", String(leftTab !== "drafts"));
   const draftCount = project?.draftSummary?.draft_count;
-  draftPanel.append(element(document, "h3", copy("drafts.label")));
+  const draftHeading = element(document, "h3", copy("drafts.label"));
+  draftHeading.setAttribute("aria-level", "2");
+  draftPanel.append(draftHeading);
   draftPanel.append(element(document, "p", draftCount === undefined ? copy("drafts.none") : copy("drafts.count", { count: draftCount })));
   if (drafts.length === 0) {
     draftPanel.append(element(document, "p", copy("drafts.none")));

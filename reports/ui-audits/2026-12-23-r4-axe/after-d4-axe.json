@@ -1,0 +1,376 @@
+{
+  "schema": "autov.ui.axe-report.v1",
+  "capturedAt": "2026-12-23T05:42:36.237Z",
+  "tool": "axe-core",
+  "version": "4.10.2",
+  "preset": "desktop",
+  "states": [
+    "home",
+    "projects",
+    "materials",
+    "jobs",
+    "delivery",
+    "settings",
+    "workbench-brief",
+    "workbench-storyboard",
+    "workbench-animation",
+    "workbench-timeline",
+    "light-timeline",
+    "light-home",
+    "expert-candidate",
+    "assistant-open",
+    "focus-theme",
+    "hover-project",
+    "checks-open",
+    "export-open",
+    "project-menu-open"
+  ],
+  "viewports": [
+    "D4"
+  ],
+  "captures": [
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "home",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 21
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 1,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "projects",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 33
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 2,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "materials",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34,
+      "incompleteCount": 2,
+      "inapplicable": 55
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "jobs",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 33,
+      "incompleteCount": 2,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "delivery",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 33,
+      "incompleteCount": 2,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "settings",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 1,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-brief",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 5
+        }
+      ],
+      "passes": 40,
+      "incompleteCount": 1,
+      "inapplicable": 49
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-storyboard",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7
+        }
+      ],
+      "passes": 37,
+      "incompleteCount": 1,
+      "inapplicable": 52
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-animation",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 40,
+      "incompleteCount": 1,
+      "inapplicable": 49
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-timeline",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "light-timeline",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "light-home",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 1,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "expert-candidate",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 9
+        }
+      ],
+      "passes": 43,
+      "incompleteCount": 1,
+      "inapplicable": 46
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "assistant-open",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 13
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "focus-theme",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "hover-project",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 17
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 1,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "checks-open",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 42,
+      "incompleteCount": 1,
+      "inapplicable": 47
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "export-open",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 42,
+      "incompleteCount": 1,
+      "inapplicable": 47
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "project-menu-open",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 21
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    }
+  ]
+}

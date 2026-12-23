@@ -1222,3 +1222,6 @@
 
 ## 2026-12-23 export prepare failure screenshot
 - capture-ui-fault-export.mjs 在 callbacks.set 注册 error callback 时立即 reject export.prepare → 真实 feedback-toast “操作失败，请根据错误详情重试”。D1–D6 6 PNG（852,416 bytes），0 overflow；finally reload 恢复时间轴/dark/standard/结构。报告 reports/S1-2026-12-23-v096-r4-ui-desktop-fault-export.md。非 CAS 冲突。
+
+## 2026-12-23 accessibility audit & fixes
+- axe-core4.10.2 D4 19: before 18 states/41 violations -> after 0; M2 10 ->0. Fixes role=main/aria labels/aria-level/tool-drawer div/contrast. Incomplete 23/14 pending manual. Build c2cbf78e desktop2m01s zip26,147,672; Host29304/desktop55588. Report reports/S1-2026-12-23-v096-r4-ui-accessibility-audit.md.

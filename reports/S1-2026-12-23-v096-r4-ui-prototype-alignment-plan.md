@@ -398,3 +398,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 15. 导出准备失败截图（2026-12-23）
 
 新增 `scripts/capture-ui-fault-export.mjs`：已加载工作台时间轴上，真实打开导出 drawer，包装 `__TAURI_INTERNALS__.callbacks.set` 并在这次 `export.prepare` 的 error callback 注册时立即以 Error 调用，使 Promise reject；导出 controller 进入 catch，出现 `feedback-toast` 文案“操作失败，请根据错误详情重试”。D1–D6 = 6 PNG（852,416 bytes），全部 0 overflow；fault-evidence 记录 invokedError=true/feedbackText/toastRole=status。finally reload 恢复时间轴/dark/standard/结构 tab/1280×820。报告 [导出失败截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-fault-export.md)。这是客户端注入的请求失败呈现，不是真实 CAS 冲突；未改草稿或 Revision。
+
+## 16. 可访问性审计与修复（axe-core 4.10.2，2026-12-23）
+
+通过 capture-ui-baseline 增 `--axe` / `--viewports`；D4 全 19 状态审计发现 18 状态/41 条 violations（heading-order12、landmark-unique10、color-contrast8、landmark-one-main8、aria-allowed-role3）。已修：公共页 role=main、左右 pane aria-label、structure/draft/menu/jobs/delivery heading aria-level、menu 子标题 aria-level3、tool drawer aside→div、dark timeline muted labels→sub/unbound opacity1、light --muted #566278 与 stage note。最终重建 c2cbf78e 后 D4 19 全 0 violations、M2 主 10 全 0；axe incomplete 仍 23/14 需人工复核；只审计 D4+M2。报告 [可访问性审计](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-audit.md)、原始 before/after axe json 在 reports/ui-audits/2026-12-23-r4-axe/。既有 screenshot baseline 为 a11y 前历史基线，待刷新。

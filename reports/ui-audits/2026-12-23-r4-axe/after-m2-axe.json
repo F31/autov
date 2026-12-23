@@ -1,0 +1,214 @@
+{
+  "schema": "autov.ui.axe-report.v1",
+  "capturedAt": "2026-12-23T05:42:44.386Z",
+  "tool": "axe-core",
+  "version": "4.10.2",
+  "preset": "mobile",
+  "states": [
+    "home",
+    "projects",
+    "materials",
+    "jobs",
+    "delivery",
+    "settings",
+    "workbench-brief",
+    "workbench-storyboard",
+    "workbench-animation",
+    "workbench-timeline"
+  ],
+  "viewports": [
+    "M2"
+  ],
+  "captures": [
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "home",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 29
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 1,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "projects",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 96
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 2,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "materials",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 2,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "jobs",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 6
+        }
+      ],
+      "passes": 34,
+      "incompleteCount": 2,
+      "inapplicable": 55
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "delivery",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 34,
+      "incompleteCount": 2,
+      "inapplicable": 55
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "settings",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 35,
+      "incompleteCount": 1,
+      "inapplicable": 54
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "workbench-brief",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 5
+        }
+      ],
+      "passes": 40,
+      "incompleteCount": 1,
+      "inapplicable": 49
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "workbench-storyboard",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7
+        }
+      ],
+      "passes": 37,
+      "incompleteCount": 1,
+      "inapplicable": 52
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "workbench-animation",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "M2",
+      "width": 390,
+      "height": 844,
+      "stateId": "workbench-timeline",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    }
+  ]
+}

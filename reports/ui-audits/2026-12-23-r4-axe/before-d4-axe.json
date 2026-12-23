@@ -1,0 +1,1058 @@
+{
+  "schema": "autov.ui.axe-report.v1",
+  "capturedAt": "2026-12-23T05:30:47.419Z",
+  "tool": "axe-core",
+  "version": "4.10.2",
+  "preset": "desktop",
+  "states": [
+    "home",
+    "projects",
+    "materials",
+    "jobs",
+    "delivery",
+    "settings",
+    "workbench-brief",
+    "workbench-storyboard",
+    "workbench-animation",
+    "workbench-timeline",
+    "light-timeline",
+    "light-home",
+    "expert-candidate",
+    "assistant-open",
+    "focus-theme",
+    "hover-project",
+    "checks-open",
+    "export-open",
+    "project-menu-open"
+  ],
+  "viewports": [
+    "D4"
+  ],
+  "captures": [
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "home",
+      "violations": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 21
+        }
+      ],
+      "passes": 32,
+      "incompleteCount": 1,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "projects",
+      "violations": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 33
+        }
+      ],
+      "passes": 32,
+      "incompleteCount": 2,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "materials",
+      "violations": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 2
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 31,
+      "incompleteCount": 2,
+      "inapplicable": 57
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "jobs",
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": "article:nth-child(1) > h3",
+              "html": "<h3>job-2a21851bbc1d7bb68b8bc562</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 30,
+      "incompleteCount": 2,
+      "inapplicable": 58
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "delivery",
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": "h3",
+              "html": "<h3>acceptance-job-76d1f28c7eb6dc1d88423053</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 30,
+      "incompleteCount": 2,
+      "inapplicable": 58
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "settings",
+      "violations": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 1
+        }
+      ],
+      "passes": 32,
+      "incompleteCount": 1,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-brief",
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 5
+        }
+      ],
+      "passes": 40,
+      "incompleteCount": 1,
+      "inapplicable": 49
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-storyboard",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 7
+        }
+      ],
+      "passes": 37,
+      "incompleteCount": 1,
+      "inapplicable": 52
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-animation",
+      "violations": [
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 40,
+      "incompleteCount": 1,
+      "inapplicable": 49
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "workbench-timeline",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "light-timeline",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".scene-tree-group:nth-child(1) > .scene-list-item.scene-tree-row > span",
+              "html": "<span>1 个图层 · 8.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #657187, background color: #f3f4f8, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".scene-tree-group:nth-child(3) > .scene-list-item.scene-tree-row > span",
+              "html": "<span>1 个图层 · 5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.47 (foreground color: #657187, background color: #f3f4f8, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.87 (foreground color: #9099a9, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.87 (foreground color: #9099a9, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": "section > p",
+              "html": "<p>当前显示已采用版本与稳定选区</p>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.8 (foreground color: #657187, background color: #dce3ec, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "light-home",
+      "violations": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 4
+        }
+      ],
+      "passes": 32,
+      "incompleteCount": 1,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "expert-candidate",
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/aria-allowed-role?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".tool-drawer",
+              "html": "<aside class=\"tool-drawer\" role=\"dialog\" aria-label=\"修改候选\">",
+              "failureSummary": "Fix any of the following:\n  ARIA role dialog is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 9
+        }
+      ],
+      "passes": 43,
+      "incompleteCount": 1,
+      "inapplicable": 46
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "assistant-open",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 13
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "focus-theme",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "hover-project",
+      "violations": [
+        {
+          "id": "landmark-one-main",
+          "impact": "moderate",
+          "help": "Document should have one main landmark",
+          "description": "Ensure the document has a main landmark",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-one-main?application=axeAPI",
+          "nodes": [
+            {
+              "target": "html",
+              "html": "<html lang=\"zh-CN\">",
+              "failureSummary": "Fix all of the following:\n  Document does not have a main landmark"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 17
+        }
+      ],
+      "passes": 32,
+      "incompleteCount": 1,
+      "inapplicable": 56
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "checks-open",
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/aria-allowed-role?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".tool-drawer",
+              "html": "<aside class=\"tool-drawer\" role=\"dialog\" aria-label=\"检查问题\">",
+              "failureSummary": "Fix any of the following:\n  ARIA role dialog is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 42,
+      "incompleteCount": 1,
+      "inapplicable": 47
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "export-open",
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/aria-allowed-role?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".tool-drawer",
+              "html": "<aside class=\"tool-drawer\" role=\"dialog\" aria-label=\"导出\"><div class=\"tool-drawer-head\"><h2>导出</h2><button type=\"button\">关闭工具面板</button></div><div class=\"tool-drawer-body\"><h3>导出</h3><button class=\"primary\" data-focus-key=\"export.prepare\" type=\"button\">准备导出</button></div></aside>",
+              "failureSummary": "Fix any of the following:\n  ARIA role dialog is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".structure-panel > h3",
+              "html": "<h3>场景列表</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 8
+        }
+      ],
+      "passes": 42,
+      "incompleteCount": 1,
+      "inapplicable": 47
+    },
+    {
+      "viewport": "D4",
+      "width": 1280,
+      "height": 820,
+      "stateId": "project-menu-open",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/color-contrast?application=axeAPI",
+          "nodes": [
+            {
+              "target": "div[data-selected=\"true\"] > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">画面</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.36 (foreground color: #8993a5, background color: #2a2e3c, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".unbound > .timeline-row-label",
+              "html": "<span class=\"timeline-row-label\">字幕轨</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.44 (foreground color: #6a7381, background color: #1b1f26, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "target": ".timeline-empty",
+              "html": "<span class=\"timeline-empty\">字幕轨未生成/绑定：暂无真实字幕片段。</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.32 (foreground color: #6a7381, background color: #1e2229, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/heading-order?application=axeAPI",
+          "nodes": [
+            {
+              "target": ".menu-panel > h3",
+              "html": "<h3>保存与版本</h3>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.10/landmark-unique?application=axeAPI",
+          "nodes": [
+            {
+              "target": "#workbench-left-pane",
+              "html": "<aside class=\"leftpane pane\" id=\"workbench-left-pane\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodes": 21
+        }
+      ],
+      "passes": 41,
+      "incompleteCount": 1,
+      "inapplicable": 48
+    }
+  ]
+}

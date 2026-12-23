@@ -64,3 +64,6 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states all `
 - 本轮机器验证了截图尺寸、文件 hash、状态身份与 layout overflow；未对每张图做主观视觉审查。
 
 相关补充状态见 [变异/变体截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md)：light/expert/candidate drawer/assistant drawer/focus/hover，36 张，0 overflow。
+
+
+> 之后 a11y 修复改变了 timeline contrast 等样式；本目录截图是 a11y 前历史基线（e62a076/04a0e9c），需在下一轮重新捕获以刷新。

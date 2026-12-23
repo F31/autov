@@ -192,6 +192,7 @@ test("delivery view filters real reports and delegates detail rendering", () => 
   const table = nodes.find((node) => node.className === "delivery-table");
   assert.equal(table.children.length, 1);
   assert.deepEqual(detailed, ["acc-1"]);
+  assert.equal(table.children[0].children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
   assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "0", "1"]);
   assert.ok(nodes.some((node) => node.textContent === "delivery.clearFilters"));
 });
@@ -225,6 +226,7 @@ test("jobs view filters dynamic active states and forwards cancel intent", () =>
   });
   const table = nodes.find((node) => node.className === "delivery-table");
   assert.equal(table.children.length, 1);
+  assert.equal(table.children[0].children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
   const cancel = table.children[0].children.find((node) => node.textContent === "jobs.cancel");
   assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "1", "0"]);
   cancel.click();
@@ -307,6 +309,8 @@ test("project menu renders injected versions/deliveries and forwards lifecycle i
     for (const child of node.children ?? []) visit(child);
   };
   visit(menu);
+  assert.equal(menu.children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
+  assert.equal(menu.children.filter((node) => node.tagName === "h4").every((node) => node.getAttribute("aria-level") === "3"), true);
   const restore = buttons.find((node) => node.textContent === "menu.restoreCopy");
   const close = buttons.find((node) => node.textContent === "menu.close");
   restore.click();
@@ -1068,6 +1072,7 @@ test("left workbench pane offers draft refresh only for sequence conflicts", () 
   };
   const conflictPane = new Button("aside");
   appendWorkbenchLeftPane(conflictPane, common);
+  assert.equal(flattenNodes(conflictPane).find((node) => node.textContent === "sceneList.title").getAttribute("aria-level"), "2");
   const refresh = flattenNodes(conflictPane).find((node) => node.tagName === "button" && node.textContent === "drafts.refresh");
   assert.ok(refresh);
   refresh.click();

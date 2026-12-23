@@ -1757,3 +1757,10 @@ body.expert .expert-only { display: revert !important; }
   .header-toggle { padding: 4px 6px; font-size: 9px; }
   .brand .locale-select { max-width: 104px; }
 }
+
+/* Accessibility audit fixes (axe-core 4.10.2, D4 all states / M2) */
+.timeline .timeline-row > .timeline-row-label,
+.timeline .track-clips > .timeline-empty { color: var(--sub); }
+.timeline .timeline-row.unbound { opacity: 1; }
+body.light { --muted: #566278; }
+body.light .mainpane > p { color: var(--sub); }
