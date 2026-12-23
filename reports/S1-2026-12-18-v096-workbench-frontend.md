@@ -1246,3 +1246,6 @@
 
 ## 2026-12-23 D6 desktop short-height stage density
 - ≤700px height & ≥901 width: hide nonessential stage.note; D6 timeline174→215, animation359→400; D1–D5 unchanged; all0 overflow. Build786e68de desktop4m55s zip26,147,358 Host19724/desktop48264. All desktop baselines refreshed. See reports/S1-2026-12-23-v096-r4-ui-desktop-d6-density.md.
+
+## 2026-12-23 R4-UI-24 projects list/card toggle
+- projectOps viewMode grid/list; accessible toggle role=group + aria-pressed + focus keys; same project card data. D4 11 projects switch / nav persist / no overflow; D6 list 11 no overflow; list axe 0 violations. Node238, build b6b67e73 desktop4m13s zip26,148,191 Host38328/desktop41036. Baselines re-captured at Rev21 (adopt events at 17:12). Report reports/S1-2026-12-23-v096-r4-ui-24-projects-view-toggle.md.

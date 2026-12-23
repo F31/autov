@@ -167,6 +167,58 @@ test("projects view filters dynamic project state and forwards open intent", () 
   assert.equal(opened, "p-active");
 });
 
+test("projects view toggles between card grid and compact list without changing facts", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let nextMode = null;
+  const common = {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    locale: "en",
+    projects: [{ projectId: "p1", name: "One", state: "active", draftSummary: { draft_count: 0 } }],
+    newProjectForm: null,
+    query: "",
+    stateFilter: "all",
+    draftsOnly: false,
+    actionState: "idle",
+    renameId: null,
+    renameValue: "",
+    onQueryChange: () => {},
+    onClearQuery: () => {},
+    onStateFilter: () => {},
+    onToggleDrafts: () => {},
+    onViewModeChange: (mode) => { nextMode = mode; },
+    onClearFilters: () => {},
+    onRenameStart: () => {},
+    onRenameValue: () => {},
+    onRenameSave: () => {},
+    onRenameCancel: () => {},
+    onCopy: () => {},
+    onStateChange: () => {},
+    onOpen: () => {}
+  };
+  const gridNodes = renderProjectsPage({ ...common, viewMode: "grid" });
+  const toggle = gridNodes.find((node) => node.className === "project-view-toggle");
+  assert.equal(toggle.getAttribute("role"), "group");
+  assert.equal(toggle.getAttribute("aria-label"), "projects.viewModeLabel");
+  assert.equal(toggle.children.length, 2);
+  assert.equal(toggle.children[0].getAttribute("aria-pressed"), "true");
+  assert.equal(toggle.children[1].getAttribute("aria-pressed"), "false");
+  toggle.children[1].click();
+  assert.equal(nextMode, "list");
+
+  const listNodes = renderProjectsPage({ ...common, viewMode: "list" });
+  const list = listNodes.find((node) => node.className === "project-list");
+  assert.ok(list);
+  assert.equal(listNodes.some((node) => node.className === "project-grid"), false);
+  assert.equal(list.children.length, 1);
+  assert.ok(list.children[0].className.includes("project-card-list"));
+  assert.equal(list.children[0].children.some((node) => node.tagName === "h3" && node.textContent === "One"), true);
+  const listToggle = listNodes.find((node) => node.className === "project-view-toggle");
+  assert.equal(listToggle.children[1].getAttribute("aria-pressed"), "true");
+});
+
 test("delivery view filters real reports and delegates detail rendering", () => {
   const document = { createElement: (tag) => new Button(tag) };
   const detailed = [];

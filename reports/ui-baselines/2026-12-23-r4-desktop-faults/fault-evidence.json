@@ -1,6 +1,6 @@
 {
   "schema": "autov.ui.fault-injection-evidence.v1",
-  "capturedAt": "2026-12-23T08:43:46.532Z",
+  "capturedAt": "2026-12-23T09:25:31.665Z",
   "method": "Page.addScriptToEvaluateOnNewDocument injects window.__AUTOV_HOST__ Proxy whose bridge methods reject (browser-dev bridge branch; no Host IPC used)",
   "screenshots": "captured by capture-ui-baseline.mjs --states current --preset desktop",
   "recovered": true,

@@ -437,3 +437,7 @@ D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/
 ## 24. 当前实现 vs R4 原型/指南/技术方案：下一轮差距分析（2026-12-23）
 
 已形成新的桌面-only 差距分析与后续任务计划，见 [下一轮 UI 差距分析与计划](../../../reports/S1-2026-12-23-v096-r4-ui-next-gap-analysis-and-plan.md)。重点剩余：首页创建目标/导入入口（G1）、项目列表/卡片切换（G2）、左栏按视图上下文（G3）、modal/dialog 体系（G4）、任务进度可视化（G5）、candidate 预演卡片（G6）、真实预览/缩略图（G7，依赖 renderer）、a11y incomplete/键盘读屏验收（G8/G9）。原型 demo 的 kits/knowledge/packs/candidates 不在未获合同前新增。建议先做 R4-UI-24→25→26→27→28→质量门禁。
+
+## 25. R4-UI-24 我的项目 列表/卡片切换（2026-12-23）
+
+已实现 UI-only `viewMode`（grid|list，默认 grid）与 accessible toggle（role=group、aria-pressed、focus key）。同一 project card 数据切 `.project-grid`/`.project-list`，搜索/状态/草稿筛选与操作不变；跨页面保持 UI 状态，未写 Host。D4 真机 11 项目 grid↔list 切换、aria、导航返回保持、无 overflow；D6 list 11 项无 x/y overflow；D4 list axe 0 violations。构建 b6b67e73 desktop4m13s zip26,148,191 Host38328/desktop41036；Node238/Rust391/OpenSpec8。注意：验证时 Host head 已为 Revision21（17:12 的 5 次 workbench-adopt；早于本轮），全桌面基线已按 Rev21 重拍。报告 [R4-UI-24](../../../reports/S1-2026-12-23-v096-r4-ui-24-projects-view-toggle.md)。下一项 R4-UI-25 任务进度条。

@@ -61,3 +61,7 @@
 ## 补充（手动对比复核后）
 
 variants 后续扩为 8 状态（+light-storyboard/light-animation）共 48 张；截图总集合 135→147。最新 variants manifest sourceCommit=0688c31、sourceDirty=true；与旧36比较20同/16变/12新增。见 [手动对比复核](S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)。
+
+## 补充：R4-UI-24 / Revision 21 re-capture
+
+R4-UI-24 验证时 Host 已由 17:12 的 adopt 推进到 Revision21（非视图切换）。桌面基线 current/matrix/variants/overlays/faults/fault-export 已统一重拍至 Rev21+UI24；旧 Rev16 hash 差异不是布局回归。见 reports/S1-2026-12-23-v096-r4-ui-24-projects-view-toggle.md。

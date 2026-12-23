@@ -35,6 +35,11 @@ test("project operations controller handles filters, rename, copy, state and cre
   controller.clearFilters();
   assert.equal(controller.stateFilter, "all");
   assert.equal(controller.draftsOnly, false);
+  assert.equal(controller.viewMode, "grid");
+  controller.setViewMode("list");
+  assert.equal(controller.viewMode, "list");
+  controller.setViewMode("bogus");
+  assert.equal(controller.viewMode, "list");
   controller.startRename(projects[0]);
   assert.equal(controller.renameProjectId, "p1");
   assert.equal(controller.renameProjectValue, "One");
@@ -71,6 +76,7 @@ test("project operations controller handles filters, rename, copy, state and cre
   assert.equal(controller.renameProjectId, null);
   assert.equal(controller.stateFilter, "all");
   assert.equal(controller.draftsOnly, false);
+  assert.equal(controller.viewMode, "list");
 });
 
 test("project operations controller edits and saves video goals through metadata CAS", async () => {

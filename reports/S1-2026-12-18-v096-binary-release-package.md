@@ -741,3 +741,6 @@
 
 ## 2026-12-23 mobile recovery
 - desktop2m52s；zip26,146,975 字节 SHA-256 3f3a1b6e488dbc621a831d9bb17e12d3d9f7fa0884d14be9a57a942123998a25；Host18980/desktop2556。Node237/Rust391/OpenSpec8。
+
+## 2026-12-23 R4-UI-24 projects view toggle
+- desktop4m13s；zip 26,148,191 bytes SHA-256 b6b67e73107abcff14f077c340dfc040258f8784ef50d83f5f6a7980c9d4b388；Host38328/desktop41036。Node238/Rust391/OpenSpec8。Rev21 baseline recapture（external adopter）。

@@ -54,6 +54,7 @@ export function createProjectOperationsController({
   let query = "";
   let stateFilter = "all";
   let draftsOnly = false;
+  let viewMode = "grid";
   let newProjectName = "";
   let newProjectState = "idle";
   let actionState = "idle";
@@ -81,6 +82,12 @@ export function createProjectOperationsController({
 
   function toggleDraftsOnly() {
     draftsOnly = !draftsOnly;
+    render();
+  }
+
+  function setViewMode(value) {
+    if (value !== "grid" && value !== "list") return;
+    viewMode = value;
     render();
   }
 
@@ -281,6 +288,7 @@ export function createProjectOperationsController({
     get query() { return query; },
     get stateFilter() { return stateFilter; },
     get draftsOnly() { return draftsOnly; },
+    get viewMode() { return viewMode; },
     get newProjectName() { return newProjectName; },
     get newProjectState() { return newProjectState; },
     get actionState() { return actionState; },
@@ -293,6 +301,7 @@ export function createProjectOperationsController({
     clearQuery,
     setStateFilter,
     toggleDraftsOnly,
+    setViewMode,
     clearFilters,
     startRename,
     setRenameValue,

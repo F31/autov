@@ -16,6 +16,7 @@ export function renderProjectsPage({
   query,
   stateFilter,
   draftsOnly,
+  viewMode = "grid",
   actionState,
   renameId,
   renameValue,
@@ -23,6 +24,7 @@ export function renderProjectsPage({
   onClearQuery,
   onStateFilter,
   onToggleDrafts,
+  onViewModeChange = () => {},
   onClearFilters,
   onRenameStart,
   onRenameValue,
@@ -76,14 +78,28 @@ export function renderProjectsPage({
     .filter((project) => stateFilter === "all" || (project.state ?? "active") === stateFilter)
     .filter((project) => !draftsOnly || (project.draftSummary?.draft_count ?? 0) > 0);
   nodes.push(element(document, "p", copy("projects.resultCount", { count: filtered.length })));
+  const viewToggle = element(document, "div");
+  viewToggle.className = "project-view-toggle";
+  viewToggle.setAttribute("role", "group");
+  viewToggle.setAttribute("aria-label", copy("projects.viewModeLabel"));
+  for (const mode of ["grid", "list"]) {
+    const viewButton = element(document, "button", copy(`projects.viewMode.${mode}`));
+    viewButton.type = "button";
+    viewButton.className = "project-view-mode";
+    viewButton.setAttribute("aria-pressed", String(viewMode === mode));
+    markFocusable(viewButton, `projects.viewMode.${mode}`);
+    viewButton.addEventListener("click", () => onViewModeChange(mode));
+    viewToggle.append(viewButton);
+  }
+  nodes.push(viewToggle);
   if (filtered.length === 0) {
     nodes.push(element(document, "p", copy("projects.empty")));
   } else {
     const grid = element(document, "div");
-    grid.className = "project-grid";
+    grid.className = viewMode === "list" ? "project-list" : "project-grid";
     for (const project of filtered) {
       const card = element(document, "article");
-      card.className = "project-card";
+      card.className = viewMode === "list" ? "project-card project-card-list" : "project-card";
       card.setAttribute("data-card-initial", String(project.name ?? "?").trim().slice(0, 1).toUpperCase());
       card.append(element(document, "h3", project.name));
       card.append(element(document, "p", copy(`projects.state.${project.state ?? "active"}`)));
