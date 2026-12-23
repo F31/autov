@@ -1216,3 +1216,6 @@
 
 ## 2026-12-23 overlay screenshot states
 - harness --states overlays: checks-open/export-open/project-menu-open × D1–D6=18 PNG，0 overflow；checks真实2问题，export drawer，menu Escape关闭，恢复baseline。报告 reports/S1-2026-12-23-v096-r4-ui-desktop-overlays.md。
+
+## 2026-12-23 fault state screenshots
+- capture-ui-fault-bridge.js 注入 __AUTOV_HOST__ Proxy，reload 后捕获 项目数据读取失败+重试（D1–D6 6 PNG，0 overflow）；finally removeScript/reload，恢复时间轴。证据 reports/ui-baselines/2026-12-23-r4-desktop-faults/；报告 reports/S1-2026-12-23-v096-r4-ui-desktop-faults.md。

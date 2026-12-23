@@ -51,3 +51,5 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states overl
 - 未覆盖错误/故障注入（如 Host 不可用、保存失败、导出 CAS 冲突等）；checks drawer 只是真实阻塞问题展示。
 - modal 类状态仍待盘点；本轮补的是三个已有 overlay。
 - 未对 18 张图做逐张主观视觉审查。
+
+相关故障态另见 [故障态截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-faults.md)（bridge 不可用，6 张）。

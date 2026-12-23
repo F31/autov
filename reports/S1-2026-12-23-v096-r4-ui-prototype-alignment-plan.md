@@ -390,3 +390,7 @@
 ## 13. 其它 overlay 截图：checks / export / project menu（2026-12-23）
 
 harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3 = **18 张 PNG**，全部 0 overflow：checks tool-drawer（aria-label 检查问题，6/6，真实 2 个问题 错误1/阻断1/提示1，含 delivery.review_pending / job.failed）、export tool-drawer（aria-label 导出，6/6）、project-menu（.menu-panel，6/6）。探测确认 Escape 关闭菜单；结束后恢复 dark/standard/timeline 无浮层。报告见 [浮层截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-overlays.md)。故障注入/错误态与逐图主观审查仍未覆盖。
+
+## 14. 故障态截图：bridge 不可用 / 项目数据读取失败（2026-12-23）
+
+新增 `scripts/capture-ui-fault-bridge.mjs`：通过 CDP document-start 注入 `window.__AUTOV_HOST__` Proxy bridge（所有调用 reject）、`window.__AUTOV_ACTOR__=local-user`，reload 后进入真实 `项目数据读取失败 + 重试` 状态（view=创作方案、theme=dark），不杀 Host、不写数据。D1–D6 = 6 PNG，全部 0 overflow；fault-evidence 记录 installed/errorText/hasRetry。finally removeScript+reload，恢复时间轴/dark/standard/1280×820。报告见 [故障态截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-faults.md)。只覆盖 bridge 失效 loadFailed，不含 CAS 冲突/保存失败等其它错误；未做逐图主观审查。

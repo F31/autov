@@ -1,0 +1,396 @@
+{
+  "schema": "autov.ui.viewport-baseline.v1",
+  "capturedAt": "2026-12-23T05:16:29.392Z",
+  "sourceCommit": "ab45e29",
+  "sourceDirty": true,
+  "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
+  "preset": "desktop",
+  "states": null,
+  "sharedState": {
+    "title": "映序工作台",
+    "page": "工作台",
+    "view": "创作方案",
+    "theme": "dark",
+    "expert": false,
+    "project": null,
+    "revision": "尚未采用内容"
+  },
+  "sharedStates": {
+    "current": {
+      "title": "映序工作台",
+      "page": "工作台",
+      "view": "创作方案",
+      "theme": "dark",
+      "expert": false,
+      "project": null,
+      "revision": "尚未采用内容"
+    }
+  },
+  "viewports": [
+    {
+      "id": "D1",
+      "stateId": null,
+      "width": 1920,
+      "height": 1277,
+      "screenshot": "D1-1920x1277.png",
+      "bytes": 39746,
+      "sha256": "03c9c9eea25bec47f45740804e61f9aef33c8d4fa0ee0cb977c0d7ca2acbe005",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "创作方案",
+        "theme": "dark",
+        "expert": false,
+        "project": null,
+        "revision": "尚未采用内容",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1920,
+          "innerHeight": 1277,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1920,
+          "scrollHeight": 1277
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1920,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 1199
+          },
+          "projectbar": {
+            "width": 1854,
+            "height": 62
+          },
+          "editorbody": {
+            "width": 1854,
+            "height": 1137
+          },
+          "leftPane": null,
+          "rightPane": null,
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D2",
+      "stateId": null,
+      "width": 1440,
+      "height": 900,
+      "screenshot": "D2-1440x900.png",
+      "bytes": 35081,
+      "sha256": "6419329dec0fc042dcbedeca1ea345c362d540c5ecdcbd34990748948a0f52be",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "创作方案",
+        "theme": "dark",
+        "expert": false,
+        "project": null,
+        "revision": "尚未采用内容",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1440,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 822
+          },
+          "projectbar": {
+            "width": 1374,
+            "height": 62
+          },
+          "editorbody": {
+            "width": 1374,
+            "height": 760
+          },
+          "leftPane": null,
+          "rightPane": null,
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D3",
+      "stateId": null,
+      "width": 1366,
+      "height": 768,
+      "screenshot": "D3-1366x768.png",
+      "bytes": 34062,
+      "sha256": "62d116c79a372d97995f73e80ab4dba1869c516c0d60a7d2bab2d9d54072ceab",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "创作方案",
+        "theme": "dark",
+        "expert": false,
+        "project": null,
+        "revision": "尚未采用内容",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1366,
+          "innerHeight": 768,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1366,
+          "scrollHeight": 768
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1366,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 690
+          },
+          "projectbar": {
+            "width": 1300,
+            "height": 62
+          },
+          "editorbody": {
+            "width": 1300,
+            "height": 628
+          },
+          "leftPane": null,
+          "rightPane": null,
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D4",
+      "stateId": null,
+      "width": 1280,
+      "height": 820,
+      "screenshot": "D4-1280x820.png",
+      "bytes": 31775,
+      "sha256": "cd033a663aca4aac29958cc7a6f34ebba7c2a406536d0046074dd52f1ab5f09d",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "创作方案",
+        "theme": "dark",
+        "expert": false,
+        "project": null,
+        "revision": "尚未采用内容",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1280,
+          "innerHeight": 820,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1280,
+          "scrollHeight": 820
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1280,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 742
+          },
+          "projectbar": {
+            "width": 1214,
+            "height": 62
+          },
+          "editorbody": {
+            "width": 1214,
+            "height": 680
+          },
+          "leftPane": null,
+          "rightPane": null,
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D5",
+      "stateId": null,
+      "width": 1100,
+      "height": 800,
+      "screenshot": "D5-1100x800.png",
+      "bytes": 29843,
+      "sha256": "a0990abbb2ff62e30fdeefdf4f6922fcf160b87dbb182afaea1f6dbeef4ada93",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "创作方案",
+        "theme": "dark",
+        "expert": false,
+        "project": null,
+        "revision": "尚未采用内容",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1100,
+          "innerHeight": 800,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1100,
+          "scrollHeight": 800
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1100,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 722
+          },
+          "projectbar": {
+            "width": 1034,
+            "height": 62
+          },
+          "editorbody": {
+            "width": 1034,
+            "height": 660
+          },
+          "leftPane": null,
+          "rightPane": null,
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D6",
+      "stateId": null,
+      "width": 960,
+      "height": 640,
+      "screenshot": "D6-960x640.png",
+      "bytes": 28133,
+      "sha256": "d39e1a6005f6e2e96a2357c67517e933e0df5b28ad4c33c42257c9a17bf6dd6d",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "创作方案",
+        "theme": "dark",
+        "expert": false,
+        "project": null,
+        "revision": "尚未采用内容",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 960,
+          "innerHeight": 640,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 960,
+          "scrollHeight": 640
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 960,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 562
+          },
+          "projectbar": {
+            "width": 894,
+            "height": 62
+          },
+          "editorbody": {
+            "width": 894,
+            "height": 500
+          },
+          "leftPane": null,
+          "rightPane": null,
+          "stage": null,
+          "timeline": null
+        }
+      }
+    }
+  ],
+  "summary": {
+    "captures": 6,
+    "horizontalOverflow": 0,
+    "verticalOverflow": 0
+  }
+}
