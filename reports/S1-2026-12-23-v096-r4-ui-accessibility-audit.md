@@ -104,3 +104,7 @@ M2 实测 `.delivery-row` 仍三列，h3/多个 p 的宽度为 0、详情按钮 
 ## 后续：移动底部导航复验（2026-12-23）
 
 M1（768）/M2（390）/M3（360）×10 主状态 axe：violations 全 0，incomplete 各10（M2 nodes157）。移动基线已重拍。详见 [移动端底部导航报告](S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md)。
+
+## 后续：R4-UI-31 键盘 / AX 树专项（2026-12-23）
+
+28 状态真实 CDP Tab 环：focusable906 / tabStops906 / unreached0 / focusVisibleMissing0 / outlineMissing0；fullAXTree 交互节点934空名称0、28/28地标四项齐；详见 [键盘/AX 报告](S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md)。未执行语音读屏软件实际朗读。

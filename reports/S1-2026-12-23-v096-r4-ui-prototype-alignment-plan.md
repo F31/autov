@@ -465,3 +465,7 @@ D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/
 ## 31. R4-UI-30 axe incomplete 收敛（2026-12-23）
 
 真实发现：选中图层 `.layer-tree-kind`（--muted #8993a5 on #2a2e3c）4.36<4.5 → 改 color:var(--sub)，同背景6.84，全量violations回到0。另给brand `.mark` 与project-back/undo/redo装饰字形加aria-hidden（可访问名仍h1/aria-label；axe可见文字仍incomplete，不计reduction）。最终：all60 0violations/60incomplete rules/526nodes（gradient400,short60,icon48,obscured18）；D4 0/10/78；variants48 0/48/453。obscured较UI27+12因文本层选区呈现2个额外storyboard textarea×6viewport；5点elementFromPoint均命中自身。手算主要gradient token最差比值均达AA但未宣称WCAG通过。Node244；构建0910f2cf desktop6m18s zip26,157,153 Host46824/desktop19788；matrix/variants基线重拍。报告 [R4-UI-30](../../../reports/S1-2026-12-23-v096-r4-ui-30-axe-incomplete.md)。下一项 R4-UI-31 键盘/读屏专项。
+
+## 32. R4-UI-31 键盘 / 读屏（AX 树）专项（2026-12-23）
+
+新增 scripts/audit-keyboard-a11y.mjs：真实 CDP Tab 循环（D4 全部10状态×dark/light + D6四视图×dark/light =28）+ Chromium Accessibility.getFullAXTree。结果：focusable906=Tab停靠点906/unreached0、focusVisibleMissing0、outlineMissing0；AX节点5866、交互节点934、空名称0；28/28具有banner/navigation/main/contentinfo。未发现新问题，无运行时源码变更；沿用UI30 build0910f2cf Host46824/desktop19788。边界：非真实Narrator语音读屏；高对比/放大镜/屏幕键盘未覆盖。报告 [R4-UI-31](../../../reports/S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md)。下一项 R4-UI-32 视觉 diff 门禁。

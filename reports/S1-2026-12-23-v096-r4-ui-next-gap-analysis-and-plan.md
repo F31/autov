@@ -125,3 +125,5 @@
 - **R4-UI-29 已实施并验收**（2026-12-23）：modal/dialog 统一层，删除场景先确认后 preview；focus trap/Esc precedence/inert/回焦；见 [R4-UI-29 回执](S1-2026-12-23-v096-r4-ui-29-confirm-modal.md)。下一项 R4-UI-30 axe incomplete 收敛。
 
 - **R4-UI-30 已实施并验收**（2026-12-23）：axe incomplete 分类收敛，修复真实 `.layer-tree-kind` 4.36→6.84；最终 violations0；见 [R4-UI-30 回执](S1-2026-12-23-v096-r4-ui-30-axe-incomplete.md)。下一项 R4-UI-31 键盘/读屏专项。
+
+- **R4-UI-31 已实施并验收**（2026-12-23）：28 状态真实 Tab 环 + AX 树，906 停靠点全达/0 focus 缺失、934 交互节点 0 空名、4 landmarks 全覆盖；见 [R4-UI-31 回执](S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md)。下一项 R4-UI-32 视觉 diff 门禁。

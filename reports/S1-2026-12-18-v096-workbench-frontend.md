@@ -1267,3 +1267,6 @@
 
 ## 2026-12-23 R4-UI-30 axe incomplete
 - found real selected `.layer-tree-kind` contrast 4.36→6.84 (color var--sub); final all60 0 violations/60 rules/526 nodes; D4 10/78; variants48 0/48/453. decorative mark/arrow aria-hidden (screen-reader semantics; no axe count reduction). Manual gradients ratios and 5-point textarea point tests recorded; not WCAG pass. Node244. Build0910f2cf desktop6m18s zip26,157,153 Host46824/desktop19788. Matrix/variants baseline refreshed. See reports/S1-2026-12-23-v096-r4-ui-30-axe-incomplete.md.
+
+## 2026-12-23 R4-UI-31 keyboard/AX audit
+- scripts/audit-keyboard-a11y.mjs: 28 states (D4 all10 dark/light + D6 views dark/light); 906 focusables=906 real Tab stops, unreached0, focusVisibleMissing0, outlineMissing0; 934 AX interactive nodes unnamed0; all 28 have banner/navigation/main/contentinfo. No runtime fix; no rebuild. Not Narrator spoken test. See reports/S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md.
