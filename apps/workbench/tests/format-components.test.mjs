@@ -26,6 +26,7 @@ import { appendDeliveryDetail } from "../src/components/delivery-detail.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
+import { assetVisualKind } from "../src/components/asset-card.mjs";
 import { renderAppShell } from "../src/components/app-shell.mjs";
 import { renderSettingsPage } from "../src/pages/settings-page.mjs";
 import { syncInspectorDefaults } from "../src/inspector-defaults.mjs";
@@ -114,6 +115,8 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
   });
   const grid = nodes.find((node) => node.className === "project-grid");
   assert.equal(grid.children[0].textContent, "Newer");
+  assert.equal(nodes.some((node) => node.className === "home-hero"), true);
+  assert.equal(grid.children[0].getAttribute("data-card-initial"), "N");
   assert.equal(grid.children[1].textContent, "Older");
   assert.equal(grid.children[0].children.some((node) => node.textContent.startsWith("home.lastEdited")), true);
   assert.equal(grid.children[1].children.some((node) => node.textContent.startsWith("home.lastEdited")), false);
@@ -157,6 +160,7 @@ test("projects view filters dynamic project state and forwards open intent", () 
   assert.ok(nodes.some((node) => node.textContent === "projects.resultCount"));
   const grid = nodes.find((node) => node.className === "project-grid");
   assert.equal(grid.children.length, 1);
+  assert.equal(grid.children[0].getAttribute("data-card-initial"), "A");
   const open = grid.children[0].children.find((node) => node.textContent === "projects.continue");
   open.click();
   assert.equal(opened, "p-active");
@@ -188,6 +192,7 @@ test("delivery view filters real reports and delegates detail rendering", () => 
   const table = nodes.find((node) => node.className === "delivery-table");
   assert.equal(table.children.length, 1);
   assert.deepEqual(detailed, ["acc-1"]);
+  assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "0", "1"]);
   assert.ok(nodes.some((node) => node.textContent === "delivery.clearFilters"));
 });
 
@@ -221,6 +226,7 @@ test("jobs view filters dynamic active states and forwards cancel intent", () =>
   const table = nodes.find((node) => node.className === "delivery-table");
   assert.equal(table.children.length, 1);
   const cancel = table.children[0].children.find((node) => node.textContent === "jobs.cancel");
+  assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "1", "0"]);
   cancel.click();
   assert.deepEqual(cancelled, ["job-1"]);
   assert.ok(nodes.some((node) => node.textContent === "jobs.clearFilters"));
@@ -263,6 +269,7 @@ test("materials view renders dynamic assets and detects attached purpose", () =>
   });
   assert.ok(nodes.some((node) => node.textContent === "materials.resultCount"));
   const card = nodes.find((node) => node.className === "asset-grid").children[0];
+  assert.equal(card.children.find((node) => String(node.className).includes("asset-visual")).children[0].textContent, "materials.kind.image");
   const action = card.children.find((node) => node.tagName === "button" && node.textContent === "materials.detach");
   assert.ok(action);
   action.click();
@@ -1689,4 +1696,12 @@ test("timeline collapse control exposes expanded state and keeps track-kind sema
   assert.equal(toggled, true);
   assert.ok(nodes.some((node) => node.getAttribute("data-track-kind") === "audio"));
   assert.ok(nodes.some((node) => node.getAttribute("data-track-kind") === "caption"));
+});
+
+test("asset visual kind is derived from real media type", () => {
+  assert.equal(assetVisualKind("image/png"), "image");
+  assert.equal(assetVisualKind("audio/mpeg"), "audio");
+  assert.equal(assetVisualKind("video/mp4"), "video");
+  assert.equal(assetVisualKind("text/vtt"), "caption");
+  assert.equal(assetVisualKind("application/json"), "data");
 });

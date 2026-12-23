@@ -84,6 +84,7 @@ export function renderProjectsPage({
     for (const project of filtered) {
       const card = element(document, "article");
       card.className = "project-card";
+      card.setAttribute("data-card-initial", String(project.name ?? "?").trim().slice(0, 1).toUpperCase());
       card.append(element(document, "h3", project.name));
       card.append(element(document, "p", copy(`projects.state.${project.state ?? "active"}`)));
       if (project.goal?.title) card.append(element(document, "p", copy("projects.goal", { title: project.goal.title })));

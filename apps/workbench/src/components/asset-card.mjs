@@ -1,5 +1,15 @@
 import { element } from "../dom.mjs";
 import { appendMediaPreview } from "./media-preview.mjs";
+
+export function assetVisualKind(mediaType) {
+  const type = String(mediaType ?? "").toLowerCase();
+  if (type.startsWith("image/")) return "image";
+  if (type.startsWith("audio/")) return "audio";
+  if (type.startsWith("video/")) return "video";
+  if (type.startsWith("text/") || type === "application/x-subrip") return "caption";
+  return "data";
+}
+
 /**
  * Asset library card. Asset facts, reference state and expanded detail are
  * injected; attach/detach and detail loading stay workbench callbacks.
@@ -23,7 +33,13 @@ export function renderAssetCard({
 }) {
   const asset = entry.asset ?? {};
   const card = element(document, "article");
-  card.className = "asset-card";
+  const visualKind = assetVisualKind(asset.media_type);
+  card.className = `asset-card asset-${visualKind}`;
+  const visual = element(document, "div");
+  visual.className = `asset-visual ${visualKind}`;
+  visual.setAttribute("aria-hidden", "true");
+  visual.append(element(document, "span", copy(`materials.kind.${visualKind}`)));
+  card.append(visual);
   card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
   card.append(element(document, "p", copy("materials.identity", {
     id: asset.asset_id ?? "",

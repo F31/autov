@@ -1,6 +1,7 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
 import { appendMediaPreview } from "../components/media-preview.mjs";
+import { renderPageSummary } from "../components/page-summary.mjs";
 
 const ACTIVE_STATES = ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"];
 
@@ -53,6 +54,14 @@ export function renderJobsPage({
     if (filter === "active") return ACTIVE_STATES.includes(job.state);
     return job.state === filter;
   });
+  if (hasProject && jobsState === "ready") {
+    nodes.push(renderPageSummary(document, copy, [
+      { key: "jobs.filter.all", count: jobs.length },
+      { key: "jobs.filter.active", count: jobs.filter((job) => ACTIVE_STATES.includes(job.state)).length },
+      { key: "jobs.filter.succeeded", count: jobs.filter((job) => job.state === "succeeded").length },
+      { key: "jobs.filter.failed", count: jobs.filter((job) => job.state === "failed").length }
+    ]));
+  }
   if (!hasProject) {
     nodes.push(element(document, "p", copy("jobs.chooseProject")));
   } else if (jobsState === "loading" || jobsState === "idle") {
@@ -69,7 +78,9 @@ export function renderJobsPage({
       row.className = "delivery-row";
       row.append(element(document, "h3", job.job_id));
       row.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id })));
-      row.append(element(document, "span", copy(`jobs.state.${job.state}`)));
+      const stateLabel = element(document, "span", copy(`jobs.state.${job.state}`));
+      stateLabel.className = `job-state status-${job.state}`;
+      row.append(stateLabel);
       row.append(element(document, "p", copy(`jobs.kind.${job.kind ?? "operation"}`)));
       const progress = job.progress ?? {};
       row.append(element(document, "p", progress.indeterminate

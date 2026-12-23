@@ -1192,3 +1192,6 @@
 
 ## 2026-12-23 R4-UI-20g 时间轴视觉对齐
 - timelineCollapsed 状态；折叠按钮/aria-expanded；185px/34px 高度；79px label；type semantic colors；data-track-kind/data-selected。Node233 passed；真机时间轴 Collapse/Expand 验证。desktop6m16s zip 26,140,369 bytes SHA-256 b9f047e11ae29153277065703d4b0848404c0721331240c1ca777e8625bebfb7；Host37048/desktop3736。
+
+## 2026-12-23 R4-UI-20h 公共页面视觉
+- home-hero、project-card 首字封面、asset-visual 类型块、page-summary/状态徽标。Node234 passed；真机 hero、交付/任务摘要验证；素材0条仅单测。desktop6m02s zip 26,142,354 bytes SHA-256 d922760c98fdf65518b5e067ff5ea70fffd79cdd8448e094bfe7e1c316d02ebd；Host33096/desktop21092。

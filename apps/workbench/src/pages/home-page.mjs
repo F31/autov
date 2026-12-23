@@ -14,8 +14,14 @@ export function renderHomePage({
   onOpenProjects
 }) {
   const nodes = [];
-  nodes.push(element(document, "p", copy("home.kicker")), element(document, "h1", copy("home.title")));
-  nodes.push(element(document, "p", copy("home.lead")));
+  const hero = element(document, "section");
+  hero.className = "home-hero";
+  hero.append(
+    element(document, "p", copy("home.kicker")),
+    element(document, "h1", copy("home.title")),
+    element(document, "p", copy("home.lead"))
+  );
+  nodes.push(hero);
   if (newProjectForm) nodes.push(newProjectForm);
   nodes.push(element(document, "h2", copy("home.recent")));
   if (projects.length === 0) {
@@ -30,6 +36,7 @@ export function renderHomePage({
       const card = element(document, "button", project.name);
       card.className = "project-card";
       card.type = "button";
+      card.setAttribute("data-card-initial", String(project.name ?? "?").trim().slice(0, 1).toUpperCase());
       if (lastProjectId && project.projectId === lastProjectId) {
         const marker = element(document, "span", copy("home.lastEdited"));
         marker.className = "last-edited-badge";

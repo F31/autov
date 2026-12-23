@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
+import { renderPageSummary } from "../components/page-summary.mjs";
 
 /**
  * Delivery view. Host reports, acceptance state and filters are injected;
@@ -50,6 +51,16 @@ export function renderDeliveryPage({
     filter === "all" || report.delivery_status === filter;
   const visibleAllDeliveries = allDeliveries.filter(({ report }) => matchesDeliveryStatus(report));
   const visibleDeliveries = (Array.isArray(deliveries) ? deliveries : []).filter(matchesDeliveryStatus);
+  const summaryDeliveries = scope === "all" ? allDeliveries.map(({ report }) => report) : deliveries;
+  if ((scope === "all" && allDeliveriesState === "ready")
+    || (scope !== "all" && hasProject && deliveriesState === "ready")) {
+    nodes.push(renderPageSummary(document, copy, [
+      { key: "delivery.filter.all", count: summaryDeliveries.length },
+      { key: "delivery.filter.accepted", count: summaryDeliveries.filter((report) => report.delivery_status === "accepted").length },
+      { key: "delivery.filter.ready_for_review", count: summaryDeliveries.filter((report) => report.delivery_status === "ready_for_review").length },
+      { key: "delivery.filter.blocked", count: summaryDeliveries.filter((report) => report.delivery_status === "blocked").length }
+    ]));
+  }
   if (scope === "all") {
     if (allDeliveriesState === "loading" || allDeliveriesState === "idle") {
       nodes.push(statusMessage(document, copy("menu.deliveriesLoading")));
@@ -65,7 +76,9 @@ export function renderDeliveryPage({
         row.className = "delivery-row";
         row.append(element(document, "h3", report.acceptance_id));
         row.append(element(document, "p", copy("delivery.projectItem", { name: project.name })));
-        row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
+        const statusLabel = element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`));
+        statusLabel.className = `delivery-status status-${report.delivery_status}`;
+        row.append(statusLabel);
         row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
         appendDeliveryDetail(row, report);
         table.append(row);
@@ -88,7 +101,9 @@ export function renderDeliveryPage({
       row.className = "delivery-row";
       row.append(element(document, "h3", report.acceptance_id));
       row.append(element(document, "p", report.revision_id ?? ""));
-      row.append(element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`)));
+      const statusLabel = element(document, "span", copy(`menu.deliveryStatus.${report.delivery_status}`));
+      statusLabel.className = `delivery-status status-${report.delivery_status}`;
+      row.append(statusLabel);
       row.append(element(document, "p", copy("delivery.revision", { revision: report.revision_id ?? "" })));
       appendDeliveryDetail(row, report);
       table.append(row);

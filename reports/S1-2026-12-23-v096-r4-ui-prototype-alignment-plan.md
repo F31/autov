@@ -315,3 +315,22 @@
 - 类型色/选中高亮由 data-track-kind/data-selected 单测覆盖，未做像素截图对比。
 
 构建：desktop 6m16s；zip 26,140,369 bytes SHA-256 `b9f047e11ae29153277065703d4b0848404c0721331240c1ca777e8625bebfb7`；Host 37048 / desktop 3736。
+
+### R4-UI-20h 实施回执（2026-12-23）
+
+已实施：
+- home：前三段（kicker/title/lead）包入 `.home-hero`，hero 渐变卡片排版。
+- home/projects：project-card 增加 data-card-initial（真实项目名首字），CSS ::before 渲染 16:9 首字封面，保持 fake DOM textContent 断言不变。
+- asset-card：新增 assetVisualKind(media_type) 与 asset-visual 类型块 image/audio/video/caption/data（真实类型标签，不伪造素材）。
+- jobs/delivery：新增共用 page-summary 真实计数摘要，行状态 span 加 job-state/delivery-status 语义 class；计数来自输入数据。
+- CSS：home-hero、project cover、asset-visual、page-summary、状态色。
+- tests：页面测试断言 hero/data-card-initial/summary 数值/asset-visual；新增 assetVisualKind 映射测试。Node **234 passed / 0 failed**。
+
+真机（protocol20）：
+- 首页 hero + 项目卡 R 首字封面可见；真实项目列表仍显示。
+- 交付页摘要：全部1 / 已接受0 / 待审阅1 / 阻塞0，与真实报告一致。
+- 任务页摘要：全部2 / 进行中0 / 已成功1 / 失败1，与真实 Job 一致。
+- 素材当前0条，因此无真实素材卡可验；类型视觉由单测覆盖，未宣称真实素材已导入。
+- 未造成既有查看/操作数据变化。
+
+构建：desktop 6m02s；zip 26,142,354 bytes SHA-256 `d922760c98fdf65518b5e067ff5ea70fffd79cdd8448e094bfe7e1c316d02ebd`；Host 33096 / desktop 21092。
