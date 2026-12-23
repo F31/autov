@@ -279,12 +279,61 @@ test("jobs view filters dynamic active states and forwards cancel intent", () =>
   });
   const table = nodes.find((node) => node.className === "delivery-table");
   assert.equal(table.children.length, 1);
+  assert.ok(table.children[0].className.includes("job-row"));
   assert.equal(table.children[0].children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
+  const jobProgress = table.children[0].children.find((node) => node.className === "job-progress");
+  const jobProgressBar = jobProgress.children.find((node) => node.tagName === "progress");
+  assert.equal(jobProgress.children[0].textContent, "jobs.progress");
+  assert.equal(jobProgressBar.max, 2);
+  assert.equal(jobProgressBar.value, 1);
+  assert.equal(jobProgressBar.getAttribute("data-progress"), "determinate");
+  assert.equal(jobProgressBar.getAttribute("aria-label"), "jobs.progressBarLabel");
+  assert.equal(jobProgressBar.getAttribute("aria-valuetext"), "jobs.progress");
   const cancel = table.children[0].children.find((node) => node.textContent === "jobs.cancel");
   assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "1", "0"]);
   cancel.click();
   assert.deepEqual(cancelled, ["job-1"]);
   assert.ok(nodes.some((node) => node.textContent === "jobs.clearFilters"));
+});
+
+test("jobs view keeps indeterminate progress bars value-less", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const nodes = renderJobsPage({
+    document,
+    copy: (key) => key,
+    statusMessage: (_document, text) => text,
+    markFocusable: () => {},
+    locale: "en",
+    pageProject: null,
+    filter: "all",
+    jobs: [
+      { job_id: "job-a", state: "running", plan_id: "plan-a", kind: "production", progress: { completed_nodes: 1, total_nodes: 3, indeterminate: false } },
+      { job_id: "job-b", state: "queued", plan_id: "plan-b", kind: "production", progress: { completed_nodes: 0, total_nodes: 0, indeterminate: true } }
+    ],
+    jobsState: "ready",
+    hasProject: true,
+    detailId: null,
+    detailState: "idle",
+    details: null,
+    cancelState: "idle",
+    cancelOutcome: null,
+    onFilterChange: () => {},
+    onClearFilters: () => {},
+    onCancelJob: () => {},
+    onToggleDetail: () => {}
+  });
+  const rows = nodes.find((node) => node.className === "delivery-table").children;
+  const firstBar = rows[0].children.find((node) => node.className === "job-progress").children.find((node) => node.tagName === "progress");
+  assert.equal(firstBar.max, 3);
+  assert.equal(firstBar.value, 1);
+  assert.equal(firstBar.getAttribute("data-progress"), "determinate");
+  const secondProgress = rows[1].children.find((node) => node.className === "job-progress");
+  const secondBar = secondProgress.children.find((node) => node.tagName === "progress");
+  assert.equal(secondProgress.children[0].textContent, "jobs.progressIndeterminate");
+  assert.equal(secondBar.value, undefined);
+  assert.equal(secondBar.getAttribute("value"), null);
+  assert.equal(secondBar.getAttribute("data-progress"), "indeterminate");
+  assert.equal(secondBar.getAttribute("aria-valuetext"), "jobs.progressIndeterminate");
 });
 
 test("materials view renders dynamic assets and detects attached purpose", () => {

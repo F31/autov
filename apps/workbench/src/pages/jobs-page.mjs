@@ -75,7 +75,7 @@ export function renderJobsPage({
     table.className = "delivery-table";
     for (const job of visibleJobs) {
       const row = element(document, "article");
-      row.className = "delivery-row";
+      row.className = "delivery-row job-row";
       const jobHeading = element(document, "h3", job.job_id);
       jobHeading.setAttribute("aria-level", "2");
       row.append(jobHeading);
@@ -85,12 +85,36 @@ export function renderJobsPage({
       row.append(stateLabel);
       row.append(element(document, "p", copy(`jobs.kind.${job.kind ?? "operation"}`)));
       const progress = job.progress ?? {};
-      row.append(element(document, "p", progress.indeterminate
+      const completedNodes = Number(progress.completed_nodes);
+      const totalNodes = Number(progress.total_nodes);
+      const hasFiniteTotal = Number.isFinite(completedNodes) && Number.isFinite(totalNodes) && totalNodes > 0;
+      const indeterminate = Boolean(progress.indeterminate) || !hasFiniteTotal;
+      const progressText = indeterminate
         ? copy("jobs.progressIndeterminate")
         : copy("jobs.progress", {
           completed: progress.completed_nodes ?? 0,
           total: progress.total_nodes ?? 0
-        })));
+        });
+      const progressWrap = element(document, "div");
+      progressWrap.className = "job-progress";
+      progressWrap.append(element(document, "p", progressText));
+      const progressBar = element(document, "progress");
+      progressBar.className = "job-progress-bar";
+      progressBar.setAttribute("aria-label", copy("jobs.progressBarLabel"));
+      progressBar.setAttribute("aria-valuetext", progressText);
+      progressBar.setAttribute("data-state", job.state);
+      if (indeterminate) {
+        progressBar.setAttribute("data-progress", "indeterminate");
+      } else {
+        const value = Math.max(0, Math.min(totalNodes, completedNodes));
+        progressBar.max = totalNodes;
+        progressBar.value = value;
+        progressBar.setAttribute("max", totalNodes);
+        progressBar.setAttribute("value", value);
+        progressBar.setAttribute("data-progress", "determinate");
+      }
+      progressWrap.append(progressBar);
+      row.append(progressWrap);
       if (progress.phase) row.append(element(document, "p", copy("jobs.phase", { phase: progress.phase })));
       row.append(element(document, "p", job.terminal_reason ?? ""));
       if (!["succeeded", "failed", "cancelled", "cancelling"].includes(job.state)) {

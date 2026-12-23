@@ -113,3 +113,5 @@
 
 - **R4-UI-24 已实施并验收**（2026-12-23）：项目列表/卡片切换；见 [R4-UI-24 回执](S1-2026-12-23-v096-r4-ui-24-projects-view-toggle.md)。下一项按顺序为 R4-UI-25 任务进度条。
 - 验证时 Host head 为 Revision 21（此前 17:12 的 5 次 adopt，非本轮视图切换引起），全桌面截图基线已统一重拍为 Rev21。
+
+- **R4-UI-25 已实施并验收**（2026-12-23）：任务中心真实进度条，原生 progress/max/value/aria、indeterminate 无值、job-row 等宽；见 [R4-UI-25 回执](S1-2026-12-23-v096-r4-ui-25-jobs-progress.md)。下一项 R4-UI-26 首页入口。

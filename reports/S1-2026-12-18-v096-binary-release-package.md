@@ -744,3 +744,6 @@
 
 ## 2026-12-23 R4-UI-24 projects view toggle
 - desktop4m13s；zip 26,148,191 bytes SHA-256 b6b67e73107abcff14f077c340dfc040258f8784ef50d83f5f6a7980c9d4b388；Host38328/desktop41036。Node238/Rust391/OpenSpec8。Rev21 baseline recapture（external adopter）。
+
+## 2026-12-23 R4-UI-25 jobs progress
+- desktop5m24s；zip 26,149,018 bytes SHA-256 5e864dd9ef1b734e1671a2d8ae470c3c741c5291843be9cbef889966caec2e7e；Host39888/desktop46960；Node239/OpenSpec8。

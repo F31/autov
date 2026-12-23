@@ -1744,3 +1744,38 @@ body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }
 .project-list .project-card h3 { flex: 1 0 100%; font-size: 13px; }
 .project-list .project-card p { margin: 0; }
 .project-list .project-card .primary { margin-top: 0; margin-left: auto; }
+
+/* R4-UI-25: real job progress bar (native progress, indeterminate stays indeterminate) */
+.job-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.job-progress-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #29313f;
+  color: var(--blue);
+}
+.job-progress-bar::-webkit-progress-bar { background: #29313f; border-radius: 999px; }
+.job-progress-bar::-webkit-progress-value { background: var(--blue); border-radius: 999px; }
+.job-progress-bar[data-state="succeeded"]::-webkit-progress-value { background: var(--mint); }
+.job-progress-bar[data-state="failed"]::-webkit-progress-value,
+.job-progress-bar[data-state="cancelled"]::-webkit-progress-value { background: var(--red); }
+.job-progress-bar[data-progress="indeterminate"] {
+  background: linear-gradient(90deg, #29313f 0 30%, var(--blue) 30% 55%, #29313f 55% 100%);
+  background-size: 200% 100%;
+  animation: job-progress-shimmer 1.6s linear infinite;
+}
+.delivery-row.job-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+@keyframes job-progress-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}

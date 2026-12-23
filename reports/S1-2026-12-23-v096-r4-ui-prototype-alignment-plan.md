@@ -441,3 +441,7 @@ D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/
 ## 25. R4-UI-24 我的项目 列表/卡片切换（2026-12-23）
 
 已实现 UI-only `viewMode`（grid|list，默认 grid）与 accessible toggle（role=group、aria-pressed、focus key）。同一 project card 数据切 `.project-grid`/`.project-list`，搜索/状态/草稿筛选与操作不变；跨页面保持 UI 状态，未写 Host。D4 真机 11 项目 grid↔list 切换、aria、导航返回保持、无 overflow；D6 list 11 项无 x/y overflow；D4 list axe 0 violations。构建 b6b67e73 desktop4m13s zip26,148,191 Host38328/desktop41036；Node238/Rust391/OpenSpec8。注意：验证时 Host head 已为 Revision21（17:12 的 5 次 workbench-adopt；早于本轮），全桌面基线已按 Rev21 重拍。报告 [R4-UI-24](../../../reports/S1-2026-12-23-v096-r4-ui-24-projects-view-toggle.md)。下一项 R4-UI-25 任务进度条。
+
+## 26. R4-UI-25 任务中心真实进度条（2026-12-23）
+
+任务行 `.job-progress` 内加原生 `<progress class=job-progress-bar>`：max/value=total/completed_nodes，indeterminate/无有效 total 不设 value；aria-label/aria-valuetext、data-state、data-progress；job-row 三列固定1.3/1/1防长 terminal_reason 挤窄。真机2 job：failed 0/2、succeeded2/2；D4 bar274×5、D6 240×5；无 overflow；D4 axe violations0/incomplete1。Node239；构建5e864dd9 desktop5m24s zip26,149,018 Host39888/desktop46960；matrix 60→19变（jobs6实质+13微漂移，state不变）。报告 [R4-UI-25](../../../reports/S1-2026-12-23-v096-r4-ui-25-jobs-progress.md)。下一项 R4-UI-26 首页创建目标/导入入口。

@@ -1249,3 +1249,6 @@
 
 ## 2026-12-23 R4-UI-24 projects list/card toggle
 - projectOps viewMode grid/list; accessible toggle role=group + aria-pressed + focus keys; same project card data. D4 11 projects switch / nav persist / no overflow; D6 list 11 no overflow; list axe 0 violations. Node238, build b6b67e73 desktop4m13s zip26,148,191 Host38328/desktop41036. Baselines re-captured at Rev21 (adopt events at 17:12). Report reports/S1-2026-12-23-v096-r4-ui-24-projects-view-toggle.md.
+
+## 2026-12-23 R4-UI-25 job progress bars
+- jobs-page native progress (max/value real total/completed_nodes; indeterminate value-less text+aria); i18n progressBarLabel; job-row fixed columns for equal 274px (D4)/240px (D6) bars. Axe0 violations, D4/D6 no overflow. Node239. Build5e864dd9 desktop5m24s zip26,149,018 Host39888/desktop46960. Matrix jobs6 substantive changes +13 small drift, state same Rev21. See reports/S1-2026-12-23-v096-r4-ui-25-jobs-progress.md.
