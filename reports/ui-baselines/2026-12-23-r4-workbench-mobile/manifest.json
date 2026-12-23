@@ -200,5 +200,7 @@
         }
       }
     }
-  ]
+  ],
+  "sourceDirty": true,
+  "captureNote": "Captured from the working tree containing the mobile single-column recovery after sourceCommit 272106c"
 }
