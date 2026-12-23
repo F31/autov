@@ -433,3 +433,7 @@ M2 `.delivery-row` 无移动断点，h3/多个 p 宽度0、detail按钮21×136 �
 ## 23. 桌面短窗口优化 D6（2026-12-23，mobile 回退后）
 
 D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/note41 占满。加 `@media (min-width:901px) and (max-height:700px) { .mainpane > p {display:none} }`；D6 timeline stage 174→215、animation 359→400，D1–D5 与回退后捕获逐 hash 相同，全部0 overflow。重拍 current/matrix/variants/overlays/faults/fault-export 桌面基线（current same1 changed5; matrix 39/21; variants34/14; overlays4/14; faults6/0; fault-export2/4）。报告 [D6 桌面优化](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)。构建 786e68de desktop4m55s zip26,147,358 Host19724/desktop48264；Node237/Rust391/OpenSpec8。移动端仍已撤销/不在范围。
+
+## 24. 当前实现 vs R4 原型/指南/技术方案：下一轮差距分析（2026-12-23）
+
+已形成新的桌面-only 差距分析与后续任务计划，见 [下一轮 UI 差距分析与计划](../../../reports/S1-2026-12-23-v096-r4-ui-next-gap-analysis-and-plan.md)。重点剩余：首页创建目标/导入入口（G1）、项目列表/卡片切换（G2）、左栏按视图上下文（G3）、modal/dialog 体系（G4）、任务进度可视化（G5）、candidate 预演卡片（G6）、真实预览/缩略图（G7，依赖 renderer）、a11y incomplete/键盘读屏验收（G8/G9）。原型 demo 的 kits/knowledge/packs/candidates 不在未获合同前新增。建议先做 R4-UI-24→25→26→27→28→质量门禁。
