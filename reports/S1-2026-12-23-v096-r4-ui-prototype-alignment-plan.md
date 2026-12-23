@@ -233,3 +233,23 @@
 - 未覆盖：>1360 的 icon+label 显示态因屏幕宽度受限未实际截图；完整六档截图基线仍待自动截图工具。
 
 构建：desktop 5m11s，zip 26,135,597 bytes SHA-256 `3ed135cc573cb44cf4cc79a7780a86db6ec71179d0bbd6765a294432d53cad5b`；Host 35520 / desktop 55644。
+
+### R4-UI-20c 实施回执（2026-12-23）
+
+已实施：
+- `workspace-ui-controller.mjs`：新增纯 UI `leftTab`（`structure` / `drafts`，切项目重置 structure）。
+- `app.mjs`：向左栏传 `leftPaneOpen / leftTab / onChangeLeftTab / onCollapseLeftPane / onSelectLayer / checks`。
+- `workbench-project-bar.mjs`：projectbar 的 toggle 只在左栏收起时渲染（作为“显示左栏”恢复入口）；展开时由左栏 header 的同一 `data-focus-key=left.toggle` 折叠按钮负责，避免重复焦点键。
+- `workbench-left-pane.mjs`：header 增加 `结构` / `草稿` tablist 与折叠按钮；结构面板显示真实场景→当前场景的 layer 树（层类型、选中态、sceneIssueSummary 问题徽标、原添加/删除按钮）；草稿 textarea/保存/冲突/恢复提示移入草稿 tab。inactive 面板用 `is-inactive` + aria-hidden。
+- CSS：left-pane 固定 header、tabs、树行、选中态、层行 ellipsis；无新业务状态。
+- i18n：新增 leftPane.tabsLabel/structure/drafts/noLayers/layerRow。
+- tests：左栏测试适配嵌套 DOM，新增 20c 树/tab/collapse 用例。Node **230 passed / 0 failed**。
+
+真实 GUI 验证（protocol20）：
+- 左栏 header：Tab「结构」selected=true，「草稿」selected=false；`收起左栏` button in left pane。
+- 结构树显示 3 个场景，当前 scene 展开显示「文本 · layer-1797821152224-3」；其余场景保持折叠。
+- 点击草稿 tab：草稿内容 textarea + 保存草稿 + 未采用草稿状态可见，结构树隐藏；切回结构正常。
+- 通过 ExpandCollapse.Collapse 收起：左栏消失，projectbar 出现「显示左栏」；Expand 后 tabs/树恢复。
+- 窗口未改变。
+
+构建：desktop 5m03s；zip 26,137,890 bytes SHA-256 `7ca8de3500bd1cadf662e91e92f766bc0042f979f088b562ec815f8b326ddf6c`；Host 53644 / desktop 50148。

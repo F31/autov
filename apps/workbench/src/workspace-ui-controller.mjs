@@ -6,6 +6,7 @@ export function createWorkspaceUiController({ render }) {
   let newLayerText = "";
   let toolPanel = null;
   let closedLeftViews = new Set(["storyboard"]);
+  let leftTab = "structure";
 
   return {
     get activePage() { return activePage; },
@@ -13,6 +14,10 @@ export function createWorkspaceUiController({ render }) {
     get assistantPinned() { return assistantPinned; },
     get newLayerText() { return newLayerText; },
     get toolPanel() { return toolPanel; },
+    get leftTab() { return leftTab; },
+    setLeftTab(tab) {
+      if (tab === "structure" || tab === "drafts") leftTab = tab;
+    },
     isLeftPaneOpen(view) {
       return !closedLeftViews.has(view);
     },
@@ -58,6 +63,7 @@ export function createWorkspaceUiController({ render }) {
       newLayerText = "";
       toolPanel = null;
       closedLeftViews = new Set(["storyboard"]);
+      leftTab = "structure";
     }
   };
 }

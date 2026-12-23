@@ -91,7 +91,7 @@ export function renderWorkbenchProjectBar({
     nav.append(button);
   }
   projectbar.append(nav);
-  if (typeof onToggleLeftPane === "function") {
+  if (typeof onToggleLeftPane === "function" && !leftPaneOpen) {
     const leftToggle = element(document, "button", copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show"));
     leftToggle.className = "top-action left-toggle";
     leftToggle.type = "button";

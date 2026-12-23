@@ -868,12 +868,12 @@ test("left workbench pane forwards draft and scene/layer creation intents", () =
     onRemoveScene: (id) => calls.push(`remove-scene:${id}`),
     onAddImageLayer: (id, ref) => calls.push(`add-image:${id}:${ref.asset_id}`)
   });
-  const draftInput = parent.children.find((node) => node.tagName === "textarea");
+  const draftInput = flattenNodes(parent).find((node) => node.tagName === "textarea");
   draftInput.value = "Draft";
   for (const listener of draftInput.listeners) if (listener.type === "input") listener.listener();
   assert.deepEqual(calls, ["draft:Draft"]);
-  parent.children.find((node) => node.textContent === "sceneList.addTextLayer").click();
-  parent.children.find((node) => node.textContent === "sceneList.addImageLayer").click();
+  flattenNodes(parent).find((node) => node.textContent === "sceneList.addTextLayer").click();
+  flattenNodes(parent).find((node) => node.textContent === "sceneList.addImageLayer").click();
   assert.deepEqual(calls.slice(1), ["add-text:scene-1", "add-image:scene-1:asset-1"]);
 });
 
@@ -1046,13 +1046,13 @@ test("left workbench pane offers draft refresh only for sequence conflicts", () 
   };
   const conflictPane = new Button("aside");
   appendWorkbenchLeftPane(conflictPane, common);
-  const refresh = conflictPane.children.find((node) => node.tagName === "button" && node.textContent === "drafts.refresh");
+  const refresh = flattenNodes(conflictPane).find((node) => node.tagName === "button" && node.textContent === "drafts.refresh");
   assert.ok(refresh);
   refresh.click();
   assert.deepEqual(calls, ["refresh"]);
   const storagePane = new Button("aside");
   appendWorkbenchLeftPane(storagePane, { ...common, saveErrorKey: "drafts.errorStorage" });
-  assert.equal(storagePane.children.some((node) => node.textContent === "drafts.refresh"), false);
+  assert.equal(flattenNodes(storagePane).some((node) => node.textContent === "drafts.refresh"), false);
 });
 
 test("brief workspace renders editable goal fields and forwards input, save and storyboard intents", () => {
@@ -1528,4 +1528,56 @@ test("unsupported render track count ignores muted audio and empty tracks", () =
     { kind: "caption", muted: true, items: [{}] },
     { kind: "overlay", muted: false, items: [] }
   ]), 2);
+});
+
+test("left pane exposes structure and draft tabs, a real scene/layer tree and a collapse control", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  const calls = [];
+  appendWorkbenchLeftPane(parent, {
+    document,
+    copy: (key, params = {}) => `${key}:${params.id ?? params.count ?? ""}`,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    project: { draftSummary: { draft_count: 0 } },
+    drafts: [],
+    draftText: "",
+    saveState: "idle",
+    draftStale: false,
+    recoveredNotice: false,
+    scenes: [
+      {
+        id: "scene-1",
+        layers: [{ id: "layer-1", content: { kind: "text", text: "Hello" } }],
+        duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }
+      },
+      { id: "scene-2", layers: [], duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } } }
+    ],
+    selection: { kind: "object", sceneId: "scene-1", objectId: "layer-1" },
+    newLayerText: "",
+    leftTab: "structure",
+    onChangeLeftTab: (tab) => calls.push(`tab:${tab}`),
+    onCollapseLeftPane: () => calls.push("collapse"),
+    onSelectLayer: (sceneId, layerId) => calls.push(`layer:${sceneId}:${layerId}`),
+    onSelectScene: (id) => calls.push(`scene:${id}`),
+    onDraftInput: () => {}, onSaveDraft: () => {}, onDiscardRecovery: () => {},
+    onNewLayerText: () => {}, onAddScene: () => {}, onAddTextLayer: () => {},
+    onAddRectLayer: () => {}, onRemoveScene: () => {}, onAddImageLayer: () => {}
+  });
+  const nodes = flattenNodes(parent);
+  const structureTab = nodes.find((node) => node.textContent === "leftPane.structure:");
+  const draftTab = nodes.find((node) => node.textContent === "leftPane.drafts:");
+  assert.equal(structureTab.getAttribute("aria-selected"), "true");
+  assert.equal(draftTab.getAttribute("aria-selected"), "false");
+  const draftPanel = nodes.find((node) => String(node.className).includes("draft-panel"));
+  assert.equal(draftPanel.getAttribute("aria-hidden"), "true");
+  const layer = nodes.find((node) => String(node.className).includes("layer-tree-row"));
+  assert.ok(layer);
+  assert.equal(layer.getAttribute("aria-pressed"), "true");
+  assert.equal(layer.getAttribute("aria-label"), "leftPane.layerRow:layer-1");
+  layer.click();
+  assert.equal(nodes.find((node) => node.getAttribute("data-icon") === "panel").getAttribute("aria-expanded"), "true");
+  nodes.find((node) => node.getAttribute("data-icon") === "panel").click();
+  draftTab.click();
+  assert.deepEqual(calls, ["layer:scene-1:layer-1", "collapse", "tab:drafts"]);
 });

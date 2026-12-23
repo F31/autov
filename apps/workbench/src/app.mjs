@@ -729,6 +729,23 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         selection: context.selection,
         newLayerText: workspaceUi.newLayerText,
         attachedImage,
+        leftPaneOpen,
+        leftTab: workspaceUi.leftTab,
+        checks: checksController.checks,
+        onChangeLeftTab: (tab) => {
+          workspaceUi.setLeftTab(tab);
+          render();
+        },
+        onCollapseLeftPane: () => {
+          workspaceUi.toggleLeftPane(context.view);
+          render();
+        },
+        onSelectLayer: (sceneId, layerId) => {
+          void draftsController.flush();
+          context = selectContext(context, { kind: "object", sceneId, objectId: layerId });
+          rememberCurrentPosition();
+          render();
+        },
         onDraftInput: (value) => draftsController.input(value),
         onSaveDraft: () => void draftsController.save(),
         onRefreshDrafts: () => { void draftsController.load(); },

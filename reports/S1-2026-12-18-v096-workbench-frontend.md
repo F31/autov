@@ -1177,3 +1177,6 @@
 
 ## 2026-12-23 R4-UI-20b 顶栏 mode-pills 与紧凑图标按钮
 - view-tabs 改圆角 mode-pills（保留 class/aria）；projectbar nowrap；actions 分组；checks/candidates/export/assistant/left-toggle 加 data-icon+aria-label+title+CSS mask；≤1360 只显示 32×32 图标。Node 229/OpenSpec8. 实测1280 CSS 0 action 48px physical，960 CSS 顶栏单行且最右右界1466<1490；恢复窗口。desktop5m11s，zip 26,135,597 bytes SHA-256 3ed135cc573cb44cf4cc79a7780a86db6ec71179d0bbd6765a294432d53cad5b；Host35520/desktop55644。
+
+## 2026-12-23 R4-UI-20c 左栏信息架构
+- workspaceUi leftTab；左栏 header 结构/草稿 tabs + 折叠；真实 scene→layer 树（类型/选中/issue 徽标）；草稿 textarea 移入草稿 tab；projectbar 仅在收起时显示“显示左栏”。Node 230 passed；真实 CUA 验证 tabs/层树/折叠恢复。desktop5m03s zip 26,137,890 bytes SHA-256 7ca8de3500bd1cadf662e91e92f766bc0042f979f088b562ec815f8b326ddf6c；Host53644/desktop50148。

@@ -711,3 +711,6 @@
 
 ## 2026-12-23 R4-UI-20b topbar
 - desktop5m11s；zip 26,135,597 字节 SHA-256 3ed135cc573cb44cf4cc79a7780a86db6ec71179d0bbd6765a294432d53cad5b；Host35520/desktop55644。Node229/Rust391/OpenSpec8。UIA 1280/960 CSS 顶栏验证通过。
+
+## 2026-12-23 R4-UI-20c left pane
+- desktop5m03s；zip 26,137,890 字节 SHA-256 7ca8de3500bd1cadf662e91e92f766bc0042f979f088b562ec815f8b326ddf6c；Host53644/desktop50148。Node230/Rust391/OpenSpec8。CUA 验证结构/草稿 tabs、层树、折叠恢复。
