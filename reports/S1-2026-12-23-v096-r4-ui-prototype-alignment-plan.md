@@ -285,3 +285,17 @@
 - 点击镜头 2 后 card aria-pressed=true，下方详情更新；镜头文本与 scene id 均来自真实 Revision。
 
 构建：desktop 5m08s；zip 26,139,198 bytes SHA-256 `99a37d3505a6e2a7e2999010a9a75f894d0f9493c943447df6176f633b0a253a`；Host 50500 / desktop 12152。
+
+### R4-UI-20f 实施回执（2026-12-23）
+
+已实施：
+- `app.mjs`：右侧内容改为 `inspector-head`（kicker「当前编辑」、`panel.<view>` 标题、当前真实选区摘要）与 `.inspector-body`；brief/storyboard/animation/timeline 所有 inspector 调用改投 `inspector-body`，回调与组件参数不变。
+- `styles.css`：rightpane flex column + header 固定 / body 独立滚动；统一 inspector section 间距和 border、summary 双列卡、field/helper/primary 节奏与文本区域；原 `inspector-section`、`inspector-danger`、clip fields 保留语义。
+- `i18n.mjs`：新增 `inspector.kicker` 中英。
+- `app.test`：view-switch 测试逐视图断言 inspector-head / inspector-body 存在并包含 Inspector 文案。Node **232 passed / 0 failed**。
+
+真实 GUI（protocol20 Rev16 脚本分镜）：
+- 右栏可见 `当前编辑` kicker、`镜头编辑` 标题，body 内 `镜头详情` 仍存在；
+- 原有选择、镜头操作与输入均由 Node/app 测试覆盖，没有因包装重构而移出。
+
+构建：desktop 4m48s；zip 26,139,758 bytes SHA-256 `90d88403bda985a6c80cbbe0104e6f3b59c01669719c3378dad4783323f6a66e`；Host 13916 / desktop 21028。

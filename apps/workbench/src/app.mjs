@@ -980,16 +980,26 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         center.append(element(document, "p", copy("stage.note")));
       }
 
-      right.append(element(document, "h2", copy(`panel.${context.view}`)));
+      const inspectorHeader = element(document, "div");
+      inspectorHeader.className = "inspector-head";
+      const inspectorKicker = element(document, "p", copy("inspector.kicker"));
+      inspectorKicker.className = "inspector-kicker";
+      const inspectorTitle = element(document, "h2", copy(`panel.${context.view}`));
+      const inspectorTarget = element(document, "p", copy(selected.key, { id: selected.id }));
+      inspectorTarget.className = "inspector-target";
+      inspectorHeader.append(inspectorKicker, inspectorTitle, inspectorTarget);
+      const inspectorBody = element(document, "div");
+      inspectorBody.className = "inspector-body";
+      right.append(inspectorHeader, inspectorBody);
       if (context.view === "brief") {
-        right.append(...renderBriefInspector({
+        inspectorBody.append(...renderBriefInspector({
           document,
           copy,
           goal: project?.goal ?? null
         }));
       } else if (context.view === "storyboard") {
         if (selectedTextLayer) {
-          appendTextInspector(right, {
+          appendTextInspector(inspectorBody, {
             document,
             copy,
             markFocusable,
@@ -1005,7 +1015,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             onPreviewText: () => void candidate.previewTextRewrite(selectedScene.id, selectedTextLayer.id)
           });
         } else if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
-          appendSceneDurationInspector(right, {
+          appendSceneDurationInspector(inspectorBody, {
             document,
             copy,
             markFocusable,
@@ -1018,12 +1028,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
           });
         } else {
-          right.append(element(document, "p", copy("inspector.selectTarget")));
+          inspectorBody.append(element(document, "p", copy("inspector.selectTarget")));
         }
       } else if (context.view === "animation") {
         if (!selectedLayer && selectedScene && context.selection.kind === "scene") {
           if (selectedFixedDuration) {
-            appendSceneDurationInspector(right, {
+            appendSceneDurationInspector(inspectorBody, {
               document,
               copy,
               markFocusable,
@@ -1036,10 +1046,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
               onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
             });
           } else {
-            right.append(element(document, "p", copy("inspector.selectTarget")));
+            inspectorBody.append(element(document, "p", copy("inspector.selectTarget")));
           }
         } else {
-          appendAnimationInspector(right, {
+          appendAnimationInspector(inspectorBody, {
             document,
             copy,
             markFocusable,
@@ -1084,7 +1094,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             return kind.startsWith("text/") || kind === "application/x-subrip";
           })
         };
-        right.append(...renderTimelineInspector({
+        inspectorBody.append(...renderTimelineInspector({
           document,
           copy,
           markFocusable,

@@ -1343,3 +1343,76 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 @media (max-width: 700px) {
   .script-workspace .script-index { grid-template-columns: 1fr; }
 }
+
+/* R4-UI-20f: unified inspector header, scrolling body and section rhythm */
+.rightpane.pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.inspector-head {
+  flex: none;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.inspector-kicker {
+  margin: 0 0 4px !important;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.inspector-head h2 { margin: 0 0 3px; font-size: 19px; line-height: 1.35; font-weight: 680; }
+.inspector-target {
+  margin: 2px 0 0 !important;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 16px;
+}
+.inspector-body > p { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.65; }
+.inspector-body > h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.inspector-body .inspector-section {
+  padding: 0 0 12px;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+.inspector-body .inspector-section:last-child { border-bottom: 0; padding-bottom: 0; }
+.inspector-body .inspector-section > h3 { margin: 0 0 8px; font-size: 13px; line-height: 1.4; }
+.inspector-body .inspector-section > h4 { margin: 14px 0 6px; color: var(--sub); font-size: 11px; }
+.inspector-body .inspector-section > p { margin: 4px 0; color: var(--sub); font-size: 11px; line-height: 1.55; }
+.inspector-body .inspector-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+  padding: 10px 11px !important;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+.inspector-body .inspector-summary > p { margin: 0; font-size: 10px; line-height: 1.5; }
+.inspector-body .inspector-danger { border-bottom: 0; padding-bottom: 0; }
+.inspector-body .field { margin-top: 4px; }
+.inspector-body .inspector-text { min-height: 96px; }
+.inspector-body .inspector-clip-field { margin: 0; }
+.inspector-body .inspector-clip-field > span { color: var(--sub); font-size: 10px; }
+.inspector-body .primary { align-self: flex-start; min-height: 34px; }

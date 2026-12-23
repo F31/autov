@@ -1186,3 +1186,6 @@
 
 ## 2026-12-23 R4-UI-20e 分镜16:9 shot cards
 - script-workspace 用真实 layer 数据生成 scene-shot-thumb 16:9 预视；卡片含镜头编号/时长/图层/口播/问题徽标；布局上方网格下方详情；修复 flex align-items 后 1280 CSS 3列、279 CSS 卡宽。Node232 passed，真机镜头2点选选中。desktop5m08s zip 26,139,198 bytes SHA-256 99a37d3505a6e2a7e2999010a9a75f894d0f9493c943447df6176f633b0a253a；Host50500/desktop12152。
+
+## 2026-12-23 R4-UI-20f Inspector 统一视觉语法
+- 右栏 inspector-head（kicker 当前编辑、panel.view、当前选区摘要）+ inspector-body 独立滚动；section 间距/summary 双列/字段/主操作统一。Node232 passed；真机 Rev16 显示“当前编辑 / 镜头编辑”，body 原镜头详情仍在。desktop4m48s zip 26,139,758 bytes SHA-256 90d88403bda985a6c80cbbe0104e6f3b59c01669719c3378dad4783323f6a66e；Host13916/desktop21028。

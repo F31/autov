@@ -720,3 +720,6 @@
 
 ## 2026-12-23 R4-UI-20e shot cards
 - desktop5m08s；zip 26,139,198 字节 SHA-256 99a37d3505a6e2a7e2999010a9a75f894d0f9493c943447df6176f633b0a253a；Host50500/desktop12152。Node232/Rust391/OpenSpec8。真机3列shot card。
+
+## 2026-12-23 R4-UI-20f inspector
+- desktop4m48s；zip 26,139,758 字节 SHA-256 90d88403bda985a6c80cbbe0104e6f3b59c01669719c3378dad4783323f6a66e；Host13916/desktop21028。Node232/Rust391/OpenSpec8。
