@@ -1231,3 +1231,6 @@
 
 ## 2026-12-23 axe incomplete review
 - filter-bar role=group fixes aria-prohibited-attr; D4/M2 incomplete 23/14→19/10 (all color-contrast); violations remain0. Build 6fa92df7 desktop4m51s zip26,147,662; Host36740/desktop976. See reports/S1-2026-12-23-v096-r4-ui-accessibility-incomplete-review.md.
+
+## 2026-12-23 manual contrast review
+- light storyboard shot-empty 2.42–2.79 → #b0b9c9 7.54–8.68; variants +light-storyboard/light-animation → 8/48; D4 variants axe 0 violations. Build bf51273d desktop5m25s zip26,147,656; Host43680/desktop36416. See reports/S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md.

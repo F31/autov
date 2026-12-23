@@ -1764,3 +1764,4 @@ body.expert .expert-only { display: revert !important; }
 .timeline .timeline-row.unbound { opacity: 1; }
 body.light { --muted: #566278; }
 body.light .mainpane > p { color: var(--sub); }
+body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }

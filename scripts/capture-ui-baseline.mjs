@@ -35,7 +35,10 @@ const requestedViewportIds = option("--viewports", null)?.split(",").map((item) 
 const stateMode = option("--states", "current");
 const viewStates = ["workbench-brief", "workbench-storyboard", "workbench-animation", "workbench-timeline"];
 const pageStates = ["home", "projects", "materials", "jobs", "delivery", "settings"];
-const variantStates = ["light-timeline", "light-home", "expert-candidate", "assistant-open", "focus-theme", "hover-project"];
+const variantStates = [
+  "light-timeline", "light-home", "light-storyboard", "light-animation",
+  "expert-candidate", "assistant-open", "focus-theme", "hover-project"
+];
 const overlayStates = ["checks-open", "export-open", "project-menu-open"];
 const stateSets = {
   views: viewStates,
@@ -229,6 +232,14 @@ async function activateVariant(stateId) {
     await ensureTheme("light");
     await ensureExpert(false);
     await activateState("home");
+  } else if (stateId === "light-storyboard") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("workbench-storyboard");
+  } else if (stateId === "light-animation") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("workbench-animation");
   } else if (stateId === "expert-candidate") {
     await ensureTheme("dark");
     await ensureExpert(true);

@@ -80,12 +80,16 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 
 ## 构建 / 验证
 
-- desktop 最终 a11y 构建（含 filter-bar role=group）：4m51s；zip 26,147,662 字节；SHA-256 `6fa92df7602702ac00697d97d8e9231d1d3ebb72353374338ce1664778f1fdf5`
-- Host 36740 / desktop 976
+- desktop 最终 a11y 构建（含 filter-bar role=group 与 light-storyboard shot-empty 对比修复）：5m25s；zip 26,147,656 字节；SHA-256 `bf51273d7af8fc9fcb874cd3ac24af04e4236575658229831a73f5516c90d2c3`
+- Host 43680 / desktop 36416
 - Node 237 passed；Rust 391 passed / 2 ignored；OpenSpec strict 8 passed
 
 ## 边界
 
-- 只对 D4 全 19 状态与 M2 主 10 状态做 axe；未对 D1–D3/D5–D6 全部状态复审。
+- 只对 D4 全 19 状态与 M2 主 10 状态做 axe；后续 variants 扩为 8 状态（48 张）并单独做 D4 8 状态审计（0 violations）；未对 D1–D3/D5–D6 全部状态复审。
 - incomplete 已按 reason 分类（见复核报告）；剩余 color-contrast 仍需逐像素/视觉复核，未做逐张视觉审查。
 - screenshot baseline 已在后续刷新为 `3b86d79`：见 [基线刷新报告](S1-2026-12-23-v096-r4-ui-baseline-refresh.md)。
+
+## 后续：手动对比复核与 light 补漏
+
+[手动对比复核报告](S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md) 按 gradient stops 人工计算主要渐变类；发现并修复 light storyboard `.shot-empty` 对比 2.42–2.79 → 7.54–8.68。variants 扩为 light-timeline/light-home/light-storyboard/light-animation/expert-candidate/assistant-open/focus-theme/hover-project 8 状态 × D1–D6=48 张；D4 8 状态 axe 0 violations / 8 incomplete（各1）。`reports/ui-audits/2026-12-23-r4-axe/after-d4-variants-axe.json`。最终构建 bf51273d、zip 26,147,656、Host43680/desktop36416。

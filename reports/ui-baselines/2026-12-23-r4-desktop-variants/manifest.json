@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-matrix.v1",
-  "capturedAt": "2026-12-23T05:54:21.330Z",
-  "sourceCommit": "3b86d79",
+  "capturedAt": "2026-12-23T07:59:59.942Z",
+  "sourceCommit": "0688c31",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -9,6 +9,8 @@
   "states": [
     "light-timeline",
     "light-home",
+    "light-storyboard",
+    "light-animation",
     "expert-candidate",
     "assistant-open",
     "focus-theme",
@@ -33,6 +35,24 @@
       "expert": false,
       "project": null,
       "revision": null
+    },
+    "light-storyboard": {
+      "title": "映序工作台",
+      "page": "工作台",
+      "view": "脚本分镜",
+      "theme": "light",
+      "expert": false,
+      "project": "R4场景删除撤销验收 ▾",
+      "revision": "Revision 16"
+    },
+    "light-animation": {
+      "title": "映序工作台",
+      "page": "工作台",
+      "view": "动画编辑",
+      "theme": "light",
+      "expert": false,
+      "project": "R4场景删除撤销验收 ▾",
+      "revision": "Revision 16"
     },
     "expert-candidate": {
       "title": "映序工作台",
@@ -78,8 +98,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-timeline-1920x1277.png",
-      "bytes": 202274,
-      "sha256": "9ac289cadfe323d99576a75bb84e48bca282596b9e33859a3b7b4ef46845f82a",
+      "bytes": 202286,
+      "sha256": "8dedc43712282df7a862e333d4cd63c7bf01537f361b61e378e500359fc0fdc8",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -150,8 +170,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-home-1920x1277.png",
-      "bytes": 214965,
-      "sha256": "56315227eddeef333154f1957040d55037bf191ec86cda19dae7d3cdac68bb26",
+      "bytes": 214203,
+      "sha256": "5447af8cda8974e04a63d53d9493038194659d939b037bb3687825b2ae68dd8d",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -194,6 +214,138 @@
           "leftPane": null,
           "rightPane": null,
           "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D1",
+      "stateId": "light-storyboard",
+      "width": 1920,
+      "height": 1277,
+      "screenshot": "D1-light-storyboard-1920x1277.png",
+      "bytes": 141280,
+      "sha256": "243875438be41dc2fa8df121f588102037c7d706ef5ef0b4498e42f78c3f7d17",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "脚本分镜",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1920,
+          "innerHeight": 1277,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1920,
+          "scrollHeight": 1277
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1920,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 1199
+          },
+          "projectbar": {
+            "width": 1854,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1854,
+            "height": 1135
+          },
+          "leftPane": null,
+          "rightPane": {
+            "width": 326,
+            "height": 1135
+          },
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D1",
+      "stateId": "light-animation",
+      "width": 1920,
+      "height": 1277,
+      "screenshot": "D1-light-animation-1920x1277.png",
+      "bytes": 257890,
+      "sha256": "476235c0d43870e46e25a8952a66ec41fb20dbf1075fda263db3e4c4f8f07aaa",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "动画编辑",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1920,
+          "innerHeight": 1277,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1920,
+          "scrollHeight": 1277
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1920,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 1199
+          },
+          "projectbar": {
+            "width": 1854,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1854,
+            "height": 1135
+          },
+          "leftPane": {
+            "width": 216,
+            "height": 1135
+          },
+          "rightPane": {
+            "width": 326,
+            "height": 1135
+          },
+          "stage": {
+            "width": 1312,
+            "height": 996
+          },
           "timeline": null
         }
       }
@@ -276,8 +428,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-assistant-open-1920x1277.png",
-      "bytes": 221371,
-      "sha256": "de30397c1d4bc9a49529244769ffd7e6a3113ea1171d7e49b267ee43f3669803",
+      "bytes": 221382,
+      "sha256": "cfe9b08ea8f5fc9e17f1554c6109f432d328655a9c7b5d7ca6718b52edb85a8a",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -348,8 +500,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-focus-theme-1920x1277.png",
-      "bytes": 192640,
-      "sha256": "8b34e1a4c90e024cd82ebb8a99b9e304d55dfa28ffdbe7a6318762f37003aad1",
+      "bytes": 192656,
+      "sha256": "b3cb9b803c9231b4170ac6fa20eef0610b9df0d649391b3533b1ed862895203f",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -474,8 +626,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-timeline-1440x900.png",
-      "bytes": 182151,
-      "sha256": "7518bee3037f21942b8b5d9ae2516d128b170e7663266922d21032ecafafd895",
+      "bytes": 182169,
+      "sha256": "7abd3bf0366bee716179286aaf8aa5536ef8a8f8012ae06326af2fcd53199a51",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -546,8 +698,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-home-1440x900.png",
-      "bytes": 190989,
-      "sha256": "de7cbe093d736f12dae8fa547aa1dcb46587b05e16a679cf5d23d62198401d68",
+      "bytes": 190844,
+      "sha256": "2f612e58497b9fcdcc3ab0e6893e6d471db8cbad3bfc8eabf84e07140d1a7897",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -590,6 +742,138 @@
           "leftPane": null,
           "rightPane": null,
           "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D2",
+      "stateId": "light-storyboard",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "D2-light-storyboard-1440x900.png",
+      "bytes": 146850,
+      "sha256": "891785de9c79924853556c153dad8851d05a4884a03e234d276bd140fb3e8bd0",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "脚本分镜",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1440,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 822
+          },
+          "projectbar": {
+            "width": 1374,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1374,
+            "height": 757
+          },
+          "leftPane": null,
+          "rightPane": {
+            "width": 300,
+            "height": 757
+          },
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D2",
+      "stateId": "light-animation",
+      "width": 1440,
+      "height": 900,
+      "screenshot": "D2-light-animation-1440x900.png",
+      "bytes": 143746,
+      "sha256": "eadfe991e60c84390d0a7916637f98d9c4834b1aa8bf681787fdd2eeba89104a",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "动画编辑",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1440,
+          "innerHeight": 900,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1440,
+          "scrollHeight": 900
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1440,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 822
+          },
+          "projectbar": {
+            "width": 1374,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1374,
+            "height": 757
+          },
+          "leftPane": {
+            "width": 180,
+            "height": 757
+          },
+          "rightPane": {
+            "width": 300,
+            "height": 757
+          },
+          "stage": {
+            "width": 894,
+            "height": 619
+          },
           "timeline": null
         }
       }
@@ -672,8 +956,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-assistant-open-1440x900.png",
-      "bytes": 205368,
-      "sha256": "8fee74292534b30bcaf52209ba14162262916acf57a4660a93bfa8ec9e2bc772",
+      "bytes": 205385,
+      "sha256": "14aec3cc141ef35f00de38c9db40158004b93e0a2fa8e87e683f1e5bb9b945d8",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -744,8 +1028,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-focus-theme-1440x900.png",
-      "bytes": 176848,
-      "sha256": "c4c32398df6a4bf0c66752b39060215dab9d3844f89d4e408340dffd86d9793d",
+      "bytes": 176864,
+      "sha256": "665a579f38392985d03a1e5943b61e78f1781b7bd327cc3157600f1246a6d1ff",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -870,8 +1154,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-timeline-1366x768.png",
-      "bytes": 151119,
-      "sha256": "038be804a411a948a13d2a478af6642ed32dbca743c15f2636b045045f73dbde",
+      "bytes": 151134,
+      "sha256": "d1fca6459ad51e8205f553e172c854ec2686ce88a2ba3d134b7ce8cf3e2013da",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -992,6 +1276,138 @@
     },
     {
       "id": "D3",
+      "stateId": "light-storyboard",
+      "width": 1366,
+      "height": 768,
+      "screenshot": "D3-light-storyboard-1366x768.png",
+      "bytes": 103127,
+      "sha256": "3b49fdcadf9754b4bf180858ffed06e4db1e881b80f8ef68ff86c2ce077ee2d9",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "脚本分镜",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1366,
+          "innerHeight": 768,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1366,
+          "scrollHeight": 768
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1366,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 690
+          },
+          "projectbar": {
+            "width": 1300,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1300,
+            "height": 625
+          },
+          "leftPane": null,
+          "rightPane": {
+            "width": 300,
+            "height": 625
+          },
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D3",
+      "stateId": "light-animation",
+      "width": 1366,
+      "height": 768,
+      "screenshot": "D3-light-animation-1366x768.png",
+      "bytes": 157400,
+      "sha256": "558a6a0fc68c73f16f58f2b8f4ec36a069e5225f062f3009ba6f592da81290b5",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "动画编辑",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1366,
+          "innerHeight": 768,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1366,
+          "scrollHeight": 768
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1366,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 690
+          },
+          "projectbar": {
+            "width": 1300,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1300,
+            "height": 625
+          },
+          "leftPane": {
+            "width": 180,
+            "height": 625
+          },
+          "rightPane": {
+            "width": 300,
+            "height": 625
+          },
+          "stage": {
+            "width": 820,
+            "height": 487
+          },
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D3",
       "stateId": "expert-candidate",
       "width": 1366,
       "height": 768,
@@ -1068,8 +1484,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-assistant-open-1366x768.png",
-      "bytes": 168569,
-      "sha256": "86a0791d7cd61894f51b024d7f20ce29396a196e25658cb8436dec9bef1c77c2",
+      "bytes": 168584,
+      "sha256": "a1562027f6f7f41e8e6b62ac0309601f3b87ce99736599917085a441a4f5dbd4",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1140,8 +1556,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-focus-theme-1366x768.png",
-      "bytes": 146941,
-      "sha256": "81619104e9f5f01699dbc6ae7ff819dbe77864420f229367d6dbdd4dbd0862e2",
+      "bytes": 146958,
+      "sha256": "29b00eeda7227b8d5a20de885c04f52521ed207b3363f03cdc21b60cdd2c30ae",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1266,8 +1682,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-timeline-1280x820.png",
-      "bytes": 174882,
-      "sha256": "731447046518a74925bcff9f597e4e509004c220608d605b14b7491543b85692",
+      "bytes": 174908,
+      "sha256": "fcca386e9e982582a177351cd7d354a8a75b1712020697e9eece24ae93b8d8c8",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1382,6 +1798,138 @@
           "leftPane": null,
           "rightPane": null,
           "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D4",
+      "stateId": "light-storyboard",
+      "width": 1280,
+      "height": 820,
+      "screenshot": "D4-light-storyboard-1280x820.png",
+      "bytes": 124879,
+      "sha256": "35dfda2f53a0a887da9fc8f132bab662349cd67e90c0a3b16903f3f8063c0658",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "脚本分镜",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1280,
+          "innerHeight": 820,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1280,
+          "scrollHeight": 820
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1280,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 742
+          },
+          "projectbar": {
+            "width": 1214,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1214,
+            "height": 677
+          },
+          "leftPane": null,
+          "rightPane": {
+            "width": 300,
+            "height": 677
+          },
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D4",
+      "stateId": "light-animation",
+      "width": 1280,
+      "height": 820,
+      "screenshot": "D4-light-animation-1280x820.png",
+      "bytes": 144121,
+      "sha256": "9f88c87f2fba39d5b2e34f332e845cc78aa6cd6565f8e414056b5972577d7fcb",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "动画编辑",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1280,
+          "innerHeight": 820,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1280,
+          "scrollHeight": 820
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1280,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 742
+          },
+          "projectbar": {
+            "width": 1214,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1214,
+            "height": 677
+          },
+          "leftPane": {
+            "width": 180,
+            "height": 677
+          },
+          "rightPane": {
+            "width": 300,
+            "height": 677
+          },
+          "stage": {
+            "width": 734,
+            "height": 539
+          },
           "timeline": null
         }
       }
@@ -1662,8 +2210,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-timeline-1100x800.png",
-      "bytes": 161591,
-      "sha256": "d5d39413a622400ecf1b3ecd60534bdab5bce9ce9c68b8b438f091f25dd1636a",
+      "bytes": 161611,
+      "sha256": "1271818e73dde9e458d54fa415dfacad8a274399c2d59f4adcd9e021c9c28227",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1784,12 +2332,144 @@
     },
     {
       "id": "D5",
+      "stateId": "light-storyboard",
+      "width": 1100,
+      "height": 800,
+      "screenshot": "D5-light-storyboard-1100x800.png",
+      "bytes": 135839,
+      "sha256": "071c46cbe82237806014b76b0d2f1b011cd25a952b00871ce33076233a585054",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "脚本分镜",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1100,
+          "innerHeight": 800,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1100,
+          "scrollHeight": 800
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1100,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 722
+          },
+          "projectbar": {
+            "width": 1034,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1034,
+            "height": 657
+          },
+          "leftPane": null,
+          "rightPane": {
+            "width": 280,
+            "height": 657
+          },
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D5",
+      "stateId": "light-animation",
+      "width": 1100,
+      "height": 800,
+      "screenshot": "D5-light-animation-1100x800.png",
+      "bytes": 111938,
+      "sha256": "85ca04488816c45f9d90ef3c08ddf030011e24a615bc65c617bfddb95f327a51",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "动画编辑",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 1100,
+          "innerHeight": 800,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 1100,
+          "scrollHeight": 800
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 1100,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 722
+          },
+          "projectbar": {
+            "width": 1034,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 1034,
+            "height": 657
+          },
+          "leftPane": {
+            "width": 160,
+            "height": 657
+          },
+          "rightPane": {
+            "width": 280,
+            "height": 657
+          },
+          "stage": {
+            "width": 594,
+            "height": 519
+          },
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D5",
       "stateId": "expert-candidate",
       "width": 1100,
       "height": 800,
       "screenshot": "D5-expert-candidate-1100x800.png",
-      "bytes": 132478,
-      "sha256": "4bd1dfa1edfafa3b63db933f21d80eaee3d16491e0e3d6ca1fadaf6e539185f0",
+      "bytes": 132500,
+      "sha256": "d1a1be95e19a99e1ef5819de238a86bc03c83524b677364f904e9ede527c5f39",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1860,8 +2540,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-assistant-open-1100x800.png",
-      "bytes": 184729,
-      "sha256": "71bcb547804d4ccec56845129e8df842bba587d23fa8a0fc2519e6edb94e5dc1",
+      "bytes": 184743,
+      "sha256": "1657cba1f7cdc789cdf4f2b03b41b2b36f0aec5fab54a4682321beb5925e4233",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1932,8 +2612,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-focus-theme-1100x800.png",
-      "bytes": 159539,
-      "sha256": "3660fc82eee92a1f8c7256b555e3c092d939bff6e631d57123fe1edfbb3bd984",
+      "bytes": 159565,
+      "sha256": "caef76276356f84ee085b4776e23027eb07f62ad0007bdbb70c3d695353d7435",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2174,6 +2854,138 @@
           "leftPane": null,
           "rightPane": null,
           "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D6",
+      "stateId": "light-storyboard",
+      "width": 960,
+      "height": 640,
+      "screenshot": "D6-light-storyboard-960x640.png",
+      "bytes": 103480,
+      "sha256": "4735a69d6b21fb84d55a684dc51488c8c90d6d1ea58f7b12b53046a5f0c68186",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "脚本分镜",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 960,
+          "innerHeight": 640,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 960,
+          "scrollHeight": 640
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 960,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 562
+          },
+          "projectbar": {
+            "width": 894,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 894,
+            "height": 497
+          },
+          "leftPane": null,
+          "rightPane": {
+            "width": 280,
+            "height": 497
+          },
+          "stage": null,
+          "timeline": null
+        }
+      }
+    },
+    {
+      "id": "D6",
+      "stateId": "light-animation",
+      "width": 960,
+      "height": 640,
+      "screenshot": "D6-light-animation-960x640.png",
+      "bytes": 101319,
+      "sha256": "3f8084499e1bb6811a8a84acbd56c0d3975f86e62efcfcd57621d5dd9b34b255",
+      "state": {
+        "title": "映序工作台",
+        "page": "工作台",
+        "view": "动画编辑",
+        "theme": "light",
+        "expert": false,
+        "project": "R4场景删除撤销验收 ▾",
+        "revision": "Revision 16",
+        "focus": "BODY",
+        "overlays": {
+          "tool": null,
+          "assistant": false,
+          "menu": false,
+          "candidateAdvancedDisplay": null,
+          "candidateAdvancedOpen": false
+        },
+        "hoveredProjectCard": false,
+        "viewport": {
+          "innerWidth": 960,
+          "innerHeight": 640,
+          "devicePixelRatio": 1.0000000298023224,
+          "scrollWidth": 960,
+          "scrollHeight": 640
+        },
+        "overflow": {
+          "x": false,
+          "y": false
+        },
+        "regions": {
+          "brand": {
+            "width": 960,
+            "height": 50
+          },
+          "rail": {
+            "width": 66,
+            "height": 562
+          },
+          "projectbar": {
+            "width": 894,
+            "height": 65
+          },
+          "editorbody": {
+            "width": 894,
+            "height": 497
+          },
+          "leftPane": {
+            "width": 160,
+            "height": 497
+          },
+          "rightPane": {
+            "width": 280,
+            "height": 497
+          },
+          "stage": {
+            "width": 454,
+            "height": 359
+          },
           "timeline": null
         }
       }
@@ -2450,7 +3262,7 @@
     }
   ],
   "summary": {
-    "captures": 36,
+    "captures": 48,
     "horizontalOverflow": 0,
     "verticalOverflow": 0
   }

@@ -60,3 +60,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 - `reports/ui-audits/2026-12-23-r4-axe/after-d4-axe.json`（含完整 incomplete nodes/check data）
 - `reports/ui-audits/2026-12-23-r4-axe/after-m2-axe.json`
 - [可访问性审计报告](S1-2026-12-23-v096-r4-ui-accessibility-audit.md)
+
+## 后续：手动对比复核（2026-12-23）
+
+见 [手动对比复核](S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)：按 CSS gradient stops 计算主要前景/背景，发现 light storyboard `.shot-empty` 2.42–2.79，已修 `body.light .scene-shot-thumb .shot-empty {color:#b0b9c9}` → 7.54–8.68；新增 light-storyboard / light-animation 变体后 D4 8 状态 axe 0 violations。obscured/unable 与其它 gradient 仍未逐项确定。

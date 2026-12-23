@@ -410,3 +410,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 18. axe incomplete 复核与 filter-bar role 修复（2026-12-23）
 
 对 D4 19 状态 / M2 10 状态的 after axe.json 以完整 nodes/check data 复核：最初 incomplete 23/14；其中 aria-prohibited-attr 4 instances /5 nodes/视口（`.project-filters` div 带 aria-label 无 role）。已给 `createFilterBar` 加 `role="group"`并补测试，重建 `6fa92df7…`，复验 D4/M2 violations 仍 0，incomplete 降为 19/10（全部 color-contrast）：D4 nodess 182（gradient127/nontext33/short19/obscured3），M2 162（gradient134/nontext12/short10/obscured2/unable4）。其余属 axe 无法判定的 colors/gradients/icon glyphs，未改判为 pass；需渲染后人工像素 contrast 复核。报告 [incomplete复核](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-incomplete-review.md)。desktop build 6fa92df7、zip 26,147,662；Host36740/desktop976；Node237/Rust391/OpenSpec8。
+
+## 19. 手动对比复核与 light-storyboard 补漏（2026-12-23）
+
+对 axe incomplete 的 gradient/icon/short-text 做 CSS gradient-stop 对比核算。发现 body.light 下 `.scene-shot-thumb .shot-empty` 仍用 `--muted` #566278 在固定深色渐变上仅 2.42–2.79，已修 `body.light .scene-shot-thumb .shot-empty {color:#b0b9c9}`，实测 7.54–8.68（computed rgb(176,185,201)）。新增 light-storyboard / light-animation 变体（variants 6→8，48张，D1–D6 全 0 overflow），D4 8 variants axe 0 violations、各1 incomplete。报告 [手动对比复核](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)。构建 bf51273d desktop5m25s zip26,147,656；Host43680/desktop36416；Node237/Rust391/OpenSpec8。其它 obscured/unable 与未逐一计算的 gradient 仍未判定。

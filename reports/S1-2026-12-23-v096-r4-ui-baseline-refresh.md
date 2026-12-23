@@ -54,3 +54,7 @@
 - 构建保持：26,147,672 字节，SHA-256 `c2cbf78efed9b6fc344bdf9ef31b75b2f57a354d625bd263758dd6d15c282da6`
 - Host 29304 / desktop 55588；CDP 9333
 - 下一步：人工复核 axe incomplete（D4 23 / M2 14），再继续移动端交互优化或其它任务
+
+## 补充（手动对比复核后）
+
+variants 后续扩为 8 状态（+light-storyboard/light-animation）共 48 张；截图总集合 135→147。最新 variants manifest sourceCommit=0688c31、sourceDirty=true；与旧36比较20同/16变/12新增。见 [手动对比复核](S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)。
