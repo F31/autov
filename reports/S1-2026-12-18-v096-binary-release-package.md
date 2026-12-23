@@ -699,3 +699,6 @@
 
 ## 2026-12-23 R4-UI-17b 导出渲染阻塞预警
 - export-panel 在 revision tracks>0 时显示真实渲染不支持 non-primary tracks 的阻塞警告（count）；Node 226 passed，Rust 390。真机 Rev16 导出抽屉确认警告显示。最终 zip 26,132,393 字节 SHA-256 e5fe69b35faa81e364156b15ab7f544f4c004ff50ea253df67c91fa78e5da935；desktop5m38s、app bins0.60s。
+
+## 2026-12-23 R4-UI-17c muted audio 渲染支持与真实 Rev16 成片
+- provider renderer 允许空轨道和 muted audio；未静音 audio/overlay/caption 仍拒绝；工作台 warning count 同步 helper。Node 227、Rust 391。Rev16 对 2 个 CJK 文本层 + muted audio 真实渲染成功 job-76d1f28c…，mp4 16104 bytes hash 845f3412…，ffprobe 1920×1080 30fps 10s 300 frames。构建：app bins5m43s、desktop6m53s；zip 26,133,554 字节 SHA-256 e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f；Host53680/desktop39328。

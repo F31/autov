@@ -81,3 +81,7 @@ ffprobe（同一 workspace blob）：
   4. 继续真实媒体/旁白轨处理，不将 primary-only 验收冒充 R4 完整真实预览。
 
 任务保持未完成，不勾选 R4-UI-17 / 6.2 / 6.3。
+
+## 2026-12-23 追加（R4-UI-17c）：muted audio 允许后的 Rev16 真实 MP4
+
+此前“含 audio track 被拒绝”的记录来自旧 build；随后 renderer 允许空轨道和 muted audio（非静音/overlay/caption 仍拒绝）。同一 fork Rev16 用新 key 重跑成功：job-76d1f28c7eb6dc1d88423053，2/2，artifact-416c71862e89370f323f188c，video/mp4 16104 bytes，hash 845f34120dd90503a43d891d56a547cc029df71bd37061f7a251cbc5c56ec99b，ffprobe h264 1920×1080 30/1 10.000s 300 frames，无音频流（muted audio 未贡献）。未静音 audio/caption/overlay 仍不支持；任务保持未完成。

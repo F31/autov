@@ -21,7 +21,7 @@ import { appendSceneDurationInspector } from "../src/components/scene-duration-i
 import { appendTextInspector } from "../src/components/text-inspector.mjs";
 import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
 import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
-import { appendExportPanel } from "../src/components/export-panel.mjs";
+import { appendExportPanel, countUnsupportedRenderTracks } from "../src/components/export-panel.mjs";
 import { appendDeliveryDetail } from "../src/components/delivery-detail.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
@@ -1514,4 +1514,13 @@ test("export panel warns that non-primary tracks are unsupported by the current 
     onContinue: () => {}
   });
   assert.equal(cleanWarning, null);
+});
+
+test("unsupported render track count ignores muted audio and empty tracks", () => {
+  assert.equal(countUnsupportedRenderTracks([
+    { kind: "audio", muted: true, items: [{}] },
+    { kind: "audio", muted: false, items: [{}] },
+    { kind: "caption", muted: true, items: [{}] },
+    { kind: "overlay", muted: false, items: [] }
+  ]), 2);
 });

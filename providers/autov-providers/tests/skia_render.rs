@@ -8,7 +8,8 @@ use autov_contracts::component::ComponentInstance;
 use autov_contracts::composition::{
     Animation, AnimationProperty, Canvas, Color as ContractColor, Composition, DurationSpec,
     ExplicitPlacement, ImageLayer, Keyframe, Layer, LayerContent, PlacementMode, PrimarySceneTrack,
-    RectLayer, Scene, TextLayer, Transform, COMPOSITION_SCHEMA_VERSION,
+    RectLayer, Scene, TextLayer, Track, TrackItem, TrackItemSource, TrackKind, Transform,
+    COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::{CoreResult, ErrorCode};
@@ -940,4 +941,57 @@ fn component_instances_are_rejected_until_the_renderer_expands_them() {
     assert_eq!(error.code, ErrorCode::UnsupportedOperation);
     assert_eq!(error.stage.as_deref(), Some("scene2d.render"));
     assert!(!output_dir.exists());
+}
+
+#[test]
+fn muted_audio_track_does_not_block_but_unmuted_audio_track_does() {
+    let scene = fixed_scene(
+        "s1",
+        1,
+        vec![rect_layer(
+            "red",
+            None,
+            transform(0.0, 0.0),
+            1.0,
+            10.0,
+            10.0,
+            red(),
+        )],
+        Vec::new(),
+    );
+    let mut composition =
+        sequential_composition(Canvas::new(32, 32, black()).expect("canvas"), vec![scene]);
+    composition.tracks.push(Track {
+        id: TrackId::new("audio-1").expect("track id"),
+        kind: TrackKind::Audio,
+        z_order: 0,
+        muted: true,
+        locked: false,
+        items: vec![TrackItem {
+            id: TrackItemId::new("clip-1").expect("item id"),
+            source: TrackItemSource::Scene {
+                scene_id: scene_id("s1"),
+            },
+            start: RationalTime::zero(),
+            duration: RationalTime::from_seconds(1),
+            source_range: None,
+        }],
+    });
+    let spec = render_spec(composition, Fps::new(10, 1).expect("fps"), 0, 1, Vec::new());
+    let dir = TempDir::new("muted-audio");
+    let output = SkiaSceneRenderer::new()
+        .render_frames(&spec, dir.path(), &CancelToken::new())
+        .expect("muted audio track must not block visual rendering");
+    assert_eq!(output.frame_count, 1);
+    let frame = decode_png(&fs::read(frame_path(dir.path(), 0)).expect("frame bytes"));
+    assert_eq!(frame.pixel(5, 5), [255, 0, 0, 255]);
+
+    let mut unmuted = spec.clone();
+    unmuted.composition.tracks[0].muted = false;
+    let blocked_dir = TempDir::new("unmuted-audio");
+    let error = SkiaSceneRenderer::new()
+        .render_frames(&unmuted, blocked_dir.path(), &CancelToken::new())
+        .expect_err("unmuted audio track must be rejected");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+    assert!(error.message.contains("unmuted audio"));
 }

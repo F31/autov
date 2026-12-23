@@ -616,7 +616,7 @@ const messages = {
     "export.summary": "Revision {number} · {scenes} 个场景 · {seconds} 秒",
     "export.empty": "当前版本为空，不能导出。",
     "export.boundMeta": "本次导出已忽略草稿 {count} 份",
-    "export.trackRendererUnsupported": "当前 M0 2D renderer 尚不支持旁白/字幕/叠加等非 primary 轨道（此 Revision 有 {count} 条）。直接导出会在渲染阶段失败；请移除轨道后再导出或等待 renderer 支持。",
+    "export.trackRendererUnsupported": "当前 M0 2D renderer 尚不支持叠加、字幕或未静音的音频轨道（此 Revision 有 {count} 条会产生影响）。直接导出会在渲染阶段失败；请移除或静音轨道后再导出，或等待 renderer 支持。",
     "export.reviewDrafts": "查看草稿",
     "export.continueAdopted": "继续导出已采用版"
   },
@@ -1235,7 +1235,7 @@ const messages = {
     "export.summary": "Revision {number} · {scenes} scenes · {seconds}s",
     "export.empty": "The current revision is empty and cannot be exported.",
     "export.boundMeta": "Drafts ignored by this export: {count}",
-    "export.trackRendererUnsupported": "The current M0 2D renderer does not support non-primary narration/caption/overlay tracks ({count} in this Revision). A direct export will fail during rendering; remove the tracks or wait for renderer support.",
+    "export.trackRendererUnsupported": "The current M0 2D renderer does not support overlay, caption or unmuted audio tracks ({count} in this Revision would affect output). A direct export will fail during rendering; remove or mute the tracks, or wait for renderer support.",
     "export.reviewDrafts": "Review drafts",
     "export.continueAdopted": "Continue with adopted version"
   }

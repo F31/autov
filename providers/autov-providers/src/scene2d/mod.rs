@@ -411,17 +411,26 @@ fn validate_spec(spec: &RenderSpec) -> CoreResult<()> {
             "remove component instances or wait for the component expansion pipeline",
         ));
     }
-    if !spec.composition.tracks.is_empty() {
+    let unsupported_track_count = spec
+        .composition
+        .tracks
+        .iter()
+        .filter(|track| {
+            !track.items.is_empty()
+                && !(track.kind == autov_contracts::composition::TrackKind::Audio && track.muted)
+        })
+        .count();
+    if unsupported_track_count > 0 {
         return Err(CoreError::new(
             ErrorCode::UnsupportedOperation,
             format!(
-                "the M0 2D scene renderer does not draw overlay/caption/audio tracks ({} track(s) present); only the primary scene track is supported",
-                spec.composition.tracks.len()
+                "the M0 2D scene renderer does not draw overlay/caption tracks or unmuted audio tracks ({unsupported_track_count} track(s) present); only the primary scene track is supported"
             ),
         )
         .with_stage(RENDER_STAGE)
         .with_details(serde_json::json!({
             "track_count": spec.composition.tracks.len(),
+            "unsupported_track_count": unsupported_track_count,
         }))
         .with_suggestion("move overlays into scene layers or render them in the compositor"));
     }

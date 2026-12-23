@@ -562,3 +562,12 @@
 71. **View switch fingerprint invariant（Node app test）**
    - `view-specific center surfaces...` 测试新增：捕获 Host revision composition 的规范 JSON 的 SHA-256；经过创意方案→故事板→动画→时间线→创意方案切换并改变选区后，重新读取的 Host revision composition hash 不变；显式复核只增加 1 次 getRevision 读取；previewChange/adoptProposal 调用数均为 0；context.revisionId 仍为 r7。
    - 仅补“切换视图不产生指纹变化”的自动化证据；全部视图×目标失效组合还未逐一重验，V096-T05 与 15.3 继续保持部分证据、不整体通过。
+
+## 2026-12-23 追加真实验收：R4-UI-17c muted audio 渲染 + 真实中文文本 Rev16
+
+72. **muted audio 不再阻塞渲染；Rev16 真实产出**
+   - 修复 renderer 拒绝所有非 primary tracks：空轨道和 `Audio && muted`（无 items 或无贡献）合法跳过；overlay/caption/未静音 audio 仍 `UnsupportedOperation`。
+   - Skia 集成测试：muted audio 渲染成功且像素正确；未静音拒绝。工作台 countUnsupportedRenderTracks helper 同步过滤，Node 227 / Rust 391 / OpenSpec 8 通过。
+   - 新 CLI 对 fork r4-remove-scene-undo-acceptance Rev16（2 个 Microsoft YaHei 文本层 + muted audio）使用新 key 真实渲染：job-76d1f28c7eb6dc1d88423053 succeeded 2/2；artifact-416c71862e89370f323f188c video/mp4 16104 bytes hash 845f34120dd90503a43d891d56a547cc029df71bd37061f7a251cbc5c56ec99b；ffprobe h264 1920×1080 30/1 10.000s 300 frames，无音频流，文件 hash 一致。
+   - 真机 protocol20 Rev16 导出抽屉此前显示的非 primary track 警告已消失；这是 muted audio 合法跳过，不是把未静音 audio/caption 当作已支持。旧默认 key 会返回旧 failed job，需新 key 重跑。
+   - 最终构建：app bins5m43s、desktop6m53s；zip 26,133,554 字节 SHA-256 e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f；Host 53680 / desktop 39328。

@@ -1,4 +1,10 @@
 import { element } from "../dom.mjs";
+
+export function countUnsupportedRenderTracks(tracks = []) {
+  return (tracks ?? []).filter((track) =>
+    (track.items?.length ?? 0) > 0 && !(track.kind === "audio" && track.muted)).length;
+}
+
 /** Export preflight panel: prepare/continue actions remain Host callbacks. */
 export function appendExportPanel(parent, {
   document,

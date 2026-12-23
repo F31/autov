@@ -39,7 +39,7 @@ import { appendSceneDurationInspector } from "./components/scene-duration-inspec
 import { appendTextInspector } from "./components/text-inspector.mjs";
 import { appendCandidatePanel } from "./components/candidate-panel.mjs";
 import { appendChecksInspector } from "./components/checks-inspector.mjs";
-import { appendExportPanel } from "./components/export-panel.mjs";
+import { appendExportPanel, countUnsupportedRenderTracks } from "./components/export-panel.mjs";
 import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
@@ -1122,7 +1122,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             statusMessage,
             prepared: exportController.prepared,
             bound: exportController.bound,
-            trackCount: revisionController.revision?.composition?.tracks?.length ?? 0,
+            trackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
             onPrepare: () => void exportController.prepare(),
             onReviewDrafts: () => {
               exportController.clearPrepared();
