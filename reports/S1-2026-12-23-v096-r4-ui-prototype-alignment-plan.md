@@ -218,3 +218,18 @@
 测试：Node 229 passed / 0 failed；Rust 391 passed / 2 ignored（未改 Rust）；OpenSpec strict 8 passed。构建：desktop 4m37s（仅 desktop，无 Rust 改动无需重编 app bins）、zip 26,134,916 bytes SHA-256 `a6608448e3eaaaefc2a9c43f01cff2911795c7cbe6d9740d34ccfa16a700eda0`，Host 36696 / desktop 46568。
 
 **未完成 / 下一步**：R4-UI-20a 还需补 D1–D6 六档截图基线与自动几何断言（本轮用真实窗口与 UIA bounds，尚未做全六档截图）；R4-UI-20b 顶栏/按钮系统尚未开始；960 下顶栏换行需由 20b 收敛。
+
+### R4-UI-20b 实施回执（2026-12-23）
+
+已实施：
+- `workbench-project-bar.mjs`：保留 `.view-tabs/.view-tab` 与 aria-pressed；四个工具 action（checks/candidates/export/assistant）及 left-toggle 增加 `data-icon`、`aria-label`、`title`。撤销/重做保留原图标按钮/aria/title 与键盘快捷键。
+- `styles.css`：view-tabs 视觉改 prototype 圆角 mode-pills；desktop projectbar `nowrap`，projectcrumb 可收缩，actions 独立分组分隔；新增 CSS SVG mask 图标；≤1360 隐藏文字只留 32×32 图标按钮（aria-label 保留）。
+- 测试：format-components 增 data-icon/aria-label 断言；Node 229 passed / 0 failed。
+
+真实 UIA 验证（150% DPR）：
+- 默认 CSS 1280×820：四个 view tab 仍为 Toggle、active/pressed 正确；六个 action 有可读 aria name，actions 物理 48–49px=32–33 CSS；最右 AI 助手 1946<文档右界 1970，未溢出。
+- 缩至 CSS 960×640：顶栏保持单行（左栏顶 y254 与 1280 时相同，20a 曾为 314 的两行），最右 AI 助手右界 1466<文档右界 1490；四个模式按钮/六个动作仍可访问。
+- 已恢复窗口。
+- 未覆盖：>1360 的 icon+label 显示态因屏幕宽度受限未实际截图；完整六档截图基线仍待自动截图工具。
+
+构建：desktop 5m11s，zip 26,135,597 bytes SHA-256 `3ed135cc573cb44cf4cc79a7780a86db6ec71179d0bbd6765a294432d53cad5b`；Host 35520 / desktop 55644。

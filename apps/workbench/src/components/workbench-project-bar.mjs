@@ -96,6 +96,9 @@ export function renderWorkbenchProjectBar({
     leftToggle.className = "top-action left-toggle";
     leftToggle.type = "button";
     markFocusable(leftToggle, "left.toggle");
+    leftToggle.setAttribute("data-icon", "panel");
+    leftToggle.setAttribute("aria-label", copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show"));
+    leftToggle.title = copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show");
     leftToggle.setAttribute("aria-expanded", String(leftPaneOpen));
     leftToggle.setAttribute("aria-controls", "workbench-left-pane");
     leftToggle.addEventListener("click", () => onToggleLeftPane());
@@ -126,21 +129,36 @@ export function renderWorkbenchProjectBar({
     ? copy("checks.topButtonStale")
     : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
   checkTop.className = "top-action";
+  const checkLabel = checks?.stale
+    ? copy("checks.topButtonStale")
+    : copy("checks.topButton", { count: checks?.counts?.total ?? 0 });
+  checkTop.setAttribute("data-icon", "checks");
+  checkTop.setAttribute("aria-label", checkLabel);
+  checkTop.title = checkLabel;
   markFocusable(checkTop, "tool.checks");
   checkTop.type = "button";
   checkTop.addEventListener("click", () => onChecks());
   const candidateButton = element(document, "button", copy("candidates.open"));
   candidateButton.className = "top-action";
+  candidateButton.setAttribute("data-icon", "candidates");
+  candidateButton.setAttribute("aria-label", copy("candidates.open"));
+  candidateButton.title = copy("candidates.open");
   markFocusable(candidateButton, "tool.candidate");
   candidateButton.type = "button";
   candidateButton.addEventListener("click", () => onCandidate());
   const exportButton = element(document, "button", copy("export.label"));
   exportButton.className = "top-action";
+  exportButton.setAttribute("data-icon", "export");
+  exportButton.setAttribute("aria-label", copy("export.label"));
+  exportButton.title = copy("export.label");
   markFocusable(exportButton, "tool.export");
   exportButton.type = "button";
   exportButton.addEventListener("click", () => onExport());
   const assistantButton = element(document, "button", copy("assistant.open"));
   assistantButton.className = "top-action";
+  assistantButton.setAttribute("data-icon", "assistant");
+  assistantButton.setAttribute("aria-label", copy("assistant.open"));
+  assistantButton.title = copy("assistant.open");
   assistantButton.type = "button";
   markFocusable(assistantButton, "assistant.open");
   assistantButton.addEventListener("click", () => onToggleAssistant());

@@ -913,6 +913,11 @@ test("workbench project bar renders project/revision state and forwards navigati
   const animation = nav.children.find((node) => node.textContent === "nav.animation");
   animation.click();
   const actions = projectbar.children.find((node) => node.className === "projectbar-actions");
+  for (const [label, icon] of [["checks.topButtonStale", "checks"], ["candidates.open", "candidates"], ["export.label", "export"], ["assistant.open", "assistant"]]) {
+    const action = actions.children.find((node) => node.textContent === label);
+    assert.equal(action.getAttribute("data-icon"), icon);
+    assert.equal(action.getAttribute("aria-label"), label);
+  }
   actions.children.find((node) => node.textContent === "checks.topButtonStale").click();
   actions.children.find((node) => node.textContent === "assistant.open").click();
   assert.deepEqual(calls, ["projects", "view:animation", "checks", "assistant"]);

@@ -1174,3 +1174,6 @@
 ## 2026-12-23 R4-UI-20a 壳层/尺寸 token
 - root workbench-mode；新增 shell 变量与视口锁定规则；三栏 216/326，1450→180/300，1120→160/280；<900 旧路径不变。
 - app tests 增公共页/工作台 root class 断言。Node 229 passed / Rust 391。真实 UIA bounds：CSS1280×820 下 brand50/rail66/status28/左180/右300；1086→左160；960×640 仍贴底但顶栏换行（20b）。desktop4m37s，zip 26,134,916 bytes SHA-256 a6608448e3eaaaefc2a9c43f01cff2911795c7cbe6d9740d34ccfa16a700eda0；Host36696/desktop46568。
+
+## 2026-12-23 R4-UI-20b 顶栏 mode-pills 与紧凑图标按钮
+- view-tabs 改圆角 mode-pills（保留 class/aria）；projectbar nowrap；actions 分组；checks/candidates/export/assistant/left-toggle 加 data-icon+aria-label+title+CSS mask；≤1360 只显示 32×32 图标。Node 229/OpenSpec8. 实测1280 CSS 0 action 48px physical，960 CSS 顶栏单行且最右右界1466<1490；恢复窗口。desktop5m11s，zip 26,135,597 bytes SHA-256 3ed135cc573cb44cf4cc79a7780a86db6ec71179d0bbd6765a294432d53cad5b；Host35520/desktop55644。
