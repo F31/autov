@@ -10,6 +10,10 @@ export function renderAppShell({
   supportedLocales,
   locale,
   activePage,
+  theme = "dark",
+  expert = false,
+  onToggleTheme = () => {},
+  onToggleExpert = () => {},
   onLocaleChange,
   onNavigate
 }) {
@@ -33,7 +37,25 @@ export function renderAppShell({
     language.append(option);
   }
   language.addEventListener("change", () => onLocaleChange(language.value));
-  header.append(mark, brandCopy, badge, language);
+  const prefs = element(document, "div");
+  prefs.className = "header-prefs";
+  const themeButton = element(document, "button", copy(theme === "light" ? "theme.light" : "theme.dark"));
+  themeButton.type = "button";
+  themeButton.className = "header-toggle theme-toggle";
+  themeButton.setAttribute("aria-label", copy("theme.toggle"));
+  themeButton.title = copy("theme.toggle");
+  markFocusable(themeButton, "theme.toggle");
+  themeButton.addEventListener("click", () => onToggleTheme());
+  const expertButton = element(document, "button", copy(expert ? "mode.expert" : "mode.ordinary"));
+  expertButton.type = "button";
+  expertButton.className = "header-toggle expert-toggle";
+  expertButton.setAttribute("aria-label", copy("expert.toggle"));
+  expertButton.setAttribute("aria-pressed", String(expert));
+  expertButton.title = copy("expert.toggle");
+  markFocusable(expertButton, "expert.toggle");
+  expertButton.addEventListener("click", () => onToggleExpert());
+  prefs.append(themeButton, expertButton);
+  header.append(mark, brandCopy, badge, prefs, language);
 
   const rail = element(document, "nav");
   rail.className = "rail";

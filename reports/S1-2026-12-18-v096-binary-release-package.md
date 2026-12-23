@@ -732,3 +732,6 @@
 
 ## 2026-12-23 R4-UI-20i settings
 - desktop5m34s；zip 26,143,005 字节 SHA-256 204c81450bc368388a352446d77bbe38d3b5be6045d6367c1395b80f3faf8646；Host23716/desktop50720。Node234/Rust391/OpenSpec8。
+
+## 2026-12-23 R4-UI-20j theme/expert
+- desktop5m54s；zip 26,146,720 字节 SHA-256 383f9904bf88e8cf00ece9e9a6274fa531b3f9cc06444d074f76fc0e087e7d2e；Host40892/desktop44196。Node237/Rust391/OpenSpec8。

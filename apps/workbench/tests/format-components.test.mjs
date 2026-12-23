@@ -1713,3 +1713,32 @@ test("asset visual kind is derived from real media type", () => {
   assert.equal(assetVisualKind("text/vtt"), "caption");
   assert.equal(assetVisualKind("application/json"), "data");
 });
+
+test("app shell exposes theme and expert toggles with accessible state", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const { header } = renderAppShell({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    supportedLocales: ["zh-CN"],
+    locale: "zh-CN",
+    activePage: "home",
+    theme: "light",
+    expert: true,
+    onToggleTheme: () => calls.push("theme"),
+    onToggleExpert: () => calls.push("expert"),
+    onLocaleChange: () => {},
+    onNavigate: () => {}
+  });
+  const nodes = flattenNodes(header);
+  const themeButton = nodes.find((node) => node.getAttribute("aria-label") === "theme.toggle");
+  const expertButton = nodes.find((node) => node.getAttribute("aria-label") === "expert.toggle");
+  assert.ok(themeButton);
+  assert.equal(themeButton.textContent, "theme.light");
+  assert.equal(expertButton.getAttribute("aria-pressed"), "true");
+  assert.equal(expertButton.textContent, "mode.expert");
+  themeButton.click();
+  expertButton.click();
+  assert.deepEqual(calls, ["theme", "expert"]);
+});

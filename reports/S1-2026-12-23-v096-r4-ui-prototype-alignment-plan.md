@@ -345,3 +345,20 @@
 真机（protocol20）：真实设置页显示运行时/界面语言/本地恢复副本/AI 辅助卡片；语言 ComboBox 与 启用本地 AI 端点 CheckBox 可访问、保存按钮可见；未启用 AI 状态仍明确。
 
 构建：desktop 5m34s；zip 26,143,005 bytes SHA-256 `204c81450bc368388a352446d77bbe38d3b5be6045d6367c1395b80f3faf8646`；Host 23716 / desktop 50720。
+
+### R4-UI-20j 实施回执（2026-12-23）
+
+已实施：
+- 新增 `ui-preferences.mjs`：localStorage key `autov.workbench.ui-preferences.v1` 保存 theme (dark/light) 与 expert (boolean)；损坏 JSON/非法值回退；storage 失败不抛出；不进入 Host/Revision。
+- app：传入 theme/expert 给 header，render 设置 root data-theme/data-expert 与 body.light/body.expert。
+- app-shell header：新增 `切换主题` 与 `切换专家模式` 按钮（title/aria-label/focus key；expert aria-pressed）。
+- candidate advanced `<details>` 加 `expert-only`：普通模式隐藏，body.expert 显示。
+- CSS：body.light 关键 token 与硬编码覆盖；header-prefs 紧凑样式；expert-only；tool-drawer sticky head；prefers-reduced-motion。
+- tests：新增 ui-preferences 持久化/损坏/异常 storage 测试，app-shell toggle 测试，app root data-theme/expert 与点击切换断言。Node **237 passed / 0 failed**。
+
+真机（protocol20）：
+- 初始 header「深色」「切换专家模式 pressed=false」；点击主题和模式后变「浅色」、专家按钮 pressed=true；打开候选可见「高级：命令 JSON」。
+- 仅重启 desktop 后仍浅色+专家（localStorage 持久化）；随后切回深色/普通模式。
+- 未写 Revision/项目数据，UI 偏好独立。
+
+构建：desktop 5m54s；zip 26,146,720 bytes SHA-256 `383f9904bf88e8cf00ece9e9a6274fa531b3f9cc06444d074f76fc0e087e7d2e`；Host 40892 / desktop 44196（desktop 已重启并恢复默认偏好）。

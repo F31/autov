@@ -1621,3 +1621,71 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 @media (max-width: 900px) {
   .settings-grid { grid-template-columns: 1fr; }
 }
+
+/* R4-UI-20j: light theme, expert-only controls, header prefs and motion */
+body.light {
+  --bg: #f3f4f8;
+  --header: #f5f7fb;
+  --rail: #e9ecf3;
+  --panel: #ffffff;
+  --panel2: #eef0f6;
+  --line: #d9dde7;
+  --text: #252b3c;
+  --sub: #505b70;
+  --muted: #657187;
+  --accent: #515bab;
+  --blue: #4260ce;
+  --mint: #167b64;
+  --amber: #9a6324;
+  --red: #aa3348;
+  --field: #eef2f7;
+  --stage: #dce3ec;
+}
+body.light .primary { background: #415fc9; border-color: #415fc9; color: #fff; }
+body.light .primary:hover { background: #3451b5; }
+body.light .mark { background: linear-gradient(155deg, #b4c8ff, #8ca2ff); color: #111a38; }
+body.light .home-hero { background: linear-gradient(115deg, #e4eaff, #eff3fc 75%, #e0eaf7); border-color: #c8d3e9; }
+body.light .project-card { background: var(--panel); }
+body.light .project-card:hover { box-shadow: 0 8px 22px #1d2a4620; }
+body.light .menu-panel { background: var(--panel); border-color: var(--line); }
+body.light .assistant-drawer { background: var(--panel); border-color: var(--line); }
+body.light .feedback-toast { background: #f7f9ff; color: #263857; border-color: var(--line); }
+body.light .stage-warning { background: #f7ead2; color: #84500f; border-color: #e9bb7599; }
+body.light .stage { background-image: radial-gradient(#273c6520 1px, transparent 1px); }
+body.light .asset-card,
+body.light .settings-card { background: var(--panel); }
+body.light .timecode { color: var(--text); }
+body.light .top-action:hover { border-color: var(--accent); }
+.header-prefs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.brand .header-prefs + .locale-select { margin-left: 0; }
+.header-toggle {
+  padding: 5px 8px;
+  color: var(--sub);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.header-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: #8f9fff16; }
+.expert-only { display: none !important; }
+body.expert .expert-only { display: revert !important; }
+.tool-drawer { border-radius: 14px; }
+.tool-drawer-head {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -10px 0 6px;
+  padding: 10px 0;
+  background: var(--panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

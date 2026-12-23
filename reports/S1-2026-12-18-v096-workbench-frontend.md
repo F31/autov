@@ -1198,3 +1198,6 @@
 
 ## 2026-12-23 R4-UI-20i 设置页密度
 - settings-grid 4 cards；语言/隐私/恢复副本/AI 分区；setting-switch；primary保存。Node234 passed；真机设置页 ComboBox/CheckBox/保存可见。desktop5m34s zip 26,143,005 bytes SHA-256 204c81450bc368388a352446d77bbe38d3b5be6045d6367c1395b80f3faf8646；Host23716/desktop50720。
+
+## 2026-12-23 R4-UI-20j 主题/专家模式/浮层
+- ui-preferences localStorage；header 主题/专家 toggle；body.light/body.expert；candidate advanced expert-only；tool-drawer sticky；reduced motion。Node237 passed；真机切换/持久化/恢复默认验证。desktop5m54s zip 26,146,720 bytes SHA-256 383f9904bf88e8cf00ece9e9a6274fa531b3f9cc06444d074f76fc0e087e7d2e；Host40892/desktop44196。

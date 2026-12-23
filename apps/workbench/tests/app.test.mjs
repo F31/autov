@@ -1784,6 +1784,8 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   await controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   assert.equal(document.root.className, "shell workbench-mode");
+  assert.equal(document.root.getAttribute("data-theme"), "dark");
+  assert.equal(document.root.getAttribute("data-expert"), "false");
   const baselineRevision = await bridge.getRevision();
   const baselineHash = createHash("sha256").update(JSON.stringify(baselineRevision.composition)).digest("hex");
   const readsBefore = revisionReads;
@@ -1835,6 +1837,14 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   assert.equal(hasClass("creative-surface brief-workspace"), true);
   assert.ok(inspectorHead());
   assert.ok(inspectorBody());
+  const themeToggle = descendants(document.root).find((node) => node.getAttribute("data-focus-key") === "theme.toggle");
+  assert.ok(themeToggle);
+  themeToggle.dispatch("click");
+  assert.equal(document.root.getAttribute("data-theme"), "light");
+  const expertToggle = descendants(document.root).find((node) => node.getAttribute("data-focus-key") === "expert.toggle");
+  assert.ok(expertToggle);
+  expertToggle.dispatch("click");
+  assert.equal(document.root.getAttribute("data-expert"), "true");
   const afterRevision = await bridge.getRevision();
   const afterHash = createHash("sha256").update(JSON.stringify(afterRevision.composition)).digest("hex");
   assert.equal(afterHash, baselineHash);

@@ -60,6 +60,7 @@ import { createInteractionFeedback } from "./interaction-feedback.mjs";
 import { createChecksController } from "./checks-controller.mjs";
 import { createExportController } from "./export-controller.mjs";
 import { createWorkspaceUiController } from "./workspace-ui-controller.mjs";
+import { createUiPreferences } from "./ui-preferences.mjs";
 import { readEditHistory, rememberEditHistory } from "./edit-history-session.mjs";
 import { createRevisionController } from "./revision-controller.mjs";
 import { createTimelineController } from "./timeline-controller.mjs";
@@ -153,6 +154,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
   const copy = (key, params) => t(context.locale, key, params ?? {});
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
+  const uiPreferences = createUiPreferences({ storage });
   const aiSettings = createAiSettingsController({ storage, render: () => render() });
   const mediaUrl = createMediaUrl((path, protocol) =>
     globalThis.window?.__TAURI__?.core?.convertFileSrc?.(path, protocol));
@@ -361,6 +363,12 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     document.title = copy("app.title");
     document.documentElement.lang = context.locale;
     root.className = workspaceUi.activePage === "workbench" ? "shell workbench-mode" : "shell";
+    root.setAttribute("data-theme", uiPreferences.theme);
+    root.setAttribute("data-expert", String(uiPreferences.expert));
+    if (document.body?.classList) {
+      document.body.classList.toggle("light", uiPreferences.theme === "light");
+      document.body.classList.toggle("expert", uiPreferences.expert);
+    }
 
     const { header, rail } = renderAppShell({
       document,
@@ -369,6 +377,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       supportedLocales: SUPPORTED_LOCALES,
       locale: context.locale,
       activePage: workspaceUi.activePage,
+      theme: uiPreferences.theme,
+      expert: uiPreferences.expert,
+      onToggleTheme: () => {
+        uiPreferences.toggleTheme();
+        render();
+      },
+      onToggleExpert: () => {
+        uiPreferences.toggleExpert();
+        render();
+      },
       onLocaleChange: setLocale,
       onNavigate: (key) => {
         void draftsController.flush();

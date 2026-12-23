@@ -17,7 +17,7 @@ export function appendCandidatePanel(parent, {
   onCancel
 }) {
   const advanced = element(document, "details");
-  advanced.className = "candidate-advanced";
+  advanced.className = "candidate-advanced expert-only";
   advanced.append(element(document, "summary", copy("candidates.advanced")));
   const candidateInput = element(document, "textarea");
   candidateInput.className = "field code-field";
