@@ -1261,3 +1261,6 @@
 
 ## 2026-12-23 R4-UI-28 candidate preview card
 - preview-summary builds before/after for 18 command types from preview commands + current composition; candidate cards show pending state, target, before→candidate, impact, warnings/missing, adopt/cancel/later. Later closes drawer and keeps preview, focus returns. Real storyboard text preview: 新文本→R4 UI28 预演文本; Revision21 unchanged. Node243. Axe card 0 violations/1 incomplete. Build8913abda desktop4m29s zip26,154,862 Host39216/desktop52220. Clean-restart baseline correction for storyboard left default closed. See reports/S1-2026-12-23-v096-r4-ui-28-candidate-preview.md.
+
+## 2026-12-23 R4-UI-29 shared confirmation modal
+- renderConfirmDialog: labelled role=dialog aria-modal, backdrop, cancel/confirm focus keys; remove scene opens confirmation first, preview only after confirm; inert+aria-hidden background, Tab trap, Esc precedence over candidate drawer, focus restore scene.remove; cancel/backdrop no preview; confirmed remove_scene candidate remains unadopted Revision21. Node244. D4/D6 no overflow, axe 0 violations/1 incomplete. Build d4d140b6 desktop5m23s zip26,156,939 Host10660/desktop47752. No modal-free baseline state diff. See reports/S1-2026-12-23-v096-r4-ui-29-confirm-modal.md.

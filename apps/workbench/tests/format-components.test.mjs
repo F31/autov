@@ -20,6 +20,7 @@ import { appendAnimationInspector } from "../src/components/animation-inspector.
 import { appendSceneDurationInspector } from "../src/components/scene-duration-inspector.mjs";
 import { appendTextInspector } from "../src/components/text-inspector.mjs";
 import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
+import { renderConfirmDialog } from "../src/components/modal.mjs";
 import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
 import { appendExportPanel, countUnsupportedRenderTracks } from "../src/components/export-panel.mjs";
 import { appendDeliveryDetail } from "../src/components/delivery-detail.mjs";
@@ -914,6 +915,38 @@ test("candidate panel renders preview lifecycle and forwards command intents", (
   buttons.find((node) => node.textContent === "candidates.adopt").click();
   buttons.find((node) => node.textContent === "candidates.cancel").click();
   assert.deepEqual(calls.slice(1), ["preview", "adopt", "cancel"]);
+});
+
+test("confirmation modal is labelled and forwards cancel and confirm intents", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const calls = [];
+  const backdrop = renderConfirmDialog({
+    document,
+    markFocusable: (node, key) => node.setAttribute("data-focus-key", key),
+    title: "Remove this scene?",
+    message: "Review this change first.",
+    confirmLabel: "Continue",
+    cancelLabel: "Cancel",
+    onConfirm: () => calls.push("confirm"),
+    onCancel: () => calls.push("cancel")
+  });
+  assert.equal(backdrop.className, "modal-backdrop");
+  assert.equal(backdrop.getAttribute("data-modal"), "confirm");
+  const dialog = backdrop.children[0];
+  assert.equal(dialog.getAttribute("role"), "dialog");
+  assert.equal(dialog.getAttribute("aria-modal"), "true");
+  assert.equal(dialog.getAttribute("aria-labelledby"), dialog.children[0].id);
+  assert.equal(dialog.getAttribute("aria-describedby"), dialog.children[1].id);
+  assert.equal(dialog.children[0].textContent, "Remove this scene?");
+  const buttons = flattenNodes(dialog).filter((node) => node.tagName === "button");
+  const cancel = buttons.find((node) => node.textContent === "Cancel");
+  const confirm = buttons.find((node) => node.textContent === "Continue");
+  assert.equal(cancel.getAttribute("data-focus-key"), "modal.cancel");
+  assert.equal(confirm.getAttribute("data-focus-key"), "modal.confirm");
+  cancel.click();
+  confirm.click();
+  backdrop.click();
+  assert.deepEqual(calls, ["cancel", "confirm", "cancel"]);
 });
 
 test("checks inspector renders evidence and forwards locate/revalidate intents", () => {

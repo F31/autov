@@ -121,3 +121,5 @@
 - **R4-UI-27 已实施并验收**（2026-12-23）：左栏按视图上下文（资料/镜头/结构/轨道），真实 goal/assets/tracks，storyboard 默认收起；见 [R4-UI-27 回执](S1-2026-12-23-v096-r4-ui-27-left-context.md)。下一项 R4-UI-28 Candidate 预演卡片。
 
 - **R4-UI-28 已实施并验收**（2026-12-23）：统一 Candidate 预演卡（原值→候选值、目标、影响、warnings/missing、稍后查看）；见 [R4-UI-28 回执](S1-2026-12-23-v096-r4-ui-28-candidate-preview.md)。下一项 R4-UI-29 modal/dialog 统一层。
+
+- **R4-UI-29 已实施并验收**（2026-12-23）：modal/dialog 统一层，删除场景先确认后 preview；focus trap/Esc precedence/inert/回焦；见 [R4-UI-29 回执](S1-2026-12-23-v096-r4-ui-29-confirm-modal.md)。下一项 R4-UI-30 axe incomplete 收敛。

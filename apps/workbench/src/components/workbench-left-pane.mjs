@@ -256,6 +256,7 @@ export function appendWorkbenchLeftPane(parent, {
     structurePanel.append(addRectLayer);
     const removeScene = element(document, "button", copy("sceneList.remove"));
     removeScene.type = "button";
+    markFocusable(removeScene, "scene.remove");
     removeScene.addEventListener("click", () => onRemoveScene(targetScene.id));
     structurePanel.append(removeScene);
     if (attachedImage) {

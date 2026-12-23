@@ -42,6 +42,7 @@ import { appendChecksInspector } from "./components/checks-inspector.mjs";
 import { appendExportPanel, countUnsupportedRenderTracks } from "./components/export-panel.mjs";
 import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
+import { renderConfirmDialog } from "./components/modal.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
 import { renderStatusBar } from "./components/status-bar.mjs";
@@ -93,6 +94,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
   let resumeSaveTimer = null;
+  let pendingSceneRemovalId = null;
 
   // Loads and persisted writes are valid for the current project even when a
   // selection or view change bumps EditorContext.generation. Preview results
@@ -796,7 +798,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onAddScene: () => void candidate.previewAddScene(),
         onAddTextLayer: (sceneId) => void candidate.previewAddLayer(sceneId),
         onAddRectLayer: (sceneId) => void candidate.previewAddRectLayer(sceneId),
-        onRemoveScene: (sceneId) => void candidate.previewRemoveScene(sceneId),
+        onRemoveScene: (sceneId) => requestRemoveSceneConfirmation(sceneId),
         onAddImageLayer: (sceneId, reference) => void candidate.previewAddImageLayer(sceneId, reference)
       });
 
@@ -1273,11 +1275,28 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     }
     root.append(header, rail, projectbar, editorbody, statusBar);
     if (feedbackToast) root.append(feedbackToast);
+    if (pendingSceneRemovalId) {
+      for (const node of [header, rail, projectbar, editorbody, statusBar]) {
+        node.inert = true;
+        node.setAttribute("aria-hidden", "true");
+      }
+      root.append(renderConfirmDialog({
+        document,
+        markFocusable,
+        title: copy("modal.removeScene.title"),
+        message: copy("modal.removeScene.message", { id: pendingSceneRemovalId }),
+        confirmLabel: copy("modal.removeScene.confirm"),
+        cancelLabel: copy("modal.removeScene.cancel"),
+        onCancel: cancelRemoveSceneConfirmation,
+        onConfirm: confirmRemoveScenePreview
+      }));
+    }
     restoreFocus(root, activeFocusKey);
   }
 
   function changeView(view) {
     feedback.clear();
+    pendingSceneRemovalId = null;
     context = switchViewContext(context, view);
     if (view === "timeline" && assetsController.libraryState === "idle") {
       void assetsController.loadLibrary();
@@ -1296,6 +1315,26 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     render();
   }
 
+  function requestRemoveSceneConfirmation(sceneId) {
+    if (!sceneId) return;
+    pendingSceneRemovalId = sceneId;
+    render();
+    restoreFocus(root, "modal.cancel");
+  }
+
+  function cancelRemoveSceneConfirmation() {
+    pendingSceneRemovalId = null;
+    render();
+    restoreFocus(root, "scene.remove");
+  }
+
+  function confirmRemoveScenePreview() {
+    const sceneId = pendingSceneRemovalId;
+    pendingSceneRemovalId = null;
+    render();
+    if (sceneId) void candidate.previewRemoveScene(sceneId);
+  }
+
   function locateIssue(issue) {
     const selection = selectionForCheckTarget(issue?.target);
     if (!selection) {
@@ -1307,6 +1346,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
   }
 
   async function switchProject(project) {
+    pendingSceneRemovalId = null;
     if (draftsController.saveState === "saving" || draftsController.saveState === "failed") {
       await draftsController.flush();
       if (draftsController.saveState === "failed") {
@@ -1428,11 +1468,27 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
   render();
   const keydownTarget = typeof document.addEventListener === "function" ? document : root;
-  if (keydownTarget && typeof keydownTarget.addEventListener === "function") {
+    if (keydownTarget && typeof keydownTarget.addEventListener === "function") {
     keydownTarget.addEventListener("keydown", (event) => {
       const target = event?.target;
       const targetTag = typeof target?.tagName === "string" ? target.tagName.toLowerCase() : "";
       const textEditing = target?.isContentEditable === true || ["input", "textarea", "select"].includes(targetTag);
+      if (pendingSceneRemovalId) {
+        if (event?.key === "Escape") {
+          event.preventDefault?.();
+          cancelRemoveSceneConfirmation();
+        } else if (event?.key === "Tab") {
+          const keys = ["modal.cancel", "modal.confirm"];
+          const currentKey = getFocusKey(document.activeElement);
+          const index = keys.indexOf(currentKey);
+          const nextIndex = index < 0
+            ? (event.shiftKey ? keys.length - 1 : 0)
+            : (index + (event.shiftKey ? -1 : 1) + keys.length) % keys.length;
+          event.preventDefault?.();
+          restoreFocus(root, keys[nextIndex]);
+        }
+        return;
+      }
       if ((event?.ctrlKey || event?.metaKey) && !event.altKey && !textEditing) {
         const key = String(event.key ?? "").toLowerCase();
         const wantsUndo = key === "z" && !event.shiftKey;

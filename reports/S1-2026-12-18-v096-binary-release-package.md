@@ -756,3 +756,6 @@
 
 ## 2026-12-23 R4-UI-28 candidate preview
 - desktop4m29s；zip 26,154,862 bytes SHA-256 8913abda4317347a3cbebd6e04a73702122f7e13d08f239ebcd6dacb22f293dc；Host39216/desktop52220；Node243/OpenSpec8。
+
+## 2026-12-23 R4-UI-29 confirm modal
+- desktop5m23s；zip 26,156,939 bytes SHA-256 d4d140b6df7e1266cd6b3fdcf0703968c5f94778ae8d0cd0dfa5bce694db700f；Host10660/desktop47752；Node244/OpenSpec8。

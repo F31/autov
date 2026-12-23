@@ -1926,3 +1926,41 @@ body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }
   gap: 6px;
   margin: 10px 0 4px;
 }
+
+/* R4-UI-29: shared confirmation dialog and backdrop */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #05070dcc;
+}
+.modal {
+  width: min(440px, 100%);
+  padding: 18px;
+  border: 1px solid #3a4356;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 20px 60px #000a;
+}
+.modal h2 { margin: 0 0 8px; font-size: 16px; }
+.modal > p { margin: 0; color: var(--sub); font-size: 12px; line-height: 1.65; }
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.modal-confirm-danger {
+  color: #211014;
+  background: var(--red);
+  border-color: var(--red);
+}
+.modal-confirm-danger:hover {
+  color: #211014;
+  background: #f4a0a8;
+  border-color: #f4a0a8;
+}

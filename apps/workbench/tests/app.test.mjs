@@ -1627,6 +1627,28 @@ test("add text layer button previews add_layer with user text", async () => {
   const removeScene = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Remove selected scene");
   assert.ok(removeScene);
   removeScene.dispatch("click");
+  const dialog = () => descendants(document.root).find((node) =>
+    node.getAttribute?.("role") === "dialog" && node.getAttribute?.("aria-modal") === "true");
+  assert.ok(dialog());
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "modal.cancel");
+  let prevented = false;
+  document.dispatch("keydown", { key: "Tab", preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "modal.confirm");
+  document.dispatch("keydown", { key: "Tab", preventDefault: () => {} });
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "modal.cancel");
+  document.dispatch("keydown", { key: "Tab", shiftKey: true, preventDefault: () => {} });
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "modal.confirm");
+  document.dispatch("keydown", { key: "Escape", preventDefault: () => {} });
+  assert.equal(dialog(), undefined);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "scene.remove");
+  assert.equal(request.commands[0].command, "add_layer");
+  const removeSceneAgain = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Remove selected scene");
+  removeSceneAgain.dispatch("click");
+  const confirmRemove = descendants(document.root).find((node) =>
+    node.tagName === "button" && node.textContent === "Continue to candidate");
+  assert.ok(confirmRemove);
+  confirmRemove.dispatch("click");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(request.commands[0].command, "remove_scene");
   assert.equal(request.commands[0].scene_id, "scene-1");
