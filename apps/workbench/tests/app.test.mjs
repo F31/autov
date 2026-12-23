@@ -399,6 +399,7 @@ test("home and projects pages render dynamic Host projects and filter by query",
   const railProjects = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
   assert.ok(railProjects);
   railProjects.dispatch("click");
+  assert.equal(document.root.className, "shell");
   assert.equal(textOf(document.root).includes("My projects"), true);
   assert.equal(textOf(document.root).includes("动态项目 Alpha"), true);
   const search = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Search projects");
@@ -807,6 +808,7 @@ test("projects page renames copies and archives real Host projects with metadata
   controller.switchProject(controller.getState().projects[0]);
   const railProjects = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
   railProjects.dispatch("click");
+  assert.equal(document.root.className, "shell");
   assert.equal(textOf(document.root).includes("Active"), true);
   const rename = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Rename");
   rename.dispatch("click");
@@ -1516,6 +1518,7 @@ test("new project form creates a real Host project and opens it", async () => {
   controller.setLocale("en");
   const railProjects = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Projects");
   railProjects.dispatch("click");
+  assert.equal(document.root.className, "shell");
   const nameInput = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New project name");
   nameInput.value = "全新项目";
   nameInput.dispatch("input");
@@ -1780,6 +1783,7 @@ test("view-specific center surfaces and the collapsible left pane are real and i
   controller.setLocale("en");
   await controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  assert.equal(document.root.className, "shell workbench-mode");
   const baselineRevision = await bridge.getRevision();
   const baselineHash = createHash("sha256").update(JSON.stringify(baselineRevision.composition)).digest("hex");
   const readsBefore = revisionReads;

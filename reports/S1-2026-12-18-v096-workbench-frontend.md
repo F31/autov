@@ -1170,3 +1170,7 @@
 - delivery-review-controller 捕获 `authorization_required` → state `approvalRequired`；delivery-detail/i18n 显示 trusted local approval 指引（`autov-approve acceptance-review --job … --actor … --decision accept|reject`，终端 CONFIRM）。测试覆盖该错误分类。真机点击“接受交付”显示新提示，报告仍 pending。
 - 真实 E2E：Rev16 export prepare/confirm 成功 binding-ce72…；真实 job-76d1… acceptance create → technical passed、delivery ready_for_review。工作台不能代替批准；T08 未整体通过。
 - 最终 app bins1m39s、desktop4m36s；zip 26,134,191 字节 SHA-256 a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f；Host 35548 / desktop 7196。
+
+## 2026-12-23 R4-UI-20a 壳层/尺寸 token
+- root workbench-mode；新增 shell 变量与视口锁定规则；三栏 216/326，1450→180/300，1120→160/280；<900 旧路径不变。
+- app tests 增公共页/工作台 root class 断言。Node 229 passed / Rust 391。真实 UIA bounds：CSS1280×820 下 brand50/rail66/status28/左180/右300；1086→左160；960×640 仍贴底但顶栏换行（20b）。desktop4m37s，zip 26,134,916 bytes SHA-256 a6608448e3eaaaefc2a9c43f01cff2911795c7cbe6d9740d34ccfa16a700eda0；Host36696/desktop46568。

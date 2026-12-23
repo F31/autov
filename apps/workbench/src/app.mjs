@@ -360,7 +360,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     root.replaceChildren();
     document.title = copy("app.title");
     document.documentElement.lang = context.locale;
-    root.className = "shell";
+    root.className = workspaceUi.activePage === "workbench" ? "shell workbench-mode" : "shell";
 
     const { header, rail } = renderAppShell({
       document,

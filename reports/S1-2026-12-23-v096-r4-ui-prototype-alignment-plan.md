@@ -201,3 +201,20 @@
 - 每档至少拍：工作台（四视图）、项目页、素材页、交付/设置、一个错误或空状态。
 - 先拍 `D1–D6` 的现状基线（6 档，桌面基线），移动端若纳入范围再加 M1–M3；没有基线前不启动 20a 的视觉验收。
 - 验收不只比对截图：还要读窗口 accessibility tree，确认无横向溢出、关键操作可 Tab 到达、按钮可见、无被遮挡的主要操作。
+
+## 8. 实施进度回执 — R4-UI-20a（2026-12-23）
+
+已实施首版：
+- `[src/app.mjs]`（`apps/workbench/src/app.mjs`）为工作台 root 加 `workbench-mode`；公共页保持 `shell`。
+- `styles.css` 末尾追加大屏视口锁定规则：在 ≥901px 生效的 `--shell-header-h:50px`、`--shell-rail-w:66px`、`--shell-status-h:28px`、`--shell-projectbar-h:62px`、`--workspace-left-w:216px`、`--workspace-right-w:326px`。workbench 为 50/auto/1fr/28 四行，page-content 自身滚动；三栏 216/326，≤1450 为 180/300，≤1120 为 160/280（包含 left-collapsed / assistant-pinned 变体）。<900 旧移动路径保留未动。
+- app 测试加 root class 断言：公共页 `shell`，工作台 `shell workbench-mode`。
+
+真实窗口测量（当前 Windows 150% 缩放，UIA bounds 为物理像素）：
+- 默认窗口，Document 1920×1230物理 = CSS 1280×820；brand 75=50、rail 99=66、status 42=28、左栏 270=180、右栏 450=300、中间余量约734 CSS。
+- UIA `Transform.Resize` 到 Document 1629×1145物理 ≈ CSS 1086×763：左栏 240=160，命中 ≤1120 断点；状态栏仍 28。
+- 到 Document 1440×960物理 = CSS 960×640 最小档：工作区仍贴底不溢出，左栏160；顶栏此时会换行（属于 R4-UI-20b，尚未处理）。
+- 已恢复窗口至 1924×1277 bounds。
+
+测试：Node 229 passed / 0 failed；Rust 391 passed / 2 ignored（未改 Rust）；OpenSpec strict 8 passed。构建：desktop 4m37s（仅 desktop，无 Rust 改动无需重编 app bins）、zip 26,134,916 bytes SHA-256 `a6608448e3eaaaefc2a9c43f01cff2911795c7cbe6d9740d34ccfa16a700eda0`，Host 36696 / desktop 46568。
+
+**未完成 / 下一步**：R4-UI-20a 还需补 D1–D6 六档截图基线与自动几何断言（本轮用真实窗口与 UIA bounds，尚未做全六档截图）；R4-UI-20b 顶栏/按钮系统尚未开始；960 下顶栏换行需由 20b 收敛。

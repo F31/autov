@@ -896,3 +896,95 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
 .inspector-clip-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; color: var(--sub); font-size: 11px; }
 
 .inspector-clip-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 6px 10px 6px 0; color: var(--sub); font-size: 12px; cursor: pointer; }
+
+/* R4-UI-20a: viewport-locked shell and desktop density tokens */
+:root {
+  --shell-header-h: 50px;
+  --shell-rail-w: 66px;
+  --shell-status-h: 28px;
+  --shell-projectbar-h: 62px;
+  --workspace-left-w: 216px;
+  --workspace-right-w: 326px;
+}
+@media (min-width: 901px) {
+  html, body, #app { height: 100%; }
+  body { overflow: hidden; }
+  #app.shell {
+    height: 100vh;
+    min-height: 0;
+    grid-template-columns: var(--shell-rail-w) minmax(0, 1fr);
+    grid-template-rows: var(--shell-header-h) minmax(0, 1fr) var(--shell-status-h);
+    overflow: hidden;
+  }
+  #app.shell > .brand {
+    grid-row: 1;
+    min-height: 0;
+    height: var(--shell-header-h);
+    padding: 0 16px;
+    gap: 12px;
+  }
+  #app.shell > .rail {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 5px;
+    padding: 10px 5px;
+    overflow-y: auto;
+  }
+  #app.shell > .rail .rail-item { min-height: 55px; }
+  #app.shell > .statusbar {
+    grid-row: 3;
+    min-height: var(--shell-status-h);
+    height: var(--shell-status-h);
+  }
+  #app.shell > .page-content {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+    overflow: auto;
+  }
+  #app.shell.workbench-mode {
+    grid-template-rows: var(--shell-header-h) auto minmax(0, 1fr) var(--shell-status-h);
+  }
+  #app.shell.workbench-mode > .rail { grid-row: 2 / 4; }
+  #app.shell.workbench-mode > .projectbar {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: var(--shell-projectbar-h);
+    padding: 8px 16px;
+    gap: 9px;
+  }
+  #app.shell.workbench-mode > .editorbody {
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 0;
+  }
+  #app.shell.workbench-mode > .statusbar { grid-row: 4; }
+  .editorbody { grid-template-columns: var(--workspace-left-w) minmax(0, 1fr) var(--workspace-right-w); }
+  .editorbody.left-collapsed { grid-template-columns: minmax(0, 1fr) var(--workspace-right-w); }
+  .editorbody.assistant-pinned {
+    grid-template-columns: var(--workspace-left-w) minmax(0, 1fr) var(--workspace-right-w) 300px;
+  }
+  .editorbody.left-collapsed.assistant-pinned {
+    grid-template-columns: minmax(0, 1fr) var(--workspace-right-w) 300px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1450px) {
+  .editorbody { grid-template-columns: 180px minmax(0, 1fr) 300px; }
+  .editorbody.left-collapsed { grid-template-columns: minmax(0, 1fr) 300px; }
+  .editorbody.assistant-pinned {
+    grid-template-columns: 180px minmax(0, 1fr) 300px 280px;
+  }
+  .editorbody.left-collapsed.assistant-pinned {
+    grid-template-columns: minmax(0, 1fr) 300px 280px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+  .editorbody { grid-template-columns: 160px minmax(0, 1fr) 280px; }
+  .editorbody.left-collapsed { grid-template-columns: minmax(0, 1fr) 280px; }
+  .editorbody.assistant-pinned {
+    grid-template-columns: 160px minmax(0, 1fr) 280px 260px;
+  }
+  .editorbody.left-collapsed.assistant-pinned {
+    grid-template-columns: minmax(0, 1fr) 280px 260px;
+  }
+}

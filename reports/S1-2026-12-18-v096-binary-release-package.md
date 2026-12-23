@@ -705,3 +705,6 @@
 
 ## 2026-12-23 交付审阅审批提示与真实交付绑定
 - delivery review authorization_required→approvalRequired 文案；Node 229/Rust 391。Rev16 export binding+acceptance report ready_for_review；trusted approval 未代签，报告 pending。最终 app bins1m39s、desktop4m36s；zip 26,134,191 字节 SHA-256 a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f；Host35548/desktop7196。
+
+## 2026-12-23 R4-UI-20a shell
+- desktop4m37s；zip 26,134,916 字节 SHA-256 a6608448e3eaaaefc2a9c43f01cff2911795c7cbe6d9740d34ccfa16a700eda0；Host36696/desktop46568。Node229/Rust391/OpenSpec8。
