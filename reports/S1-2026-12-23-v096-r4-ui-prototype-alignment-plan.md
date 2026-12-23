@@ -469,3 +469,7 @@ D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/
 ## 32. R4-UI-31 键盘 / 读屏（AX 树）专项（2026-12-23）
 
 新增 scripts/audit-keyboard-a11y.mjs：真实 CDP Tab 循环（D4 全部10状态×dark/light + D6四视图×dark/light =28）+ Chromium Accessibility.getFullAXTree。结果：focusable906=Tab停靠点906/unreached0、focusVisibleMissing0、outlineMissing0；AX节点5866、交互节点934、空名称0；28/28具有banner/navigation/main/contentinfo。未发现新问题，无运行时源码变更；沿用UI30 build0910f2cf Host46824/desktop19788。边界：非真实Narrator语音读屏；高对比/放大镜/屏幕键盘未覆盖。报告 [R4-UI-31](../../../reports/S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md)。下一项 R4-UI-32 视觉 diff 门禁。
+
+## 33. R4-UI-32 视觉 diff 门禁（2026-12-23）
+
+新增scripts/check-ui-baseline-diff.py（阈值noiseChannel4/maxSignificantPixels24；状态/缺失/多余/尺寸变化均fail；allowlist需reason；JSON+MD summary exitcode）及check-ui-visual-diff.ps1一键捕获6组144张并比较。capture-ui-baseline截图前将所有scrollTop/scrollLeft与window归零（消除Tab/内部滚动引起1px假差异）。滚动规范化前曾发现D1 projects底部1px行/D6 checks-open 37px max8两项，规范滚动并同状态重拍后消失（非产品回归）。最终gate passed：144=119 same+25 minor noise（sig0 maxdelta≤4）+0 regression/missing/extra/stateMismatch；selftest delta5 pixel pass、5x5 block fail、allowlist pass。6组baseline全部重拍。Node244/OpenSpec8，无运行时改，build0910f2cf Host46824/desktop19788。报告 [R4-UI-32](../../../reports/S1-2026-12-23-v096-r4-ui-32-visual-diff.md)。

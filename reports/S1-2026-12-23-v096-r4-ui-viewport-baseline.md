@@ -90,3 +90,7 @@ mobile 基线已重拍：M1–M3 rail 改为 fixed bottom grid（57px），scrol
 ## 后续：D6 桌面短窗口优化（2026-12-23）
 
 D6 优化后 timeline stage 174→215，animation 359→400；D1–D5 不变，全部0 overflow。桌面基线已重拍。详见 [D6 桌面优化](S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)。
+
+## 后续：R4-UI-32 视觉 diff 门禁
+
+`scripts/check-ui-baseline-diff.py` + `scripts/check-ui-visual-diff.ps1` 已加入：noiseChannel4 / maxSignificantPixels24，状态/缺失/多余/尺寸均fail，allowlist需reason。capture-ui-baseline截图前归零所有滚动。6组基线重拍，最终 gate 144张=119same+25 noise+0 regression。详见 [R4-UI-32 报告](S1-2026-12-23-v096-r4-ui-32-visual-diff.md)。

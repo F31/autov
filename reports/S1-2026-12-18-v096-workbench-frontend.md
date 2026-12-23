@@ -1270,3 +1270,6 @@
 
 ## 2026-12-23 R4-UI-31 keyboard/AX audit
 - scripts/audit-keyboard-a11y.mjs: 28 states (D4 all10 dark/light + D6 views dark/light); 906 focusables=906 real Tab stops, unreached0, focusVisibleMissing0, outlineMissing0; 934 AX interactive nodes unnamed0; all 28 have banner/navigation/main/contentinfo. No runtime fix; no rebuild. Not Narrator spoken test. See reports/S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md.
+
+## 2026-12-23 R4-UI-32 visual diff gate
+- check-ui-baseline-diff.py: noiseChannel4, maxSignificantPixels24, missing/extra/state/dimension fail, allowlist requires screenshot+reason, JSON+MD+exitcode. check-ui-visual-diff.ps1 wraps six captures. capture-ui-baseline scroll reset. Final gate 144=119same+25 noise+0 regression. selftest tiny pixel passes, 5x5 block fails, allowlist passes. Baseline refreshed. No runtime source change. See reports/S1-2026-12-23-v096-r4-ui-32-visual-diff.md.

@@ -364,6 +364,13 @@ for (const viewport of selectedViewports) {
       expression: "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
       awaitPromise: true
     });
+    await evaluate(`(() => {
+      for (const element of document.querySelectorAll("*")) {
+        if (element.scrollTop !== 0) element.scrollTop = 0;
+        if (element.scrollLeft !== 0) element.scrollLeft = 0;
+      }
+      window.scrollTo(0, 0);
+    })()`);
     const measured = await call("Runtime.evaluate", { expression: stateExpression(), returnByValue: true });
     const state = JSON.parse(measured.result.value);
     const stateKey = stateId ?? "current";
