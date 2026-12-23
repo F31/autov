@@ -29,3 +29,11 @@
 
 详细步骤与原始树文本证据见 `reports/S1-2026-12-21-v096-r4-real-gui-acceptance.md`。
 相关提交：`114c3ee`（project_create/draft epoch）、`0cdad16`（检查状态文案）、`741bedd`（项目作用域回执）、`afadf33`（AI applied/CORS）、`31ea7b2`（恢复副本命名）、`f03a73f`（回执丢失对账）、`f0342ac`（冲突刷新草稿）、`6037fe8`（export_head_changed 提示保留）、`9e2860b`（助手手工预演焦点衔接）。
+
+## 2026-12-24 T01 磁盘满尝试（仍 blocked）
+
+- 仍**未运行**真实桌面磁盘满故障注入；T01 保持部分证据，15.4 仍不勾选。
+- 非管理员会话：`diskpart create vdisk` 无产物/空退出码，无法创建小 VHD 或设置配额。
+- WSL2 ext4 48MB loop + UNC：Windows 能访问，但隔离 Host 报 `lock host lock file: os error 1`（9p 不支持文件锁）退出，未进入桌面保存。
+- Samba 172.17.0.1:1445 `smbclient` 自测成功；Windows `net use` 的 /TCPPORT 与 @port 分别 error64/58；127.0.0.2:445 relay EACCES，netsh portproxy 需管理员。
+- 清理并恢复 demo Host 16352 / desktop 39748；未改产品源码或 demo 数据。详见 [T01 尝试记录](S1-2026-12-24-v096-t01-disk-full-attempt.md)。
