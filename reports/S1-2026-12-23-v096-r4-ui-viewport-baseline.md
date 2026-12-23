@@ -72,3 +72,7 @@
 | M3 | 360×800 | 352 | false | true | 352×206 | 352×185 |
 
 横向溢出全部清除；纵向 overflow 为单列堆叠后的正常页面滚动（总高1724/1771/1791）。left/right 全宽425–503高，可按顺序访问。Node237；desktop2m52s；zip26,146,975 SHA-256 `3f3a1b6e488dbc621a831d9bb17e12d3d9f7fa0884d14be9a57a942123998a25`；Host18980/desktop2556。这是最小单列可用性修复，不是完整移动产品设计（rail横向滚动，无底部tab/抽屉/手势）。
+
+## 后续：桌面全状态矩阵
+
+D1–D6 下 6 公共页 + 工作台 4 视图 共 60 张 PNG 已补，见 `reports/ui-baselines/2026-12-23-r4-desktop-matrix/` 与 [全状态矩阵报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-matrix.md)。

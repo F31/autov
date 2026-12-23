@@ -9,6 +9,7 @@
  * Usage:
  *   node scripts/capture-ui-baseline.mjs --out reports/ui-baselines/2026-12-23-r4-workbench
  *   node scripts/capture-ui-baseline.mjs --preset mobile --out target/ui-baseline-mobile
+ *   node scripts/capture-ui-baseline.mjs --states all --out reports/ui-baselines/2026-12-23-r4-desktop-matrix
  *
  * This does not write application data. It only changes the emulated CSS
  * viewport while capturing screenshots and measuring geometry.
@@ -27,6 +28,17 @@ const port = Number(option("--port", "9333"));
 const preset = option("--preset", "desktop");
 const date = new Date().toISOString().slice(0, 10);
 const outDir = path.resolve(option("--out", `reports/ui-baselines/${date}-r4-workbench`));
+const stateMode = option("--states", "current");
+const viewStates = ["workbench-brief", "workbench-storyboard", "workbench-animation", "workbench-timeline"];
+const pageStates = ["home", "projects", "materials", "jobs", "delivery", "settings"];
+const stateSets = { views: viewStates, pages: pageStates, all: [...pageStates, ...viewStates] };
+const selectedStates = stateMode === "current"
+  ? [null]
+  : (stateSets[stateMode] ?? stateMode.split(",").map((item) => item.trim()).filter(Boolean));
+const knownStates = new Set([...viewStates, ...pageStates]);
+for (const stateId of selectedStates) {
+  if (stateId !== null && !knownStates.has(stateId)) throw new Error(`unknown state ${stateId}; use current, views, pages, all or comma-separated state ids`);
+}
 const viewports = {
   desktop: [
     { id: "D1", width: 1920, height: 1277 },
@@ -115,8 +127,60 @@ function stateExpression() {
   })())`;
 }
 
+async function waitFor(expression, label, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const result = await call("Runtime.evaluate", { expression, returnByValue: true });
+    if (result.result?.value) return;
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+  throw new Error(`timed out waiting for ${label}`);
+}
+
+async function activateState(stateId) {
+  if (stateId === null) return;
+  if (stateId.startsWith("workbench-")) {
+    const page = await call("Runtime.evaluate", {
+      expression: `document.querySelector('.rail-item[aria-current="page"]')?.dataset.icon ?? null`,
+      returnByValue: true
+    });
+    if (page.result?.value !== "workbench") {
+      await call("Runtime.evaluate", {
+        expression: `document.querySelector('.rail-item[data-icon="workbench"]')?.click()`,
+        returnByValue: true
+      });
+      await waitFor(
+        `document.querySelector('.rail-item[aria-current="page"]')?.dataset.icon === "workbench"`,
+        "workbench navigation"
+      );
+    }
+    const index = viewStates.indexOf(stateId);
+    await call("Runtime.evaluate", {
+      expression: `document.querySelectorAll(".view-tab")[${index}]?.click()`,
+      returnByValue: true
+    });
+    await waitFor(
+      `document.querySelectorAll(".view-tab")[${index}]?.getAttribute("aria-pressed") === "true"`,
+      `${stateId} tab`
+    );
+  } else {
+    await call("Runtime.evaluate", {
+      expression: `document.querySelector('.rail-item[data-icon="${stateId}"]')?.click()`,
+      returnByValue: true
+    });
+    await waitFor(
+      `document.querySelector('.rail-item[aria-current="page"]')?.dataset.icon === "${stateId}"`,
+      `${stateId} navigation`
+    );
+  }
+  await call("Runtime.evaluate", {
+    expression: "new Promise(resolve => setTimeout(resolve, 450))",
+    awaitPromise: true
+  });
+}
+
 const results = [];
-let sharedState = null;
+const sharedStates = {};
 for (const viewport of viewports[preset]) {
   await call("Emulation.setDeviceMetricsOverride", {
     width: viewport.width,
@@ -124,34 +188,45 @@ for (const viewport of viewports[preset]) {
     deviceScaleFactor: 1,
     mobile: false
   });
-  await call("Runtime.evaluate", {
-    expression: "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-    awaitPromise: true
-  });
-  const measured = await call("Runtime.evaluate", { expression: stateExpression(), returnByValue: true });
-  const state = JSON.parse(measured.result.value);
-  if (!sharedState) {
-    sharedState = { title: state.title, page: state.page, view: state.view, theme: state.theme, expert: state.expert, project: state.project, revision: state.revision };
+  for (const stateId of selectedStates) {
+    await activateState(stateId);
+    await call("Runtime.evaluate", {
+      expression: "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+      awaitPromise: true
+    });
+    const measured = await call("Runtime.evaluate", { expression: stateExpression(), returnByValue: true });
+    const state = JSON.parse(measured.result.value);
+    const stateKey = stateId ?? "current";
+    if (!sharedStates[stateKey]) {
+      sharedStates[stateKey] = {
+        title: state.title, page: state.page, view: state.view, theme: state.theme,
+        expert: state.expert, project: state.project, revision: state.revision
+      };
+    }
+    const shot = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
+    const bytes = Buffer.from(shot.data, "base64");
+    const filename = stateId === null
+      ? `${viewport.id}-${viewport.width}x${viewport.height}.png`
+      : `${viewport.id}-${stateId}-${viewport.width}x${viewport.height}.png`;
+    fs.writeFileSync(path.join(outDir, filename), bytes);
+    results.push({
+      id: viewport.id,
+      stateId,
+      width: viewport.width,
+      height: viewport.height,
+      screenshot: filename,
+      bytes: bytes.length,
+      sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
+      state
+    });
+    console.log(`${viewport.id} ${stateId ?? "current"} ${viewport.width}x${viewport.height} ${bytes.length} bytes overflow=${state.overflow.x || state.overflow.y}`);
   }
-  const shot = await call("Page.captureScreenshot", { format: "png", fromSurface: true });
-  const bytes = Buffer.from(shot.data, "base64");
-  const filename = `${viewport.id}-${viewport.width}x${viewport.height}.png`;
-  fs.writeFileSync(path.join(outDir, filename), bytes);
-  results.push({
-    id: viewport.id,
-    width: viewport.width,
-    height: viewport.height,
-    screenshot: filename,
-    bytes: bytes.length,
-    sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
-    state
-  });
-  console.log(`${viewport.id} ${viewport.width}x${viewport.height} ${bytes.length} bytes overflow=${state.overflow.x || state.overflow.y}`);
 }
 await call("Emulation.clearDeviceMetricsOverride");
 
+const currentOnly = selectedStates.length === 1 && selectedStates[0] === null;
 const manifest = {
-  schema: "autov.ui.viewport-baseline.v1",
+  schema: currentOnly ? "autov.ui.viewport-baseline.v1" : "autov.ui.viewport-matrix.v1",
   capturedAt: new Date().toISOString(),
   sourceCommit: (() => {
     try {
@@ -169,8 +244,15 @@ const manifest = {
   })(),
   capture: "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   preset,
-  sharedState,
-  viewports: results
+  states: currentOnly ? null : selectedStates,
+  sharedState: sharedStates.current ?? null,
+  sharedStates,
+  ...(currentOnly ? { viewports: results } : { captures: results }),
+  summary: {
+    captures: results.length,
+    horizontalOverflow: results.filter((item) => item.state.overflow.x).length,
+    verticalOverflow: results.filter((item) => item.state.overflow.y).length
+  }
 };
 fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`manifest=${path.join(outDir, "manifest.json")}`);
