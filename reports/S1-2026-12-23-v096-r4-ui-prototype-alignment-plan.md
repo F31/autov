@@ -386,3 +386,7 @@
 ## 12. 补充状态截图：light / expert / drawer / focus / hover（2026-12-23）
 
 `capture-ui-baseline.mjs --states variants` 新增 6 个补充状态，在 D1–D6 上各捕获一次 = **36 张 PNG**，全部 0 overflow。验证到 theme=light（light-timeline/light-home）、expert=true + tool=修改候选 + candidateAdvancedOpen/display=block（expert-candidate）、assistant=true（assistant-open）、focus key=theme.toggle（focus-theme）、hoveredProjectCard=true（hover-project）。随后自动恢复 dark/standard/timeline；`--states extended` 可同时跑主矩阵与变体。产物/细节见 [补充状态截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md) 与 `reports/ui-baselines/2026-12-23-r4-desktop-variants/`。错误/故障注入与其它 drawer/modal 仍未覆盖，未做逐图主观审查。
+
+## 13. 其它 overlay 截图：checks / export / project menu（2026-12-23）
+
+harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3 = **18 张 PNG**，全部 0 overflow：checks tool-drawer（aria-label 检查问题，6/6，真实 2 个问题 错误1/阻断1/提示1，含 delivery.review_pending / job.failed）、export tool-drawer（aria-label 导出，6/6）、project-menu（.menu-panel，6/6）。探测确认 Escape 关闭菜单；结束后恢复 dark/standard/timeline 无浮层。报告见 [浮层截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-overlays.md)。故障注入/错误态与逐图主观审查仍未覆盖。

@@ -1213,3 +1213,6 @@
 
 ## 2026-12-23 supplemental variants
 - capture-ui-baseline --states variants：light-timeline/light-home/expert-candidate/assistant-open/focus-theme/hover-project × D1–D6=36 PNG，0 overflow；状态验证与自动恢复。报告 reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md；sourceCommit 04a0e9c + dirty harness。
+
+## 2026-12-23 overlay screenshot states
+- harness --states overlays: checks-open/export-open/project-menu-open × D1–D6=18 PNG，0 overflow；checks真实2问题，export drawer，menu Escape关闭，恢复baseline。报告 reports/S1-2026-12-23-v096-r4-ui-desktop-overlays.md。

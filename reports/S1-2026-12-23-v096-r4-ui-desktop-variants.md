@@ -44,3 +44,5 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states varia
 - 本批覆盖 light、expert+candidate drawer、assistant drawer、focus、hover。
 - 尚未覆盖错误/故障注入、modal（如有）、其它 tool drawer（checks/export）、多窗口并发等。
 - 检查了状态标记、文件存在、hash、overflow 与区域几何；没有对 36 张图做逐张主观视觉审查。
+
+相关补充 overlay 状态见 [浮层截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-overlays.md)：checks/export/project menu 18 张，0 overflow。

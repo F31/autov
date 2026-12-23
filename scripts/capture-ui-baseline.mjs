@@ -32,17 +32,19 @@ const stateMode = option("--states", "current");
 const viewStates = ["workbench-brief", "workbench-storyboard", "workbench-animation", "workbench-timeline"];
 const pageStates = ["home", "projects", "materials", "jobs", "delivery", "settings"];
 const variantStates = ["light-timeline", "light-home", "expert-candidate", "assistant-open", "focus-theme", "hover-project"];
+const overlayStates = ["checks-open", "export-open", "project-menu-open"];
 const stateSets = {
   views: viewStates,
   pages: pageStates,
   variants: variantStates,
+  overlays: overlayStates,
   all: [...pageStates, ...viewStates],
-  extended: [...pageStates, ...viewStates, ...variantStates]
+  extended: [...pageStates, ...viewStates, ...variantStates, ...overlayStates]
 };
 const selectedStates = stateMode === "current"
   ? [null]
   : (stateSets[stateMode] ?? stateMode.split(",").map((item) => item.trim()).filter(Boolean));
-const knownStates = new Set([...viewStates, ...pageStates, ...variantStates]);
+const knownStates = new Set([...viewStates, ...pageStates, ...variantStates, ...overlayStates]);
 for (const stateId of selectedStates) {
   if (stateId !== null && !knownStates.has(stateId)) throw new Error(`unknown state ${stateId}; use current, views, pages, all or comma-separated state ids`);
 }
@@ -120,6 +122,7 @@ function stateExpression() {
       overlays: {
         tool: document.querySelector(".tool-drawer")?.getAttribute("aria-label") ?? null,
         assistant: !!document.querySelector(".assistant-drawer"),
+        menu: !!document.querySelector(".menu-panel"),
         candidateAdvancedDisplay: document.querySelector(".candidate-advanced")
           ? getComputedStyle(document.querySelector(".candidate-advanced")).display : null,
         candidateAdvancedOpen: document.querySelector(".candidate-advanced")?.open ?? false
@@ -186,6 +189,10 @@ async function ensureExpert(expert) {
 async function closeOverlays() {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const clicked = await evaluate(`(() => {
+      if (document.querySelector('.menu-panel')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        return "menu";
+      }
       const tool = document.querySelector('.tool-drawer-head button');
       if (tool) { tool.click(); return "tool"; }
       const assistant = document.querySelector('.assistant-drawer > button:last-child');
@@ -195,7 +202,7 @@ async function closeOverlays() {
     if (!clicked) break;
     await sleep(180);
   }
-  await waitFor(`!document.querySelector('.tool-drawer, .assistant-drawer')`, "overlays closed", 2000);
+  await waitFor(`!document.querySelector('.tool-drawer, .assistant-drawer, .menu-panel')`, "overlays closed", 2000);
 }
 
 async function activateVariant(stateId) {
@@ -248,6 +255,27 @@ async function activateVariant(stateId) {
     if (!point) throw new Error("no project card for hover state");
     await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y, button: "none", buttons: 0 });
     await sleep(300);
+  } else if (stateId === "checks-open") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('[data-focus-key="tool.checks"]')?.click()`);
+    await waitFor(`!!document.querySelector('.tool-drawer')`, "checks drawer");
+    await sleep(350);
+  } else if (stateId === "export-open") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('[data-focus-key="tool.export"]')?.click()`);
+    await waitFor(`!!document.querySelector('.tool-drawer')`, "export drawer");
+    await sleep(250);
+  } else if (stateId === "project-menu-open") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('[data-focus-key="project.menu"]')?.click()`);
+    await waitFor(`!!document.querySelector('.menu-panel')`, "project menu");
+    await sleep(200);
   } else {
     throw new Error(`unknown variant ${stateId}`);
   }
@@ -255,7 +283,7 @@ async function activateVariant(stateId) {
 
 async function activateState(stateId) {
   if (stateId === null) return;
-  if (variantStates.includes(stateId)) return activateVariant(stateId);
+  if (variantStates.includes(stateId) || overlayStates.includes(stateId)) return activateVariant(stateId);
   if (stateId.startsWith("workbench-")) {
     const page = await call("Runtime.evaluate", {
       expression: `document.querySelector('.rail-item[aria-current="page"]')?.dataset.icon ?? null`,
@@ -349,7 +377,7 @@ for (const viewport of viewports[preset]) {
     console.log(`${viewport.id} ${stateId ?? "current"} ${viewport.width}x${viewport.height} ${bytes.length} bytes overflow=${state.overflow.x || state.overflow.y}`);
   }
 }
-if (selectedStates.some((stateId) => variantStates.includes(stateId))) await restoreBaseline();
+if (selectedStates.some((stateId) => variantStates.includes(stateId) || overlayStates.includes(stateId))) await restoreBaseline();
 await call("Emulation.clearDeviceMetricsOverride");
 
 const currentOnly = selectedStates.length === 1 && selectedStates[0] === null;
