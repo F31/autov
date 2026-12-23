@@ -808,6 +808,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           scenes,
           selectedScene,
+          canvasSpec,
           checks: checksController.checks,
           selection: context.selection,
           placementMode: revisionController.revision?.composition?.primary_scene_track?.placement?.mode ?? null,

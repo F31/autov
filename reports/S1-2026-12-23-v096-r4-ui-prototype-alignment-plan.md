@@ -270,3 +270,18 @@
 - 现有 20a/20b/20c 的壳层/topbar/左栏功能未被 Node 测试覆盖回退。
 
 构建：desktop 4m25s；zip 26,138,396 bytes SHA-256 `aed87e368c130b604ef441887118e66d2c20eb9eeb0148429c6f4cc95f079246`；Host 55512 / desktop 45856。
+
+### R4-UI-20e 实施回执（2026-12-23）
+
+已实施：
+- `script-workspace.mjs`：新增 `renderShotPreview`，从真实 layer（颜色/尺寸/opacity/text/transform）和 canvasSpec 生成 16:9 数据缩略；空图层显示 emptyShot；卡片加入镜头编号、图层数/时长、scene id、真实口播摘要与 sceneIssueSummary 徽标。app 传入 canvasSpec。
+- `styles.css`：`.script-layout` 改上方 shot grid、下方详情；`.script-index` auto-fit 16:9 卡片网格；`.script-nav.scene-shot` 预视 + body；修复 `align-items:start` 导致 flex column 子项不拉伸（首版仅175 CSS）。
+- i18n：hint 文案改为“选择镜头卡片…”，新增 scriptWorkspace.emptyShot；列表文案均来自真实 Composition，无假数据。
+- tests：旧结构断言改新嵌套；新增 shot preview 真实 layer 值断言（文本/颜色、rect 25%宽高、opacity、image label、空态）。Node **232 passed / 0 failed**。
+
+真机验证（protocol20 Rev16）：
+- 脚本分镜 3 张卡，物理 419×418 = CSS 279×279；按 279 CSS 宽 16:9 缩略图 + body。
+- 3 列布局；镜头 1/2/3 的编号、图层数/时长（1 个图层·8.0秒 / 0 个图层·5.0秒 / 1 个图层·5.0秒）和真实口播文本可见。
+- 点击镜头 2 后 card aria-pressed=true，下方详情更新；镜头文本与 scene id 均来自真实 Revision。
+
+构建：desktop 5m08s；zip 26,139,198 bytes SHA-256 `99a37d3505a6e2a7e2999010a9a75f894d0f9493c943447df6176f633b0a253a`；Host 50500 / desktop 12152。

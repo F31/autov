@@ -320,7 +320,9 @@ test("script workspace and timeline components consume real scenes/layers throug
     onSelectScene: (id) => { selectedScene = id; }
   });
   const card = storyboard.children[1].children[0].children[1];
-  assert.equal(card.children[0].textContent, "stage.sceneCardMeta:2.5");
+  const cardNodes = flattenNodes(card);
+  assert.equal(cardNodes.some((node) => node.textContent === "stage.sceneCardMeta:2.5"), true);
+  assert.equal(cardNodes.some((node) => node.className === "scene-shot-thumb"), true);
   card.click();
   assert.equal(selectedScene, "scene-1");
   let selectedFromTimeline = null;
@@ -1613,4 +1615,45 @@ test("stage canvas reports loading, failed and unsupported-track preview states 
   const [readyToolbar, readyStage] = base({ revisionState: "ready" });
   assert.ok(flattenNodes(readyToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.approx"));
   assert.equal(readyStage.children.some((node) => node.className === "stage-warning"), false);
+});
+
+test("storyboard shot cards derive 16:9 previews from real scene layer values", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const board = renderScriptWorkspace({
+    document,
+    copy: (key, values = {}) => `${key}:${values.id ?? ""}`,
+    markFocusable: () => {},
+    scenes: [
+      {
+        id: "scene-1",
+        duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+        layers: [
+          { id: "layer-text", opacity: 1, transform: { x: 0, y: 0 }, content: { kind: "text", text: "真实口播", font_size: 32, color: { r: 255, g: 255, b: 255, a: 255 } } },
+          { id: "layer-rect", opacity: 0.5, transform: { x: 0, y: 0 }, content: { kind: "rect", width: 480, height: 270, color: { r: 90, g: 120, b: 180, a: 255 } } },
+          { id: "layer-image", opacity: 1, transform: { x: 0, y: 0 }, content: { kind: "image", asset: { asset_id: "a1" } } }
+        ]
+      },
+      { id: "scene-2", duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }, layers: [] }
+    ],
+    selectedScene: null,
+    canvasSpec: { width: 1920, height: 1080 },
+    checks: null,
+    onSelectScene: () => {},
+    onSelectTextLayer: () => {},
+    onOpenAnimation: () => {},
+    onMoveScene: () => {}
+  });
+  const nodes = flattenNodes(board);
+  const thumb = nodes.find((node) => node.className === "scene-shot-thumb");
+  assert.ok(thumb);
+  assert.equal(thumb.getAttribute("aria-hidden"), "true");
+  const layers = nodes.filter((node) => String(node.className ?? "").startsWith("scene-shot-layer "));
+  assert.equal(layers.length, 3);
+  assert.equal(layers[0].textContent, "真实口播");
+  assert.match(layers[0].getAttribute("style"), /font-size:/);
+  assert.match(layers[1].getAttribute("style"), /width:25%/);
+  assert.match(layers[1].getAttribute("style"), /height:25%/);
+  assert.match(layers[1].getAttribute("style"), /opacity:0.5/);
+  assert.equal(layers[2].textContent, "stage.imageLayer:a1");
+  assert.ok(nodes.some((node) => node.className === "shot-empty"));
 });

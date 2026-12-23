@@ -1183,3 +1183,6 @@
 
 ## 2026-12-23 R4-UI-20d 舞台/预览状态
 - revisionController state idle/loading/ready/failed；stage preview-status（approx/loading/failed/noScene/unsupportedTracks），loading/failed overlay，unsupported 非阻塞 warning，保留选区编辑；container-type:size + 980px 画布自适应。Node231 passed。真机 Rev16 显示“已采用版本 · 编辑近似预览”。desktop4m25s zip 26,138,396 bytes SHA-256 aed87e368c130b604ef441887118e66d2c20eb9eeb0148429c6f4cc95f079246；Host55512/desktop45856。
+
+## 2026-12-23 R4-UI-20e 分镜16:9 shot cards
+- script-workspace 用真实 layer 数据生成 scene-shot-thumb 16:9 预视；卡片含镜头编号/时长/图层/口播/问题徽标；布局上方网格下方详情；修复 flex align-items 后 1280 CSS 3列、279 CSS 卡宽。Node232 passed，真机镜头2点选选中。desktop5m08s zip 26,139,198 bytes SHA-256 99a37d3505a6e2a7e2999010a9a75f894d0f9493c943447df6176f633b0a253a；Host50500/desktop12152。
