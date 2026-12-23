@@ -747,3 +747,6 @@
 
 ## 2026-12-23 R4-UI-25 jobs progress
 - desktop5m24s；zip 26,149,018 bytes SHA-256 5e864dd9ef1b734e1671a2d8ae470c3c741c5291843be9cbef889966caec2e7e；Host39888/desktop46960；Node239/OpenSpec8。
+
+## 2026-12-23 R4-UI-26 home entries
+- desktop3m12s；zip 26,150,853 bytes SHA-256 85731d6391ea20fd2aab4adf02e8bcd9e0b03e6e424bd41af16c3f5f53d0ef77；Host35048/desktop23924；Node240/OpenSpec8；variants axe0/0。

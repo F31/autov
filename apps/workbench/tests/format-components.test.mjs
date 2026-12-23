@@ -96,11 +96,40 @@ test("new project form forwards controlled name and create intents", () => {
   assert.equal(name, "Renamed");
   for (const listener of create.listeners) if (listener.type === "click") listener.listener();
   assert.equal(created, true);
+  assert.equal(section.children[0].textContent, "projects.new");
+});
+
+test("new project form can describe goal-first creation on the home page", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const section = renderNewProjectForm({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    name: "",
+    state: "idle",
+    titleKey: "home.createGoal",
+    hintKey: "home.createGoalHint",
+    labelKey: "home.createGoalLabel",
+    placeholderKey: "home.createGoalPlaceholder",
+    actionKey: "home.createGoalAction",
+    onNameChange: () => {},
+    onCreate: () => {}
+  });
+  assert.equal(section.children[0].textContent, "home.createGoal");
+  assert.equal(section.children[1].className, "new-project-hint");
+  assert.equal(section.children[1].textContent, "home.createGoalHint");
+  const input = section.children.find((child) => child.tagName === "input");
+  const create = section.children.find((child) => child.tagName === "button");
+  assert.equal(input.placeholder, "home.createGoalPlaceholder");
+  assert.equal(input.getAttribute("aria-label"), "home.createGoalLabel");
+  assert.equal(create.textContent, "home.createGoalAction");
 });
 
 test("home view renders dynamic recent projects ordered by Host update time", () => {
   const document = { createElement: (tag) => new Button(tag) };
   let opened = null;
+  let materialsOpened = false;
   const nodes = renderHomePage({
     document,
     copy: (key, values = {}) => `${key}:${values.number ?? values.title ?? values.value ?? ""}`,
@@ -112,7 +141,8 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
     lastProjectId: "p-new",
     newProjectForm: null,
     onOpenProject: (project) => { opened = project.projectId; },
-    onOpenProjects: () => {}
+    onOpenProjects: () => {},
+    onOpenMaterials: () => { materialsOpened = true; }
   });
   const grid = nodes.find((node) => node.className === "project-grid");
   assert.equal(grid.children[0].textContent, "Newer");
@@ -123,6 +153,14 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
   assert.equal(grid.children[1].children.some((node) => node.textContent.startsWith("home.lastEdited")), false);
   grid.children[0].click();
   assert.equal(opened, "p-new");
+  const start = nodes.find((node) => node.className === "home-entry-grid");
+  assert.ok(start);
+  assert.equal(start.getAttribute("aria-label").startsWith("home.startLabel"), true);
+  const importCard = start.children.find((node) => node.className.includes("home-import-card"));
+  const openMaterials = importCard.children.find((node) => node.textContent.startsWith("home.openMaterials"));
+  assert.ok(openMaterials);
+  openMaterials.click();
+  assert.equal(materialsOpened, true);
 });
 
 test("projects view filters dynamic project state and forwards open intent", () => {

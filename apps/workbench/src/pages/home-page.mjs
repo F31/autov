@@ -11,7 +11,8 @@ export function renderHomePage({
   lastProjectId = null,
   newProjectForm,
   onOpenProject,
-  onOpenProjects
+  onOpenProjects,
+  onOpenMaterials = () => {}
 }) {
   const nodes = [];
   const hero = element(document, "section");
@@ -22,7 +23,31 @@ export function renderHomePage({
     element(document, "p", copy("home.lead"))
   );
   nodes.push(hero);
-  if (newProjectForm) nodes.push(newProjectForm);
+  const start = element(document, "section");
+  start.className = "home-entry-grid";
+  start.setAttribute("aria-label", copy("home.startLabel"));
+  if (newProjectForm) {
+    const goalCard = element(document, "section");
+    goalCard.className = "home-entry-card home-goal-entry";
+    goalCard.append(newProjectForm);
+    start.append(goalCard);
+  }
+  const importCard = element(document, "section");
+  importCard.className = "home-entry-card home-import-card";
+  const importHead = element(document, "div");
+  importHead.className = "home-entry-head";
+  importHead.append(element(document, "h2", copy("home.importTitle")));
+  const importBadge = element(document, "span", copy("home.importBadge"));
+  importBadge.className = "home-entry-badge";
+  importHead.append(importBadge);
+  importCard.append(importHead, element(document, "p", copy("home.importNote")));
+  const openMaterials = element(document, "button", copy("home.openMaterials"));
+  openMaterials.type = "button";
+  openMaterials.className = "outline";
+  openMaterials.addEventListener("click", () => onOpenMaterials());
+  importCard.append(openMaterials);
+  start.append(importCard);
+  nodes.push(start);
   nodes.push(element(document, "h2", copy("home.recent")));
   if (projects.length === 0) {
     nodes.push(element(document, "p", copy("projects.empty")));

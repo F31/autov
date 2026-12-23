@@ -1252,3 +1252,6 @@
 
 ## 2026-12-23 R4-UI-25 job progress bars
 - jobs-page native progress (max/value real total/completed_nodes; indeterminate value-less text+aria); i18n progressBarLabel; job-row fixed columns for equal 274px (D4)/240px (D6) bars. Axe0 violations, D4/D6 no overflow. Node239. Build5e864dd9 desktop5m24s zip26,149,018 Host39888/desktop46960. Matrix jobs6 substantive changes +13 small drift, state same Rev21. See reports/S1-2026-12-23-v096-r4-ui-25-jobs-progress.md.
+
+## 2026-12-23 R4-UI-26 home goal/import entries
+- home-entry-grid desktop cards: goal-first newProjectForm (custom title/label/placeholder/action, switchProject→brief) + import unavailable note/badge and only real “查看素材库” → materials. D4 no overflow, axe0 violations/1 incomplete; D6 838×140 no overflow. Node240. Variants48 axe0/0. Build85731d63 desktop3m12s zip26,150,853 Host35048/desktop23924. matrix13/variants21 hashes changed (home substantive; non-home max diff≤4). See reports/S1-2026-12-23-v096-r4-ui-26-home-entry.md.

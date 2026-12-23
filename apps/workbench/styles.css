@@ -1779,3 +1779,42 @@ body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
 }
+
+/* R4-UI-26: home entry cards (goal creation + honest import availability) */
+@media (min-width: 901px) {
+  .home-entry-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, .6fr);
+    align-items: stretch;
+    gap: 12px;
+    margin: 14px 0 18px;
+  }
+  .home-entry-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+  }
+  .home-entry-card .new-project-panel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .home-entry-card .new-project-panel h2 { width: auto; margin: 0; }
+  .home-entry-card .new-project-hint { flex: 1 0 100%; margin: 0; color: var(--sub); font-size: 11px; }
+  .home-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .home-entry-head h2 { margin: 0; font-size: 13px; }
+  .home-entry-badge {
+    padding: 2px 6px;
+    border: 1px solid #e9bb7555;
+    border-radius: 999px;
+    color: var(--amber);
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .home-import-card { display: flex; flex-direction: column; align-items: flex-start; }
+  .home-import-card p { margin: 8px 0 12px; color: var(--sub); font-size: 11px; }
+}

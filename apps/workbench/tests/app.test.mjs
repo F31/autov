@@ -1527,6 +1527,7 @@ test("new project form creates a real Host project and opens it", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   await controller.loadRevision();
   assert.equal(controller.getState().context.projectId, "p2");
+  assert.equal(controller.getState().context.view, "brief");
   assert.equal(textOf(document.root).includes("全新项目"), true);
 });
 

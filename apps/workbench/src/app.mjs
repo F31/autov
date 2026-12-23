@@ -452,6 +452,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             statusMessage,
             name: projectOps.newProjectName,
             state: projectOps.newProjectState,
+            titleKey: "home.createGoal",
+            hintKey: "home.createGoalHint",
+            labelKey: "home.createGoalLabel",
+            placeholderKey: "home.createGoalPlaceholder",
+            actionKey: "home.createGoalAction",
             onNameChange: (value) => projectOps.setNewProjectName(value),
             onCreate: () => void projectOps.createNewProject()
           }),
@@ -462,6 +467,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onOpenProjects: () => {
             workspaceUi.setActivePage("projects");
             render();
+          },
+          onOpenMaterials: () => {
+            void draftsController.flush();
+            workspaceUi.setActivePage("materials");
+            void assetsController.loadLibrary();
           }
         }));
       } else if (workspaceUi.activePage === "projects") {

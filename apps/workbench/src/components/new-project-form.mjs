@@ -10,21 +10,31 @@ export function renderNewProjectForm({
   statusMessage,
   name,
   state,
+  titleKey = "projects.new",
+  hintKey = null,
+  labelKey = "projects.newLabel",
+  placeholderKey = "projects.newPlaceholder",
+  actionKey = "projects.create",
   onNameChange,
   onCreate
 }) {
   const section = element(document, "div");
   section.className = "new-project-panel";
-  section.append(element(document, "h2", copy("projects.new")));
+  section.append(element(document, "h2", copy(titleKey)));
+  if (hintKey) {
+    const hint = element(document, "p", copy(hintKey));
+    hint.className = "new-project-hint";
+    section.append(hint);
+  }
   const input = element(document, "input");
   input.type = "text";
   input.className = "project-search";
-  input.placeholder = copy("projects.newPlaceholder");
-  input.setAttribute("aria-label", copy("projects.newLabel"));
+  input.placeholder = copy(placeholderKey);
+  input.setAttribute("aria-label", copy(labelKey));
   markFocusable(input, "projects.newName");
   input.value = name;
   input.addEventListener("input", () => onNameChange(input.value));
-  const create = element(document, "button", copy("projects.create"));
+  const create = element(document, "button", copy(actionKey));
   create.className = "primary";
   create.type = "button";
   create.disabled = state === "creating";
