@@ -7,6 +7,7 @@ export function createWorkspaceUiController({ render }) {
   let toolPanel = null;
   let closedLeftViews = new Set(["storyboard"]);
   let leftTab = "structure";
+  let timelineCollapsed = false;
 
   return {
     get activePage() { return activePage; },
@@ -15,6 +16,11 @@ export function createWorkspaceUiController({ render }) {
     get newLayerText() { return newLayerText; },
     get toolPanel() { return toolPanel; },
     get leftTab() { return leftTab; },
+    get timelineCollapsed() { return timelineCollapsed; },
+    toggleTimelineCollapsed() {
+      timelineCollapsed = !timelineCollapsed;
+      return timelineCollapsed;
+    },
     setLeftTab(tab) {
       if (tab === "structure" || tab === "drafts") leftTab = tab;
     },
@@ -64,6 +70,7 @@ export function createWorkspaceUiController({ render }) {
       toolPanel = null;
       closedLeftViews = new Set(["storyboard"]);
       leftTab = "structure";
+      timelineCollapsed = false;
     }
   };
 }

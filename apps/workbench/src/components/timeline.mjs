@@ -21,16 +21,26 @@ export function renderTimeline({
   selection,
   playheadMs = 0,
   totalMs = 0,
+  collapsed = false,
+  onToggleCollapse = () => {},
   onSelectScene = () => {},
   onSelectClip = () => {},
   draftClip = null,
   onMoveClip = null
 }) {
   const timeline = element(document, "div");
-  timeline.className = "timeline";
+  timeline.className = `timeline${collapsed ? " collapsed" : ""}`;
   const timelineHead = element(document, "div");
   timelineHead.className = "timeline-head";
   timelineHead.append(element(document, "span", copy("timeline.title")), element(document, "span", copy("timeline.sequence")));
+  const collapseButton = element(document, "button", copy(collapsed ? "timeline.expand" : "timeline.collapse"));
+  collapseButton.type = "button";
+  collapseButton.className = "timeline-collapse";
+  collapseButton.setAttribute("aria-expanded", String(!collapsed));
+  collapseButton.setAttribute("aria-controls", "workbench-timeline-body");
+  markFocusable(collapseButton, "timeline.collapse");
+  collapseButton.addEventListener("click", () => onToggleCollapse());
+  timelineHead.append(collapseButton);
   const model = buildTimelineRowsFromResolved(resolvedTimeline);
   const clipEnd = Math.max(
     0,
@@ -66,6 +76,7 @@ export function renderTimeline({
 
   const body = element(document, "div");
   body.className = "timeline-body";
+  body.id = "workbench-timeline-body";
   if (spanSeconds > 0) {
     const ruler = element(document, "div");
     ruler.className = "timeline-ruler";
@@ -89,6 +100,8 @@ export function renderTimeline({
   function appendRow(label, clips, options = {}) {
     const row = element(document, "div");
     row.className = `timeline-row${options.unbound ? " unbound" : ""}`;
+    row.setAttribute("data-track-kind", options.trackKind ?? "scene");
+    if (options.selected) row.setAttribute("data-selected", "true");
     const rowLabel = element(document, "span", label);
     rowLabel.className = "timeline-row-label";
     row.append(rowLabel);
@@ -120,12 +133,17 @@ export function renderTimeline({
     }));
     button.type = "button";
     button.className = "track-clip";
+    button.setAttribute("data-track-kind", "scene");
     button.setAttribute("aria-pressed", String(selection?.kind === "scene" && selection.sceneId === clip.sceneId));
     positionClip(button, clip);
     button.addEventListener("click", () => onSelectScene(clip.sceneId));
     visualNodes.push(button);
   }
-  appendRow(copy("timeline.visual"), visualNodes, { emptyKey: "timeline.noVisual" });
+  appendRow(copy("timeline.visual"), visualNodes, {
+    emptyKey: "timeline.noVisual",
+    trackKind: "scene",
+    selected: selection?.kind === "scene"
+  });
 
   for (const track of model.rows) {
     const nodes = track.clips.map((clip) => {
@@ -134,6 +152,7 @@ export function renderTimeline({
       }));
       node.type = "button";
       node.className = "track-clip";
+      node.setAttribute("data-track-kind", track.kind);
       markFocusable(node, `timeline.clip.${track.id}.${clip.id}`);
       node.setAttribute("aria-pressed", String(
         selection?.kind === "clip" && selection.trackId === track.id
@@ -214,11 +233,19 @@ export function renderTimeline({
       }
       return node;
     });
-    appendRow(copy(`timeline.trackKind.${track.kind}`), nodes, { emptyKey: "timeline.trackEmpty" });
+    appendRow(copy(`timeline.trackKind.${track.kind}`), nodes, {
+      emptyKey: "timeline.trackEmpty",
+      trackKind: track.kind,
+      selected: selection?.kind === "clip" && selection.trackId === track.id
+    });
   }
   for (const kind of ["audio", "caption"]) {
     if (model.rows.some((track) => track.kind === kind)) continue;
-    appendRow(copy(`timeline.trackKind.${kind}`), [], { unbound: true, emptyKey: `timeline.unbound.${kind}` });
+    appendRow(copy(`timeline.trackKind.${kind}`), [], {
+      unbound: true,
+      emptyKey: `timeline.unbound.${kind}`,
+      trackKind: kind
+    });
   }
   body.append(rows);
   timeline.append(timelineHead, body);

@@ -351,6 +351,11 @@ test("script workspace and timeline components consume real scenes/layers throug
   const rows = timelineNodes.find((node) => node.className === "timeline-rows").children;
   const visualClips = rows[0].children[1].children.filter((node) => String(node.className ?? "").includes("track-clip"));
   assert.equal(visualClips.length, 1);
+  assert.equal(timeline.className, "timeline");
+  assert.equal(rows[0].getAttribute("data-track-kind"), "scene");
+  assert.equal(rows[0].getAttribute("data-selected"), "true");
+  assert.equal(rows[1].getAttribute("data-track-kind"), "audio");
+  assert.equal(rows[1].children[1].children[0].getAttribute("data-track-kind"), "audio");
   assert.ok(timelineNodes.some((node) => node.className === "timeline-ruler"));
   assert.equal(timelineNodes.filter((node) => String(node.className ?? "").includes("timeline-tick")).length, 5);
   assert.equal(timelineNodes.filter((node) => String(node.className ?? "").includes("timeline-tick")).at(-1).textContent, "2.0s");
@@ -1656,4 +1661,32 @@ test("storyboard shot cards derive 16:9 previews from real scene layer values", 
   assert.match(layers[1].getAttribute("style"), /opacity:0.5/);
   assert.equal(layers[2].textContent, "stage.imageLayer:a1");
   assert.ok(nodes.some((node) => node.className === "shot-empty"));
+});
+
+test("timeline collapse control exposes expanded state and keeps track-kind semantics", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let toggled = false;
+  const timeline = renderTimeline({
+    document,
+    copy: (key) => key,
+    resolvedTimeline: {
+      revision_id: "r7",
+      total_duration: { ticks: 1, timebase_num: 1, timebase_den: 1 },
+      primary_scene_track: { id: "primary", placements: [], gaps: [] },
+      tracks: []
+    },
+    selection: { kind: "none" },
+    collapsed: true,
+    onToggleCollapse: () => { toggled = true; }
+  });
+  assert.equal(timeline.className, "timeline collapsed");
+  const nodes = flattenNodes(timeline);
+  const toggle = nodes.find((node) => node.className === "timeline-collapse");
+  assert.ok(toggle);
+  assert.equal(toggle.textContent, "timeline.expand");
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  toggle.click();
+  assert.equal(toggled, true);
+  assert.ok(nodes.some((node) => node.getAttribute("data-track-kind") === "audio"));
+  assert.ok(nodes.some((node) => node.getAttribute("data-track-kind") === "caption"));
 });

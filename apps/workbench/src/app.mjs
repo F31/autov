@@ -923,6 +923,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             selection: context.selection,
             playheadMs,
             totalMs,
+            collapsed: workspaceUi.timelineCollapsed,
+            onToggleCollapse: () => {
+              workspaceUi.toggleTimelineCollapsed();
+              render();
+            },
             onSelectScene: (sceneId) => {
               void draftsController.flush();
               feedback.clear();

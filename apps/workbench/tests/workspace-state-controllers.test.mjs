@@ -26,7 +26,10 @@ test("workspace UI controller owns active page, assistant and new layer text", (
   ui.closeToolPanel();
   assert.equal(ui.toolPanel, null);
   ui.toggleToolPanel("candidate");
+  assert.equal(ui.timelineCollapsed, false);
+  assert.equal(ui.toggleTimelineCollapsed(), true);
   ui.resetForProjectSwitch();
+  assert.equal(ui.timelineCollapsed, false);
   assert.equal(ui.activePage, "materials");
   assert.equal(ui.assistantOpen, false);
   assert.equal(ui.newLayerText, "");

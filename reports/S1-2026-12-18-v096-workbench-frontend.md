@@ -1189,3 +1189,6 @@
 
 ## 2026-12-23 R4-UI-20f Inspector 统一视觉语法
 - 右栏 inspector-head（kicker 当前编辑、panel.view、当前选区摘要）+ inspector-body 独立滚动；section 间距/summary 双列/字段/主操作统一。Node232 passed；真机 Rev16 显示“当前编辑 / 镜头编辑”，body 原镜头详情仍在。desktop4m48s zip 26,139,758 bytes SHA-256 90d88403bda985a6c80cbbe0104e6f3b59c01669719c3378dad4783323f6a66e；Host13916/desktop21028。
+
+## 2026-12-23 R4-UI-20g 时间轴视觉对齐
+- timelineCollapsed 状态；折叠按钮/aria-expanded；185px/34px 高度；79px label；type semantic colors；data-track-kind/data-selected。Node233 passed；真机时间轴 Collapse/Expand 验证。desktop6m16s zip 26,140,369 bytes SHA-256 b9f047e11ae29153277065703d4b0848404c0721331240c1ca777e8625bebfb7；Host37048/desktop3736。

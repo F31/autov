@@ -299,3 +299,19 @@
 - 原有选择、镜头操作与输入均由 Node/app 测试覆盖，没有因包装重构而移出。
 
 构建：desktop 4m48s；zip 26,139,758 bytes SHA-256 `90d88403bda985a6c80cbbe0104e6f3b59c01669719c3378dad4783323f6a66e`；Host 13916 / desktop 21028。
+
+### R4-UI-20g 实施回执（2026-12-23）
+
+已实施：
+- `workspace-ui-controller.mjs`：`timelineCollapsed` UI 状态（默认 false，切项目重置）。
+- `timeline.mjs`：head 增折叠按钮（展开/折叠文案、aria-expanded、aria-controls），timeline class `collapsed`；rows/clips 增 `data-track-kind` 和 `data-selected`，保留原 `.track-clip` class；原 ruler/playhead/比例 clip/drag/键盘逻辑未改。
+- `styles.css`：timeline 185px/collapsed 34px 固定高；body 独立滚动；label 列 79px；scene/audio/caption/overlay 类型色；selected row 底色/描边。
+- i18n：timeline.collapse/expand。
+- tests：workspace-state 新增 timelineCollapsed 切换/重置；新增 timeline collapse aria/click 与 track-kind 属性测试；Node **233 passed / 0 failed**。
+
+真机验证（protocol20 Rev16 时间轴）：
+- `折叠时间轴` button expanded=true → ExpandCollapse.Collapse → `展开时间轴` expanded=false → Expand 恢复 `折叠时间轴`。
+- 轨道 acceptance-audio、轨道属性、时间轴与轨道等文字仍存在；原有编辑内容未丢失。
+- 类型色/选中高亮由 data-track-kind/data-selected 单测覆盖，未做像素截图对比。
+
+构建：desktop 6m16s；zip 26,140,369 bytes SHA-256 `b9f047e11ae29153277065703d4b0848404c0721331240c1ca777e8625bebfb7`；Host 37048 / desktop 3736。

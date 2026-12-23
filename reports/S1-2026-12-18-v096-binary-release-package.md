@@ -723,3 +723,6 @@
 
 ## 2026-12-23 R4-UI-20f inspector
 - desktop4m48s；zip 26,139,758 字节 SHA-256 90d88403bda985a6c80cbbe0104e6f3b59c01669719c3378dad4783323f6a66e；Host13916/desktop21028。Node232/Rust391/OpenSpec8。
+
+## 2026-12-23 R4-UI-20g timeline chrome
+- desktop6m16s；zip 26,140,369 字节 SHA-256 b9f047e11ae29153277065703d4b0848404c0721331240c1ca777e8625bebfb7；Host37048/desktop3736。Node233/Rust391/OpenSpec8。
