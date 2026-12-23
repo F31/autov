@@ -47,7 +47,7 @@
      --out reports/ui-baselines/2026-12-23-r4-workbench
    ```
 4. 脚本会写六张 PNG 与 `manifest.json`（含 sourceCommit、每档 PNG SHA-256、state、overflow、region bounds）。完成后脚本调用 `Emulation.clearDeviceMetricsOverride` 回到真实窗口视口。
-5. `--preset mobile` 预留 M1 768×1024 / M2 390×844 / M3 360×800；本轮未运行（移动端未纳入当前必测范围）。
+5. `--preset mobile` 已随后补捕获 M1 768×1024 / M2 390×844 / M3 360×800，见下方“Mobile 后补”。
 
 ## 验证与边界
 
@@ -55,3 +55,20 @@
 - 本轮没有改变应用数据；基线前后 host/Revision/theme/expert/view 均不变（capture 只改视口）。
 - 图像内容只作后续人工/图像模型检查与回归比对；本轮以 Node 测试 + CDP geometry + screenshot 文件存在/哈希验证，未对截图做主观像素级判断。
 - 在 `83b82f4` 之后若 UI 有意变更，应重新捕获并更新此基线；对比时同时看 manifest 的 overflow 与区域 bounds。
+
+## Mobile 后补：M1–M3 与横向溢出修复（2026-12-23）
+
+先用 `--preset mobile` 捕获并发现真实布局问题，随后修复：
+
+- 修复前：M1 768×1024 仍三栏（left200/right285/stage283）；M2 390×844、M3 360×800 `overflow.x=true`，scrollWidth552、editor485×633、stage40×24、timeline24×185。
+- 根因：后置 `@media(max-width:1100px)` 的 `.editorbody{grid-template-columns:200px minmax(0,1fr) 285px}` 覆盖旧 `max-width:900px` 的 1fr。
+- 修复：CSS 末尾增加 ≤900 最终覆盖（块级自然流 shell、横向可滚 rail、editorbody 单列 center→left→right、center min-height min(75vh,560px)、侧栏取消内滚、header 可换行、隐藏 badge；≥901 不变）。
+- 修复后基线：`reports/ui-baselines/2026-12-23-r4-workbench-mobile/`
+
+| 档位 | 请求视口 | inner scrollWidth | overflow.x | overflow.y | stage | timeline |
+|---|---:|---:|---|---:|---:|---:|
+| M1 | 768×1024 | 760 | false | true | 760×237 | 760×185 |
+| M2 | 390×844 | 382 | false | true | 382×206 | 382×185 |
+| M3 | 360×800 | 352 | false | true | 352×206 | 352×185 |
+
+横向溢出全部清除；纵向 overflow 为单列堆叠后的正常页面滚动（总高1724/1771/1791）。left/right 全宽425–503高，可按顺序访问。Node237；desktop2m52s；zip26,146,975 SHA-256 `3f3a1b6e488dbc621a831d9bb17e12d3d9f7fa0884d14be9a57a942123998a25`；Host18980/desktop2556。这是最小单列可用性修复，不是完整移动产品设计（rail横向滚动，无底部tab/抽屉/手势）。

@@ -160,6 +160,13 @@ const manifest = {
       return null;
     }
   })(),
+  sourceDirty: (() => {
+    try {
+      return execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim().length > 0;
+    } catch {
+      return null;
+    }
+  })(),
   capture: "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   preset,
   sharedState,

@@ -1204,3 +1204,6 @@
 
 ## 2026-12-23 D1–D6 UI viewport baseline
 - 新增 scripts/capture-ui-baseline.mjs（CDP Desktop/Mobile preset, screenshot+manifest）。在当前 83b82f4 / 工作台时间轴 / dark / standard / Rev16 捕获 D1–D6 PNG；6档全部 overflow.x/y=false。manifest + report: reports/S1-2026-12-23-v096-r4-ui-viewport-baseline.md。仅单视图基线；M预设未跑。
+
+## 2026-12-23 M1–M3 mobile baseline + single-column recovery
+- M2/M3 横向溢出552修复：CSS 末尾 ≤900 单列/rails/stack；修复后 overflow.x=false M1/M2/M3；stage760×237/382×206/352×206；desktop2m52s zip26,146,975 SHA-256 3f3a1b6e488dbc621a831d9bb17e12d3d9f7fa0884d14be9a57a942123998a25；Host18980/desktop2556。mobile 基线 reports/ui-baselines/2026-12-23-r4-workbench-mobile。

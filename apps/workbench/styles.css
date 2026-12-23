@@ -1689,3 +1689,71 @@ body.expert .expert-only { display: revert !important; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Mobile recovery: restore a real single-column flow after late desktop breakpoints */
+@media (max-width: 900px) {
+  #app.shell, #app.shell.workbench-mode {
+    display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  #app.shell > .brand {
+    height: auto;
+    min-height: 50px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  #app.shell > .rail {
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+    padding: 4px 6px;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #app.shell > .rail .rail-item { flex: 0 0 auto; min-width: 66px; min-height: 44px; }
+  #app.shell > .page-content { grid-column: 1; grid-row: auto; overflow: visible; padding: 20px 18px 28px; }
+  #app.shell > .statusbar { grid-row: auto; height: auto; min-height: 28px; }
+  #app.shell.workbench-mode > .projectbar {
+    display: flex;
+    grid-column: 1;
+    grid-row: auto;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 0;
+    padding: 8px 12px;
+    overflow: visible;
+  }
+  #app.shell.workbench-mode > .editorbody {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-column: 1;
+    grid-row: auto;
+    overflow: visible;
+    gap: 0;
+  }
+  #app.shell.workbench-mode > .statusbar { grid-row: auto; }
+  .editorbody .leftpane,
+  .editorbody .rightpane,
+  .editorbody .centerpane { grid-column: 1; min-width: 0; }
+  .editorbody .centerpane { order: 1; min-height: min(75vh, 560px); }
+  .editorbody .leftpane { order: 2; border-right: 0; border-top: 1px solid var(--line); }
+  .editorbody .rightpane { order: 3; border-left: 0; border-top: 1px solid var(--line); }
+  .editorbody.left-collapsed { grid-template-columns: 1fr; }
+  .editorbody .leftpane.pane,
+  .editorbody .rightpane.pane { display: block; overflow: visible; max-height: none; }
+  .editorbody .left-pane-panel,
+  .editorbody .inspector-body { overflow: visible; }
+  .editorbody .left-pane-head { min-height: 44px; }
+  .home-hero { padding: 22px 18px 20px; }
+  .home-hero h1 { font-size: 28px; }
+}
+@media (max-width: 700px) {
+  #app.shell > .brand .status-badge { display: none; }
+  #app.shell > .brand .header-prefs { gap: 3px; }
+  .header-toggle { padding: 4px 6px; font-size: 9px; }
+  .brand .locale-select { max-width: 104px; }
+}

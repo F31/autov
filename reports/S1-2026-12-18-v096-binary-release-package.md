@@ -735,3 +735,6 @@
 
 ## 2026-12-23 R4-UI-20j theme/expert
 - desktop5m54s；zip 26,146,720 字节 SHA-256 383f9904bf88e8cf00ece9e9a6274fa531b3f9cc06444d074f76fc0e087e7d2e；Host40892/desktop44196。Node237/Rust391/OpenSpec8。
+
+## 2026-12-23 mobile recovery
+- desktop2m52s；zip26,146,975 字节 SHA-256 3f3a1b6e488dbc621a831d9bb17e12d3d9f7fa0884d14be9a57a942123998a25；Host18980/desktop2556。Node237/Rust391/OpenSpec8。

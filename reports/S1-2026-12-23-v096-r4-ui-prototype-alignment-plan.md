@@ -370,3 +370,9 @@
 本轮基线：源 `83b82f4`，工作台·时间轴、dark、standard、Rev16。产物见 `reports/ui-baselines/2026-12-23-r4-workbench/` 与 [视口基线报告](../../../reports/S1-2026-12-23-v096-r4-ui-viewport-baseline.md)：D1 1920×1277、D2 1440×900、D3 1366×768、D4 1280×820、D5 1100×800、D6 960×640；六档均 `overflow.x/y=false`。
 
 边界：这是**当前时间轴单视图**的基线，不是四视图/项目/素材/交付/设置全 screenshot matrix；`--preset mobile` (M1–M3) 已预留但未运行。D6 的 stage 仅 454×174 而 timeline 固定 185，虽无页面溢出，仍是后续移动/窄窗布局优化证据。
+
+## 10. M1–M3 移动基线后补与横向溢出修复（2026-12-23）
+
+先用现成 harness 跑 `--preset mobile` 发现：M1 仍三栏压缩；M2/M3 scrollWidth 552、stage40×24。根因是后置 `@media(max-width:1100px)` 覆盖旧 `max-width:900px` 单列。已在 CSS 末尾补最终移动覆盖（shell 自然流、横向可滚 rail、单列堆叠 center→left→right、侧栏取消内滚、header 可换行），只影响 ≤900。
+
+修复后 M1–M3 `overflow.x=false`，stage 分别 760×237 / 382×206 / 352×206，timeline 185；纵向页面滚动为预期。基线与修复前后数据见 [视口基线报告](../../../reports/S1-2026-12-23-v096-r4-ui-viewport-baseline.md) 和 `reports/ui-baselines/2026-12-23-r4-workbench-mobile/`。这是可用的单列恢复，不是完整移动交互设计（无底部 tab、抽屉、手势）。
