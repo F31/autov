@@ -8,7 +8,6 @@
  *
  * Usage:
  *   node scripts/capture-ui-baseline.mjs --out reports/ui-baselines/2026-12-23-r4-workbench
- *   node scripts/capture-ui-baseline.mjs --preset mobile --out target/ui-baseline-mobile
  *   node scripts/capture-ui-baseline.mjs --states all --out reports/ui-baselines/2026-12-23-r4-desktop-matrix
  *   node scripts/capture-ui-baseline.mjs --states extended --viewports D4 --axe target/axe.min.js --out target/ui-audit
  *
@@ -64,18 +63,10 @@ const viewports = {
     { id: "D5", width: 1100, height: 800 },
     { id: "D6", width: 960, height: 640 }
   ],
-  mobile: [
-    { id: "M1", width: 768, height: 1024 },
-    { id: "M2", width: 390, height: 844 },
-    { id: "M3", width: 360, height: 800 }
-  ],
   all: null
 };
-if (preset === "all") {
-  viewports.all = [...viewports.desktop, ...viewports.mobile];
-}
 if (!viewports[preset]) {
-  throw new Error(`unknown preset ${preset}; use desktop, mobile or all`);
+  throw new Error(`unknown preset ${preset}; desktop is the only in-scope preset`);
 }
 const selectedViewports = requestedViewportIds
   ? viewports[preset].filter((viewport) => requestedViewportIds.includes(viewport.id))

@@ -1,5 +1,8 @@
 # V0.9.6 R4 UI 可访问性审计（axe-core）
 
+> **范围纠正（2026-12-23）**：用户指出移动端从未设计/批准。M1–M3 移动基线、移动专属 CSS（单列恢复/jobs 行/底部导航）与对应专用报告已回退移除；本页中 mobile/M1–M3 段落仅为撤回前历史记录，**不作为当前验收依据**。见 [范围纠正报告](S1-2026-12-23-v096-r4-ui-scope-correction.md)。
+
+
 日期：2026-12-23
 工具：axe-core **4.10.2**（CDN bundle 553,283 bytes；SHA-256 `B511CD9DEC01C76F4B2AD1723B66B6DB37D4C2EB4ED199076E1829D9EE7B75E3`）
 方法：WebView2 CDP 真实页面，`axe.run(document)`；通过 capture-ui-baseline 的 `--axe` / `--viewports` / `--states` 驱动。

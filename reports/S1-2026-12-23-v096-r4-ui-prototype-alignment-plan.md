@@ -1,5 +1,8 @@
 # V0.9.6/R4 工作台与原型 R4 的视觉/布局差距分析与优化规划
 
+> **范围纠正（2026-12-23）**：用户指出移动端从未设计/批准。M1–M3 移动基线、移动专属 CSS（单列恢复/jobs 行/底部导航）与对应专用报告已回退移除；本页中 mobile/M1–M3 段落仅为撤回前历史记录，**不作为当前验收依据**。见 [范围纠正报告](S1-2026-12-23-v096-r4-ui-scope-correction.md)。
+
+
 日期：2026-12-23
 对照原型：`docs/映序_V0.9.5_UI交互原型_R4.html`
 对照实现：`apps/workbench/styles.css`、`apps/workbench/src/components/**`、`apps/workbench/src/pages/**`
@@ -422,3 +425,7 @@ M2 `.delivery-row` 无移动断点，h3/多个 p 宽度0、detail按钮21×136 �
 ## 21. 移动端底部导航（2026-12-23）
 
 在 ≤900px 最终移动覆盖中把 rail 改为 fixed bottom 7 等分 nav（icon+文字、active 顶部指示、safe-area），shell 增加 62px 底部 padding，toast 上移到 72px。M2 实测 position=fixed/display=grid/7列/7项、top787 bottom844、宽382高57、active工作台、shell padding-bottom62、scrollWidth382 no x overflow。重拍 M1–M3 current 基线（3张全变，rail 57px；scrollHeight 1728/1767/1787）；M1–M3×10 主状态 axe 全 violations0，incomplete 各10，M2 nodes157。报告 [移动端底部导航](../../../reports/S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md)。构建 bd8871d1 desktop5m11s zip26,147,693 Host35984/desktop47972；Node237/Rust391/OpenSpec8。移动抽屉/手势仍待继续。
+
+## 22. 范围纠正：撤销未批准的移动端开发（2026-12-23）
+
+用户明确指出移动端从未设计/批准。已按指示停止移动端开发：移除新增的 mobile-only CSS 块（≤900/700 单列、M2 jobs 行、底部导航）、移除 capture harness 的 mobile preset/M1–M3、删除移动基线/底部导航报告与 mobile bottomnav axe artifact；保留桌面 20a–20j、D1–D6 基线/矩阵/variants/overlays/faults、axe/light 修复。历史文档中 M1–M3 内容已加“范围纠正”横幅，仅作撤回前历史，不作为验收。详见 [范围纠正报告](../../../reports/S1-2026-12-23-v096-r4-ui-scope-correction.md)。移动端在未获用户设计/规格前不再推进。
