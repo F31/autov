@@ -79,3 +79,7 @@
 ## 后续：桌面全状态矩阵
 
 D1–D6 下 6 公共页 + 工作台 4 视图 共 60 张 PNG 已补，见 `reports/ui-baselines/2026-12-23-r4-desktop-matrix/` 与 [全状态矩阵报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-matrix.md)。
+
+## 后续：移动端底部导航（2026-12-23）
+
+mobile 基线已重拍：M1–M3 rail 改为 fixed bottom grid（57px），scrollHeight 1728/1767/1787，无 x overflow；M1–M3 axe 0 violations。详见 [移动端底部导航](../../../reports/S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md)。

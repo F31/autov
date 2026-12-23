@@ -418,3 +418,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 20. M2 jobs 行布局修复与 obscured 点测（2026-12-23）
 
 M2 `.delivery-row` 无移动断点，h3/多个 p 宽度0、detail按钮21×136 → axe unable4+obscured1。已在 `@media(max-width:700px)` 改单列、子项 grid-column1/justify-self:start、ID overflow-wrap anywhere。修复后 h3 180×19、计划190×17、terminal reason319×51、按钮99×35；M2 violations0、incomplete10、nodes162→157（jobs unable/obscured消失）。obscured点测 brief-description/code-field 均命中 TEXTAREA，未证实真实遮挡。报告 [手动对比](../../../reports/S1-2026-12-23-v096-r4-ui-accessibility-manual-contrast.md)。构建 3ca1e268 desktop5m33s zip26,147,474 Host51976/desktop43124；Node237/Rust391/OpenSpec8。
+
+## 21. 移动端底部导航（2026-12-23）
+
+在 ≤900px 最终移动覆盖中把 rail 改为 fixed bottom 7 等分 nav（icon+文字、active 顶部指示、safe-area），shell 增加 62px 底部 padding，toast 上移到 72px。M2 实测 position=fixed/display=grid/7列/7项、top787 bottom844、宽382高57、active工作台、shell padding-bottom62、scrollWidth382 no x overflow。重拍 M1–M3 current 基线（3张全变，rail 57px；scrollHeight 1728/1767/1787）；M1–M3×10 主状态 axe 全 violations0，incomplete 各10，M2 nodes157。报告 [移动端底部导航](../../../reports/S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md)。构建 bd8871d1 desktop5m11s zip26,147,693 Host35984/desktop47972；Node237/Rust391/OpenSpec8。移动抽屉/手势仍待继续。

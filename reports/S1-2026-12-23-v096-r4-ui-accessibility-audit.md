@@ -97,3 +97,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset mobile --viewports M2 
 ## 后续：M2 jobs 行布局修复
 
 M2 实测 `.delivery-row` 仍三列，h3/多个 p 的宽度为 0、详情按钮 21×136 → axe 4 个 unable contrast + 1 个 obscured。已在 ≤700px 改成单列（`.delivery-row {grid-template-columns:minmax(0,1fr)}`，所有子项 `grid-column:1; justify-self:start; max-width:100%`，长 ID overflow-wrap anywhere）。修复后 h3 180×19、计划 190×17、进度 42×17、terminal reason 319×51、详情按钮 99×35；M2 jobs 的 4 个 unable 与 1 个 obscured 消失。M2 10 个主状态 violations 仍 0，incomplete 10；nodes 162→157（只剩 1 个 obscured `.brief-description` 与 gradient/icon/short 类）。修复后 axe: `after-m2-axe.json`。
+
+## 后续：移动底部导航复验（2026-12-23）
+
+M1（768）/M2（390）/M3（360）×10 主状态 axe：violations 全 0，incomplete 各10（M2 nodes157）。移动基线已重拍。详见 [移动端底部导航报告](S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md)。

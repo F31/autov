@@ -1237,3 +1237,6 @@
 
 ## 2026-12-23 M2 jobs row fix
 - delivery-row ≤700 single column; h3 0→180×19, detail 21×136→99×35; M2 axe still 0 violations, incomplete nodes162→157 (unable4/obscured1 jobs gone). Build 3ca1e268 desktop5m33s zip26,147,474 Host51976/desktop43124.
+
+## 2026-12-23 mobile bottom nav
+- ≤900 rail fixed bottom 7 equal grid, active top indicator, safe-area, shell padding62, toast bottom72. M2 rail382×57, top787 bottom844, no x overflow; M1–M3 axe 0 violations. M1–M3 baseline refreshed. Build bd8871d1 desktop5m11s zip26,147,693 Host35984/desktop47972. See reports/S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md.

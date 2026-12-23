@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-baseline.v1",
-  "capturedAt": "2026-12-23T05:52:56.210Z",
-  "sourceCommit": "3b86d79",
+  "capturedAt": "2026-12-23T08:20:33.244Z",
+  "sourceCommit": "28a3014",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -34,8 +34,8 @@
       "width": 768,
       "height": 1024,
       "screenshot": "M1-768x1024.png",
-      "bytes": 80402,
-      "sha256": "f5bb233432271992f3450fac90ccaa7c24d497333a05e0909be6b005b3c949bb",
+      "bytes": 80926,
+      "sha256": "ff25d45dbbaaed68a1b75d64da00c39230040b5d1097ddcc67d2d9d2d1f54d13",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -58,7 +58,7 @@
           "innerHeight": 1024,
           "devicePixelRatio": 1.0000000298023224,
           "scrollWidth": 760,
-          "scrollHeight": 1724
+          "scrollHeight": 1728
         },
         "overflow": {
           "x": false,
@@ -71,7 +71,7 @@
           },
           "rail": {
             "width": 760,
-            "height": 58
+            "height": 57
           },
           "projectbar": {
             "width": 760,
@@ -106,8 +106,8 @@
       "width": 390,
       "height": 844,
       "screenshot": "M2-390x844.png",
-      "bytes": 64693,
-      "sha256": "e477f270b24a50e86f70657feeb6089bc08a9ac6ca719a26ad4ac96a396fd729",
+      "bytes": 68193,
+      "sha256": "3d55986f3844f3ce3ed124f3f52f8d74f6f5a6cdeebd1279f7d3477e72cb358a",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -130,7 +130,7 @@
           "innerHeight": 844,
           "devicePixelRatio": 1.0000000298023224,
           "scrollWidth": 382,
-          "scrollHeight": 1771
+          "scrollHeight": 1767
         },
         "overflow": {
           "x": false,
@@ -143,7 +143,7 @@
           },
           "rail": {
             "width": 382,
-            "height": 66
+            "height": 57
           },
           "projectbar": {
             "width": 382,
@@ -178,8 +178,8 @@
       "width": 360,
       "height": 800,
       "screenshot": "M3-360x800.png",
-      "bytes": 65478,
-      "sha256": "9e0d98ae1d9638a27327d0465e3c28ca8724d5dabbc5606f8cc95f6190e742b8",
+      "bytes": 65703,
+      "sha256": "5c699fa6f650d74b01e61554c631f464907ad1e91c6ee66f7590d4bad940cdae",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -202,7 +202,7 @@
           "innerHeight": 800,
           "devicePixelRatio": 1.0000000298023224,
           "scrollWidth": 352,
-          "scrollHeight": 1791
+          "scrollHeight": 1787
         },
         "overflow": {
           "x": false,
@@ -215,7 +215,7 @@
           },
           "rail": {
             "width": 352,
-            "height": 66
+            "height": 57
           },
           "projectbar": {
             "width": 352,
