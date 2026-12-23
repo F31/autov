@@ -714,3 +714,6 @@
 
 ## 2026-12-23 R4-UI-20c left pane
 - desktop5m03s；zip 26,137,890 字节 SHA-256 7ca8de3500bd1cadf662e91e92f766bc0042f979f088b562ec815f8b326ddf6c；Host53644/desktop50148。Node230/Rust391/OpenSpec8。CUA 验证结构/草稿 tabs、层树、折叠恢复。
+
+## 2026-12-23 R4-UI-20d stage chrome
+- desktop4m25s；zip 26,138,396 字节 SHA-256 aed87e368c130b604ef441887118e66d2c20eb9eeb0148429c6f4cc95f079246；Host55512/desktop45856。Node231/Rust391/OpenSpec8。preview-status/overlay/container stage 已实装。

@@ -13,11 +13,37 @@ export function renderStageCanvas({
   selectedScene,
   selectionLabel,
   mediaUrl = null,
+  revisionState = "ready",
+  unsupportedTrackCount = 0,
   onSelectLayer
 }) {
   const stageToolbar = element(document, "div");
   stageToolbar.className = "previewtoolbar";
   stageToolbar.append(element(document, "span", copy(`panel.${view}`)), element(document, "span", copy("stage.preview")));
+  let statusKey = "stage.previewStatus.approx";
+  let statusTone = "ok";
+  if (revisionState === "loading") {
+    statusKey = "stage.previewStatus.loading";
+    statusTone = "wait";
+  } else if (revisionState === "failed") {
+    statusKey = "stage.previewStatus.failed";
+    statusTone = "failed";
+  } else if (!selectedScene) {
+    statusKey = "stage.previewStatus.noScene";
+    statusTone = "wait";
+  } else if (unsupportedTrackCount > 0) {
+    statusKey = "stage.previewStatus.unsupportedTracks";
+    statusTone = "failed";
+  }
+  const previewStatus = element(document, "span");
+  previewStatus.className = `preview-status${statusTone === "ok" ? "" : ` ${statusTone}`}`;
+  previewStatus.setAttribute("role", "status");
+  previewStatus.setAttribute("data-status", statusKey);
+  const statusDot = element(document, "span");
+  statusDot.className = "dot";
+  statusDot.setAttribute("aria-hidden", "true");
+  previewStatus.append(statusDot, element(document, "span", copy(statusKey, { count: unsupportedTrackCount })));
+  stageToolbar.append(previewStatus);
   const stage = element(document, "div");
   stage.className = "stage";
   const canvas = element(document, "div");
@@ -99,5 +125,22 @@ export function renderStageCanvas({
     previewLayers
   );
   stage.append(canvas);
+  if (revisionState === "loading" || revisionState === "failed") {
+    const overlay = element(document, "div");
+    overlay.className = "stage-overlay show";
+    overlay.setAttribute("role", "status");
+    overlay.setAttribute("aria-live", "polite");
+    overlay.append(
+      element(document, "strong", copy(revisionState === "loading" ? "stage.overlay.loadingTitle" : "stage.overlay.failedTitle")),
+      element(document, "p", copy(revisionState === "loading" ? "stage.overlay.loadingHint" : "stage.overlay.failedHint"))
+    );
+    stage.append(overlay);
+  } else if (unsupportedTrackCount > 0) {
+    const warning = element(document, "div");
+    warning.className = "stage-warning";
+    warning.setAttribute("role", "status");
+    warning.append(element(document, "span", copy("stage.trackLimitNote", { count: unsupportedTrackCount })));
+    stage.append(warning);
+  }
   return [stageToolbar, stage];
 }

@@ -48,15 +48,20 @@ test("revision controller loads via Host and clears on failure", async () => {
     render: () => { renders += 1; },
     getContext: () => context
   });
-  await controller.loadRevision();
+  const loading = controller.loadRevision();
+  assert.equal(controller.state, "loading");
+  await loading;
   assert.equal(controller.revision.revision_id, "r7");
   assert.equal(controller.revision.composition.scenes[0].id, "scene-1");
-  assert.equal(renders, 1);
+  assert.equal(controller.state, "ready");
+  assert.equal(renders, 2);
   fail = true;
   await controller.loadRevision();
   assert.equal(controller.revision, null);
+  assert.equal(controller.state, "failed");
   controller.reset();
   assert.equal(controller.revision, null);
+  assert.equal(controller.state, "idle");
 });
 
 test("revision load still applies when selection changes its generation mid-flight", async () => {

@@ -253,3 +253,20 @@
 - 窗口未改变。
 
 构建：desktop 5m03s；zip 26,137,890 bytes SHA-256 `7ca8de3500bd1cadf662e91e92f766bc0042f979f088b562ec815f8b326ddf6c`；Host 53644 / desktop 50148。
+
+### R4-UI-20d 实施回执（2026-12-23）
+
+已实施：
+- `revision-controller.mjs`：新增 state = idle / loading / ready / failed；loading 时与成功/失败时 render。失败保持清空旧 revision。
+- `app.mjs`：StageCanvas 传入 revisionState 与 unsupportedTrackCount（复用 countUnsupportedRenderTracks）。
+- `stage-canvas.mjs`：previewtoolbar 增加 preview-status（状态点 + aria status + data-status），文案覆盖 approx/loading/failed/noScene/unsupportedTracks；loading/failed 显示 stage-overlay（role=status、aria-live=polite）；unsupportedTracks 显示非阻塞 stage-warning，保留 canvas 的点击选择。
+- `styles.css`：stage 使用 container-type:size；canvas 以 `min(100%, (100cqh - 4px)*16/9, 980px)` 按可用空间缩放；新增 preview-status、stage-overlay、stage-warning 样式。
+- i18n：中英新增预览状态与 overlay/warning 文案。
+- tests：workspace-state 更新 loading render 次数（2）与 state；新增 stage 状态单测覆盖 loading/failed overlay、unsupported nonblocking warning、ready 正常。Node **231 passed / 0 failed**。
+
+真实验证：
+- CUA protocol20 Rev16：toolbar 显示「已采用版本 · 编辑近似预览」，同时保留 Canvas 预览 / Revision 16 / 1920×1080 · 工作版本。
+- loading/failed 的实时状态没有人为制造（没有 Delay）；仅由单元测试覆盖。
+- 现有 20a/20b/20c 的壳层/topbar/左栏功能未被 Node 测试覆盖回退。
+
+构建：desktop 4m25s；zip 26,138,396 bytes SHA-256 `aed87e368c130b604ef441887118e66d2c20eb9eeb0148429c6f4cc95f079246`；Host 55512 / desktop 45856。

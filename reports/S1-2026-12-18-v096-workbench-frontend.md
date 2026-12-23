@@ -1180,3 +1180,6 @@
 
 ## 2026-12-23 R4-UI-20c 左栏信息架构
 - workspaceUi leftTab；左栏 header 结构/草稿 tabs + 折叠；真实 scene→layer 树（类型/选中/issue 徽标）；草稿 textarea 移入草稿 tab；projectbar 仅在收起时显示“显示左栏”。Node 230 passed；真实 CUA 验证 tabs/层树/折叠恢复。desktop5m03s zip 26,137,890 bytes SHA-256 7ca8de3500bd1cadf662e91e92f766bc0042f979f088b562ec815f8b326ddf6c；Host53644/desktop50148。
+
+## 2026-12-23 R4-UI-20d 舞台/预览状态
+- revisionController state idle/loading/ready/failed；stage preview-status（approx/loading/failed/noScene/unsupportedTracks），loading/failed overlay，unsupported 非阻塞 warning，保留选区编辑；container-type:size + 980px 画布自适应。Node231 passed。真机 Rev16 显示“已采用版本 · 编辑近似预览”。desktop4m25s zip 26,138,396 bytes SHA-256 aed87e368c130b604ef441887118e66d2c20eb9eeb0148429c6f4cc95f079246；Host55512/desktop45856。

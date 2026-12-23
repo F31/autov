@@ -1581,3 +1581,36 @@ test("left pane exposes structure and draft tabs, a real scene/layer tree and a 
   draftTab.click();
   assert.deepEqual(calls, ["layer:scene-1:layer-1", "collapse", "tab:drafts"]);
 });
+
+test("stage canvas reports loading, failed and unsupported-track preview states truthfully", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const base = (overrides = {}) => renderStageCanvas({
+    document,
+    copy: (key, values = {}) => `${key}:${values.count ?? ""}`,
+    view: "animation",
+    revisionText: "rev 7",
+    canvasSpec: { width: 1920, height: 1080 },
+    selection: { kind: "none" },
+    selectedScene: { id: "scene-1", layers: [] },
+    selectionLabel: { key: "selection.none", id: "" },
+    mediaUrl: null,
+    onSelectLayer: () => {},
+    ...overrides
+  });
+  const [loadingToolbar, loadingStage] = base({ revisionState: "loading" });
+  assert.ok(flattenNodes(loadingToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.loading"));
+  assert.ok(loadingStage.children.some((node) => node.className === "stage-overlay show"));
+  assert.ok(flattenNodes(loadingStage).map((node) => node.textContent).join("\n").includes("stage.overlay.loadingTitle"));
+  assert.equal(loadingStage.children[0].className, "canvas");
+  const [failedToolbar, failedStage] = base({ revisionState: "failed" });
+  assert.ok(flattenNodes(failedToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.failed"));
+  assert.ok(flattenNodes(failedStage).map((node) => node.textContent).join("\n").includes("stage.overlay.failedTitle"));
+  const [limitedToolbar, limitedStage] = base({ revisionState: "ready", unsupportedTrackCount: 2 });
+  assert.ok(flattenNodes(limitedToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.unsupportedTracks"));
+  assert.ok(limitedStage.children.some((node) => node.className === "stage-warning"));
+  assert.equal(limitedStage.children.some((node) => node.className === "stage-overlay show"), false);
+  assert.equal(limitedStage.children[0].className, "canvas");
+  const [readyToolbar, readyStage] = base({ revisionState: "ready" });
+  assert.ok(flattenNodes(readyToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.approx"));
+  assert.equal(readyStage.children.some((node) => node.className === "stage-warning"), false);
+});

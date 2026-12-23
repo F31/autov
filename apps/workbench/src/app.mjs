@@ -847,6 +847,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           selectedScene,
           selectionLabel: selected,
           mediaUrl,
+          revisionState: revisionController.state,
+          unsupportedTrackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
           onSelectLayer: (layerId) => {
             if (!selectedScene) return;
             context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
