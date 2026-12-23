@@ -1020,11 +1020,19 @@ test("settings page shows either disabled or ready local AI message, never both"
     onLocaleChange: () => {}
   };
   const disabled = renderSettingsPage({ ...common, localAi: { enabled: false, baseUrl: "", model: "", configured: false, state: "idle" } });
-  assert.equal(disabled.some((node) => node.textContent === "settings.aiNotConnected"), true);
-  assert.equal(disabled.some((node) => node.textContent === "settings.aiReady"), false);
+  const settingsGrid = disabled.find((node) => node.className === "settings-grid");
+  assert.ok(settingsGrid);
+  assert.equal(settingsGrid.children.length, 4);
+  const disabledNodes = flattenNodes(settingsGrid);
+  assert.equal(disabledNodes.some((node) => node.textContent === "settings.aiNotConnected"), true);
+  assert.equal(disabledNodes.some((node) => node.textContent === "settings.aiReady"), false);
+  assert.equal(disabledNodes.some((node) => node.className === "setting-switch"), true);
+  assert.equal(disabledNodes.some((node) => node.className === "primary"), true);
   const ready = renderSettingsPage({ ...common, localAi: { enabled: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m", configured: true, state: "saved" } });
-  assert.equal(ready.some((node) => node.textContent === "settings.aiNotConnected"), false);
-  assert.equal(ready.some((node) => node.textContent === "settings.aiReady"), true);
+  const readyNodes = flattenNodes(ready.find((node) => node.className === "settings-grid"));
+  assert.equal(readyNodes.some((node) => node.textContent === "settings.aiNotConnected"), false);
+  assert.equal(readyNodes.some((node) => node.textContent === "settings.aiReady"), true);
+  assert.equal(readyNodes.some((node) => node.className === "primary"), true);
 });
 
 test("left workbench pane offers draft refresh only for sequence conflicts", () => {

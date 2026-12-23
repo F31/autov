@@ -334,3 +334,14 @@
 - 未造成既有查看/操作数据变化。
 
 构建：desktop 6m02s；zip 26,142,354 bytes SHA-256 `d922760c98fdf65518b5e067ff5ea70fffd79cdd8448e094bfe7e1c316d02ebd`；Host 33096 / desktop 21092。
+
+### R4-UI-20i 实施回执（2026-12-23）
+
+已实施：
+- `settings-page.mjs`：平铺 h2/p 改为 settings-grid 四张 settings-card（运行时、语言与隐私、本地恢复副本、AI 辅助）；语言 select、AI checkbox/url/model 输入、save 回调与文案不变。
+- `styles.css`：两列 settings-grid、卡片壳体与间距、setting-switch 视觉、primary 保存按钮，≤900 单列。
+- tests：设置测试改为 flattenNodes 并断言 4 cards / setting-switch / primary；Node **234 passed / 0 failed**。
+
+真机（protocol20）：真实设置页显示运行时/界面语言/本地恢复副本/AI 辅助卡片；语言 ComboBox 与 启用本地 AI 端点 CheckBox 可访问、保存按钮可见；未启用 AI 状态仍明确。
+
+构建：desktop 5m34s；zip 26,143,005 bytes SHA-256 `204c81450bc368388a352446d77bbe38d3b5be6045d6367c1395b80f3faf8646`；Host 23716 / desktop 50720。

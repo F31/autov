@@ -1195,3 +1195,6 @@
 
 ## 2026-12-23 R4-UI-20h 公共页面视觉
 - home-hero、project-card 首字封面、asset-visual 类型块、page-summary/状态徽标。Node234 passed；真机 hero、交付/任务摘要验证；素材0条仅单测。desktop6m02s zip 26,142,354 bytes SHA-256 d922760c98fdf65518b5e067ff5ea70fffd79cdd8448e094bfe7e1c316d02ebd；Host33096/desktop21092。
+
+## 2026-12-23 R4-UI-20i 设置页密度
+- settings-grid 4 cards；语言/隐私/恢复副本/AI 分区；setting-switch；primary保存。Node234 passed；真机设置页 ComboBox/CheckBox/保存可见。desktop5m34s zip 26,143,005 bytes SHA-256 204c81450bc368388a352446d77bbe38d3b5be6045d6367c1395b80f3faf8646；Host23716/desktop50720。

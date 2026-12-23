@@ -23,10 +23,23 @@ export function renderSettingsPage({
   const nodes = [];
   nodes.push(element(document, "h1", copy("settings.title")));
   nodes.push(element(document, "p", copy("settings.subtitle")));
-  nodes.push(element(document, "h2", copy("settings.runtime")));
-  nodes.push(element(document, "p", copy("settings.workspace", { id: workspaceId ?? "—" })));
-  nodes.push(element(document, "p", copy("settings.actor", { actor: actorId })));
-  nodes.push(element(document, "h2", copy("settings.language")));
+  const grid = element(document, "div");
+  grid.className = "settings-grid";
+  const addCard = (titleKey) => {
+    const card = element(document, "section");
+    card.className = "settings-card";
+    card.append(element(document, "h2", copy(titleKey)));
+    grid.append(card);
+    return card;
+  };
+
+  const runtime = addCard("settings.runtime");
+  runtime.append(
+    element(document, "p", copy("settings.workspace", { id: workspaceId ?? "—" })),
+    element(document, "p", copy("settings.actor", { actor: actorId }))
+  );
+
+  const languageCard = addCard("settings.language");
   const language = element(document, "select");
   language.className = "locale-select settings-language";
   language.setAttribute("aria-label", copy("language.label"));
@@ -38,21 +51,26 @@ export function renderSettingsPage({
     language.append(option);
   }
   language.addEventListener("change", () => onLocaleChange(language.value));
-  nodes.push(language);
-  nodes.push(element(document, "p", copy("settings.privacyText")));
-  nodes.push(element(document, "h2", copy("settings.storageTitle")));
-  nodes.push(element(document, "p", copy(storageAvailable ? "settings.storageAvailable" : "settings.storageUnavailable")));
-  nodes.push(element(document, "h2", copy("settings.aiTitle")));
-  if (!localAi?.configured) nodes.push(element(document, "p", copy("settings.aiNotConnected")));
+  languageCard.append(language, element(document, "p", copy("settings.privacyText")));
+
+  const storage = addCard("settings.storageTitle");
+  storage.append(element(document, "p", copy(storageAvailable
+    ? "settings.storageAvailable"
+    : "settings.storageUnavailable")));
+
+  const ai = addCard("settings.aiTitle");
+  if (!localAi?.configured) ai.append(element(document, "p", copy("settings.aiNotConnected")));
   if (localAi) {
-    nodes.push(element(document, "h3", copy("settings.aiLocalTitle")));
-    nodes.push(element(document, "p", copy("settings.aiScope")));
+    ai.append(element(document, "h3", copy("settings.aiLocalTitle")));
+    ai.append(element(document, "p", copy("settings.aiScope")));
     const enabled = element(document, "input");
     enabled.type = "checkbox";
+    enabled.className = "setting-switch";
     enabled.checked = localAi.enabled === true;
     enabled.setAttribute("aria-label", copy("settings.aiEnable"));
     enabled.addEventListener("change", () => onAiEnabledChange(enabled.checked));
     const enabledLabel = element(document, "label");
+    enabledLabel.className = "settings-switch-row";
     enabledLabel.append(enabled, element(document, "span", copy("settings.aiEnable")));
     const baseUrl = element(document, "input");
     baseUrl.type = "url";
@@ -69,14 +87,22 @@ export function renderSettingsPage({
     model.addEventListener("input", () => onAiModelChange(model.value));
     const save = element(document, "button", copy("settings.aiSave"));
     save.type = "button";
+    save.className = "primary";
     save.addEventListener("click", () => onSaveAi());
-    nodes.push(enabledLabel, baseUrl, model, save);
+    ai.append(enabledLabel, baseUrl, model, save);
     if (localAi.configured) {
-      nodes.push(element(document, "p", copy("settings.aiReady", { endpoint: localAi.baseUrl, model: localAi.model })));
+      ai.append(element(document, "p", copy("settings.aiReady", { endpoint: localAi.baseUrl, model: localAi.model })));
     }
     for (const state of ["saved", "invalid", "invalid_saved", "storage_failed"]) {
-      if (localAi.state === state) nodes.push(statusMessage(document, copy(`settings.ai${state === "invalid_saved" ? "InvalidSaved" : state === "storage_failed" ? "StorageFailed" : state === "saved" ? "Saved" : "Invalid"}`)));
+      if (localAi.state === state) {
+        ai.append(statusMessage(document, copy(`settings.ai${
+          state === "invalid_saved" ? "InvalidSaved"
+            : state === "storage_failed" ? "StorageFailed"
+              : state === "saved" ? "Saved" : "Invalid"
+        }`)));
+      }
     }
   }
+  nodes.push(grid);
   return nodes;
 }
