@@ -73,3 +73,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states all `
 
 
 > 2026-12-23 已按 a11y 后提交 3b86d79 刷新（timeline contrast 等样式已变化）；旧 hash/字节数留作历史对照。
+
+## 后续：D6 短窗口 stage 优化
+
+D6 的 workbench-animation stage359→400、timeline174→215；其余不变。matrix 60 张重拍（39相同/21变化，其中实质 stage变化2个state，其余为像素漂移）。见 [D6 报告](S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)。

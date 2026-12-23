@@ -429,3 +429,7 @@ M2 `.delivery-row` 无移动断点，h3/多个 p 宽度0、detail按钮21×136 �
 ## 22. 范围纠正：撤销未批准的移动端开发（2026-12-23）
 
 用户明确指出移动端从未设计/批准。已按指示停止移动端开发：移除新增的 mobile-only CSS 块（≤900/700 单列、M2 jobs 行、底部导航）、移除 capture harness 的 mobile preset/M1–M3、删除移动基线/底部导航报告与 mobile bottomnav axe artifact；保留桌面 20a–20j、D1–D6 基线/矩阵/variants/overlays/faults、axe/light 修复。历史文档中 M1–M3 内容已加“范围纠正”横幅，仅作撤回前历史，不作为验收。详见 [范围纠正报告](../../../reports/S1-2026-12-23-v096-r4-ui-scope-correction.md)。移动端在未获用户设计/规格前不再推进。
+
+## 23. 桌面短窗口优化 D6（2026-12-23，mobile 回退后）
+
+D6 960×640 的 centerpane 497px 被 toolbar46/stage174/transport51/timeline185/note41 占满。加 `@media (min-width:901px) and (max-height:700px) { .mainpane > p {display:none} }`；D6 timeline stage 174→215、animation 359→400，D1–D5 与回退后捕获逐 hash 相同，全部0 overflow。重拍 current/matrix/variants/overlays/faults/fault-export 桌面基线（current same1 changed5; matrix 39/21; variants34/14; overlays4/14; faults6/0; fault-export2/4）。报告 [D6 桌面优化](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)。构建 786e68de desktop4m55s zip26,147,358 Host19724/desktop48264；Node237/Rust391/OpenSpec8。移动端仍已撤销/不在范围。

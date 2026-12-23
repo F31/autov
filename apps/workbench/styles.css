@@ -1697,3 +1697,8 @@ body.expert .expert-only { display: revert !important; }
 body.light { --muted: #566278; }
 body.light .mainpane > p { color: var(--sub); }
 body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }
+
+/* Desktop short-height density: keep the main stage usable at the Tauri 960x640 minimum */
+@media (min-width: 901px) and (max-height: 700px) {
+  .mainpane > p { display: none; }
+}

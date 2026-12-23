@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-baseline.v1",
-  "capturedAt": "2026-12-23T05:54:57.161Z",
-  "sourceCommit": "3b86d79",
+  "capturedAt": "2026-12-23T08:43:50.627Z",
+  "sourceCommit": "09dafd5",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -106,8 +106,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-1440x900.png",
-      "bytes": 157834,
-      "sha256": "2d52d6b19513ffc8fcb72090844029d7dfcf1f972789f45b88afe517e7bbc80f",
+      "bytes": 157827,
+      "sha256": "6aab20812a9b331bafbf24a4fa0e9f8266db977c132839a23810567b9304bd51",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -250,8 +250,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-1280x820.png",
-      "bytes": 151721,
-      "sha256": "d9556fd39220cb25df16ff6e31166cfa7574ace39e88430a79e510779deea956",
+      "bytes": 151725,
+      "sha256": "4b3b89445240e01f64677a49942c247e2d1a71f2b7d4538efacc6b1f179e5ada",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -322,8 +322,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-1100x800.png",
-      "bytes": 136851,
-      "sha256": "583ab08a887595fcb8f6ccc0e0f46bae12bd6fae544e8826261b4e699691bd81",
+      "bytes": 136849,
+      "sha256": "f225c1fa658d9a3e81fe9557611effdb8982a1318f643358f0205a061b14e293",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -394,8 +394,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-960x640.png",
-      "bytes": 99485,
-      "sha256": "4428798d8032bfc6f60e2280755b83433467387af408db2be5df2c1ff3bbe604",
+      "bytes": 97901,
+      "sha256": "6e2fa4768d5d71836b9c1d3dbd4d2d10c211f477a7e90f8537932cb7f1686068",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -451,7 +451,7 @@
           },
           "stage": {
             "width": 454,
-            "height": 174
+            "height": 215
           },
           "timeline": {
             "width": 454,

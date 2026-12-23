@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-baseline.v1",
-  "capturedAt": "2026-12-23T05:52:54.949Z",
-  "sourceCommit": "3b86d79",
+  "capturedAt": "2026-12-23T08:41:49.748Z",
+  "sourceCommit": "09dafd5",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -34,8 +34,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-1920x1277.png",
-      "bytes": 191990,
-      "sha256": "db0515ca9430e9204f295ad483d93d2683a7433440e22bd87386ee088cd6a4ab",
+      "bytes": 192002,
+      "sha256": "996035c60b4823494c758e2e76fb700079daaca46b4a4790e833edaf27618c44",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -106,8 +106,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-1440x900.png",
-      "bytes": 176180,
-      "sha256": "c863974ec8ea3a5aa9cde51fe8160492132cbae656c84ef0a5d7fbf74f7449c2",
+      "bytes": 176197,
+      "sha256": "f8832b2244db802feacc9bca99eb4d363f834fd4df4c2e0e5a3a0c24cf9b544c",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -178,8 +178,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-1366x768.png",
-      "bytes": 146227,
-      "sha256": "065dac597b361a99021ea648b2cd0b3cab78338d1000e05463ea8aa2fb9f2648",
+      "bytes": 146242,
+      "sha256": "f80c82e41c0272c1c6079b034251b0965ae7dc5442af3f527b55f2db426a5ea7",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -250,8 +250,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-1280x820.png",
-      "bytes": 169840,
-      "sha256": "9895580914a391af1c19a1a04688562ca6a6c043416f3c93758383713cbeed21",
+      "bytes": 169804,
+      "sha256": "440974f7bb8392bcba5ee31a66f0264317edff4d53e2ba14358dc4aa1f0843a2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -394,8 +394,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-960x640.png",
-      "bytes": 115127,
-      "sha256": "53defe7125616bce6ddac74a9e9f5528ba3a897d72b44f82474711a3ee824ea6",
+      "bytes": 116091,
+      "sha256": "6bf8cc97814a9f5d4e435cb7285d416065624c111979e0a657e4aeca419b502e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -451,7 +451,7 @@
           },
           "stage": {
             "width": 454,
-            "height": 174
+            "height": 215
           },
           "timeline": {
             "width": 454,

@@ -86,3 +86,7 @@ D1–D6 下 6 公共页 + 工作台 4 视图 共 60 张 PNG 已补，见 `report
 ## 后续：移动端底部导航（2026-12-23）
 
 mobile 基线已重拍：M1–M3 rail 改为 fixed bottom grid（57px），scrollHeight 1728/1767/1787，无 x overflow；M1–M3 axe 0 violations。详见 [移动端底部导航](../../../reports/S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md)。
+
+## 后续：D6 桌面短窗口优化（2026-12-23）
+
+D6 优化后 timeline stage 174→215，animation 359→400；D1–D5 不变，全部0 overflow。桌面基线已重拍。详见 [D6 桌面优化](S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)。

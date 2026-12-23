@@ -45,3 +45,5 @@
 - D1–D6 desktop current 复测：state、theme、overlays、region geometry 完全一致；D6 截图逐字节一致；D1–D5 仅有 25–43 像素的小区域差异（非布局，baseline 里原本就有此类微差），无回归迹象
 - `node scripts/capture-ui-baseline.mjs --preset mobile ...` 已被拒绝（unknown preset；desktop 是唯一 in-scope preset）
 - 尚未删除的 M1–M3 历史文档/审计数据带有范围纠正横幅，仅历史参考；移动专属代码与基线 artifact 已移除
+
+回退后继续桌面优化：[D6 短窗口优化报告](S1-2026-12-23-v096-r4-ui-desktop-d6-density.md)（stage174→215, desktop baseline 已按优化重拍；移动代码不回加）。

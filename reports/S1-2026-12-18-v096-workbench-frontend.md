@@ -1243,3 +1243,6 @@
 
 ## 2026-12-23 mobile bottom nav
 - ≤900 rail fixed bottom 7 equal grid, active top indicator, safe-area, shell padding62, toast bottom72. M2 rail382×57, top787 bottom844, no x overflow; M1–M3 axe 0 violations. M1–M3 baseline refreshed. Build bd8871d1 desktop5m11s zip26,147,693 Host35984/desktop47972. See reports/S1-2026-12-23-v096-r4-ui-mobile-bottom-nav.md.
+
+## 2026-12-23 D6 desktop short-height stage density
+- ≤700px height & ≥901 width: hide nonessential stage.note; D6 timeline174→215, animation359→400; D1–D5 unchanged; all0 overflow. Build786e68de desktop4m55s zip26,147,358 Host19724/desktop48264. All desktop baselines refreshed. See reports/S1-2026-12-23-v096-r4-ui-desktop-d6-density.md.
