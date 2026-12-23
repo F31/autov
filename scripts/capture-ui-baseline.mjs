@@ -31,11 +31,18 @@ const outDir = path.resolve(option("--out", `reports/ui-baselines/${date}-r4-wor
 const stateMode = option("--states", "current");
 const viewStates = ["workbench-brief", "workbench-storyboard", "workbench-animation", "workbench-timeline"];
 const pageStates = ["home", "projects", "materials", "jobs", "delivery", "settings"];
-const stateSets = { views: viewStates, pages: pageStates, all: [...pageStates, ...viewStates] };
+const variantStates = ["light-timeline", "light-home", "expert-candidate", "assistant-open", "focus-theme", "hover-project"];
+const stateSets = {
+  views: viewStates,
+  pages: pageStates,
+  variants: variantStates,
+  all: [...pageStates, ...viewStates],
+  extended: [...pageStates, ...viewStates, ...variantStates]
+};
 const selectedStates = stateMode === "current"
   ? [null]
   : (stateSets[stateMode] ?? stateMode.split(",").map((item) => item.trim()).filter(Boolean));
-const knownStates = new Set([...viewStates, ...pageStates]);
+const knownStates = new Set([...viewStates, ...pageStates, ...variantStates]);
 for (const stateId of selectedStates) {
   if (stateId !== null && !knownStates.has(stateId)) throw new Error(`unknown state ${stateId}; use current, views, pages, all or comma-separated state ids`);
 }
@@ -109,6 +116,15 @@ function stateExpression() {
       expert: app?.getAttribute("data-expert") === "true",
       project: document.querySelector(".projectcrumb .menu-trigger")?.textContent ?? null,
       revision: document.querySelector(".revision-badge")?.textContent ?? null,
+      focus: document.activeElement?.getAttribute?.("data-focus-key") ?? document.activeElement?.tagName ?? null,
+      overlays: {
+        tool: document.querySelector(".tool-drawer")?.getAttribute("aria-label") ?? null,
+        assistant: !!document.querySelector(".assistant-drawer"),
+        candidateAdvancedDisplay: document.querySelector(".candidate-advanced")
+          ? getComputedStyle(document.querySelector(".candidate-advanced")).display : null,
+        candidateAdvancedOpen: document.querySelector(".candidate-advanced")?.open ?? false
+      },
+      hoveredProjectCard: !!document.querySelector(".project-card:hover"),
       viewport: {
         innerWidth, innerHeight, devicePixelRatio,
         scrollWidth: document.documentElement.scrollWidth,
@@ -137,8 +153,109 @@ async function waitFor(expression, label, timeoutMs = 6000) {
   throw new Error(`timed out waiting for ${label}`);
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function evaluate(expression) {
+  const result = await call("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+  return result.result?.value;
+}
+
+async function ensureTheme(theme) {
+  const current = await evaluate(`document.getElementById('app')?.getAttribute('data-theme') ?? null`);
+  if (current === theme) return;
+  await evaluate(`document.querySelector('.theme-toggle')?.click()`);
+  await waitFor(
+    `document.getElementById('app')?.getAttribute('data-theme') === ${JSON.stringify(theme)}`,
+    `${theme} theme`
+  );
+  await sleep(150);
+}
+
+async function ensureExpert(expert) {
+  const current = await evaluate(`document.querySelector('.expert-toggle')?.getAttribute('aria-pressed') === "true"`);
+  if (current === expert) return;
+  await evaluate(`document.querySelector('.expert-toggle')?.click()`);
+  await waitFor(
+    `document.querySelector('.expert-toggle')?.getAttribute('aria-pressed') === ${JSON.stringify(String(expert))}`,
+    `${expert ? "expert" : "standard"} mode`
+  );
+  await sleep(150);
+}
+
+async function closeOverlays() {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const clicked = await evaluate(`(() => {
+      const tool = document.querySelector('.tool-drawer-head button');
+      if (tool) { tool.click(); return "tool"; }
+      const assistant = document.querySelector('.assistant-drawer > button:last-child');
+      if (assistant) { assistant.click(); return "assistant"; }
+      return null;
+    })()`);
+    if (!clicked) break;
+    await sleep(180);
+  }
+  await waitFor(`!document.querySelector('.tool-drawer, .assistant-drawer')`, "overlays closed", 2000);
+}
+
+async function activateVariant(stateId) {
+  await closeOverlays();
+  await evaluate(`document.activeElement?.blur?.(); window.scrollTo(0, 0); null`);
+  await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0, button: "none", buttons: 0 });
+  if (stateId === "light-timeline") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+  } else if (stateId === "light-home") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("home");
+  } else if (stateId === "expert-candidate") {
+    await ensureTheme("dark");
+    await ensureExpert(true);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('[data-focus-key="tool.candidate"]')?.click()`);
+    await waitFor(`!!document.querySelector('.tool-drawer')`, "candidate drawer");
+    await evaluate(`(() => { const d = document.querySelector('.candidate-advanced'); if (d) d.open = true; return !!d; })()`);
+    await waitFor(
+      `document.querySelector('.candidate-advanced') && getComputedStyle(document.querySelector('.candidate-advanced')).display !== 'none'`,
+      "expert advanced candidate commands"
+    );
+    await sleep(250);
+  } else if (stateId === "assistant-open") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('[data-focus-key="assistant.open"]')?.click()`);
+    await waitFor(`!!document.querySelector('.assistant-drawer')`, "assistant drawer");
+    await sleep(200);
+  } else if (stateId === "focus-theme") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('.theme-toggle')?.focus(); null`);
+    await sleep(200);
+  } else if (stateId === "hover-project") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("home");
+    const point = await evaluate(`(() => {
+      window.scrollTo(0, 0);
+      const r = document.querySelector('.project-card')?.getBoundingClientRect();
+      if (!r) return null;
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + Math.min(r.height / 2, 120)) };
+    })()`);
+    if (!point) throw new Error("no project card for hover state");
+    await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y, button: "none", buttons: 0 });
+    await sleep(300);
+  } else {
+    throw new Error(`unknown variant ${stateId}`);
+  }
+}
+
 async function activateState(stateId) {
   if (stateId === null) return;
+  if (variantStates.includes(stateId)) return activateVariant(stateId);
   if (stateId.startsWith("workbench-")) {
     const page = await call("Runtime.evaluate", {
       expression: `document.querySelector('.rail-item[aria-current="page"]')?.dataset.icon ?? null`,
@@ -177,6 +294,16 @@ async function activateState(stateId) {
     expression: "new Promise(resolve => setTimeout(resolve, 450))",
     awaitPromise: true
   });
+}
+
+async function restoreBaseline() {
+  await closeOverlays();
+  await ensureTheme("dark");
+  await ensureExpert(false);
+  await activateState("workbench-timeline");
+  await evaluate(`document.activeElement?.blur?.(); window.scrollTo(0, 0); null`);
+  await call("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0, button: "none", buttons: 0 });
+  await sleep(200);
 }
 
 const results = [];
@@ -222,6 +349,7 @@ for (const viewport of viewports[preset]) {
     console.log(`${viewport.id} ${stateId ?? "current"} ${viewport.width}x${viewport.height} ${bytes.length} bytes overflow=${state.overflow.x || state.overflow.y}`);
   }
 }
+if (selectedStates.some((stateId) => variantStates.includes(stateId))) await restoreBaseline();
 await call("Emulation.clearDeviceMetricsOverride");
 
 const currentOnly = selectedStates.length === 1 && selectedStates[0] === null;

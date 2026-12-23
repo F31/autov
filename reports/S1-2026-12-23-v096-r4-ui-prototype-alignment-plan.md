@@ -382,3 +382,7 @@
 扩展 `scripts/capture-ui-baseline.mjs --states`（current/views/pages/all 或逗号 id），通过 CDP 自动切换 rail page 与 view tab，等待 aria-current / aria-pressed 后捕获。对 `e62a076` 的 10 个状态（6 公共页 + 工作台 4 视图）× D1–D6 = **60 张 PNG**，全部 0 overflow，dark / standard，工作台 Rev16。矩阵 manifest、逐张 hash、state 与 regions 在 `reports/ui-baselines/2026-12-23-r4-desktop-matrix/`；报告见 [桌面全状态矩阵](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-matrix.md)。
 
 与旧 timeline 基线比较：5 档 PNG 字节级相同；D4 仅 34 像素微差（bbox 257,626–968,657），几何完全一致。未做 light/expert/drawer/错误等额外态，也未做主观逐图审查。
+
+## 12. 补充状态截图：light / expert / drawer / focus / hover（2026-12-23）
+
+`capture-ui-baseline.mjs --states variants` 新增 6 个补充状态，在 D1–D6 上各捕获一次 = **36 张 PNG**，全部 0 overflow。验证到 theme=light（light-timeline/light-home）、expert=true + tool=修改候选 + candidateAdvancedOpen/display=block（expert-candidate）、assistant=true（assistant-open）、focus key=theme.toggle（focus-theme）、hoveredProjectCard=true（hover-project）。随后自动恢复 dark/standard/timeline；`--states extended` 可同时跑主矩阵与变体。产物/细节见 [补充状态截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md) 与 `reports/ui-baselines/2026-12-23-r4-desktop-variants/`。错误/故障注入与其它 drawer/modal 仍未覆盖，未做逐图主观审查。

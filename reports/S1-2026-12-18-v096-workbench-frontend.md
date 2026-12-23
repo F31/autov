@@ -1210,3 +1210,6 @@
 
 ## 2026-12-23 desktop screenshot matrix
 - capture-ui-baseline 支持 --states all；10 状态×D1–D6=60 PNG，0 overflow，dark/standard Rev16；manifest+报告 reports/S1-2026-12-23-v096-r4-ui-desktop-matrix.md。旧 timeline 基线5档字节一致，D4 34像素微差。
+
+## 2026-12-23 supplemental variants
+- capture-ui-baseline --states variants：light-timeline/light-home/expert-candidate/assistant-open/focus-theme/hover-project × D1–D6=36 PNG，0 overflow；状态验证与自动恢复。报告 reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md；sourceCommit 04a0e9c + dirty harness。

@@ -62,3 +62,5 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states all `
 - 覆盖的是 desktop D1–D6、dark/standard、demo 项目 Rev16 的 10 个主状态；不包含 light 主题、expert 模式、modal/drawer 展开、hover/focus、错误注入等额外状态。
 - 移动端另有 `reports/ui-baselines/2026-12-23-r4-workbench-mobile/`（M1–M3）。
 - 本轮机器验证了截图尺寸、文件 hash、状态身份与 layout overflow；未对每张图做主观视觉审查。
+
+相关补充状态见 [变异/变体截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md)：light/expert/candidate drawer/assistant drawer/focus/hover，36 张，0 overflow。
