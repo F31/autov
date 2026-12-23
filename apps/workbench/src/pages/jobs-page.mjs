@@ -2,6 +2,7 @@ import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
 import { appendMediaPreview } from "../components/media-preview.mjs";
 import { renderPageSummary } from "../components/page-summary.mjs";
+import { renderStatePanel } from "../components/state-panel.mjs";
 
 const ACTIVE_STATES = ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"];
 
@@ -29,7 +30,8 @@ export function renderJobsPage({
   onFilterChange,
   onClearFilters,
   onCancelJob,
-  onToggleDetail
+  onToggleDetail,
+  onRetry = null
 }) {
   const nodes = [];
   nodes.push(element(document, "h1", copy("jobs.title")));
@@ -63,13 +65,42 @@ export function renderJobsPage({
     ]));
   }
   if (!hasProject) {
-    nodes.push(element(document, "p", copy("jobs.chooseProject")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "info",
+      titleKey: "jobs.chooseProject",
+      hintKey: "state.chooseProjectHint"
+    }));
   } else if (jobsState === "loading" || jobsState === "idle") {
-    nodes.push(statusMessage(document, copy("status.loading")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "loading",
+      titleKey: "status.loading",
+      hintKey: "jobs.loadingHint",
+      busy: true
+    }));
   } else if (jobsState === "failed") {
-    nodes.push(statusMessage(document, copy("jobs.empty")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      markFocusable,
+      tone: "error",
+      titleKey: "jobs.loadFailed",
+      hintKey: "jobs.loadFailedHint",
+      actionLabelKey: "status.retry",
+      onAction: onRetry,
+      actionFocusKey: "jobs.retry"
+    }));
   } else if (visibleJobs.length === 0) {
-    nodes.push(element(document, "p", copy("jobs.empty")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "empty",
+      titleKey: "jobs.empty",
+      hintKey: "jobs.emptyHint"
+    }));
   } else {
     const table = element(document, "div");
     table.className = "delivery-table";

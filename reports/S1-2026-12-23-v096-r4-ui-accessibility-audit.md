@@ -108,3 +108,7 @@ M1（768）/M2（390）/M3（360）×10 主状态 axe：violations 全 0，incom
 ## 后续：R4-UI-31 键盘 / AX 树专项（2026-12-23）
 
 28 状态真实 CDP Tab 环：focusable906 / tabStops906 / unreached0 / focusVisibleMissing0 / outlineMissing0；fullAXTree 交互节点934空名称0、28/28地标四项齐；详见 [键盘/AX 报告](S1-2026-12-23-v096-r4-ui-31-keyboard-a11y.md)。未执行语音读屏软件实际朗读。
+
+## 后续：UI33 state-panel 无障碍复验（2026-12-23）
+
+after UI33 all60：0 violations / 60 incomplete rules / 514 nodes；variants48：0/48/441。loading panel role=status aria-busy=true；error panel role=alert；retry按钮有 jobs.retry/materials.retry focus key。详见 [R4-UI-33 报告](S1-2026-12-23-v096-r4-ui-33-state-panels.md)。

@@ -1273,3 +1273,6 @@
 
 ## 2026-12-23 R4-UI-32 visual diff gate
 - check-ui-baseline-diff.py: noiseChannel4, maxSignificantPixels24, missing/extra/state/dimension fail, allowlist requires screenshot+reason, JSON+MD+exitcode. check-ui-visual-diff.ps1 wraps six captures. capture-ui-baseline scroll reset. Final gate 144=119same+25 noise+0 regression. selftest tiny pixel passes, 5x5 block fails, allowlist passes. Baseline refreshed. No runtime source change. See reports/S1-2026-12-23-v096-r4-ui-32-visual-diff.md.
+
+## 2026-12-23 R4-UI-33 state panels
+- state-panel shared component (loading role=status aria-busy, error role=alert, empty/info status). Public home/projects/materials/jobs/delivery and app workspace load states unified; materials/jobs no longer use empty text for failures; retry callbacks wired to real controllers. Real D4: materials empty, projects search-empty, jobs Tauri callback fault -> alert panel -> retry recovers 2 jobs. Node246. Axe all60 0viol/60/514, variants48 0/48/441. Gate after recapture current selection: 144=102same+42noise+0 regression. Build cc464b3c desktop4m14s zip26,160,397 Host2600/desktop27972. See reports/S1-2026-12-23-v096-r4-ui-33-state-panels.md.

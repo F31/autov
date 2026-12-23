@@ -1964,3 +1964,31 @@ body.light .scene-shot-thumb .shot-empty { color: #b0b9c9; }
   background: #f4a0a8;
   border-color: #f4a0a8;
 }
+
+/* R4-UI-33: shared page-level loading / empty / error / prerequisite panel */
+.state-panel {
+  max-width: 760px;
+  margin: 18px 0;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+.state-panel-marker {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 8px 2px 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.state-panel h2 { display: inline; margin: 0; font-size: 15px; }
+.state-panel p { max-width: 80ch; margin: 6px 0 0; color: var(--sub); font-size: 12px; line-height: 1.6; }
+.state-panel-action { margin-top: 12px; }
+.state-panel-loading .state-panel-marker { animation: state-panel-pulse 1.2s ease-in-out infinite; }
+.state-panel-error { border-color: #ef929866; background: #ef92980b; }
+.state-panel-error .state-panel-marker { background: var(--red); }
+.state-panel-empty .state-panel-marker { background: var(--muted); }
+.state-panel-info .state-panel-marker { background: var(--blue); }
+@keyframes state-panel-pulse { 50% { opacity: .35; } }

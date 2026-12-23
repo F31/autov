@@ -27,6 +27,7 @@ import { appendDeliveryDetail } from "../src/components/delivery-detail.mjs";
 import { renderAssistantDrawer } from "../src/components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "../src/components/workbench-left-pane.mjs";
 import { renderWorkbenchProjectBar } from "../src/components/workbench-project-bar.mjs";
+import { renderStatePanel } from "../src/components/state-panel.mjs";
 import { assetVisualKind } from "../src/components/asset-card.mjs";
 import { renderAppShell } from "../src/components/app-shell.mjs";
 import { renderSettingsPage } from "../src/pages/settings-page.mjs";
@@ -884,6 +885,102 @@ test("candidate panel renders a unified preview card and later action", () => {
   const actions = nodes.filter((node) => node.tagName === "button");
   actions.find((node) => node.textContent === "candidates.later").click();
   assert.deepEqual(calls, ["later"]);
+});
+
+test("state panels expose loading, error and action semantics", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let retried = 0;
+  let focusKey = null;
+  const error = renderStatePanel({
+    document,
+    copy: (key) => key,
+    markFocusable: (_node, key) => { focusKey = key; },
+    tone: "error",
+    titleKey: "materials.loadFailed",
+    hintKey: "materials.loadFailedHint",
+    actionLabelKey: "status.retry",
+    actionFocusKey: "materials.retry",
+    onAction: () => { retried += 1; }
+  });
+  assert.equal(error.className, "state-panel state-panel-error");
+  assert.equal(error.getAttribute("role"), "alert");
+  assert.equal(error.getAttribute("data-state-panel"), "error");
+  assert.ok(flattenNodes(error).some((node) => node.textContent === "materials.loadFailed"));
+  assert.ok(flattenNodes(error).some((node) => node.textContent === "materials.loadFailedHint"));
+  const retry = flattenNodes(error).find((node) => node.tagName === "button");
+  assert.equal(retry.textContent, "status.retry");
+  assert.equal(focusKey, "materials.retry");
+  retry.click();
+  assert.equal(retried, 1);
+
+  const loading = renderStatePanel({
+    document,
+    copy: (key) => key,
+    tone: "loading",
+    titleKey: "status.loading",
+    hintKey: "materials.loadingHint",
+    busy: true
+  });
+  assert.equal(loading.getAttribute("role"), "status");
+  assert.equal(loading.getAttribute("aria-busy"), "true");
+  assert.equal(flattenNodes(loading).some((node) => node.tagName === "button"), false);
+});
+
+test("public page failures render retry panels with their injected retry callbacks", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  let materialRetries = 0;
+  let jobRetries = 0;
+  let deliveryRetries = 0;
+  const common = {
+    document,
+    copy: (key) => key,
+    statusMessage: (_document, text) => text,
+    markFocusable: () => {}
+  };
+  const materialNodes = renderMaterialsPage({
+    ...common,
+    pageProject: { name: "P" }, projects: [], hasProject: true,
+    query: "", availabilityFilter: "all", scopeFilter: "all",
+    assetLibrary: [], assetsState: "failed", projectAssets: [], purposes: {},
+    detailId: null, detailState: "idle", detail: null, mediaUrl: () => null,
+    actionState: "idle",
+    onQueryChange: () => {}, onClearSearch: () => {}, onAvailabilityFilter: () => {},
+    onScopeFilter: () => {}, onClearFilters: () => {}, onPurposeChange: () => {},
+    onToggleReference: () => {}, onToggleDetail: () => {},
+    onRetry: () => { materialRetries += 1; }
+  });
+  const materialPanel = materialNodes.find((node) => node.className === "state-panel state-panel-error");
+  assert.ok(materialPanel);
+  assert.ok(flattenNodes(materialPanel).some((node) => node.textContent === "materials.loadFailed"));
+  flattenNodes(materialPanel).find((node) => node.tagName === "button").click();
+  assert.equal(materialRetries, 1);
+
+  const jobNodes = renderJobsPage({
+    ...common, locale: "en", pageProject: null, filter: "all", jobs: [],
+    jobsState: "failed", hasProject: true, detailId: null, detailState: "idle",
+    details: null, mediaUrl: () => null, cancelState: "idle", cancelOutcome: null,
+    onFilterChange: () => {}, onClearFilters: () => {}, onCancelJob: () => {},
+    onToggleDetail: () => {}, onRetry: () => { jobRetries += 1; }
+  });
+  const jobPanel = jobNodes.find((node) => node.className === "state-panel state-panel-error");
+  assert.ok(jobPanel);
+  assert.ok(flattenNodes(jobPanel).some((node) => node.textContent === "jobs.loadFailed"));
+  flattenNodes(jobPanel).find((node) => node.tagName === "button").click();
+  assert.equal(jobRetries, 1);
+
+  const deliveryNodes = renderDeliveryPage({
+    ...common, pageProject: { name: "P" }, scope: "project", filter: "all",
+    allDeliveries: [], allDeliveriesState: "ready", deliveries: [], deliveriesState: "failed",
+    hasProject: true, appendDeliveryDetail: () => {},
+    onToggleScope: () => {}, onFilterChange: () => {}, onClearFilters: () => {},
+    onRetry: () => { deliveryRetries += 1; }
+  });
+  const deliveryPanel = deliveryNodes.find((node) => node.className === "state-panel state-panel-error");
+  assert.ok(deliveryPanel);
+  assert.equal(deliveryPanel.getAttribute("role"), "alert");
+  assert.ok(flattenNodes(deliveryPanel).some((node) => node.textContent === "delivery.loadFailed"));
+  flattenNodes(deliveryPanel).find((node) => node.tagName === "button").click();
+  assert.equal(deliveryRetries, 1);
 });
 
 test("candidate panel renders preview lifecycle and forwards command intents", () => {

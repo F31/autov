@@ -1,6 +1,7 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
 import { renderAssetCard } from "../components/asset-card.mjs";
+import { renderStatePanel } from "../components/state-panel.mjs";
 
 /**
  * Asset library view. Search results, references, scopes and detail are Host
@@ -33,14 +34,21 @@ export function renderMaterialsPage({
   onClearFilters,
   onPurposeChange,
   onToggleReference,
-  onToggleDetail
+  onToggleDetail,
+  onRetry = null
 }) {
   const nodes = [];
   nodes.push(element(document, "h1", copy("materials.title")));
   nodes.push(element(document, "p", copy("materials.subtitle")));
   if (pageProject) nodes.push(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
   if (!hasProject) {
-    nodes.push(element(document, "p", copy("materials.chooseProject")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "info",
+      titleKey: "materials.chooseProject",
+      hintKey: "state.chooseProjectHint"
+    }));
     return nodes;
   }
   const search = element(document, "input");
@@ -89,11 +97,34 @@ export function renderMaterialsPage({
     nodes.push(element(document, "p", copy("materials.resultCount", { count: visibleAssets.length })));
   }
   if (assetsState === "loading" || assetsState === "idle") {
-    nodes.push(statusMessage(document, copy("status.loading")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "loading",
+      titleKey: "status.loading",
+      hintKey: "materials.loadingHint",
+      busy: true
+    }));
   } else if (assetsState === "failed") {
-    nodes.push(statusMessage(document, copy("materials.empty")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      markFocusable,
+      tone: "error",
+      titleKey: "materials.loadFailed",
+      hintKey: "materials.loadFailedHint",
+      actionLabelKey: "status.retry",
+      onAction: onRetry,
+      actionFocusKey: "materials.retry"
+    }));
   } else if (visibleAssets.length === 0) {
-    nodes.push(element(document, "p", copy("materials.empty")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "empty",
+      titleKey: "materials.empty",
+      hintKey: "materials.emptyHint"
+    }));
   } else {
     const grid = element(document, "div");
     grid.className = "asset-grid";

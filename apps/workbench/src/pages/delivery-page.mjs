@@ -1,6 +1,7 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
 import { renderPageSummary } from "../components/page-summary.mjs";
+import { renderStatePanel } from "../components/state-panel.mjs";
 
 /**
  * Delivery view. Host reports, acceptance state and filters are injected;
@@ -21,7 +22,8 @@ export function renderDeliveryPage({
   appendDeliveryDetail,
   onToggleScope,
   onFilterChange,
-  onClearFilters
+  onClearFilters,
+  onRetry = null
 }) {
   const nodes = [];
   nodes.push(element(document, "h1", copy("delivery.title")));
@@ -63,11 +65,32 @@ export function renderDeliveryPage({
   }
   if (scope === "all") {
     if (allDeliveriesState === "loading" || allDeliveriesState === "idle") {
-      nodes.push(statusMessage(document, copy("menu.deliveriesLoading")));
+      nodes.push(renderStatePanel({
+        document,
+        copy,
+        tone: "loading",
+        titleKey: "menu.deliveriesLoading",
+        hintKey: "delivery.loadingHint",
+        busy: true
+      }));
     } else if (allDeliveriesState === "failed") {
-      nodes.push(statusMessage(document, copy("menu.deliveriesUnavailable")));
+      nodes.push(renderStatePanel({
+        document,
+        copy,
+        tone: "error",
+        titleKey: "delivery.loadFailed",
+        hintKey: "delivery.loadFailedHint",
+        actionLabelKey: "status.retry",
+        onAction: onRetry
+      }));
     } else if (visibleAllDeliveries.length === 0) {
-      nodes.push(element(document, "p", copy("menu.noDeliveries")));
+      nodes.push(renderStatePanel({
+        document,
+        copy,
+        tone: "empty",
+        titleKey: "menu.noDeliveries",
+        hintKey: "delivery.emptyHint"
+      }));
     } else {
       const table = element(document, "div");
       table.className = "delivery-table";
@@ -88,13 +111,40 @@ export function renderDeliveryPage({
       nodes.push(table);
     }
   } else if (!hasProject) {
-    nodes.push(element(document, "p", copy("delivery.chooseProject")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "info",
+      titleKey: "delivery.chooseProject",
+      hintKey: "state.chooseProjectHint"
+    }));
   } else if (deliveriesState === "loading" || deliveriesState === "idle") {
-    nodes.push(statusMessage(document, copy("menu.deliveriesLoading")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "loading",
+      titleKey: "menu.deliveriesLoading",
+      hintKey: "delivery.loadingHint",
+      busy: true
+    }));
   } else if (deliveriesState === "failed") {
-    nodes.push(statusMessage(document, copy("menu.deliveriesUnavailable")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "error",
+      titleKey: "delivery.loadFailed",
+      hintKey: "delivery.loadFailedHint",
+      actionLabelKey: "status.retry",
+      onAction: onRetry
+    }));
   } else if (visibleDeliveries.length === 0) {
-    nodes.push(element(document, "p", copy("menu.noDeliveries")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "empty",
+      titleKey: "menu.noDeliveries",
+      hintKey: "delivery.emptyHint"
+    }));
   } else {
     const table = element(document, "div");
     table.className = "delivery-table";

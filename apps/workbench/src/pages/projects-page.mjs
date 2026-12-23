@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
+import { renderStatePanel } from "../components/state-panel.mjs";
 
 /**
  * Projects view. All project facts and filters are injected by the workbench;
@@ -93,7 +94,14 @@ export function renderProjectsPage({
   }
   nodes.push(viewToggle);
   if (filtered.length === 0) {
-    nodes.push(element(document, "p", copy("projects.empty")));
+    const hasProjectFilter = query.trim().length > 0 || stateFilter !== "all" || draftsOnly;
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "empty",
+      titleKey: "projects.empty",
+      hintKey: hasProjectFilter ? "projects.emptyFilteredHint" : "projects.emptyHint"
+    }));
   } else {
     const grid = element(document, "div");
     grid.className = viewMode === "list" ? "project-list" : "project-grid";

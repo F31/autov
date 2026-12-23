@@ -1,4 +1,5 @@
 import { element } from "../dom.mjs";
+import { renderStatePanel } from "../components/state-panel.mjs";
 /**
  * Home view. Recent projects are ordered from the dynamic project summary
  * returned by Host; no sample project content lives here.
@@ -50,7 +51,13 @@ export function renderHomePage({
   nodes.push(start);
   nodes.push(element(document, "h2", copy("home.recent")));
   if (projects.length === 0) {
-    nodes.push(element(document, "p", copy("projects.empty")));
+    nodes.push(renderStatePanel({
+      document,
+      copy,
+      tone: "empty",
+      titleKey: "projects.empty",
+      hintKey: "projects.emptyHint"
+    }));
   } else {
     const grid = element(document, "div");
     grid.className = "project-grid";

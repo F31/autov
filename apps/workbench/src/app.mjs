@@ -43,6 +43,7 @@ import { appendExportPanel, countUnsupportedRenderTracks } from "./components/ex
 import { renderAssistantDrawer } from "./components/assistant-drawer.mjs";
 import { appendWorkbenchLeftPane } from "./components/workbench-left-pane.mjs";
 import { renderConfirmDialog } from "./components/modal.mjs";
+import { renderStatePanel } from "./components/state-panel.mjs";
 import { renderWorkbenchProjectBar } from "./components/workbench-project-bar.mjs";
 import { renderAppShell } from "./components/app-shell.mjs";
 import { renderStatusBar } from "./components/status-bar.mjs";
@@ -431,15 +432,34 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       page.setAttribute("role", "main");
       const pageProject = workspaceProjects.projects.find((item) => item.projectId === context.projectId);
       if (workspaceProjects.status === "loading") {
-        page.append(element(document, "p", copy("status.loading")));
+        page.append(renderStatePanel({
+          document,
+          copy,
+          tone: "loading",
+          titleKey: "status.loading",
+          hintKey: "status.loadingHint",
+          busy: true
+        }));
       } else if (workspaceProjects.status === "hostMissing") {
-        page.append(element(document, "p", copy("status.hostMissing")));
+        page.append(renderStatePanel({
+          document,
+          copy,
+          tone: "error",
+          titleKey: "status.hostMissing",
+          hintKey: "status.hostMissingHint"
+        }));
       } else if (workspaceProjects.status === "loadFailed") {
-        page.append(element(document, "p", copy("status.loadFailed")));
-        const retry = element(document, "button", copy("status.retry"));
-        retry.type = "button";
-        retry.addEventListener("click", () => void workspaceProjects.load());
-        page.append(retry);
+        page.append(renderStatePanel({
+          document,
+          copy,
+          markFocusable,
+          tone: "error",
+          titleKey: "status.loadFailed",
+          hintKey: "status.loadFailedHint",
+          actionLabelKey: "status.retry",
+          onAction: () => void workspaceProjects.load(),
+          actionFocusKey: "state.retry"
+        }));
       } else if (workspaceUi.activePage === "home") {
         page.append(...renderHomePage({
           document,
@@ -534,7 +554,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           appendDeliveryDetail,
           onToggleScope: () => deliveriesController.toggleScope(),
           onFilterChange: (key) => deliveriesController.setFilter(key),
-          onClearFilters: () => deliveriesController.clearFilters()
+          onClearFilters: () => deliveriesController.clearFilters(),
+          onRetry: () => void (deliveriesController.scope === "all"
+            ? deliveriesController.loadAll()
+            : deliveriesController.loadCurrent())
         }));
       } else if (workspaceUi.activePage === "materials") {
         page.append(...renderMaterialsPage({
@@ -564,7 +587,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onClearFilters: () => assetsController.clearFilters(),
           onPurposeChange: (assetId, value) => assetsController.setPurpose(assetId, value),
           onToggleReference: (asset, attached, purpose) => void assetsController.toggleReference(asset, attached, purpose),
-          onToggleDetail: (asset) => void assetDetailController.toggle(asset)
+          onToggleDetail: (asset) => void assetDetailController.toggle(asset),
+          onRetry: () => void assetsController.loadLibrary()
         }));
       } else if (workspaceUi.activePage === "jobs") {
         page.append(...renderJobsPage({
@@ -587,7 +611,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           onFilterChange: (key) => jobsController.setFilter(key),
           onClearFilters: () => jobsController.clearFilters(),
           onCancelJob: (job) => void jobsController.cancel(job),
-          onToggleDetail: (job) => void jobsController.toggleDetail(job)
+          onToggleDetail: (job) => void jobsController.toggleDetail(job),
+          onRetry: () => void jobsController.load()
         }));
       } else {
         page.append(...renderSettingsPage({
