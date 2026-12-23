@@ -1219,3 +1219,6 @@
 
 ## 2026-12-23 fault state screenshots
 - capture-ui-fault-bridge.js 注入 __AUTOV_HOST__ Proxy，reload 后捕获 项目数据读取失败+重试（D1–D6 6 PNG，0 overflow）；finally removeScript/reload，恢复时间轴。证据 reports/ui-baselines/2026-12-23-r4-desktop-faults/；报告 reports/S1-2026-12-23-v096-r4-ui-desktop-faults.md。
+
+## 2026-12-23 export prepare failure screenshot
+- capture-ui-fault-export.mjs 在 callbacks.set 注册 error callback 时立即 reject export.prepare → 真实 feedback-toast “操作失败，请根据错误详情重试”。D1–D6 6 PNG（852,416 bytes），0 overflow；finally reload 恢复时间轴/dark/standard/结构。报告 reports/S1-2026-12-23-v096-r4-ui-desktop-fault-export.md。非 CAS 冲突。

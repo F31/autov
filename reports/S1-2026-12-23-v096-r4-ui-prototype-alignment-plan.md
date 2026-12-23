@@ -394,3 +394,7 @@ harness 增 `--states overlays`（3 状态）并纳入 `extended`。D1–D6 × 3
 ## 14. 故障态截图：bridge 不可用 / 项目数据读取失败（2026-12-23）
 
 新增 `scripts/capture-ui-fault-bridge.mjs`：通过 CDP document-start 注入 `window.__AUTOV_HOST__` Proxy bridge（所有调用 reject）、`window.__AUTOV_ACTOR__=local-user`，reload 后进入真实 `项目数据读取失败 + 重试` 状态（view=创作方案、theme=dark），不杀 Host、不写数据。D1–D6 = 6 PNG，全部 0 overflow；fault-evidence 记录 installed/errorText/hasRetry。finally removeScript+reload，恢复时间轴/dark/standard/1280×820。报告见 [故障态截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-faults.md)。只覆盖 bridge 失效 loadFailed，不含 CAS 冲突/保存失败等其它错误；未做逐图主观审查。
+
+## 15. 导出准备失败截图（2026-12-23）
+
+新增 `scripts/capture-ui-fault-export.mjs`：已加载工作台时间轴上，真实打开导出 drawer，包装 `__TAURI_INTERNALS__.callbacks.set` 并在这次 `export.prepare` 的 error callback 注册时立即以 Error 调用，使 Promise reject；导出 controller 进入 catch，出现 `feedback-toast` 文案“操作失败，请根据错误详情重试”。D1–D6 = 6 PNG（852,416 bytes），全部 0 overflow；fault-evidence 记录 invokedError=true/feedbackText/toastRole=status。finally reload 恢复时间轴/dark/standard/结构 tab/1280×820。报告 [导出失败截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-fault-export.md)。这是客户端注入的请求失败呈现，不是真实 CAS 冲突；未改草稿或 Revision。

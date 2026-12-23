@@ -60,3 +60,5 @@ node scripts/capture-ui-fault-bridge.mjs --port 9333 `
 - 仅覆盖 `host bridge` 不可用导致的 `项目数据读取失败` 状态；不覆盖导出 CAS 冲突、保存失败、检查复验失败等其它错误。
 - 没有触发「Host 未连接」的 hostMissing（bridge undefined）路径；本次是 loadFailed（bridge 存在但调用失败）。
 - 未对六张图做逐图主观视觉审查。
+
+相关导出准备失败（callbacks Map 注入）见 [导出失败截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-fault-export.md)。
