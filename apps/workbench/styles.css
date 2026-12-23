@@ -1135,6 +1135,35 @@ button.preview-layer.text[aria-pressed="true"] { background: #ffffff0d; box-shad
   padding: 14px;
 }
 .left-pane-panel.is-inactive { display: none; }
+.left-context-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.left-context-block {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff03;
+}
+.left-context-block + .left-context-block { margin-top: 10px; }
+.left-context-block h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+.left-context-block p { margin: 3px 0; color: var(--sub); font-size: 11px; }
+.left-context-block p:first-of-type { color: var(--text); }
+.left-context-tracks { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.left-context-track {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+}
+.left-context-track p { margin: 0; color: var(--sub); font-size: 11px; }
 .draft-panel textarea { min-height: 116px; }
 .scene-tree { display: flex; flex-direction: column; gap: 4px; }
 .scene-tree-group { border: 1px solid transparent; border-radius: 8px; }

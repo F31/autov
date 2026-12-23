@@ -1554,6 +1554,7 @@ test("add scene button previews a real add_scene command for an empty project", 
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
+  controller.changeView("animation");
   const addScene = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "Add scene");
   assert.ok(addScene);
   addScene.dispatch("click");
@@ -1600,6 +1601,7 @@ test("add text layer button previews add_layer with user text", async () => {
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   await controller.loadProjectAssets();
+  controller.changeView("animation");
   const newText = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "New text layer content");
   assert.ok(newText);
   newText.value = "Hello layer";

@@ -1749,6 +1749,94 @@ test("left pane exposes structure and draft tabs, a real scene/layer tree and a 
   assert.deepEqual(calls, ["layer:scene-1:layer-1", "collapse", "tab:drafts"]);
 });
 
+test("left pane follows the active view with contextual primary content", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const copy = (key, params = {}) => `${key}${params.count !== undefined ? `:${params.count}` : ""}${params.id ? `:${params.id}` : ""}`;
+  const base = {
+    document,
+    copy,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    project: { draftSummary: { draft_count: 0 }, goal: null },
+    drafts: [],
+    draftText: "",
+    saveState: "idle",
+    draftStale: false,
+    recoveredNotice: false,
+    scenes: [],
+    selection: { kind: "none" },
+    newLayerText: "",
+    attachedImage: null,
+    tracks: [],
+    assets: [],
+    onDraftInput: () => {}, onSaveDraft: () => {}, onDiscardRecovery: () => {},
+    onSelectScene: () => {}, onNewLayerText: () => {}, onAddScene: () => {},
+    onAddTextLayer: () => {}, onAddRectLayer: () => {}, onRemoveScene: () => {}, onAddImageLayer: () => {}
+  };
+
+  const briefParent = new Button("aside");
+  appendWorkbenchLeftPane(briefParent, {
+    ...base,
+    view: "brief",
+    project: {
+      draftSummary: { draft_count: 0 },
+      goal: {
+        title: "Launch video",
+        description: "A short promo",
+        target_width: 1920,
+        target_height: 1080,
+        target_fps: 30,
+        target_duration: { ticks: 1, timebase_num: 1, timebase_den: 1 }
+      }
+    },
+    assets: [{ available: true, reference: { asset_id: "asset-a" } }]
+  });
+  const briefNodes = flattenNodes(briefParent);
+  assert.ok(briefNodes.some((node) => node.textContent === "leftPane.tabBrief"));
+  assert.ok(briefNodes.some((node) => node.textContent === "leftPane.briefTitle"));
+  assert.ok(briefNodes.some((node) => node.textContent === "Launch video"));
+  assert.ok(briefNodes.some((node) => node.textContent === "A short promo"));
+  assert.ok(briefNodes.some((node) => node.textContent === "leftPane.briefMaterialCount:1"));
+  assert.ok(briefNodes.some((node) => node.textContent === "leftPane.briefMaterial:asset-a"));
+  assert.equal(briefNodes.some((node) => node.textContent === "sceneList.add"), false);
+
+  const timelineParent = new Button("aside");
+  appendWorkbenchLeftPane(timelineParent, {
+    ...base,
+    view: "timeline",
+    scenes: [{ id: "scene-1", layers: [] }, { id: "scene-2", layers: [] }],
+    tracks: [
+      { id: "audio-track", kind: "audio", items: [{}, {}, {}] },
+      { id: "caption-track", kind: "caption", items: [] }
+    ]
+  });
+  const timelineNodes = flattenNodes(timelineParent);
+  assert.ok(timelineNodes.some((node) => node.textContent === "leftPane.timelineTitle"));
+  assert.ok(timelineNodes.some((node) => node.textContent === "leftPane.timelinePrimary:2"));
+  assert.equal(timelineNodes.filter((node) => node.className === "left-context-track").length, 2);
+  assert.equal(timelineNodes.some((node) => node.textContent === "sceneList.add"), false);
+
+  const storyboardParent = new Button("aside");
+  appendWorkbenchLeftPane(storyboardParent, {
+    ...base,
+    view: "storyboard",
+    scenes: [{ id: "scene-1", layers: [] }]
+  });
+  const storyboardNodes = flattenNodes(storyboardParent);
+  assert.ok(storyboardNodes.some((node) => node.textContent === "leftPane.tabShots"));
+  assert.ok(storyboardNodes.some((node) => node.textContent === "leftPane.shotsTitle"));
+
+  const animationParent = new Button("aside");
+  appendWorkbenchLeftPane(animationParent, {
+    ...base,
+    view: "animation",
+    scenes: [{ id: "scene-1", layers: [{ id: "layer-1", content: { kind: "text" } }] }]
+  });
+  const animationNodes = flattenNodes(animationParent);
+  assert.ok(animationNodes.some((node) => node.textContent === "leftPane.animationSummary"));
+  assert.ok(animationNodes.some((node) => node.textContent === "sceneList.add"));
+});
+
 test("stage canvas reports loading, failed and unsupported-track preview states truthfully", () => {
   const document = { createElement: (tag) => new Button(tag) };
   const base = (overrides = {}) => renderStageCanvas({

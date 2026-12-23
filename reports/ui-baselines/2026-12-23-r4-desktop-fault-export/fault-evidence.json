@@ -1,6 +1,6 @@
 {
   "schema": "autov.ui.export-failure-evidence.v1",
-  "capturedAt": "2026-12-23T09:25:34.754Z",
+  "capturedAt": "2026-12-23T10:14:52.626Z",
   "method": "callbacks Map interception: reject the next export.prepare host_request via its registered error callback",
   "recovered": true,
   "openedDrawer": "导出",
@@ -9,6 +9,6 @@
   "callbackError": null,
   "feedbackText": "操作失败，请根据错误详情重试\n×",
   "toastRole": "status",
-  "bodyExcerpt": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nR4场景删除撤销验收 ▾\nRevision 21\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n视频检查 · 0\n候选\n导出\nAI 助手\n结构\n草稿\n场景列表\nscene-1797821136144-1\n1 个图层 · 8.0 秒\nscene-1797822507658-1\n0 个图层 · 5.0 秒\nscene-1797970225951-1\n1 个图层 · 5.0 秒\n文本\nlayer-1797970237899-3\n添加场景添加文本层添加矩形层删除选中场景\n轨道属性\n画布预览\n已采用版本 · 编辑近似预览\n轨道属性\n\n场景 scene-1797970225951-1\n\nRevision 21\n\n1 个图层\n\n新文本\n10.0 秒 / 10.0 秒\n1280×720 · 工作版本\n▶\n◀\n▶\n时间轴\n顺序编排\n折叠时间轴\n时间\n0.0s\n2.5s\n5.0s\n7.5s\n10.0s\n画面\n镜头 scene-1797822507658-1 · 0.0s 起 · 5.0s\n镜头 scene-1797970225951-1 · 5.0s 起 · 5.0s\n旁白轨\nscene-1797821136144-1 · 2.7s 起 · 2.3s\n字幕轨\n字幕轨未生成/绑定：暂无真实字幕片段。\n\n当前显示已采用版本与稳定选区\n\n当前编辑\n\n轨道属性\n\n场景 scene-1797970225951-1\n\n时间轴与轨道\n\n主场景轨：primary-scene-track",
-  "recoveryState": "{\"page\":\"工作台\",\"view\":\"时间轴\",\"leftTab\":\"结构\",\"theme\":\"dark\",\"expert\":false,\"innerWidth\":1280,\"innerHeight\":820}"
+  "bodyExcerpt": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nR4场景删除撤销验收 ▾\nRevision 21\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n视频检查 · 0\n候选\n导出\nAI 助手\n轨道\n草稿\n轨道导航\n\n主场景轨 · 3 个镜头\n\n旁白轨 · 1 个片段\n\n轨道属性\n画布预览\n已采用版本 · 编辑近似预览\n轨道属性\n\n场景 scene-1797970225951-1\n\nRevision 21\n\n1 个图层\n\n新文本\n10.0 秒 / 10.0 秒\n1280×720 · 工作版本\n▶\n◀\n▶\n时间轴\n顺序编排\n折叠时间轴\n时间\n0.0s\n2.5s\n5.0s\n7.5s\n10.0s\n画面\n镜头 scene-1797822507658-1 · 0.0s 起 · 5.0s\n镜头 scene-1797970225951-1 · 5.0s 起 · 5.0s\n旁白轨\nscene-1797821136144-1 · 2.7s 起 · 2.3s\n字幕轨\n字幕轨未生成/绑定：暂无真实字幕片段。\n\n当前显示已采用版本与稳定选区\n\n当前编辑\n\n轨道属性\n\n场景 scene-1797970225951-1\n\n时间轴与轨道\n\n主场景轨：primary-scene-track\n\n顺序放置 · 2 个场景（scene-1797822507658-1, scene-1797970225951-1）\n\n轨道 acceptance-audio · 旁白/音频 · 1 个片段 · 静音：true · 锁定：false\n\naccept",
+  "recoveryState": "{\"page\":\"工作台\",\"view\":\"时间轴\",\"leftTab\":\"轨道\",\"theme\":\"dark\",\"expert\":false,\"innerWidth\":1280,\"innerHeight\":820}"
 }

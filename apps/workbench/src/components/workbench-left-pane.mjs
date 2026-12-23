@@ -2,6 +2,68 @@ import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
 import { sceneIssueSummary } from "../check-issue-index.mjs";
 
+function appendBriefContext(panel, { document, copy, project, assets }) {
+  const goal = project?.goal ?? null;
+  const goalBlock = element(document, "div");
+  goalBlock.className = "left-context-block";
+  const goalHeading = element(document, "h4", copy("leftPane.briefGoal"));
+  goalHeading.setAttribute("aria-level", "3");
+  goalBlock.append(goalHeading);
+  goalBlock.append(element(document, "p", goal?.title?.trim() || copy("leftPane.briefNoGoal")));
+  if (goal?.description?.trim()) goalBlock.append(element(document, "p", goal.description.trim()));
+  if (goal?.target_width || goal?.target_height || goal?.target_fps) {
+    goalBlock.append(element(document, "p", copy("leftPane.briefFormat", {
+      width: goal.target_width ?? "—",
+      height: goal.target_height ?? "—",
+      fps: goal.target_fps ?? "—"
+    })));
+  }
+  if (goal?.target_duration) {
+    goalBlock.append(element(document, "p", copy("leftPane.briefDuration", {
+      seconds: durationSeconds(goal.target_duration).toFixed(1)
+    })));
+  }
+  panel.append(goalBlock);
+  const availableAssets = (assets ?? []).filter((entry) =>
+    entry?.available !== false && entry?.reference?.asset_id);
+  const mediaBlock = element(document, "div");
+  mediaBlock.className = "left-context-block";
+  const mediaHeading = element(document, "h4", copy("leftPane.briefMaterials"));
+  mediaHeading.setAttribute("aria-level", "3");
+  mediaBlock.append(mediaHeading);
+  if (availableAssets.length === 0) {
+    mediaBlock.append(element(document, "p", copy("leftPane.briefNoMaterials")));
+  } else {
+    mediaBlock.append(element(document, "p", copy("leftPane.briefMaterialCount", { count: availableAssets.length })));
+    for (const entry of availableAssets) {
+      mediaBlock.append(element(document, "p", copy("leftPane.briefMaterial", { id: entry.reference.asset_id })));
+    }
+  }
+  panel.append(mediaBlock);
+}
+
+function appendTimelineContext(panel, { document, copy, scenes, tracks }) {
+  panel.append(element(document, "p", copy("leftPane.timelinePrimary", { count: scenes.length })));
+  if (tracks.length === 0) {
+    panel.append(element(document, "p", copy("leftPane.timelineEmpty")));
+    return;
+  }
+  const list = element(document, "div");
+  list.className = "left-context-tracks";
+  for (const track of tracks) {
+    const kind = track.kind ?? "overlay";
+    const row = element(document, "div");
+    row.className = "left-context-track";
+    row.setAttribute("data-track-kind", kind);
+    row.append(element(document, "p", copy("leftPane.timelineTrack", {
+      kind: copy(`timeline.trackKind.${kind}`),
+      count: track.items?.length ?? 0
+    })));
+    list.append(row);
+  }
+  panel.append(list);
+}
+
 /**
  * Left workbench pane: a small contextual header plus two task tabs.
  * Structure shows the real scene/layer tree; drafts keeps the existing draft
@@ -23,6 +85,9 @@ export function appendWorkbenchLeftPane(parent, {
   selection,
   newLayerText,
   attachedImage,
+  view = "animation",
+  tracks = [],
+  assets = [],
   checks = null,
   leftTab = "structure",
   onChangeLeftTab = () => {},
@@ -47,7 +112,10 @@ export function appendWorkbenchLeftPane(parent, {
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", copy("leftPane.tabsLabel"));
   for (const tab of ["structure", "drafts"]) {
-    const button = element(document, "button", copy(tab === "structure" ? "leftPane.structure" : "leftPane.drafts"));
+    const primaryTabKey = view === "brief" ? "leftPane.tabBrief"
+      : view === "storyboard" ? "leftPane.tabShots"
+        : view === "timeline" ? "leftPane.tabTracks" : "leftPane.structure";
+    const button = element(document, "button", copy(tab === "structure" ? primaryTabKey : "leftPane.drafts"));
     button.type = "button";
     button.className = `left-pane-tab${leftTab === tab ? " is-active" : ""}`;
     button.setAttribute("role", "tab");
@@ -76,10 +144,28 @@ export function appendWorkbenchLeftPane(parent, {
   structurePanel.className = `left-pane-panel structure-panel${leftTab === "structure" ? "" : " is-inactive"}`;
   structurePanel.setAttribute("role", "tabpanel");
   structurePanel.setAttribute("aria-hidden", String(leftTab !== "structure"));
+  structurePanel.setAttribute("data-view", view);
 
-  const structureHeading = element(document, "h3", copy("sceneList.title"));
+  const primaryHeadingKey = view === "brief" ? "leftPane.briefTitle"
+    : view === "storyboard" ? "leftPane.shotsTitle"
+      : view === "timeline" ? "leftPane.timelineTitle" : "sceneList.title";
+  const structureHeading = element(document, "h3", copy(primaryHeadingKey));
   structureHeading.setAttribute("aria-level", "2");
   structurePanel.append(structureHeading);
+  if (view === "brief") {
+    appendBriefContext(structurePanel, { document, copy, project, assets });
+  } else if (view === "timeline") {
+    appendTimelineContext(structurePanel, { document, copy, scenes, tracks });
+  } else {
+    if (view === "animation") {
+      const animationSummary = element(document, "p", copy("leftPane.animationSummary", {
+        scenes: scenes.length,
+        layers: scenes.reduce((count, scene) => count + (scene.layers?.length ?? 0), 0),
+        assets: assets.filter((entry) => entry?.available !== false && entry?.reference?.asset_id).length
+      }));
+      animationSummary.className = "left-context-note";
+      structurePanel.append(animationSummary);
+    }
   if (scenes.length === 0) {
     structurePanel.append(element(document, "p", copy("stage.noScenes")));
   } else {
@@ -178,6 +264,7 @@ export function appendWorkbenchLeftPane(parent, {
       addImageLayer.addEventListener("click", () => onAddImageLayer(targetScene.id, attachedImage.reference));
       structurePanel.append(addImageLayer);
     }
+  }
   }
 
   const draftPanel = element(document, "div");

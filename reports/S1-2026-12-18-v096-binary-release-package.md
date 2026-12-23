@@ -750,3 +750,6 @@
 
 ## 2026-12-23 R4-UI-26 home entries
 - desktop3m12s；zip 26,150,853 bytes SHA-256 85731d6391ea20fd2aab4adf02e8bcd9e0b03e6e424bd41af16c3f5f53d0ef77；Host35048/desktop23924；Node240/OpenSpec8；variants axe0/0。
+
+## 2026-12-23 R4-UI-27 left context
+- desktop3m10s；zip 26,151,931 bytes SHA-256 d4746df1c08b870b35feda964d3b19fbf6658a331e1b34b7d710234e274df2ea；Host53172/desktop28152；Node241/OpenSpec8。
