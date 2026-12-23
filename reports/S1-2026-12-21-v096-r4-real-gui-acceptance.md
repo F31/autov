@@ -571,3 +571,9 @@
    - 新 CLI 对 fork r4-remove-scene-undo-acceptance Rev16（2 个 Microsoft YaHei 文本层 + muted audio）使用新 key 真实渲染：job-76d1f28c7eb6dc1d88423053 succeeded 2/2；artifact-416c71862e89370f323f188c video/mp4 16104 bytes hash 845f34120dd90503a43d891d56a547cc029df71bd37061f7a251cbc5c56ec99b；ffprobe h264 1920×1080 30/1 10.000s 300 frames，无音频流，文件 hash 一致。
    - 真机 protocol20 Rev16 导出抽屉此前显示的非 primary track 警告已消失；这是 muted audio 合法跳过，不是把未静音 audio/caption 当作已支持。旧默认 key 会返回旧 failed job，需新 key 重跑。
    - 最终构建：app bins5m43s、desktop6m53s；zip 26,133,554 字节 SHA-256 e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f；Host 53680 / desktop 39328。
+
+## 2026-12-23 追加自动化证据：目标失效 fallback 不再伴随写调用
+
+73. **V096-T05 target invalid app test 补强**
+   - missing restored object 测试的 bridge 新增 previewChange/adoptProposal 调用计数；加载有效 Revision 但上次选中 layer 已消失时，测试断言 mutationCalls=0、选区回退到 scene-1、显示 “The selected target no longer exists” 提示，并把恢复选区写入本地。
+   - 与四视图 view-switch 指纹 hash 不变量合并后，目标失效与纯导航都有自动化证据；全部视图×失效组合仍未逐一枚举，V096-T05 / 15.3 仍保持部分证据。

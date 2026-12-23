@@ -1300,6 +1300,7 @@ test("missing restored object falls back to its scene with a notice after revisi
     selection: { kind: "object", sceneId: "scene-1", objectId: "layer-gone" },
     playheadMs: 0
   });
+  let mutationCalls = 0;
   const bridge = {
     async listProjects() {
       return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
@@ -1307,13 +1308,16 @@ test("missing restored object falls back to its scene with a notice after revisi
     async listEditingDrafts() { return []; },
     async getRevision() {
       return { revision_id: "r7", composition: { scenes: [{ id: "scene-1", layers: [] }] } };
-    }
+    },
+    async previewChange() { mutationCalls += 1; throw new Error("preview must not run for missing target"); },
+    async adoptProposal() { mutationCalls += 1; throw new Error("adopt must not run for missing target"); }
   };
   const document = new FakeDocument();
   const controller = createWorkbench({ bridge, document, actorId: "alice", workspaceId: "ws1", storage });
   await controller.load();
   controller.setLocale("en");
   await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(mutationCalls, 0);
   assert.deepEqual(controller.getState().context.selection, { kind: "scene", sceneId: "scene-1" });
   assert.equal(textOf(document.root).includes("The selected target no longer exists"), true);
   assert.deepEqual(readProjectPosition(storage, "ws1", "alice", "p1").selection, { kind: "scene", sceneId: "scene-1" });
