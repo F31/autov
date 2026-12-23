@@ -1162,3 +1162,6 @@
 
 ## 2026-12-23 V096-T05 四视图×layer 失效矩阵测试
 - 新增测试遍历 brief/storyboard/animation/timeline：选中 layer-1→加载删除该 layer 的 r2→四视图均回退 scene-1、提示 target missing、view 不变、previewChange/adoptProposal 零调用。Node 228 passed；其他失效类型仅 selection-recovery 单测，不宣称 T05 全量通过。
+
+## 2026-12-23 V096-T05 全矩阵通过、15.3 勾选
+- 新增 app 测试四视图×{scene 缺失、object 所属 scene 缺失、clip 缺失、none}：回退、提示、view 保持、零写调用；与指纹不变量/迟到隔离/既有真实 GUI 证据合并，T05 通过，15.3 勾选。Node 229 passed / 0 failed；其他 T01–T04、T06–T08 未整体通过。

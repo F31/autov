@@ -2454,3 +2454,71 @@ test("all four views fall back safely without writes when the selected layer dis
     assert.equal(mutationCalls, 0);
   }
 });
+
+test("all four views handle missing scene, missing scene object, missing clip and none without writes", async () => {
+  const baseRevision = () => ({
+    revision_id: "r1",
+    composition: {
+      scenes: [
+        { id: "scene-1", duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }, layers: [] },
+        {
+          id: "scene-2",
+          duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+          layers: [{ id: "layer-2", content: { kind: "text", text: "Two" } }]
+        }
+      ],
+      tracks: [{ id: "track-1", items: [{ id: "clip-1" }] }]
+    }
+  });
+  for (const view of ["brief", "storyboard", "animation", "timeline"]) {
+    for (const failure of ["missing-scene", "missing-scene-object", "missing-clip", "none"]) {
+      const document = new FakeDocument();
+      let mutationCalls = 0;
+      let currentRevision = baseRevision();
+      const bridge = {
+        async resolveTimeline() { return resolvedTimelineFixture({ revisionId: "r1" }); },
+        async listProjects() {
+          return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r1", head_revision_number: 1 }] };
+        },
+        async listEditingDrafts() { return []; },
+        async listNamedVersions() { return []; },
+        async listProjectDeliveries() { return []; },
+        async getRevision() { return currentRevision; },
+        async previewChange() { mutationCalls += 1; throw new Error("preview must not run for missing target"); },
+        async adoptProposal() { mutationCalls += 1; throw new Error("adopt must not run for missing target"); }
+      };
+      const controller = createWorkbench({ bridge, document, actorId: "alice" });
+      await controller.load();
+      controller.setLocale("en");
+      await controller.switchProject(controller.getState().projects[0]);
+      await controller.loadRevision();
+      controller.changeView(view);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const selection = failure === "missing-scene"
+        ? { kind: "scene", sceneId: "scene-2" }
+        : failure === "missing-scene-object"
+          ? { kind: "object", sceneId: "scene-2", objectId: "layer-2" }
+          : failure === "missing-clip"
+            ? { kind: "clip", trackId: "track-1", clipId: "clip-1" }
+            : { kind: "none" };
+      controller.select(selection);
+      assert.deepEqual(controller.getState().context.selection, selection);
+      currentRevision = baseRevision();
+      currentRevision.revision_id = "r2";
+      if (failure === "missing-scene" || failure === "missing-scene-object") {
+        currentRevision.composition.scenes = [currentRevision.composition.scenes[0]];
+      }
+      if (failure === "missing-clip") {
+        currentRevision.composition.tracks = [{ id: "track-1", items: [] }];
+      }
+      await controller.loadRevision();
+      const expected = failure === "missing-clip" || failure === "none"
+        ? { kind: "none" }
+        : { kind: "scene", sceneId: "scene-1" };
+      assert.deepEqual(controller.getState().context.selection, expected);
+      assert.equal(controller.getState().context.view, view);
+      assert.equal(textOf(document.root).includes("The selected target no longer exists"), failure !== "none");
+      assert.equal(mutationCalls, 0);
+    }
+  }
+});

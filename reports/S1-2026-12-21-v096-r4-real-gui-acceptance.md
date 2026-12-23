@@ -583,3 +583,10 @@
 74. **V096-T05 four-view invalid-target matrix**
    - 新增 app 集成测试循环 `brief` / `storyboard` / `animation` / `timeline`：选中存在的 layer-1 后切到删除该 layer 的 r2；四视图均断言 selection 回退 scene-1、显示 “The selected target no longer exists”、context.view 保持原视图、previewChange/adoptProposal 调用数为 0。
    - Node 228 passed / 0 failed。scene/clip/none 等其它失效类型有 selection-recovery 单测，尚未与四视图做全笛卡尔积；V096-T05 / 15.3 保持部分证据不勾选。
+
+## 2026-12-23 追加自动化证据并关闭 V096-T05 / 15.3
+
+75. **V096-T05 全矩阵通过**
+   - 新增 app 测试：四视图分别 × {scene 缺失→scene-1，object 所属 scene 缺失→scene-1，clip 缺失→none，none 保持}；每格断言回退后稳定选区、targetMissing 提示（none 除外）、context.view 不变、previewChange/adoptProposal 零调用。
+   - 连同 view-switch 指纹 SHA-256 不变量、迟到回执隔离测试、此前真实 GUI 四视图/Inspector 证据，V096-T05 判定通过；15.3 勾选。其余 T01–T04、T06–T08 仍未整体通过。
+   - Node 229 passed / 0 failed。

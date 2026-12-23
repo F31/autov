@@ -1,9 +1,9 @@
 # V0.9.6 R4 acceptance status (V096-T01–T08)
 
-> 日期：2026-12-21
-> 结论：**V096-T01～T08 均未整体通过**。本文件只汇总已复现的证据与剩余缺口，不更改 OpenSpec 勾选。
-> 当前构建：`e80ef33eda6140782c2dcb165b0e00bebbb78db04323e3175b917563ff191f0b`（25,716,162 字节，桌面重建 5m03s）
-> 前端测试：**165 passed / 0 failed**；OpenSpec strict：**8 passed / 0 failed**；Rust 全量基线：上次 381 passed / 0 failed / 2 ignored（本轮未重跑）。
+> 日期：2026-12-21（2026-12-23 补记）
+> 结论（2026-12-23）：**V096-T05 通过，15.3 已勾选**；V096-T01–T04、T06–T08 仍部分证据，未整体通过。本文件汇总已复现的证据与剩余缺口。
+> 2026-12-23 最新构建：`e4c442759edc18f829476f1c0e742dced164b7b306df01066e559bb08692c29f`（26,133,554 字节）
+> 2026-12-23：Node **229 passed / 0 failed**；OpenSpec strict **8 passed**；Rust **391 passed / 2 ignored**。
 
 | 验收 | 场景 | 已验证证据 | 仍缺 / 状态 |
 |---|---|---|---|
@@ -11,7 +11,7 @@
 | V096-T02 | 双窗口冲突、过期/锁定/事务中断、回执丢失、同键重试 | 真实 GUI：窗口 A seq 5→6 后，窗口 B 旧 seq 5 保存得到 draft_conflict；显示“序号冲突…未静默覆盖…”；输入保留；修复“刷新草稿”按钮后：刷新 seq 6、输入保留、再保存成功 seq 7；Node：回执丢失对账、in-flight 保存切项目等待、版本化回执；此前 Rust 契约级测试 | 锁定/事务中断在同键重试下的完整 DB 快照证据未重跑；**部分证据，未整体通过** |
 | V096-T03 | 命名版本副本、归档/回收站、旧库迁移与备份恢复 | 真实 GUI：保存命名版本 `送审前-验收-20261221 · rev-a8fc2c4f5ffd-6`，恢复为独立副本并显示独立名称 `送审前-验收-20261221（副本）`；项目备份生成真实 JSON；Node/contract：命名版本、恢复副本、备份契约 | 归档/回收站真实 GUI 路径、旧库迁移/备份恢复完整端到端未在本次重验；**部分证据，未整体通过** |
 | V096-T04 | 共享资产、同名异内容、越权、撤权与保留根 | 此前 Rust contract 测试（asset attach/detach/scope/revoke/content gc 根集，见既有报告）；真实 ffprobe probe 成功产出 media_probe artifact | 真实素材导入需用户交互确认 `autov-approve import-file`（CONFIRM 访问/使用权）；因此真实 GUI 共享资产/撤权/保留根路径 not_run；**未整体通过** |
-| V096-T05 | 四视图切换、目标失效、迟到预览、纯导航不改 Revision/指纹 | 真实 GUI：四视图切换 Revision 不变与 Inspector 联动；Node：新增循环四视图×选中 layer 失效组合（切到 layer 消失的 r2 后回退 scene-1、提示、context.view 保持、previewChange/adoptProposal 零调用），另有 view-switch 指纹 SHA-256 不变量、scene/clip/none 失效恢复、迟到回执隔离测试 | 四视图×layer 失效组合已自动化覆盖；scene/clip/none 等其他失效类型有 selection-recovery 单测，尚未与四视图做全笛卡尔积；**部分证据，未整体通过** |
+| V096-T05 | 四视图切换、目标失效、迟到预览、纯导航不改 Revision/指纹 | 真实 GUI：四视图切换 Revision 不变与 Inspector 联动。2026-12-23 自动化：四视图×{scene 缺失、object 所属 scene 缺失、clip 缺失、none} 完整矩阵（回退、提示、view 保持、零写调用，Node 229 passed）；view-switch fingerprint SHA-256 不变量；迟到回执隔离测试；此前四视图/Inspector 真实 GUI 证据 | **通过（2026-12-23）**：四类要求均有真实 GUI 或自动化证据，15.3 已勾选 |
 | V096-T06 | 选区/助手修改、迟到结果隔离、取消保留手稿、关闭 AI 零推理 | 真实 GUI：本地 OpenAI 兼容传输桩（不是真实模型）启用→通俗化→建议→采用为候选文本→候选抽屉“影响 1 个对象/采用候选”→采用 Revision 6→7；手工文本编辑 Revision 7→8；取消候选显示“候选已取消，草稿保留”且 Revision/已采用文本不变；AI 未配置时不发请求；Node：applied 后 source 改写不误判 stale、stale 规则、选区替换/迟到隔离 | 真实本地模型的质量/延迟/失败/超时证据未运行；**部分证据，未整体通过** |
 | V096-T07 | 检查计数/清单一致、定位、过期重查、缺证据与审阅分离 | 真实 GUI：规则集 v096-check-v1、输入摘要、逐 scope coverage、草稿预检 `draft.base_stale`、复查“问题仍存在”；修复状态误报后显示“检查覆盖不完整，尚未全部验证”；检查计数与清单一致；Node：checks 检查面板/定位 target 映射/状态分支测试 | 真实可定位的 scene/layer 检查问题（asset.production_representation）需要本地 asset fixture 导入，因 trusted approval 确认未运行；**部分证据，未整体通过** |
 | V096-T08 | 草稿+V4/V5 并存时固定 V4 导出、空项目阻断、V5 不继承验收 | 真实 GUI：Revision 8 准备导出显示未采用草稿 1 份；继续导出“已绑定 Revision 8 / 忽略草稿 1 份”；改到 Revision 9 后仍显示“已绑定 Revision 8”；export_head_changed 后显示“版本已变化，请重新选择导出版本”（修复 reloadChecks 清空 feedback 后）；重新准备导出→已绑定 Revision 11；Node：export prepare/confirm/head_changed 恢复测试 | 空项目导出阻断（单测/契约有）、真实产物与 V5 不继承验收的渲染/交付 E2E 未运行；**部分证据，未整体通过** |
