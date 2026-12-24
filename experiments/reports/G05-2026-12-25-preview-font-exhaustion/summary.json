@@ -1,0 +1,10 @@
+﻿{
+    "date":  "2026-12-25",
+    "status":  "bug_found_not_fixed",
+    "summary":  "After ~91 sequential preview_frame jobs on one long-lived demo Host, Skia font load fails for Microsoft YaHei; restarting Host makes frame91 succeed",
+    "successful_frames":  "0..90 (91 frames)",
+    "failed_frames":  "91,92,93 (exit1), retry 91/150 failed",
+    "error":  "Skia could not load font file ... msyh.ttc for family Microsoft YaHei; expected a TrueType/OpenType font",
+    "restart":  "stopped Host 57120, CLI started new Host 59288; frame91 then succeeded job-137293e70595b7660cbcff82",
+    "impact":  "exhaustive 300-frame preview comparison blocked; 6.5 not checked"
+}

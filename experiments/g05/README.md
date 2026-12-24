@@ -130,3 +130,10 @@
 - 邻帧 149/151/298 比较更差（max 246），排除 off-by-one；非近似预览冒充
 - 报告 `experiments/reports/G05-2026-12-24-preview-vs-final-v27.json`
 - 仍不能勾 6.5：只抽样 5/300、字幕/取景等条件还未逐项全验；明确 partial
+
+## 2026-12-25 全 300 帧预览验证发现 Host 资源耗尽边界
+
+- 连续 preview 0–90 成功；91–93 失败（exit1）：Skia cannot load C:\Windows\Fonts\msyh.ttc。重试 91/150 仍失败
+- 停止旧 Host、让 CLI 起新 Host（59288）后重试 frame91 成功（job-137293e7…）
+- 结论：长寿命 Host 在约 91 次 preview 后状态相关字体失败；根因未定，未修复；重启可恢复
+- 全 300 帧对比未完成；6.5 仍不勾。证据：experiments/reports/G05-2026-12-25-preview-font-exhaustion/
