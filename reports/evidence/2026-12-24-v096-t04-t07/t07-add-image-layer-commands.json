@@ -1,0 +1,26 @@
+[
+  {
+    "command": "add_scene",
+    "scene_id": "scene-t07-asset",
+    "duration": { "ticks": 1, "timebase_num": 1, "timebase_den": 1 }
+  },
+  {
+    "command": "add_layer",
+    "scene_id": "scene-t07-asset",
+    "layer": {
+      "id": "layer-t07-image",
+      "parent": null,
+      "transform": { "x": 0, "y": 0, "scale_x": 1, "scale_y": 1, "rotation_deg": 0 },
+      "opacity": 1,
+      "content": {
+        "kind": "image",
+        "asset": {
+          "asset_id": "asset-28b8204a4f76dd3c7ea98eb2",
+          "content_hash": "cec48ba26959f7c76dd35d10603fee185612a4a29c8b4e433122f42cd117ec99"
+        },
+        "width": 160,
+        "height": 90
+      }
+    }
+  }
+]

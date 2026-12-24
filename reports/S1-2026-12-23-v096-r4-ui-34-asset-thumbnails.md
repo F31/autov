@@ -63,3 +63,14 @@
 - zip **26,162,158 bytes**
 - SHA-256 `b8b5767d50b359a5f6faada661058d7214f879cd8b829a32ef4b4385a279f5d6`
 - `target/ui34-visual-diff/diff/summary.json`
+
+## 2026-12-24 live `<img>` 证据补齐
+
+用户通过受信终端 CONFIRM 导入合成 PNG fixture（asset `asset-28b8204a4f76dd3c7ea98eb2`）后，真机素材库实际渲染：
+
+- `img.asset-thumbnail`，complete=true，naturalWidth=160，naturalHeight=90
+- src `http://autov-media.localhost/8f67a36976d2dee25080f21f7c188dfd49f7d41d3254fb8d95b3f4a8ae650fc9`（asset 的真实 thumbnail content hash）
+- alt `素材缩略图：trusted-import-fixture.png`
+- 视觉容器 `asset-visual image has-thumbnail`，aria-hidden 移除
+
+因此 R4-UI-34 的“真实资产缩略图”路径不再只有单测；剩余阻塞仅为真实 renderer 场景帧 / 项目缩略图 preview/frame 合同。
