@@ -40,6 +40,21 @@ pub fn refresh_plan_estimate(
             plan.canonical_plan_hash.clone(),
             plan.contract.relevant_capability_snapshot_hash.clone(),
         ]);
+        let mut cache_candidates = Vec::new();
+        let manifest = match plan.contract.purpose {
+            autov_contracts::plan::PlanPurpose::Preview => {
+                crate::segment_cache::manifest_from_plan(&plan)?
+            }
+            autov_contracts::plan::PlanPurpose::Production => {
+                crate::segment_cache::manifest_from_production_plan(&plan)?
+            }
+            _ => None,
+        };
+        if let Some(manifest) = manifest {
+            cache_candidates.push(autov_contracts::content::ContentHash::new(
+                manifest.cache_key()?,
+            )?);
+        }
         let estimate = PlanEstimate {
             estimate_id: observation_id("estimate", plan_id, now_ms),
             plan_id: plan.plan_id.clone(),
@@ -49,7 +64,7 @@ pub fn refresh_plan_estimate(
             estimated_duration_ms: duration_ms,
             peak_memory_mb: Some(plan.contract.resource_limits.memory_mb),
             cost_estimate: plan.contract.cost_upper_bound,
-            cache_candidates: Vec::new(),
+            cache_candidates,
             confidence: if duration_ms.is_some() { 70 } else { 40 },
             warnings,
             evidence_refs: evidence_refs.into_iter().collect(),

@@ -203,6 +203,9 @@ fn estimates_refresh_without_changing_plan_hash() -> Result<(), Box<dyn std::err
     assert_eq!(first.estimated_duration_ms, Some(1_000));
     assert_eq!(second.estimated_duration_ms, Some(1_000));
     assert_ne!(first.estimate_id, second.estimate_id);
+    assert!(!first.cache_candidates.is_empty());
+    assert_eq!(first.cache_candidates, second.cache_candidates);
+    assert!(first.cache_candidates.iter().all(|hash| hash.as_str().len() == 64));
     let stored = within_transaction(&mut uow, |repositories| {
         repositories.plans().get_plan(&plan.plan_id)
     })?
