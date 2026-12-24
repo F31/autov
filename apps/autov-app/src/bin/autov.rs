@@ -56,6 +56,7 @@ const VALUE_FLAGS: &[&str] = &[
     "--commands",
     "--revision",
     "--fps",
+    "--frame",
     "--font",
     "--codec",
     "--source",
@@ -1539,4 +1540,29 @@ fn print_help() {
          Media operations require a Core Host configured with AUTOV_FFMPEG and optionally AUTOV_FFPROBE.\n\
          The CLI connects to the single-writer Core Host and starts it when it is not running."
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_frame_accepts_frame_option() {
+        let parsed = parse(vec![
+            "preview".into(),
+            "frame".into(),
+            "--project".into(),
+            "project-1".into(),
+            "--revision".into(),
+            "revision-1".into(),
+            "--frame".into(),
+            "12".into(),
+            "--fps".into(),
+            "30".into(),
+        ])
+        .expect("preview frame args should parse");
+        assert_eq!(parsed.positional(0), Some("preview"));
+        assert_eq!(parsed.positional(1), Some("frame"));
+        assert_eq!(parsed.required("--frame").unwrap(), "12");
+    }
 }

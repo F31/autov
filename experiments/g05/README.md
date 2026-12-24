@@ -84,3 +84,10 @@
 - 样本量 1、无随机化/盲评/用户研究，manualRevisions=0 只是本轮计数，不能作为价值或收益结论
 - **G05 A/B/C/D 对照未通过；15.6 仍未勾选**
 - 结果：`experiments/reports/G05-2026-12-24-abcd-minimal.json`
+
+## 2026-12-24 preview frame CLI bug（源码修复，验证受阻）
+
+- `autov preview frame ... --frame` 失败：`VALUE_FLAGS` 漏 `--frame`（Host `PreviewFrame` 与 execute_preview_frame 已存在）
+- 已加 `--frame` 白名单并加 `preview_frame_accepts_frame_option` 回归测试；`cargo fmt --all -- --check` 通过
+- `cargo test -p autov-app --bin autov ...` 无法编译：skia-bindings 0.159.0 找不到 LLVM/clang-cl；winget LLVM 安装长时间无结果已取消，LLVM 不存在
+- **未构建新 autov.exe、未重试真实 preview frame 成功**：此修复待 LLVM/构建环境恢复后验证，不宣称 preview 完成
