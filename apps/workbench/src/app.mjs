@@ -64,10 +64,9 @@ import { createDeliveryReviewController } from "./delivery-review-controller.mjs
 import { createJobsController } from "./jobs-controller.mjs";
 import { createPreviewFrameController } from "./preview-frame-controller.mjs";
 import {
-  playheadPreviewFrameTarget,
-  previewFpsFromGoal,
-  scenePreviewFrameTarget
+  previewFpsFromGoal
 } from "./preview-requests.mjs";
+import { PREVIEW_FRAME_MODES, resolvePreviewFrameTarget } from "./preview-frame-target.mjs";
 import { createAssetsController } from "./assets-controller.mjs";
 import { createDeliveriesController } from "./deliveries-controller.mjs";
 import { createProjectMenuController } from "./project-menu-controller.mjs";
@@ -904,52 +903,36 @@ export function createWorkbench({
       const canvasSpec = revisionController.revision?.composition?.canvas ?? {};
       const previewRevisionId = revisionController.revision?.revision_id ?? null;
       const previewFps = previewFpsFromGoal(project?.goal);
-      const playheadTarget = context.view === "timeline"
-        && timelineController.resolved?.revision_id === previewRevisionId
-        ? playheadPreviewFrameTarget({
-          resolvedTimeline: timelineController.resolved,
-          playheadMs: context.playheadMs,
-          fps: previewFps
-        })
-        : null;
-      const playheadScene = playheadTarget
-        ? scenes.find((scene) => scene.id === playheadTarget.sceneId) ?? null
-        : null;
-      const previewScene = playheadScene ?? selectedScene;
-      const previewFrameAtPlayhead = Boolean(playheadTarget && playheadScene);
+      const previewTarget = resolvePreviewFrameTarget({
+        view: context.view,
+        revisionId: previewRevisionId,
+        composition: revisionController.revision?.composition,
+        scenes,
+        selectedSceneId: selectedScene?.id ?? null,
+        resolvedTimeline: timelineController.resolved,
+        playheadMs: context.playheadMs,
+        fps: previewFps
+      });
+      const previewScene = previewTarget?.scene ?? null;
+      const previewFrameAtPlayhead = previewTarget?.mode === PREVIEW_FRAME_MODES.PLAYHEAD;
       // Real preview frames are requested only for the adopted revision.
       // Timeline view uses the Host-resolved placement at the current
       // playhead; other views keep the selected shot's derivable start frame.
       // Loading, failure, timeout or missing capability keep the approximate
       // editor preview instead of fabricating a frame.
       const previewFrameEntry = (() => {
-        if (context.view === "brief") return null;
         if (revisionController.state !== "ready") return null;
         // Playback ticks only update timecode/scrub (250ms, no full render).
         // A real frame at every tick would queue a preview job per tick, so
         // playback deliberately keeps the neutral approximate preview and
         // resolves the exact frame again on pause/stop (stop() renders).
         if (playback.isPlaying) return null;
-        if (!previewScene) return null;
-        // A placed scene with zero layers still has a valid background frame;
-        // allow it for exact timeline playhead previews. Keep the old skip for
-        // selected-shot start previews where the empty canvas message is the
-        // intended editor state.
-        if (!previewFrameAtPlayhead && (previewScene.layers ?? []).length === 0) return null;
-        if (!previewRevisionId) return null;
-        const target = previewFrameAtPlayhead
-          ? playheadTarget
-          : scenePreviewFrameTarget({
-          composition: revisionController.revision?.composition,
-          sceneId: previewScene.id,
-          fps: previewFps
-        });
-        if (!target) return null;
+        if (!previewTarget) return null;
         return previewFrameController.ensure({
           projectId: context.projectId,
           revisionId: previewRevisionId,
-          frameIndex: target.frameIndex,
-          fps: target.fps
+          frameIndex: previewTarget.frameIndex,
+          fps: previewTarget.fps
         });
       })();
       const stageScene = context.view === "timeline" ? previewScene : selectedScene;
