@@ -25,6 +25,7 @@ import {
   requestPreviewFrame,
   previewFrameCacheKey,
   previewFpsFromGoal,
+  playheadPreviewFrameTarget,
   scenePreviewFrameTarget
 } from "../src/preview-requests.mjs";
 
@@ -383,4 +384,47 @@ test("scene preview frame target resolves start frames only from derivable place
   );
   assert.equal(scenePreviewFrameTarget({ composition: sequential, sceneId: "missing", fps: { num: 30, den: 1 } }), null);
   assert.equal(scenePreviewFrameTarget({ composition: null, sceneId: "scene-1", fps: { num: 30, den: 1 } }), null);
+});
+
+test("playhead preview target follows resolved placements, gaps and frame bounds", () => {
+  const resolvedTimeline = {
+    revision_id: "r7",
+    total_duration: { ticks: 8, timebase_num: 1, timebase_den: 1 },
+    primary_scene_track: {
+      placements: [
+        {
+          scene_id: "scene-1",
+          start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+          end: { ticks: 5000, timebase_num: 1, timebase_den: 1000 },
+          duration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+          placement_index: 0
+        },
+        {
+          scene_id: "scene-2",
+          start: { ticks: 6000, timebase_num: 1, timebase_den: 1000 },
+          end: { ticks: 8, timebase_num: 1, timebase_den: 1 },
+          duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
+          placement_index: 1
+        }
+      ]
+    }
+  };
+  const target = (playheadMs, fps = { num: 30, den: 1 }) =>
+    playheadPreviewFrameTarget({ resolvedTimeline, playheadMs, fps });
+  assert.deepEqual(target(0), { sceneId: "scene-1", frameIndex: 0, fps: { num: 30, den: 1 } });
+  assert.deepEqual(target(1250), { sceneId: "scene-1", frameIndex: 37, fps: { num: 30, den: 1 } });
+  assert.equal(target(4999).sceneId, "scene-1");
+  assert.equal(target(4999).frameIndex, 149);
+  assert.equal(target(5000), null); // half-open end starts a gap
+  assert.equal(target(5999), null);
+  assert.deepEqual(target(6000), { sceneId: "scene-2", frameIndex: 180, fps: { num: 30, den: 1 } });
+  assert.equal(target(7999).sceneId, "scene-2");
+  assert.equal(target(7999).frameIndex, 239);
+  assert.equal(target(8000), null);
+  assert.equal(target(-1), null);
+  assert.equal(target(Number.NaN), null);
+  assert.equal(
+    playheadPreviewFrameTarget({ resolvedTimeline: { primary_scene_track: { placements: [] } }, playheadMs: 0, fps: { num: 30, den: 1 } }),
+    null
+  );
 });

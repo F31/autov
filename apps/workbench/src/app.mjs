@@ -63,7 +63,11 @@ import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
 import { createJobsController } from "./jobs-controller.mjs";
 import { createPreviewFrameController } from "./preview-frame-controller.mjs";
-import { previewFpsFromGoal, scenePreviewFrameTarget } from "./preview-requests.mjs";
+import {
+  playheadPreviewFrameTarget,
+  previewFpsFromGoal,
+  scenePreviewFrameTarget
+} from "./preview-requests.mjs";
 import { createAssetsController } from "./assets-controller.mjs";
 import { createDeliveriesController } from "./deliveries-controller.mjs";
 import { createProjectMenuController } from "./project-menu-controller.mjs";
@@ -118,6 +122,7 @@ export function createWorkbench({
   let root = document.getElementById("app");
   let context = createEditorContext({ locale: "zh-CN" });
   let resumeSaveTimer = null;
+  let scrubPreviewTimer = null;
   let pendingSceneRemovalId = null;
 
   // Loads and persisted writes are valid for the current project even when a
@@ -152,6 +157,14 @@ export function createWorkbench({
     };
     if (immediate) send();
     else resumeSaveTimer = globalThis.setTimeout(send, 250);
+  }
+
+  function scheduleScrubPreviewRender() {
+    if (scrubPreviewTimer !== null) globalThis.clearTimeout(scrubPreviewTimer);
+    scrubPreviewTimer = globalThis.setTimeout(() => {
+      scrubPreviewTimer = null;
+      render();
+    }, 140);
   }
 
   function reconcileLoadedSelection(revision) {
@@ -885,29 +898,52 @@ export function createWorkbench({
         scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
       ) ?? scenes[0] ?? null;
       const canvasSpec = revisionController.revision?.composition?.canvas ?? {};
-      // Real preview frames are requested only for the adopted revision and a
-      // scene whose primary-timeline start frame is fully derivable from the
-      // composition. Loading, failure, timeout or missing capability keep the
-      // approximate editor preview instead of fabricating a frame.
+      const previewRevisionId = revisionController.revision?.revision_id ?? null;
+      const previewFps = previewFpsFromGoal(project?.goal);
+      const playheadTarget = context.view === "timeline"
+        && timelineController.resolved?.revision_id === previewRevisionId
+        ? playheadPreviewFrameTarget({
+          resolvedTimeline: timelineController.resolved,
+          playheadMs: context.playheadMs,
+          fps: previewFps
+        })
+        : null;
+      const playheadScene = playheadTarget
+        ? scenes.find((scene) => scene.id === playheadTarget.sceneId) ?? null
+        : null;
+      const previewScene = playheadScene ?? selectedScene;
+      const previewFrameAtPlayhead = Boolean(playheadTarget && playheadScene);
+      // Real preview frames are requested only for the adopted revision.
+      // Timeline view uses the Host-resolved placement at the current
+      // playhead; other views keep the selected shot's derivable start frame.
+      // Loading, failure, timeout or missing capability keep the approximate
+      // editor preview instead of fabricating a frame.
       const previewFrameEntry = (() => {
         if (context.view === "brief") return null;
         if (revisionController.state !== "ready") return null;
-        if (!selectedScene || (selectedScene.layers ?? []).length === 0) return null;
-        const revisionId = revisionController.revision?.revision_id ?? null;
-        if (!revisionId) return null;
-        const target = scenePreviewFrameTarget({
+        // Playback ticks only update timecode/scrub (250ms, no full render).
+        // A real frame at every tick would queue a preview job per tick, so
+        // playback deliberately keeps the neutral approximate preview and
+        // resolves the exact frame again on pause/stop (stop() renders).
+        if (playback.isPlaying) return null;
+        if (!previewScene || (previewScene.layers ?? []).length === 0) return null;
+        if (!previewRevisionId) return null;
+        const target = previewFrameAtPlayhead
+          ? playheadTarget
+          : scenePreviewFrameTarget({
           composition: revisionController.revision?.composition,
-          sceneId: selectedScene.id,
-          fps: previewFpsFromGoal(project?.goal)
+          sceneId: previewScene.id,
+          fps: previewFps
         });
         if (!target) return null;
         return previewFrameController.ensure({
           projectId: context.projectId,
-          revisionId,
+          revisionId: previewRevisionId,
           frameIndex: target.frameIndex,
           fps: target.fps
         });
       })();
+      const stageScene = context.view === "timeline" ? previewScene : selectedScene;
       const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
       const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
@@ -989,9 +1025,10 @@ export function createWorkbench({
           view: context.view,
           canvasSpec,
           selection: context.selection,
-          selectedScene,
+          selectedScene: stageScene,
           mediaUrl,
           previewFrame: previewFrameEntry,
+          previewFrameAtPlayhead,
           revisionState: revisionController.state,
           unsupportedTrackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
           onRetryPreviewFrame: () => {
@@ -1004,8 +1041,8 @@ export function createWorkbench({
             });
           },
           onSelectLayer: (layerId) => {
-            if (!selectedScene) return;
-            context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
+            if (!stageScene) return;
+            context = selectContext(context, { kind: "object", sceneId: stageScene.id, objectId: layerId });
             rememberCurrentPosition();
             render();
           }
@@ -1049,6 +1086,7 @@ export function createWorkbench({
             context = setPlayheadContext(context, next);
             rememberCurrentPosition();
             if (timelineView) timelineView.setPlayhead(next);
+            scheduleScrubPreviewRender();
           }
         });
         center.append(transportView.transport);
@@ -1786,6 +1824,8 @@ export function createWorkbench({
     dismissCandidate: () => candidate.dismissCandidate(),
     setLocale,
     destroy: () => {
+      if (scrubPreviewTimer !== null) globalThis.clearTimeout(scrubPreviewTimer);
+      scrubPreviewTimer = null;
       playback.destroy();
       root?.replaceChildren();
     }

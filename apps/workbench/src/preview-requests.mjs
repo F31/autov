@@ -622,3 +622,32 @@ export function scenePreviewFrameTarget({ composition, sceneId, fps }) {
   const frameIndex = Math.max(0, Math.ceil(exact - 1e-9));
   return { frameIndex, fps: normalized };
 }
+
+/**
+ * Resolves the primary-timeline scene and global frame index at a playhead
+ * position using the Host-resolved placements (authoritative start/end).
+ * Returns null in gaps, without a resolved timeline, or for invalid times so
+ * callers can keep the explicit approximate/shot-start fallback.
+ */
+export function playheadPreviewFrameTarget({ resolvedTimeline, playheadMs, fps }) {
+  if (!resolvedTimeline || !Number.isFinite(playheadMs) || playheadMs < 0) return null;
+  const placements = resolvedTimeline.primary_scene_track?.placements;
+  if (!Array.isArray(placements) || placements.length === 0) return null;
+  const normalized = normalizePreviewFps(fps);
+  for (const placement of placements) {
+    if (typeof placement?.scene_id !== "string" || placement.scene_id === "") continue;
+    const start = durationSeconds(placement.start) * 1000;
+    const end = durationSeconds(placement.end) * 1000;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    if (playheadMs < start || playheadMs >= end) continue;
+    const frameAt = (seconds) => seconds * normalized.num / normalized.den;
+    const startFrame = Math.max(0, Math.ceil(frameAt(start / 1000) - 1e-9));
+    const endExclusive = Math.max(startFrame + 1, Math.ceil(frameAt(end / 1000) - 1e-9));
+    const frameIndex = Math.min(
+      endExclusive - 1,
+      Math.max(startFrame, Math.floor(frameAt(playheadMs / 1000) + 1e-9))
+    );
+    return { sceneId: placement.scene_id, frameIndex, fps: normalized };
+  }
+  return null;
+}

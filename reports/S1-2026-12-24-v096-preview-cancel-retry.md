@@ -61,3 +61,7 @@ Node：**276 passed / 0 failed**
 - 官方 Tauri 视觉基线仍未重拍；新真实帧 + 文案会改变多张基线
 - a11y/axe 未重跑（本轮仅标签/可选 retry 按钮/controller）
 - GC 后预览缓存失效
+
+## 后续（2026-12-24 16:xx）：timeline playhead 帧映射
+
+[真实 playhead 预览帧映射](S1-2026-12-24-v096-preview-playhead-frame.md) 已实现：timeline 用 Host resolved placement 定位当前 scene/frame（7.5s→225、7.8s→234、暂停8.55s→256），scrub 140ms debounce；播放中 approx，暂停恢复精确帧。

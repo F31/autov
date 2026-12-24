@@ -2653,6 +2653,22 @@ test("stage canvas distinguishes real preview frames from the approximate editor
   assert.equal(frameImage.getAttribute("alt"), "stage.frameAlt:");
   assert.equal(flattenNodes(readyStage).some((node) => node.className === "preview-layer text"), false);
 
+  const [playheadToolbar, playheadStage] = base({
+    previewFrameAtPlayhead: true,
+    revisionState: "ready",
+    previewFrame: { state: "ready", url: "autov-media://localhost/abc", contentHash: "a".repeat(64) }
+  });
+  const playheadStatus = flattenNodes(playheadToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.framePlayhead");
+  assert.ok(playheadStatus);
+  const playheadImage = flattenNodes(playheadStage).find((node) => node.className === "stage-frame");
+  assert.equal(playheadImage.getAttribute("alt"), "stage.frameAltPlayhead:");
+  const [playheadLoadingToolbar] = base({
+    previewFrameAtPlayhead: true,
+    revisionState: "ready",
+    previewFrame: { state: "loading" }
+  });
+  assert.ok(flattenNodes(playheadLoadingToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.frameLoadingPlayhead"));
+
   const [loadingToolbar, loadingStage] = base({ revisionState: "ready", previewFrame: { state: "loading" } });
   const loadingStatus = flattenNodes(loadingToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.frameLoading");
   assert.ok(loadingStatus);

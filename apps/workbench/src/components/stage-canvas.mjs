@@ -28,6 +28,7 @@ export function renderStageCanvas({
   selectedScene,
   mediaUrl = null,
   previewFrame = null,
+  previewFrameAtPlayhead = false,
   revisionState = "ready",
   unsupportedTrackCount = 0,
   onRetryPreviewFrame = null,
@@ -58,10 +59,10 @@ export function renderStageCanvas({
     statusKey = "stage.previewStatus.unsupportedTracks";
     statusTone = "failed";
   } else if (frameReady) {
-    statusKey = "stage.previewStatus.frame";
+    statusKey = previewFrameAtPlayhead ? "stage.previewStatus.framePlayhead" : "stage.previewStatus.frame";
     statusTone = "ok";
   } else if (frameEntry?.state === "loading") {
-    statusKey = "stage.previewStatus.frameLoading";
+    statusKey = previewFrameAtPlayhead ? "stage.previewStatus.frameLoadingPlayhead" : "stage.previewStatus.frameLoading";
     statusTone = "wait";
   } else if (
     frameEntry?.state === "timeout"
@@ -130,7 +131,7 @@ export function renderStageCanvas({
     const frameImage = element(document, "img");
     frameImage.className = "stage-frame";
     frameImage.setAttribute("src", frameEntry.url);
-    frameImage.setAttribute("alt", copy("stage.frameAlt"));
+    frameImage.setAttribute("alt", copy(previewFrameAtPlayhead ? "stage.frameAltPlayhead" : "stage.frameAlt"));
     canvas.append(frameImage);
   }
   if (!frameReady) for (const layer of layers.slice(0, 6)) {
