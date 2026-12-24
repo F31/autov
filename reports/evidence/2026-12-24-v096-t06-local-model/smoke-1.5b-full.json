@@ -1,0 +1,14 @@
+{
+  "schema": "autov.t06.local-model-e2e.v1",
+  "date": "2026-12-24",
+  "endpoint": "http://127.0.0.1:12345/v1",
+  "model_id": "qwen2.5-1.5b-instruct",
+  "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "selection": {"view": "脚本分镜", "scene": "新文本", "layer": "新文本（text）", "source": "今天我们来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。"},
+  "suggestion": {"action": "通俗化", "latency_ms": 2066, "text": "我们今天要介绍的新功能是：它可以将一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。"},
+  "candidate_flow": {"assistant_apply": true, "preview_change": true, "proposal_visible": "目标：新文本；影响 1 个对象/1 个场景/0 警告", "adopt": "候选已采用", "head_before": "rev-c2ec35622c31-25", "head_after": "rev-c2ec35622c31-26", "adopted_text_readback": "我们今天要介绍的新功能是：它可以将一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。"},
+  "live_failure": {"server_stopped": true, "error_ui": "无法连接本地模型端点（或端点未允许来自 http://tauri.localhost 的 CORS 预检）。", "revision_after": "v26"},
+  "live_timeout": {"hanging_server_port": 12346, "detected_after_ms": 30297, "error_ui": "本地模型请求超时。"},
+  "post_restore": {"base_url": "http://127.0.0.1:12345/v1", "model": "qwen2.5-1.5b-instruct", "server_pid": 61140},
+  "existing_evidence_for_other_t06_scenarios": "stub/Node tests for cancel retains draft, stale/late result isolation, closed AI zero inference; unchanged, not rerun with 1.5B in this turn"
+}
