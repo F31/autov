@@ -20,9 +20,9 @@
 
 ## 当前模型/环境
 
-- Qwen2.5-1.5B-Instruct Q4_K_M，sha256 6a1a2eb6…d407e（下载中，target 临时）
+- Qwen2.5-1.5B-Instruct Q4_K_M，sha256 6a1a2eb6…d407e，canonical `E:\models\qwen2.5-1.5b-instruct-q4_k_m.gguf`（已校验，**保留，不再删除**）
 - llama-cpp-python 0.3.19 在 target/t06-venv
-- 模型与 venv 不入库；上一轮 T06 的临时模型已清理，本轮为 G05 重新准备
+- 模型与 venv 不入库；T06 的临时模型曾被清理，G05 重下后已移到 `E:\models` 永久保留；venv 仍在 target
 
 ## 明确不做
 
@@ -52,3 +52,10 @@
 - 尚未接入 UI 候选/preview_change/采用 Revision、真实预览/渲染；下一步需调整中文指令并续跑
 - 结果：`experiments/reports/G05-2026-12-24-minimal-single-path.json`
 - 临时 model/venv 保留在 target；local server PID 40784 / 127.0.0.1:12345
+
+## 模型存放（2026-12-24 起）
+
+- canonical 模型位置：`E:\models\qwen2.5-1.5b-instruct-q4_k_m.gguf`
+- SHA-256 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e
+- 不再随 target 清理；当前 server 从该路径启动（PID 17636，127.0.0.1:12345）
+- target 下旧源模型与 45 个分片已删除，只保留这一份 canonical
