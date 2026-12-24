@@ -407,6 +407,23 @@ for (const viewport of selectedViewports) {
       }
       window.scrollTo(0, 0);
     })()`);
+    // With desktop preview fonts wired, workbench states now request real
+    // PreviewFrame jobs. Wait for loading to leave the DOM so baselines are
+    // deterministic (ready frame or an explicit fallback), not a race.
+    await waitFor(
+      `!document.querySelector('[data-status="stage.previewStatus.frameLoading"], [data-frame-state="loading"]')`,
+      "preview frame settle",
+      15000
+    );
+    // WebView2 can throttle compositor animations while the window is in the
+    // background. Waiting only a fixed sleep after opening a drawer/tab can
+    // therefore capture mid-entry (dimmed backdrop, partial outline). Wait for
+    // finite animations to finish; infinite spinners are intentionally kept.
+    await waitFor(
+      `document.getAnimations().every((a) => a.playState !== "running" || !Number.isFinite(a.effect?.getComputedTiming?.().iterations ?? 0))`,
+      "finite CSS animations settle",
+      3000
+    );
     const measured = await call("Runtime.evaluate", { expression: stateExpression(), returnByValue: true });
     const state = JSON.parse(measured.result.value);
     const stateKey = stateId ?? "current";

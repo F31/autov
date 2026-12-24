@@ -1,14 +1,14 @@
 {
   "schema": "autov.ui.export-failure-evidence.v1",
-  "capturedAt": "2026-12-24T01:09:22.774Z",
+  "capturedAt": "2026-12-24T06:21:08.509Z",
   "method": "callbacks Map interception: reject the next export.prepare host_request via its registered error callback",
   "recovered": true,
-  "openedDrawer": "导出",
+  "openedDrawer": "导出视频",
   "rejectedCallbacks": 2,
   "invokedError": true,
   "callbackError": null,
   "feedbackText": "操作失败，请根据错误详情重试\n×",
   "toastRole": "status",
-  "bodyExcerpt": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nR4场景删除撤销验收 ▾\nRevision 25\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n视频检查 · 0\n候选\n导出\nAI 助手\n轨道\n草稿\n轨道导航\n\n主场景轨 · 3 个镜头\n\n旁白轨 · 1 个片段\n\n轨道属性\n画布预览\n已采用版本 · 编辑近似预览\n轨道属性\n\n场景 scene-1797822507658-1\n\nRevision 25\n\n0 个图层\n\n10.0 秒 / 10.0 秒\n1280×720 · 工作版本\n▶\n◀\n▶\n时间轴\n顺序编排\n折叠时间轴\n时间\n0.0s\n2.5s\n5.0s\n7.5s\n10.0s\n画面\n镜头 scene-1797822507658-1 · 0.0s 起 · 5.0s\n镜头 scene-1797970225951-1 · 5.0s 起 · 5.0s\n旁白轨\nscene-1797821136144-1 · 2.7s 起 · 2.3s\n字幕轨\n字幕轨未生成/绑定：暂无真实字幕片段。\n\n当前显示已采用版本与稳定选区\n\n当前编辑\n\n轨道属性\n\n场景 scene-1797822507658-1\n\n时间轴与轨道\n\n主场景轨：primary-scene-track\n\n顺序放置 · 2 个场景（scene-1797822507658-1, scene-1797970225951-1）\n\n轨道 acceptance-audio · 旁白/音频 · 1 个片段 · 静音：true · 锁定：false\n\nacceptance",
+  "bodyExcerpt": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nR4场景删除撤销验收 ▾\n版本 v25\n已存本机\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\nAI 助手\n候选\n视频检查 · 0\n导出视频\n轨道\n草稿\n轨道导航\n\n主场景轨 · 3 个镜头\n\n旁白轨 · 1 个片段\n\n画布预览\n1280×720 · 16:9\n已采用版本 · 近似预览\n这个镜头还没有画面元素\n\n切换到左侧「场景与草稿」添加文本层或形状，或选择其他镜头。\n\n00:10.0 / 00:10.0\n1280×720 · 工作版本\n◀\n▶\n▶\n时间轴\n顺序编排\n折叠时间轴\n时间\n0.0s\n2.5s\n5.0s\n7.5s\n10.0s\n画面\n镜头 2 · 0.0s 起 · 5.0s\n新文本 · 5.0s 起 · 5.0s\n旁白轨\n导出前二次改稿 · 2.7s 起 · 2.3s\n字幕轨\n字幕轨未生成/绑定：暂无真实字幕片段。\n\n画布为只读预览；选择图层后在右侧编辑。\n\n当前编辑\n\n轨道属性\n\n镜头 2\n\n时间轴与轨道\n\n主场景轨\n\n顺序放置 · 2 个场景（镜头 2 · 新文本）\n\n旁白轨 · 1 个片段 · 静音：true · 锁定：false\n\n片段 1 · 来源 导出前二次改稿 · 2.70s 起 · 2.25s\n\n删除 旁白轨\n添加字幕轨\n绑定旁白素材\n\n将添加为 0–5 秒片段；绑定后可继续调整时点与素材范围。\n\n暂无可绑定的旁白/音频素材；请先在素材库导入并授权。\n\n导出视频\n关闭工具面板\n导出视频\n准备导出\n工作区 default · ",
   "recoveryState": "{\"page\":\"工作台\",\"view\":\"时间轴\",\"leftTab\":\"轨道\",\"theme\":\"dark\",\"expert\":false,\"innerWidth\":1280,\"innerHeight\":820}"
 }

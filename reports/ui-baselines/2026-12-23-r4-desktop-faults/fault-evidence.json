@@ -1,6 +1,6 @@
 {
   "schema": "autov.ui.fault-injection-evidence.v1",
-  "capturedAt": "2026-12-24T01:09:20.269Z",
+  "capturedAt": "2026-12-24T06:21:05.178Z",
   "method": "Page.addScriptToEvaluateOnNewDocument injects window.__AUTOV_HOST__ Proxy whose bridge methods reject (browser-dev bridge branch; no Host IPC used)",
   "screenshots": "captured by capture-ui-baseline.mjs --states current --preset desktop",
   "recovered": true,
@@ -8,5 +8,5 @@
   "installed": true,
   "errorText": "项目数据读取失败",
   "hasRetry": true,
-  "bodyExcerpt": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\n尚未采用内容\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n视频检查 · 0\n候选\n导出\nAI 助手\n\n项目数据读取失败\n\n重试\n工作区 autov-ui-fault-baseline · 用户 local-user\n创作方案"
+  "bodyExcerpt": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\n尚未采用内容\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\nAI 助手\n候选\n视频检查 · 0\n导出视频\n\n项目数据读取失败\n\n重试\n工作区 autov-ui-fault-baseline · 用户 local-user\n创作方案"
 }
