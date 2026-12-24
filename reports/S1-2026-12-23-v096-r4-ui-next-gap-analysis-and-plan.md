@@ -133,3 +133,5 @@
 - **R4-UI-33 已实施并验收**（2026-12-23）：统一 public-page state-panel，materials/jobs/delivery 失败改用真实 error+retry；home/projects空态统一；见 [R4-UI-33 回执](S1-2026-12-23-v096-r4-ui-33-state-panels.md)。下一项 R4-UI-34 真实缩略/预览（依赖 renderer）。
 
 - **R4-UI-34 部分实施**（2026-12-23）：真实资产 `thumbnail` representation 已接素材卡（getAsset→thumbnail content_hash→mediaUrl img）；renderer 场景帧预览仍无 preview/frame 合同，blocked；demo 0 assets 无 live `<img>` 证据。见 [R4-UI-34 部分回执](S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md)。
+
+- **真实预览帧合同方案评审（2026-12-24）**：R4-UI-34 根阻塞；比较 A 预览 Job 单帧（推荐评估）/ B 同步 HostRequest / C 仅已有成片 UI seek；建议先做 A 的 ADR/spec，未批准前不实现新 Host 请求。见 [预览帧合同方案评审](S1-2026-12-24-v096-preview-frame-contract-proposal.md)。
