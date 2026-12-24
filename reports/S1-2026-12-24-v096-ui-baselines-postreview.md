@@ -38,3 +38,11 @@
 - 给 capture 增加 `ensureKeyboardFocusRing` 后重拍并 gate4：**18 regressions / 147 same / 21 noise**，projects-list 底部 1px 横线 1846px 也重现；更差，已回退脚本与基线（保留 1d06132 gate3 的 9 regressions 状态）。
 - 结论：不要接受该规则。下一方案：capture-only 隐藏/固定 scrollbar（需重拍并记录差异），或对“1px border/scrollbar 抖动”做最小 per-screenshot allowlist，不能放宽全局阈值。
 - 当前 git 基线回到 1d06132；gate4 输出在 target/ui-postreview-visual-diff4（未提交）。
+
+## 2026-12-24 15:xx gate5（capture-only scrollbar 隐藏 + 焦点确定化）
+
+- 在 capture 注入 #__autov-visual-capture-style 隐藏 ::-webkit-scrollbar，并恢复 Tab/Shift+Tab ensureKeyboardFocusRing。
+- 重拍 186 张并 gate5：**11 regressions / 148 same / 27 noise / 0 missing/extra/stateMismatch**。
+- 残留：projects 底边 1px 横线 sig 1795/1852，storyboard 边框 sig 206/236，overlay/fault 若干 27–31px 线。
+- 隐藏 scrollbar 未消除 27px 线 → 根因不是单纯 scrollbar；仍在 WebView2 合成/抗锯齿或 focus/边框绘制。该规则更差，已回退脚本与基线到 1d06132（gate3：9 regressions）。
+- 下一步候选：停用全屏像素 gate 直至渲染稳定，或改成语义/区域 diff；不要放宽阈值或塞 allowlist。
