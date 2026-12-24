@@ -137,6 +137,80 @@ pub fn manifest_from_production_plan(
     }))
 }
 
+/// Node-level manifest for a future Worker segment cache. It deliberately does
+/// not use the whole-plan canonical hash; unrelated node changes therefore do
+/// not invalidate this node's key. Upstream hashes are derived from declared
+/// graph-node parameters until executed upstream NodeResults are available.
+pub fn manifest_for_node(
+    plan: &PlanEnvelope,
+    node_id: &autov_contracts::ids::NodeId,
+) -> CoreResult<Option<DependencyManifest>> {
+    let Some(node) = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find(|node| &node.node_id == node_id)
+    else {
+        return Ok(None);
+    };
+    let mut refs = Vec::new();
+    if let NodeParameters::RenderScene2D { spec } = &node.parameters {
+        for font in &spec.fonts {
+            refs.push(DependencyRef {
+                kind: "font".to_owned(),
+                id: font.family.clone(),
+                content_hash: font.sha256.clone(),
+            });
+        }
+    }
+    for (id, hash) in &plan.contract.input_asset_hashes {
+        refs.push(DependencyRef {
+            kind: "asset".to_owned(),
+            id: id.clone(),
+            content_hash: hash.clone(),
+        });
+    }
+    let binding = plan.contract.node_bindings.get(node_id);
+    let provider_fingerprint = autov_contracts::canonical::canonical_hash(&(
+        &plan.contract.provider_builds,
+        &plan.contract.adapter_hashes,
+        &plan.contract.compiler_version,
+        &plan.contract.rule_version,
+        &plan.contract.relevant_capability_snapshot_hash,
+        binding,
+    ))?;
+    let mut upstream_hashes = Vec::new();
+    for edge in &plan.contract.graph.edges {
+        if &edge.to == node_id {
+            if let Some(upstream) = plan
+                .contract
+                .graph
+                .nodes
+                .iter()
+                .find(|candidate| candidate.node_id == edge.from)
+            {
+                upstream_hashes.push(ContentHash::new(
+                    autov_contracts::canonical::canonical_hash(&upstream.parameters)?,
+                )?);
+            }
+        }
+    }
+    Ok(Some(DependencyManifest {
+        schema_version: 1,
+        plan_node_id: node_id.clone(),
+        refs,
+        spec_hash: ContentHash::new(autov_contracts::canonical::canonical_hash(
+            &node.parameters,
+        )?)?,
+        provider_fingerprint,
+        output_contract_hash: ContentHash::new(autov_contracts::canonical::canonical_hash(
+            &node.output_contract,
+        )?)?,
+        upstream_hashes,
+    }))
+}
+
 impl SegmentCache {
     pub fn lookup(
         &mut self,

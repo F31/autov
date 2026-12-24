@@ -449,6 +449,31 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
             HostResponse::Plan(plan) => plan,
             other => panic!("unexpected production plan response: {other:?}"),
         };
+        let node_cache_keys: Vec<String> = render_plan
+            .contract
+            .graph
+            .nodes
+            .iter()
+            .filter_map(|node| {
+                autov_core::segment_cache::manifest_for_node(&render_plan, &node.node_id)
+                    .expect("node manifest")
+            })
+            .map(|manifest| manifest.cache_key().expect("node cache key"))
+            .collect();
+        assert!(
+            node_cache_keys.len() >= 2,
+            "production plan should have multiple nodes"
+        );
+        let mut unique_node_keys = node_cache_keys.clone();
+        unique_node_keys.sort();
+        unique_node_keys.dedup();
+        assert_eq!(unique_node_keys.len(), node_cache_keys.len());
+        let whole_plan_key = autov_core::segment_cache::manifest_from_production_plan(&render_plan)
+            .expect("whole plan manifest")
+            .expect("render node")
+            .cache_key()
+            .expect("whole plan cache key");
+        assert!(node_cache_keys.iter().all(|key| key != &whole_plan_key));
         let render_started = match client
             .request(&HostRequest::StartProduction(StartJobRequest {
                 plan_id: render_plan.plan_id.clone(),
