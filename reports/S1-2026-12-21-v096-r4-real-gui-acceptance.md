@@ -617,3 +617,12 @@
    - cargo test -p autov-app --test acceptance_report_contract new_revision_does_not_inherit_a_previous_acceptance_report：1 passed / 0 failed。
    - 结合真实 Rev16 export binding、真实渲染 AcceptanceReport（technical passed/ready_for_review）、空项目 confirm validation_failed(empty_project)、既有草稿+固定 V4 导出 GUI 证据，V096-T08 判定通过。
    - Acceptance review 未人工 CONFIRM：报告仍 pending / ready_for_review，非 accepted；T08 通过不等于交付已 accepted。15.4 仍因 T01/T07 未整体复验保持未完成；T02 于 2026-12-23 补证通过。
+
+## 2026-12-24 追加真实验收：V096-T01 真实磁盘满（ENOSPC）
+
+- 管理员创建 64MB NTFS VHD `T:`（AUTOVT01）；隔离 `T:\ws` 启动真实 Host/desktop。
+- 正常草稿保存 seq1（draft-ad8…）后，`fsutil file createnew` 将卷压到可用 8192 bytes。
+- UI 输入新文本触发自动保存：显示“保存失败；输入内容仍保留在本机”+“本机存储空间或数据库暂时不可写；你的输入仍保留可复制，请释放空间或稍后重试。”；textarea 值保留，localStorage recovery 保留同一文本/baseRevision，序号仍1。
+- 此时 CLI `project list` 也返回 database `configure sqlite pragmas: disk I/O error`；删除 filler 后点“保存草稿”成功→seq2，recovery 清空。
+- CLI `--actor local-user` 读回 seq2 text、head/aggregate 25 未变；重启 Host/desktop 后草稿仍读回 seq2。
+- T01 补证通过；15.4 仍未勾（剩 T07 等）。证据：reports/S1-2026-12-24-v096-t01-disk-full-pass.md + reports/evidence/2026-12-24-v096-t01/observed.json。最终 demo Host 31836 / desktop 31724（恢复）。

@@ -1,13 +1,13 @@
 # V0.9.6 R4 acceptance status (V096-T01–T08)
 
 > 日期：2026-12-21（2026-12-23 补记）
-> 结论（2026-12-23）：**V096-T02、V096-T05、V096-T08 通过，15.3 已勾选**；V096-T01、T03、T04、T06、T07 仍部分证据，未整体通过。本文件汇总已复现的证据与剩余缺口。
+> 结论（2026-12-23）：**V096-T01、V096-T02、V096-T05、V096-T08 通过，15.3 已勾选**；V096-T03、T04、T06、T07 仍部分证据，未整体通过。本文件汇总已复现的证据与剩余缺口。
 > 2026-12-23 最新构建：`a969bc5c14dc9d00602e6f718ec05ccdd70c4cfe39041e342021df2531bf4b2f`（26,134,191 字节）
 > 2026-12-23：Node **229 passed / 0 failed**；OpenSpec strict **8 passed**；Rust **391 passed / 2 ignored**。
 
 | 验收 | 场景 | 已验证证据 | 仍缺 / 状态 |
 |---|---|---|---|
-| V096-T01 | 草稿保存回执、重启恢复、B 项目隔离、磁盘满保留输入 | 真实 GUI：草稿自动保存 seq 2→3、3→4 等；“已保存/草稿已存本机·未采用”；重启恢复项目 Revision 与草稿；真实 A/B 双窗口草稿冲突与恢复；Node 测试：debounce/flush、失败保留输入与恢复副本、回执丢失对账、切项目等在途保存竞争、项目位置隔离 | 磁盘满真实桌面故障注入未运行（仅 io 错误分类单测/契约）；本项 **部分证据，未整体通过** |
+| V096-T01 | 草稿保存回执、重启恢复、B 项目隔离、磁盘满保留输入 | 真实 GUI：草稿自动保存 seq 2→3、3→4 等；“已保存/草稿已存本机·未采用”；重启恢复项目 Revision 与草稿；真实 A/B 双窗口草稿冲突与恢复；Node 测试：debounce/flush、失败保留输入与恢复副本、回执丢失对账、切项目等在途保存竞争、项目位置隔离。2026-12-24 真实 ENOSPC 补证：管理员创建 64MB NTFS VHD T:（AUTOVT01），隔离 T:\ws；正常保存 seq1（draft-ad8…）→ `fsutil file createnew` 填至仅 8192 bytes → UI 自动保存显示“保存失败；输入内容仍保留在本机”+“本机存储空间或数据库暂时不可写；你的输入仍保留可复制，请释放空间或稍后重试。”，textarea 新文本保留、localStorage recovery（同 baseRevision rev-c2ec…-25）保留，序号仍1；此时 CLI project list 也 database `configure sqlite pragmas: disk I/O error`；删 filler 恢复 52,805,632 bytes 后点“保存草稿” → 序号2/已保存，recovery 清空；CLI actor local-user draft seq2 text 相符，head/aggregate 25 未变；重启隔离 Host/desktop 后输入仍读回 seq2。 | **通过（2026-12-24 补证）**：草稿保存回执、重启恢复、B 项目隔离、真实磁盘满保留输入均有真实 GUI/CLI 证据；失败未部分提交，恢复后可重试成功。 |
 | V096-T02 | 双窗口冲突、过期/锁定/事务中断、回执丢失、同键重试 | 真实 GUI：窗口 A seq 5→6 后，窗口 B 旧 seq 5 保存得到 draft_conflict；显示“序号冲突…未静默覆盖…”；输入保留；修复“刷新草稿”按钮后刷新 seq 6、再保存成功 seq 7。Node：回执丢失对账、in-flight 保存切项目等待、版本化回执。2026-12-23 补跑 Rust 合同测试：draft_sequence_cas_idempotency_and_late_receipts_do_not_overwrite（同键同 payload 回执、同键异 payload IdempotencyConflict、同序 DraftConflict、stale、旧 receipt replay 不覆盖当前 seq5）、storage_failure_rolls_back_draft_and_request_records（SQLite trigger 注入 update / request insert 失败→旧 seq1 保持→无 k2 request→清 trigger 后同 key k2 重试 seq2）、a_locked_target_preview_warns_and_adoption_returns_target_locked（target_locked 警告、adoption TargetLocked、head 不变、draft 仍在、proposal pending）、adoption_transaction_rolls_back_and_same_key_retry_succeeds（注入 proposal update 失败→head/aggregate=2/draft/proposal pending/adoption 行 0→同 key 重试 adopted、draft 消费、aggregate=3）、adoption_rejects_a_changed_head_or_changed_input_draft（过期）全部 1 passed。 | **通过（2026-12-23 补证）**：双窗口同序号只有一方成功；过期/锁定/事务中断/回执丢失/同键重试覆盖；受影响表事务前后断言（head/aggregate/draft/proposal/adoption 行）与幂等记录齐全，无部分提交，未消费草稿可取回。补证用 09:19 预编译测试二进制；随后仅 scene2d muted-audio Rust 改动，draft/proposal/core 合同源未变；cargo 重编译因本机缺 LLVM 退出101，不是测试失败。详见 [T02 补证报告](S1-2026-12-23-v096-t02-contract-evidence.md)。 |
 | V096-T03 | 命名版本副本、归档/回收站、旧库迁移与备份恢复 | 真实 GUI：保存命名版本 `送审前-验收-20261221 · rev-a8fc2c4f5ffd-6`，恢复为独立副本并显示独立名称 `送审前-验收-20261221（副本）`；项目备份生成真实 JSON；Node/contract：命名版本、恢复副本、备份契约 | 归档/回收站真实 GUI 路径、旧库迁移/备份恢复完整端到端未在本次重验；**部分证据，未整体通过** |
 | V096-T04 | 共享资产、同名异内容、越权、撤权与保留根 | 此前 Rust contract 测试（asset attach/detach/scope/revoke/content gc 根集，见既有报告）；真实 ffprobe probe 成功产出 media_probe artifact | 真实素材导入需用户交互确认 `autov-approve import-file`（CONFIRM 访问/使用权）；因此真实 GUI 共享资产/撤权/保留根路径 not_run；**未整体通过** |
@@ -18,11 +18,9 @@
 
 ## 当前 not_run / 阻塞
 
-- 真实桌面磁盘已满故障注入（V096-T01）。
 - 真实 assets fixture 导入（autov-approve import-file 需用户在真实终端手动输入 CONFIRM）及其检查定位/权限路径（V096-T04/T07）。
 - 真实本地模型推理质量/延迟/超时（V096-T06）。
 - 真实媒体（PNG/MP4）桌面解码/播放与 Range 播放验证。
-- 真实渲染产物/验收记录、V5 不继承验收（V096-T08）。
 - 完整读屏语义逐控件核对；两窗口并发已做草稿冲突子项，其余并发写入组合未覆盖。
 
 ## 关键真实 GUI 验收记录
@@ -30,10 +28,15 @@
 详细步骤与原始树文本证据见 `reports/S1-2026-12-21-v096-r4-real-gui-acceptance.md`。
 相关提交：`114c3ee`（project_create/draft epoch）、`0cdad16`（检查状态文案）、`741bedd`（项目作用域回执）、`afadf33`（AI applied/CORS）、`31ea7b2`（恢复副本命名）、`f03a73f`（回执丢失对账）、`f0342ac`（冲突刷新草稿）、`6037fe8`（export_head_changed 提示保留）、`9e2860b`（助手手工预演焦点衔接）。
 
-## 2026-12-24 T01 磁盘满尝试（仍 blocked）
+## 2026-12-24 T01 磁盘满尝试（历史：管理员前失败）
 
-- 仍**未运行**真实桌面磁盘满故障注入；T01 保持部分证据，15.4 仍不勾选。
+- 该尝试先失败；随后管理员创建 VHD 后已真实 ENOSPC 通过，见 [T01 通过回执](S1-2026-12-24-v096-t01-disk-full-pass.md)。
 - 非管理员会话：`diskpart create vdisk` 无产物/空退出码，无法创建小 VHD 或设置配额。
 - WSL2 ext4 48MB loop + UNC：Windows 能访问，但隔离 Host 报 `lock host lock file: os error 1`（9p 不支持文件锁）退出，未进入桌面保存。
 - Samba 172.17.0.1:1445 `smbclient` 自测成功；Windows `net use` 的 /TCPPORT 与 @port 分别 error64/58；127.0.0.2:445 relay EACCES，netsh portproxy 需管理员。
 - 清理并恢复 demo Host 16352 / desktop 39748；未改产品源码或 demo 数据。详见 [T01 尝试记录](S1-2026-12-24-v096-t01-disk-full-attempt.md)。
+
+## 2026-12-24 T01 真实 ENOSPC 通过
+
+- 管理员 VHD `T:` 可用后，隔离 `T:\ws` 正常草稿 seq1 → 填至 8192 bytes → UI 保存失败且输入/恢复副本保留 → 释放空间重试 seq2 → CLI 核对 draft=seq2、head/aggregate 25 未变 → 重启输入恢复。
+- T01 判定通过；15.4 仍不勾选（剩余 T07 真实 asset fixture/trusted CONFIRM 等）。详见 [T01 通过回执](S1-2026-12-24-v096-t01-disk-full-pass.md)。

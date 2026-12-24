@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-24",
+  "workspace": "T:\\ws",
+  "volume": {
+    "drive": "T:",
+    "filesystem": "NTFS",
+    "label": "AUTOVT01",
+    "sizeBytes": 65990656,
+    "freeBeforeFill": 52805632,
+    "freeAfterFirstFill": 262144,
+    "freeAtFailure": 8192,
+    "freeAfterRetry": 52805632
+  },
+  "normalSave": {
+    "draftId": "draft-ad8c889436826c235dc7ba21",
+    "seq": 1,
+    "value": "T01 磁盘满验证输入 · 正常保存基线",
+    "panelText": "未采用草稿 没有未采用草稿 草稿 draft-ad8c889436826c235dc7ba21 · 序号 1 保存草稿 已保存 草稿已存本机·未采用"
+  },
+  "fault": {
+    "driveFreeBytes": 8192,
+    "value": "T01 磁盘满时的新输入 · 应保留",
+    "seqShown": 1,
+    "panelText": "未采用草稿 没有未采用草稿 草稿 draft-ad8c889436826c235dc7ba21 · 序号 1 保存草稿 保存失败；输入内容仍保留在本机 本机存储空间或数据库暂时不可写；你的输入仍保留可复制，请释放空间或稍后重试。",
+    "recovery": {
+      "key": "autov.recovery.v1:local-user:r4-remove-scene-undo-acceptance:script:project_root",
+      "text": "T01 磁盘满时的新输入 · 应保留",
+      "baseRevisionId": "rev-c2ec35622c31-25"
+    },
+    "cliWhileFull": {
+      "command": "autov --workspace T:\\ws project list",
+      "response": "error",
+      "code": "database",
+      "message": "configure sqlite pragmas: disk I/O error",
+      "stage": "storage.sqlite"
+    }
+  },
+  "retryAfterFree": {
+    "action": "click 保存草稿",
+    "seq": 2,
+    "value": "T01 磁盘满时的新输入 · 应保留",
+    "panelText": "未采用草稿 没有未采用草稿 草稿 draft-ad8c889436826c235dc7ba21 · 序号 2 保存草稿 已保存 草稿已存本机·未采用",
+    "recoveryKeys": []
+  },
+  "hostAfterRetry": {
+    "drafts": [
+      {
+        "seq": 2,
+        "kind": "script",
+        "text": "T01 磁盘满时的新输入 · 应保留",
+        "base_revision_id": "rev-c2ec35622c31-25"
+      }
+    ],
+    "headRevisionId": "rev-c2ec35622c31-25",
+    "aggregateVersion": 25
+  },
+  "restart": {
+    "hostPid": 15208,
+    "desktopPid": 14556,
+    "draftInputValue": "T01 磁盘满时的新输入 · 应保留",
+    "panelText": "未采用草稿 1 份草稿 草稿 draft-ad8c889436826c235dc7ba21 · 序号 2 保存草稿 已保存 草稿已存本机·未采用"
+  }
+}
