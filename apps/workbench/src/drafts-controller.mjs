@@ -5,7 +5,8 @@
 function classifySaveError(error) {
   const code = error?.code;
   if (code === "draft_conflict" || code === "idempotency_conflict") return "drafts.errorConflict";
-  if (code === "project_busy" || code === "project_read_only") return "drafts.errorBusy";
+  if (code === "project_read_only") return "drafts.errorReadOnly";
+  if (code === "project_busy") return "drafts.errorBusy";
   const message = String(error?.message ?? "").toLowerCase();
   if (code === "io" || code === "database" || /full|disk|space|locked|busy|存储|磁盘/.test(message)) {
     return "drafts.errorStorage";

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-24",
+  "workspace": "T:\\ws",
+  "projectId": "r4-t03-recycle-ui",
+  "context": "project archived in real UI; entered via 继续编辑; draft save attempted",
+  "draftInput": "T03 只读提示验证",
+  "saveErrorKey": "drafts.errorReadOnly",
+  "message": "项目当前只读（已归档或处于回收站）；你的输入仍保留可复制，请还原或切换到可写项目后再保存。",
+  "saveState": "failed",
+  "inputPreserved": true,
+  "recoveryNotice": "已恢复本机未保存副本；它尚未被 Host 保存",
+  "afterRestoreProjectState": "active",
+  "build": {
+    "desktopDuration": "4m53s",
+    "zipBytes": 26162937,
+    "zipSha256": "1a426d6543a9d7f3e11c4ae2293c7247193d85c733fae1a0b2842550dc06f71e",
+    "hostPid": 42736,
+    "desktopPid": 51504
+  }
+}

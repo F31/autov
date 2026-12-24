@@ -79,3 +79,18 @@ T03 归档只读尝试
 - `reports/ui-audits/2026-12-23-r4-axe/after-t03-variants-axe.json`
 - `reports/ui-audits/2026-12-23-r4-visual-diff/after-t03-summary.json`
 - `target/ui-t03-recycle-diff/diff/summary.json`
+
+## 2026-12-24 后续：归档只读错误文案分类修复
+
+T03 真机暴露：`drafts-controller.classifySaveError` 将 `project_read_only` 与 `project_busy` 都映射到 `drafts.errorBusy`，归档项目保存被误显示“项目正被其他操作占用…”（实际是归档只读）。
+
+- 修复：`project_read_only` → `drafts.errorReadOnly`；`project_busy` 仍 `drafts.errorBusy`
+- 新增中英文 `drafts.errorReadOnly`：“项目当前只读（已归档或处于回收站）；你的输入仍保留可复制，请还原或切换到可写项目后再保存。”
+- 新增 drafts-controller 单测覆盖 readOnly 与 busy 分支
+- Node 249 passed
+
+真机复验（隔离 T:\ws，`r4-t03-recycle-ui`）：归档后继续编辑并输入 `T03 只读提示验证` → 界面显示新只读文案、无 busy 误报、输入保留、显示本机未保存恢复副本；之后还原项目为进行中。归档只读仍是 Host 强制，UI 仅纠正错误解释。
+
+- 重建 4m53s；zip 26,162,937 bytes；SHA-256 `1a426d6543a9d7f3e11c4ae2293c7247193d85c733fae1a0b2842550dc06f71e`
+- 证据 `reports/evidence/2026-12-24-v096-t03/readonly-error-text.json`
+- 本轮仅错误文案分类变更（未改正常态布局）；上次 T03 的 gate 144=110same+34noise+0reg 与 axe all60 0/60/504、variants48 0/48/411 仍为最近结构门禁

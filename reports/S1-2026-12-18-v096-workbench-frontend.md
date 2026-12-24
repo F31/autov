@@ -1282,3 +1282,6 @@
 
 ## 2026-12-24 T03 recycle UI
 - projects-page: active/archived card gets projects.recycle button -> onStateChange(project,"recycled"); recycled shows restore only; projectOps actionState maps recycled. i18n+controller tests. Node249. Real T:\ws r4-t03-recycle-ui: active->archived->recycle visible in recycle filter->restore->active; status copy correct; archived edit draft save rejected with input kept. T03 still partial (legacy migration/backup E2E not revalidated). Gate 144=110same+34noise+0reg; axe all60 0/60/504 variants48 0/48/411. Build4m56 zip26,162,690 SHA985bed7c… Host40928/desktop56548.
+
+## 2026-12-24 T03 follow-up: read-only vs busy draft error
+- drafts-controller now maps project_read_only -> drafts.errorReadOnly (not errorBusy); new zh/en copy tells archived/recycle read-only, input kept, restore/switch before save. project_busy remains errorBusy. tests updated. Node249. Live archived r4-t03-recycle-ui displayed read-only message, input retained, recovery copy shown; restored active. Build 4m53 zip26,162,937 SHA1a426d65…. See T03 recycle UI report.

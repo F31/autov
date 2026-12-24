@@ -54,3 +54,9 @@
 - 真实 CLI：R4真实验收-20261221 backup含1命名版本+选定draft(27,905B)→restore-backup 新ID、state active/head rev-920…-11/aggregate11、1版本+1draft、draft文本一致；源 get/versions/drafts 前后hash相同。另一次不带draft的恢复得到1版本0draft。
 - 带交付源 r4-remove-scene-undo-acceptance：CLI name version→restore-version 独立副本后源 delivery hash、drafts hash、head/aggregate25 均不变。
 - **V096-T03 判定通过**；15.4 仍未勾（剩T04/T06/T07等）。详见 [T03 通过报告](S1-2026-12-24-v096-t03-backup-migration-pass.md)。
+
+## 2026-12-24 T03 后续：归档只读错误文案
+
+- `project_read_only` 不再误报 busy；新 `drafts.errorReadOnly` 明确“项目当前只读（已归档或处于回收站）…请还原或切换到可写项目后再保存”。
+- 真机归档项目保存被拒绝并保留输入/本机恢复副本；随后还原。Node249；build 1a426d65 zip26,162,937 Host42736/desktop51504（测试时）。
+- 未改变 T03 通过或 15.4 未勾状态。

@@ -210,6 +210,20 @@ test("drafts controller classifies concurrent draft conflict and storage failure
   assert.equal(second.controller.text, "keep copy");
   second.controller.input("retry text");
   assert.equal(second.controller.saveErrorKey, null);
+
+  const readOnlyError = Object.assign(new Error("read only"), { code: "project_read_only" });
+  const readOnly = makeDeps({ saveFails: true, saveError: readOnlyError });
+  readOnly.controller.input("archived input still here");
+  await readOnly.controller.save();
+  assert.equal(readOnly.controller.saveState, "failed");
+  assert.equal(readOnly.controller.saveErrorKey, "drafts.errorReadOnly");
+  assert.equal(readOnly.controller.text, "archived input still here");
+
+  const busyError = Object.assign(new Error("busy"), { code: "project_busy" });
+  const busy = makeDeps({ saveFails: true, saveError: busyError });
+  busy.controller.input("busy input still here");
+  await busy.controller.save();
+  assert.equal(busy.controller.saveErrorKey, "drafts.errorBusy");
 });
 
 test("drafts save receipt is not dropped when selection changes its EditorContext generation mid-flight", async () => {
