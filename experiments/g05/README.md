@@ -137,3 +137,10 @@
 - 停止旧 Host、让 CLI 起新 Host（59288）后重试 frame91 成功（job-137293e7…）
 - 结论：长寿命 Host 在约 91 次 preview 后状态相关字体失败；根因未定，未修复；重启可恢复
 - 全 300 帧对比未完成；6.5 仍不勾。证据：experiments/reports/G05-2026-12-25-preview-font-exhaustion/
+
+## 2026-12-25 字体缓存修复尝试（失败，已回退）
+
+- 假设：反复 FontMgr::new_from_bytes 达到 Skia 内部上限；尝试加进程内 Typeface 缓存（按 path+sha）
+- 编译成功并启动 target/release host：frame0 成功，随后 host 退出，CLI 起旧 dist host 并等待；未得到 120 帧成功
+- 该改动未提交，已 `git checkout` 回退；dist host 仍为原版本并已恢复（PID 57632，CLI 可读 v28）
+- **字体失效问题仍未修复；6.5 继续不勾**
