@@ -1,0 +1,21 @@
+{
+  "schema": "autov.g05.minimal-single-path.v1",
+  "date": "2026-12-24",
+  "status": "partial",
+  "authorizedDoc": {
+    "path": "docs/映序_V0.9.6_完整技术设计方案.md",
+    "sha256": "3d0bbdad5aa2985861249aa9a21b80fbdeae1e5b2d7b3d7b5e68bec859d468a0",
+    "excerpt": "> 技术主线：Rust + Tauri 2 + 本地单写 Core Host + 最小微内核 + Composition IR + 知识增强的单 Agent Harness + 类型化能力组合 + 双计划/Job + MCP/Skill  \n> 范围纪律：§30 是唯一发布范围入口；§39 是唯一当前验收矩阵；其余章节描述目标设计或相应包的规格，不额外扩大 Base 门禁。历史版本原件独立归档，编号不复用。\n本文是完整规范，不要求阅读旧版才能实施。文中示例 ID、Schema 与参数为建议草案，S0.5 冻结实际接口；规范性要求与建议挑战指标分开。未运行的实验不得视为通过。",
+    "excerptChars": 290
+  },
+  "model": "qwen2.5-1.5b-instruct",
+  "endpoint": "http://127.0.0.1:12345/v1",
+  "httpStatus": 200,
+  "latencyMs": 4575,
+  "usage": {
+    "prompt_tokens": 199,
+    "completion_tokens": 147,
+    "total_tokens": 346
+  },
+  "result": "> Technical主线：Rust + Tauri 2 + Local Single-Write Core Host + Minimal Kernel + Composition IR + Enhanced Single-Agent Harness + Type-Driven Combination + Dual Plan/Job + MCP/Skill  \n> Scope Discipline: §30 is the only release scope entry; §39 is the only current acceptance matrix; other sections describe target design or specification for a package, do not expand Base access. Historical versions are archived independently, with no reuse of version numbers.  \nThis is a complete specification, and reading old versions is not required for implementation. Example IDs, Schemas, and parameters are draft recommendations; actual interfaces are frozen in S0.5. Experimental results are not considered to be successful."
+}

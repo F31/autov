@@ -29,3 +29,8 @@
 - **15.6 仍未勾选**；这只是把已完成的局部改写/草稿观察补充登记到 G05 语境。
 
 关联：`experiments/plans/G05.md`、`reports/S1-2026-12-24-v096-15.6-readiness.md`。
+
+## 2026-12-24 最小单路径 Harness 追加
+
+- 新 harness `experiments/g05/minimal-single-path.mjs` 对文档摘录做了首次真实调用：HTTP 200、4575ms、346 tokens，但返回英文翻译，未达中文改写质量标准。
+- 该结果状态 partial；未完成 UI 候选/preview_change/采用/真实渲染。

@@ -42,3 +42,13 @@
 6. 写 `experiments/reports/G05-2026-12-24-minimal-single-path.md`
 
 状态：**not_run（准备中）**
+
+## 2026-12-24 运行结果（partial）
+
+- `experiments/g05/minimal-single-path.mjs` 已真实调用 loopback Qwen1.5B（HTTP 200）
+- 授权资料：`docs/映序_V0.9.6_完整技术设计方案.md`，sha256 3d0bbdad…d468a0，摘录 290 chars
+- 延迟 4575ms；usage prompt 199 / completion 147 / total 346
+- **输出为英文翻译**，不是中文口播改写；质量不合格，不能算 G05 通过
+- 尚未接入 UI 候选/preview_change/采用 Revision、真实预览/渲染；下一步需调整中文指令并续跑
+- 结果：`experiments/reports/G05-2026-12-24-minimal-single-path.json`
+- 临时 model/venv 保留在 target；local server PID 40784 / 127.0.0.1:12345
