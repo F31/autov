@@ -1,0 +1,16 @@
+﻿{
+    "date":  "2026-12-24",
+    "status":  "partial",
+    "flow":  "doc excerpt -\u003e local 1.5B UI colloquial -\u003e candidate -\u003e preview_change -\u003e adopt",
+    "uiLatencyMs":  3229,
+    "headBefore":  "v26",
+    "headAfter":  "v27",
+    "model":  "qwen2.5-1.5b-instruct",
+    "endpoint":  "http://127.0.0.1:12345/v1",
+    "notRun":  [
+                   "real preview frame",
+                   "real FFmpeg render",
+                   "A/B/C/D comparison",
+                   "human revision accounting"
+               ]
+}
