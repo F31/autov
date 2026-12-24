@@ -930,7 +930,12 @@ export function createWorkbench({
         // playback deliberately keeps the neutral approximate preview and
         // resolves the exact frame again on pause/stop (stop() renders).
         if (playback.isPlaying) return null;
-        if (!previewScene || (previewScene.layers ?? []).length === 0) return null;
+        if (!previewScene) return null;
+        // A placed scene with zero layers still has a valid background frame;
+        // allow it for exact timeline playhead previews. Keep the old skip for
+        // selected-shot start previews where the empty canvas message is the
+        // intended editor state.
+        if (!previewFrameAtPlayhead && (previewScene.layers ?? []).length === 0) return null;
         if (!previewRevisionId) return null;
         const target = previewFrameAtPlayhead
           ? playheadTarget

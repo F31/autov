@@ -38,7 +38,14 @@
 ## 限制 / 未完成
 
 - timeline 连续播放仍显示近似预览（无逐 tick 真实帧，性能边界）；暂停/拖动后恢复精确当前帧
-- placement 中 0 layer scene 仍被 `selectedScene.layers.length===0` 守卫跳过真实帧（approx “这个镜头还没有画面元素”）
+- placement 中 0 layer scene 原被空场景守卫跳过；后续已修复（见下文）
 - animation/storyboard 没实现 playhead 映射，只保留诚实“镜头起始”标签
 - 视觉 gate 仍 blocked（1d06132 gate3：9 regressions），axe 仍 0 violations / 174 incomplete（见 a11y 报告）
 - GC 后预览缓存失效、字体注册表仍未做
+
+## 2026-12-24 后续：0-layer scene playhead 真实帧
+
+- timeline playhead 模式不再用 layers===0 跳过：空场景仍有合法背景帧；非-playhead 模式保持旧守卫。
+- 真机 2.5s（镜头2，0层）→ frameLoadingPlayhead → framePlayhead，img 1280×720，空态文案消失。
+- Host preview plan frame_range first_frame **75**（2.5×30）。
+- desktop build 4m59s；zip **26,241,711 bytes** SHA-256 22e546523eb63482820f102d2e0bd5318f09a00179b997f4101ee709e75b99d；Node 278 passed。
