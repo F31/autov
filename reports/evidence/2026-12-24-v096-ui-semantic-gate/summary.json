@@ -1,0 +1,80 @@
+{
+  "schema": "autov.ui.semantic-diff.v1",
+  "method": "manifest state contracts (not pixels); page/view/theme/project/revision/focus/overlays/viewport/overflow/regions",
+  "passed": true,
+  "totals": {
+    "sets": 6,
+    "screenshots": 186,
+    "missing": 0,
+    "extra": 0,
+    "stateMismatches": 0
+  },
+  "sets": [
+    {
+      "name": "workbench",
+      "baseline": "reports\\ui-baselines\\2026-12-23-r4-workbench",
+      "current": "target\\ui-postreview-visual-diff3\\workbench",
+      "baselineRecords": 6,
+      "currentRecords": 6,
+      "checked": 6,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": []
+    },
+    {
+      "name": "matrix",
+      "baseline": "reports\\ui-baselines\\2026-12-23-r4-desktop-matrix",
+      "current": "target\\ui-postreview-visual-diff3\\matrix",
+      "baselineRecords": 60,
+      "currentRecords": 60,
+      "checked": 60,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": []
+    },
+    {
+      "name": "variants",
+      "baseline": "reports\\ui-baselines\\2026-12-23-r4-desktop-variants",
+      "current": "target\\ui-postreview-visual-diff3\\variants",
+      "baselineRecords": 84,
+      "currentRecords": 84,
+      "checked": 84,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": []
+    },
+    {
+      "name": "overlays",
+      "baseline": "reports\\ui-baselines\\2026-12-23-r4-desktop-overlays",
+      "current": "target\\ui-postreview-visual-diff3\\overlays",
+      "baselineRecords": 24,
+      "currentRecords": 24,
+      "checked": 24,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": []
+    },
+    {
+      "name": "faults",
+      "baseline": "reports\\ui-baselines\\2026-12-23-r4-desktop-faults",
+      "current": "target\\ui-postreview-visual-diff3\\faults",
+      "baselineRecords": 6,
+      "currentRecords": 6,
+      "checked": 6,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": []
+    },
+    {
+      "name": "fault-export",
+      "baseline": "reports\\ui-baselines\\2026-12-23-r4-desktop-fault-export",
+      "current": "target\\ui-postreview-visual-diff3\\fault-export",
+      "baselineRecords": 6,
+      "currentRecords": 6,
+      "checked": 6,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": []
+    }
+  ]
+}
