@@ -101,6 +101,10 @@ function requestNonce() {
  * Dynamic workbench shell. Every project name, revision and empty state comes
  * from the Host bridge; no project data is embedded in the frontend.
  */
+export function workbenchPreviewFonts(context) {
+  return Array.isArray(context?.fonts) ? context.fonts : [];
+}
+
 export function createWorkbench({
   bridge,
   document,
@@ -1793,7 +1797,13 @@ async function bootstrap() {
         (command, args) => invoke.call(internals, command, args),
         { workspaceId: context.workspace_id }
       );
-      createWorkbench({ bridge, document, actorId: context.actor_id, workspaceId: context.workspace_id }).load();
+      createWorkbench({
+        bridge,
+        document,
+        actorId: context.actor_id,
+        workspaceId: context.workspace_id,
+        previewFonts: workbenchPreviewFonts(context)
+      }).load();
       return;
     } catch {
       // Fall through to the localized Host-missing state.

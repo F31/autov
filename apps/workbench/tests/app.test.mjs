@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createWorkbench } from "../src/app.mjs";
+import { createWorkbench, workbenchPreviewFonts } from "../src/app.mjs";
 import { readRecoveryCopy } from "../src/recovery.mjs";
 import { readProjectPosition, rememberProjectPosition } from "../src/workspace-session.mjs";
 
@@ -2781,4 +2781,11 @@ test("animation view consumes a ready real preview frame and falls back when fon
     if (previousWindow === undefined) delete globalThis.window;
     else globalThis.window = previousWindow;
   }
+});
+
+test("workbench bootstrap context fonts are mapped into preview font options", () => {
+  const fonts = [{ family: "Microsoft YaHei", path: "msyh.ttc", sha256: "a".repeat(64) }];
+  assert.deepEqual(workbenchPreviewFonts({ fonts }), fonts);
+  assert.deepEqual(workbenchPreviewFonts({}), []);
+  assert.deepEqual(workbenchPreviewFonts(null), []);
 });

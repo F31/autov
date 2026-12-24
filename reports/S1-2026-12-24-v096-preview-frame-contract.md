@@ -112,3 +112,9 @@ O:S-1-5-21-...-1001D:P(A;;FA;;;S-1-5-21-...-1001)(A;;FA;;;S-1-5-1000-2002940792-
 2. 视产品需要决定预览分辨率/缩放参数与缓存淘汰策略（需先补 ADR 或规格条目）。
 3. 继续推进 T04（用户交互 `CONFIRM` 与清缓存/完整交付保留根复验）与 T06（具备本地模型后补真实推理质量/延迟/超时证据）。
 4. 继续第 6/8/9/10 章与 S0/S0.5 注入测试等建议顺序中的后续项。
+
+## 2026-12-24 后续：桌面 previewFonts 接线（审查 P1 修复）
+
+- 后续修复见 [previewFonts desktop wiring](S1-2026-12-24-v096-preview-fonts-desktop-wiring.md)：`workbench_context.fonts` 提供 4 个系统字体 FontResource，bootstrap 已传 `previewFonts`。
+- 全量重建 host/CLI/desktop（协议21）后真机验证：placement 内“新文本”场景从 loading 进入 `data-preview-source=frame`，`img.stage-frame` 1280×720；head 25/agg25 未变。
+- 此报告开头“前端消费未接入/未提交”为当时阶段状态，已由后续提交更新。
