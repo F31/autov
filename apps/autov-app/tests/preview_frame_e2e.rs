@@ -6,6 +6,7 @@ use autov_contracts::content::ArtifactKind;
 use autov_contracts::ids::{JobId, ProjectId, WorkspaceId};
 use autov_contracts::job::{Job, JobKind, JobState};
 use autov_contracts::plan::{OperationKind, PlanBody, PlanPurpose};
+use autov_contracts::ports::UnitOfWork;
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
@@ -330,6 +331,39 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         HostResponse::Jobs(jobs) => assert_eq!(jobs.len(), 1),
         other => panic!("unexpected jobs response after cache hit: {other:?}"),
     }
+
+    let database_path = workspace.join(".autov").join("autov.db");
+    let mut unit_of_work = autov_infra::SqliteUnitOfWork::open(&database_path)
+        .expect("open workspace database for cache audit");
+    let records: Vec<autov_contracts::job::ExecutionRecord> = {
+        let mut records = Vec::new();
+        unit_of_work
+            .transaction(&mut |repositories| {
+                records = repositories
+                    .execution_records()
+                    .list_execution_records(&started.job.job_id)?;
+                Ok(())
+            })
+            .expect("read execution records");
+        records
+    };
+    assert_eq!(
+        records
+            .iter()
+            .filter(|record| record.actual_cache_hit)
+            .count(),
+        1
+    );
+    assert_eq!(
+        records
+            .iter()
+            .filter(|record| !record.actual_cache_hit)
+            .count(),
+        1
+    );
+    assert!(records
+        .iter()
+        .all(|record| record.job_id == started.job.job_id));
 
     // Frames outside the primary timeline are rejected with a structured error.
     let out_of_range = PreviewFrameRequest {

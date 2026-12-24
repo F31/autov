@@ -55,6 +55,59 @@ pub struct HostService {
     trusted_approver: Option<PathBuf>,
 }
 
+fn record_preview_cache_audit(
+    uow: &mut SqliteUnitOfWork,
+    job: &autov_contracts::job::Job,
+    plan: &autov_contracts::plan::PlanEnvelope,
+    manifest: &autov_contracts::plan::DependencyManifest,
+    content_hash: &ContentHash,
+    cache_hit: bool,
+) -> CoreResult<()> {
+    let attempt = within_transaction(uow, |repositories| {
+        repositories
+            .jobs()
+            .latest_attempt(&job.job_id, &manifest.plan_node_id)
+    })?;
+    let Some(attempt) = attempt else {
+        return Ok(());
+    };
+    if attempt.state != autov_contracts::job::AttemptState::Succeeded {
+        return Ok(());
+    }
+    let provider = plan
+        .contract
+        .node_bindings
+        .get(&manifest.plan_node_id)
+        .map(|binding| binding.provider_id.clone())
+        .unwrap_or_else(|| "preview".to_owned());
+    let record = autov_contracts::job::ExecutionRecord {
+        job_id: job.job_id.clone(),
+        plan_hash: job.plan_hash.clone(),
+        node_id: manifest.plan_node_id.clone(),
+        attempt_no: attempt.attempt_no,
+        lease_epoch: attempt.lease_epoch,
+        actual_provider: provider,
+        actual_route: if cache_hit { "cache" } else { "local" }.to_owned(),
+        actual_cache_hit: cache_hit,
+        input_output_hashes: manifest
+            .refs
+            .iter()
+            .map(|reference| reference.content_hash.clone())
+            .chain(std::iter::once(content_hash.clone()))
+            .collect(),
+        actual_duration_ms: if cache_hit { Some(0) } else { None },
+        resource_use: None,
+        billed_or_unknown_cost: 0,
+        cost_unknown: false,
+        diagnostic_refs: Vec::new(),
+    };
+    within_transaction(uow, |repositories| {
+        repositories
+            .execution_records()
+            .insert_execution_record(&record, SystemClock.now_ms())
+    })
+}
+
 impl HostService {
     pub fn new(
         workspace_root: PathBuf,
@@ -778,6 +831,14 @@ impl HostService {
                     if let Some(entry) = cached {
                         if let Some(job) = job::get_job(&mut uow, &entry.job_id)? {
                             if job.state == JobState::Succeeded {
+                                record_preview_cache_audit(
+                                    &mut uow,
+                                    &job,
+                                    &plan,
+                                    &manifest,
+                                    &entry.content_hash,
+                                    true,
+                                )?;
                                 return Ok(HostResponse::PreviewFrameStarted(
                                     PreviewFrameStarted {
                                         plan_id: job.plan_id.clone(),
@@ -1602,6 +1663,14 @@ impl HostService {
                             within_transaction(&mut uow, |repositories| {
                                 repositories.segment_cache().insert_segment_cache(&entry)
                             })?;
+                            record_preview_cache_audit(
+                                &mut uow,
+                                &result.job,
+                                &plan_envelope,
+                                &manifest,
+                                &entry.content_hash,
+                                false,
+                            )?;
                         }
                     }
                 }
