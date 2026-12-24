@@ -75,3 +75,12 @@
 - FFprobe: h264, 1280×720, 30/1 fps, 10.0s, 300 frames
 - 真实成片证据 `reports/evidence/2026-12-24-g05-render-v27.mp4`
 - 仍未做：真实 preview_frame CLI 输出（尝试的 `preview frame` 子命令语法不接受 --frame）、A/B/C/D 对照、同素材不同目标、人工修订/再交付记录；G05/15.6 仍 partial
+
+## 2026-12-24 A/B/C/D 最小观察（n=1，仅探索）
+
+- 同一授权文档摘录、同一模型/参数：A=无LLM原文基线；B=极简提示；C=审核/改写约束；D=C+明确受众偏好
+- B 2446ms/197 tokens；C 1896ms/227 tokens；D 2353ms/237 tokens（A 无推理）
+- 输出质量仍不稳定：B 基本照抄；C 略有改写但术语多；D 反而几乎原文
+- 样本量 1、无随机化/盲评/用户研究，manualRevisions=0 只是本轮计数，不能作为价值或收益结论
+- **G05 A/B/C/D 对照未通过；15.6 仍未勾选**
+- 结果：`experiments/reports/G05-2026-12-24-abcd-minimal.json`
