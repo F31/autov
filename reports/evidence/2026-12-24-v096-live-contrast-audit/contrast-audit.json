@@ -1,0 +1,225 @@
+{
+  "schema": "autov.ui.live-contrast-audit.v1",
+  "capturedAt": "2026-12-24T09:54:57.457Z",
+  "method": "live Tauri computed-style WCAG contrast (text alpha composited over nearest opaque ancestor background; gradients flagged complex)",
+  "states": [
+    "home-dark",
+    "home-light",
+    "projects-dark",
+    "projects-light",
+    "jobs-dark",
+    "jobs-light",
+    "materials-dark",
+    "materials-light",
+    "delivery-dark",
+    "delivery-light",
+    "settings-dark",
+    "settings-light",
+    "brief-dark",
+    "brief-light",
+    "storyboard-dark",
+    "storyboard-light",
+    "animation-dark",
+    "animation-light",
+    "timeline-dark",
+    "timeline-light",
+    "checks-dark",
+    "checks-light",
+    "candidate-dark",
+    "assistant-dark",
+    "assistant-light",
+    "menu-dark",
+    "menu-light"
+  ],
+  "results": [
+    {
+      "state": "home-dark",
+      "checked": 52,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "home-light",
+      "checked": 52,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "projects-dark",
+      "checked": 154,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "projects-light",
+      "checked": 154,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "jobs-dark",
+      "checked": 821,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "jobs-light",
+      "checked": 821,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "materials-dark",
+      "checked": 27,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "materials-light",
+      "checked": 27,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "delivery-dark",
+      "checked": 36,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "delivery-light",
+      "checked": 36,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "settings-dark",
+      "checked": 31,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "settings-light",
+      "checked": 31,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "brief-dark",
+      "checked": 89,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "brief-light",
+      "checked": 89,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "storyboard-dark",
+      "checked": 67,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "storyboard-light",
+      "checked": 67,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "animation-dark",
+      "checked": 54,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "animation-light",
+      "checked": 54,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "timeline-dark",
+      "checked": 67,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "timeline-light",
+      "checked": 67,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "checks-dark",
+      "checked": 88,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "checks-light",
+      "checked": 88,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "candidate-dark",
+      "checked": 73,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "assistant-dark",
+      "checked": 75,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "assistant-light",
+      "checked": 75,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "menu-dark",
+      "checked": 82,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    },
+    {
+      "state": "menu-light",
+      "checked": 82,
+      "failures": [],
+      "complex": [],
+      "smallText": []
+    }
+  ]
+}
