@@ -1,0 +1,44 @@
+# G05 最小单路径 Harness（in progress）
+
+日期：2026-12-24
+
+## 用户确认的范围
+
+用户选择：**开始 G05 最小单路径 Harness**，用本地 Qwen2.5-1.5B 与仓库授权文档做一次最小端到端实验，记录真实耗时/失败/人工修订；不预设收益，不宣称完整 G05 多场景对照。
+
+## 本切片目标
+
+以仓库内设计文档的一个短摘录作为授权资料，走通并记录：
+
+1. 授权资料输入（记录 path/hash）
+2. 本地 Qwen2.5-1.5B-Instruct Q4_K_M（loopback OpenAI compatible）
+3. 真实助手通俗化/改写建议（记录 model、usage/token、latency、原文/建议）
+4. 采用为候选 → 真实 preview_change → 候选差异 → 采用候选 → 新 Revision
+5. 真实二维预览帧 / 生产渲染（可用现有 R4 验收项目与 FFmpeg 路径）
+6. 失败/超时与人工修订记录（有多少次、为什么）
+7. 证据落 `experiments/reports/`，仅实验代码，不引入正式 Runtime 或第二事实源
+
+## 当前模型/环境
+
+- Qwen2.5-1.5B-Instruct Q4_K_M，sha256 6a1a2eb6…d407e（下载中，target 临时）
+- llama-cpp-python 0.3.19 在 target/t06-venv
+- 模型与 venv 不入库；上一轮 T06 的临时模型已清理，本轮为 G05 重新准备
+
+## 明确不做
+
+- 不把本切片称为完整 15.6 / 1.5 G05 完成
+- 不做 A/B/C/D 对照，不宣称收益
+- 不新建 Runtime、数据库或第二项目事实
+- 不勾选 15.6；只推进 G05 最小可复现路径的实验范围
+- 不伪造 Token、人工修订或成片
+
+## 下一步（待执行）
+
+1. 模型下载 + SHA 校验完成后启动 127.0.0.1 loopback server
+2. 取 `docs/映序_V0.9.6_完整技术设计方案.md` 一段短摘录（记录 path/hash）作为授权资料
+3. 在真实 Tauri 工作台配置本地端点；选中文本层做 helper 改写，记录 usage/token/latency
+4. 候选→preview_change→采用的新 Revision 读回
+5. 用当前项目真实渲染/预览帧与 FFmpeg 产物记录
+6. 写 `experiments/reports/G05-2026-12-24-minimal-single-path.md`
+
+状态：**not_run（准备中）**
