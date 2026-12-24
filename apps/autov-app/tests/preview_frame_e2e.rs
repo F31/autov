@@ -295,6 +295,42 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         other => panic!("unexpected idempotent response: {other:?}"),
     }
 
+    // A different request key with identical declared dependencies must hit the
+    // persistent segment cache instead of creating another preview job.
+    let cache_hit_request = PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: applied.revision_id.clone(),
+        frame_index,
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![
+            font_resource("Noto Sans SC", &font_path.to_string_lossy()).expect("font resource")
+        ],
+        actor_id: "e2e".to_owned(),
+        request_key: "preview-e2e-frame-45-cache-hit".to_owned(),
+    };
+    match client
+        .request(&HostRequest::PreviewFrame(cache_hit_request))
+        .expect("cache-hit preview request")
+    {
+        HostResponse::PreviewFrameStarted(again) => {
+            assert!(!again.created);
+            assert_eq!(again.plan_id, started.plan_id);
+            assert_eq!(again.job.job_id, started.job.job_id);
+            assert_eq!(again.job.state, JobState::Succeeded);
+        }
+        other => panic!("unexpected cache-hit response: {other:?}"),
+    }
+    match client
+        .request(&HostRequest::ListProjectJobs {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+            project_id: project_id.clone(),
+        })
+        .expect("job list after cache hit")
+    {
+        HostResponse::Jobs(jobs) => assert_eq!(jobs.len(), 1),
+        other => panic!("unexpected jobs response after cache hit: {other:?}"),
+    }
+
     // Frames outside the primary timeline are rejected with a structured error.
     let out_of_range = PreviewFrameRequest {
         project_id: project_id.clone(),

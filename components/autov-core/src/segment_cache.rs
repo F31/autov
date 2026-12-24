@@ -6,7 +6,7 @@
 
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::CoreResult;
-use autov_contracts::plan::DependencyManifest;
+use autov_contracts::plan::{DependencyManifest, DependencyRef, NodeParameters, PlanEnvelope};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +26,58 @@ pub struct SegmentCacheStats {
 pub struct SegmentCache {
     entries: HashMap<String, SegmentCacheEntry>,
     stats: SegmentCacheStats,
+}
+
+/// Build a conservative declared-dependency manifest from a compiled plan.
+/// This reads only the immutable PlanContract; it does not observe runtime
+/// reads and therefore cannot feed observed dependencies back into the key.
+pub fn manifest_from_plan(plan: &PlanEnvelope) -> CoreResult<Option<DependencyManifest>> {
+    let Some((node_id, spec, output_contract)) =
+        plan.contract
+            .graph
+            .nodes
+            .iter()
+            .find_map(|node| match &node.parameters {
+                NodeParameters::RenderScene2D { spec } => {
+                    Some((node.node_id.clone(), spec.as_ref(), &node.output_contract))
+                }
+                _ => None,
+            })
+    else {
+        return Ok(None);
+    };
+    let mut refs = Vec::new();
+    for (id, hash) in &plan.contract.input_asset_hashes {
+        refs.push(DependencyRef {
+            kind: "asset".to_owned(),
+            id: id.clone(),
+            content_hash: hash.clone(),
+        });
+    }
+    for font in &spec.fonts {
+        refs.push(DependencyRef {
+            kind: "font".to_owned(),
+            id: font.family.clone(),
+            content_hash: font.sha256.clone(),
+        });
+    }
+    let provider_fingerprint = autov_contracts::canonical::canonical_hash(&(
+        &plan.contract.provider_builds,
+        &plan.contract.adapter_hashes,
+        &plan.contract.compiler_version,
+        &plan.contract.rule_version,
+    ))?;
+    let spec_hash = autov_contracts::canonical::canonical_hash(spec)?;
+    let output_contract_hash = autov_contracts::canonical::canonical_hash(output_contract)?;
+    Ok(Some(DependencyManifest {
+        schema_version: 1,
+        plan_node_id: node_id,
+        refs,
+        spec_hash: ContentHash::new(spec_hash)?,
+        provider_fingerprint,
+        output_contract_hash: ContentHash::new(output_contract_hash)?,
+        upstream_hashes: plan.contract.input_asset_hashes.values().cloned().collect(),
+    }))
 }
 
 impl SegmentCache {

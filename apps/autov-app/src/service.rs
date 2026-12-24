@@ -770,6 +770,26 @@ impl HostService {
                     &input,
                     request.frame_index,
                 )?;
+                if let Some(manifest) = autov_core::segment_cache::manifest_from_plan(&plan)? {
+                    let cache_key = manifest.cache_key()?;
+                    let cached = within_transaction(&mut uow, |repositories| {
+                        repositories.segment_cache().get_segment_cache(&cache_key)
+                    })?;
+                    if let Some(entry) = cached {
+                        if let Some(job) = job::get_job(&mut uow, &entry.job_id)? {
+                            if job.state == JobState::Succeeded {
+                                return Ok(HostResponse::PreviewFrameStarted(
+                                    PreviewFrameStarted {
+                                        plan_id: job.plan_id.clone(),
+                                        frame_index: request.frame_index,
+                                        job,
+                                        created: false,
+                                    },
+                                ));
+                            }
+                        }
+                    }
+                }
                 let started = plan::start_job(
                     &mut uow,
                     &plan.plan_id,
@@ -1550,11 +1570,44 @@ impl HostService {
                 });
             }
         }
-        Ok(JobResult {
+        let result = JobResult {
             job,
             artifacts,
             import_report,
-        })
+        };
+        if result.job.state == JobState::Succeeded {
+            let preview_artifact = result.artifacts.iter().find(|view| {
+                view.artifact.kind == autov_contracts::content::ArtifactKind::PreviewFrame
+            });
+            if let Some(preview_artifact) = preview_artifact {
+                if let Some(plan_envelope) =
+                    autov_core::plan::get_plan(&mut uow, &result.job.plan_id)?
+                {
+                    if plan_envelope.contract.purpose == autov_contracts::plan::PlanPurpose::Preview
+                    {
+                        if let Some(manifest) =
+                            autov_core::segment_cache::manifest_from_plan(&plan_envelope)?
+                        {
+                            let entry = autov_contracts::ports::StoredSegmentCacheEntry {
+                                cache_key: manifest.cache_key()?,
+                                dependency_json: autov_contracts::canonical::canonical_json(
+                                    &manifest,
+                                )?,
+                                job_id: result.job.job_id.clone(),
+                                artifact_id: preview_artifact.artifact.artifact_id.clone(),
+                                content_hash: preview_artifact.artifact.content_hash.clone(),
+                                plan_node_id: manifest.plan_node_id.clone(),
+                                created_at_ms: SystemClock.now_ms(),
+                            };
+                            within_transaction(&mut uow, |repositories| {
+                                repositories.segment_cache().insert_segment_cache(&entry)
+                            })?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(result)
     }
 
     fn artifact_view(&self, request: &ArtifactViewRequest) -> CoreResult<Option<ArtifactView>> {
