@@ -31,3 +31,11 @@
 **V096-T06 通过（2026-12-24）**。V096-T01–T08 全部通过；acceptance status 顶部更新为 `15.3、15.4 已勾选`。15.4 的自动化 a11y（axe 0 violations、live baseline 174 captures、键盘 28/28、live contrast 27状态 0 failures）已归档；完整人工读屏仍可作为后续质量增强，本轮不把它说成人工已完成。
 - 证据：reports/evidence/2026-12-24-v096-t06-local-model/smoke-1.5b-full.json, smoke-1.5b.json, llama15-server.out/err
 - 本地 1.5B server 仍运行 PID 61140；模型/venv 都在 target 未入库
+
+## 验证后清理
+
+- 停止 1.5B local server；端口 12345 无监听
+- 删除 `target/t06-qwen2.5-0.5b-instruct-q4_0.0.gguf` / `target/t06-qwen2.5-1.5b-instruct-q4_k_m.gguf` 与 `target/t06-venv`（约 1.63GB）
+- 移除 demo localStorage `autov.local-ai.v1` 配置；app 回到无本地 AI 配置状态
+- Revision 保持 v26（真实模型结果已采用）
+- 模型临时物不入库；证据/哈希/日志仍在 reports/evidence/2026-12-24-v096-t06-local-model/
