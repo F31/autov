@@ -1,0 +1,41 @@
+{
+  "schema": "autov.g05.dual-goal-probe.v1",
+  "date": "2026-12-24",
+  "status": "partial",
+  "note": "Prompt-level probe only: no review-recipe selection, no distinct component combinations, no real UI/render per goal, no full G05 pass claimed",
+  "authorizedDoc": {
+    "path": "docs/映序_V0.9.6_完整技术设计方案.md",
+    "sha256": "3d0bbdad5aa2985861249aa9a21b80fbdeae1e5b2d7b3d7b5e68bec859d468a0",
+    "excerptChars": 137
+  },
+  "model": "qwen2.5-1.5b-instruct",
+  "sampleSize": 1,
+  "jobs": [
+    {
+      "id": "training",
+      "audience": "研发培训",
+      "prompt": "你是面向研发团队的中文培训讲师。基于下面同一份资料，用2句口语化的培训开场，重点说明系统如何组合AI模型、程序动画、工具和媒体能力。不夸大、不新增事实，只输出中文口播。",
+      "httpStatus": 200,
+      "latencyMs": 2037,
+      "usage": {
+        "prompt_tokens": 148,
+        "completion_tokens": 40,
+        "total_tokens": 188
+      },
+      "result": "**1. 用AI模型画龙点睛，用工具画龙点睛。**\n\n**2. 用AI模型画龙点睛，用工具画龙点睛。**"
+    },
+    {
+      "id": "marketing",
+      "audience": "客户营销",
+      "prompt": "你是面向企业客户的中文营销文案。基于下面同一份资料，用2句口语化的营销开场，重点说明可编辑、可复用、可验证和交付。不夸大、不新增事实，只输出中文口播。",
+      "httpStatus": 200,
+      "latencyMs": 1171,
+      "usage": {
+        "prompt_tokens": 145,
+        "completion_tokens": 31,
+        "total_tokens": 176
+      },
+      "result": "**1. \"让我们一起打造你的视频梦！\"**\n\n**2. \"一键生成，轻松创作，你的视频梦想即将实现！\"**"
+    }
+  ]
+}

@@ -100,3 +100,11 @@
 - PNG artifact-9e8bf21eb72e9599ed283b58，5,323 bytes，content_hash 49cd7d445d4c828c5354e4bebe708199d7b4ab44af37022a1ac935b7f5efa7be
 - 证据：`reports/evidence/2026-12-24-g05-preview-frame-v27.png` 与 `experiments/reports/G05-2026-12-24-preview-frame-v27.json`
 - 15.6 仍不勾：还需完整 G05 5类样本、正式 A/B/C/D、多目标/人工修订/再交付等
+
+## 2026-12-24 同素材不同目标 prompt 探针（失败）
+
+- 同一 137 字文档摘录、同一 Qwen1.5B；仅用“研发培训”与“客户营销”两套 prompt（n=1）
+- 培训 2037ms/188 tokens 输出重复“画龙点睛”；营销 1171ms/176 tokens 输出空泛“一键生成”口号
+- 没有 review recipe / 组件组合选择，也没有分别的真实 UI/渲染
+- **不满足 G05 第3场景（同素材不同目标），质量失败；15.6 仍未勾选**
+- 结果：`experiments/reports/G05-2026-12-24-dual-goal-probe.json`
