@@ -513,3 +513,15 @@ CREATE TABLE content_component_packs (
 );
 CREATE INDEX content_component_packs_registered_idx
     ON content_component_packs (registered_at_ms, pack_id, version);
+
+CREATE TABLE segment_cache (
+    cache_key TEXT PRIMARY KEY NOT NULL CHECK (length(cache_key) = 64),
+    dependency_json TEXT NOT NULL,
+    artifact_id TEXT NOT NULL REFERENCES content_artifacts (artifact_id),
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    plan_node_id TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0)
+);
+
+CREATE INDEX segment_cache_created_idx
+    ON segment_cache (created_at_ms);

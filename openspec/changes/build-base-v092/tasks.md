@@ -78,7 +78,7 @@
 - [ ] 6.3 实现 FFmpeg Worker 的探测、解码、截剪、拼接、转场、叠加、音频混合、字幕/安全区、响度与编码/封装，保持受控参数与分阶段进度；验证：G02 媒体 fixture 与音频/视频样本通过，StreamCopy 边界报告准确，近似模式有标识；未实现 SmartCut 时精确裁剪仍由已批准重编码通过。
 - [ ] 6.4 将精确帧与音频样本合同实现到 Resolved Timeline、渲染段与媒体管线：帧格计算、VFR 映射、音频样本起止、编码延迟补偿和 mux 时间戳；验证：精确裁剪零非预期偏差，音画同步达到冻结阈值，负时间/空段/溢出被拒绝。
 - [x] 6.5 实现预览：与最终生产共享 IR/时间/渲染语义，支持低分辨率或 Proxy 但跳过项受限，快速 UI 近似明确标识并可切换实际渲染帧；验证：预览与最终关键帧/字幕/取景一致，近似预览不被用于交付。
-- [ ] 6.6 实现预览/最终缓存键、依赖声明、段级缓存、命中记录与失效传播，区分声明依赖与观察依赖；验证：局部修改复用独立段，全局品牌/跨段 Cue/字体/Provider/许可变化正确失效，未声明依赖显式标记。 进展（2026-12-25）：已在 DependencyManifest 增加 canonical declared-dependency cache_key（refs/upstream 排序规范化）与 1 个合同测试；仍未实现段级缓存、命中记录、失效传播、观察依赖接入，6.6 不勾。 2026-12-25 追加：autov-core 新增 SegmentCache 域合同（仅 DependencyManifest.cache_key，lookup/record/hits/misses），测试独立段复用和 provider/font 变更 miss；仍未持久化/未接 Job/Worker/未写 ExecutionRecord，6.6 不勾。
+- [ ] 6.6 实现预览/最终缓存键、依赖声明、段级缓存、命中记录与失效传播，区分声明依赖与观察依赖；验证：局部修改复用独立段，全局品牌/跨段 Cue/字体/Provider/许可变化正确失效，未声明依赖显式标记。 进展（2026-12-25）：已在 DependencyManifest 增加 canonical declared-dependency cache_key（refs/upstream 排序规范化）与 1 个合同测试；仍未实现段级缓存、命中记录、失效传播、观察依赖接入，6.6 不勾。 2026-12-25 追加：autov-core 新增 SegmentCache 域合同（仅 DependencyManifest.cache_key，lookup/record/hits/misses），测试独立段复用和 provider/font 变更 miss；仍未持久化/未接 Job/Worker/未写 ExecutionRecord，6.6 不勾。 2026-12-25 追加：Schema v22 新增 segment_cache 表，v21→v22 自动增量迁移（create table + record 22），fresh baseline 40 tables；v15 offline migration 仍通过。仍缺 job lookup/hit record/失效，6.6 不勾。
 - [ ] 6.7 实现资源水位、Worker 进程树终止、临时盘/内存限额、进度聚合与按需卸载系统拥有的 Worker；验证：低磁盘告警/拒绝、取消延迟与峰值资源测试通过，外部自管服务不被强杀。
 - [ ] 6.8 实现 H0 无独显软件路径与媒体软件编码回退，实际探测硬件编码能力；验证：无独显环境经真实样片验证，记录真实设备/软件路径，不宣称 GPU 加速。
 

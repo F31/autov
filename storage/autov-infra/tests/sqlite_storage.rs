@@ -1418,3 +1418,44 @@ fn snapshot_to_writes_a_consistent_database_copy() -> CoreResult<()> {
     })?;
     Ok(())
 }
+
+#[test]
+fn v21_schema_auto_migrates_to_v22_segment_cache() -> CoreResult<()> {
+    let temp = TempDir::new("sqlite-v21-to-v22-cache");
+    let database_path = temp.path().join("workspace.sqlite");
+    {
+        let connection = open_raw(&database_path)?;
+        connection
+            .execute_batch(
+                "CREATE TABLE schema_migrations (
+                    version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
+                    applied_at_ms INTEGER NOT NULL
+                );
+                INSERT INTO schema_migrations (version, applied_at_ms) VALUES (21, 1);
+                CREATE TABLE content_artifacts (
+                    artifact_id TEXT PRIMARY KEY NOT NULL
+                );",
+            )
+            .map_err(|error| database_error("create v21 schema", error))?;
+    }
+    let unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    assert_eq!(unit_of_work.schema_version()?, 22);
+    assert_eq!(unit_of_work.schema_version()?, SCHEMA_VERSION);
+    drop(unit_of_work);
+    let connection = open_raw(&database_path)?;
+    let exists: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'segment_cache'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| database_error("check segment_cache table", error))?;
+    assert_eq!(exists, 1);
+    let stored_version: i64 = connection
+        .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
+            row.get(0)
+        })
+        .map_err(|error| database_error("check migrated version", error))?;
+    assert_eq!(stored_version, 22);
+    Ok(())
+}
