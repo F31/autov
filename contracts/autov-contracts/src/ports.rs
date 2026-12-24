@@ -77,6 +77,7 @@ pub struct StoredIdempotency {
 pub struct StoredSegmentCacheEntry {
     pub cache_key: String,
     pub dependency_json: String,
+    pub job_id: JobId,
     pub artifact_id: ArtifactId,
     pub content_hash: ContentHash,
     pub plan_node_id: NodeId,
@@ -424,7 +425,8 @@ pub trait CapabilityRepository {
 }
 
 pub trait SegmentCacheRepository {
-    fn get_segment_cache(&mut self, cache_key: &str) -> CoreResult<Option<StoredSegmentCacheEntry>>;
+    fn get_segment_cache(&mut self, cache_key: &str)
+        -> CoreResult<Option<StoredSegmentCacheEntry>>;
     fn insert_segment_cache(&mut self, entry: &StoredSegmentCacheEntry) -> CoreResult<()>;
     fn delete_segment_cache(&mut self, cache_key: &str) -> CoreResult<bool>;
 }

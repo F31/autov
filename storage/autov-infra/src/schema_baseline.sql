@@ -517,6 +517,7 @@ CREATE INDEX content_component_packs_registered_idx
 CREATE TABLE segment_cache (
     cache_key TEXT PRIMARY KEY NOT NULL CHECK (length(cache_key) = 64),
     dependency_json TEXT NOT NULL,
+    job_id TEXT NOT NULL,
     artifact_id TEXT NOT NULL REFERENCES content_artifacts (artifact_id),
     content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
     plan_node_id TEXT NOT NULL,

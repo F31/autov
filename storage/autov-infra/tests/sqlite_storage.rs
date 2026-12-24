@@ -1469,6 +1469,7 @@ fn segment_cache_repository_round_trips_and_deletes() -> CoreResult<()> {
     let entry = StoredSegmentCacheEntry {
         cache_key: "a".repeat(64),
         dependency_json: "{\"schema_version\":1}".to_owned(),
+        job_id: JobId::new("cache-job")?,
         artifact_id: artifact.artifact_id.clone(),
         content_hash: artifact.content_hash.clone(),
         plan_node_id: NodeId::new("cache-node")?,
@@ -1478,10 +1479,24 @@ fn segment_cache_repository_round_trips_and_deletes() -> CoreResult<()> {
     unit_of_work.transaction(&mut |repositories| {
         repositories.content().insert_artifact(&artifact)?;
         repositories.segment_cache().insert_segment_cache(&entry)?;
-        assert_eq!(repositories.segment_cache().get_segment_cache(&entry.cache_key)?, Some(entry.clone()));
-        assert!(repositories.segment_cache().delete_segment_cache(&entry.cache_key)?);
-        assert_eq!(repositories.segment_cache().get_segment_cache(&entry.cache_key)?, None);
-        assert!(!repositories.segment_cache().delete_segment_cache(&entry.cache_key)?);
+        assert_eq!(
+            repositories
+                .segment_cache()
+                .get_segment_cache(&entry.cache_key)?,
+            Some(entry.clone())
+        );
+        assert!(repositories
+            .segment_cache()
+            .delete_segment_cache(&entry.cache_key)?);
+        assert_eq!(
+            repositories
+                .segment_cache()
+                .get_segment_cache(&entry.cache_key)?,
+            None
+        );
+        assert!(!repositories
+            .segment_cache()
+            .delete_segment_cache(&entry.cache_key)?);
         Ok(())
     })?;
     Ok(())

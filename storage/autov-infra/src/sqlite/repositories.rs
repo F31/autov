@@ -4340,7 +4340,7 @@ impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
         let row = self
             .transaction
             .query_row(
-                "SELECT cache_key, dependency_json, artifact_id, content_hash, plan_node_id, created_at_ms
+                "SELECT cache_key, dependency_json, job_id, artifact_id, content_hash, plan_node_id, created_at_ms
                  FROM segment_cache WHERE cache_key = ?1",
                 params![cache_key],
                 |row| {
@@ -4350,7 +4350,8 @@ impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
                         row.get::<_, String>(2)?,
                         row.get::<_, String>(3)?,
                         row.get::<_, String>(4)?,
-                        row.get::<_, i64>(5)?,
+                        row.get::<_, String>(5)?,
+                        row.get::<_, i64>(6)?,
                     ))
                 },
             )
@@ -4359,6 +4360,7 @@ impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
         let Some((
             cache_key,
             dependency_json,
+            job_id,
             artifact_id,
             content_hash,
             plan_node_id,
@@ -4370,6 +4372,7 @@ impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
         Ok(Some(StoredSegmentCacheEntry {
             cache_key,
             dependency_json,
+            job_id: JobId::new(job_id)?,
             artifact_id: ArtifactId::new(artifact_id)?,
             content_hash: ContentHash::new(content_hash)?,
             plan_node_id: NodeId::new(plan_node_id)?,
@@ -4381,11 +4384,12 @@ impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
         self.transaction
             .execute(
                 "INSERT OR REPLACE INTO segment_cache (
-                    cache_key, dependency_json, artifact_id, content_hash, plan_node_id, created_at_ms
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    cache_key, dependency_json, job_id, artifact_id, content_hash, plan_node_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![
                     entry.cache_key.as_str(),
                     entry.dependency_json.as_str(),
+                    entry.job_id.as_str(),
                     entry.artifact_id.as_str(),
                     entry.content_hash.as_str(),
                     entry.plan_node_id.as_str(),
