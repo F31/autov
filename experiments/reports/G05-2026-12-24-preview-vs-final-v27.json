@@ -1,0 +1,56 @@
+{
+  "schema": "autov.preview-vs-final.v1",
+  "date": "2026-12-25",
+  "revision": "rev-c2ec35622c31-27",
+  "video_artifact": "artifact-e40cfda77ae6e806854bbfad",
+  "video_hash": "b3262ebf94b02765d539471dbed81a4561347275539d9b0c0b2d0639371f6046",
+  "preview": "autov preview frame 30fps Microsoft YaHei; frame 0,30,90,150,299",
+  "frames": [
+    {
+      "frame": 0,
+      "identical": false,
+      "differing_pixels": 256,
+      "max_abs_diff": 1,
+      "mae": 0.0002777777777777778,
+      "mse": 0.0002777777777777778,
+      "psnr_db": 83.69
+    },
+    {
+      "frame": 30,
+      "identical": true,
+      "differing_pixels": 0,
+      "max_abs_diff": 0,
+      "mae": 0.0,
+      "mse": 0.0,
+      "psnr_db": 99.0
+    },
+    {
+      "frame": 90,
+      "identical": true,
+      "differing_pixels": 0,
+      "max_abs_diff": 0,
+      "mae": 0.0,
+      "mse": 0.0,
+      "psnr_db": 99.0
+    },
+    {
+      "frame": 150,
+      "identical": false,
+      "differing_pixels": 29428,
+      "max_abs_diff": 12,
+      "mae": 0.051052879050925926,
+      "mse": 0.1610695167824074,
+      "psnr_db": 56.06
+    },
+    {
+      "frame": 299,
+      "identical": false,
+      "differing_pixels": 29016,
+      "max_abs_diff": 12,
+      "mae": 0.05037037037037037,
+      "mse": 0.15861689814814814,
+      "psnr_db": 56.13
+    }
+  ],
+  "note": "preview PNG vs decoded final H264. Not bit-exact due lossy encode; frame 30/90 identical. Boundary neighbors 149/151/298 were worse, so not an off-by-one. Does not by itself validate captions/framing or all 300 frames."
+}

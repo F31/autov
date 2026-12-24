@@ -123,3 +123,10 @@
 - `autov component-pack get g05-missing-pack 1.0.0` → exit0, content=null（仅未找到，不是错误契约）
 - capability-disclosure 用非法 id 的 CLI 解析错误已剔除，不算缺口拒绝证据
 - **未覆盖**：不支持的目标、缺少授权/未授权能力/缺素材的端到端拒绝与真实替代；G05/15.6 仍不通过
+
+## 2026-12-24 preview frame vs final 对比（v27）
+
+- 5 个抽样帧（0/30/90/150/299）：30、90 像素完全一致；其余最大差 12、MAE ≤0.0384（H.264 有损编码预期差异）
+- 邻帧 149/151/298 比较更差（max 246），排除 off-by-one；非近似预览冒充
+- 报告 `experiments/reports/G05-2026-12-24-preview-vs-final-v27.json`
+- 仍不能勾 6.5：只抽样 5/300、字幕/取景等条件还未逐项全验；明确 partial
