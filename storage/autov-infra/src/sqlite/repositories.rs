@@ -43,7 +43,8 @@ use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
     CapabilityRepository, ContentRepository, DeliveryRepository, IdempotencyRepository,
     JobRepository, OutboxRepository, PlanRepository, PolicyRepository, ProjectRepository,
-    Repositories, RevisionRepository, StoredIdempotency,
+    Repositories, RevisionRepository, SegmentCacheRepository, StoredIdempotency,
+    StoredSegmentCacheEntry,
 };
 use autov_contracts::project::{
     ChangedObject, CompositionCommand, NamedVersion, Project, ProjectOrigin, ProjectState,
@@ -105,6 +106,10 @@ impl Repositories for SqliteRepositories<'_, '_> {
     }
 
     fn capabilities(&mut self) -> &mut dyn CapabilityRepository {
+        self
+    }
+
+    fn segment_cache(&mut self) -> &mut dyn SegmentCacheRepository {
         self
     }
 }
@@ -4324,5 +4329,81 @@ impl OutboxRepository for SqliteRepositories<'_, '_> {
             events.push(event);
         }
         Ok(events)
+    }
+}
+
+impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
+    fn get_segment_cache(
+        &mut self,
+        cache_key: &str,
+    ) -> CoreResult<Option<StoredSegmentCacheEntry>> {
+        let row = self
+            .transaction
+            .query_row(
+                "SELECT cache_key, dependency_json, artifact_id, content_hash, plan_node_id, created_at_ms
+                 FROM segment_cache WHERE cache_key = ?1",
+                params![cache_key],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, String>(3)?,
+                        row.get::<_, String>(4)?,
+                        row.get::<_, i64>(5)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read segment cache", error))?;
+        let Some((
+            cache_key,
+            dependency_json,
+            artifact_id,
+            content_hash,
+            plan_node_id,
+            created_at_ms,
+        )) = row
+        else {
+            return Ok(None);
+        };
+        Ok(Some(StoredSegmentCacheEntry {
+            cache_key,
+            dependency_json,
+            artifact_id: ArtifactId::new(artifact_id)?,
+            content_hash: ContentHash::new(content_hash)?,
+            plan_node_id: NodeId::new(plan_node_id)?,
+            created_at_ms,
+        }))
+    }
+
+    fn insert_segment_cache(&mut self, entry: &StoredSegmentCacheEntry) -> CoreResult<()> {
+        self.transaction
+            .execute(
+                "INSERT OR REPLACE INTO segment_cache (
+                    cache_key, dependency_json, artifact_id, content_hash, plan_node_id, created_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    entry.cache_key.as_str(),
+                    entry.dependency_json.as_str(),
+                    entry.artifact_id.as_str(),
+                    entry.content_hash.as_str(),
+                    entry.plan_node_id.as_str(),
+                    entry.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert segment cache", error))?;
+        Ok(())
+    }
+
+    fn delete_segment_cache(&mut self, cache_key: &str) -> CoreResult<bool> {
+        let deleted = self
+            .transaction
+            .execute(
+                "DELETE FROM segment_cache WHERE cache_key = ?1",
+                params![cache_key],
+            )
+            .map_err(|error| sqlite_error("delete segment cache", error))?;
+        Ok(deleted > 0)
     }
 }

@@ -1459,3 +1459,30 @@ fn v21_schema_auto_migrates_to_v22_segment_cache() -> CoreResult<()> {
     assert_eq!(stored_version, 22);
     Ok(())
 }
+
+#[test]
+fn segment_cache_repository_round_trips_and_deletes() -> CoreResult<()> {
+    use autov_contracts::ports::StoredSegmentCacheEntry;
+    let temp = TempDir::new("sqlite-segment-cache");
+    let database_path = temp.path().join("workspace.sqlite");
+    let artifact = sample_artifact()?;
+    let entry = StoredSegmentCacheEntry {
+        cache_key: "a".repeat(64),
+        dependency_json: "{\"schema_version\":1}".to_owned(),
+        artifact_id: artifact.artifact_id.clone(),
+        content_hash: artifact.content_hash.clone(),
+        plan_node_id: NodeId::new("cache-node")?,
+        created_at_ms: NOW,
+    };
+    let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    unit_of_work.transaction(&mut |repositories| {
+        repositories.content().insert_artifact(&artifact)?;
+        repositories.segment_cache().insert_segment_cache(&entry)?;
+        assert_eq!(repositories.segment_cache().get_segment_cache(&entry.cache_key)?, Some(entry.clone()));
+        assert!(repositories.segment_cache().delete_segment_cache(&entry.cache_key)?);
+        assert_eq!(repositories.segment_cache().get_segment_cache(&entry.cache_key)?, None);
+        assert!(!repositories.segment_cache().delete_segment_cache(&entry.cache_key)?);
+        Ok(())
+    })?;
+    Ok(())
+}

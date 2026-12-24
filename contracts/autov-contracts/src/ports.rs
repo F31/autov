@@ -73,6 +73,16 @@ pub struct StoredIdempotency {
     pub created_at_ms: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StoredSegmentCacheEntry {
+    pub cache_key: String,
+    pub dependency_json: String,
+    pub artifact_id: ArtifactId,
+    pub content_hash: ContentHash,
+    pub plan_node_id: NodeId,
+    pub created_at_ms: i64,
+}
+
 /// Typed storage ports. Implementations share one real Unit of Work
 /// transaction; no port exposes SQL, a connection or commit.
 pub trait Repositories {
@@ -86,6 +96,7 @@ pub trait Repositories {
     fn outbox(&mut self) -> &mut dyn OutboxRepository;
     fn delivery(&mut self) -> &mut dyn DeliveryRepository;
     fn capabilities(&mut self) -> &mut dyn CapabilityRepository;
+    fn segment_cache(&mut self) -> &mut dyn SegmentCacheRepository;
 }
 
 pub trait UnitOfWork {
@@ -410,6 +421,12 @@ pub trait CapabilityRepository {
     ) -> CoreResult<()>;
     fn latest_capability_snapshot(&mut self) -> CoreResult<Option<CapabilityRegistrySnapshot>>;
     fn list_capability_snapshots(&mut self) -> CoreResult<Vec<CapabilityRegistrySnapshot>>;
+}
+
+pub trait SegmentCacheRepository {
+    fn get_segment_cache(&mut self, cache_key: &str) -> CoreResult<Option<StoredSegmentCacheEntry>>;
+    fn insert_segment_cache(&mut self, entry: &StoredSegmentCacheEntry) -> CoreResult<()>;
+    fn delete_segment_cache(&mut self, cache_key: &str) -> CoreResult<bool>;
 }
 
 /// Transactional event outbox. `insert_event` shares the caller's UoW
