@@ -144,3 +144,13 @@
 - 编译成功并启动 target/release host：frame0 成功，随后 host 退出，CLI 起旧 dist host 并等待；未得到 120 帧成功
 - 该改动未提交，已 `git checkout` 回退；dist host 仍为原版本并已恢复（PID 57632，CLI 可读 v28）
 - **字体失效问题仍未修复；6.5 继续不勾**
+
+## 2026-12-25 Typeface 缓存修复重试成功（更正上节）
+
+- 上节失败原因是仅构建了 target/release host 而缺 sibling autov-worker.exe（Host 启动报 unsupported_capability），所以缓存修复从未被真正测试
+- 构建 worker 后，新 Host 51092 连续生成 v27 **全部 300 帧 preview 成功**（此前后台旧 Host 在 91–106 处失败）
+- 全 300 帧与 MP4 解码比较：144 帧像素完全一致，其余最大差 12、最小 PSNR 56.06 dB（H.264 有损误差）
+- host+worker 已复制 dist，从 dist 启动新 Host 52376；frame150 preview succeeded
+- 代码：providers/autov-providers/src/scene2d/fonts.rs 进程内按 (path, sha256) 缓存 Typeface
+- 结果：experiments/reports/G05-2026-12-25-preview-vs-final-v27-all300.json
+- 6.5 仍未勾（字幕/取景等条件还未逐项全验）

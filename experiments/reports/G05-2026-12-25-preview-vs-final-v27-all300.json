@@ -1,0 +1,72 @@
+{
+  "count": 300,
+  "missing": [],
+  "identical_frames": 144,
+  "max_diff_pixels_worst": 29428,
+  "max_abs_worst": 12,
+  "min_psnr_db": 56.06067005090882,
+  "max_mse": 0.1610695167824074,
+  "worst_frames": [
+    {
+      "frame": 150,
+      "diff_pixels": 29428,
+      "max_abs": 12,
+      "psnr_db": 56.06
+    },
+    {
+      "frame": 151,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 152,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 153,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 154,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 155,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 156,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 157,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 158,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    },
+    {
+      "frame": 159,
+      "diff_pixels": 29016,
+      "max_abs": 12,
+      "psnr_db": 56.13
+    }
+  ],
+  "all_300_success": true
+}

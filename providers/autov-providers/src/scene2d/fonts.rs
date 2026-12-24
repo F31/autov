@@ -7,8 +7,10 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use skia_safe::{FontMgr, Typeface};
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
+use std::sync::{Mutex, OnceLock};
 
 const MAX_FONT_FILE_BYTES: u64 = 64 * 1024 * 1024;
+static TYPEFACE_CACHE: OnceLock<Mutex<HashMap<(String, String), Typeface>>> = OnceLock::new();
 
 pub(crate) struct LoadedFonts {
     faces: HashMap<String, Typeface>,
@@ -50,7 +52,7 @@ impl LoadedFonts {
             }
         }
 
-        let manager = FontMgr::new();
+        let mut manager: Option<FontMgr> = None;
         let mut faces = HashMap::with_capacity(referenced.len());
         for family in referenced {
             let resource = by_family.get(family).ok_or_else(|| {
@@ -135,21 +137,44 @@ impl LoadedFonts {
                     "re-register the font resource with the hash of the current file",
                 ));
             }
-            let typeface = manager.new_from_bytes(&bytes, None).ok_or_else(|| {
-                CoreError::new(
-                    ErrorCode::UnsupportedOperation,
-                    format!(
-                        "Skia could not load font file {:?} for family {:?}; expected a TrueType/OpenType font",
-                        resource.path, resource.family
-                    ),
-                )
-                .with_stage("scene2d.fonts")
-                .with_details(serde_json::json!({
-                    "family": resource.family,
-                    "path": resource.path,
-                }))
-                .with_suggestion("register a font file that Skia can parse")
-            })?;
+            let cache_key = (resource.path.clone(), actual_sha256);
+            let cached = {
+                let cache = TYPEFACE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+                cache
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .get(&cache_key)
+                    .cloned()
+            };
+            let typeface = match cached {
+                Some(typeface) => typeface,
+                None => {
+                    let typeface = manager
+                        .get_or_insert_with(FontMgr::new)
+                        .new_from_bytes(&bytes, None)
+                        .ok_or_else(|| {
+                            CoreError::new(
+                                ErrorCode::UnsupportedOperation,
+                                format!(
+                                    "Skia could not load font file {:?} for family {:?}; expected a TrueType/OpenType font",
+                                    resource.path, resource.family
+                                ),
+                            )
+                            .with_stage("scene2d.fonts")
+                            .with_details(serde_json::json!({
+                                "family": resource.family,
+                                "path": resource.path,
+                            }))
+                            .with_suggestion("register a font file that Skia can parse")
+                        })?;
+                    let cache = TYPEFACE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+                    cache
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
+                        .insert(cache_key, typeface.clone());
+                    typeface
+                }
+            };
             faces.insert(resource.family.clone(), typeface);
         }
         Ok(Self { faces })
