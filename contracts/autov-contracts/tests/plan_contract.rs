@@ -245,3 +245,76 @@ fn dependency_manifest_round_trips_without_entering_plan_identity() {
     assert_eq!(decoded, manifest);
     assert_eq!(probe_contract().canonical_hash().expect("hash"), plan_hash);
 }
+
+#[test]
+fn dependency_manifest_cache_key_uses_only_normalized_declared_dependencies() {
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ids::NodeId;
+    use autov_contracts::plan::{DependencyManifest, DependencyRef};
+
+    let base = DependencyManifest {
+        schema_version: 1,
+        plan_node_id: NodeId::new("probe-1").expect("id"),
+        refs: vec![
+            DependencyRef {
+                kind: "asset".to_owned(),
+                id: "asset-1".to_owned(),
+                content_hash: ContentHash::from_bytes(b"asset"),
+            },
+            DependencyRef {
+                kind: "font".to_owned(),
+                id: "font-1".to_owned(),
+                content_hash: ContentHash::from_bytes(b"font"),
+            },
+        ],
+        spec_hash: ContentHash::from_bytes(b"spec"),
+        provider_fingerprint: "provider-v1".to_owned(),
+        output_contract_hash: ContentHash::from_bytes(b"output"),
+        upstream_hashes: vec![
+            ContentHash::from_bytes(b"upstream-b"),
+            ContentHash::from_bytes(b"upstream-a"),
+        ],
+    };
+    let mut reordered = base.clone();
+    reordered.refs.reverse();
+    reordered.upstream_hashes.reverse();
+    assert_eq!(
+        base.cache_key().expect("key"),
+        reordered.cache_key().expect("key")
+    );
+
+    let mut changed_ref = base.clone();
+    changed_ref.refs[0].content_hash = ContentHash::from_bytes(b"asset-changed");
+    assert_ne!(
+        base.cache_key().expect("key"),
+        changed_ref.cache_key().expect("key")
+    );
+
+    let mut changed_spec = base.clone();
+    changed_spec.spec_hash = ContentHash::from_bytes(b"spec-changed");
+    assert_ne!(
+        base.cache_key().expect("key"),
+        changed_spec.cache_key().expect("key")
+    );
+
+    let mut changed_provider = base.clone();
+    changed_provider.provider_fingerprint.push_str("-changed");
+    assert_ne!(
+        base.cache_key().expect("key"),
+        changed_provider.cache_key().expect("key")
+    );
+
+    let mut changed_output = base.clone();
+    changed_output.output_contract_hash = ContentHash::from_bytes(b"output-changed");
+    assert_ne!(
+        base.cache_key().expect("key"),
+        changed_output.cache_key().expect("key")
+    );
+
+    let mut changed_upstream = base.clone();
+    changed_upstream.upstream_hashes[0] = ContentHash::from_bytes(b"upstream-changed");
+    assert_ne!(
+        base.cache_key().expect("key"),
+        changed_upstream.cache_key().expect("key")
+    );
+}

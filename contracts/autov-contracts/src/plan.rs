@@ -801,3 +801,27 @@ pub struct DependencyManifest {
     pub output_contract_hash: ContentHash,
     pub upstream_hashes: Vec<ContentHash>,
 }
+
+impl DependencyManifest {
+    /// Conservative cache key built only from the declared dependency manifest.
+    /// Observed reads are audit data and must not participate in this key.
+    pub fn cache_key(&self) -> CoreResult<String> {
+        let mut normalized = self.clone();
+        normalized.refs.sort_by(|left, right| {
+            (
+                left.kind.as_str(),
+                left.id.as_str(),
+                left.content_hash.as_str(),
+            )
+                .cmp(&(
+                    right.kind.as_str(),
+                    right.id.as_str(),
+                    right.content_hash.as_str(),
+                ))
+        });
+        normalized
+            .upstream_hashes
+            .sort_by(|left, right| left.as_str().cmp(right.as_str()));
+        canonical_hash(&normalized)
+    }
+}
