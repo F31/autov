@@ -1,0 +1,1070 @@
+{
+  "capturedAt": "2026-12-24T09:51:52.007Z",
+  "port": 9333,
+  "cases": [
+    {
+      "id": "D4-dark-home",
+      "viewport": "D4",
+      "theme": "dark",
+      "page": "home",
+      "ax": {
+        "axNodes": 186,
+        "interactive": 20,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 20,
+        "tabStops": 20,
+        "uniqueVisited": 20,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-projects",
+      "viewport": "D4",
+      "theme": "dark",
+      "page": "projects",
+      "ax": {
+        "axNodes": 421,
+        "interactive": 31,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 14,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 42,
+        "tabStops": 42,
+        "uniqueVisited": 42,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-materials",
+      "viewport": "D4",
+      "theme": "dark",
+      "page": "materials",
+      "ax": {
+        "axNodes": 94,
+        "interactive": 17,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 3,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 17,
+        "tabStops": 17,
+        "uniqueVisited": 17,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-jobs",
+      "viewport": "D4",
+      "theme": "dark",
+      "page": "jobs",
+      "ax": {
+        "axNodes": 1402,
+        "interactive": 92,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 79,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 169,
+        "tabStops": 169,
+        "uniqueVisited": 169,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-delivery",
+      "viewport": "D4",
+      "theme": "dark",
+      "page": "delivery",
+      "ax": {
+        "axNodes": 111,
+        "interactive": 16,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 3,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 17,
+        "tabStops": 17,
+        "uniqueVisited": 17,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-settings",
+      "viewport": "D4",
+      "theme": "dark",
+      "page": "settings",
+      "ax": {
+        "axNodes": 116,
+        "interactive": 15,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 7,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 15,
+        "tabStops": 15,
+        "uniqueVisited": 15,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-brief",
+      "viewport": "D4",
+      "theme": "dark",
+      "view": "brief",
+      "ax": {
+        "axNodes": 296,
+        "interactive": 37,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 13,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 38,
+        "tabStops": 38,
+        "uniqueVisited": 38,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-storyboard",
+      "viewport": "D4",
+      "theme": "dark",
+      "view": "storyboard",
+      "ax": {
+        "axNodes": 222,
+        "interactive": 38,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 8,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 36,
+        "tabStops": 36,
+        "uniqueVisited": 36,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-animation",
+      "viewport": "D4",
+      "theme": "dark",
+      "view": "animation",
+      "ax": {
+        "axNodes": 186,
+        "interactive": 40,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 4,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 39,
+        "tabStops": 39,
+        "uniqueVisited": 39,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-dark-timeline",
+      "viewport": "D4",
+      "theme": "dark",
+      "view": "timeline",
+      "ax": {
+        "axNodes": 218,
+        "interactive": 35,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 34,
+        "tabStops": 34,
+        "uniqueVisited": 34,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-dark-brief",
+      "viewport": "D6",
+      "theme": "dark",
+      "view": "brief",
+      "ax": {
+        "axNodes": 301,
+        "interactive": 37,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 13,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 38,
+        "tabStops": 38,
+        "uniqueVisited": 38,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-dark-storyboard",
+      "viewport": "D6",
+      "theme": "dark",
+      "view": "storyboard",
+      "ax": {
+        "axNodes": 219,
+        "interactive": 38,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 8,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 36,
+        "tabStops": 36,
+        "uniqueVisited": 36,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-dark-animation",
+      "viewport": "D6",
+      "theme": "dark",
+      "view": "animation",
+      "ax": {
+        "axNodes": 181,
+        "interactive": 40,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 4,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 39,
+        "tabStops": 39,
+        "uniqueVisited": 39,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-dark-timeline",
+      "viewport": "D6",
+      "theme": "dark",
+      "view": "timeline",
+      "ax": {
+        "axNodes": 212,
+        "interactive": 35,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 34,
+        "tabStops": 34,
+        "uniqueVisited": 34,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-home",
+      "viewport": "D4",
+      "theme": "light",
+      "page": "home",
+      "ax": {
+        "axNodes": 186,
+        "interactive": 20,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 20,
+        "tabStops": 20,
+        "uniqueVisited": 20,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-projects",
+      "viewport": "D4",
+      "theme": "light",
+      "page": "projects",
+      "ax": {
+        "axNodes": 421,
+        "interactive": 31,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 14,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 42,
+        "tabStops": 42,
+        "uniqueVisited": 42,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-materials",
+      "viewport": "D4",
+      "theme": "light",
+      "page": "materials",
+      "ax": {
+        "axNodes": 94,
+        "interactive": 17,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 3,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 17,
+        "tabStops": 17,
+        "uniqueVisited": 17,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-jobs",
+      "viewport": "D4",
+      "theme": "light",
+      "page": "jobs",
+      "ax": {
+        "axNodes": 1589,
+        "interactive": 103,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 90,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 191,
+        "tabStops": 191,
+        "uniqueVisited": 191,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-delivery",
+      "viewport": "D4",
+      "theme": "light",
+      "page": "delivery",
+      "ax": {
+        "axNodes": 111,
+        "interactive": 16,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 3,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 17,
+        "tabStops": 17,
+        "uniqueVisited": 17,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-settings",
+      "viewport": "D4",
+      "theme": "light",
+      "page": "settings",
+      "ax": {
+        "axNodes": 116,
+        "interactive": 15,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 7,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 15,
+        "tabStops": 15,
+        "uniqueVisited": 15,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-brief",
+      "viewport": "D4",
+      "theme": "light",
+      "view": "brief",
+      "ax": {
+        "axNodes": 296,
+        "interactive": 37,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 13,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 38,
+        "tabStops": 38,
+        "uniqueVisited": 38,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-storyboard",
+      "viewport": "D4",
+      "theme": "light",
+      "view": "storyboard",
+      "ax": {
+        "axNodes": 222,
+        "interactive": 38,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 8,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 36,
+        "tabStops": 36,
+        "uniqueVisited": 36,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-animation",
+      "viewport": "D4",
+      "theme": "light",
+      "view": "animation",
+      "ax": {
+        "axNodes": 186,
+        "interactive": 40,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 4,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 39,
+        "tabStops": 39,
+        "uniqueVisited": 39,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D4-light-timeline",
+      "viewport": "D4",
+      "theme": "light",
+      "view": "timeline",
+      "ax": {
+        "axNodes": 218,
+        "interactive": 35,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 34,
+        "tabStops": 34,
+        "uniqueVisited": 34,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-light-brief",
+      "viewport": "D6",
+      "theme": "light",
+      "view": "brief",
+      "ax": {
+        "axNodes": 301,
+        "interactive": 37,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 13,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 38,
+        "tabStops": 38,
+        "uniqueVisited": 38,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-light-storyboard",
+      "viewport": "D6",
+      "theme": "light",
+      "view": "storyboard",
+      "ax": {
+        "axNodes": 219,
+        "interactive": 38,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 8,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 36,
+        "tabStops": 36,
+        "uniqueVisited": 36,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-light-animation",
+      "viewport": "D6",
+      "theme": "light",
+      "view": "animation",
+      "ax": {
+        "axNodes": 181,
+        "interactive": 40,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 4,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 39,
+        "tabStops": 39,
+        "uniqueVisited": 39,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    },
+    {
+      "id": "D6-light-timeline",
+      "viewport": "D6",
+      "theme": "light",
+      "view": "timeline",
+      "ax": {
+        "axNodes": 212,
+        "interactive": 35,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 34,
+        "tabStops": 34,
+        "uniqueVisited": 34,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "sequence": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON",
+          "BUTTON",
+          "BUTTON"
+        ]
+      }
+    }
+  ]
+}

@@ -94,6 +94,18 @@ async function setCase(item) {
     await sleep(260);
   }
   await evaluate(`document.activeElement?.blur?.(); window.scrollTo(0, 0); null`);
+  // Real PreviewFrame jobs settle asynchronously and render the whole
+  // workbench. Wait for loading to leave before sweeping Tab so a mid-sweep
+  // re-render cannot restore focus and look like a keyboard trap.
+  for (let attempt = 0; attempt < 150; attempt += 1) {
+    const loading = await evaluate(`!!document.querySelector(
+      '[data-status="stage.previewStatus.frameLoading"], ' +
+      '[data-status="stage.previewStatus.frameLoadingPlayhead"], ' +
+      '[data-frame-state="loading"]'
+    )`);
+    if (!loading) break;
+    await sleep(100);
+  }
 }
 
 async function focusSweep() {
@@ -103,6 +115,8 @@ async function focusSweep() {
       if (element.disabled) return false;
       if (element.tabIndex < 0) return false;
       if (element.closest('[inert]')) return false;
+      const closedDetails = element.closest('details:not([open])');
+      if (closedDetails && !element.closest('summary')) return false;
       const style = getComputedStyle(element);
       if (style.display === 'none' || style.visibility === 'hidden') return false;
       return element.getClientRects().length > 0;
@@ -113,10 +127,23 @@ async function focusSweep() {
   const stops = [];
   let repeated = null;
   let bodyVisits = 0;
-  for (let step = 0; step < count + 8; step += 1) {
+  for (let step = 0; step < count + 40; step += 1) {
     await tab();
     const info = JSON.parse(await evaluate(`(() => {
       const element = document.activeElement;
+      // Real preview-frame jobs settle asynchronously and trigger a full
+      // render. Re-query focusables instead of keeping detached nodes from
+      // the start of the sweep, which made the audit stop with zero stops.
+      window.__ui31Focusables = [...document.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')]
+        .filter((candidate) => {
+          if (candidate.disabled || candidate.tabIndex < 0 || candidate.closest('[inert]')) return false;
+          const closedDetails = candidate.closest('details:not([open])');
+          if (closedDetails && !candidate.closest('summary')) return false;
+          const candidateStyle = getComputedStyle(candidate);
+          return candidateStyle.display !== 'none'
+            && candidateStyle.visibility !== 'hidden'
+            && candidate.getClientRects().length > 0;
+        });
       const index = window.__ui31Focusables.indexOf(element);
       const style = element ? getComputedStyle(element) : null;
       return JSON.stringify({
