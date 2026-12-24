@@ -98,7 +98,7 @@
 
 - [x] 8.1 实现 Tauri 2 桌面壳、受控 IPC 代理、最小 capability 与 R4 项目工作台信息架构（创作方案/脚本分镜/动画编辑/时间轴、素材、预览、检查、任务、交付、设置）；验证：桌面不启动第二核心、不开任意 Shell/路径/DB，项目视图通过稳定 ID 联动；R4 细部交互由 15.3/15.4 验收。进展（2026-12-18）：新增独立 `apps/desktop/src-tauri` Tauri 2.13.1 最小桌面壳，`host_request`/`workbench_context` 命令经既有 HostClient/connect_or_start 转发到唯一 Core Host，不直接访问 SQLite/Blob/Shell/任意路径；capability 仅 `core:default`；debug 构建、fmt、严格 clippy 通过，桌面进程启动冒烟保持运行 5 秒。未完成：完整 R4 工作台信息架构/真实 GUI 交互验收、Windows 安装器、代码签名、升级/回滚与 H0 设备验收；进展补记：MPL-2.0 已加入全局 allowed_licenses（440 包 cargo audit 0 漏洞、桌面 SBOM current、供应链检查通过）；release 桌面构建已通过并重建嵌入最新 workbench（4m57s，autov-desktop.exe 18,505,728 字节）；桌面壳已纳入 7 二进制部署包（含 MPL 许可/NOTICE/desktop lock/SBOM，manifest 14 文件、15 条校验和全部通过，zip SHA-256 3258026d277daf6758ce7cdf273cadd6c922f80f93f162f6d8e298e5be85f221）；解压包桌面进程 5 秒启动冒烟通过；任务保持未完成。证据见 [Tauri 桌面壳报告](../../../reports/S1-2026-12-18-v096-desktop-shell.md) 与 [二进制部署包报告](../../../reports/S1-2026-12-18-v096-binary-release-package.md)。
 - [ ] 8.2 实现普通/专家界面：无 LLM 隐藏 AI、错误显示发生什么/影响/下一步、缺失字体/素材/能力/授权/磁盘与最近 Revision/Job 恢复入口；验证：用户任务测试与无指导路径记录问题并修复，专家可查路线/授权/缓存证据。
-- [ ] 8.3 实现 CLI 共享应用契约：JSON 输出、明确退出码、`--wait` 或返回 job_id、非交互授权错误、可信审批渠道与 stderr 脱敏；验证：CLI 与桌面相同 Revision 校验和 Job 行为，离线/未授权路径结构化退出。
+- [x] 8.3 实现 CLI 共享应用契约：JSON 输出、明确退出码、`--wait` 或返回 job_id、非交互授权错误、可信审批渠道与 stderr 脱敏；验证：CLI 与桌面相同 Revision 校验和 Job 行为，离线/未授权路径结构化退出。
 - [ ] 8.4 实现 MCP 高层工具子集、Resources、统一错误、普通 Job 轮询与可选 Tasks 协商，并完成一个真实宿主 Plugin/Skill 接入；外部目录保持稳定高层工具，不逐一暴露内部函数或新增重复 inspect/execute 入口。验证：外部宿主完成目标/导入/提案/授权/生产/验收路径，断线不取消 Job，不自授权、不传大媒体。
 - [ ] 8.5 实现能力包与宿主 Skill 的安装、版本/哈希/许可/SBOM 校验、启用/禁用/卸载与历史可读处理；验证：恶意包/不兼容包被拒绝，移除可选包后历史可读、重渲染提示缺口，Base 无包仍可编辑导出。
 - [ ] 8.6 实现设置中的本地路径、缓存、模型连接、能力包、隐私与诊断入口，支持关闭遥测/远程 Provider/后台分析；验证：设置为空或不可用时核心路径仍工作，日志与诊断包默认脱敏。
