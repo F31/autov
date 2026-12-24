@@ -365,6 +365,41 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         .iter()
         .all(|record| record.job_id == started.job.job_id));
 
+    // A different frame index is a different declared RenderSpec key and must miss.
+    let changed_frame_request = PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: applied.revision_id.clone(),
+        frame_index: frame_index + 1,
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![
+            font_resource("Noto Sans SC", &font_path.to_string_lossy()).expect("font resource")
+        ],
+        actor_id: "e2e".to_owned(),
+        request_key: "preview-e2e-frame-46-cache-miss".to_owned(),
+    };
+    let changed_started = match client
+        .request(&HostRequest::PreviewFrame(changed_frame_request))
+        .expect("changed-frame preview request")
+    {
+        HostResponse::PreviewFrameStarted(started) => started,
+        other => panic!("unexpected changed-frame response: {other:?}"),
+    };
+    assert!(changed_started.created);
+    assert_ne!(changed_started.job.job_id, started.job.job_id);
+    let changed_job = wait_for_job(&mut client, &changed_started.job.job_id)
+        .expect("wait for changed-frame preview");
+    assert_eq!(changed_job.state, JobState::Succeeded);
+    match client
+        .request(&HostRequest::ListProjectJobs {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+            project_id: project_id.clone(),
+        })
+        .expect("job list after changed-frame miss")
+    {
+        HostResponse::Jobs(jobs) => assert_eq!(jobs.len(), 2),
+        other => panic!("unexpected jobs after changed-frame miss: {other:?}"),
+    }
+
     // Frames outside the primary timeline are rejected with a structured error.
     let out_of_range = PreviewFrameRequest {
         project_id: project_id.clone(),
