@@ -66,3 +66,12 @@
 - v3：用户价值文档段（137 chars）＋更严“用自己的话/2-3句/不照抄”提示 → HTTP200 1930ms/224 tokens，中文简洁改写
 - 真实 UI：同一文档摘录填入脚本分镜文本层 → 通俗化 3229ms 中文 suggestion（偏长、术语仍多）→ 采用为候选文本 → 真实 preview_change → 候选差异 → 采用候选，**v26→v27**（`G05-2026-12-24-ui-adopt-v27.json`）
 - 仍未做：真实预览帧/FFmpeg 渲染、A/B/C/D 对照与人工修订计数；G05/15.6 仍 partial
+
+## 2026-12-24 真实 FFmpeg 渲染（v27）
+
+- `autov render --project r4-remove-scene-undo-acceptance --revision rev-c2ec…-27 --fps 30 --font Microsoft YaHei=C:\Windows\Fonts\msyh.ttc`
+- job `job-f61a4d489dc7ccf6fffa6a6d` succeeded 2/2；plan `plan-937441aa82fd6945e66fb1b1`
+- rendered_video artifact `artifact-e40cfda77ae6e806854bbfad`，31,247 bytes，hash b3262ebf…f6046
+- FFprobe: h264, 1280×720, 30/1 fps, 10.0s, 300 frames
+- 真实成片证据 `reports/evidence/2026-12-24-g05-render-v27.mp4`
+- 仍未做：真实 preview_frame CLI 输出（尝试的 `preview frame` 子命令语法不接受 --frame）、A/B/C/D 对照、同素材不同目标、人工修订/再交付记录；G05/15.6 仍 partial

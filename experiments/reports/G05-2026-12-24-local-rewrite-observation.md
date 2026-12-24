@@ -34,3 +34,7 @@
 
 - 新 harness `experiments/g05/minimal-single-path.mjs` 对文档摘录做了首次真实调用：HTTP 200、4575ms、346 tokens，但返回英文翻译，未达中文改写质量标准。
 - 该结果状态 partial；未完成 UI 候选/preview_change/采用/真实渲染。
+
+## 2026-12-24 真实渲染 v27
+
+- 真实 CLI render succeeded（job-f61a4d… 2/2），MP4 31,247 bytes b3262e…，ffprobe 1280x720 30fps 10s 300 frames；成片在 reports/evidence/2026-12-24-g05-render-v27.mp4
