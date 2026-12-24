@@ -62,3 +62,7 @@ WorkBuddy 的 `180c9db` 已实现 preview_frame Host/bridge/controller，但 `cr
 2. timeout/reset 未取消 preview job；controller retry 未接 UI。
 3. 字体 allowlist 仅 4 个系统字体 + env 覆盖，不是通用注册表；不可用 family 仍回退。
 4. 官方 Tauri 视觉基线未重拍；新 UI + 真帧需要再跑 gate/axe；main 尚未更新到 180c9db 后续修复。
+
+## 后续：#2/#3 的语义/取消/重试
+
+见 [preview cancel/retry](S1-2026-12-24-v096-preview-cancel-retry.md)：真实帧暂标为“镜头起始”（未实现 playhead->frame 映射前不误导）；controller 在 reset/过期/超时/异常时 best-effort cancelJob；stage 对 timeout/failed 显示“重试真实帧”。

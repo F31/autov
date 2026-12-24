@@ -54,6 +54,18 @@ export function createPreviewFrameController({
     return true;
   }
 
+  function cancelEntry(entry) {
+    if (!entry || entry.cancelRequested || typeof entry.jobId !== "string" || entry.jobId === "") return;
+    if (typeof bridge?.cancelJob !== "function") return;
+    entry.cancelRequested = true;
+    try {
+      const pending = bridge.cancelJob({ jobId: entry.jobId });
+      if (pending && typeof pending.catch === "function") pending.catch(() => {});
+    } catch {
+      // Cancellation is best-effort; the job's own lease/terminal state remains authoritative.
+    }
+  }
+
   function resolveFonts() {
     try {
       return typeof getFonts === "function" ? getFonts() : getFonts;
@@ -100,6 +112,7 @@ export function createPreviewFrameController({
     }
     const startedAt = now();
     let phase = "request";
+    let jobId = "";
     try {
       const started = await bridge.previewFrame({
         actorId: request.actorId,
@@ -110,14 +123,19 @@ export function createPreviewFrameController({
         fonts: request.fonts,
         requestKey: request.requestKey
       });
-      if (!isCurrent(entry, projectId, myEpoch)) return;
-      const jobId = typeof started?.job?.job_id === "string" ? started.job.job_id : "";
+      jobId = typeof started?.job?.job_id === "string" ? started.job.job_id : "";
       if (jobId === "") {
-        settle(entry, projectId, myEpoch, { state: "failed", reason: "request" });
+        if (isCurrent(entry, projectId, myEpoch)) {
+          settle(entry, projectId, myEpoch, { state: "failed", reason: "request" });
+        }
         return;
       }
       entry.planId = typeof started.plan_id === "string" ? started.plan_id : null;
       entry.jobId = jobId;
+      if (!isCurrent(entry, projectId, myEpoch)) {
+        cancelEntry(entry);
+        return;
+      }
       phase = "job";
       let job = started.job;
       for (let poll = 0; ; poll += 1) {
@@ -130,7 +148,10 @@ export function createPreviewFrameController({
           return;
         }
         const result = await bridge.getJobResult({ jobId });
-        if (!isCurrent(entry, projectId, myEpoch)) return;
+        if (!isCurrent(entry, projectId, myEpoch)) {
+          cancelEntry(entry);
+          return;
+        }
         job = result?.job ?? job;
         const artifacts = Array.isArray(result?.artifacts) ? result.artifacts : [];
         const frame = artifacts.find((view) => view?.artifact?.kind === "preview_frame");
@@ -164,6 +185,7 @@ export function createPreviewFrameController({
           return;
         }
         if (poll + 1 >= maxPolls || now() - startedAt >= timeoutMs) {
+          cancelEntry(entry);
           settle(entry, projectId, myEpoch, { state: "timeout", reason: "timeout" });
           return;
         }
@@ -171,6 +193,7 @@ export function createPreviewFrameController({
         if (!isCurrent(entry, projectId, myEpoch)) return;
       }
     } catch (error) {
+      if (phase === "job" && jobId !== "") cancelEntry(entry);
       settle(entry, projectId, myEpoch, {
         state: "failed",
         reason: phase === "request" ? "request" : "job",
@@ -235,11 +258,14 @@ export function createPreviewFrameController({
       entries.delete(key);
     }
     const entry = ensure({ projectId, revisionId, frameIndex, fps });
-    if (entry && entry.state !== "loading") render();
+    if (entry) render();
     return entry;
   }
 
   function reset() {
+    for (const entry of entries.values()) {
+      if (entry.state === "loading") cancelEntry(entry);
+    }
     epoch += 1;
     entries.clear();
   }

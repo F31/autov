@@ -994,6 +994,15 @@ export function createWorkbench({
           previewFrame: previewFrameEntry,
           revisionState: revisionController.state,
           unsupportedTrackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
+          onRetryPreviewFrame: () => {
+            if (!previewFrameEntry || !context.projectId) return;
+            previewFrameController.retry({
+              projectId: context.projectId,
+              revisionId: previewFrameEntry.revisionId,
+              frameIndex: previewFrameEntry.frameIndex,
+              fps: previewFrameEntry.fps
+            });
+          },
           onSelectLayer: (layerId) => {
             if (!selectedScene) return;
             context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });

@@ -2664,9 +2664,18 @@ test("stage canvas distinguishes real preview frames from the approximate editor
   const failedStatus = flattenNodes(failedToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.frameFallback");
   assert.ok(failedStatus);
   assert.equal(failedStatus.className, "preview-status badge badge-warn");
-  const [timeoutToolbar, timeoutStage] = base({ revisionState: "ready", previewFrame: { state: "timeout", reason: "timeout" } });
+  let retried = 0;
+  const [timeoutToolbar, timeoutStage] = base({
+    revisionState: "ready",
+    previewFrame: { state: "timeout", reason: "timeout" },
+    onRetryPreviewFrame: () => { retried += 1; }
+  });
   assert.ok(flattenNodes(timeoutToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.frameFallback"));
   assert.equal(flattenNodes(timeoutStage).some((node) => node.className === "preview-layer text"), true);
+  const retryFrame = flattenNodes(timeoutToolbar).find((node) => node.className === "preview-retry");
+  assert.ok(retryFrame);
+  retryFrame.click();
+  assert.equal(retried, 1);
 
   // A bridge without preview_frame support (or a session without fonts) stays
   // on the plain approximate preview instead of claiming a failed frame.

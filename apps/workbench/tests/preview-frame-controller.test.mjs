@@ -192,6 +192,7 @@ test("preview frame controller records request and job errors as structured fall
 test("preview frame controller times out while a job keeps running", async () => {
   let clock = 0;
   let resultCalls = 0;
+  const cancelled = [];
   const { controller } = makeController({
     bridge: {
       async previewFrame() {
@@ -200,7 +201,8 @@ test("preview frame controller times out while a job keeps running", async () =>
       async getJobResult() {
         resultCalls += 1;
         return { job: { job_id: "job-1", state: "running" }, artifacts: [] };
-      }
+      },
+      async cancelJob({ jobId }) { cancelled.push(jobId); }
     },
     now: () => clock,
     sleep: async (ms) => { clock += ms; },
@@ -213,6 +215,7 @@ test("preview frame controller times out while a job keeps running", async () =>
   assert.equal(entry.state, "timeout");
   assert.equal(entry.reason, "timeout");
   assert.equal(resultCalls, 4);
+  assert.deepEqual(cancelled, ["job-1"]);
 });
 
 test("preview frame controller retries a failed frame and drops stale responses after reset or project switch", async () => {
@@ -247,11 +250,13 @@ test("preview frame controller retries a failed frame and drops stale responses 
 
   let resolveStarted;
   let renders = 0;
+  const resetCancelled = [];
   const stale = makeController({
     render: () => { renders += 1; },
     bridge: {
       previewFrame: () => new Promise((resolve) => { resolveStarted = resolve; }),
-      async getJobResult() { return { job: { job_id: "job-1", state: "succeeded" }, artifacts: [] }; }
+      async getJobResult() { return { job: { job_id: "job-1", state: "succeeded" }, artifacts: [] }; },
+      async cancelJob({ jobId }) { resetCancelled.push(jobId); }
     }
   });
   stale.controller.ensure({ projectId: "p1", revisionId: "r7", frameIndex: 0, fps: FPS });
@@ -262,14 +267,17 @@ test("preview frame controller retries a failed frame and drops stale responses 
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(stale.controller.size, 0);
   assert.equal(renders, 0);
+  assert.deepEqual(resetCancelled, ["job-1"]);
 
   let resolveLate;
   let lateRenders = 0;
+  const switchCancelled = [];
   const switched = makeController({
     render: () => { lateRenders += 1; },
     bridge: {
       previewFrame: () => new Promise((resolve) => { resolveLate = resolve; }),
-      async getJobResult() { return { job: { job_id: "job-1", state: "succeeded" }, artifacts: [] }; }
+      async getJobResult() { return { job: { job_id: "job-1", state: "succeeded" }, artifacts: [] }; },
+      async cancelJob({ jobId }) { switchCancelled.push(jobId); }
     }
   });
   switched.controller.ensure({ projectId: "p1", revisionId: "r7", frameIndex: 0, fps: FPS });
@@ -279,5 +287,6 @@ test("preview frame controller retries a failed frame and drops stale responses 
   resolveLate({ plan_id: "plan-1", job: { job_id: "job-1", state: "queued" }, created: true });
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(lateRenders, 0);
+  assert.deepEqual(switchCancelled, ["job-1"]);
   assert.equal(switched.controller.entryFor({ revisionId: "r7", frameIndex: 0, fps: FPS }).state, "loading");
 });

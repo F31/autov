@@ -30,6 +30,7 @@ export function renderStageCanvas({
   previewFrame = null,
   revisionState = "ready",
   unsupportedTrackCount = 0,
+  onRetryPreviewFrame = null,
   onSelectLayer
 }) {
   const stageToolbar = element(document, "div");
@@ -94,6 +95,17 @@ export function renderStageCanvas({
   previewStatus.setAttribute("data-preview-source", frameReady ? "frame" : "approx");
   previewStatus.append(element(document, "span", copy(statusKey, { count: unsupportedTrackCount })));
   meta.append(previewStatus);
+  if (
+    typeof onRetryPreviewFrame === "function"
+    && (frameEntry?.state === "timeout"
+      || (frameEntry?.state === "failed" && !["unsupported", "fonts"].includes(frameEntry.reason)))
+  ) {
+    const retry = element(document, "button", copy("stage.previewRetryFrame"));
+    retry.type = "button";
+    retry.className = "preview-retry";
+    retry.addEventListener("click", () => onRetryPreviewFrame());
+    meta.append(retry);
+  }
   stageToolbar.append(meta);
 
   const stage = element(document, "div");
