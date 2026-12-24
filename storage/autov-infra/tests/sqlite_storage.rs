@@ -1501,3 +1501,52 @@ fn segment_cache_repository_round_trips_and_deletes() -> CoreResult<()> {
     })?;
     Ok(())
 }
+
+#[test]
+fn execution_record_repository_round_trips_miss_and_hit() -> CoreResult<()> {
+    use autov_contracts::job::ExecutionRecord;
+    let temp = TempDir::new("sqlite-execution-records");
+    let database_path = temp.path().join("workspace.sqlite");
+    let job_id = JobId::new("execution-job")?;
+    let base = ExecutionRecord {
+        job_id: job_id.clone(),
+        plan_hash: ContentHash::from_bytes(b"plan"),
+        node_id: NodeId::new("render-node")?,
+        attempt_no: 1,
+        lease_epoch: 7,
+        actual_provider: "skia-scene2d".to_owned(),
+        actual_route: "local".to_owned(),
+        actual_cache_hit: false,
+        input_output_hashes: vec![
+            ContentHash::from_bytes(b"input-a"),
+            ContentHash::from_bytes(b"input-b"),
+        ],
+        actual_duration_ms: Some(123),
+        resource_use: Some("cpu:2".to_owned()),
+        billed_or_unknown_cost: 0,
+        cost_unknown: false,
+        diagnostic_refs: vec![ContentHash::from_bytes(b"diag-a")],
+    };
+    let mut hit = base.clone();
+    hit.actual_cache_hit = true;
+    hit.actual_duration_ms = Some(0);
+    hit.resource_use = None;
+    let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+    unit_of_work.transaction(&mut |repositories| {
+        repositories
+            .execution_records()
+            .insert_execution_record(&base, 1)?;
+        repositories
+            .execution_records()
+            .insert_execution_record(&hit, 2)?;
+        repositories
+            .execution_records()
+            .insert_execution_record(&hit, 3)?;
+        let records = repositories
+            .execution_records()
+            .list_execution_records(&job_id)?;
+        assert_eq!(records, vec![base.clone(), hit.clone()]);
+        Ok(())
+    })?;
+    Ok(())
+}

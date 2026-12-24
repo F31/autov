@@ -22,6 +22,25 @@ CREATE TABLE segment_cache (
     created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0)
 );
 CREATE INDEX segment_cache_created_idx ON segment_cache (created_at_ms);
+CREATE TABLE job_execution_records (
+    job_id TEXT NOT NULL,
+    plan_hash TEXT NOT NULL CHECK (length(plan_hash) = 64),
+    node_id TEXT NOT NULL,
+    attempt_no INTEGER NOT NULL CHECK (attempt_no >= 0),
+    lease_epoch INTEGER NOT NULL CHECK (lease_epoch >= 0),
+    actual_provider TEXT NOT NULL,
+    actual_route TEXT NOT NULL,
+    actual_cache_hit INTEGER NOT NULL CHECK (actual_cache_hit IN (0, 1)),
+    input_output_hashes_json TEXT NOT NULL,
+    actual_duration_ms INTEGER,
+    resource_use TEXT,
+    billed_or_unknown_cost INTEGER NOT NULL,
+    cost_unknown INTEGER NOT NULL CHECK (cost_unknown IN (0, 1)),
+    diagnostic_refs_json TEXT NOT NULL,
+    recorded_at_ms INTEGER NOT NULL CHECK (recorded_at_ms > 0),
+    PRIMARY KEY (job_id, node_id, attempt_no, lease_epoch, actual_cache_hit)
+);
+CREATE INDEX job_execution_records_job_idx ON job_execution_records (job_id, recorded_at_ms);
 ";
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
@@ -68,7 +87,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("count schema tables");
-        assert_eq!(table_count, 40, "schema_migrations plus 39 active tables");
+        assert_eq!(table_count, 41, "schema_migrations plus 40 active tables");
 
         let asset_kind_column: i64 = connection
             .query_row(
@@ -98,6 +117,7 @@ mod tests {
             "content_asset_references",
             "content_asset_reference_requests",
             "segment_cache",
+            "job_execution_records",
         ] {
             let count: i64 = connection
                 .query_row(

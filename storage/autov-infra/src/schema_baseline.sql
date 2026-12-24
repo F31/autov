@@ -526,3 +526,25 @@ CREATE TABLE segment_cache (
 
 CREATE INDEX segment_cache_created_idx
     ON segment_cache (created_at_ms);
+
+CREATE TABLE job_execution_records (
+    job_id TEXT NOT NULL,
+    plan_hash TEXT NOT NULL CHECK (length(plan_hash) = 64),
+    node_id TEXT NOT NULL,
+    attempt_no INTEGER NOT NULL CHECK (attempt_no >= 0),
+    lease_epoch INTEGER NOT NULL CHECK (lease_epoch >= 0),
+    actual_provider TEXT NOT NULL,
+    actual_route TEXT NOT NULL,
+    actual_cache_hit INTEGER NOT NULL CHECK (actual_cache_hit IN (0, 1)),
+    input_output_hashes_json TEXT NOT NULL,
+    actual_duration_ms INTEGER,
+    resource_use TEXT,
+    billed_or_unknown_cost INTEGER NOT NULL,
+    cost_unknown INTEGER NOT NULL CHECK (cost_unknown IN (0, 1)),
+    diagnostic_refs_json TEXT NOT NULL,
+    recorded_at_ms INTEGER NOT NULL CHECK (recorded_at_ms > 0),
+    PRIMARY KEY (job_id, node_id, attempt_no, lease_epoch, actual_cache_hit)
+);
+
+CREATE INDEX job_execution_records_job_idx
+    ON job_execution_records (job_id, recorded_at_ms);

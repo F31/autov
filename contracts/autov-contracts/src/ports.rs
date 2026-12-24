@@ -21,7 +21,7 @@ use crate::ids::{
     ArtifactId, AssetId, DraftId, GrantId, ImportSessionId, JobId, KnowledgeEntryId, LeaseId,
     NamedVersionId, NodeId, PackId, PlanId, ProjectId, ProposalId, RevisionId, WorkspaceId,
 };
-use crate::job::{Job, JobNodeAttempt, Lease, RemoteOperation};
+use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec};
@@ -98,6 +98,7 @@ pub trait Repositories {
     fn delivery(&mut self) -> &mut dyn DeliveryRepository;
     fn capabilities(&mut self) -> &mut dyn CapabilityRepository;
     fn segment_cache(&mut self) -> &mut dyn SegmentCacheRepository;
+    fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository;
 }
 
 pub trait UnitOfWork {
@@ -429,6 +430,15 @@ pub trait SegmentCacheRepository {
         -> CoreResult<Option<StoredSegmentCacheEntry>>;
     fn insert_segment_cache(&mut self, entry: &StoredSegmentCacheEntry) -> CoreResult<()>;
     fn delete_segment_cache(&mut self, cache_key: &str) -> CoreResult<bool>;
+}
+
+pub trait ExecutionRecordRepository {
+    fn insert_execution_record(
+        &mut self,
+        record: &ExecutionRecord,
+        recorded_at_ms: i64,
+    ) -> CoreResult<()>;
+    fn list_execution_records(&mut self, job_id: &JobId) -> CoreResult<Vec<ExecutionRecord>>;
 }
 
 /// Transactional event outbox. `insert_event` shares the caller's UoW

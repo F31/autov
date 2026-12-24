@@ -36,14 +36,15 @@ use autov_contracts::ids::{
     WorkspaceId,
 };
 use autov_contracts::job::{
-    AttemptState, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease, RemoteOperation,
+    AttemptState, ExecutionRecord, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
+    RemoteOperation,
 };
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
-    CapabilityRepository, ContentRepository, DeliveryRepository, IdempotencyRepository,
-    JobRepository, OutboxRepository, PlanRepository, PolicyRepository, ProjectRepository,
-    Repositories, RevisionRepository, SegmentCacheRepository, StoredIdempotency,
+    CapabilityRepository, ContentRepository, DeliveryRepository, ExecutionRecordRepository,
+    IdempotencyRepository, JobRepository, OutboxRepository, PlanRepository, PolicyRepository,
+    ProjectRepository, Repositories, RevisionRepository, SegmentCacheRepository, StoredIdempotency,
     StoredSegmentCacheEntry,
 };
 use autov_contracts::project::{
@@ -110,6 +111,10 @@ impl Repositories for SqliteRepositories<'_, '_> {
     }
 
     fn segment_cache(&mut self) -> &mut dyn SegmentCacheRepository {
+        self
+    }
+
+    fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository {
         self
     }
 }
@@ -4409,5 +4414,137 @@ impl SegmentCacheRepository for SqliteRepositories<'_, '_> {
             )
             .map_err(|error| sqlite_error("delete segment cache", error))?;
         Ok(deleted > 0)
+    }
+}
+
+impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
+    fn insert_execution_record(
+        &mut self,
+        record: &ExecutionRecord,
+        recorded_at_ms: i64,
+    ) -> CoreResult<()> {
+        let input_output_hashes =
+            encode_json(&record.input_output_hashes, "execution input/output hashes")?;
+        let diagnostic_refs = encode_json(&record.diagnostic_refs, "execution diagnostic refs")?;
+        let actual_duration_ms = record
+            .actual_duration_ms
+            .map(|value| to_sql_unsigned(value, "execution actual duration"))
+            .transpose()?;
+        self.transaction
+            .execute(
+                "INSERT OR IGNORE INTO job_execution_records (
+                    job_id, plan_hash, node_id, attempt_no, lease_epoch, actual_provider,
+                    actual_route, actual_cache_hit, input_output_hashes_json, actual_duration_ms,
+                    resource_use, billed_or_unknown_cost, cost_unknown, diagnostic_refs_json,
+                    recorded_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                params![
+                    record.job_id.as_str(),
+                    record.plan_hash.as_str(),
+                    record.node_id.as_str(),
+                    i64::from(record.attempt_no),
+                    to_sql_unsigned(record.lease_epoch, "execution lease epoch")?,
+                    record.actual_provider.as_str(),
+                    record.actual_route.as_str(),
+                    if record.actual_cache_hit {
+                        1_i64
+                    } else {
+                        0_i64
+                    },
+                    input_output_hashes.as_str(),
+                    actual_duration_ms,
+                    record.resource_use.as_deref(),
+                    record.billed_or_unknown_cost,
+                    if record.cost_unknown { 1_i64 } else { 0_i64 },
+                    diagnostic_refs.as_str(),
+                    recorded_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert execution record", error))?;
+        Ok(())
+    }
+
+    fn list_execution_records(&mut self, job_id: &JobId) -> CoreResult<Vec<ExecutionRecord>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT job_id, plan_hash, node_id, attempt_no, lease_epoch, actual_provider,
+                        actual_route, actual_cache_hit, input_output_hashes_json,
+                        actual_duration_ms, resource_use, billed_or_unknown_cost, cost_unknown,
+                        diagnostic_refs_json
+                 FROM job_execution_records
+                 WHERE job_id = ?1
+                 ORDER BY node_id, attempt_no, lease_epoch, actual_cache_hit",
+            )
+            .map_err(|error| sqlite_error("prepare execution record list", error))?;
+        let rows = statement
+            .query_map(params![job_id.as_str()], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, i64>(3)?,
+                    row.get::<_, i64>(4)?,
+                    row.get::<_, String>(5)?,
+                    row.get::<_, String>(6)?,
+                    row.get::<_, i64>(7)?,
+                    row.get::<_, String>(8)?,
+                    row.get::<_, Option<i64>>(9)?,
+                    row.get::<_, Option<String>>(10)?,
+                    row.get::<_, i64>(11)?,
+                    row.get::<_, i64>(12)?,
+                    row.get::<_, String>(13)?,
+                ))
+            })
+            .map_err(|error| sqlite_error("query execution records", error))?;
+        let mut records = Vec::new();
+        for row in rows {
+            let (
+                job_id,
+                plan_hash,
+                node_id,
+                attempt_no,
+                lease_epoch,
+                actual_provider,
+                actual_route,
+                actual_cache_hit,
+                input_output_hashes_json,
+                actual_duration_ms,
+                resource_use,
+                billed_or_unknown_cost,
+                cost_unknown,
+                diagnostic_refs_json,
+            ) = row.map_err(|error| sqlite_error("read execution record", error))?;
+            let input_output_hashes: Vec<ContentHash> =
+                parse_stored_json(input_output_hashes_json, 8)
+                    .map_err(|error| sqlite_error("parse execution input/output hashes", error))?;
+            let diagnostic_refs: Vec<ContentHash> = parse_stored_json(diagnostic_refs_json, 13)
+                .map_err(|error| sqlite_error("parse execution diagnostic refs", error))?;
+            let actual_duration_ms = actual_duration_ms
+                .map(|value| {
+                    parse_u64(value, 9)
+                        .map_err(|error| sqlite_error("parse execution actual duration", error))
+                })
+                .transpose()?;
+            records.push(ExecutionRecord {
+                job_id: JobId::new(job_id)?,
+                plan_hash: ContentHash::new(plan_hash)?,
+                node_id: NodeId::new(node_id)?,
+                attempt_no: parse_u32(attempt_no, 3)
+                    .map_err(|error| sqlite_error("parse execution attempt", error))?,
+                lease_epoch: parse_u64(lease_epoch, 4)
+                    .map_err(|error| sqlite_error("parse execution lease epoch", error))?,
+                actual_provider,
+                actual_route,
+                actual_cache_hit: actual_cache_hit != 0,
+                input_output_hashes,
+                actual_duration_ms,
+                resource_use,
+                billed_or_unknown_cost,
+                cost_unknown: cost_unknown != 0,
+                diagnostic_refs,
+            });
+        }
+        Ok(records)
     }
 }
