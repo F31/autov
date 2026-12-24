@@ -1,6 +1,7 @@
 use autov_app::files::font_resource;
 use autov_contracts::api::{
-    HostHandshakeRequest, HostRequest, HostResponse, PreviewFrameRequest, HOST_PROTOCOL_VERSION,
+    CreateProductionPlanRequest, HostHandshakeRequest, HostRequest, HostResponse,
+    PreviewFrameRequest, StartJobRequest, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::content::ArtifactKind;
 use autov_contracts::ids::{JobId, ProjectId, WorkspaceId};
@@ -429,5 +430,90 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
             );
         }
         other => panic!("out-of-range preview must fail: {other:?}"),
+    }
+
+    if std::env::var_os("AUTOV_FFMPEG").is_some() {
+        let render_plan = match client
+            .request(&HostRequest::CreateProductionPlan(
+                CreateProductionPlanRequest {
+                    project_id: project_id.clone(),
+                    revision_id: Some(applied.revision_id.clone()),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    fonts: vec![font_resource("Noto Sans SC", &font_path.to_string_lossy())
+                        .expect("font resource")],
+                    video_codec: None,
+                },
+            ))
+            .expect("create production plan")
+        {
+            HostResponse::Plan(plan) => plan,
+            other => panic!("unexpected production plan response: {other:?}"),
+        };
+        let render_started = match client
+            .request(&HostRequest::StartProduction(StartJobRequest {
+                plan_id: render_plan.plan_id.clone(),
+                actor: "e2e".to_owned(),
+                idempotency_key: "e2e-render-cache-miss".to_owned(),
+                grant_ids: Vec::new(),
+            }))
+            .expect("start production")
+        {
+            HostResponse::JobStarted(started) => started,
+            other => panic!("unexpected start-production response: {other:?}"),
+        };
+        assert!(render_started.created);
+        let render_job =
+            wait_for_job(&mut client, &render_started.job.job_id).expect("wait for production job");
+        assert_eq!(
+            render_job.state,
+            JobState::Succeeded,
+            "terminal reason: {:?}",
+            render_job.terminal_reason
+        );
+        let render_result = match client
+            .request(&HostRequest::GetJobResult {
+                job_id: render_job.job_id.clone(),
+            })
+            .expect("production job result")
+        {
+            HostResponse::JobResult(result) => result,
+            other => panic!("unexpected production result: {other:?}"),
+        };
+        assert!(render_result
+            .artifacts
+            .iter()
+            .any(|view| view.artifact.kind == ArtifactKind::RenderedVideo));
+
+        let render_plan_again = match client
+            .request(&HostRequest::CreateProductionPlan(
+                CreateProductionPlanRequest {
+                    project_id: project_id.clone(),
+                    revision_id: Some(applied.revision_id.clone()),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    fonts: vec![font_resource("Noto Sans SC", &font_path.to_string_lossy())
+                        .expect("font resource")],
+                    video_codec: None,
+                },
+            ))
+            .expect("create production plan again")
+        {
+            HostResponse::Plan(plan) => plan,
+            other => panic!("unexpected production plan response: {other:?}"),
+        };
+        let render_hit = match client
+            .request(&HostRequest::StartProduction(StartJobRequest {
+                plan_id: render_plan_again.plan_id.clone(),
+                actor: "e2e".to_owned(),
+                idempotency_key: "e2e-render-cache-hit".to_owned(),
+                grant_ids: Vec::new(),
+            }))
+            .expect("start production cache hit")
+        {
+            HostResponse::JobStarted(started) => started,
+            other => panic!("unexpected start-production hit response: {other:?}"),
+        };
+        assert!(!render_hit.created);
+        assert_eq!(render_hit.job.job_id, render_started.job.job_id);
+        assert_eq!(render_hit.job.state, JobState::Succeeded);
     }
 }

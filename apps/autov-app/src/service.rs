@@ -55,7 +55,7 @@ pub struct HostService {
     trusted_approver: Option<PathBuf>,
 }
 
-fn record_preview_cache_audit(
+fn record_cache_execution_audit(
     uow: &mut SqliteUnitOfWork,
     job: &autov_contracts::job::Job,
     plan: &autov_contracts::plan::PlanEnvelope,
@@ -831,7 +831,7 @@ impl HostService {
                     if let Some(entry) = cached {
                         if let Some(job) = job::get_job(&mut uow, &entry.job_id)? {
                             if job.state == JobState::Succeeded {
-                                record_preview_cache_audit(
+                                record_cache_execution_audit(
                                     &mut uow,
                                     &job,
                                     &plan,
@@ -1014,6 +1014,40 @@ impl HostService {
             }
             HostRequest::StartProduction(request) => {
                 let mut uow = self.open_uow()?;
+                if let Some(plan_envelope) = plan::get_plan(&mut uow, &request.plan_id)? {
+                    if plan_envelope.contract.purpose
+                        == autov_contracts::plan::PlanPurpose::Production
+                    {
+                        if let Some(manifest) =
+                            autov_core::segment_cache::manifest_from_production_plan(
+                                &plan_envelope,
+                            )?
+                        {
+                            let cache_key = manifest.cache_key()?;
+                            let cached = within_transaction(&mut uow, |repositories| {
+                                repositories.segment_cache().get_segment_cache(&cache_key)
+                            })?;
+                            if let Some(entry) = cached {
+                                if let Some(job) = job::get_job(&mut uow, &entry.job_id)? {
+                                    if job.state == JobState::Succeeded {
+                                        record_cache_execution_audit(
+                                            &mut uow,
+                                            &job,
+                                            &plan_envelope,
+                                            &manifest,
+                                            &entry.content_hash,
+                                            true,
+                                        )?;
+                                        return Ok(HostResponse::JobStarted(JobStarted {
+                                            job,
+                                            created: false,
+                                        }));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 let started = plan::start_production(
                     &mut uow,
                     &request.plan_id,
@@ -1663,7 +1697,48 @@ impl HostService {
                             within_transaction(&mut uow, |repositories| {
                                 repositories.segment_cache().insert_segment_cache(&entry)
                             })?;
-                            record_preview_cache_audit(
+                            record_cache_execution_audit(
+                                &mut uow,
+                                &result.job,
+                                &plan_envelope,
+                                &manifest,
+                                &entry.content_hash,
+                                false,
+                            )?;
+                        }
+                    }
+                }
+            }
+            let video_artifact = result.artifacts.iter().find(|view| {
+                view.artifact.kind == autov_contracts::content::ArtifactKind::RenderedVideo
+            });
+            if let Some(video_artifact) = video_artifact {
+                if let Some(plan_envelope) =
+                    autov_core::plan::get_plan(&mut uow, &result.job.plan_id)?
+                {
+                    if plan_envelope.contract.purpose
+                        == autov_contracts::plan::PlanPurpose::Production
+                    {
+                        if let Some(manifest) =
+                            autov_core::segment_cache::manifest_from_production_plan(
+                                &plan_envelope,
+                            )?
+                        {
+                            let entry = autov_contracts::ports::StoredSegmentCacheEntry {
+                                cache_key: manifest.cache_key()?,
+                                dependency_json: autov_contracts::canonical::canonical_json(
+                                    &manifest,
+                                )?,
+                                job_id: result.job.job_id.clone(),
+                                artifact_id: video_artifact.artifact.artifact_id.clone(),
+                                content_hash: video_artifact.artifact.content_hash.clone(),
+                                plan_node_id: manifest.plan_node_id.clone(),
+                                created_at_ms: SystemClock.now_ms(),
+                            };
+                            within_transaction(&mut uow, |repositories| {
+                                repositories.segment_cache().insert_segment_cache(&entry)
+                            })?;
+                            record_cache_execution_audit(
                                 &mut uow,
                                 &result.job,
                                 &plan_envelope,

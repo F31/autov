@@ -80,6 +80,63 @@ pub fn manifest_from_plan(plan: &PlanEnvelope) -> CoreResult<Option<DependencyMa
     }))
 }
 
+/// Conservative whole-plan manifest for production caching: the plan's
+/// canonical hash covers every node/spec/output, while assets and fonts are
+/// listed as explicit refs. Observed reads remain audit-only.
+pub fn manifest_from_production_plan(
+    plan: &PlanEnvelope,
+) -> CoreResult<Option<DependencyManifest>> {
+    let mut refs = Vec::new();
+    let mut render_node_id = None;
+    for node in &plan.contract.graph.nodes {
+        if let NodeParameters::RenderScene2D { spec } = &node.parameters {
+            render_node_id.get_or_insert_with(|| node.node_id.clone());
+            for font in &spec.fonts {
+                refs.push(DependencyRef {
+                    kind: "font".to_owned(),
+                    id: font.family.clone(),
+                    content_hash: font.sha256.clone(),
+                });
+            }
+        }
+    }
+    let Some(render_node_id) = render_node_id else {
+        return Ok(None);
+    };
+    for (id, hash) in &plan.contract.input_asset_hashes {
+        refs.push(DependencyRef {
+            kind: "asset".to_owned(),
+            id: id.clone(),
+            content_hash: hash.clone(),
+        });
+    }
+    let provider_fingerprint = autov_contracts::canonical::canonical_hash(&(
+        &plan.contract.provider_builds,
+        &plan.contract.adapter_hashes,
+        &plan.contract.compiler_version,
+        &plan.contract.rule_version,
+        &plan.contract.relevant_capability_snapshot_hash,
+    ))?;
+    let output_contracts = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .map(|node| &node.output_contract)
+        .collect::<Vec<_>>();
+    Ok(Some(DependencyManifest {
+        schema_version: 1,
+        plan_node_id: render_node_id,
+        refs,
+        spec_hash: plan.canonical_plan_hash.clone(),
+        provider_fingerprint,
+        output_contract_hash: ContentHash::new(autov_contracts::canonical::canonical_hash(
+            &output_contracts,
+        )?)?,
+        upstream_hashes: plan.contract.input_asset_hashes.values().cloned().collect(),
+    }))
+}
+
 impl SegmentCache {
     pub fn lookup(
         &mut self,
