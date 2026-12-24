@@ -108,3 +108,11 @@
 - 没有 review recipe / 组件组合选择，也没有分别的真实 UI/渲染
 - **不满足 G05 第3场景（同素材不同目标），质量失败；15.6 仍未勾选**
 - 结果：`experiments/reports/G05-2026-12-24-dual-goal-probe.json`
+
+## 2026-12-24 局部修改：镜头时长 v28
+
+- UI 将场景时长 5.00s → 6.00s → “预演时长修改” → 候选抽屉 “修改镜头时长 5.00→6.00 / 1对象 1场景 0警告” → 采用，**v27→v28**
+- 真实 render v28：job-062c11cf5b3e3df2b34967b0 succeeded 2/2，artifact-23522ae9780e080d3e5b177e，31,787 bytes，hash 18261ea0…bd4e6
+- ffprobe：11.000s、330 frames、1280×720、30fps；与 +1s 时长改动一致
+- 证据：`experiments/reports/G05-2026-12-24-duration-change.json`、`...render-v28.json`、`reports/evidence/2026-12-24-g05-render-v28.mp4`
+- 仍未做完整 G05 同素材不同目标/缺口拒绝/正式 A/B/C/D；15.6 未勾选
