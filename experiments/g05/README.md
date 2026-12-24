@@ -91,3 +91,12 @@
 - 已加 `--frame` 白名单并加 `preview_frame_accepts_frame_option` 回归测试；`cargo fmt --all -- --check` 通过
 - `cargo test -p autov-app --bin autov ...` 无法编译：skia-bindings 0.159.0 找不到 LLVM/clang-cl；winget LLVM 安装长时间无结果已取消，LLVM 不存在
 - **未构建新 autov.exe、未重试真实 preview frame 成功**：此修复待 LLVM/构建环境恢复后验证，不宣称 preview 完成
+
+## 2026-12-24 preview frame CLI 修复已验证
+
+- `--frame` 白名单修复经 `cargo test -p autov-app --bin autov preview_frame_accepts_frame_option` 验证：1 passed
+- 用 target/llvm23 LLVM 与 target/curl-home ssl-no-revoke 成功 release build; dist autov.exe 已更新
+- 真实 `autov preview frame` v27 frame0/30fps/Microsoft YaHei 返回 job `job-35abf970bd49d773c5d6229f` succeeded 1/1
+- PNG artifact-9e8bf21eb72e9599ed283b58，5,323 bytes，content_hash 49cd7d445d4c828c5354e4bebe708199d7b4ab44af37022a1ac935b7f5efa7be
+- 证据：`reports/evidence/2026-12-24-g05-preview-frame-v27.png` 与 `experiments/reports/G05-2026-12-24-preview-frame-v27.json`
+- 15.6 仍不勾：还需完整 G05 5类样本、正式 A/B/C/D、多目标/人工修订/再交付等
