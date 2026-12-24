@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-baseline.v1",
-  "capturedAt": "2026-12-23T14:39:15.226Z",
-  "sourceCommit": "e593660",
+  "capturedAt": "2026-12-24T01:07:37.268Z",
+  "sourceCommit": "29370c2",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -14,7 +14,7 @@
     "theme": "dark",
     "expert": false,
     "project": "R4场景删除撤销验收 ▾",
-    "revision": "Revision 21"
+    "revision": "Revision 25"
   },
   "sharedStates": {
     "current": {
@@ -24,7 +24,7 @@
       "theme": "dark",
       "expert": false,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     }
   },
   "viewports": [
@@ -34,8 +34,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-1920x1277.png",
-      "bytes": 202396,
-      "sha256": "4c0e1e918e6e56b2e385a4f102a2d26b557645aa37680c76cf30f82f3282e49f",
+      "bytes": 178758,
+      "sha256": "e86867421a5e91d4abb023722cf9966c582de40fe137a9faab61b7b4e7aad8cd",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -43,7 +43,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -106,8 +106,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-1440x900.png",
-      "bytes": 166364,
-      "sha256": "0cfb3dc855eae4109ea81f778542dba91433cf6f9ab5a93d047751d874725d81",
+      "bytes": 163619,
+      "sha256": "50f22fb77719331fcbcd65c91c07e0503e672f2111e1049011c4c17cd8f677ff",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -115,7 +115,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -178,8 +178,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-1366x768.png",
-      "bytes": 132613,
-      "sha256": "8d989804d871116f322c844b5cab889d22c9ae62646e55c29d848aa742b97610",
+      "bytes": 133132,
+      "sha256": "955405f414c05c3c92390b4cc9df765f9a42b57f1a6fe5446944a6db67d0b01b",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -187,7 +187,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -250,8 +250,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-1280x820.png",
-      "bytes": 157863,
-      "sha256": "25f7bf5e932a1eeb78eae1bc8064c9ff1ef661a5eb64f8bae20be7e50e063236",
+      "bytes": 156769,
+      "sha256": "6ab2c8c42548e04af54baf9493936947387307d3da2d7e4ba04436b68170a5c2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -259,7 +259,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -322,8 +322,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-1100x800.png",
-      "bytes": 146912,
-      "sha256": "cf51b726617c5ac2681fe0e9c4ec5c2f2198b1df2b4527b21c8f66eed7d4d5c7",
+      "bytes": 146020,
+      "sha256": "271601b45e77603fa3b4e7969b3689410c18e192e228ffd34bc0c0fbdf383d95",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -331,7 +331,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -394,8 +394,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-960x640.png",
-      "bytes": 103530,
-      "sha256": "0af5643e5dd6eb198a5877af5d3baddf567b524a99a4a11b2302171616269795",
+      "bytes": 104749,
+      "sha256": "e0615927d5c85394a30a8a449f1e805e1946f40cf54bb4e3a500af7d774ed4d2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -403,7 +403,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,

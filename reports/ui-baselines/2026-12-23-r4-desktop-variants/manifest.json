@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-matrix.v1",
-  "capturedAt": "2026-12-23T14:40:40.975Z",
-  "sourceCommit": "e593660",
+  "capturedAt": "2026-12-24T01:08:57.486Z",
+  "sourceCommit": "29370c2",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,
@@ -25,7 +25,7 @@
       "theme": "light",
       "expert": false,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     },
     "light-home": {
       "title": "映序工作台",
@@ -43,7 +43,7 @@
       "theme": "light",
       "expert": false,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     },
     "light-animation": {
       "title": "映序工作台",
@@ -52,7 +52,7 @@
       "theme": "light",
       "expert": false,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     },
     "expert-candidate": {
       "title": "映序工作台",
@@ -61,7 +61,7 @@
       "theme": "dark",
       "expert": true,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     },
     "assistant-open": {
       "title": "映序工作台",
@@ -70,7 +70,7 @@
       "theme": "dark",
       "expert": false,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     },
     "focus-theme": {
       "title": "映序工作台",
@@ -79,7 +79,7 @@
       "theme": "dark",
       "expert": false,
       "project": "R4场景删除撤销验收 ▾",
-      "revision": "Revision 21"
+      "revision": "Revision 25"
     },
     "hover-project": {
       "title": "映序工作台",
@@ -98,8 +98,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-timeline-1920x1277.png",
-      "bytes": 212114,
-      "sha256": "f312c3466625761350e5aa4e46491b7bdbea765a219aea0443ebecd0cf4cd641",
+      "bytes": 189161,
+      "sha256": "a07323aeef650f4f138b969593c040f9b175d72060a66b445c123fbfeecc5855",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -107,7 +107,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -170,8 +170,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-home-1920x1277.png",
-      "bytes": 227069,
-      "sha256": "9e33d95fa8551b5a600a3cf4d9b0d6efc64c5b8fc896a1307e25fad311f0a1a2",
+      "bytes": 226643,
+      "sha256": "e54d87495a21bd942bad2676aa5f48dae3f6402a98cca0d8c14a2b9f140cf4a5",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -224,8 +224,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-storyboard-1920x1277.png",
-      "bytes": 137229,
-      "sha256": "533ded2c85a2f1eb046e53c84c10bf98e4eabeaa4749fd4ff0381fb93445c016",
+      "bytes": 141960,
+      "sha256": "ecc91241a8f1c7942fbdb6c6a301d9289ab2f794cc609280924d86b383028a76",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -233,7 +233,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -287,8 +287,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-light-animation-1920x1277.png",
-      "bytes": 258626,
-      "sha256": "f27034ee515fac164c65bf8d2f1ee05d0007efd0cde3a6c76d09a7434ae93664",
+      "bytes": 259777,
+      "sha256": "c08f7343aedc0972200f1696649848f7fc34cea9175a6443591a21fd8bbfe65e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -296,7 +296,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -356,8 +356,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-expert-candidate-1920x1277.png",
-      "bytes": 163168,
-      "sha256": "e48b93d0c62744a6c1297e8fbc1363f59e568c84a0cfa905176779265fe987f0",
+      "bytes": 158163,
+      "sha256": "117578099a6314cd9db7e7dfecc261eb81b3e5ea6931b51692a09fc83894a390",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -365,7 +365,7 @@
         "theme": "dark",
         "expert": true,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": "修改候选",
@@ -428,8 +428,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-assistant-open-1920x1277.png",
-      "bytes": 223657,
-      "sha256": "470d7b24c00b09cef03ec4b334a0705b8f9700799932dfe7f01f3defc854b6bb",
+      "bytes": 208391,
+      "sha256": "2c076a60c20ce4d91d9d702ebdd0276e31d7297fc8900060d8b6726475287354",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -437,7 +437,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -500,8 +500,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-focus-theme-1920x1277.png",
-      "bytes": 203111,
-      "sha256": "15d0f24cdc5e7550ddcc4ce97fcacee91d5d1d3502db79e6cbb8185eb76e0534",
+      "bytes": 179455,
+      "sha256": "5d16860f309e79f31d2a14f71254e763d90d616d157e0e2d9d8ef5fa285880df",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -509,7 +509,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "theme.toggle",
         "overlays": {
           "tool": null,
@@ -572,8 +572,8 @@
       "width": 1920,
       "height": 1277,
       "screenshot": "D1-hover-project-1920x1277.png",
-      "bytes": 279869,
-      "sha256": "a474dd39ce3980a08021f920c50f403b261600f32273ca28c39e53804d0736f4",
+      "bytes": 279535,
+      "sha256": "73d5abcb37e84478881bd805d708411ff93c732b17eb2795d328993fd57aa8e9",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -626,8 +626,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-timeline-1440x900.png",
-      "bytes": 171521,
-      "sha256": "afab2fa258eb9a78112a54c9bef55d1a6a04c55871fabb744c86d3688bc9c87e",
+      "bytes": 169015,
+      "sha256": "aaffb5399363a5d1d16536ddd9dd650f4b1ba6923171360180095353dda3fa12",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -635,7 +635,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -698,8 +698,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-home-1440x900.png",
-      "bytes": 201614,
-      "sha256": "c69a18db8ef572714e0392a396a641cc0f8d431e019d94f02424476f3c6f1efa",
+      "bytes": 201744,
+      "sha256": "d776a4bb205b70379c8ee93fc0004281d8fa2abaf5ba746164c09f11ae835b4a",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -752,8 +752,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-storyboard-1440x900.png",
-      "bytes": 142498,
-      "sha256": "c1cf52a15d9f28d4cb85b453308c86a0eec23c51a32dd37dc088569c5d43a19e",
+      "bytes": 147330,
+      "sha256": "b3f5148f66bc5937440a29910ad52e7ecb68dceb3e8bd7ec9bde238f9399df16",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -761,7 +761,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -815,8 +815,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-light-animation-1440x900.png",
-      "bytes": 144683,
-      "sha256": "0155837c0156edb276b569af374d956df8409e62e44b9f7945dc1635a0651712",
+      "bytes": 146004,
+      "sha256": "1c52031332e2f42bcce7be4d37230c0186420e0b3dc837c50fe48e98296490e4",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -824,7 +824,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -884,8 +884,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-expert-candidate-1440x900.png",
-      "bytes": 144525,
-      "sha256": "4b482ce2238458b3ded18dda8c6f7e6273be5afb4864d97f4c91a135addacf42",
+      "bytes": 140002,
+      "sha256": "d47987a823fcc1b64e2393b87a85e63238a0c953b3c2186882b902bdbffef9e6",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -893,7 +893,7 @@
         "theme": "dark",
         "expert": true,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": "修改候选",
@@ -956,8 +956,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-assistant-open-1440x900.png",
-      "bytes": 189788,
-      "sha256": "7ea8f7670d68f0ee0a98913dcdc21568bd6fe74a4f0d847ad8eecdc3c8f65e97",
+      "bytes": 192820,
+      "sha256": "837e2aff97a0d7d84c25f9e0d7a6912f3e066c22b724aae9384a27cb66e01e07",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -965,7 +965,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1028,8 +1028,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-focus-theme-1440x900.png",
-      "bytes": 166996,
-      "sha256": "2f5c7ddd5aec3ef07d517568f991c8b1cb5eacc53237b8170e1d63476ccc28ed",
+      "bytes": 164282,
+      "sha256": "d95fd7c9b704596c650c722a0f00d41c34cb006a81c27de8d47be1b77bdc57a2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1037,7 +1037,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "theme.toggle",
         "overlays": {
           "tool": null,
@@ -1100,8 +1100,8 @@
       "width": 1440,
       "height": 900,
       "screenshot": "D2-hover-project-1440x900.png",
-      "bytes": 245751,
-      "sha256": "a1f971322d1a21e3f41e67776bef8ec993215805ab3a5e144566728c06038ce8",
+      "bytes": 246192,
+      "sha256": "f197b861af2a8d5bd2ae7787828eee2db46d84484d1a64a41e1c71f8ad587d40",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -1154,8 +1154,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-timeline-1366x768.png",
-      "bytes": 136888,
-      "sha256": "1405f181330eb26131b90ad9efc4351c21af5e7c3c841b04ab8e1c6de1f616a7",
+      "bytes": 138028,
+      "sha256": "ecd7578ab82354b6b2d73b2ffbe604d0cf20be314589b86aec3163153f344c03",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1163,7 +1163,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1226,8 +1226,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-home-1366x768.png",
-      "bytes": 167251,
-      "sha256": "514106e6c05a38fb5a4b03bd0ad91603c33123bf00ca0e57b9fca7d53a7e4e66",
+      "bytes": 167444,
+      "sha256": "fdc2c9847083b9fc93eb715bcc6f9c4ced50c6a9e4417a026f3b3e4ba224b0cc",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -1280,8 +1280,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-storyboard-1366x768.png",
-      "bytes": 98824,
-      "sha256": "64bc2ffa649e3a94222f5f9ec1820c2ccf068c60b69055803249b03bc4e23bbb",
+      "bytes": 103482,
+      "sha256": "6de1bfb9346895047e153bc295dbffd6af891cea71e1c06c80eff7fd10155a8f",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1289,7 +1289,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1343,8 +1343,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-light-animation-1366x768.png",
-      "bytes": 157952,
-      "sha256": "8965dc01f1bef05c8e11d1cba7548727210ca69702c9399612a82b5769f33215",
+      "bytes": 159766,
+      "sha256": "f0cce4ce85cbb55a64743b9bd43e105ccc290e9638498a4aed54200a984e085e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1352,7 +1352,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1412,8 +1412,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-expert-candidate-1366x768.png",
-      "bytes": 116314,
-      "sha256": "a5a38e9b6e809118baa8a7c98a33f96606885631c2f0a16ce52b6a53b6b08eac",
+      "bytes": 111718,
+      "sha256": "2ad00bc6031c0b33c5138d31d51a00e682aea809e7679eac5dd54e652eacb00b",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1421,7 +1421,7 @@
         "theme": "dark",
         "expert": true,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": "修改候选",
@@ -1484,8 +1484,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-assistant-open-1366x768.png",
-      "bytes": 154090,
-      "sha256": "a9cd1a474f2ca0b12e0f9d3c422895da744f19835a2b33042ebb71ff04f6ccbd",
+      "bytes": 155406,
+      "sha256": "12beab08816ccf70dbf5483f71f70759bce1832372498c1640f11e69d70701f9",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1493,7 +1493,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1556,8 +1556,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-focus-theme-1366x768.png",
-      "bytes": 133258,
-      "sha256": "b48b2db0245c1419136b3364e35370919ba4765d7f3be3249d65d130212fde17",
+      "bytes": 133755,
+      "sha256": "073e08dd930e280b58759cf42b36137e8a5f802b4298b3c4ef4c17bd79388de1",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1565,7 +1565,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "theme.toggle",
         "overlays": {
           "tool": null,
@@ -1628,8 +1628,8 @@
       "width": 1366,
       "height": 768,
       "screenshot": "D3-hover-project-1366x768.png",
-      "bytes": 222637,
-      "sha256": "851d3e416144f81b9956bdc4dbf822a642efb7da84deb86123ef3a0084a815fa",
+      "bytes": 222622,
+      "sha256": "f90f58fc089d10fd969cf1830160a57c999333819fa32ffa265a075e836a873f",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -1682,8 +1682,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-timeline-1280x820.png",
-      "bytes": 162571,
-      "sha256": "d12b48357335a545a21a246ad576db5ecaeb45a881241b6f61f9b694c5a0c6b5",
+      "bytes": 162096,
+      "sha256": "d3f818d4dea9846d536765d1344bf1d9c07b4f562348d342f60993fc48851e0f",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1691,7 +1691,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1754,8 +1754,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-home-1280x820.png",
-      "bytes": 165796,
-      "sha256": "a7a90ec7466bbd41264e4526cdfbf8782ff5182ab3d68b8eb4effc78a330eb6c",
+      "bytes": 165819,
+      "sha256": "b43301d2627ec1d178e6cf259f5b178265b8fc957a7d200870a2ce78abbaca4c",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -1808,8 +1808,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-storyboard-1280x820.png",
-      "bytes": 120646,
-      "sha256": "c1c829070b9e7e4673b69cfd9ff79c2570079ba7f6e30cf808089431fceb44f6",
+      "bytes": 124970,
+      "sha256": "b9d44d17427921951a820b89dfd3eee2ea70720ab2eea3f312df147f1f9e4c8a",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1817,7 +1817,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1871,8 +1871,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-light-animation-1280x820.png",
-      "bytes": 144514,
-      "sha256": "1aba7a799ae4cd3213a0ee04eecc9d7da847488094b2b303b3a582f31ac69c8d",
+      "bytes": 145827,
+      "sha256": "0c5f8af5f4801c717bd729355821284564762fbea9e48a40878b4940545b3a96",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1880,7 +1880,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -1940,8 +1940,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-expert-candidate-1280x820.png",
-      "bytes": 139122,
-      "sha256": "78155eb8bb6d6f4c3355570f7218773ab20d2d0332917dfbdf295123054b0dc0",
+      "bytes": 134035,
+      "sha256": "17819d126d15ffe4db7f088cf76a759b0b94b443f83b8fde291665aa5e765fba",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -1949,7 +1949,7 @@
         "theme": "dark",
         "expert": true,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": "修改候选",
@@ -2012,8 +2012,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-assistant-open-1280x820.png",
-      "bytes": 181113,
-      "sha256": "2b620cb96bee0362e03d987d60fbea198a3471efdd13c4eba0877fe04048a052",
+      "bytes": 182872,
+      "sha256": "06569a195f6d7d33da7c312ee1a6e232cec228cba0b607ec8886a158c07bbebe",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2021,7 +2021,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2084,8 +2084,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-focus-theme-1280x820.png",
-      "bytes": 158524,
-      "sha256": "32314b99e12766b7393a3dd8861194b46bbe636621085f1c6acbef6d99e95ad0",
+      "bytes": 157395,
+      "sha256": "2549b8f3604a4efb9893c6f1603661e2df65dc188ff913ef714723c9a909b4ca",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2093,7 +2093,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "theme.toggle",
         "overlays": {
           "tool": null,
@@ -2156,8 +2156,8 @@
       "width": 1280,
       "height": 820,
       "screenshot": "D4-hover-project-1280x820.png",
-      "bytes": 197732,
-      "sha256": "95d66177058e82a5512fe7b9057bc02aa1c16094eb1b06d7381555d3659b5143",
+      "bytes": 196734,
+      "sha256": "5380c11b7f6919346dfcd5fd25d58e85189da62659e52bef7ca07717446ae5f6",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2210,8 +2210,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-timeline-1100x800.png",
-      "bytes": 149144,
-      "sha256": "22446fc323ab6874f3d6d45a8b62676031e0c460849481061d6a7d53cedd5e73",
+      "bytes": 148704,
+      "sha256": "b1dcbaf13bbb5c320c2d3503835be5f4624806384f79412c9a2d5a84a9242562",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2219,7 +2219,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2282,8 +2282,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-home-1100x800.png",
-      "bytes": 116464,
-      "sha256": "d4d959e83aea175249ec85c83537bcfbe5497afa54dd3a6fe6e862e0b759bbaf",
+      "bytes": 117016,
+      "sha256": "f3806bfc983650778d3fe847340afe142dda89e275358efb88441bad4255b06f",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2336,8 +2336,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-storyboard-1100x800.png",
-      "bytes": 131635,
-      "sha256": "bb1752c489d421a3f714fcd663aad3d23e92f6145c4b6778fc980ced961e7d77",
+      "bytes": 136007,
+      "sha256": "5ee9d8286ae80dfb55da6bacd8a307d5febb9c2544554cefa5e93f215aa6e4f5",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2345,7 +2345,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2399,8 +2399,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-light-animation-1100x800.png",
-      "bytes": 111800,
-      "sha256": "7b83ed72c794b96bb981e60626ef2e0871410957a620fe58557ce26689b9a825",
+      "bytes": 113637,
+      "sha256": "bb9a5ed4f104db91c392d0c72fa7224eb15a52e8196bc59e023ddb79c5886d08",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2408,7 +2408,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2468,8 +2468,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-expert-candidate-1100x800.png",
-      "bytes": 122645,
-      "sha256": "05de87ec2c96ff2331c8ca9559e3191d5696165345dd8d889e0cebe416e44ee3",
+      "bytes": 118646,
+      "sha256": "0792de32f258bec64fbb2c73ea61a09fe0459a56b230a157b00825da2e89cd4b",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2477,7 +2477,7 @@
         "theme": "dark",
         "expert": true,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": "修改候选",
@@ -2540,8 +2540,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-assistant-open-1100x800.png",
-      "bytes": 171325,
-      "sha256": "d0e0f4d132748e3f18d3fb07543bc6b75ea79d9b86c51c31da89717823a6514a",
+      "bytes": 171786,
+      "sha256": "4d3e00689259f43fa35d0cc86528b836c383d33a4499a13162031317823bb75e",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2549,7 +2549,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2612,8 +2612,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-focus-theme-1100x800.png",
-      "bytes": 147529,
-      "sha256": "81e3e02c5fc6848f94112851ca8bda226d072efef6a8756f2fa88c23ac18582f",
+      "bytes": 146643,
+      "sha256": "9898977b12b10e17644a4667a17abdebcc57af11f130eeca06931c7920ce96a2",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2621,7 +2621,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "theme.toggle",
         "overlays": {
           "tool": null,
@@ -2684,8 +2684,8 @@
       "width": 1100,
       "height": 800,
       "screenshot": "D5-hover-project-1100x800.png",
-      "bytes": 154369,
-      "sha256": "482a56d150a54680304d2a743b5cc0336bd373bff4acb49e0566b9ab14d1ec1b",
+      "bytes": 155223,
+      "sha256": "8444fa16047a5b74bd55c818b7af4252b09f71be3d877132cd6118f751cdf76c",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2738,8 +2738,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-timeline-960x640.png",
-      "bytes": 106664,
-      "sha256": "30ffa73e32d04a90b473c296dec877a0a0e60a0d722005f03ad590b406b8a62c",
+      "bytes": 107791,
+      "sha256": "3cd677631c755c1476ff182c54b0e1cd7d6c5031cb53db351c55fdf21766472f",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2747,7 +2747,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2810,8 +2810,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-home-960x640.png",
-      "bytes": 107999,
-      "sha256": "a005d7ce8a3b8c3115014ef303e5b9a6d1efb07b5c18dd7bb8e5c88f744c13f5",
+      "bytes": 108024,
+      "sha256": "dff6a74e6938e0102f8ac098cb4df24cb5726fc3bf5e5eb78625b399f71d9083",
       "state": {
         "title": "映序工作台",
         "page": "首页",
@@ -2864,8 +2864,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-storyboard-960x640.png",
-      "bytes": 99411,
-      "sha256": "7f38bc95d1077f5739c0314e07125c8e416b738831d7c30b66459e93e9a48dbd",
+      "bytes": 103611,
+      "sha256": "d2dff71579f03babc58efa319cf269d863df12bacd79a5024c338ee64f4c8eab",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2873,7 +2873,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2927,8 +2927,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-light-animation-960x640.png",
-      "bytes": 94099,
-      "sha256": "a4dc586d86a5e31e65bcd2db99ad36951658c3143b46389f3bb41be1381351db",
+      "bytes": 95731,
+      "sha256": "daf4310c449f1443a35a7fbac04c703ab448b9745b9f0bf10eaf9fa422f6861b",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -2936,7 +2936,7 @@
         "theme": "light",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -2996,8 +2996,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-expert-candidate-960x640.png",
-      "bytes": 85789,
-      "sha256": "8d97f10e5bf7a1b48dcc49637a0b6d42e4c9fc978d09e52976c401931f78a5b0",
+      "bytes": 81330,
+      "sha256": "ef46d76bbe8c4f3a7134403faf940a12f151197644fed5fc70c335e39e8423b6",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3005,7 +3005,7 @@
         "theme": "dark",
         "expert": true,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": "修改候选",
@@ -3068,8 +3068,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-assistant-open-960x640.png",
-      "bytes": 121627,
-      "sha256": "e40c0f8fcd45dbffa24959e5edbfbb14ce3fe2b9516d3de7e99202a5ce10017b",
+      "bytes": 122365,
+      "sha256": "d4e7e57d2b001f526a691edf7d1c4887f8f73c7fc57569424a45ecb8e31370a7",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3077,7 +3077,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "BODY",
         "overlays": {
           "tool": null,
@@ -3140,8 +3140,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-focus-theme-960x640.png",
-      "bytes": 104054,
-      "sha256": "ac965f4b60c9a756b4a5c4b84a91ef8e23dba9fc4eb293459dd8547268d90e0c",
+      "bytes": 105365,
+      "sha256": "e7326232d47090063626a4465d344fa3f01f4ee2b2e70df249628b6875325cbb",
       "state": {
         "title": "映序工作台",
         "page": "工作台",
@@ -3149,7 +3149,7 @@
         "theme": "dark",
         "expert": false,
         "project": "R4场景删除撤销验收 ▾",
-        "revision": "Revision 21",
+        "revision": "Revision 25",
         "focus": "theme.toggle",
         "overlays": {
           "tool": null,
@@ -3212,8 +3212,8 @@
       "width": 960,
       "height": 640,
       "screenshot": "D6-hover-project-960x640.png",
-      "bytes": 130293,
-      "sha256": "8fd19afbc5ca14ea1e8e8cc3d0c074f2dd2884feccddeeb0a77d11df61a17830",
+      "bytes": 130320,
+      "sha256": "ceb805fc9aef5520badbe43820ef89e37ae165f7de4ad48b978f6deaf233283a",
       "state": {
         "title": "映序工作台",
         "page": "首页",

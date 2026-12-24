@@ -1279,3 +1279,6 @@
 
 ## 2026-12-23 R4-UI-34 partial: real asset thumbnails
 - assetsController loadLibrary → getAsset → representation_kind thumbnail content_hash → thumbnails map with token invalidation; image/video only. asset-card renders real img with alt when mediaUrl resolves, otherwise existing aria-hidden type tile fallback. Node248. Gate144=95same+49noise+0reg. Axe all60 0/60/514, variants48 0/48/441. Demo 0 assets → no live img; renderer scene preview still blocked. Build 5m06s zip26,162,158 SHA b8b5767d… Host25348/desktop7952. See reports/S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md.
+
+## 2026-12-24 T03 recycle UI
+- projects-page: active/archived card gets projects.recycle button -> onStateChange(project,"recycled"); recycled shows restore only; projectOps actionState maps recycled. i18n+controller tests. Node249. Real T:\ws r4-t03-recycle-ui: active->archived->recycle visible in recycle filter->restore->active; status copy correct; archived edit draft save rejected with input kept. T03 still partial (legacy migration/backup E2E not revalidated). Gate 144=110same+34noise+0reg; axe all60 0/60/504 variants48 0/48/411. Build4m56 zip26,162,690 SHA985bed7c… Host40928/desktop56548.

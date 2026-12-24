@@ -135,3 +135,5 @@
 - **R4-UI-34 部分实施**（2026-12-23）：真实资产 `thumbnail` representation 已接素材卡（getAsset→thumbnail content_hash→mediaUrl img）；renderer 场景帧预览仍无 preview/frame 合同，blocked；demo 0 assets 无 live `<img>` 证据。见 [R4-UI-34 部分回执](S1-2026-12-23-v096-r4-ui-34-asset-thumbnails.md)。
 
 - **真实预览帧合同方案评审（2026-12-24）**：R4-UI-34 根阻塞；比较 A 预览 Job 单帧（推荐评估）/ B 同步 HostRequest / C 仅已有成片 UI seek；建议先做 A 的 ADR/spec，未批准前不实现新 Host 请求。见 [预览帧合同方案评审](S1-2026-12-24-v096-preview-frame-contract-proposal.md)。
+
+- **T03 回收站 UI 切片已完成（2026-12-24）**：项目卡新增移入回收站/还原路径，归档只读拒绝草稿但保留输入；T03 仍 partial（旧库迁移/备份恢复 E2E 未重验）。见 [T03 回收站 UI 回执](S1-2026-12-24-v096-t03-project-recycle-ui.md)。

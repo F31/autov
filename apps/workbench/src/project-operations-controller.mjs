@@ -163,7 +163,9 @@ export function createProjectOperationsController({
         expectedMetadataVersion: project.metadataVersion,
         targetState
       });
-      actionState = targetState === "archived" ? "archived" : "restored";
+      actionState = targetState === "archived"
+        ? "archived"
+        : targetState === "recycled" ? "recycled" : "restored";
       await reloadProjects();
     } catch {
       actionState = "failed";

@@ -1,0 +1,544 @@
+{
+  "checkedAt": "2026-12-24T01:16:37.709379+00:00",
+  "thresholds": {
+    "noiseChannel": 4,
+    "maxSignificantPixels": 24
+  },
+  "allowlistPath": "E:\\projects\\autov\\scripts\\ui-visual-diff-allowlist.json",
+  "allowlistEntries": 0,
+  "passed": true,
+  "totals": {
+    "sets": 6,
+    "screenshots": 144,
+    "sameSha": 110,
+    "minorNoise": 34,
+    "allowlisted": 0,
+    "regressions": 0,
+    "missing": 0,
+    "extra": 0,
+    "stateMismatches": 0
+  },
+  "sets": [
+    {
+      "name": "workbench",
+      "baseline": "E:\\projects\\autov\\reports\\ui-baselines\\2026-12-23-r4-workbench",
+      "current": "E:\\projects\\autov\\target\\ui-t03-recycle-diff\\workbench",
+      "baselineSourceCommit": "29370c2",
+      "currentSourceCommit": "29370c2",
+      "total": 6,
+      "sameSha": 5,
+      "minorNoise": 1,
+      "allowlisted": 0,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": [],
+      "regressions": [],
+      "minorNoiseDetails": [
+        {
+          "screenshot": "D5-1100x800.png",
+          "id": "D5",
+          "stateId": null,
+          "changedPixels": 34,
+          "significantPixels": 10,
+          "totalPixels": 880000,
+          "significantRatio": 1.1363636363636363e-05,
+          "maxChannelDelta": 9,
+          "bbox": [
+            239,
+            607,
+            807,
+            637
+          ]
+        }
+      ],
+      "allowlistedDetails": []
+    },
+    {
+      "name": "matrix",
+      "baseline": "E:\\projects\\autov\\reports\\ui-baselines\\2026-12-23-r4-desktop-matrix",
+      "current": "E:\\projects\\autov\\target\\ui-t03-recycle-diff\\matrix",
+      "baselineSourceCommit": "29370c2",
+      "currentSourceCommit": "29370c2",
+      "total": 60,
+      "sameSha": 54,
+      "minorNoise": 6,
+      "allowlisted": 0,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": [],
+      "regressions": [],
+      "minorNoiseDetails": [
+        {
+          "screenshot": "D2-projects-1440x900.png",
+          "id": "D2",
+          "stateId": "projects",
+          "changedPixels": 16562,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D2-workbench-animation-1440x900.png",
+          "id": "D2",
+          "stateId": "workbench-animation",
+          "changedPixels": 27,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 3,
+          "bbox": null
+        },
+        {
+          "screenshot": "D2-workbench-storyboard-1440x900.png",
+          "id": "D2",
+          "stateId": "workbench-storyboard",
+          "changedPixels": 20127,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-home-1280x820.png",
+          "id": "D4",
+          "stateId": "home",
+          "changedPixels": 12836,
+          "significantPixels": 0,
+          "totalPixels": 1049600,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D5-workbench-animation-1100x800.png",
+          "id": "D5",
+          "stateId": "workbench-animation",
+          "changedPixels": 27,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 3,
+          "bbox": null
+        },
+        {
+          "screenshot": "D5-workbench-brief-1100x800.png",
+          "id": "D5",
+          "stateId": "workbench-brief",
+          "changedPixels": 2,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 3,
+          "bbox": null
+        }
+      ],
+      "allowlistedDetails": []
+    },
+    {
+      "name": "variants",
+      "baseline": "E:\\projects\\autov\\reports\\ui-baselines\\2026-12-23-r4-desktop-variants",
+      "current": "E:\\projects\\autov\\target\\ui-t03-recycle-diff\\variants",
+      "baselineSourceCommit": "29370c2",
+      "currentSourceCommit": "29370c2",
+      "total": 48,
+      "sameSha": 30,
+      "minorNoise": 18,
+      "allowlisted": 0,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": [],
+      "regressions": [],
+      "minorNoiseDetails": [
+        {
+          "screenshot": "D2-hover-project-1440x900.png",
+          "id": "D2",
+          "stateId": "hover-project",
+          "changedPixels": 14216,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D2-light-animation-1440x900.png",
+          "id": "D2",
+          "stateId": "light-animation",
+          "changedPixels": 23,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 3,
+          "bbox": null
+        },
+        {
+          "screenshot": "D2-light-home-1440x900.png",
+          "id": "D2",
+          "stateId": "light-home",
+          "changedPixels": 13263,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D2-light-storyboard-1440x900.png",
+          "id": "D2",
+          "stateId": "light-storyboard",
+          "changedPixels": 20127,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D3-hover-project-1366x768.png",
+          "id": "D3",
+          "stateId": "hover-project",
+          "changedPixels": 22416,
+          "significantPixels": 0,
+          "totalPixels": 1049088,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 2,
+          "bbox": null
+        },
+        {
+          "screenshot": "D3-light-home-1366x768.png",
+          "id": "D3",
+          "stateId": "light-home",
+          "changedPixels": 5839,
+          "significantPixels": 0,
+          "totalPixels": 1049088,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D3-light-storyboard-1366x768.png",
+          "id": "D3",
+          "stateId": "light-storyboard",
+          "changedPixels": 14976,
+          "significantPixels": 0,
+          "totalPixels": 1049088,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-focus-theme-1280x820.png",
+          "id": "D4",
+          "stateId": "focus-theme",
+          "changedPixels": 34,
+          "significantPixels": 10,
+          "totalPixels": 1049600,
+          "significantRatio": 9.527439024390244e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            259,
+            627,
+            967,
+            657
+          ]
+        },
+        {
+          "screenshot": "D4-hover-project-1280x820.png",
+          "id": "D4",
+          "stateId": "hover-project",
+          "changedPixels": 12758,
+          "significantPixels": 0,
+          "totalPixels": 1049600,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-light-animation-1280x820.png",
+          "id": "D4",
+          "stateId": "light-animation",
+          "changedPixels": 23,
+          "significantPixels": 0,
+          "totalPixels": 1049600,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 3,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-light-home-1280x820.png",
+          "id": "D4",
+          "stateId": "light-home",
+          "changedPixels": 12836,
+          "significantPixels": 0,
+          "totalPixels": 1049600,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-light-storyboard-1280x820.png",
+          "id": "D4",
+          "stateId": "light-storyboard",
+          "changedPixels": 9834,
+          "significantPixels": 0,
+          "totalPixels": 1049600,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D5-expert-candidate-1100x800.png",
+          "id": "D5",
+          "stateId": "expert-candidate",
+          "changedPixels": 19,
+          "significantPixels": 6,
+          "totalPixels": 880000,
+          "significantRatio": 6.818181818181818e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            239,
+            607,
+            242,
+            637
+          ]
+        },
+        {
+          "screenshot": "D5-hover-project-1100x800.png",
+          "id": "D5",
+          "stateId": "hover-project",
+          "changedPixels": 29606,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 2,
+          "bbox": null
+        },
+        {
+          "screenshot": "D5-light-animation-1100x800.png",
+          "id": "D5",
+          "stateId": "light-animation",
+          "changedPixels": 23,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 3,
+          "bbox": null
+        },
+        {
+          "screenshot": "D5-light-storyboard-1100x800.png",
+          "id": "D5",
+          "stateId": "light-storyboard",
+          "changedPixels": 27318,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D5-light-timeline-1100x800.png",
+          "id": "D5",
+          "stateId": "light-timeline",
+          "changedPixels": 32,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 4,
+          "bbox": null
+        },
+        {
+          "screenshot": "D6-light-storyboard-960x640.png",
+          "id": "D6",
+          "stateId": "light-storyboard",
+          "changedPixels": 11964,
+          "significantPixels": 0,
+          "totalPixels": 614400,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        }
+      ],
+      "allowlistedDetails": []
+    },
+    {
+      "name": "overlays",
+      "baseline": "E:\\projects\\autov\\reports\\ui-baselines\\2026-12-23-r4-desktop-overlays",
+      "current": "E:\\projects\\autov\\target\\ui-t03-recycle-diff\\overlays",
+      "baselineSourceCommit": "29370c2",
+      "currentSourceCommit": "29370c2",
+      "total": 18,
+      "sameSha": 11,
+      "minorNoise": 7,
+      "allowlisted": 0,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": [],
+      "regressions": [],
+      "minorNoiseDetails": [
+        {
+          "screenshot": "D2-project-menu-open-1440x900.png",
+          "id": "D2",
+          "stateId": "project-menu-open",
+          "changedPixels": 11387,
+          "significantPixels": 0,
+          "totalPixels": 1296000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-checks-open-1280x820.png",
+          "id": "D4",
+          "stateId": "checks-open",
+          "changedPixels": 49,
+          "significantPixels": 6,
+          "totalPixels": 1049600,
+          "significantRatio": 5.716463414634146e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            259,
+            627,
+            262,
+            657
+          ]
+        },
+        {
+          "screenshot": "D4-export-open-1280x820.png",
+          "id": "D4",
+          "stateId": "export-open",
+          "changedPixels": 30,
+          "significantPixels": 0,
+          "totalPixels": 1049600,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 4,
+          "bbox": null
+        },
+        {
+          "screenshot": "D4-project-menu-open-1280x820.png",
+          "id": "D4",
+          "stateId": "project-menu-open",
+          "changedPixels": 7785,
+          "significantPixels": 10,
+          "totalPixels": 1049600,
+          "significantRatio": 9.527439024390244e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            259,
+            627,
+            967,
+            657
+          ]
+        },
+        {
+          "screenshot": "D5-checks-open-1100x800.png",
+          "id": "D5",
+          "stateId": "checks-open",
+          "changedPixels": 19,
+          "significantPixels": 6,
+          "totalPixels": 880000,
+          "significantRatio": 6.818181818181818e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            239,
+            607,
+            242,
+            637
+          ]
+        },
+        {
+          "screenshot": "D5-export-open-1100x800.png",
+          "id": "D5",
+          "stateId": "export-open",
+          "changedPixels": 19,
+          "significantPixels": 6,
+          "totalPixels": 880000,
+          "significantRatio": 6.818181818181818e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            239,
+            607,
+            242,
+            637
+          ]
+        },
+        {
+          "screenshot": "D5-project-menu-open-1100x800.png",
+          "id": "D5",
+          "stateId": "project-menu-open",
+          "changedPixels": 460,
+          "significantPixels": 0,
+          "totalPixels": 880000,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 1,
+          "bbox": null
+        }
+      ],
+      "allowlistedDetails": []
+    },
+    {
+      "name": "faults",
+      "baseline": "E:\\projects\\autov\\reports\\ui-baselines\\2026-12-23-r4-desktop-faults",
+      "current": "E:\\projects\\autov\\target\\ui-t03-recycle-diff\\faults",
+      "baselineSourceCommit": "29370c2",
+      "currentSourceCommit": "29370c2",
+      "total": 6,
+      "sameSha": 6,
+      "minorNoise": 0,
+      "allowlisted": 0,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": [],
+      "regressions": [],
+      "minorNoiseDetails": [],
+      "allowlistedDetails": []
+    },
+    {
+      "name": "fault-export",
+      "baseline": "E:\\projects\\autov\\reports\\ui-baselines\\2026-12-23-r4-desktop-fault-export",
+      "current": "E:\\projects\\autov\\target\\ui-t03-recycle-diff\\fault-export",
+      "baselineSourceCommit": "29370c2",
+      "currentSourceCommit": "29370c2",
+      "total": 6,
+      "sameSha": 4,
+      "minorNoise": 2,
+      "allowlisted": 0,
+      "missing": [],
+      "extra": [],
+      "stateMismatches": [],
+      "regressions": [],
+      "minorNoiseDetails": [
+        {
+          "screenshot": "D5-1100x800.png",
+          "id": "D5",
+          "stateId": null,
+          "changedPixels": 19,
+          "significantPixels": 6,
+          "totalPixels": 880000,
+          "significantRatio": 6.818181818181818e-06,
+          "maxChannelDelta": 9,
+          "bbox": [
+            239,
+            607,
+            242,
+            637
+          ]
+        },
+        {
+          "screenshot": "D6-960x640.png",
+          "id": "D6",
+          "stateId": null,
+          "changedPixels": 30,
+          "significantPixels": 0,
+          "totalPixels": 614400,
+          "significantRatio": 0.0,
+          "maxChannelDelta": 4,
+          "bbox": null
+        }
+      ],
+      "allowlistedDetails": []
+    }
+  ]
+}

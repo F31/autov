@@ -1,7 +1,7 @@
 {
   "schema": "autov.ui.viewport-baseline.v1",
-  "capturedAt": "2026-12-23T14:41:05.903Z",
-  "sourceCommit": "e593660",
+  "capturedAt": "2026-12-24T01:09:21.499Z",
+  "sourceCommit": "29370c2",
   "sourceDirty": true,
   "capture": "WebView2 CDP Emulation.setDeviceMetricsOverride / Page.captureScreenshot; deviceScaleFactor=1",
   "accessibility": null,

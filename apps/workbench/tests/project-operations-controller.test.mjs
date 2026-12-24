@@ -69,6 +69,9 @@ test("project operations controller handles filters, rename, copy, state and cre
   assert.equal(controller.newProjectState, "created");
   assert.equal(createdId, "p-new");
   assert.equal(reloads, 4);
+  await controller.changeState(projects[0], "recycled");
+  assert.equal(calls.at(-1).targetState, "recycled");
+  assert.equal(controller.actionState, "recycled");
   controller.setStateFilter("recycled");
   controller.toggleDraftsOnly();
   controller.resetForProjectSwitch();

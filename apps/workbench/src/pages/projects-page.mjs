@@ -143,7 +143,15 @@ export function renderProjectsPage({
           : copy("projects.restore"));
         stateButton.type = "button";
         stateButton.addEventListener("click", () => onStateChange(project, state === "active" ? "archived" : "active"));
+        const recycleButton = state === "recycled"
+          ? null
+          : element(document, "button", copy("projects.recycle"));
+        if (recycleButton) {
+          recycleButton.type = "button";
+          recycleButton.addEventListener("click", () => onStateChange(project, "recycled"));
+        }
         card.append(rename, copyProjectButton, stateButton);
+        if (recycleButton) card.append(recycleButton);
       }
       const draftCount = project.draftSummary?.draft_count ?? 0;
       card.append(element(document, "p", draftCount === 0
@@ -163,7 +171,7 @@ export function renderProjectsPage({
     }
     nodes.push(grid);
   }
-  for (const state of ["renamed", "copied", "archived", "restored", "empty", "failed"]) {
+  for (const state of ["renamed", "copied", "archived", "recycled", "restored", "empty", "failed"]) {
     if (actionState === state) nodes.push(statusMessage(document, copy(`projects.action.${state}`)));
   }
   return nodes;

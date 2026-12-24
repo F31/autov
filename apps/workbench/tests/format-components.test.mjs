@@ -208,6 +208,57 @@ test("projects view filters dynamic project state and forwards open intent", () 
   assert.equal(opened, "p-active");
 });
 
+test("projects view exposes the missing recycle action and keeps recycled restorable", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const changes = [];
+  const nodes = renderProjectsPage({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    locale: "en",
+    projects: [
+      { projectId: "p-active", name: "Active project", state: "active", draftSummary: { draft_count: 0 } },
+      { projectId: "p-archived", name: "Archived project", state: "archived", draftSummary: { draft_count: 0 } },
+      { projectId: "p-recycled", name: "Recycled project", state: "recycled", draftSummary: { draft_count: 0 } }
+    ],
+    newProjectForm: null,
+    query: "",
+    stateFilter: "all",
+    viewMode: "grid",
+    draftsOnly: false,
+    actionState: "idle",
+    renameId: null,
+    renameValue: "",
+    onQueryChange: () => {},
+    onClearQuery: () => {},
+    onStateFilter: () => {},
+    onToggleDrafts: () => {},
+    onClearFilters: () => {},
+    onRenameStart: () => {},
+    onRenameValue: () => {},
+    onRenameSave: () => {},
+    onRenameCancel: () => {},
+    onCopy: () => {},
+    onViewModeChange: () => {},
+    onStateChange: (project, state) => changes.push([project.projectId, state]),
+    onOpen: () => {}
+  });
+  const grid = nodes.find((node) => node.className === "project-grid");
+  const card = (id) => grid.children.find((node) => node.children.some((child) =>
+    child.tagName === "h3" && child.textContent === (id === "p-active" ? "Active project" : id === "p-archived" ? "Archived project" : "Recycled project")));
+  const buttons = (id) => card(id).children.filter((node) => node.tagName === "button").map((node) => node.textContent);
+  assert.deepEqual(buttons("p-active").filter((text) => text.startsWith("projects.")),
+    ["projects.rename", "projects.copy", "projects.archive", "projects.recycle", "projects.continue"]);
+  assert.deepEqual(buttons("p-archived").filter((text) => text.startsWith("projects.")),
+    ["projects.rename", "projects.copy", "projects.restore", "projects.recycle", "projects.continue"]);
+  assert.deepEqual(buttons("p-recycled").filter((text) => text.startsWith("projects.")),
+    ["projects.rename", "projects.copy", "projects.restore", "projects.continue"]);
+  card("p-active").children.find((node) => node.textContent === "projects.recycle").click();
+  card("p-recycled").children.find((node) => node.textContent === "projects.restore").click();
+  assert.deepEqual(changes, [["p-active", "recycled"], ["p-recycled", "active"]]);
+});
+
 test("projects view toggles between card grid and compact list without changing facts", () => {
   const document = { createElement: (tag) => new Button(tag) };
   let nextMode = null;
