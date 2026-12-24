@@ -374,6 +374,10 @@ export function createWorkbench({
     requestNonce,
     mediaUrl
   });
+  const onPreviewWindowFocus = () => {
+    if (context.projectId) previewFrameController.invalidateReady();
+  };
+  globalThis.addEventListener?.("focus", onPreviewWindowFocus);
   const assetsController = createAssetsController({
     bridge,
     actorId,
@@ -944,6 +948,23 @@ export function createWorkbench({
         });
       })();
       const stageScene = context.view === "timeline" ? previewScene : selectedScene;
+      const reportPreviewFrameError = () => {
+        if (!previewFrameEntry || !context.projectId) return;
+        previewFrameController.reportMediaError({
+          projectId: context.projectId,
+          revisionId: previewFrameEntry.revisionId,
+          frameIndex: previewFrameEntry.frameIndex,
+          fps: previewFrameEntry.fps
+        });
+      };
+      const reportPreviewFrameLoaded = () => {
+        if (!previewFrameEntry) return;
+        previewFrameController.reportMediaLoad({
+          revisionId: previewFrameEntry.revisionId,
+          frameIndex: previewFrameEntry.frameIndex,
+          fps: previewFrameEntry.fps
+        });
+      };
       const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
       const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
@@ -1007,6 +1028,8 @@ export function createWorkbench({
           scenes,
           selectedScene,
           selectedFrame: previewFrameEntry,
+          onSelectedFrameLoad: reportPreviewFrameLoaded,
+          onSelectedFrameError: reportPreviewFrameError,
           canvasSpec,
           checks: checksController.checks,
           onOpenAnimation: openShotAnimation,
@@ -1029,6 +1052,8 @@ export function createWorkbench({
           mediaUrl,
           previewFrame: previewFrameEntry,
           previewFrameAtPlayhead,
+          onPreviewFrameLoad: reportPreviewFrameLoaded,
+          onPreviewFrameError: reportPreviewFrameError,
           revisionState: revisionController.state,
           unsupportedTrackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
           onRetryPreviewFrame: () => {
@@ -1826,6 +1851,7 @@ export function createWorkbench({
     destroy: () => {
       if (scrubPreviewTimer !== null) globalThis.clearTimeout(scrubPreviewTimer);
       scrubPreviewTimer = null;
+      globalThis.removeEventListener?.("focus", onPreviewWindowFocus);
       playback.destroy();
       root?.replaceChildren();
     }

@@ -197,6 +197,13 @@ pub fn handle_media_request(
         body.clear();
     }
 
+    // Image blobs can be removed by content GC while a webview still holds a
+    // decoded preview. Do not let HTTP cache mask a missing image: a fresh
+    // render must surface 404 and let the preview controller re-request it.
+    let cache_control = match kind {
+        MediaKind::Image(_) => "private, no-store",
+        MediaKind::Video(_) => "private, max-age=3600",
+    };
     let mut reply = MediaReply {
         status,
         headers: Vec::new(),
@@ -205,7 +212,7 @@ pub fn handle_media_request(
     .with("Content-Type", kind.mime())
     .with("Content-Length", byte_len.to_string())
     .with("Accept-Ranges", "bytes")
-    .with("Cache-Control", "private, max-age=3600")
+    .with("Cache-Control", cache_control)
     .with("X-Content-Type-Options", "nosniff");
     if status == 206 {
         reply = reply.with("Content-Range", format!("bytes {start}-{end}/{len}"));

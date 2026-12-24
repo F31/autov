@@ -290,3 +290,58 @@ test("preview frame controller retries a failed frame and drops stale responses 
   assert.deepEqual(switchCancelled, ["job-1"]);
   assert.equal(switched.controller.entryFor({ revisionId: "r7", frameIndex: 0, fps: FPS }).state, "loading");
 });
+
+test("preview frame media load errors drop the ready cache once, then fail visibly until retry/load", async () => {
+  let attempts = 0;
+  const { controller } = makeController({
+    bridge: {
+      async previewFrame() {
+        attempts += 1;
+        return { plan_id: "plan-1", job: { job_id: "job-1", state: "queued" }, created: true };
+      },
+      async getJobResult() {
+        return {
+          job: { job_id: "job-1", state: "succeeded" },
+          artifacts: [{ artifact: { artifact_id: "art-1", content_hash: HASH, media_type: "image/png", kind: "preview_frame" } }]
+        };
+      }
+    }
+  });
+  const query = { projectId: "p1", revisionId: "r7", frameIndex: 0, fps: FPS };
+  controller.ensure(query);
+  const ready = await waitForEntry(controller);
+  assert.equal(ready.state, "ready");
+  assert.equal(attempts, 1);
+
+  const recovering = controller.reportMediaError(query);
+  assert.equal(recovering.state, "loading");
+  const readyAgain = await waitForEntry(controller);
+  assert.equal(readyAgain.state, "ready");
+  assert.equal(attempts, 2);
+
+  // A successful load clears the one-retry guard, so a later GC error can
+  // recover again.
+  assert.equal(controller.reportMediaLoad(query), true);
+  assert.equal(controller.reportMediaError(query).state, "loading");
+  assert.equal((await waitForEntry(controller)).state, "ready");
+  assert.equal(attempts, 3);
+
+  // A second failed image load before the load event becomes visible fallback,
+  // without an infinite automatic request loop.
+  assert.equal(controller.reportMediaError(query), null);
+  const failed = controller.entryFor(query);
+  assert.equal(failed.state, "failed");
+  assert.equal(failed.reason, "media");
+  assert.equal(attempts, 3);
+
+  const retried = controller.retry(query);
+  assert.equal(retried.state, "loading");
+  const recovered = await waitForEntry(controller);
+  assert.equal(recovered.state, "ready");
+  assert.equal(attempts, 4);
+  assert.equal(controller.invalidateReady(), true);
+  assert.equal(controller.entryFor(query), null);
+  controller.ensure(query);
+  assert.equal((await waitForEntry(controller)).state, "ready");
+  assert.equal(attempts, 5);
+});

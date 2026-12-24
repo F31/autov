@@ -83,7 +83,7 @@ function narrationText(scene) {
   return String(textLayer?.content?.text ?? "").trim();
 }
 
-function shotThumbFrame(document, copy, scene, index, canvasSpec, previewFrame = null) {
+function shotThumbFrame(document, copy, scene, index, canvasSpec, previewFrame = null, onFrameError = null, onFrameLoad = null) {
   const frame = element(document, "div");
   frame.className = "scene-shot-frame";
   const frameReady = previewFrame?.state === "ready"
@@ -94,6 +94,8 @@ function shotThumbFrame(document, copy, scene, index, canvasSpec, previewFrame =
     image.className = "scene-shot-image";
     image.setAttribute("src", previewFrame.url);
     image.setAttribute("alt", "");
+    if (typeof onFrameError === "function") image.addEventListener("error", () => onFrameError());
+    if (typeof onFrameLoad === "function") image.addEventListener("load", () => onFrameLoad());
     frame.append(image);
   } else {
     frame.append(renderShotPreview(document, copy, scene, canvasSpec));
@@ -133,6 +135,8 @@ export function renderScriptWorkspace({
   scenes,
   selectedScene,
   selectedFrame = null,
+  onSelectedFrameLoad = null,
+  onSelectedFrameError = null,
   canvasSpec = null,
   checks = null,
   onOpenAnimation = () => {},
@@ -202,7 +206,16 @@ export function renderScriptWorkspace({
       card.setAttribute("data-scene-id", scene.id);
       card.setAttribute("aria-pressed", String(isSelected));
       markFocusable(card, `script.index.${scene.id}`);
-      card.append(shotThumbFrame(document, copy, scene, displayIndex, canvasSpec, isSelected ? selectedFrame : null));
+  card.append(shotThumbFrame(
+    document,
+    copy,
+    scene,
+    displayIndex,
+    canvasSpec,
+    isSelected ? selectedFrame : null,
+    isSelected ? onSelectedFrameError : null,
+    isSelected ? onSelectedFrameLoad : null
+  ));
 
       const shotBody = element(document, "div");
       shotBody.className = "scene-shot-body";

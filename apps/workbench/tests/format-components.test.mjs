@@ -2668,6 +2668,20 @@ test("stage canvas distinguishes real preview frames from the approximate editor
     previewFrame: { state: "loading" }
   });
   assert.ok(flattenNodes(playheadLoadingToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.frameLoadingPlayhead"));
+  let frameLoads = 0;
+  let frameErrors = 0;
+  const [, eventStage] = base({
+    revisionState: "ready",
+    previewFrame: { state: "ready", url: "autov-media://localhost/abc", contentHash: "a".repeat(64) },
+    onPreviewFrameLoad: () => { frameLoads += 1; },
+    onPreviewFrameError: () => { frameErrors += 1; }
+  });
+  const eventImage = flattenNodes(eventStage).find((node) => node.className === "stage-frame");
+  for (const listener of eventImage.listeners) {
+    if (listener.type === "load" || listener.type === "error") listener.listener({ target: eventImage });
+  }
+  assert.equal(frameLoads, 1);
+  assert.equal(frameErrors, 1);
 
   const [loadingToolbar, loadingStage] = base({ revisionState: "ready", previewFrame: { state: "loading" } });
   const loadingStatus = flattenNodes(loadingToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.frameLoading");

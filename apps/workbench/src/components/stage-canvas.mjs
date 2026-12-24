@@ -31,6 +31,8 @@ export function renderStageCanvas({
   previewFrameAtPlayhead = false,
   revisionState = "ready",
   unsupportedTrackCount = 0,
+  onPreviewFrameLoad = null,
+  onPreviewFrameError = null,
   onRetryPreviewFrame = null,
   onSelectLayer
 }) {
@@ -132,6 +134,12 @@ export function renderStageCanvas({
     frameImage.className = "stage-frame";
     frameImage.setAttribute("src", frameEntry.url);
     frameImage.setAttribute("alt", copy(previewFrameAtPlayhead ? "stage.frameAltPlayhead" : "stage.frameAlt"));
+    if (typeof onPreviewFrameError === "function") {
+      frameImage.addEventListener("error", () => onPreviewFrameError());
+    }
+    if (typeof onPreviewFrameLoad === "function") {
+      frameImage.addEventListener("load", () => onPreviewFrameLoad());
+    }
     canvas.append(frameImage);
   }
   if (!frameReady) for (const layer of layers.slice(0, 6)) {

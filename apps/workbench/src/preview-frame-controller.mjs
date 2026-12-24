@@ -31,6 +31,7 @@ export function createPreviewFrameController({
   sleep = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms))
 }) {
   const entries = new Map();
+  const mediaRetryKeys = new Set();
   let epoch = 0;
 
   function isCurrent(entry, projectId, myEpoch) {
@@ -255,11 +256,67 @@ export function createPreviewFrameController({
     }
     const existing = entries.get(key);
     if (existing && (existing.state === "failed" || existing.state === "timeout")) {
+      mediaRetryKeys.delete(key);
       entries.delete(key);
     }
     const entry = ensure({ projectId, revisionId, frameIndex, fps });
     if (entry) render();
     return entry;
+  }
+
+  /**
+   * Called when a ready preview URL fails to load (for example after content
+   * GC removed the derived blob while the controller still cached its URL).
+   * Re-request the frame once; a second failure becomes a visible media
+   * fallback instead of an infinite retry loop.
+   */
+  function reportMediaError({ projectId, revisionId, frameIndex, fps }) {
+    let key;
+    try {
+      key = previewFrameCacheKey({ revisionId, frameIndex, fps });
+    } catch {
+      return null;
+    }
+    const entry = entries.get(key);
+    if (!entry || entry.state !== "ready") return null;
+    if (mediaRetryKeys.has(key)) {
+      Object.assign(entry, { state: "failed", reason: "media", url: null, contentHash: null, updatedAt: now() });
+      render();
+      return null;
+    }
+    mediaRetryKeys.add(key);
+    entries.delete(key);
+    const next = ensure({ projectId, revisionId, frameIndex, fps });
+    render();
+    return next;
+  }
+
+  function reportMediaLoad({ revisionId, frameIndex, fps }) {
+    let key;
+    try {
+      key = previewFrameCacheKey({ revisionId, frameIndex, fps });
+    } catch {
+      return false;
+    }
+    return mediaRetryKeys.delete(key);
+  }
+
+  /**
+   * Content GC is an external operation (CLI / another window). When the app
+   * regains focus, ready URLs may have been removed from the blob store, so
+   * drop them and let the normal render path re-request the current frame.
+   */
+  function invalidateReady() {
+    let changed = false;
+    for (const [key, entry] of entries) {
+      if (entry.state === "ready") {
+        entries.delete(key);
+        mediaRetryKeys.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) render();
+    return changed;
   }
 
   function reset() {
@@ -268,11 +325,15 @@ export function createPreviewFrameController({
     }
     epoch += 1;
     entries.clear();
+    mediaRetryKeys.clear();
   }
 
   return {
     ensure,
     entryFor,
+    reportMediaLoad,
+    reportMediaError,
+    invalidateReady,
     retry,
     reset,
     get size() { return entries.size; }
