@@ -1,0 +1,8 @@
+Content GC executed by trusted autov-approve (user typed CONFIRM).
+preview_hash: 7196873affde8d2a374b4d86b6b0493f8e9ceaa4e0c9a550f35ad7bd08712196
+artifacts_removed: 6
+representations_removed: 2
+blobs_removed: 5
+blobs_already_absent: 0
+failed_blobs: []
+autov-approve exit: 0
