@@ -1,0 +1,24 @@
+﻿{
+    "schema":  "autov.g05.gap-refusal.v1",
+    "date":  "2026-12-24",
+    "status":  "partial",
+    "probes":  [
+                   {
+                       "exit":  1,
+                       "command":  "autov asset attach ... asset-g05-missing",
+                       "response":  {
+                                        "code":  "missing_input",
+                                        "message":  "asset asset-g05-missing was not found",
+                                        "retryable":  false,
+                                        "stage":  "content.attach"
+                                    },
+                       "kind":  "missing_asset_attach"
+                   },
+                   {
+                       "exit":  0,
+                       "command":  "autov component-pack get g05-missing-pack 1.0.0",
+                       "response":  null,
+                       "kind":  "missing_component_pack"
+                   }
+               ]
+}

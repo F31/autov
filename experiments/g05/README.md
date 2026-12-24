@@ -116,3 +116,10 @@
 - ffprobe：11.000s、330 frames、1280×720、30fps；与 +1s 时长改动一致
 - 证据：`experiments/reports/G05-2026-12-24-duration-change.json`、`...render-v28.json`、`reports/evidence/2026-12-24-g05-render-v28.mp4`
 - 仍未做完整 G05 同素材不同目标/缺口拒绝/正式 A/B/C/D；15.6 未勾选
+
+## 2026-12-24 缺口拒绝最小探针（partial）
+
+- `autov asset attach` 不存在的 asset-g05-missing → exit1, missing_input, "asset ... was not found", stage content.attach
+- `autov component-pack get g05-missing-pack 1.0.0` → exit0, content=null（仅未找到，不是错误契约）
+- capability-disclosure 用非法 id 的 CLI 解析错误已剔除，不算缺口拒绝证据
+- **未覆盖**：不支持的目标、缺少授权/未授权能力/缺素材的端到端拒绝与真实替代；G05/15.6 仍不通过
