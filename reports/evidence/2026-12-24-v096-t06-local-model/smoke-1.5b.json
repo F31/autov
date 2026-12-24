@@ -1,0 +1,17 @@
+{
+  "schema": "autov.t06.local-model-smoke.v1",
+  "date": "2026-12-24",
+  "endpoint": "http://127.0.0.1:12345/v1",
+  "model_id": "qwen2.5-1.5b-instruct",
+  "model_file": "target/t06-qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "model_byte_len": 1117320736,
+  "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "runtime": "llama-cpp-python 0.3.19 CPU wheel in target/t06-venv",
+  "model_selection": "AI settings localStorage updated to model qwen2.5-1.5b-instruct after Page.reload",
+  "source": "今天我们来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。",
+  "action": "assistant.action.colloquial",
+  "result": "我们今天要介绍的新功能是：它可以将一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。",
+  "detected_ms": 2066,
+  "head_revision_badge": "版本 v25",
+  "observation": "1.5B produced a substantive grammatical rewrite (0.5B only changed punctuation); quality improved for T06 but live timeout/failure and full adopt-to-Revision real-model flow remain not_run"
+}

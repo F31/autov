@@ -26,3 +26,10 @@
 
 证据：smoke.json、llama-server.out、llama-server.err、chat-test-response.json
 - 本地服务仍运行（PID 23560，127.0.0.1:12345）；demo 的 localStorage 已配置本地端点
+## 1.5B upgrade（2026-12-24）
+
+- Qwen2.5-1.5B-Instruct Q4_K_M（1,117,320,736 bytes，SHA 6a1a2eb6…d407e）真实本地 server 加载成功
+- AI 设置改到 qwen2.5-1.5b-instruct，脚本分镜选中真实文本层，源文本 50字
+- “通俗化”请求真实 HTTP 200，**2.07s** 后返回实质改写：`我们今天要介绍的新功能是：它可以将一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。`
+- 相比 0.5B 仅加逗号，质量明显改善；UI 展示“本地模型建议”，head 仍 v25
+- **仍未跑**：真实 live timeout/failure、真实模型建议 adopt 成新 Revision 的完整闭环、人工读屏。T06 仍 partial。
