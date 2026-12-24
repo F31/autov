@@ -1,0 +1,20 @@
+loading E:\projects\autov\target\t06-qwen2.5-0.5b-instruct-q4_0.gguf on 127.0.0.1:12345 ...
+ready
+127.0.0.1 - "GET /v1/models HTTP/1.1" 200 -
+127.0.0.1 - "OPTIONS /v1/chat/completions HTTP/1.1" 204 -
+chat request 1 messages; max_tokens 80
+127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+127.0.0.1 - "OPTIONS /v1/chat/completions HTTP/1.1" 204 -
+chat request 2 messages; max_tokens 256
+127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+127.0.0.1 - "OPTIONS /v1/chat/completions HTTP/1.1" 204 -
+chat request 2 messages; max_tokens 256
+127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+127.0.0.1 - "OPTIONS /v1/chat/completions HTTP/1.1" 204 -
+chat request 2 messages; max_tokens 256
+127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+chat request 2 messages; max_tokens 256
+127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -
+127.0.0.1 - "OPTIONS /v1/chat/completions HTTP/1.1" 204 -
+chat request 2 messages; max_tokens 256
+127.0.0.1 - "POST /v1/chat/completions HTTP/1.1" 200 -

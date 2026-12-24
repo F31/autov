@@ -1,0 +1,23 @@
+{
+  "schema": "autov.t06.local-model-smoke.v1",
+  "date": "2026-12-24",
+  "endpoint": "http://127.0.0.1:12345/v1",
+  "model_id": "qwen2.5-0.5b-instruct",
+  "model_file": "target/t06-qwen2.5-0.5b-instruct-q4_0.gguf",
+  "model_byte_len": 428730208,
+  "model_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+  "runtime": "llama-cpp-python 0.3.19 CPU wheel in target/t06-venv (0.3.38 illegal instruction on Core Ultra 9 275HX)",
+  "cors_preflight": {"status": 204, "access_control_allow_origin": "*", "allow_headers": "content-type", "allow_methods": "POST, OPTIONS"},
+  "model_in_tauri_settings": {"storage_key": "autov.local-ai.v1", "enabled": true, "configured_text": "本地模型已配置：http://127.0.0.1:12345/v1 · qwen2.5-0.5b-instruct"},
+  "selection": {"project": "r4-remove-scene-undo-acceptance", "view": "脚本分镜", "scene": "新文本", "layer": "新文本（text）", "initial_within_revision": "新文本"},
+  "observations": [
+    {"action": "colloquial", "source": "新文本", "result": "改写后的文本是：", "detected_ms": 534, "verdict": "too short source; no useful rewrite"},
+    {"action": "colloquial", "source": "今天我们来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。", "result": "今天，我们来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。", "detected_ms": 534},
+    {"action": "rewrite", "source": "今天我们来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。", "result": "今天，我们来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。", "detected_ms": 533},
+    {"action": "custom", "instruction": "把下面这段口播改得更口语、更短，最多两句，保留原意。", "result": "我们今天来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。", "detected_ms": 541},
+    {"action": "concise", "result": "我们今天来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。", "detected_ms": 531}
+  ],
+  "candidate_after_apply": {"revision_badge": "版本 v25", "head_changed": false, "candidate_text": "我们今天来介绍这个新功能：它可以把一段普通的说明文字改得更清楚，也方便团队成员一起检查内容。"},
+  "verdict": "real local inference and UI path work; output quality is weak (near-copy), so T06 quality evidence is not passing",
+  "not_run": ["真实超时/断连 live", "完整人工读屏", "adopt real-model candidate to a new Revision"]
+}
