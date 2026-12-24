@@ -26,7 +26,8 @@ test("all supported locales define the same message keys", () => {
 });
 
 test("interpolation and fallback work for both locales", () => {
-  assert.equal(t("zh-CN", "editor.revision", { number: 4 }), "Revision 4");
+  assert.equal(t("zh-CN", "editor.revision", { number: 4 }), "版本 v4");
+  assert.equal(t("en", "editor.revision", { number: 4 }), "Revision 4");
   assert.equal(t("en", "drafts.count", { count: 2 }), "2 drafts");
   assert.equal(t("en", "unknown.key"), "unknown.key");
   assert.equal(t("zh-CN", "selection.none"), "未选择对象");

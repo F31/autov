@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { durationSeconds, transformSummary } from "../format.mjs";
+import { layerDisplayLabel } from "../presentation.mjs";
 
 function appendSection(document, parent, className) {
   const section = element(document, "section");
@@ -19,6 +20,7 @@ export function appendAnimationInspector(parent, {
   markFocusable,
   selectedScene,
   selectedLayer,
+  layerIndex = 0,
   candidateOpacity,
   candidateTransform,
   candidatePreview,
@@ -44,7 +46,9 @@ export function appendAnimationInspector(parent, {
   const transform = selectedLayer.transform ?? {};
 
   const summary = appendSection(document, parent, "inspector-summary");
-  summary.append(element(document, "p", copy("inspector.objectId", { id: selectedLayer.id })));
+  summary.append(element(document, "p", copy("inspector.objectLabel", {
+    label: layerDisplayLabel(selectedLayer, layerIndex + 1, copy)
+  })));
   summary.append(element(document, "p", copy("inspector.objectKind", {
     kind: copy(`inspector.layerKind.${selectedLayer.content?.kind ?? "rect"}`)
   })));
@@ -123,10 +127,13 @@ export function appendAnimationInspector(parent, {
   if (animations.length === 0) {
     animationSection.append(element(document, "p", copy("inspector.noAnimations")));
   } else {
-    for (const animation of animations) {
+    for (const [animationIndex, animation] of animations.entries()) {
+      const propertyLabel = ["opacity", "x", "y", "scale_x", "scale_y", "rotation_deg"].includes(animation.property)
+        ? copy(`inspector.animationProperty.${animation.property}`)
+        : copy("inspector.animationUnknownProperty");
       animationSection.append(element(document, "p", copy("inspector.animationItem", {
-        id: animation.id,
-        property: animation.property,
+        id: animationIndex + 1,
+        property: propertyLabel,
         count: (animation.keyframes ?? []).length
       })));
       for (const keyframe of animation.keyframes ?? []) {
@@ -176,6 +183,7 @@ export function appendAnimationInspector(parent, {
   animationSection.append(animationValue);
   const animationPreview = element(document, "button", copy("inspector.previewAnimation"));
   animationPreview.type = "button";
+  animationPreview.className = "primary";
   animationPreview.addEventListener("click", () => onPreviewAnimation(selectedScene.id, selectedLayer));
   animationSection.append(animationPreview);
   if (candidatePreview && candidatePreviewKind === "layer-animation") {

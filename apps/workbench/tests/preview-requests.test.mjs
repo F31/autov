@@ -21,7 +21,11 @@ import {
   requestAddTrack,
   requestRemoveTrack,
   requestAddTrackItem,
-  requestRemoveTrackItem
+  requestRemoveTrackItem,
+  requestPreviewFrame,
+  previewFrameCacheKey,
+  previewFpsFromGoal,
+  scenePreviewFrameTarget
 } from "../src/preview-requests.mjs";
 
 const common = { actorId: "alice", projectId: "p1", baseRevisionId: "r7" };
@@ -258,4 +262,125 @@ test("remove track item builder validates ids and emits remove_track_item", () =
   assert.deepEqual(request.targets, [{ kind: "project_root" }]);
   assert.throws(() => requestRemoveTrackItem({ ...common, trackId: "", itemId: "clip-1" }), /track id/);
   assert.throws(() => requestRemoveTrackItem({ ...common, trackId: "audio-1", itemId: "" }), /track item id/);
+});
+
+test("preview frame request builder mirrors the Host PreviewFrameRequest contract", () => {
+  const hash = "c".repeat(64);
+  const request = requestPreviewFrame({
+    actorId: "alice",
+    projectId: "p1",
+    revisionId: "r7",
+    frameIndex: 150,
+    fps: { num: 30, den: 1 },
+    fonts: [{ family: "Noto Sans SC", path: "C:/fonts/NotoSansSC.ttf", sha256: hash }],
+    requestKey: "preview-r7-150-30x1-a"
+  });
+  assert.deepEqual(request, {
+    actorId: "alice",
+    projectId: "p1",
+    revisionId: "r7",
+    frameIndex: 150,
+    fps: { num: 30, den: 1 },
+    fonts: [{ family: "Noto Sans SC", path: "C:/fonts/NotoSansSC.ttf", sha256: hash }],
+    requestKey: "preview-r7-150-30x1-a"
+  });
+  const base = { ...request };
+  assert.throws(() => requestPreviewFrame({ ...base, actorId: " " }), /actor/);
+  assert.throws(() => requestPreviewFrame({ ...base, revisionId: "" }), /revision id/);
+  assert.throws(() => requestPreviewFrame({ ...base, frameIndex: -1 }), /non-negative integer/);
+  assert.throws(() => requestPreviewFrame({ ...base, frameIndex: 1.5 }), /non-negative integer/);
+  assert.throws(() => requestPreviewFrame({ ...base, fps: { num: 0, den: 1 } }), /positive rational/);
+  assert.throws(() => requestPreviewFrame({ ...base, fonts: [] }), /at least one font/);
+  assert.throws(() => requestPreviewFrame({
+    ...base,
+    fonts: [{ family: "Noto Sans SC", path: "C:/fonts/NotoSansSC.ttf", sha256: "short" }]
+  }), /sha256/);
+  assert.throws(() => requestPreviewFrame({ ...base, requestKey: "bad key!" }), /idempotency/);
+});
+
+test("preview frame cache keys separate revision, frame and fps and goal fps falls back to 30/1", () => {
+  assert.equal(
+    previewFrameCacheKey({ revisionId: "r7", frameIndex: 150, fps: { num: 30, den: 1 } }),
+    "r7:150@30/1"
+  );
+  assert.notEqual(
+    previewFrameCacheKey({ revisionId: "r7", frameIndex: 150, fps: { num: 30, den: 1 } }),
+    previewFrameCacheKey({ revisionId: "r7", frameIndex: 150, fps: { num: 24, den: 1 } })
+  );
+  assert.notEqual(
+    previewFrameCacheKey({ revisionId: "r7", frameIndex: 150, fps: { num: 30, den: 1 } }),
+    previewFrameCacheKey({ revisionId: "r8", frameIndex: 150, fps: { num: 30, den: 1 } })
+  );
+  assert.throws(() => previewFrameCacheKey({ revisionId: "", frameIndex: 0, fps: { num: 30, den: 1 } }), /revision id/);
+  assert.deepEqual(previewFpsFromGoal({ target_fps: { num: 25, den: 1 } }), { num: 25, den: 1 });
+  assert.deepEqual(previewFpsFromGoal(null), { num: 30, den: 1 });
+  assert.deepEqual(previewFpsFromGoal({ target_fps: { num: 0, den: 1 } }), { num: 30, den: 1 });
+  assert.equal(Object.isFrozen(previewFpsFromGoal(null)), false);
+});
+
+test("scene preview frame target resolves start frames only from derivable placements", () => {
+  const fixed = (seconds) => ({ kind: "fixed", duration: { ticks: seconds, timebase_num: 1, timebase_den: 1 } });
+  const sequential = {
+    scenes: [
+      { id: "scene-1", duration: fixed(5) },
+      { id: "scene-2", duration: fixed(3) },
+      { id: "scene-3", duration: fixed(2) },
+      { id: "scene-4", duration: { kind: "indefinite" } },
+      { id: "scene-5", duration: fixed(1) }
+    ],
+    primary_scene_track: {
+      placement: {
+        mode: "sequential",
+        ordered_refs: ["scene-1", "scene-2", "scene-3", "scene-4", "scene-5"],
+        constraints: [{ kind: "gap", after_scene: "scene-1", duration: { ticks: 1, timebase_num: 1, timebase_den: 1 } }]
+      }
+    }
+  };
+  assert.deepEqual(
+    scenePreviewFrameTarget({ composition: sequential, sceneId: "scene-1", fps: { num: 30, den: 1 } }),
+    { frameIndex: 0, fps: { num: 30, den: 1 } }
+  );
+  // scene-2 starts at 5s + 1s gap = 6s -> frame 180 at 30 fps.
+  assert.deepEqual(
+    scenePreviewFrameTarget({ composition: sequential, sceneId: "scene-2", fps: { num: 30, den: 1 } }),
+    { frameIndex: 180, fps: { num: 30, den: 1 } }
+  );
+  // A later scene still resolves; the target's own duration never matters.
+  assert.deepEqual(
+    scenePreviewFrameTarget({ composition: sequential, sceneId: "scene-4", fps: { num: 30, den: 1 } }),
+    { frameIndex: 330, fps: { num: 30, den: 1 } }
+  );
+  // An indefinite preceding scene makes the start frame non-derivable.
+  assert.equal(
+    scenePreviewFrameTarget({ composition: sequential, sceneId: "scene-5", fps: { num: 30, den: 1 } }),
+    null
+  );
+  const free = {
+    scenes: [{ id: "scene-1", duration: fixed(5) }, { id: "scene-2", duration: fixed(3) }],
+    primary_scene_track: {
+      placement: {
+        mode: "free",
+        explicit_placements: [{ scene_id: "scene-2", start: { ticks: 2500, timebase_num: 1, timebase_den: 1000 }, duration: { ticks: 3, timebase_num: 1, timebase_den: 1 } }]
+      }
+    }
+  };
+  assert.deepEqual(
+    scenePreviewFrameTarget({ composition: free, sceneId: "scene-2", fps: { num: 30, den: 1 } }),
+    { frameIndex: 75, fps: { num: 30, den: 1 } }
+  );
+  assert.equal(
+    scenePreviewFrameTarget({ composition: free, sceneId: "scene-1", fps: { num: 30, den: 1 } }),
+    null
+  );
+  // A non-exact frame boundary rounds up to the first frame at or after the start.
+  const fractional = {
+    scenes: [{ id: "scene-1", duration: { kind: "fixed", duration: { ticks: 1, timebase_num: 1, timebase_den: 3 } } }, { id: "scene-2", duration: fixed(1) }],
+    primary_scene_track: { placement: { mode: "sequential", ordered_refs: ["scene-1", "scene-2"] } }
+  };
+  assert.deepEqual(
+    scenePreviewFrameTarget({ composition: fractional, sceneId: "scene-2", fps: { num: 30, den: 1 } }),
+    { frameIndex: 10, fps: { num: 30, den: 1 } }
+  );
+  assert.equal(scenePreviewFrameTarget({ composition: sequential, sceneId: "missing", fps: { num: 30, den: 1 } }), null);
+  assert.equal(scenePreviewFrameTarget({ composition: null, sceneId: "scene-1", fps: { num: 30, den: 1 } }), null);
 });

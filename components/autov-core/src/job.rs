@@ -16,7 +16,9 @@ use autov_contracts::job::{
     AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease, RemoteOperation,
     RemoteOperationResolution, RemoteOperationState,
 };
-use autov_contracts::plan::{GraphNode, MediaGraph, NodeParameters, PlanEnvelope, ResourceLimits};
+use autov_contracts::plan::{
+    GraphNode, MediaGraph, NodeParameters, PlanEnvelope, PlanPurpose, ResourceLimits,
+};
 use autov_contracts::policy::BudgetState;
 use autov_contracts::ports::{
     AttemptContext, BlobStore, CancelToken, Providers, Repositories, UnitOfWork,
@@ -173,6 +175,7 @@ pub fn run_job(
             plan_id: &plan.plan_id,
             stage_dir: &stage_dir,
             is_final,
+            purpose: plan.contract.purpose,
         };
         let outcome = execute_node(
             providers,
@@ -299,6 +302,7 @@ struct NodeTask<'a> {
     plan_id: &'a autov_contracts::ids::PlanId,
     stage_dir: &'a Path,
     is_final: bool,
+    purpose: PlanPurpose,
 }
 
 fn remote_operation_id_for(claim: &ClaimedAttempt) -> String {
@@ -377,6 +381,43 @@ fn update_remote_operation_in_repositories(
     Ok(updated)
 }
 
+/// Resolves the single PNG frame file produced by a preview render. The frame
+/// pattern is a printf-style decimal conversion such as `frame_%06d.png`.
+fn single_rendered_frame_path(frames: &RenderedFrames, frame_index: u64) -> CoreResult<PathBuf> {
+    let pattern = frames.frame_pattern.as_str();
+    let conversion = pattern.find('%').ok_or_else(|| {
+        CoreError::validation("rendered frame pattern is missing a decimal conversion")
+    })?;
+    let rest = &pattern[conversion + 1..];
+    let zero_padded = rest.starts_with('0');
+    let digits_start = usize::from(zero_padded);
+    let bytes = rest.as_bytes();
+    let mut position = digits_start;
+    while position < bytes.len() && bytes[position].is_ascii_digit() {
+        position += 1;
+    }
+    if bytes.get(position) != Some(&b'd') {
+        return Err(CoreError::validation(
+            "rendered frame pattern must use a decimal conversion such as %06d",
+        ));
+    }
+    let width = if position == digits_start {
+        0
+    } else {
+        rest[digits_start..position]
+            .parse::<usize>()
+            .map_err(|_| CoreError::validation("rendered frame pattern width is invalid"))?
+    };
+    let prefix = &pattern[..conversion];
+    let suffix = &rest[position + 1..];
+    let file_name = if width == 0 {
+        format!("{prefix}{frame_index}{suffix}")
+    } else {
+        format!("{prefix}{frame_index:0width$}{suffix}")
+    };
+    Ok(Path::new(&frames.output_dir).join(file_name))
+}
+
 fn execute_node(
     providers: &Providers,
     blobs: &mut dyn BlobStore,
@@ -393,10 +434,17 @@ fn execute_node(
     let is_final = task.is_final;
     match &node.parameters {
         NodeParameters::RenderScene2D { spec } => {
-            if is_final {
+            let preview_final = task.purpose == PlanPurpose::Preview;
+            if is_final && !preview_final {
                 return Err(CoreError::new(
                     ErrorCode::UnsupportedOperation,
                     "a render node cannot be the final M0 node",
+                ));
+            }
+            if preview_final && (!is_final || spec.frame_range.frame_count != 1) {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a preview plan must be a single final render node for exactly one frame",
                 ));
             }
             let frames = providers
@@ -411,6 +459,21 @@ fn execute_node(
                     ErrorCode::WorkerFailed,
                     "renderer output does not match the approved RenderSpec",
                 ));
+            }
+            if preview_final {
+                let frame_path = single_rendered_frame_path(&frames, spec.frame_range.first_frame)?;
+                let committed = blobs.put_file(&frame_path)?;
+                let artifact_id =
+                    artifact_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "frame")?;
+                let artifact = Artifact {
+                    artifact_id,
+                    content_hash: committed.content_hash,
+                    media_type: node.output_contract.media_type.clone(),
+                    byte_len: committed.byte_len,
+                    kind: node.output_contract.artifact_kind,
+                    created_at_ms: clock.now_ms(),
+                };
+                return Ok(NodeExecution::Final { artifact });
             }
             *rendered = Some(frames);
             Ok(NodeExecution::Intermediate)

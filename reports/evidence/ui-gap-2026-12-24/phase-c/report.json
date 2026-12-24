@@ -1,0 +1,581 @@
+{
+  "home-1440x900": {
+    "theme": "dark",
+    "page": "首页",
+    "heading": "你今天想创作什么视频？",
+    "projectbar": null,
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "home-light-1440x900": {
+    "theme": "light",
+    "page": "首页",
+    "heading": "你今天想创作什么视频？",
+    "projectbar": null,
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "projects-1440x900": {
+    "theme": "dark",
+    "page": "项目",
+    "heading": "我的项目",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 62,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": {
+      "w": 1290,
+      "h": 38,
+      "x": 108,
+      "y": 267
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "projects-list-1440x900": {
+    "theme": "dark",
+    "page": "项目",
+    "heading": "我的项目",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 62,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": {
+      "w": 1290,
+      "h": 38,
+      "x": 108,
+      "y": 267
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "projects-light-1440x900": {
+    "theme": "light",
+    "page": "项目",
+    "heading": "我的项目",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 62,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": {
+      "w": 1290,
+      "h": 38,
+      "x": 108,
+      "y": 267
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "jobs-1440x900": {
+    "theme": "dark",
+    "page": "任务",
+    "heading": "任务中心",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 85,
+      "x": 108,
+      "y": 80
+    },
+    "stats": {
+      "w": 960,
+      "h": 80,
+      "x": 108,
+      "y": 222
+    },
+    "toolbar": {
+      "w": 1290,
+      "h": 29,
+      "x": 108,
+      "y": 179
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "jobs-light-1440x900": {
+    "theme": "light",
+    "page": "任务",
+    "heading": "任务中心",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 85,
+      "x": 108,
+      "y": 80
+    },
+    "stats": {
+      "w": 960,
+      "h": 80,
+      "x": 108,
+      "y": 222
+    },
+    "toolbar": {
+      "w": 1290,
+      "h": 29,
+      "x": 108,
+      "y": 179
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "jobs-1280x820": {
+    "theme": "dark",
+    "page": "任务",
+    "heading": "任务中心",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1154,
+      "h": 85,
+      "x": 96,
+      "y": 76
+    },
+    "stats": {
+      "w": 960,
+      "h": 80,
+      "x": 96,
+      "y": 218
+    },
+    "toolbar": {
+      "w": 1154,
+      "h": 29,
+      "x": 96,
+      "y": 175
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1280,
+    "innerW": 1280,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "jobs-960x640": {
+    "theme": "dark",
+    "page": "任务",
+    "heading": "任务中心",
+    "projectbar": null,
+    "pageHead": {
+      "w": 846,
+      "h": 85,
+      "x": 90,
+      "y": 72
+    },
+    "stats": {
+      "w": 846,
+      "h": 80,
+      "x": 90,
+      "y": 214
+    },
+    "toolbar": {
+      "w": 846,
+      "h": 29,
+      "x": 90,
+      "y": 171
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 960,
+    "innerW": 960,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "materials-1440x900": {
+    "theme": "dark",
+    "page": "素材",
+    "heading": "素材库",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 85,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": {
+      "w": 1290,
+      "h": 38,
+      "x": 108,
+      "y": 230
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "materials-light-1440x900": {
+    "theme": "light",
+    "page": "素材",
+    "heading": "素材库",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 85,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": {
+      "w": 1290,
+      "h": 38,
+      "x": 108,
+      "y": 230
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "materials-960x640": {
+    "theme": "dark",
+    "page": "素材",
+    "heading": "素材库",
+    "projectbar": null,
+    "pageHead": {
+      "w": 846,
+      "h": 85,
+      "x": 90,
+      "y": 72
+    },
+    "stats": null,
+    "toolbar": {
+      "w": 846,
+      "h": 38,
+      "x": 90,
+      "y": 222
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 960,
+    "innerW": 960,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "delivery-1440x900": {
+    "theme": "dark",
+    "page": "交付",
+    "heading": "交付历史",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 85,
+      "x": 108,
+      "y": 80
+    },
+    "stats": {
+      "w": 960,
+      "h": 66,
+      "x": 108,
+      "y": 222
+    },
+    "toolbar": {
+      "w": 1290,
+      "h": 29,
+      "x": 108,
+      "y": 179
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "delivery-light-1440x900": {
+    "theme": "light",
+    "page": "交付",
+    "heading": "交付历史",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 85,
+      "x": 108,
+      "y": 80
+    },
+    "stats": {
+      "w": 960,
+      "h": 66,
+      "x": 108,
+      "y": 222
+    },
+    "toolbar": {
+      "w": 1290,
+      "h": 29,
+      "x": 108,
+      "y": 179
+    },
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "settings-1440x900": {
+    "theme": "dark",
+    "page": "设置",
+    "heading": "设置",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 62,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": null,
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "settings-light-1440x900": {
+    "theme": "light",
+    "page": "设置",
+    "heading": "设置",
+    "projectbar": null,
+    "pageHead": {
+      "w": 1290,
+      "h": 62,
+      "x": 108,
+      "y": 80
+    },
+    "stats": null,
+    "toolbar": null,
+    "drawer": null,
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "overlay-checks-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 390,
+      "h": 808,
+      "x": 1032,
+      "y": 74
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [
+      "scene-e"
+    ],
+    "overflowNodes": []
+  },
+  "overlay-checks-light-1440x900": {
+    "theme": "light",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 390,
+      "h": 808,
+      "x": 1032,
+      "y": 74
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [
+      "scene-e"
+    ],
+    "overflowNodes": []
+  },
+  "overlay-candidate-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 390,
+      "h": 808,
+      "x": 1032,
+      "y": 74
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "overlay-assistant-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 360,
+      "h": 222,
+      "x": 1062,
+      "y": 660
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "overlay-assistant-light-1440x900": {
+    "theme": "light",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 360,
+      "h": 222,
+      "x": 1062,
+      "y": 660
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "overlay-project-menu-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 1073,
+      "h": 600,
+      "x": 66,
+      "y": 112
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  },
+  "overlay-project-menu-light-1440x900": {
+    "theme": "light",
+    "page": "工作台",
+    "heading": null,
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "pageHead": null,
+    "stats": null,
+    "toolbar": null,
+    "drawer": {
+      "w": 1073,
+      "h": 600,
+      "x": 66,
+      "y": 112
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "rawIds": [],
+    "overflowNodes": []
+  }
+}

@@ -19,6 +19,7 @@ import { renderTimelineInspector } from "../src/components/timeline-inspector.mj
 import { appendAnimationInspector } from "../src/components/animation-inspector.mjs";
 import { appendSceneDurationInspector } from "../src/components/scene-duration-inspector.mjs";
 import { appendTextInspector } from "../src/components/text-inspector.mjs";
+import { appendShotInspector } from "../src/components/shot-inspector.mjs";
 import { appendCandidatePanel } from "../src/components/candidate-panel.mjs";
 import { renderConfirmDialog } from "../src/components/modal.mjs";
 import { appendChecksInspector } from "../src/components/checks-inspector.mjs";
@@ -159,11 +160,14 @@ test("home view renders dynamic recent projects ordered by Host update time", ()
   const start = nodes.find((node) => node.className === "home-entry-grid");
   assert.ok(start);
   assert.equal(start.getAttribute("aria-label").startsWith("home.startLabel"), true);
-  const importCard = start.children.find((node) => node.className.includes("home-import-card"));
-  const openMaterials = importCard.children.find((node) => node.textContent.startsWith("home.openMaterials"));
+  const materialsCard = start.children.find((node) => node.className.includes("home-materials-card"));
+  const openMaterials = materialsCard.children.find((node) => node.textContent.startsWith("home.openMaterials"));
   assert.ok(openMaterials);
   openMaterials.click();
   assert.equal(materialsOpened, true);
+  const projectsCard = start.children.find((node) => node.className.includes("home-projects-card"));
+  assert.ok(projectsCard);
+  assert.ok(projectsCard.children.some((node) => node.textContent.startsWith("home.openProjects")));
 });
 
 test("projects view filters dynamic project state and forwards open intent", () => {
@@ -247,15 +251,17 @@ test("projects view exposes the missing recycle action and keeps recycled restor
   const grid = nodes.find((node) => node.className === "project-grid");
   const card = (id) => grid.children.find((node) => node.children.some((child) =>
     child.tagName === "h3" && child.textContent === (id === "p-active" ? "Active project" : id === "p-archived" ? "Archived project" : "Recycled project")));
-  const buttons = (id) => card(id).children.filter((node) => node.tagName === "button").map((node) => node.textContent);
+  const buttons = (id) => flattenNodes(card(id)).filter((node) => node.tagName === "button").map((node) => node.textContent);
   assert.deepEqual(buttons("p-active").filter((text) => text.startsWith("projects.")),
-    ["projects.rename", "projects.copy", "projects.archive", "projects.recycle", "projects.continue"]);
+    ["projects.continue", "projects.rename", "projects.copy", "projects.archive", "projects.recycle"]);
   assert.deepEqual(buttons("p-archived").filter((text) => text.startsWith("projects.")),
-    ["projects.rename", "projects.copy", "projects.restore", "projects.recycle", "projects.continue"]);
+    ["projects.continue", "projects.rename", "projects.copy", "projects.restore", "projects.recycle"]);
   assert.deepEqual(buttons("p-recycled").filter((text) => text.startsWith("projects.")),
-    ["projects.rename", "projects.copy", "projects.restore", "projects.continue"]);
-  card("p-active").children.find((node) => node.textContent === "projects.recycle").click();
-  card("p-recycled").children.find((node) => node.textContent === "projects.restore").click();
+    ["projects.continue", "projects.rename", "projects.copy", "projects.restore"]);
+  assert.ok(flattenNodes(card("p-active")).some((node) => node.tagName === "details" && node.className.includes("project-more")));
+  assert.ok(flattenNodes(card("p-active")).some((node) => node.className?.includes?.("badge-ok") && node.textContent === "projects.state.active"));
+  flattenNodes(card("p-active")).find((node) => node.textContent === "projects.recycle").click();
+  flattenNodes(card("p-recycled")).find((node) => node.textContent === "projects.restore").click();
   assert.deepEqual(changes, [["p-active", "recycled"], ["p-recycled", "active"]]);
 });
 
@@ -291,7 +297,7 @@ test("projects view toggles between card grid and compact list without changing 
     onOpen: () => {}
   };
   const gridNodes = renderProjectsPage({ ...common, viewMode: "grid" });
-  const toggle = gridNodes.find((node) => node.className === "project-view-toggle");
+  const toggle = gridNodes.flatMap((node) => flattenNodes(node)).find((node) => node.className === "project-view-toggle");
   assert.equal(toggle.getAttribute("role"), "group");
   assert.equal(toggle.getAttribute("aria-label"), "projects.viewModeLabel");
   assert.equal(toggle.children.length, 2);
@@ -307,7 +313,7 @@ test("projects view toggles between card grid and compact list without changing 
   assert.equal(list.children.length, 1);
   assert.ok(list.children[0].className.includes("project-card-list"));
   assert.equal(list.children[0].children.some((node) => node.tagName === "h3" && node.textContent === "One"), true);
-  const listToggle = listNodes.find((node) => node.className === "project-view-toggle");
+  const listToggle = listNodes.flatMap((node) => flattenNodes(node)).find((node) => node.className === "project-view-toggle");
   assert.equal(listToggle.children[1].getAttribute("aria-pressed"), "true");
 });
 
@@ -339,7 +345,7 @@ test("delivery view filters real reports and delegates detail rendering", () => 
   assert.deepEqual(detailed, ["acc-1"]);
   assert.equal(table.children[0].children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
   assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "0", "1"]);
-  assert.ok(nodes.some((node) => node.textContent === "delivery.clearFilters"));
+  assert.ok(nodes.flatMap((node) => flattenNodes(node)).some((node) => node.textContent === "delivery.clearFilters"));
 });
 
 test("jobs view filters dynamic active states and forwards cancel intent", () => {
@@ -371,9 +377,14 @@ test("jobs view filters dynamic active states and forwards cancel intent", () =>
   });
   const table = nodes.find((node) => node.className === "delivery-table");
   assert.equal(table.children.length, 1);
-  assert.ok(table.children[0].className.includes("job-row"));
-  assert.equal(table.children[0].children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
-  const jobProgress = table.children[0].children.find((node) => node.className === "job-progress");
+  const row = table.children[0];
+  assert.ok(row.className.includes("job-row"));
+  const rowNodes = flattenNodes(row);
+  const jobHeading = rowNodes.find((node) => node.tagName === "h3");
+  assert.equal(jobHeading.getAttribute("aria-level"), "2");
+  assert.equal(jobHeading.textContent, "jobs.kind.operation");
+  assert.ok(rowNodes.some((node) => node.className?.includes?.("job-state-badge") && node.textContent === "jobs.state.running"));
+  const jobProgress = row.children.find((node) => node.className === "job-progress");
   const jobProgressBar = jobProgress.children.find((node) => node.tagName === "progress");
   assert.equal(jobProgress.children[0].textContent, "jobs.progress");
   assert.equal(jobProgressBar.max, 2);
@@ -381,11 +392,26 @@ test("jobs view filters dynamic active states and forwards cancel intent", () =>
   assert.equal(jobProgressBar.getAttribute("data-progress"), "determinate");
   assert.equal(jobProgressBar.getAttribute("aria-label"), "jobs.progressBarLabel");
   assert.equal(jobProgressBar.getAttribute("aria-valuetext"), "jobs.progress");
-  const cancel = table.children[0].children.find((node) => node.textContent === "jobs.cancel");
-  assert.deepEqual(nodes.find((node) => node.className === "page-summary").children.map((stat) => stat.children[0].textContent), ["2", "1", "1", "0"]);
+  assert.ok(rowNodes.some((node) => node.textContent === "jobs.techDetails"));
+  assert.ok(rowNodes.some((node) => node.textContent === "jobs.techJob"));
+  const live = rowNodes.find((node) => String(node.className ?? "").includes("job-progress-live"));
+  assert.ok(live);
+  assert.equal(live.getAttribute("role"), "status");
+  assert.equal(live.getAttribute("aria-live"), "polite");
+  assert.equal(live.getAttribute("aria-atomic"), "true");
+  assert.equal(live.textContent, "jobs.state.running · jobs.progress");
+  const cancel = rowNodes.find((node) => node.textContent === "jobs.cancel");
+  const summary = nodes.find((node) => node.className?.includes?.("jobs-stats"));
+  assert.ok(summary.className.includes("page-summary"));
+  assert.deepEqual(summary.children.map((stat) => stat.children[0].textContent), ["1", "1", "0"]);
+  assert.deepEqual(summary.children.map((stat) => stat.children[1].textContent), [
+    "jobs.summary.active",
+    "jobs.summary.succeeded",
+    "jobs.summary.failedCancelled"
+  ]);
   cancel.click();
   assert.deepEqual(cancelled, ["job-1"]);
-  assert.ok(nodes.some((node) => node.textContent === "jobs.clearFilters"));
+  assert.ok(nodes.flatMap((node) => flattenNodes(node)).some((node) => node.textContent === "jobs.clearFilters"));
 });
 
 test("jobs view keeps indeterminate progress bars value-less", () => {
@@ -426,6 +452,84 @@ test("jobs view keeps indeterminate progress bars value-less", () => {
   assert.equal(secondBar.getAttribute("value"), null);
   assert.equal(secondBar.getAttribute("data-progress"), "indeterminate");
   assert.equal(secondBar.getAttribute("aria-valuetext"), "jobs.progressIndeterminate");
+  const liveNodes = rows.map((row) => flattenNodes(row).find((node) => String(node.className ?? "").includes("job-progress-live")));
+  assert.equal(liveNodes[0].textContent, "jobs.state.running · jobs.progress");
+  assert.equal(liveNodes[1].textContent, "jobs.state.queued · jobs.progressIndeterminate");
+});
+
+test("jobs view humanizes titles, localizes failure summaries and keeps raw ids in technical details", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const copy = (key, params = {}) => {
+    if (key === "presentation.jobTitle") return `${params.project} · ${params.kind}`;
+    if (key === "jobs.kind.production") return "生产任务";
+    if (key === "jobs.state.failed") return "失败";
+    if (key === "jobs.failedSummary") return `失败原因：${params.message}`;
+    if (key === "errors.rendererTrackUnsupported") return "当前渲染器尚不支持叠加、字幕或未静音的音轨";
+    if (key === "jobs.phase") return `阶段：${params.phase}`;
+    if (key === "jobs.techJob") return `任务 ID：${params.job}`;
+    if (key === "jobs.plan") return `计划 ${params.plan}`;
+    if (key === "jobs.rawReason") return `原始信息：${params.reason}`;
+    return key;
+  };
+  const rawReason = "the M0 2D scene renderer does not draw overlay/caption/audio tracks";
+  const nodes = renderJobsPage({
+    document,
+    copy,
+    statusMessage: (_document, text) => text,
+    markFocusable: () => {},
+    locale: "zh-CN",
+    pageProject: { name: "HBM 与 GPU 协同原理" },
+    filter: "all",
+    jobs: [
+      {
+        job_id: "job-failed-123",
+        plan_id: "plan-render-456",
+        state: "failed",
+        kind: "production",
+        progress: { completed_nodes: 0, total_nodes: 2, phase: "render" },
+        terminal_reason: rawReason
+      },
+      {
+        job_id: "job-cancel-789",
+        plan_id: "plan-cancel-000",
+        state: "cancelled",
+        kind: "production",
+        progress: { completed_nodes: 0, total_nodes: 0, indeterminate: true },
+        terminal_reason: null
+      }
+    ],
+    jobsState: "ready",
+    hasProject: true,
+    detailId: null,
+    detailState: "idle",
+    details: null,
+    cancelState: "idle",
+    cancelOutcome: null,
+    onFilterChange: () => {},
+    onClearFilters: () => {},
+    onCancelJob: () => {},
+    onToggleDetail: () => {}
+  });
+  const rows = nodes.find((node) => node.className === "delivery-table").children;
+  const failedRowNodes = flattenNodes(rows[0]);
+  assert.ok(failedRowNodes.some((node) => node.tagName === "h3" && node.textContent === "HBM 与 GPU 协同原理 · 生产任务"));
+  assert.ok(failedRowNodes.some((node) => node.className?.includes?.("job-state-badge") && node.textContent === "失败"));
+  assert.ok(failedRowNodes.some((node) => node.className === "job-failure-summary"
+    && node.textContent === "失败原因：当前渲染器尚不支持叠加、字幕或未静音的音轨"));
+  assert.ok(failedRowNodes.some((node) => node.textContent === "阶段：render"));
+  const tech = failedRowNodes.find((node) => node.tagName === "details" && node.className.includes("job-tech"));
+  assert.ok(tech);
+  const techNodes = flattenNodes(tech);
+  assert.ok(techNodes.some((node) => node.textContent === "任务 ID：job-failed-123"));
+  assert.ok(techNodes.some((node) => node.textContent === "计划 plan-render-456"));
+  assert.ok(techNodes.some((node) => node.textContent === `原始信息：${rawReason}`));
+  const cancelRowNodes = flattenNodes(rows[1]);
+  assert.equal(cancelRowNodes.some((node) => node.className === "job-failure-summary"), false);
+  assert.equal(cancelRowNodes.some((node) => node.textContent === "jobs.cancel"), false);
+  assert.equal(failedRowNodes.some((node) => String(node.className ?? "").includes("job-progress-live")), false);
+  assert.equal(cancelRowNodes.some((node) => String(node.className ?? "").includes("job-progress-live")), false);
+  const summary = nodes.find((node) => node.className?.includes?.("jobs-stats"));
+  assert.deepEqual(summary.children.map((stat) => stat.children[0].textContent), ["0", "0", "2"]);
 });
 
 test("materials view renders dynamic assets and detects attached purpose", () => {
@@ -503,33 +607,64 @@ test("project menu renders injected versions/deliveries and forwards lifecycle i
     for (const child of node.children ?? []) visit(child);
   };
   visit(menu);
-  assert.equal(menu.children.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
-  assert.equal(menu.children.filter((node) => node.tagName === "h4").every((node) => node.getAttribute("aria-level") === "3"), true);
+  const menuNodes = flattenNodes(menu);
+  assert.equal(menuNodes.find((node) => node.tagName === "h3").getAttribute("aria-level"), "2");
+  assert.equal(menuNodes.filter((node) => node.tagName === "h4").every((node) => node.getAttribute("aria-level") === "3"), true);
+  assert.ok(menuNodes.some((node) => node.className === "menu-section"));
   const restore = buttons.find((node) => node.textContent === "menu.restoreCopy");
   const close = buttons.find((node) => node.textContent === "menu.close");
   restore.click();
   close.click();
   assert.deepEqual(calls, ["restore:r6", "close"]);
-  assert.ok(menu.children.some((node) => node.textContent === "menu.noVersions") === false);
+  assert.ok(menuNodes.some((node) => node.textContent === "menu.noVersions") === false);
+  const deliveryRow = menuNodes.find((node) => node.className === "menu-delivery-row");
+  assert.ok(deliveryRow);
+  assert.ok(flattenNodes(deliveryRow).some((node) => node.className?.includes?.("badge-ok") && node.textContent === "menu.deliveryStatus.accepted"));
+  // The backup JSON editor is folded inside details rather than always expanded.
+  const backupDetails = menuNodes.find((node) => node.className === "menu-backup-details");
+  assert.ok(backupDetails);
+  assert.equal(backupDetails.tagName, "details");
+  assert.ok(flattenNodes(backupDetails).some((node) => node.getAttribute("aria-label") === "menu.backupLabel"));
 });
 
-test("script workspace and timeline components consume real scenes/layers through callbacks", () => {
+test("script workspace renders shot cards, add card and delegates selection", () => {
   const document = { createElement: (tag) => new Button(tag) };
   let selectedScene = null;
+  let added = 0;
   const storyboard = renderScriptWorkspace({
     document,
-    copy: (key, values = {}) => `${key}:${values.duration ?? ""}`,
+    copy: (key) => key,
     markFocusable: () => {},
     scenes: [{ id: "scene-1", layers: [{ id: "layer-1" }, { id: "layer-2" }], duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 2 } } }],
     selectedScene: null,
-    onSelectScene: (id) => { selectedScene = id; }
+    canvasSpec: { width: 1920, height: 1080 },
+    onSelectScene: (id) => { selectedScene = id; },
+    onAddScene: () => { added += 1; }
   });
-  const card = storyboard.children[1].children[0].children[1];
+  const head = storyboard.children[0];
+  const grid = storyboard.children[1];
+  assert.equal(grid.className, "script-grid scene-grid");
+  const headNodes = flattenNodes(head);
+  assert.equal(headNodes.some((node) => node.textContent === "scriptWorkspace.title"), true);
+  assert.equal(headNodes.some((node) => node.className === "stat-pill" && node.textContent === "scriptWorkspace.statShots"), true);
+  assert.ok(headNodes.some((node) => node.className === "stat-pill" && node.textContent === "16:9"));
+  const card = grid.children[0];
+  assert.equal(card.getAttribute("data-scene-id"), "scene-1");
+  assert.equal(card.getAttribute("aria-pressed"), "false");
   const cardNodes = flattenNodes(card);
-  assert.equal(cardNodes.some((node) => node.textContent === "stage.sceneCardMeta:2.5"), true);
   assert.equal(cardNodes.some((node) => node.className === "scene-shot-thumb"), true);
+  assert.equal(cardNodes.some((node) => node.className === "shot-index" && node.textContent === "01"), true);
+  assert.equal(cardNodes.some((node) => node.className === "shot-approx" && node.textContent === "scriptWorkspace.approx"), true);
+  assert.equal(cardNodes.some((node) => node.className === "scene-shot-title" && node.textContent === "presentation.shotTitle"), true);
+  assert.equal(cardNodes.some((node) => node.className === "scene-shot-meta" && node.textContent === "presentation.sceneSummary"), true);
+  assert.equal(cardNodes.some((node) => node.className === "scene-shot-narration" && node.textContent === "storyboard.noNarration"), true);
+  assert.equal(cardNodes.some((node) => String(node.textContent ?? "").includes("scene-1")), false);
   card.click();
   assert.equal(selectedScene, "scene-1");
+  const addCard = grid.children[grid.children.length - 1];
+  assert.equal(addCard.className, "scene-add-card");
+  addCard.click();
+  assert.equal(added, 1);
   let selectedFromTimeline = null;
   let selectedClip = null;
   const timeline = renderTimeline({
@@ -573,11 +708,8 @@ test("script workspace and timeline components consume real scenes/layers throug
   assert.ok(rows.some((row) => row.className === "timeline-row unbound"));
 });
 
-test("script workspace shows real narration, layer kinds, animations and scene issue badges", () => {
+test("script workspace shows human shot titles, narration and issue badges without raw ids", () => {
   const document = { createElement: (tag) => new Button(tag) };
-  let selectedText = null;
-  let openedAnimation = null;
-  let movedScene = null;
   const storyboard = renderScriptWorkspace({
     document,
     copy: (key) => key,
@@ -592,42 +724,107 @@ test("script workspace shows real narration, layer kinds, animations and scene i
       animations: [{ id: "anim-1" }],
       duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }
     }, { id: "scene-2", layers: [], duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } } }],
-    selectedScene: { id: "scene-1", animations: [{ id: "anim-1" }], layers: [{ id: "layer-text", content: { kind: "text", text: "这是真实口播" } }, { id: "layer-image", content: { kind: "image", asset: { asset_id: "a1" } } }, { id: "layer-rect", content: { kind: "rect" } }] },
-    selection: { kind: "object", sceneId: "scene-1", objectId: "layer-text" },
-    placementMode: "sequential",
+    selectedScene: { id: "scene-1" },
     checks: {
       issues: [{ severity: "warning", target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-text" } } }],
       draft_issues: [{ severity: "error", target: { kind: "scene", target: { scene_id: "scene-1" } } }]
     },
     onSelectScene: () => {},
-    onSelectTextLayer: (sceneId, layerId) => { selectedText = [sceneId, layerId]; },
-    onOpenAnimation: (sceneId) => { openedAnimation = sceneId; },
-    onMoveScene: (sceneId, direction) => { movedScene = [sceneId, direction]; }
+    onAddScene: () => {}
   });
-  const allNodes = [];
-  const visitNodes = (node) => {
-    allNodes.push(node);
-    for (const child of node.children ?? []) visitNodes(child);
+  const grid = storyboard.children[1];
+  const firstCard = grid.children[0];
+  const firstNodes = flattenNodes(firstCard);
+  assert.equal(firstCard.getAttribute("aria-pressed"), "true");
+  assert.equal(firstNodes.some((node) => node.className === "scene-shot-narration" && node.textContent === "这是真实口播"), true);
+  assert.equal(firstNodes.some((node) => node.className === "scene-issue-badge badge badge-warn" && node.textContent === "storyboard.issueBadge"), true);
+  assert.equal(firstNodes.some((node) => String(node.textContent ?? "").includes("scene-1")), false);
+  const secondCard = grid.children[1];
+  const secondNodes = flattenNodes(secondCard);
+  assert.equal(secondNodes.some((node) => node.className === "shot-index" && node.textContent === "02"), true);
+  assert.equal(secondNodes.some((node) => node.className === "scene-shot-narration" && node.textContent === "storyboard.noNarration"), true);
+  assert.equal(flattenNodes(storyboard).some((node) => String(node.textContent ?? "").includes("scene-")), false);
+  assert.equal(flattenNodes(storyboard).some((node) => node.className === "scene-add-card"), true);
+});
+
+test("shot inspector edits narration, duration, order and opens animation with real callbacks", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("div");
+  const calls = [];
+  const scene = {
+    id: "scene-1",
+    layers: [
+      { id: "layer-text", content: { kind: "text", text: "这是真实口播" } },
+      { id: "layer-2", content: { kind: "rect" } }
+    ],
+    duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+    animations: [{ id: "anim-1" }]
   };
-  visitNodes(storyboard);
-  const card = storyboard.children[1].children[0].children[1];
-  for (const key of ["storyboard.narration", "storyboard.layerKinds", "storyboard.animationCount", "storyboard.issueBadge"]) {
-    assert.ok(allNodes.some((node) => node.textContent === key), key);
-  }
-  assert.equal(allNodes.some((node) => node.className === "scene-issue-badge warning"), true);
-  const scriptRow = allNodes.find((node) => node.tagName === "button" && node.className === "script-row");
-  assert.equal(scriptRow.getAttribute("aria-pressed"), "true");
-  scriptRow.click();
-  assert.deepEqual(selectedText, ["scene-1", "layer-text"]);
-  const animationActions = allNodes.filter((node) => String(node.className ?? "").includes("scene-animation-action"));
-  assert.equal(animationActions.length, 1);
-  assert.ok(allNodes.some((node) => node.textContent === "scriptWorkspace.sequence"));
-  animationActions[0].click();
-  assert.equal(openedAnimation, "scene-1");
-  const orderActions = allNodes.find((node) => node.className === "storyboard-order-actions");
-  assert.equal(orderActions.children[1].disabled, true);
-  orderActions.children[2].click();
-  assert.deepEqual(movedScene, ["scene-1", "later"]);
+  appendShotInspector(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    scenes: [scene, { id: "scene-2", layers: [], duration: { kind: "fixed", duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } } }],
+    selectedScene: scene,
+    placementMode: "sequential",
+    canvasSpec: { width: 1920, height: 1080 },
+    textLayers: [scene.layers[0]],
+    activeTextLayer: scene.layers[0],
+    candidateText: "这是真实口播",
+    replacement: "",
+    candidateDuration: "5",
+    selectedFixedDuration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+    candidatePreview: null,
+    candidatePreviewKind: null,
+    onTextInput: (value) => calls.push(["text", value]),
+    onReplacementInput: (value) => calls.push(["replacement", value]),
+    onReplaceSelection: (input) => calls.push(["replace", input]),
+    onPreviewText: () => calls.push(["previewText"]),
+    onSelectTextLayer: (sceneId, layerId) => calls.push(["selectLayer", sceneId, layerId]),
+    onDurationInput: (value) => calls.push(["duration", value]),
+    onPreviewDuration: (target) => calls.push(["previewDuration", target.id]),
+    onMoveScene: (sceneId, direction) => calls.push(["move", sceneId, direction]),
+    onOpenAnimation: (sceneId) => calls.push(["animation", sceneId])
+  });
+  const nodes = flattenNodes(parent);
+  const textInput = nodes.find((node) => node.tagName === "textarea" && node.getAttribute("aria-label") === "inspector.textLabel");
+  assert.equal(textInput.value, "这是真实口播");
+  textInput.value = "新口播";
+  for (const listener of textInput.listeners) if (listener.type === "input") listener.listener();
+  assert.deepEqual(calls.at(-1), ["text", "新口播"]);
+  const row = nodes.find((node) => node.className === "script-row");
+  assert.equal(row.textContent, "这是真实口播");
+  assert.equal(row.getAttribute("aria-pressed"), "true");
+  assert.equal(row.getAttribute("aria-label"), "storyboard.scriptRow");
+  row.click();
+  assert.deepEqual(calls.at(-1), ["selectLayer", "scene-1", "layer-text"]);
+  const replaceButton = nodes.find((node) => node.textContent === "inspector.replaceSelection");
+  replaceButton.click();
+  assert.deepEqual(calls.at(-1), ["replace", textInput]);
+  const preview = nodes.find((node) => node.textContent === "inspector.previewText");
+  assert.equal(preview.className, "primary shot-preview-action");
+  preview.click();
+  assert.deepEqual(calls.at(-1), ["previewText"]);
+  const duration = nodes.find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "inspector.durationLabel");
+  assert.equal(duration.value, "5");
+  duration.value = "6";
+  for (const listener of duration.listeners) if (listener.type === "input") listener.listener();
+  assert.deepEqual(calls.at(-1), ["duration", "6"]);
+  const durationPreview = nodes.find((node) => node.textContent === "inspector.previewDuration");
+  durationPreview.click();
+  assert.deepEqual(calls.at(-1), ["previewDuration", "scene-1"]);
+  const orderActions = nodes.filter((node) => String(node.className ?? "").includes("scene-order-action"));
+  assert.equal(orderActions.length, 2);
+  assert.equal(orderActions[0].disabled, true);
+  assert.equal(orderActions[0].getAttribute("aria-label"), "storyboard.moveEarlier");
+  assert.equal(orderActions[1].disabled, false);
+  orderActions[1].click();
+  assert.deepEqual(calls.at(-1), ["move", "scene-1", "later"]);
+  const visual = nodes.find((node) => String(node.className ?? "").includes("scene-animation-action"));
+  assert.equal(visual.getAttribute("aria-label"), "storyboard.openAnimation");
+  visual.click();
+  assert.deepEqual(calls.at(-1), ["animation", "scene-1"]);
+  assert.equal(nodes.some((node) => String(node.textContent ?? "").includes("scene-1")), false);
 });
 
 test("stage canvas renders real layer properties and forwards layer selection", () => {
@@ -652,15 +849,21 @@ test("stage canvas renders real layer properties and forwards layer selection", 
     mediaUrl: (hash) => `http://autov-media.localhost/${hash}`,
     onSelectLayer: (id) => { selectedLayer = id; }
   });
-  assert.equal(toolbar.children[0].textContent, "panel.storyboard:");
-  const canvas = stage.children[0];
-  assert.equal(canvas.getAttribute("style"), "aspect-ratio:1920/1080;");
+  assert.equal(toolbar.children[0].textContent, "stage.preview:");
+  const viewport = stage.children[0];
+  assert.equal(viewport.className, "stage-viewport");
+  const canvas = viewport.children[0];
+  assert.equal(canvas.className, "canvas");
+  assert.equal(canvas.getAttribute("style"), "aspect-ratio:1920/1080;--u:calc(100cqw / 1920);");
   const previewLayers = canvas.children[canvas.children.length - 1];
   const textLayer = previewLayers.children[0];
   assert.equal(textLayer.textContent, "Real text");
   assert.equal(textLayer.getAttribute("aria-pressed"), "true");
   assert.ok(textLayer.getAttribute("style").includes("opacity:0.5"));
-  assert.ok(textLayer.getAttribute("style").includes("translate(9px, 2px)"));
+  assert.ok(textLayer.getAttribute("style").includes("left:calc(9 * var(--u))"));
+  assert.ok(textLayer.getAttribute("style").includes("top:calc(2 * var(--u))"));
+  assert.ok(textLayer.getAttribute("style").includes("font-size:calc(42 * var(--u))"));
+  assert.ok(textLayer.getAttribute("style").includes("transform:rotate(0deg) scale(1, 1)"));
   previewLayers.children[1].click();
   assert.equal(selectedLayer, "layer-2");
   const imageLayer = previewLayers.children[2];
@@ -695,7 +898,7 @@ test("transport component updates timecode on scrub and forwards playback intent
     if (listener.type === "input") listener.listener();
   }
   assert.equal(scrubbed, 3500);
-  assert.ok(view.playbackRefs.timecode.textContent.includes("3.5/5.0"));
+  assert.equal(view.playbackRefs.timecode.textContent, "00:03.5 / 00:05.0");
   const play = view.transport.children.find((node) => node.tagName === "button" && node.textContent === "▶");
   assert.ok(play);
   play.click();
@@ -709,8 +912,17 @@ test("brief and timeline inspectors render injected Host goal and composition fa
     copy: (key) => key,
     goal: { title: "Goal", target_fps: { num: 30, den: 1 }, target_width: 1920, target_height: 1080 }
   });
-  assert.ok(brief.some((node) => node.textContent === "inspector.goalTitle"));
-  assert.ok(brief.some((node) => node.textContent === "inspector.goalDimensions"));
+  const briefNodes = brief.flatMap((node) => flattenNodes(node));
+  assert.ok(briefNodes.some((node) => node.textContent === "briefInspector.hint"));
+  assert.ok(briefNodes.some((node) => node.textContent === "briefInspector.groupGoal"));
+  assert.ok(briefNodes.some((node) => node.textContent === "briefInspector.groupPicture"));
+  assert.ok(briefNodes.some((node) => node.textContent === "Goal"));
+  assert.ok(briefNodes.some((node) => node.textContent === "1920 × 1080"));
+  assert.ok(briefNodes.some((node) => node.textContent === "briefInspector.fpsValue"));
+  assert.ok(briefNodes.some((node) => node.textContent === "briefInspector.missingBadge"));
+  const emptyBrief = renderBriefInspector({ document, copy: (key) => key, goal: null });
+  const emptyNodes = emptyBrief.flatMap((node) => flattenNodes(node));
+  assert.ok(emptyNodes.some((node) => node.textContent === "briefInspector.noGoalTitle"));
   const timeline = renderTimelineInspector({
     document,
     copy: (key) => key,
@@ -1097,7 +1309,7 @@ test("confirmation modal is labelled and forwards cancel and confirm intents", (
   assert.deepEqual(calls, ["cancel", "confirm", "cancel"]);
 });
 
-test("checks inspector renders evidence and forwards locate/revalidate intents", () => {
+test("checks inspector groups issues into severity cards and forwards locate/revalidate intents", () => {
   const document = { createElement: (tag) => new Button(tag) };
   const parent = new Button("aside");
   const calls = [];
@@ -1129,27 +1341,97 @@ test("checks inspector renders evidence and forwards locate/revalidate intents",
       draft_issues: []
     },
     checkDetail: null,
+    composition: {
+      scenes: [{
+        id: "scene-1",
+        layers: [{ id: "layer-1", content: { kind: "text", text: "主标题" } }]
+      }]
+    },
     onRefresh: () => calls.push("refresh"),
     onLocate: (issue) => calls.push(`locate:${issue.issue_id}`),
     onRevalidate: (issue) => calls.push(`revalidate:${issue.issue_id}`)
   });
-  const issueRow = parent.children.find((node) => node.className === "issue-row");
-  assert.ok(issueRow.children.some((node) => node.textContent === "checks.evidenceList"));
-  assert.ok(parent.children.some((node) => node.textContent === "checks.meta"));
-  assert.ok(parent.children.some((node) => node.textContent === "checks.coverageItem"));
-  assert.ok(parent.children.includes("checks.incompleteStatus"));
+  const nodes = flattenNodes(parent);
+  const refresh = nodes.find((node) => node.tagName === "button" && node.textContent === "checks.refresh");
+  assert.ok(refresh);
+  refresh.click();
+  assert.equal(nodes.filter((node) => node.className?.includes?.("checks-count")).length, 4);
+  const group = nodes.find((node) => node.className === "checks-group");
+  assert.ok(group);
+  assert.equal(group.getAttribute("data-severity"), "warning");
+  const issueCard = nodes.find((node) => node.className === "issue-card");
+  assert.ok(issueCard);
+  assert.equal(issueCard.getAttribute("data-severity"), "warning");
+  const cardNodes = flattenNodes(issueCard);
+  assert.ok(cardNodes.some((node) => node.className === "issue-rule" && node.textContent === "rule-1"));
+  assert.ok(cardNodes.some((node) => node.className === "issue-target"));
+  assert.ok(cardNodes.some((node) => node.className === "issue-message" && node.textContent === "Message"));
+  assert.ok(cardNodes.some((node) => node.textContent === "checks.evidenceCount"));
+  const tech = nodes.find((node) => node.className === "checks-tech checks-snapshot-tech");
+  assert.ok(tech);
+  const techNodes = flattenNodes(tech);
+  assert.ok(techNodes.some((node) => node.textContent === "checks.meta"));
+  assert.ok(techNodes.some((node) => node.textContent === "checks.coverageItem"));
+  assert.equal(parent.children.includes("checks.incompleteStatus"), true);
   assert.equal(parent.children.includes("checks.blocked"), false);
-  const locate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.locate");
+  const locate = cardNodes.find((node) => node.tagName === "button" && node.textContent === "checks.locate");
   locate.click();
-  const revalidate = issueRow.children.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");
+  const revalidate = cardNodes.find((node) => node.tagName === "button" && node.textContent === "checks.recheck");
   revalidate.click();
-  assert.deepEqual(calls, ["locate:issue-1", "revalidate:issue-1"]);
+  assert.deepEqual(calls, ["refresh", "locate:issue-1", "revalidate:issue-1"]);
 });
 
-test("checks inspector reports blocking status only when blocking counts exist", () => {
+test("checks inspector humanizes targets, localizes rule names and reports clean or blocking states", () => {
   const document = { createElement: (tag) => new Button(tag) };
+  const copy = (key, params = {}) => {
+    if (key === "checks.rule.source-missing") return "缺少来源证据";
+    if (key === "checks.targetSceneLayer") return `${params.scene} · ${params.layer}`;
+    if (key === "checks.targetLabel") return `目标：${params.target}`;
+    if (key === "checks.suggestion") return `建议：${params.text}`;
+    if (key === "checks.severity.warning") return "警告";
+    return key;
+  };
   const parent = new Button("aside");
   appendChecksInspector(parent, {
+    document,
+    copy,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    checks: {
+      stale: false,
+      passed: false,
+      complete: true,
+      counts: { error: 0, warning: 1, info: 0, blocking: 0, total: 1 },
+      issues: [{
+        issue_id: "issue-2",
+        severity: "warning",
+        rule_id: "source-missing",
+        target: { kind: "layer", target: { scene_id: "scene-1", layer_id: "layer-1" } },
+        message: "缺少来源",
+        suggestion: "补充素材证据"
+      }],
+      draft_issues: []
+    },
+    checkDetail: null,
+    composition: {
+      scenes: [{
+        id: "scene-1",
+        layers: [{ id: "layer-1", content: { kind: "text", text: "GPU 与 HBM 如何协同？" } }]
+      }]
+    },
+    onRefresh: () => {},
+    onLocate: () => {},
+    onRevalidate: () => {}
+  });
+  const nodes = flattenNodes(parent);
+  assert.ok(nodes.some((node) => node.className === "issue-rule" && node.textContent === "缺少来源证据"));
+  assert.ok(nodes.some((node) => node.className === "issue-rule-id" && node.textContent === "source-missing"));
+  assert.ok(nodes.some((node) => node.className === "issue-target"
+    && node.textContent === "目标：GPU 与 HBM 如何协同？ · GPU 与 HBM 如何…"));
+  assert.ok(nodes.some((node) => node.className === "issue-suggestion" && node.textContent === "建议：补充素材证据"));
+
+  const blocking = new Button("aside");
+  appendChecksInspector(blocking, {
     document,
     copy: (key) => key,
     markFocusable: () => {},
@@ -1167,8 +1449,35 @@ test("checks inspector reports blocking status only when blocking counts exist",
     onLocate: () => {},
     onRevalidate: () => {}
   });
-  assert.equal(parent.children.includes("checks.blocked"), true);
-  assert.equal(parent.children.some((node) => node.textContent === "checks.countsDetail"), true);
+  assert.equal(blocking.children.includes("checks.blocked"), true);
+  const blockingNodes = flattenNodes(blocking);
+  assert.ok(blockingNodes.some((node) => node.className?.includes?.("checks-count") && node.textContent === "checks.summary.error"));
+  assert.ok(blockingNodes.some((node) => node.className?.includes?.("checks-count") && node.textContent === "checks.summary.blocking"));
+
+  const clean = new Button("aside");
+  appendChecksInspector(clean, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    checks: {
+      stale: false,
+      passed: true,
+      complete: false,
+      counts: { error: 0, warning: 0, info: 0, blocking: 0, total: 0 },
+      scopes: [{ scope: "analysis", coverage: "not_executed", issue_count: 0 }],
+      issues: [],
+      draft_issues: []
+    },
+    checkDetail: null,
+    onRefresh: () => {},
+    onLocate: () => {},
+    onRevalidate: () => {}
+  });
+  const cleanNodes = flattenNodes(clean);
+  assert.ok(cleanNodes.some((node) => node.className === "checks-empty"));
+  assert.ok(cleanNodes.some((node) => node.textContent === "checks.emptyHintIncomplete"));
+  assert.equal(clean.children.includes("checks.passed"), true);
 });
 
 test("delivery detail renders real outputs, losses, warnings, evidence and review record", () => {
@@ -1265,9 +1574,10 @@ test("export panel and assistant drawer forward Host/manual boundary intents", (
     onManual: () => calls.push("manual"),
     onClose: () => calls.push("close")
   });
-  assert.ok(drawer.children.some((node) => node.textContent === "assistant.unavailable"));
-  drawer.children.find((node) => node.textContent === "assistant.manual").click();
-  drawer.children.find((node) => node.textContent === "assistant.close").click();
+  const drawerNodes = flattenNodes(drawer);
+  assert.ok(drawerNodes.some((node) => node.textContent === "assistant.unavailable"));
+  drawerNodes.find((node) => node.textContent === "assistant.manual").click();
+  drawerNodes.find((node) => node.textContent === "assistant.close").click();
   assert.deepEqual(calls.slice(2), ["manual", "close"]);
 });
 
@@ -1339,8 +1649,8 @@ test("workbench project bar renders project/revision state and forwards navigati
   assert.ok(crumb);
   assert.ok(crumb.children.some((node) => node.textContent === "One ▾"));
   const meta = crumb.children.find((node) => node.className === "projectcrumb-meta");
-  assert.equal(meta.children.some((node) => node.className === "revision-badge"), true);
-  assert.equal(meta.children.some((node) => node.className === "save-badge"), true);
+  assert.equal(meta.children.some((node) => String(node.className).split(" ").includes("revision-badge")), true);
+  assert.equal(meta.children.some((node) => String(node.className).split(" ").includes("save-badge")), true);
   const back = projectbar.children.find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "editor.backToProjects");
   assert.equal(back.children[0].getAttribute("aria-hidden"), "true");
   back.click();
@@ -1371,8 +1681,12 @@ test("app shell renders locale and rail state and forwards navigation intents", 
     onLocaleChange: (locale) => calls.push(`locale:${locale}`),
     onNavigate: (key) => calls.push(`page:${key}`)
   });
-  const language = header.children.find((node) => node.tagName === "select");
+  const headerNodes = flattenNodes(header);
+  const controls = header.children.find((node) => node.className === "header-controls");
+  assert.ok(controls);
+  const language = headerNodes.find((node) => node.tagName === "select");
   const mark = header.children.find((node) => node.className === "mark");
+  assert.ok(language);
   assert.equal(mark.textContent, "映");
   assert.equal(mark.getAttribute("aria-hidden"), "true");
   language.value = "en";
@@ -1598,13 +1912,14 @@ test("assistant drawer exposes pinned state and a pin toggle without a model", (
     onClose: () => {}
   });
   assert.equal(drawer.className, "assistant-drawer pinned");
-  const pin = drawer.children.find((node) => node.textContent === "assistant.unpin");
+  const pinnedNodes = flattenNodes(drawer);
+  const pin = pinnedNodes.find((node) => node.textContent === "assistant.unpin");
   assert.ok(pin);
   assert.equal(pin.getAttribute("aria-pressed"), "true");
   assert.equal(pin.getAttribute("data-focus-key"), "assistant.pin");
   pin.click();
   assert.deepEqual(calls, ["pin"]);
-  assert.ok(drawer.children.some((node) => node.textContent === "assistant.unavailable"));
+  assert.ok(pinnedNodes.some((node) => node.textContent === "assistant.unavailable"));
 });
 
 test("timeline inspector edits selected clip timing and shows the preview diff", () => {
@@ -2079,7 +2394,8 @@ test("left pane follows the active view with contextual primary content", () => 
   assert.ok(briefNodes.some((node) => node.textContent === "Launch video"));
   assert.ok(briefNodes.some((node) => node.textContent === "A short promo"));
   assert.ok(briefNodes.some((node) => node.textContent === "leftPane.briefMaterialCount:1"));
-  assert.ok(briefNodes.some((node) => node.textContent === "leftPane.briefMaterial:asset-a"));
+  assert.ok(briefNodes.some((node) => node.textContent === "leftPane.briefMaterialFallback"));
+  assert.equal(briefNodes.some((node) => node.textContent.includes("asset-a")), false);
   assert.equal(briefNodes.some((node) => node.textContent === "sceneList.add"), false);
 
   const timelineParent = new Button("aside");
@@ -2138,7 +2454,7 @@ test("stage canvas reports loading, failed and unsupported-track preview states 
   assert.ok(flattenNodes(loadingToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.loading"));
   assert.ok(loadingStage.children.some((node) => node.className === "stage-overlay show"));
   assert.ok(flattenNodes(loadingStage).map((node) => node.textContent).join("\n").includes("stage.overlay.loadingTitle"));
-  assert.equal(loadingStage.children[0].className, "canvas");
+  assert.equal(loadingStage.children[0].className, "stage-viewport");
   const [failedToolbar, failedStage] = base({ revisionState: "failed" });
   assert.ok(flattenNodes(failedToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.failed"));
   assert.ok(flattenNodes(failedStage).map((node) => node.textContent).join("\n").includes("stage.overlay.failedTitle"));
@@ -2146,7 +2462,7 @@ test("stage canvas reports loading, failed and unsupported-track preview states 
   assert.ok(flattenNodes(limitedToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.unsupportedTracks"));
   assert.ok(limitedStage.children.some((node) => node.className === "stage-warning"));
   assert.equal(limitedStage.children.some((node) => node.className === "stage-overlay show"), false);
-  assert.equal(limitedStage.children[0].className, "canvas");
+  assert.equal(limitedStage.children[0].className, "stage-viewport");
   const [readyToolbar, readyStage] = base({ revisionState: "ready" });
   assert.ok(flattenNodes(readyToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.approx"));
   assert.equal(readyStage.children.some((node) => node.className === "stage-warning"), false);
@@ -2301,4 +2617,194 @@ test("app shell exposes theme and expert toggles with accessible state", () => {
   themeButton.click();
   expertButton.click();
   assert.deepEqual(calls, ["theme", "expert"]);
+});
+
+test("stage canvas distinguishes real preview frames from the approximate editor preview", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const base = (overrides = {}) => renderStageCanvas({
+    document,
+    copy: (key, values = {}) => `${key}:${values.count ?? ""}`,
+    view: "animation",
+    canvasSpec: { width: 1920, height: 1080 },
+    selection: { kind: "none" },
+    selectedScene: {
+      id: "scene-1",
+      layers: [{ id: "layer-1", opacity: 1, transform: { x: 0, y: 0 }, content: { kind: "text", text: "真实标题" } }]
+    },
+    mediaUrl: null,
+    onSelectLayer: () => {},
+    ...overrides
+  });
+  const [readyToolbar, readyStage] = base({
+    revisionState: "ready",
+    previewFrame: { state: "ready", url: "autov-media://localhost/abc", contentHash: "a".repeat(64) }
+  });
+  const readyStatus = flattenNodes(readyToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.frame");
+  assert.ok(readyStatus);
+  assert.equal(readyStatus.className, "preview-status badge badge-ok");
+  assert.equal(readyStatus.getAttribute("data-preview-source"), "frame");
+  const readyCanvas = readyStage.children[0].children[0];
+  assert.equal(readyCanvas.className, "canvas");
+  assert.equal(readyCanvas.getAttribute("data-frame-source"), "frame");
+  const frameImage = readyCanvas.children.find((node) => node.className === "stage-frame");
+  assert.ok(frameImage);
+  assert.equal(frameImage.tagName, "img");
+  assert.equal(frameImage.getAttribute("src"), "autov-media://localhost/abc");
+  assert.equal(frameImage.getAttribute("alt"), "stage.frameAlt:");
+  assert.equal(flattenNodes(readyStage).some((node) => node.className === "preview-layer text"), false);
+
+  const [loadingToolbar, loadingStage] = base({ revisionState: "ready", previewFrame: { state: "loading" } });
+  const loadingStatus = flattenNodes(loadingToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.frameLoading");
+  assert.ok(loadingStatus);
+  assert.equal(loadingStatus.getAttribute("data-preview-source"), "approx");
+  assert.equal(flattenNodes(loadingStage).some((node) => node.className === "preview-layer text"), true);
+  assert.equal(flattenNodes(loadingStage).some((node) => node.className === "stage-frame"), false);
+
+  const [failedToolbar] = base({ revisionState: "ready", previewFrame: { state: "failed", reason: "job" } });
+  const failedStatus = flattenNodes(failedToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.frameFallback");
+  assert.ok(failedStatus);
+  assert.equal(failedStatus.className, "preview-status badge badge-warn");
+  const [timeoutToolbar, timeoutStage] = base({ revisionState: "ready", previewFrame: { state: "timeout", reason: "timeout" } });
+  assert.ok(flattenNodes(timeoutToolbar).some((node) => node.getAttribute("data-status") === "stage.previewStatus.frameFallback"));
+  assert.equal(flattenNodes(timeoutStage).some((node) => node.className === "preview-layer text"), true);
+
+  // A bridge without preview_frame support (or a session without fonts) stays
+  // on the plain approximate preview instead of claiming a failed frame.
+  for (const reason of ["unsupported", "fonts"]) {
+    const [plainToolbar] = base({ revisionState: "ready", previewFrame: { state: "failed", reason } });
+    const plainStatus = flattenNodes(plainToolbar).find((node) => node.getAttribute("data-status") === "stage.previewStatus.approx");
+    assert.ok(plainStatus, reason);
+    assert.equal(plainStatus.className, "preview-status badge badge-neutral");
+  }
+});
+
+test("storyboard replaces only the selected shot thumbnail when its real frame is ready", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const scenes = [
+    { id: "scene-1", duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } }, layers: [{ id: "l1", content: { kind: "text", text: "第一镜" } }] },
+    { id: "scene-2", duration: { kind: "fixed", duration: { ticks: 3, timebase_num: 1, timebase_den: 1 } }, layers: [{ id: "l2", content: { kind: "text", text: "第二镜" } }] }
+  ];
+  const board = renderScriptWorkspace({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    scenes,
+    selectedScene: scenes[1],
+    selectedFrame: { state: "ready", url: "autov-media://localhost/frame" },
+    canvasSpec: { width: 1920, height: 1080 },
+    onSelectScene: () => {}
+  });
+  const grid = board.children[1];
+  const firstCard = flattenNodes(grid.children[0]);
+  assert.equal(firstCard.some((node) => node.className === "shot-approx" && node.textContent === "scriptWorkspace.approx"), true);
+  assert.equal(firstCard.some((node) => node.className === "scene-shot-image"), false);
+  const secondCard = flattenNodes(grid.children[1]);
+  const image = secondCard.find((node) => node.className === "scene-shot-image");
+  assert.ok(image);
+  assert.equal(image.tagName, "img");
+  assert.equal(image.getAttribute("src"), "autov-media://localhost/frame");
+  assert.equal(secondCard.some((node) => node.className === "scene-shot-layer"), false);
+  const marker = secondCard.find((node) => node.className === "shot-approx is-frame");
+  assert.ok(marker);
+  assert.equal(marker.textContent, "scriptWorkspace.frame");
+  assert.equal(marker.getAttribute("data-frame-state"), "ready");
+
+  const loadingBoard = renderScriptWorkspace({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    scenes,
+    selectedScene: scenes[0],
+    selectedFrame: { state: "loading" },
+    canvasSpec: { width: 1920, height: 1080 },
+    onSelectScene: () => {}
+  });
+  const loadingNodes = flattenNodes(loadingBoard.children[1].children[0]);
+  const loadingMarker = loadingNodes.find((node) => node.className === "shot-approx");
+  assert.ok(loadingMarker);
+  assert.equal(loadingMarker.textContent, "scriptWorkspace.frameLoading");
+  assert.equal(loadingMarker.getAttribute("data-frame-state"), "loading");
+  assert.equal(loadingNodes.some((node) => String(node.className ?? "").startsWith("scene-shot-layer")), true);
+});
+
+test("candidate panel humanizes targets, localizes failures and guides when empty", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const copy = (key, params = {}) => {
+    if (key === "candidates.target") return `目标：${params.target}`;
+    if (key === "candidates.changeTarget") return `目标：${params.target}`;
+    if (key === "candidates.targetSceneLayer") return `${params.scene} · ${params.layer}`;
+    if (key === "candidates.command.set_layer_text") return "修改文本";
+    if (key === "candidates.command.unknown") return `其他修改（${params.command}）`;
+    return key;
+  };
+  const parent = new Button("aside");
+  appendCandidatePanel(parent, {
+    document,
+    copy,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    commandsJson: "[]",
+    preview: {
+      base_revision_id: "r7",
+      targets: [{ kind: "scene", scene_id: "scene-1" }],
+      changed_objects: [{}],
+      affected_scene_ids: ["scene-1"],
+      warnings: []
+    },
+    previewCommands: [
+      { command: "set_layer_text", scene_id: "scene-1", layer_id: "layer-1", text: "新标题" },
+      { command: "mystery_action" }
+    ],
+    composition: {
+      scenes: [{ id: "scene-1", layers: [{ id: "layer-1", content: { kind: "text", text: "旧标题" } }] }]
+    },
+    state: "failed",
+    errorKey: "errors.exportHeadChanged",
+    errorText: "revision head changed",
+    onCommandsChange: () => {},
+    onPreview: () => {},
+    onAdopt: () => {},
+    onCancel: () => {}
+  });
+  const nodes = flattenNodes(parent);
+  assert.ok(nodes.some((node) => node.className === "candidate-target" && node.textContent === "目标：旧标题"));
+  const textRow = nodes.find((node) => node.className === "candidate-change" && node.getAttribute("data-command") === "set_layer_text");
+  assert.ok(textRow);
+  const textNodes = flattenNodes(textRow);
+  assert.ok(textNodes.some((node) => node.tagName === "strong" && node.textContent === "修改文本"));
+  assert.ok(textNodes.some((node) => node.textContent === "目标：旧标题 · 旧标题"));
+  const unknownRow = nodes.find((node) => node.className === "candidate-change" && node.getAttribute("data-command") === "mystery_action");
+  assert.ok(flattenNodes(unknownRow).some((node) => node.tagName === "strong" && node.textContent === "其他修改（mystery_action）"));
+  // Failure guidance is localized and the raw error stays in technical details.
+  const status = nodes.find((node) => node.className === "candidate-status");
+  assert.ok(status);
+  const statusNodes = flattenNodes(status);
+  assert.ok(statusNodes.some((node) => node.className?.includes?.("badge-danger") && node.textContent === "candidates.failed"));
+  assert.ok(statusNodes.some((node) => node.textContent === "errors.exportHeadChanged"));
+  assert.ok(statusNodes.some((node) => node.className === "checks-tech candidate-error-tech"
+    && flattenNodes(node).some((child) => child.textContent === "revision head changed")));
+  // Command JSON stays folded inside the advanced details.
+  const advanced = nodes.find((node) => node.className === "candidate-advanced");
+  assert.ok(advanced);
+  assert.equal(advanced.tagName, "details");
+
+  const emptyParent = new Button("aside");
+  appendCandidatePanel(emptyParent, {
+    document,
+    copy,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    commandsJson: "",
+    preview: null,
+    state: "idle",
+    onCommandsChange: () => {},
+    onPreview: () => {},
+    onAdopt: () => {},
+    onCancel: () => {}
+  });
+  const emptyNodes = flattenNodes(emptyParent);
+  assert.ok(emptyNodes.some((node) => node.className === "candidate-empty"));
+  assert.ok(emptyNodes.some((node) => node.textContent === "candidates.emptyTitle"));
+  assert.ok(emptyNodes.some((node) => node.textContent === "candidates.emptyHint"));
+  assert.ok(emptyNodes.some((node) => node.className === "candidate-advanced" && node.tagName === "details"));
 });

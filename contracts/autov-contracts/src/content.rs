@@ -725,6 +725,10 @@ pub enum ArtifactKind {
     RenderedVideo,
     Thumbnail,
     Proxy,
+    /// Single-frame renderer preview PNG. Presentation-only derivative: it is
+    /// never a delivery artifact, never a production input and stays outside
+    /// retention roots unless explicitly retained.
+    PreviewFrame,
     Other,
 }
 

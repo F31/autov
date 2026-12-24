@@ -1,0 +1,96 @@
+{
+  "capturedAt": "2026-12-24T04:57:43.800Z",
+  "surface": "target/ui-harness-phase-c.html (static bridge fixture, headless Edge)",
+  "tokens": {
+    "ease": "120ms ease",
+    "easePanel": "180ms ease"
+  },
+  "normal": {
+    "reduced": false,
+    "drawer": {
+      "className": "tool-drawer is-entering",
+      "animationName": "overlay-enter",
+      "animationDuration": "0.18s",
+      "transitionDuration": "0s",
+      "hasEntering": true
+    },
+    "assistant": null,
+    "menu": null,
+    "button": {
+      "className": "",
+      "animationName": "none",
+      "animationDuration": "0s",
+      "transitionDuration": "0.12s, 0.12s, 0.12s",
+      "hasEntering": false
+    },
+    "jobProgress": null,
+    "rootEase": "120ms ease",
+    "rootEasePanel": "180ms ease"
+  },
+  "afterReRenderWhileOpen": {
+    "reduced": false,
+    "drawer": {
+      "className": "tool-drawer",
+      "animationName": "none",
+      "animationDuration": "0s",
+      "transitionDuration": "0s",
+      "hasEntering": false
+    },
+    "assistant": null,
+    "menu": null,
+    "button": {
+      "className": "",
+      "animationName": "none",
+      "animationDuration": "0s",
+      "transitionDuration": "0.12s, 0.12s, 0.12s",
+      "hasEntering": false
+    },
+    "jobProgress": null,
+    "rootEase": "120ms ease",
+    "rootEasePanel": "180ms ease"
+  },
+  "afterThemeToggle": {
+    "reduced": false,
+    "drawer": {
+      "className": "tool-drawer",
+      "animationName": "none",
+      "animationDuration": "0s",
+      "transitionDuration": "0s",
+      "hasEntering": false
+    },
+    "assistant": null,
+    "menu": null,
+    "button": {
+      "className": "",
+      "animationName": "none",
+      "animationDuration": "0s",
+      "transitionDuration": "0.12s, 0.12s, 0.12s",
+      "hasEntering": false
+    },
+    "jobProgress": null,
+    "rootEase": "120ms ease",
+    "rootEasePanel": "180ms ease"
+  },
+  "reduced": {
+    "reduced": true,
+    "drawer": {
+      "className": "tool-drawer is-entering",
+      "animationName": "overlay-enter",
+      "animationDuration": "1e-05s",
+      "transitionDuration": "1e-05s",
+      "hasEntering": true
+    },
+    "assistant": null,
+    "menu": null,
+    "button": {
+      "className": "",
+      "animationName": "none",
+      "animationDuration": "1e-05s",
+      "transitionDuration": "1e-05s",
+      "hasEntering": false
+    },
+    "jobProgress": null,
+    "rootEase": "120ms ease",
+    "rootEasePanel": "180ms ease"
+  }
+}

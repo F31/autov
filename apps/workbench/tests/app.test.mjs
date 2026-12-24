@@ -728,7 +728,10 @@ test("checks panel shows real severity message suggestion and evidence state", a
   assert.equal(text.includes("Suggestion: Attach source evidence"), true);
   assert.equal(text.includes("Missing source evidence"), true);
   assert.equal(text.includes("Evidence: hash-1"), true);
-  assert.equal(text.includes("0 errors · 1 warnings · 0 info · 0 blocking"), true);
+  assert.equal(text.includes("Errors 0"), true);
+  assert.equal(text.includes("Warnings 1"), true);
+  assert.equal(text.includes("Info 0"), true);
+  assert.equal(text.includes("Blocking 0"), true);
 });
 
 test("project menu saves a named version and restores a copy through Host", async () => {
@@ -915,7 +918,7 @@ test("selected scene previews a fixed-duration change through Host", async () =>
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   controller.changeView("storyboard");
-  const sceneCard = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "scene-1");
+  const sceneCard = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("data-scene-id") === "scene-1");
   assert.ok(sceneCard);
   sceneCard.dispatch("click");
   const duration = descendants(document.root).find((node) => node.tagName === "input" && node.getAttribute("aria-label") === "Scene duration (seconds)");
@@ -1031,7 +1034,8 @@ test("brief and animation views show view-specific real project and layer proper
   controller.switchProject(controller.getState().projects[0]);
   await controller.loadRevision();
   let text = textOf(document.root);
-  assert.equal(text.includes("Goal title: 演示目标"), true);
+  assert.equal(text.includes("演示目标"), true);
+  assert.equal(text.includes("1920 × 1080"), true);
   controller.changeView("animation");
   text = textOf(document.root);
   assert.equal(text.includes("1920×1080 · working version"), true);
@@ -1041,7 +1045,7 @@ test("brief and animation views show view-specific real project and layer proper
   scrub.value = "2";
   scrub.dispatch("input");
   assert.equal(controller.getState().context.playheadMs, 2000);
-  assert.equal(textOf(document.root).includes("2.0s / 5.0s"), true);
+  assert.equal(textOf(document.root).includes("00:02.0 / 00:05.0"), true);
   const play = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play");
   assert.ok(play);
   play.dispatch("click");
@@ -1051,21 +1055,26 @@ test("brief and animation views show view-specific real project and layer proper
   assert.ok(descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Play"));
   const canvas = descendants(document.root).find((node) => node.className === "canvas");
   assert.equal(canvas.getAttribute("style").includes("aspect-ratio:1920/1080"), true);
+  assert.equal(canvas.getAttribute("style").includes("--u:calc(100cqw / 1920)"), true);
   const shape = descendants(document.root).find((node) => node.tagName === "button" && node.getAttribute("aria-label") === "Shape layer");
   assert.ok(shape);
-  assert.equal(shape.getAttribute("style").includes("width:200px"), true);
-  assert.equal(shape.getAttribute("style").includes("height:100px"), true);
-  assert.equal(shape.getAttribute("style").includes("border-radius:12px"), true);
+  assert.equal(shape.getAttribute("style").includes("width:calc(600 * var(--u))"), true);
+  assert.equal(shape.getAttribute("style").includes("height:calc(300 * var(--u))"), true);
+  assert.equal(shape.getAttribute("style").includes("border-radius:calc(12 * var(--u))"), true);
   assert.equal(shape.getAttribute("style").includes("opacity:0.5"), true);
   assert.equal(shape.getAttribute("style").includes("background:rgba(10, 20, 30, 1.000)"), true);
-  const previewText = descendants(document.root).find((node) => node.tagName === "button" && node.textContent === "旧文本");
+  const previewText = descendants(document.root).find((node) => node.tagName === "button" && node.className === "preview-layer text");
+  assert.ok(previewText);
+  assert.equal(previewText.textContent, "旧文本");
   assert.equal(previewText.getAttribute("style").includes("opacity:0.8"), true);
-  assert.equal(previewText.getAttribute("style").includes("transform:translate(1px, 2px) scale(1, 1) rotate(0deg)"), true);
+  assert.equal(previewText.getAttribute("style").includes("left:calc(1 * var(--u))"), true);
+  assert.equal(previewText.getAttribute("style").includes("top:calc(2 * var(--u))"), true);
+  assert.equal(previewText.getAttribute("style").includes("transform:rotate(0deg) scale(1, 1)"), true);
   controller.changeView("animation");
   controller.select({ kind: "object", sceneId: "scene-1", objectId: "layer-1" });
   text = textOf(document.root);
   assert.equal(text.includes("Object properties"), true);
-  assert.equal(text.includes("Object: layer-1"), true);
+  assert.equal(text.includes("Layer: 旧文本"), true);
   assert.equal(text.includes("Kind: Text"), true);
   assert.equal(text.includes("Opacity: 0.8"), true);
   assert.equal(text.includes("Transform: x 1 · y 2 · scale 1×1 · rotation 0°"), true);
@@ -1098,9 +1107,9 @@ test("brief and animation views show view-specific real project and layer proper
   controller.changeView("timeline");
   text = textOf(document.root);
   assert.equal(text.includes("Timeline & tracks"), true);
-  assert.equal(text.includes("Primary scene track: primary-track"), true);
-  assert.equal(text.includes("Sequential · 1 scenes (scene-1)"), true);
-  assert.equal(text.includes("Track overlay-1 · Overlay · 1 clips · muted: false · locked: true"), true);
+  assert.equal(text.includes("Primary scene track"), true);
+  assert.equal(text.includes("Sequential · 1 scenes (旧文本)"), true);
+  assert.equal(text.includes("Overlay track · 1 clips · muted: false · locked: true"), true);
 });
 
 test("assistant drawer shows real selection and an honest unavailable-model boundary", async () => {
@@ -1355,6 +1364,72 @@ test("Escape closes the tool drawer, restores trigger focus and keeps the candid
   assert.equal(textOf(document.root).includes("Adopt candidate"), true);
 });
 
+test("overlays take focus on open, trap Tab in tool drawers, and restore trigger focus on close", async () => {
+  const document = new FakeDocument();
+  const bridge = {
+    async listProjects() {
+      return { projects: [{ project_id: "p1", name: "One", head_revision_id: "r7", head_revision_number: 7 }] };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async previewChange() {
+      return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [], input_drafts: [] };
+    }
+  };
+  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  await controller.load();
+  controller.setLocale("en");
+  controller.switchProject(controller.getState().projects[0]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  const drawer = () => descendants(document.root).find((node) => String(node.className ?? "").startsWith("tool-drawer"));
+  clickButton(document, "Candidates");
+  assert.ok(drawer());
+  assert.equal(drawer().className, "tool-drawer is-entering");
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "tool.close");
+  const keys = descendants(drawer())
+    .filter((node) => typeof node.getAttribute === "function" && node.getAttribute("data-focus-key"))
+    .map((node) => node.getAttribute("data-focus-key"));
+  assert.equal(keys[0], "tool.close");
+  assert.ok(keys.length > 1);
+  let prevented = false;
+  document.dispatch("keydown", { key: "Tab", shiftKey: true, preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), keys[keys.length - 1]);
+  document.dispatch("keydown", { key: "Tab", preventDefault: () => {} });
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), keys[0]);
+  // re-render while the drawer stays open does not replay the entering class
+  controller.setLocale("zh-CN");
+  assert.ok(drawer());
+  assert.equal(drawer().className, "tool-drawer");
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "tool.close");
+  document.dispatch("keydown", { key: "Escape" });
+  assert.equal(drawer(), undefined);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "tool.candidate");
+
+  const assistantTrigger = descendants(document.root).find((node) => node.getAttribute?.("data-focus-key") === "assistant.open");
+  assert.ok(assistantTrigger);
+  assistantTrigger.dispatch("click");
+  const assistantDrawer = () => descendants(document.root).find((node) => String(node.className ?? "").startsWith("assistant-drawer"));
+  assert.ok(assistantDrawer());
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "assistant.close");
+  const closeAssistant = descendants(assistantDrawer()).find((node) =>
+    node.tagName === "button" && node.getAttribute("data-focus-key") === "assistant.close");
+  assert.ok(closeAssistant);
+  closeAssistant.dispatch("click");
+  assert.equal(assistantDrawer(), undefined);
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "assistant.open");
+
+  const menuTrigger = descendants(document.root).find((node) => node.getAttribute?.("data-focus-key") === "project.menu");
+  assert.ok(menuTrigger);
+  menuTrigger.dispatch("click");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "project.menu.close");
+  document.dispatch("keydown", { key: "Escape" });
+  assert.equal(document.activeElement.getAttribute("data-focus-key"), "project.menu");
+});
+
 test("animation add/remove previews and storyboard scene reorder use real Host preview commands", async () => {
   const document = new FakeDocument();
   const requests = [];
@@ -1420,7 +1495,10 @@ test("animation add/remove previews and storyboard scene reorder use real Host p
   assert.equal(requests[1].commands[0].command, "remove_animation");
   assert.equal(requests[1].commands[0].animation_id, "anim-1");
   controller.changeView("storyboard");
-  clickButton(document, "Move scene scene-1 later");
+  const moveLater = descendants(document.root).find((node) =>
+    node.tagName === "button" && node.getAttribute("aria-label") === "Move scene scene-1 later");
+  assert.ok(moveLater);
+  moveLater.dispatch("click");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(requests[2].commands[0].command, "set_primary_placement");
   assert.deepEqual(requests[2].commands[0].placement.ordered_refs, ["scene-2", "scene-1"]);
@@ -2028,7 +2106,7 @@ test("assistant can be pinned into the right column and closing resets the pin",
   nodes = descendants(document.root);
   const drawer = () => descendants(document.root).find((node) => String(node.className ?? "").startsWith("assistant-drawer"));
   const editorbody = () => descendants(document.root).find((node) => node.tagName === "main");
-  assert.equal(drawer().className, "assistant-drawer");
+  assert.equal(drawer().className, "assistant-drawer is-entering");
   assert.equal(String(editorbody().className).includes("assistant-pinned"), false);
   const pin = descendants(drawer()).find((node) => node.tagName === "button" && node.textContent === "Pin to the right");
   assert.ok(pin);
@@ -2232,7 +2310,7 @@ test("timeline clip timing edits preview a real set_track_item_timing command", 
   assert.equal(previewRequests[3].commands[0].track.z_order, 1);
   assert.deepEqual(previewRequests[3].commands[0].track.items, []);
   nodes = descendants(document.root);
-  const removeAudioTrack = nodes.find((node) => node.tagName === "button" && node.textContent === "Remove track audio-1");
+  const removeAudioTrack = nodes.find((node) => node.tagName === "button" && node.textContent === "Remove Narration track");
   assert.ok(removeAudioTrack);
   removeAudioTrack.dispatch("click");
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -2574,5 +2652,133 @@ test("all four views handle missing scene, missing scene object, missing clip an
       assert.equal(textOf(document.root).includes("The selected target no longer exists"), failure !== "none");
       assert.equal(mutationCalls, 0);
     }
+  }
+});
+
+test("animation view consumes a ready real preview frame and falls back when fonts are missing", async () => {
+  const document = new FakeDocument();
+  const hash = "c".repeat(64);
+  const previewRequests = [];
+  const bridge = {
+    async listProjects() {
+      return {
+        projects: [{
+          project_id: "p1",
+          name: "动态项目",
+          head_revision_id: "r7",
+          head_revision_number: 7,
+          goal: { title: "演示目标", target_fps: { num: 30, den: 1 } }
+        }]
+      };
+    },
+    async listEditingDrafts() { return []; },
+    async listNamedVersions() { return []; },
+    async listProjectDeliveries() { return []; },
+    async getRevision() {
+      return {
+        revision_id: "r7",
+        composition: {
+          canvas: { width: 1920, height: 1080 },
+          primary_scene_track: {
+            id: "primary-track",
+            placement: { mode: "sequential", ordered_refs: ["scene-1", "scene-2"] }
+          },
+          tracks: [],
+          scenes: [{
+            id: "scene-1",
+            duration: { kind: "fixed", duration: { ticks: 5, timebase_num: 1, timebase_den: 1 } },
+            layers: [{
+              id: "layer-1",
+              opacity: 1,
+              transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+              content: { kind: "text", text: "第一镜" }
+            }]
+          }, {
+            id: "scene-2",
+            duration: { kind: "fixed", duration: { ticks: 3, timebase_num: 1, timebase_den: 1 } },
+            layers: [{
+              id: "layer-2",
+              opacity: 1,
+              transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+              content: { kind: "text", text: "第二镜" }
+            }]
+          }]
+        }
+      };
+    },
+    async previewFrame(request) {
+      previewRequests.push(request);
+      return {
+        plan_id: "plan-1",
+        frame_index: request.frameIndex,
+        job: { job_id: `job-${previewRequests.length}`, state: "queued" },
+        created: true
+      };
+    },
+    async getJobResult({ jobId }) {
+      return {
+        job: { job_id: jobId, state: "succeeded" },
+        artifacts: [{
+          artifact: { artifact_id: "art-1", content_hash: hash, media_type: "image/png", kind: "preview_frame" },
+          path: "C:/workspace/preview.png"
+        }]
+      };
+    }
+  };
+  const fonts = [{ family: "Noto Sans SC", path: "C:/fonts/NotoSansSC.ttf", sha256: "e".repeat(64) }];
+  const previousWindow = globalThis.window;
+  globalThis.window = { __TAURI__: { core: { convertFileSrc: (path, protocol) => `${protocol}://localhost/${path}` } } };
+  try {
+    const controller = createWorkbench({ bridge, document, actorId: "alice", previewFonts: fonts });
+    await controller.load();
+    controller.setLocale("en");
+    controller.switchProject(controller.getState().projects[0]);
+    await controller.loadRevision();
+    controller.changeView("animation");
+    let frameImage = null;
+    for (let attempt = 0; attempt < 30 && !frameImage; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      frameImage = descendants(document.root).find((node) => node.className === "stage-frame");
+    }
+    assert.ok(frameImage);
+    assert.equal(frameImage.getAttribute("src"), `autov-media://localhost/${hash}`);
+    assert.equal(textOf(document.root).includes("Real rendered frame"), true);
+    assert.equal(previewRequests.length, 1);
+    assert.equal(previewRequests[0].frameIndex, 0);
+    assert.equal(previewRequests[0].revisionId, "r7");
+    assert.equal(previewRequests[0].actorId, "alice");
+    assert.equal(previewRequests[0].projectId, "p1");
+
+    // Selecting the second scene requests its start frame (5s at 30fps = 150).
+    controller.select({ kind: "scene", sceneId: "scene-2" });
+    let secondFrame = null;
+    for (let attempt = 0; attempt < 30 && !secondFrame; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (previewRequests.length === 2) {
+        secondFrame = descendants(document.root).find((node) => node.className === "stage-frame");
+      }
+    }
+    assert.equal(previewRequests.length, 2);
+    assert.equal(previewRequests[1].frameIndex, 150);
+    assert.ok(secondFrame);
+    assert.equal(secondFrame.getAttribute("src"), `autov-media://localhost/${hash}`);
+
+    // Without font resources the workbench never calls preview_frame and stays
+    // on the approximate preview.
+    const noFontDocument = new FakeDocument();
+    const noFont = createWorkbench({ bridge, document: noFontDocument, actorId: "alice" });
+    await noFont.load();
+    noFont.setLocale("en");
+    noFont.switchProject(noFont.getState().projects[0]);
+    await noFont.loadRevision();
+    noFont.changeView("animation");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(descendants(noFontDocument.root).some((node) => node.className === "stage-frame"), false);
+    assert.equal(textOf(noFontDocument.root).includes("Adopted version · approximate preview"), true);
+    assert.equal(previewRequests.length, 2);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
   }
 });

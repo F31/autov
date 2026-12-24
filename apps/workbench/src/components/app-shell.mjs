@@ -1,7 +1,9 @@
 import { element } from "../dom.mjs";
 /**
- * Shared shell: brand header (language selector) + rail navigation. Locale and
- * active page are injected; navigation stays a workbench callback.
+ * Shared shell: brand header (environment badge, preference group and language
+ * selector) + rail navigation. Locale and active page are injected; navigation
+ * stays a workbench callback. The footer preferences stay grouped on the right,
+ * and the rail settings entry anchors to the bottom through CSS.
  */
 export function renderAppShell({
   document,
@@ -25,8 +27,10 @@ export function renderAppShell({
   const brandCopy = element(document, "div");
   brandCopy.className = "brand-copy";
   brandCopy.append(element(document, "h1", copy("brand.name")), element(document, "p", copy("brand.product")));
+  const controls = element(document, "div");
+  controls.className = "header-controls";
   const badge = element(document, "span", copy("app.badge"));
-  badge.className = "status-badge";
+  badge.className = "status-badge badge badge-ok";
   const language = element(document, "select");
   language.className = "locale-select";
   markFocusable(language, "locale");
@@ -56,14 +60,15 @@ export function renderAppShell({
   markFocusable(expertButton, "expert.toggle");
   expertButton.addEventListener("click", () => onToggleExpert());
   prefs.append(themeButton, expertButton);
-  header.append(mark, brandCopy, badge, prefs, language);
+  controls.append(badge, prefs, language);
+  header.append(mark, brandCopy, controls);
 
   const rail = element(document, "nav");
   rail.className = "rail";
   rail.setAttribute("aria-label", copy("rail.label"));
   for (const key of ["home", "projects", "workbench", "materials", "jobs", "delivery", "settings"]) {
     const railButton = element(document, "button", copy(`rail.${key}`));
-    railButton.className = "rail-item";
+    railButton.className = `rail-item rail-item-${key}`;
     railButton.setAttribute("data-icon", key);
     railButton.type = "button";
     if (key === activePage) {

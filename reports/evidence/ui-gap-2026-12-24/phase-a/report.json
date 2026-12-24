@@ -1,0 +1,670 @@
+{
+  "home-1440x900": {
+    "theme": "dark",
+    "page": "首页",
+    "projectbar": null,
+    "barChildren": [],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440
+  },
+  "projects-1440x900": {
+    "theme": "dark",
+    "page": "项目",
+    "projectbar": null,
+    "barChildren": [],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440
+  },
+  "workbench-brief-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "创作方案",
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 535,
+        "right": 659,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 295,
+        "right": 964,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 450,
+        "right": 1424,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-storyboard-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "脚本分镜",
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "top-action icon-action left-toggle",
+        "w": 32,
+        "right": 156,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 493,
+        "right": 659,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 295,
+        "right": 964,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 450,
+        "right": 1424,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-animation-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "动画编辑",
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 535,
+        "right": 659,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 295,
+        "right": 964,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 450,
+        "right": 1424,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-timeline-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "时间轴",
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 535,
+        "right": 659,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 295,
+        "right": 964,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 450,
+        "right": 1424,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-checks-1440x900": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "时间轴",
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 525,
+        "right": 649,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 295,
+        "right": 954,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 460,
+        "right": 1424,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-brief-light-1440x900": {
+    "theme": "light",
+    "page": "工作台",
+    "view": "创作方案",
+    "projectbar": {
+      "w": 1374,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 525,
+        "right": 649,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 295,
+        "right": 954,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 460,
+        "right": 1424,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1440,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 822,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1440,
+      "h": 28,
+      "x": 0,
+      "y": 872
+    },
+    "docOverflowX": false,
+    "docScrollW": 1440,
+    "innerW": 1440,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-brief-1280x820": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "创作方案",
+    "projectbar": {
+      "w": 1214,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 594,
+        "right": 718,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 256,
+        "right": 984,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 270,
+        "right": 1264,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1280,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 742,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1280,
+      "h": 28,
+      "x": 0,
+      "y": 792
+    },
+    "docOverflowX": false,
+    "docScrollW": 1280,
+    "innerW": 1280,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-storyboard-1280x820": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "脚本分镜",
+    "projectbar": {
+      "w": 1214,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "top-action icon-action left-toggle",
+        "w": 32,
+        "right": 156,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 552,
+        "right": 718,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 256,
+        "right": 984,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 270,
+        "right": 1264,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 1280,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 742,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 1280,
+      "h": 28,
+      "x": 0,
+      "y": 792
+    },
+    "docOverflowX": false,
+    "docScrollW": 1280,
+    "innerW": 1280,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-brief-960x640": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "创作方案",
+    "projectbar": {
+      "w": 894,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 274,
+        "right": 398,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 256,
+        "right": 664,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 270,
+        "right": 944,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 960,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 562,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 960,
+      "h": 28,
+      "x": 0,
+      "y": 612
+    },
+    "docOverflowX": false,
+    "docScrollW": 960,
+    "innerW": 960,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  },
+  "workbench-timeline-960x640": {
+    "theme": "dark",
+    "page": "工作台",
+    "view": "时间轴",
+    "projectbar": {
+      "w": 894,
+      "h": 62,
+      "x": 66,
+      "y": 50
+    },
+    "barChildren": [
+      {
+        "cls": "project-back icon-action",
+        "w": 32,
+        "right": 114,
+        "visible": true
+      },
+      {
+        "cls": "projectcrumb",
+        "w": 274,
+        "right": 398,
+        "visible": true
+      },
+      {
+        "cls": "view-tabs",
+        "w": 256,
+        "right": 664,
+        "visible": true
+      },
+      {
+        "cls": "projectbar-actions",
+        "w": 270,
+        "right": 944,
+        "visible": true
+      }
+    ],
+    "overflowNodes": [],
+    "brand": {
+      "w": 960,
+      "h": 50,
+      "x": 0,
+      "y": 0
+    },
+    "rail": {
+      "w": 66,
+      "h": 562,
+      "x": 0,
+      "y": 50
+    },
+    "statusbar": {
+      "w": 960,
+      "h": 28,
+      "x": 0,
+      "y": 612
+    },
+    "docOverflowX": false,
+    "docScrollW": 960,
+    "innerW": 960,
+    "projectText": "HBM 与 GPU 协同原理 ▾版本 v25已存本机"
+  }
+}

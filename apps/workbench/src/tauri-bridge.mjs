@@ -493,6 +493,31 @@ export function createTauriBridge(invoke, options = {}) {
       }
       return content;
     },
+    async previewFrame({ actorId, projectId, revisionId, frameIndex, fps, fonts = [], requestKey }) {
+      const content = await call(
+        {
+          method: "preview_frame",
+          project_id: requireProject(projectId),
+          revision_id: revisionId,
+          frame_index: frameIndex,
+          fps,
+          fonts,
+          actor_id: requireActor(actorId),
+          request_key: requestKey
+        },
+        "preview_frame_started"
+      );
+      if (
+        !content
+        || typeof content !== "object"
+        || typeof content.plan_id !== "string"
+        || !content.job
+        || typeof content.job.job_id !== "string"
+      ) {
+        throw new HostContractError("Host preview frame response is missing plan or job");
+      }
+      return content;
+    },
     async listProjectAssets({ projectId }) {
       const content = await call(
         {

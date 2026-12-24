@@ -1,0 +1,234 @@
+{
+  "schema": "autov.ui.acceptance-primary-audit.v1",
+  "capturedAt": "2026-12-24T04:58:06.202Z",
+  "surface": "target/ui-harness-phase-c.html (static bridge fixture, headless Edge)",
+  "note": "overlay states scope the count to the overlay root; page states scope to document",
+  "results": [
+    {
+      "state": "home-dark",
+      "scope": "page",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "创建目标",
+          "focusKey": null
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "projects-grid-dark",
+      "scope": "page",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "创建项目",
+          "focusKey": null
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "projects-list-dark",
+      "scope": "page",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "创建项目",
+          "focusKey": null
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "jobs-dark",
+      "scope": "page",
+      "primaryCount": 0,
+      "primaries": [],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 4
+    },
+    {
+      "state": "materials-dark",
+      "scope": "page",
+      "primaryCount": 0,
+      "primaries": [],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 4
+    },
+    {
+      "state": "delivery-dark",
+      "scope": "page",
+      "primaryCount": 0,
+      "primaries": [],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 3
+    },
+    {
+      "state": "settings-dark",
+      "scope": "page",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "保存本地 AI 设置",
+          "focusKey": null
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "brief-dark",
+      "scope": "page",
+      "primaryCount": 2,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "导出视频",
+          "focusKey": "tool.export"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "保存视频目标",
+          "focusKey": "goal.save"
+        }
+      ],
+      "iconButtonCount": 1,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "storyboard-dark",
+      "scope": "page",
+      "primaryCount": 2,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "导出视频",
+          "focusKey": "tool.export"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "预演口播修改",
+          "focusKey": "inspector.previewText"
+        }
+      ],
+      "iconButtonCount": 1,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "animation-dark",
+      "scope": "page",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "导出视频",
+          "focusKey": "tool.export"
+        }
+      ],
+      "iconButtonCount": 2,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "timeline-dark",
+      "scope": "page",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "导出视频",
+          "focusKey": "tool.export"
+        }
+      ],
+      "iconButtonCount": 2,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "checks-dark",
+      "scope": "tool-drawer is-entering",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "检查当前版本",
+          "focusKey": "checks.refresh"
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 1
+    },
+    {
+      "state": "candidate-dark",
+      "scope": "tool-drawer is-entering",
+      "primaryCount": 0,
+      "primaries": [],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "assistant-dark",
+      "scope": "assistant-drawer is-entering",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "打开选中文本预演",
+          "focusKey": "assistant.manual"
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    },
+    {
+      "state": "menu-dark",
+      "scope": "menu-panel",
+      "primaryCount": 1,
+      "primaries": [
+        {
+          "tag": "BUTTON",
+          "text": "保存命名版本",
+          "focusKey": "project.menu.saveVersion"
+        }
+      ],
+      "iconButtonCount": 0,
+      "unnamedIconButtons": [],
+      "statePanels": [],
+      "techDetails": 0
+    }
+  ]
+}

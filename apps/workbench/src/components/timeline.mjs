@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { buildTimelineRowsFromResolved } from "../timeline-model.mjs";
+import { clipDisplayLabel } from "../presentation.mjs";
 
 const PLAYHEAD_WIDTH = "2px";
 
@@ -26,7 +27,8 @@ export function renderTimeline({
   onSelectScene = () => {},
   onSelectClip = () => {},
   draftClip = null,
-  onMoveClip = null
+  onMoveClip = null,
+  sceneTitleFor = () => null
 }) {
   const timeline = element(document, "div");
   timeline.className = `timeline${collapsed ? " collapsed" : ""}`;
@@ -120,6 +122,7 @@ export function renderTimeline({
   }
 
   const visualNodes = [];
+  let sceneClipIndex = 0;
   for (const clip of model.visualClips) {
     if (clip.kind === "gap") {
       const gap = element(document, "div", copy("timeline.gap", { seconds: clip.durationSeconds.toFixed(1) }));
@@ -128,8 +131,10 @@ export function renderTimeline({
       visualNodes.push(gap);
       continue;
     }
+    sceneClipIndex += 1;
+    const sceneLabel = sceneTitleFor(clip.sceneId) ?? clipDisplayLabel(clip, sceneClipIndex, copy);
     const button = element(document, "button", copy("timeline.sceneClip", {
-      id: clip.label, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
+      id: sceneLabel, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
     }));
     button.type = "button";
     button.className = "track-clip";
@@ -146,9 +151,15 @@ export function renderTimeline({
   });
 
   for (const track of model.rows) {
-    const nodes = track.clips.map((clip) => {
+    const nodes = track.clips.map((clip, clipIndex) => {
+      const sourceLabel = clip.sourceKind === "scene" ? sceneTitleFor(clip.label) : null;
+      const clipLabel = clipDisplayLabel(
+        { kind: clip.kind, label: sourceLabel ?? clip.label },
+        clipIndex + 1,
+        copy
+      );
       const node = element(document, "button", copy("timeline.trackClip", {
-        label: clip.label, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
+        label: clipLabel, start: clip.startSeconds.toFixed(1), seconds: clip.durationSeconds.toFixed(1)
       }));
       node.type = "button";
       node.className = "track-clip";

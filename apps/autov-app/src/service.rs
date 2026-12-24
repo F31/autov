@@ -4,8 +4,8 @@ use crate::files::file_source;
 use crate::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_contracts::api::{
     ArtifactView, ArtifactViewRequest, AssetDetail, ExportArtifactRequest, HostInfo, HostRequest,
-    HostResponse, IssueApprovalGrantRequest, JobResult, JobStarted, RegisterComponentPackRequest,
-    HOST_PROTOCOL_VERSION,
+    HostResponse, IssueApprovalGrantRequest, JobResult, JobStarted, PreviewFrameStarted,
+    RegisterComponentPackRequest, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{
     CapabilityRegistrySnapshot, LocalImportRequest, SourceFetchRequest,
@@ -752,6 +752,40 @@ impl HostService {
                     request.revision_id.as_ref(),
                     &input,
                 )?))
+            }
+            HostRequest::PreviewFrame(request) => {
+                request.validate()?;
+                let blobs = self.blob_store()?;
+                let mut uow = self.open_uow()?;
+                let input = autov_core::compiler::ProductionCompileInput {
+                    fps: request.fps,
+                    fonts: request.fonts,
+                    video_codec: None,
+                };
+                let plan = plan::create_preview_frame_plan(
+                    &mut uow,
+                    &blobs,
+                    &request.project_id,
+                    &request.revision_id,
+                    &input,
+                    request.frame_index,
+                )?;
+                let started = plan::start_job(
+                    &mut uow,
+                    &plan.plan_id,
+                    &request.actor_id,
+                    &request.request_key,
+                    &[],
+                    SystemClock.now_ms(),
+                )?;
+                drop(uow);
+                self.dispatch_pending_events(16)?;
+                Ok(HostResponse::PreviewFrameStarted(PreviewFrameStarted {
+                    plan_id: plan.plan_id,
+                    frame_index: request.frame_index,
+                    job: started.job,
+                    created: started.created,
+                }))
             }
             HostRequest::CreateImportPlan(request) => {
                 if self.providers.source_fetch.is_none() {

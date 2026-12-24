@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="../apps/workbench/styles.css" />
+    <title>UI Harness</title>
+  </head>
+  <body>
+    <div id="app" aria-live="polite"></div>
+    <script type="module">
+      const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1 });
+      const fixed = (ticks) => ({ kind: "fixed", duration: rt(ticks) });
+      const projectId = "p1";
+      const revisionId = "r25";
+      const composition = {
+        canvas: { width: 1920, height: 1080, fps: 30 },
+        scenes: [
+          {
+            id: "scene-1797822507658-1",
+            duration: fixed(5),
+            layers: [
+              {
+                id: "layer-1",
+                opacity: 1,
+                transform: { x: 260, y: 430, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+                content: { kind: "text", text: "GPU 与 HBM 如何协同？", font_size: 72, color: { r: 237, g: 240, b: 246, a: 255 } }
+              },
+              {
+                id: "layer-2",
+                opacity: 0.85,
+                transform: { x: 320, y: 760, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+                content: { kind: "rect", width: 760, height: 12, color: { r: 170, g: 188, b: 255, a: 255 } }
+              }
+            ],
+            animations: []
+          },
+          {
+            id: "scene-1797822507658-2",
+            duration: fixed(5),
+            layers: [
+              {
+                id: "layer-3",
+                opacity: 1,
+                transform: { x: 300, y: 400, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+                content: { kind: "text", text: "显存带宽决定推理速度", font_size: 60 }
+              }
+            ],
+            animations: []
+          },
+          {
+            id: "scene-1797822507658-3",
+            duration: fixed(4),
+            layers: [],
+            animations: []
+          }
+        ],
+        tracks: [
+          {
+            id: "acceptance-audio",
+            kind: "audio",
+            z_order: 0,
+            muted: false,
+            locked: false,
+            items: [
+              { id: "clip-1", source: { kind: "scene", scene_id: "scene-1797822507658-1" }, start: rt(0), end: rt(5), duration: rt(5) }
+            ]
+          }
+        ]
+      };
+      const revision = { revision_id: revisionId, revision_number: 25, composition };
+      const resolvedTimeline = {
+        revision_id: revisionId,
+        total_duration: rt(14),
+        primary_scene_track: {
+          id: "primary-scene-track",
+          muted: false,
+          locked: false,
+          placements: [
+            { scene_id: "scene-1797822507658-1", start: rt(0), end: rt(5), duration: rt(5), placement_index: 0 },
+            { scene_id: "scene-1797822507658-2", start: rt(5), end: rt(10), duration: rt(5), placement_index: 1 },
+            { scene_id: "scene-1797822507658-3", start: rt(10), end: rt(14), duration: rt(4), placement_index: 2 }
+          ],
+          gaps: []
+        },
+        tracks: [
+          {
+            id: "acceptance-audio",
+            kind: "audio",
+            z_order: 0,
+            muted: false,
+            locked: false,
+            clips: [
+              { item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1797822507658-1" }, start: rt(0), end: rt(5), duration: rt(5) }
+            ]
+          }
+        ]
+      };
+      const checks = {
+        revision_id: revisionId,
+        job_id: "job-2a2185aab6",
+        rule_set_version: "v096-check-v1",
+        input_digest: "f74ddccc7cea",
+        complete: false,
+        counts: { error: 0, warning: 1, info: 0, blocking: 0, total: 1 },
+        coverage: [],
+        issues: [
+          {
+            issue_id: "issue-1",
+            rule_id: "scene-empty-layers",
+            severity: "warning",
+            target: { kind: "scene", scene_id: "scene-1797822507658-3" },
+            message_key: "storyboard.noNarration",
+            missing_evidence: false
+          }
+        ]
+      };
+      window.__AUTOV_ACTOR__ = "alice";
+      const now = Date.now();
+      const jobs = [
+        {
+          job_id: "job-render-running-001",
+          plan_id: "plan-render-001",
+          plan_hash: "a1b2c3d4e5f6a7b8",
+          kind: "production",
+          state: "running",
+          progress: { completed_nodes: 1, total_nodes: 3, phase: "render", indeterminate: false },
+          cancel_requested: false,
+          created_at_ms: now - 180_000,
+          updated_at_ms: now - 20_000,
+          terminal_reason: null
+        },
+        {
+          job_id: "job-render-failed-002",
+          plan_id: "plan-render-002",
+          plan_hash: "b2c3d4e5f6a7b8c9",
+          kind: "production",
+          state: "failed",
+          progress: { completed_nodes: 0, total_nodes: 2, phase: "render", indeterminate: false },
+          cancel_requested: false,
+          created_at_ms: now - 3_600_000,
+          updated_at_ms: now - 3_000_000,
+          terminal_reason: "the M0 2D scene renderer does not draw overlay/caption/audio tracks (1 tracks) present; only the primary scene track is supported"
+        },
+        {
+          job_id: "job-render-succeeded-003",
+          plan_id: "plan-render-003",
+          plan_hash: "c3d4e5f6a7b8c9d0",
+          kind: "production",
+          state: "succeeded",
+          progress: { completed_nodes: 2, total_nodes: 2, phase: "verify", indeterminate: false },
+          cancel_requested: false,
+          created_at_ms: now - 7_200_000,
+          updated_at_ms: now - 6_600_000,
+          terminal_reason: "completed"
+        },
+        {
+          job_id: "job-operation-cancelled-004",
+          plan_id: "plan-operation-004",
+          plan_hash: "d4e5f6a7b8c9d0e1",
+          kind: "operation",
+          state: "cancelled",
+          progress: { completed_nodes: 0, total_nodes: 0, indeterminate: true },
+          cancel_requested: true,
+          created_at_ms: now - 9_000_000,
+          updated_at_ms: now - 8_900_000,
+          terminal_reason: "cancelled by actor"
+        }
+      ];
+      const deliveries = [
+        {
+          acceptance_id: "acceptance-001-delivery",
+          revision_id: revisionId,
+          delivery_status: "accepted",
+          job_id: "job-render-succeeded-003",
+          plan_id: "plan-render-003",
+          plan_hash: "c3d4e5f6a7b8c9d0",
+          goal: { title: "GPU 与 HBM 协同原理 · 交付" },
+          technical_status: "ok",
+          policy_status: "ok",
+          review_status: "accepted",
+          required_outputs: [{}],
+          losses: [],
+          warnings: [],
+          evidence_refs: ["evidence-ref-1"],
+          updated_at_ms: now - 6_000_000
+        },
+        {
+          acceptance_id: "acceptance-002-delivery",
+          revision_id: revisionId,
+          delivery_status: "ready_for_review",
+          job_id: "job-render-succeeded-003",
+          plan_id: "plan-render-003",
+          plan_hash: "c3d4e5f6a7b8c9d0",
+          goal: { title: "首次内部审阅" },
+          technical_status: "ok",
+          policy_status: "ok",
+          review_status: "pending",
+          required_outputs: [{}],
+          losses: ["loss-1"],
+          warnings: ["warning-1"],
+          evidence_refs: ["evidence-ref-1", "evidence-ref-2"],
+          updated_at_ms: now - 5_000_000
+        },
+        {
+          acceptance_id: "acceptance-003-delivery",
+          revision_id: revisionId,
+          delivery_status: "blocked",
+          job_id: "job-render-failed-002",
+          plan_id: "plan-render-002",
+          plan_hash: "b2c3d4e5f6a7b8c9",
+          goal: { title: "带旁白版本" },
+          technical_status: "failed",
+          policy_status: "ok",
+          review_status: "pending",
+          required_outputs: [{}],
+          losses: [],
+          warnings: ["warning-1"],
+          evidence_refs: [],
+          updated_at_ms: now - 4_000_000
+        }
+      ];
+      const assetLibrary = [
+        {
+          asset: { asset_id: "asset-image-001", content_hash: "1".repeat(64), original_name: "封面示意图.png", media_type: "image/png", byte_len: 482_000 },
+          access_scope: { kind: "workspace" },
+          available: true
+        },
+        {
+          asset: { asset_id: "asset-audio-002", content_hash: "2".repeat(64), original_name: "旁白解说.wav", media_type: "audio/wav", byte_len: 1_820_000 },
+          access_scope: { kind: "workspace" },
+          available: true
+        },
+        {
+          asset: { asset_id: "asset-caption-003", content_hash: "3".repeat(64), original_name: "字幕脚本.srt", media_type: "application/x-subrip", byte_len: 12_400 },
+          access_scope: { kind: "workspace" },
+          available: true
+        },
+        {
+          asset: { asset_id: "asset-data-004", content_hash: "4".repeat(64), original_name: "历史数据表.csv", media_type: "application/json", byte_len: 64_000 },
+          access_scope: { kind: "workspace" },
+          available: false
+        }
+      ];
+      window.__AUTOV_ACTOR__ = "alice";
+      window.__AUTOV_HOST__ = {
+        workspaceId: "ui-harness",
+        async listProjects() {
+          return {
+            projects: [
+              {
+                project_id: projectId,
+                name: "HBM 与 GPU 协同原理",
+                head_revision_id: revisionId,
+                head_revision_number: 25,
+                writable: true,
+                state: "active",
+                updated_at_ms: now - 3_600_000,
+                draft_summary: { draft_count: 1 },
+                goal: {
+                  title: "GPU 与 HBM 如何协同？",
+                  description: "用三段镜头讲清显存带宽对推理速度的影响。",
+                  fps: 30,
+                  width: 1920,
+                  height: 1080,
+                  target_duration_seconds: 20,
+                  audience: "开发者",
+                  style: "简洁技术解说"
+                }
+              },
+              {
+                project_id: "p2",
+                name: "产品发布短片",
+                head_revision_id: "r4",
+                head_revision_number: 4,
+                writable: true,
+                state: "active",
+                updated_at_ms: now - 2 * 86_400_000,
+                draft_summary: { draft_count: 0 },
+                goal: { title: "产品发布短片" }
+              },
+              {
+                project_id: "p3",
+                name: "旧版说明视频",
+                head_revision_id: "r2",
+                head_revision_number: 2,
+                writable: true,
+                state: "archived",
+                updated_at_ms: now - 10 * 86_400_000,
+                draft_summary: { draft_count: 0 }
+              }
+            ]
+          };
+        },
+        async listEditingDrafts() { return []; },
+        async listNamedVersions() { return [{ label: "送审前", revision_id: revisionId, revision_number: 25, created_at_ms: now - 7_200_000 }]; },
+        async listProjectDeliveries() { return deliveries; },
+        async listProjectAssets() {
+          return [{
+            reference: { asset_id: "asset-image-001", content_hash: "1".repeat(64), purpose: "editing" },
+            available: true
+          }];
+        },
+        async searchAssetLibrary() { return assetLibrary; },
+        async getAsset({ assetId }) {
+          const entry = assetLibrary.find((item) => item.asset.asset_id === assetId) ?? assetLibrary[0];
+          return {
+            asset: entry.asset,
+            representations: [{
+              representation_id: "rep-1",
+              representation_kind: "original",
+              media_type: entry.asset.media_type,
+              content_hash: entry.asset.content_hash
+            }],
+            usages: [{ usage_id: "usage-1", purpose: "editing", project_id: projectId, revision_id: revisionId }],
+            relations: []
+          };
+        },
+        async attachAsset() { return { created: true }; },
+        async detachAsset() { return { created: true }; },
+        async listProjectJobs() { return jobs; },
+        async cancelJob() { return "requested"; },
+        async getJobResult({ jobId }) {
+          const job = jobs.find((item) => item.job_id === jobId) ?? jobs[2];
+          return {
+            job: {
+              job_id: job.job_id,
+              plan_hash: job.plan_hash,
+              cancel_requested: job.cancel_requested,
+              updated_at_ms: job.updated_at_ms
+            },
+            artifacts: [{
+              artifact: {
+                artifact_id: "artifact-video-001",
+                kind: "video",
+                media_type: "video/mp4",
+                byte_len: 4_800_000,
+                content_hash: "e".repeat(64),
+                created_at_ms: now - 6_600_000
+              }
+            }],
+            import_report: null
+          };
+        },
+        async getRevision() { return revision; },
+        async resolveTimeline() { return resolvedTimeline; },
+        async listChecks() { return checks; },
+        async getResumePosition() { return null; },
+        async saveResumePosition() { return { ok: true }; }
+      };
+      await import("../apps/workbench/src/app.mjs");
+    </script>
+  </body>
+</html>

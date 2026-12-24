@@ -15,8 +15,8 @@ use autov_contracts::composition::{
     Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{
-    AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot, DatasetValueKind,
-    DATASET_SNAPSHOT_SCHEMA_VERSION,
+    ArtifactKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
+    DatasetValueKind, DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
 use autov_contracts::editability::{
     ComponentEditOperation, ComponentEditability, EditabilityLevel,
@@ -27,11 +27,14 @@ use autov_contracts::ids::{
     WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
-use autov_contracts::plan::{NodeParameters, PlanBody, PlanEnvelope, PlanScope, ResourceLimits};
+use autov_contracts::plan::{
+    NodeParameters, OperationKind, PlanBody, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
+};
 use autov_contracts::project::{Project, ProjectState, Revision, VideoGoalSpec};
-use autov_contracts::time::{Fps, RationalTime};
+use autov_contracts::time::{Fps, FrameRange, RationalTime};
 use autov_core::compiler::{
-    compile_probe, compile_production, compile_production_with_packs, ProductionCompileInput,
+    compile_preview_frame_with_packs, compile_probe, compile_production,
+    compile_production_with_packs, ProductionCompileInput,
 };
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -607,4 +610,75 @@ fn production_compilation_expands_dataset_rows_and_records_dataset_hash() {
             .get("component-pack:pack-card@1.0.0"),
         Some(&pack.content_hash().expect("pack hash"))
     );
+}
+
+#[test]
+fn preview_frame_compilation_reuses_production_render_basis_for_one_frame() {
+    let (project, revision) = sample_revision();
+    let fonts = vec![FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+        sha256: ContentHash::from_bytes(b"font"),
+    }];
+    let input = ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: fonts.clone(),
+        video_codec: None,
+    };
+    let production = compile_production(&project, &revision, &input).expect("production plan");
+    let preview =
+        compile_preview_frame_with_packs(&project, &revision, &input, &[], &BTreeMap::new(), 7)
+            .expect("preview plan");
+    assert_eq!(preview.purpose, PlanPurpose::Preview);
+    match &preview.body {
+        PlanBody::Operation(spec) => {
+            assert_eq!(spec.operation_kind, OperationKind::Preview);
+            assert_eq!(spec.output_contract.media_type, "image/png");
+            assert_eq!(
+                spec.output_contract.artifact_kind,
+                ArtifactKind::PreviewFrame
+            );
+            assert_eq!(spec.output_contract.frame_count, Some(1));
+        }
+        other => panic!("unexpected preview body: {other:?}"),
+    }
+    let render_spec = |contract: &autov_contracts::plan::PlanContract| {
+        contract
+            .graph
+            .nodes
+            .iter()
+            .find_map(|node| match &node.parameters {
+                NodeParameters::RenderScene2D { spec } => Some(spec.clone()),
+                _ => None,
+            })
+            .expect("render spec")
+    };
+    let preview_spec = render_spec(&preview);
+    let production_spec = render_spec(&production);
+    assert_eq!(preview_spec.composition, production_spec.composition);
+    assert_eq!(preview_spec.timeline, production_spec.timeline);
+    assert_eq!(preview_spec.fonts, production_spec.fonts);
+    assert_eq!(preview_spec.width, production_spec.width);
+    assert_eq!(preview_spec.height, production_spec.height);
+    assert_eq!(
+        preview_spec.frame_range,
+        FrameRange {
+            first_frame: 7,
+            end_frame_exclusive: 8,
+            frame_count: 1,
+        }
+    );
+    assert!(production_spec.frame_range.frame_count > 7);
+
+    let total_frames = production_spec.frame_range.frame_count;
+    let error = compile_preview_frame_with_packs(
+        &project,
+        &revision,
+        &input,
+        &[],
+        &BTreeMap::new(),
+        total_frames,
+    )
+    .expect_err("frame index at the exclusive end must be rejected");
+    assert_eq!(error.code, ErrorCode::InvalidInput);
 }

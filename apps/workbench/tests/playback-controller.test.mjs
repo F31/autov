@@ -29,7 +29,7 @@ test("playback controller ticks transport refs, stops at end and restarts from z
   timerFn();
   assert.equal(playhead, 250);
   assert.equal(scrub.value, "0.25");
-  assert.ok(timecode.textContent.startsWith("stage.timecode:"));
+  assert.equal(timecode.textContent, "00:00.2 / 00:00.5");
   assert.equal(rendered, 1);
   timerFn();
   assert.equal(playhead, 500);

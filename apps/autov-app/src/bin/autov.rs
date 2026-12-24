@@ -2,7 +2,7 @@ use autov_app::files::font_resource;
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
     CreateProbePlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse,
-    SearchKnowledgeRequest, StartJobRequest,
+    PreviewFrameRequest, SearchKnowledgeRequest, StartJobRequest,
 };
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{CapabilityId, FontResource};
@@ -220,6 +220,7 @@ fn execute(
         "jobs" => execute_jobs(client, parsed),
         "apply" => execute_apply(client, parsed),
         "render" => execute_render(client, parsed),
+        "preview" => execute_preview(client, parsed),
         "probe" => execute_probe(client, parsed),
         "start" => execute_start(client, parsed),
         "start-preparation" => execute_typed_start(client, parsed, StartMode::Preparation),
@@ -1074,6 +1075,58 @@ fn execute_render(
     start_and_finish(client, plan.plan_id, parsed, key, StartMode::Production)
 }
 
+fn execute_preview(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("frame") => execute_preview_frame(client, parsed),
+        _ => Err("usage: autov preview frame --project <id> --revision <revision-id> --frame <index> [--fps <fps>] --font <family>=<path> [--font ...] [--actor <actor>] [--key <key>] [--no-wait]".into()),
+    }
+}
+
+fn execute_preview_frame(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let project = ProjectId::new(parsed.required("--project")?)?;
+    let revision = RevisionId::new(parsed.required("--revision")?)?;
+    let frame_index: u64 = parsed.required("--frame")?.parse()?;
+    let fps = match parsed.single("--fps")? {
+        Some(value) => parse_fps(value)?,
+        None => Fps::new(30, 1)?,
+    };
+    let mut fonts: Vec<FontResource> = Vec::new();
+    for value in parsed.values("--font") {
+        let (family, path) = value
+            .split_once('=')
+            .ok_or("--font must use family=path syntax")?;
+        fonts.push(font_resource(family, path)?);
+    }
+    let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => format!("cli-preview:{revision}:{frame_index}"),
+    };
+    let request = PreviewFrameRequest {
+        project_id: project,
+        revision_id: revision,
+        frame_index,
+        fps,
+        fonts,
+        actor_id: actor.to_owned(),
+        request_key: key,
+    };
+    let started = match client.request(&HostRequest::PreviewFrame(request))? {
+        HostResponse::PreviewFrameStarted(started) => started,
+        other => return reject_unexpected(other),
+    };
+    if parsed.flag("--no-wait") {
+        return print_response(HostResponse::PreviewFrameStarted(started));
+    }
+    finish_job(client, &started.job.job_id, parsed)
+}
+
 fn execute_probe(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1454,6 +1507,7 @@ fn print_help() {
            jobs list --project <id>\n\
            apply --project <id> --commands <commands.json> [--base <revision>] [--key <key>] [--actor <actor>]\n\
            render --project <id> [--revision <rev>] [--fps <fps>] --font <family>=<path> [--font ...] [--codec libopenh264] [--key <key>] [--no-wait]\n\
+           preview frame --project <id> --revision <revision-id> --frame <index> [--fps <fps>] --font <family>=<path> [--font ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
            probe --source <path> [--key <key>] [--no-wait]\n\
            start --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\
            start-preparation --plan <plan-id> [--grant-id <id> ...] [--actor <actor>] [--key <key>] [--no-wait]\n\

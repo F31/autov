@@ -1,0 +1,328 @@
+use autov_app::files::font_resource;
+use autov_contracts::api::{
+    HostHandshakeRequest, HostRequest, HostResponse, PreviewFrameRequest, HOST_PROTOCOL_VERSION,
+};
+use autov_contracts::content::ArtifactKind;
+use autov_contracts::ids::{JobId, ProjectId, WorkspaceId};
+use autov_contracts::job::{Job, JobKind, JobState};
+use autov_contracts::plan::{OperationKind, PlanBody, PlanPurpose};
+use autov_contracts::project::{
+    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+};
+use autov_contracts::time::Fps;
+use autov_kernel::{ClientConfig, HostClient};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+struct HostGuard {
+    child: Child,
+    workspace: PathBuf,
+}
+
+impl Drop for HostGuard {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = std::fs::remove_dir_all(&self.workspace);
+    }
+}
+
+fn unique_workspace() -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let millis = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
+    let path = std::env::temp_dir().join(format!("autov-preview-{}-{millis}", std::process::id()));
+    std::fs::create_dir_all(&path)?;
+    Ok(path)
+}
+
+fn connect(workspace: &Path) -> Result<HostClient, Box<dyn std::error::Error>> {
+    let handshake = HostHandshakeRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        protocol_version: HOST_PROTOCOL_VERSION,
+        expected_instance_epoch: None,
+    };
+    let config = ClientConfig {
+        connect_timeout: Duration::from_millis(300),
+        ..ClientConfig::default()
+    };
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        match HostClient::connect(workspace, &handshake, config) {
+            Ok(client) => return Ok(client),
+            Err(error) if Instant::now() >= deadline => return Err(Box::new(error)),
+            Err(_) => std::thread::sleep(Duration::from_millis(150)),
+        }
+    }
+}
+
+fn wait_for_job(
+    client: &mut HostClient,
+    job_id: &JobId,
+) -> Result<Job, Box<dyn std::error::Error>> {
+    let deadline = Instant::now() + Duration::from_secs(120);
+    loop {
+        match client.request(&HostRequest::GetJob {
+            job_id: job_id.clone(),
+        })? {
+            HostResponse::Job(Some(job)) if job.state.is_terminal() => return Ok(job),
+            HostResponse::Job(Some(_)) => {}
+            HostResponse::Job(None) => return Err("job disappeared".into()),
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => {
+                return Err(format!(
+                    "unexpected host response while waiting: {}",
+                    serde_json::to_string(&other)?
+                )
+                .into())
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err("timed out waiting for the preview job".into());
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+}
+
+#[test]
+fn preview_frame_renders_one_png_without_touching_project_facts() {
+    let font_path = std::env::var_os("AUTOV_FONT_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:/Windows/Fonts/NotoSansSC-VF.ttf"));
+    if !font_path.is_file() {
+        eprintln!(
+            "not_run: Noto Sans SC font is not available at {}; set AUTOV_FONT_PATH",
+            font_path.display()
+        );
+        return;
+    }
+    let workspace = unique_workspace().expect("temporary workspace");
+    let host_exe = env!("CARGO_BIN_EXE_autov-core-host");
+    let mut command = Command::new(host_exe);
+    command.env("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    command
+        .arg("--workspace")
+        .arg(&workspace)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let child = command.spawn().expect("spawn Core Host");
+    let _guard = HostGuard {
+        child,
+        workspace: workspace.clone(),
+    };
+    let mut client = connect(&workspace).expect("connect to Core Host");
+
+    let project_id = ProjectId::new("project-preview-e2e").expect("project id");
+    let project = match client
+        .request(&HostRequest::ProjectCreate(Box::new(
+            CreateProjectRequest {
+                workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+                project_id: Some(project_id.clone()),
+                name: "Preview E2E".to_owned(),
+                goal: VideoGoalSpec::new("Preview E2E"),
+                initial_composition: None,
+                actor: "e2e".to_owned(),
+            },
+        )))
+        .expect("project create")
+    {
+        HostResponse::ProjectCreated(result) => result,
+        HostResponse::Error(error) => panic!("project create failed: {error}"),
+        other => panic!("unexpected project create response: {other:?}"),
+    };
+    let commands_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/m0-demo-commands.json");
+    let commands_bytes = std::fs::read(&commands_path).expect("demo command fixture");
+    let commands: Vec<CompositionCommand> =
+        serde_json::from_slice(&commands_bytes).expect("parse demo commands");
+    let applied = match client
+        .request(&HostRequest::ApplyCommands(ApplyCommandsRequest {
+            project_id: project_id.clone(),
+            base_revision_id: project.initial_revision.revision_id.clone(),
+            idempotency_key: "preview-e2e-apply-1".to_owned(),
+            commands,
+            actor: "e2e".to_owned(),
+        }))
+        .expect("apply commands")
+    {
+        HostResponse::CommandsApplied(result) => result,
+        HostResponse::Error(error) => panic!("apply failed: {error}"),
+        other => panic!("unexpected apply response: {other:?}"),
+    };
+    let project_before = match client
+        .request(&HostRequest::ProjectGet {
+            project_id: project_id.clone(),
+        })
+        .expect("project get")
+    {
+        HostResponse::Project(Some(project)) => {
+            serde_json::to_value(project).expect("project json")
+        }
+        other => panic!("unexpected project response: {other:?}"),
+    };
+
+    let font = font_resource("Noto Sans SC", &font_path.to_string_lossy()).expect("font resource");
+    let frame_index = 45;
+    let request = PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: applied.revision_id.clone(),
+        frame_index,
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![font],
+        actor_id: "e2e".to_owned(),
+        request_key: "preview-e2e-frame-45".to_owned(),
+    };
+    let started = match client
+        .request(&HostRequest::PreviewFrame(request.clone()))
+        .expect("preview frame request")
+    {
+        HostResponse::PreviewFrameStarted(started) => started,
+        HostResponse::Error(error) => panic!("preview frame failed: {error}"),
+        other => panic!("unexpected preview response: {other:?}"),
+    };
+    assert!(started.created);
+    assert_eq!(started.frame_index, frame_index);
+    let job = wait_for_job(&mut client, &started.job.job_id).expect("wait for preview job");
+    assert_eq!(
+        job.state,
+        JobState::Succeeded,
+        "terminal reason: {:?}",
+        job.terminal_reason
+    );
+    assert_eq!(job.kind, JobKind::Operation);
+    assert_eq!(job.progress.completed_nodes, 1);
+    assert_eq!(job.progress.total_nodes, 1);
+
+    let plan = match client
+        .request(&HostRequest::GetPlan {
+            plan_id: started.plan_id.clone(),
+        })
+        .expect("get plan")
+    {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => panic!("get plan failed: {error}"),
+        other => panic!("unexpected plan response: {other:?}"),
+    };
+    assert_eq!(plan.contract.purpose, PlanPurpose::Preview);
+    match &plan.contract.body {
+        PlanBody::Operation(spec) => assert_eq!(spec.operation_kind, OperationKind::Preview),
+        other => panic!("unexpected preview plan body: {other:?}"),
+    }
+
+    let result = match client
+        .request(&HostRequest::GetJobResult {
+            job_id: job.job_id.clone(),
+        })
+        .expect("job result")
+    {
+        HostResponse::JobResult(result) => result,
+        HostResponse::Error(error) => panic!("job result failed: {error}"),
+        other => panic!("unexpected job result response: {other:?}"),
+    };
+    assert_eq!(result.artifacts.len(), 1);
+    let preview = &result.artifacts[0];
+    assert_eq!(preview.artifact.kind, ArtifactKind::PreviewFrame);
+    assert_eq!(preview.artifact.media_type, "image/png");
+    assert!(preview.artifact.byte_len > 0);
+    let png = std::fs::read(&preview.path).expect("preview png bytes");
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    let width = u32::from_be_bytes([png[16], png[17], png[18], png[19]]);
+    let height = u32::from_be_bytes([png[20], png[21], png[22], png[23]]);
+    assert_eq!((width, height), (640, 360));
+
+    // The preview must not change project facts, head, acceptance or delivery.
+    let project_after = match client
+        .request(&HostRequest::ProjectGet {
+            project_id: project_id.clone(),
+        })
+        .expect("project get after preview")
+    {
+        HostResponse::Project(Some(project)) => {
+            serde_json::to_value(project).expect("project json")
+        }
+        other => panic!("unexpected project response: {other:?}"),
+    };
+    assert_eq!(project_after, project_before);
+    match client
+        .request(&HostRequest::ListProjectAcceptanceReports {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+            project_id: project_id.clone(),
+        })
+        .expect("acceptance list")
+    {
+        HostResponse::AcceptanceReports(reports) => assert!(reports.is_empty()),
+        other => panic!("unexpected acceptance response: {other:?}"),
+    }
+    match client
+        .request(&HostRequest::ListProjectJobs {
+            workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+            project_id: project_id.clone(),
+        })
+        .expect("job list")
+    {
+        HostResponse::Jobs(jobs) => {
+            assert_eq!(jobs.len(), 1);
+            assert_eq!(jobs[0].kind, JobKind::Operation);
+        }
+        other => panic!("unexpected jobs response: {other:?}"),
+    }
+
+    // The derived preview artifact is discardable GC content, not a root.
+    match client
+        .request(&HostRequest::PreviewContentGc)
+        .expect("gc preview")
+    {
+        HostResponse::ContentGcPreview(gc) => {
+            assert!(!gc.root_hashes.contains(&preview.artifact.content_hash));
+            assert!(gc
+                .candidate_artifacts
+                .iter()
+                .any(|artifact| artifact.artifact_id == preview.artifact.artifact_id));
+        }
+        other => panic!("unexpected gc response: {other:?}"),
+    }
+
+    // Same request key and inputs are idempotent.
+    match client
+        .request(&HostRequest::PreviewFrame(request))
+        .expect("idempotent preview request")
+    {
+        HostResponse::PreviewFrameStarted(again) => {
+            assert!(!again.created);
+            assert_eq!(again.plan_id, started.plan_id);
+            assert_eq!(again.job.job_id, started.job.job_id);
+        }
+        other => panic!("unexpected idempotent response: {other:?}"),
+    }
+
+    // Frames outside the primary timeline are rejected with a structured error.
+    let out_of_range = PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: applied.revision_id.clone(),
+        frame_index: 90,
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![
+            font_resource("Noto Sans SC", &font_path.to_string_lossy()).expect("font resource")
+        ],
+        actor_id: "e2e".to_owned(),
+        request_key: "preview-e2e-frame-90".to_owned(),
+    };
+    match client
+        .request(&HostRequest::PreviewFrame(out_of_range))
+        .expect("out of range request")
+    {
+        HostResponse::Error(error) => {
+            assert_eq!(
+                error.code,
+                autov_contracts::error::ErrorCode::InvalidInput,
+                "unexpected error: {error:?}"
+            );
+            assert!(
+                error.message.contains("outside"),
+                "message: {}",
+                error.message
+            );
+        }
+        other => panic!("out-of-range preview must fail: {other:?}"),
+    }
+}

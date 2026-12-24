@@ -1,0 +1,1190 @@
+{
+  "schema": "autov.ui.axe-report.v1",
+  "capturedAt": "2026-12-24T04:56:59.154Z",
+  "tool": "axe-core",
+  "version": "4.10.2",
+  "surface": "target/ui-harness-phase-c.html (static bridge fixture, headless Edge)",
+  "states": [
+    "home-1440-dark",
+    "home-1440-light",
+    "projects-1440-dark",
+    "projects-1440-light",
+    "projects-list-1440-dark",
+    "jobs-1440-dark",
+    "jobs-1440-light",
+    "jobs-1280-dark",
+    "jobs-960-dark",
+    "materials-1440-dark",
+    "materials-1440-light",
+    "materials-960-dark",
+    "delivery-1440-dark",
+    "delivery-1440-light",
+    "settings-1440-dark",
+    "settings-1440-light",
+    "workbench-brief-1440-dark",
+    "workbench-brief-1440-light",
+    "workbench-storyboard-1440-dark",
+    "workbench-animation-1440-dark",
+    "workbench-timeline-1440-dark",
+    "workbench-timeline-1440-light",
+    "workbench-checks-1440-dark",
+    "workbench-checks-1440-light",
+    "workbench-candidate-1440-dark",
+    "workbench-assistant-1440-dark",
+    "workbench-assistant-1440-light",
+    "workbench-menu-1440-dark",
+    "workbench-menu-1440-light"
+  ],
+  "captures": [
+    {
+      "state": "home-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": "p:nth-child(1)",
+              "html": "<p>本地优先 · 从创意到可编辑视频</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".home-hero > h1",
+              "html": "<h1>你今天想创作什么视频？</h1>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(3)",
+              "html": "<p>从已保存的项目继续，所有创作都保留为可编辑 Revision。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-panel > h2",
+              "html": "<h2>创建目标</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-hint",
+              "html": "<p class=\"new-project-hint\">输入目标名称；创建后进入创作方案，可继续设置时长、受众、风格、画幅与声音。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "home-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": "p:nth-child(1)",
+              "html": "<p>本地优先 · 从创意到可编辑视频</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".home-hero > h1",
+              "html": "<h1>你今天想创作什么视频？</h1>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(3)",
+              "html": "<p>从已保存的项目继续，所有创作都保留为可编辑 Revision。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-panel > h2",
+              "html": "<h2>创建目标</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-hint",
+              "html": "<p class=\"new-project-hint\">输入目标名称；创建后进入创作方案，可继续设置时长、受众、风格、画幅与声音。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "projects-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "projects-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "projects-list-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-1280-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-960-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "materials-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "materials-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "materials-960-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 37,
+      "inapplicable": 52
+    },
+    {
+      "state": "delivery-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "delivery-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "settings-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 35,
+      "inapplicable": 54
+    },
+    {
+      "state": "settings-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 35,
+      "inapplicable": 54
+    },
+    {
+      "state": "workbench-brief-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-brief-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-storyboard-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:14.4px;width:72%",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">01</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:12px;width:72%\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">02</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">03</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">4.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "textarea[placeholder=\"输入这个镜头的口播文本\"]",
+              "html": "<textarea class=\"field inspector-text\" placeholder=\"输入这个镜头的口播文本\" data-focus-key=\"inspector.text\" aria-label=\"选中文本内容\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "target": ".shot-replace-input",
+              "html": "<textarea class=\"field inspector-text shot-replace-input\" aria-label=\"选中片段的替换文本\" placeholder=\"输入替换选区的文字\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 37,
+      "inapplicable": 52
+    },
+    {
+      "state": "workbench-animation-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".text",
+              "html": "<button type=\"button\" class=\"preview-layer text\" aria-pressed=\"false\" style=\"left:calc(260 * var(--u));top:calc(430 * var(--u));opacity:1;transform:rotate(0deg)",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-timeline-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".text",
+              "html": "<button type=\"button\" class=\"preview-layer text\" aria-pressed=\"false\" style=\"left:calc(260 * var(--u));top:calc(430 * var(--u));opacity:1;transform:rotate(0deg)",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-timeline-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".text",
+              "html": "<button type=\"button\" class=\"preview-layer text\" aria-pressed=\"false\" style=\"left:calc(260 * var(--u));top:calc(430 * var(--u));opacity:1;transform:rotate(0deg)",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-checks-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".text",
+              "html": "<button type=\"button\" class=\"preview-layer text\" aria-pressed=\"false\" style=\"left:calc(260 * var(--u));top:calc(430 * var(--u));opacity:1;transform:rotate(0deg)",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 43,
+      "inapplicable": 46
+    },
+    {
+      "state": "workbench-checks-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".text",
+              "html": "<button type=\"button\" class=\"preview-layer text\" aria-pressed=\"false\" style=\"left:calc(260 * var(--u));top:calc(430 * var(--u));opacity:1;transform:rotate(0deg)",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 43,
+      "inapplicable": 46
+    },
+    {
+      "state": "workbench-candidate-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:14.4px;width:72%",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">01</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:12px;width:72%\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">02</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">03</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">4.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "textarea[placeholder=\"输入这个镜头的口播文本\"]",
+              "html": "<textarea class=\"field inspector-text\" placeholder=\"输入这个镜头的口播文本\" data-focus-key=\"inspector.text\" aria-label=\"选中文本内容\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "target": ".shot-replace-input",
+              "html": "<textarea class=\"field inspector-text shot-replace-input\" aria-label=\"选中片段的替换文本\" placeholder=\"输入替换选区的文字\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "target": ".candidate-empty > p",
+              "html": "<p>在右侧检查器编辑文本、时长或图层后，修改会先进入候选预演；也可展开下方高级选项输入命令 JSON。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it partially overlaps other elements"
+            }
+          ]
+        }
+      ],
+      "passes": 39,
+      "inapplicable": 50
+    },
+    {
+      "state": "workbench-assistant-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:14.4px;width:72%",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">01</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:12px;width:72%\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">02</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">03</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">4.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "textarea[placeholder=\"输入这个镜头的口播文本\"]",
+              "html": "<textarea class=\"field inspector-text\" placeholder=\"输入这个镜头的口播文本\" data-focus-key=\"inspector.text\" aria-label=\"选中文本内容\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "target": ".shot-replace-input",
+              "html": "<textarea class=\"field inspector-text shot-replace-input\" aria-label=\"选中片段的替换文本\" placeholder=\"输入替换选区的文字\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 37,
+      "inapplicable": 52
+    },
+    {
+      "state": "workbench-assistant-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:14.4px;width:72%",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">01</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:12px;width:72%\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">02</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">03</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">4.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "textarea[placeholder=\"输入这个镜头的口播文本\"]",
+              "html": "<textarea class=\"field inspector-text\" placeholder=\"输入这个镜头的口播文本\" data-focus-key=\"inspector.text\" aria-label=\"选中文本内容\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "target": ".shot-replace-input",
+              "html": "<textarea class=\"field inspector-text shot-replace-input\" aria-label=\"选中片段的替换文本\" placeholder=\"输入替换选区的文字\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 37,
+      "inapplicable": 52
+    },
+    {
+      "state": "workbench-menu-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:14.4px;width:72%",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">01</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:12px;width:72%\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">02</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">03</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">4.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "textarea[placeholder=\"输入这个镜头的口播文本\"]",
+              "html": "<textarea class=\"field inspector-text\" placeholder=\"输入这个镜头的口播文本\" data-focus-key=\"inspector.text\" aria-label=\"选中文本内容\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 42,
+      "inapplicable": 47
+    },
+    {
+      "state": "workbench-menu-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:14.4px;width:72%",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">01</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".active > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:12px;width:72%\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">02</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">5.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-2\"] > .scene-shot-frame > .shot-approx[data-frame-state=\"approx\"]",
+              "html": "<span class=\"shot-approx\" data-frame-state=\"approx\">近似预览</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-index",
+              "html": "<span class=\"shot-index\">03</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button[data-scene-id=\"scene-1797822507658-3\"] > .scene-shot-frame > .shot-duration",
+              "html": "<span class=\"shot-duration\">4.0 秒</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "textarea[placeholder=\"输入这个镜头的口播文本\"]",
+              "html": "<textarea class=\"field inspector-text\" placeholder=\"输入这个镜头的口播文本\" data-focus-key=\"inspector.text\" aria-label=\"选中文本内容\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 42,
+      "inapplicable": 47
+    }
+  ]
+}

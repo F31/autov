@@ -1,3 +1,5 @@
+import { formatTimecode } from "./presentation.mjs";
+
 /**
  * Playback state machine for the local transport preview. The controller owns
  * timer/isPlaying refs only; playhead truth and rendering are injected from
@@ -45,10 +47,7 @@ export function createPlaybackController({
       const next = Math.min(current.totalMs, getPlayheadMs() + 250);
       setPlayheadMs(next);
       if (current.timecode) {
-        current.timecode.textContent = copy("stage.timecode", {
-          current: (next / 1000).toFixed(1),
-          total: (current.totalMs / 1000).toFixed(1)
-        });
+        current.timecode.textContent = `${formatTimecode(next)} / ${formatTimecode(current.totalMs)}`;
       }
       if (current.scrub) current.scrub.value = String(next / 1000);
       const playheadSpanMs = current.playheadSpanMs > 0 ? current.playheadSpanMs : current.totalMs;

@@ -512,3 +512,43 @@ fn project_create_request_round_trips_as_an_internally_tagged_request() {
     let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
     assert_eq!(decoded, request);
 }
+
+#[test]
+fn preview_frame_request_round_trips_and_validates_inputs() {
+    let request = HostRequest::PreviewFrame(autov_contracts::api::PreviewFrameRequest {
+        project_id: ProjectId::new("project-1").expect("project id"),
+        revision_id: RevisionId::new("revision-1").expect("revision id"),
+        frame_index: 12,
+        fps: autov_contracts::time::Fps::new(30, 1).expect("fps"),
+        fonts: vec![autov_contracts::capability::FontResource {
+            family: "Noto Sans SC".to_owned(),
+            path: "C:/media/font.ttf".to_owned(),
+            sha256: ContentHash::new("c".repeat(64)).expect("content hash"),
+        }],
+        actor_id: "test".to_owned(),
+        request_key: "preview:review-1:12".to_owned(),
+    });
+    let json = serde_json::to_string(&request).expect("request serializes");
+    let decoded: HostRequest = serde_json::from_str(&json).expect("request deserializes");
+    assert_eq!(decoded, request);
+
+    let mut blank_actor = match &request {
+        HostRequest::PreviewFrame(request) => request.clone(),
+        other => panic!("unexpected request: {other:?}"),
+    };
+    blank_actor.actor_id = "  ".to_owned();
+    assert_eq!(
+        blank_actor.validate().expect_err("blank actor").code,
+        ErrorCode::ValidationFailed
+    );
+
+    let mut bad_key = match &request {
+        HostRequest::PreviewFrame(request) => request.clone(),
+        other => panic!("unexpected request: {other:?}"),
+    };
+    bad_key.request_key = "has spaces".to_owned();
+    assert_eq!(
+        bad_key.validate().expect_err("bad key").code,
+        ErrorCode::ValidationFailed
+    );
+}

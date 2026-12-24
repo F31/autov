@@ -1,6 +1,7 @@
 import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
 import { sceneIssueSummary } from "../check-issue-index.mjs";
+import { layerDisplayLabel, sceneDisplayTitle } from "../presentation.mjs";
 
 function appendBriefContext(panel, { document, copy, project, assets }) {
   const goal = project?.goal ?? null;
@@ -35,8 +36,10 @@ function appendBriefContext(panel, { document, copy, project, assets }) {
     mediaBlock.append(element(document, "p", copy("leftPane.briefNoMaterials")));
   } else {
     mediaBlock.append(element(document, "p", copy("leftPane.briefMaterialCount", { count: availableAssets.length })));
-    for (const entry of availableAssets) {
-      mediaBlock.append(element(document, "p", copy("leftPane.briefMaterial", { id: entry.reference.asset_id })));
+    for (const [index, entry] of availableAssets.entries()) {
+      const label = entry?.asset?.original_name || entry?.original_name
+        || copy("leftPane.briefMaterialFallback", { index: index + 1 });
+      mediaBlock.append(element(document, "p", label));
     }
   }
   panel.append(mediaBlock);
@@ -143,6 +146,7 @@ export function appendWorkbenchLeftPane(parent, {
   const structurePanel = element(document, "div");
   structurePanel.className = `left-pane-panel structure-panel${leftTab === "structure" ? "" : " is-inactive"}`;
   structurePanel.setAttribute("role", "tabpanel");
+  structurePanel.setAttribute("tabindex", "0");
   structurePanel.setAttribute("aria-hidden", String(leftTab !== "structure"));
   structurePanel.setAttribute("data-view", view);
 
@@ -172,10 +176,10 @@ export function appendWorkbenchLeftPane(parent, {
     const tree = element(document, "div");
     tree.className = "scene-tree";
     const targetScene = scenes.find((scene) => scene.id === selection.sceneId) ?? scenes[0] ?? null;
-    for (const scene of scenes) {
+    for (const [sceneIndex, scene] of scenes.entries()) {
       const group = element(document, "div");
       group.className = "scene-tree-group";
-      const sceneItem = element(document, "button", scene.id);
+      const sceneItem = element(document, "button", sceneDisplayTitle(scene, sceneIndex + 1, copy));
       sceneItem.type = "button";
       sceneItem.className = "scene-list-item scene-tree-row";
       markFocusable(sceneItem, `scene.list.${scene.id}`);
@@ -201,7 +205,7 @@ export function appendWorkbenchLeftPane(parent, {
         if (layers.length === 0) {
           children.append(element(document, "p", copy("leftPane.noLayers")));
         } else {
-          for (const layer of layers) {
+          for (const [layerIndex, layer] of layers.entries()) {
             const kind = layer.content?.kind ?? "rect";
             const selected = selection.kind === "object"
               && selection.sceneId === scene.id && selection.objectId === layer.id;
@@ -214,11 +218,9 @@ export function appendWorkbenchLeftPane(parent, {
               id: layer.id
             }));
             markFocusable(layerButton, `left.layer.${scene.id}.${layer.id}`);
-            const kindSpan = element(document, "span", copy(`inspector.layerKind.${kind}`));
-            kindSpan.className = "layer-tree-kind";
-            const idSpan = element(document, "span", layer.id);
-            idSpan.className = "layer-tree-name";
-            layerButton.append(kindSpan, idSpan);
+            const nameSpan = element(document, "span", layerDisplayLabel(layer, layerIndex + 1, copy));
+            nameSpan.className = "layer-tree-name";
+            layerButton.append(nameSpan);
             layerButton.addEventListener("click", () => {
               if (typeof onSelectLayer === "function") onSelectLayer(scene.id, layer.id);
             });

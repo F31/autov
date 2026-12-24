@@ -1,0 +1,478 @@
+{
+  "capturedAt": "2026-12-24T04:16:24.274Z",
+  "surface": "target/ui-harness-phase-c.html (static bridge fixture, headless Edge)",
+  "cases": [
+    {
+      "state": "home-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 139,
+        "interactive": 17,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 17,
+        "tabStops": 17,
+        "uniqueVisited": 17,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs"
+        ]
+      }
+    },
+    {
+      "state": "projects-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 173,
+        "interactive": 23,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 26,
+        "tabStops": 26,
+        "uniqueVisited": 26,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery"
+        ]
+      }
+    },
+    {
+      "state": "projects-list-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 155,
+        "interactive": 23,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 26,
+        "tabStops": 26,
+        "uniqueVisited": 26,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings"
+        ]
+      }
+    },
+    {
+      "state": "jobs-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 173,
+        "interactive": 20,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 24,
+        "tabStops": 24,
+        "uniqueVisited": 24,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings",
+          "BUTTON."
+        ]
+      }
+    },
+    {
+      "state": "jobs-960-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 170,
+        "interactive": 20,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 24,
+        "tabStops": 24,
+        "uniqueVisited": 24,
+        "unreached": 0,
+        "repeatedAt": 4,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings",
+          "BUTTON.",
+          "BUTTON."
+        ]
+      }
+    },
+    {
+      "state": "materials-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 187,
+        "interactive": 29,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 32,
+        "tabStops": 32,
+        "uniqueVisited": 32,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs"
+        ]
+      }
+    },
+    {
+      "state": "delivery-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 143,
+        "interactive": 18,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 21,
+        "tabStops": 21,
+        "uniqueVisited": 21,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery"
+        ]
+      }
+    },
+    {
+      "state": "settings-1440-dark",
+      "overlayFocusOnOpen": null,
+      "ax": {
+        "axNodes": 116,
+        "interactive": 15,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 7,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 15,
+        "tabStops": 15,
+        "uniqueVisited": 15,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings"
+        ]
+      }
+    },
+    {
+      "state": "workbench-checks-1440-dark",
+      "overlayFocusOnOpen": {
+        "tag": "SELECT",
+        "focusKey": "locale",
+        "inOverlay": false
+      },
+      "ax": {
+        "axNodes": 360,
+        "interactive": 41,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 14,
+        "dialogs": 1
+      },
+      "keyboard": {
+        "focusableCount": 42,
+        "tabStops": 42,
+        "uniqueVisited": 42,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings",
+          "project.back"
+        ]
+      }
+    },
+    {
+      "state": "workbench-candidate-1440-dark",
+      "overlayFocusOnOpen": {
+        "tag": "BUTTON",
+        "focusKey": "tool.checks",
+        "inOverlay": false
+      },
+      "ax": {
+        "axNodes": 328,
+        "interactive": 38,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 14,
+        "dialogs": 1
+      },
+      "keyboard": {
+        "focusableCount": 39,
+        "tabStops": 39,
+        "uniqueVisited": 39,
+        "unreached": 0,
+        "repeatedAt": 19,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "tool.export",
+          "left.tab.structure",
+          "left.tab.drafts",
+          "left.toggle",
+          "DIV.left-pane-panel structure-panel",
+          "goal.title",
+          "goal.description",
+          "goal.audience"
+        ]
+      }
+    },
+    {
+      "state": "workbench-assistant-1440-dark",
+      "overlayFocusOnOpen": {
+        "tag": "BUTTON",
+        "focusKey": "tool.candidate",
+        "inOverlay": false
+      },
+      "ax": {
+        "axNodes": 333,
+        "interactive": 40,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 14,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 40,
+        "tabStops": 40,
+        "uniqueVisited": 40,
+        "unreached": 0,
+        "repeatedAt": 18,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "tool.checks",
+          "tool.export",
+          "left.tab.structure",
+          "left.tab.drafts",
+          "left.toggle",
+          "DIV.left-pane-panel structure-panel",
+          "goal.title",
+          "goal.description"
+        ]
+      }
+    },
+    {
+      "state": "workbench-menu-1440-dark",
+      "overlayFocusOnOpen": {
+        "tag": "BUTTON",
+        "focusKey": "assistant.open",
+        "inOverlay": false
+      },
+      "ax": {
+        "axNodes": 370,
+        "interactive": 42,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 17,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 43,
+        "tabStops": 43,
+        "uniqueVisited": 43,
+        "unreached": 0,
+        "repeatedAt": 17,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "tool.candidate",
+          "tool.checks",
+          "tool.export",
+          "project.menu.close",
+          "project.menu.restore.r25",
+          "命名版本名称",
+          "project.menu.saveVersion",
+          "project.menu.backupCreate"
+        ]
+      }
+    }
+  ]
+}

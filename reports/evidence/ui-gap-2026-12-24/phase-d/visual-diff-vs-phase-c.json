@@ -1,0 +1,173 @@
+{
+  "schema": "autov.ui.visual-diff.v1",
+  "base": "reports/evidence/ui-gap-2026-12-24/phase-c",
+  "next": "reports/evidence/ui-gap-2026-12-24/phase-d",
+  "threshold": 8,
+  "files": {
+    "delivery-1440x900.png": {
+      "identical": true
+    },
+    "delivery-light-1440x900.png": {
+      "identical": true
+    },
+    "home-1440x900.png": {
+      "identical": false,
+      "diffPixels": 389,
+      "totalPixels": 1296000,
+      "diffRatio": 0.03,
+      "bbox": [
+        227,
+        779,
+        774,
+        830
+      ]
+    },
+    "home-light-1440x900.png": {
+      "identical": false,
+      "diffPixels": 389,
+      "totalPixels": 1296000,
+      "diffRatio": 0.03,
+      "bbox": [
+        227,
+        779,
+        774,
+        830
+      ]
+    },
+    "jobs-1280x820.png": {
+      "identical": true
+    },
+    "jobs-1440x900.png": {
+      "identical": true
+    },
+    "jobs-960x640.png": {
+      "identical": true
+    },
+    "jobs-light-1440x900.png": {
+      "identical": true
+    },
+    "materials-1440x900.png": {
+      "identical": true
+    },
+    "materials-960x640.png": {
+      "identical": true
+    },
+    "materials-light-1440x900.png": {
+      "identical": true
+    },
+    "overlay-assistant-1440x900.png": {
+      "identical": true
+    },
+    "overlay-assistant-light-1440x900.png": {
+      "identical": false,
+      "diffPixels": 1671,
+      "totalPixels": 1296000,
+      "diffRatio": 0.1289,
+      "bbox": [
+        103,
+        253,
+        842,
+        364
+      ]
+    },
+    "overlay-candidate-1440x900.png": {
+      "identical": true
+    },
+    "overlay-checks-1440x900.png": {
+      "identical": false,
+      "diffPixels": 6927,
+      "totalPixels": 1296000,
+      "diffRatio": 0.5345,
+      "bbox": [
+        258,
+        653,
+        1031,
+        799
+      ]
+    },
+    "overlay-checks-light-1440x900.png": {
+      "identical": false,
+      "diffPixels": 6935,
+      "totalPixels": 1296000,
+      "diffRatio": 0.5351,
+      "bbox": [
+        258,
+        653,
+        1031,
+        799
+      ]
+    },
+    "overlay-project-menu-1440x900.png": {
+      "identical": false,
+      "diffPixels": 71,
+      "totalPixels": 1296000,
+      "diffRatio": 0.0055,
+      "bbox": [
+        199,
+        283,
+        210,
+        290
+      ]
+    },
+    "overlay-project-menu-light-1440x900.png": {
+      "identical": false,
+      "diffPixels": 623,
+      "totalPixels": 1296000,
+      "diffRatio": 0.0481,
+      "bbox": [
+        199,
+        283,
+        1403,
+        436
+      ]
+    },
+    "projects-1440x900.png": {
+      "identical": false,
+      "diffPixels": 6794,
+      "totalPixels": 1296000,
+      "diffRatio": 0.5242,
+      "bbox": [
+        121,
+        557,
+        776,
+        641
+      ]
+    },
+    "projects-light-1440x900.png": {
+      "identical": false,
+      "diffPixels": 6756,
+      "totalPixels": 1296000,
+      "diffRatio": 0.5213,
+      "bbox": [
+        121,
+        557,
+        776,
+        641
+      ]
+    },
+    "projects-list-1440x900.png": {
+      "identical": false,
+      "diffPixels": 6871,
+      "totalPixels": 1296000,
+      "diffRatio": 0.5302,
+      "bbox": [
+        302,
+        383,
+        1344,
+        591
+      ]
+    },
+    "settings-1440x900.png": {
+      "identical": true
+    },
+    "settings-light-1440x900.png": {
+      "identical": true
+    }
+  },
+  "addedInNext": [
+    "animation-light-1440x900.png",
+    "brief-light-1440x900.png",
+    "storyboard-light-1440x900.png",
+    "timeline-light-1440x900.png"
+  ]
+}

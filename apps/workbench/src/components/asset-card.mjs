@@ -56,25 +56,33 @@ export function renderAssetCard({
     visual.append(element(document, "span", copy(`materials.kind.${visualKind}`)));
   }
   card.append(visual);
-  card.append(element(document, "h3", asset.original_name || asset.asset_id || ""));
-  card.append(element(document, "p", copy("materials.identity", {
-    id: asset.asset_id ?? "",
-    version: String(asset.content_hash ?? "").slice(0, 12)
-  })));
-  card.append(element(document, "p", copy("materials.meta", {
+  const heading = element(document, "h3", asset.original_name || asset.asset_id || "");
+  heading.className = "asset-name";
+  heading.setAttribute("aria-level", "2");
+  card.append(heading);
+  const meta = element(document, "p", copy("materials.meta", {
     type: asset.media_type ?? "",
     bytes: asset.byte_len ?? 0
-  })));
-  card.append(element(document, "p", entry.available
+  }));
+  meta.className = "asset-meta";
+  card.append(meta);
+  const availability = element(document, "span", entry.available
     ? copy("materials.available")
-    : copy("materials.unavailable")));
-  card.append(element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`)));
+    : copy("materials.unavailable"));
+  availability.className = `badge badge-${entry.available ? "ok" : "warn"} asset-availability`;
+  card.append(availability);
+  const scopeBadge = element(document, "span", copy(`materials.scope.${entry.access_scope?.kind ?? "workspace"}`));
+  scopeBadge.className = "badge badge-neutral asset-scope";
+  card.append(scopeBadge);
   if (entry.access_scope?.kind === "project" && entry.owner_project_id) {
-    card.append(element(document, "p", copy("materials.owner", {
+    const owner = element(document, "p", copy("materials.owner", {
       name: ownerName ?? entry.owner_project_id
-    })));
+    }));
+    owner.className = "asset-owner";
+    card.append(owner);
   }
   const purposeSelect = element(document, "select");
+  purposeSelect.className = "field asset-purpose";
   purposeSelect.setAttribute("aria-label", copy("materials.purposeLabel"));
   for (const purposeKey of ["editing", "production"]) {
     const option = element(document, "option", copy(`materials.purpose.${purposeKey}`));
@@ -88,6 +96,7 @@ export function renderAssetCard({
     ? copy("materials.detach")
     : copy("materials.attach"));
   actionButton.type = "button";
+  actionButton.className = "secondary asset-action";
   actionButton.disabled = !attached && !entry.available;
   actionButton.addEventListener("click", () => onToggleReference(asset, attached, purpose));
   card.append(actionButton);
@@ -95,9 +104,18 @@ export function renderAssetCard({
     ? "materials.hideDetails"
     : "materials.showDetails"));
   detailButton.type = "button";
+  detailButton.className = "quiet asset-detail";
   markFocusable(detailButton, `materials.detail.${asset.asset_id}`);
   detailButton.addEventListener("click", () => onToggleDetail(asset));
   card.append(detailButton);
+  const tech = element(document, "details");
+  tech.className = "checks-tech asset-tech";
+  tech.append(element(document, "summary", copy("materials.techDetails")));
+  tech.append(element(document, "p", copy("materials.identity", {
+    id: asset.asset_id ?? "",
+    version: String(asset.content_hash ?? "").slice(0, 12)
+  })));
+  card.append(tech);
   if (detailOpen) {
     const detailNode = element(document, "div");
     detailNode.className = "delivery-detail";

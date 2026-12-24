@@ -23,32 +23,45 @@ export function renderHomePage({
     element(document, "h1", copy("home.title")),
     element(document, "p", copy("home.lead"))
   );
+  if (newProjectForm) {
+    const createWrap = element(document, "div");
+    createWrap.className = "home-hero-create";
+    createWrap.append(newProjectForm);
+    hero.append(createWrap);
+  }
   nodes.push(hero);
+
   const start = element(document, "section");
   start.className = "home-entry-grid";
   start.setAttribute("aria-label", copy("home.startLabel"));
-  if (newProjectForm) {
-    const goalCard = element(document, "section");
-    goalCard.className = "home-entry-card home-goal-entry";
-    goalCard.append(newProjectForm);
-    start.append(goalCard);
-  }
-  const importCard = element(document, "section");
-  importCard.className = "home-entry-card home-import-card";
-  const importHead = element(document, "div");
-  importHead.className = "home-entry-head";
-  importHead.append(element(document, "h2", copy("home.importTitle")));
-  const importBadge = element(document, "span", copy("home.importBadge"));
-  importBadge.className = "home-entry-badge";
-  importHead.append(importBadge);
-  importCard.append(importHead, element(document, "p", copy("home.importNote")));
+
+  const materialsCard = element(document, "section");
+  materialsCard.className = "home-entry-card home-materials-card";
+  materialsCard.append(
+    element(document, "h2", copy("materials.title")),
+    element(document, "p", copy("home.materialsNote"))
+  );
   const openMaterials = element(document, "button", copy("home.openMaterials"));
   openMaterials.type = "button";
-  openMaterials.className = "outline";
+  openMaterials.className = "secondary";
   openMaterials.addEventListener("click", () => onOpenMaterials());
-  importCard.append(openMaterials);
-  start.append(importCard);
+  materialsCard.append(openMaterials);
+
+  const projectsCard = element(document, "section");
+  projectsCard.className = "home-entry-card home-projects-card";
+  projectsCard.append(
+    element(document, "h2", copy("projects.title")),
+    element(document, "p", copy("home.projectsNote"))
+  );
+  const openProjects = element(document, "button", copy("home.openProjects"));
+  openProjects.type = "button";
+  openProjects.className = "secondary";
+  openProjects.addEventListener("click", () => onOpenProjects());
+  projectsCard.append(openProjects);
+
+  start.append(materialsCard, projectsCard);
   nodes.push(start);
+
   nodes.push(element(document, "h2", copy("home.recent")));
   if (projects.length === 0) {
     nodes.push(renderStatePanel({
@@ -88,9 +101,5 @@ export function renderHomePage({
     }
     nodes.push(grid);
   }
-  const openAll = element(document, "button", copy("home.openProjects"));
-  openAll.type = "button";
-  openAll.addEventListener("click", () => onOpenProjects());
-  nodes.push(openAll);
   return nodes;
 }

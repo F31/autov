@@ -1,27 +1,49 @@
 import { element } from "../dom.mjs";
+import { aspectRatioLabel } from "../presentation.mjs";
+
+const DEFAULT_CANVAS_WIDTH = 1920;
+const DEFAULT_CANVAS_HEIGHT = 1080;
+
+function formatNumber(value) {
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
+}
+
 /**
- * Preview toolbar + canvas. It renders real layer properties from the
- * selected Composition scene; selecting a layer is delegated to a callback.
+ * Preview toolbar + read-only canvas. The canvas mirrors the renderer's
+ * top-left origin coordinates of the selected Composition scene: layers are
+ * placed in design pixels scaled through the `--u` canvas unit, so a 1920×1080
+ * scene fits any rendered canvas size. No titles, revision ids or layer counts
+ * are drawn inside the frame. Empty scenes and missing revisions get explicit
+ * placeholders; loading/failed overlays and the unsupported-track note remain
+ * truthful. When a real PreviewFrame render is ready its PNG replaces the
+ * approximate DOM layers and the status badge says so; loading, failed and
+ * timed-out frames stay on the approximate preview with a fallback badge.
  */
 export function renderStageCanvas({
   document,
   copy,
   view,
-  revisionText,
   canvasSpec,
   selection,
   selectedScene,
-  selectionLabel,
   mediaUrl = null,
+  previewFrame = null,
   revisionState = "ready",
   unsupportedTrackCount = 0,
   onSelectLayer
 }) {
   const stageToolbar = element(document, "div");
   stageToolbar.className = "previewtoolbar";
-  stageToolbar.append(element(document, "span", copy(`panel.${view}`)), element(document, "span", copy("stage.preview")));
+  const heading = element(document, "span", copy("stage.preview"));
+  heading.className = "preview-title";
+  stageToolbar.append(heading);
+
+  const frameEntry = previewFrame && typeof previewFrame === "object" ? previewFrame : null;
+  const frameReady = frameEntry?.state === "ready"
+    && typeof frameEntry.url === "string"
+    && frameEntry.url !== "";
   let statusKey = "stage.previewStatus.approx";
-  let statusTone = "ok";
+  let statusTone = "neutral";
   if (revisionState === "loading") {
     statusKey = "stage.previewStatus.loading";
     statusTone = "wait";
@@ -34,26 +56,72 @@ export function renderStageCanvas({
   } else if (unsupportedTrackCount > 0) {
     statusKey = "stage.previewStatus.unsupportedTracks";
     statusTone = "failed";
+  } else if (frameReady) {
+    statusKey = "stage.previewStatus.frame";
+    statusTone = "ok";
+  } else if (frameEntry?.state === "loading") {
+    statusKey = "stage.previewStatus.frameLoading";
+    statusTone = "wait";
+  } else if (
+    frameEntry?.state === "timeout"
+    || (frameEntry?.state === "failed" && !["unsupported", "fonts"].includes(frameEntry.reason))
+  ) {
+    statusKey = "stage.previewStatus.frameFallback";
+    statusTone = "warn";
+  }
+  const meta = element(document, "div");
+  meta.className = "preview-meta";
+  const width = Number(canvasSpec?.width);
+  const height = Number(canvasSpec?.height);
+  const hasCanvasSpec = width > 0 && height > 0;
+  if (hasCanvasSpec) {
+    const aspect = aspectRatioLabel(canvasSpec);
+    const spec = element(document, "span", aspect ? `${width}×${height} · ${aspect}` : `${width}×${height}`);
+    spec.className = "stat-pill preview-spec";
+    meta.append(spec);
   }
   const previewStatus = element(document, "span");
-  previewStatus.className = `preview-status${statusTone === "ok" ? "" : ` ${statusTone}`}`;
+  const toneClass = statusTone === "ok"
+    ? "ok"
+    : statusTone === "failed"
+      ? "danger"
+      : statusTone === "warn"
+        ? "warn"
+        : "neutral";
+  previewStatus.className = `preview-status badge badge-${toneClass}`;
   previewStatus.setAttribute("role", "status");
   previewStatus.setAttribute("data-status", statusKey);
-  const statusDot = element(document, "span");
-  statusDot.className = "dot";
-  statusDot.setAttribute("aria-hidden", "true");
-  previewStatus.append(statusDot, element(document, "span", copy(statusKey, { count: unsupportedTrackCount })));
-  stageToolbar.append(previewStatus);
+  previewStatus.setAttribute("data-preview-source", frameReady ? "frame" : "approx");
+  previewStatus.append(element(document, "span", copy(statusKey, { count: unsupportedTrackCount })));
+  meta.append(previewStatus);
+  stageToolbar.append(meta);
+
   const stage = element(document, "div");
   stage.className = "stage";
   const canvas = element(document, "div");
   canvas.className = "canvas";
-  if (Number(canvasSpec?.width) > 0 && Number(canvasSpec?.height) > 0) {
-    canvas.setAttribute("style", `aspect-ratio:${canvasSpec.width}/${canvasSpec.height};`);
+  const designWidth = hasCanvasSpec ? width : DEFAULT_CANVAS_WIDTH;
+  if (hasCanvasSpec) {
+    canvas.setAttribute(
+      "style",
+      `aspect-ratio:${canvasSpec.width}/${canvasSpec.height};--u:calc(100cqw / ${formatNumber(designWidth)});`
+    );
+  } else {
+    canvas.setAttribute("style", `--u:calc(100cqw / ${DEFAULT_CANVAS_WIDTH});`);
   }
+  const unit = (value) => `calc(${formatNumber(value)} * var(--u))`;
   const previewLayers = element(document, "div");
   previewLayers.className = "preview-layers";
-  for (const layer of (selectedScene?.layers ?? []).slice(0, 6)) {
+  const layers = selectedScene?.layers ?? [];
+  if (frameReady) {
+    canvas.setAttribute("data-frame-source", "frame");
+    const frameImage = element(document, "img");
+    frameImage.className = "stage-frame";
+    frameImage.setAttribute("src", frameEntry.url);
+    frameImage.setAttribute("alt", copy("stage.frameAlt"));
+    canvas.append(frameImage);
+  }
+  if (!frameReady) for (const layer of layers.slice(0, 6)) {
     const kind = layer.content?.kind ?? "rect";
     const layerNode = element(document, "button");
     layerNode.type = "button";
@@ -69,24 +137,42 @@ export function renderStageCanvas({
       ? `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
       : "";
     const transform = layer.transform ?? {};
-    const transformX = Number.isFinite(transform.x) ? transform.x : 0;
-    const transformY = Number.isFinite(transform.y) ? transform.y : 0;
+    const positionX = Number.isFinite(transform.x) ? transform.x : 0;
+    const positionY = Number.isFinite(transform.y) ? transform.y : 0;
     const scaleX = Number.isFinite(transform.scale_x) ? transform.scale_x : 1;
     const scaleY = Number.isFinite(transform.scale_y) ? transform.scale_y : 1;
     const rotation = Number.isFinite(transform.rotation_deg) ? transform.rotation_deg : 0;
-    const transformCss = `translate(${transformX}px, ${transformY}px) scale(${scaleX}, ${scaleY}) rotate(${rotation}deg)`;
+    const transformCss = `rotate(${rotation}deg) scale(${scaleX}, ${scaleY})`;
+    const baseParts = [
+      `left:${unit(positionX)}`,
+      `top:${unit(positionY)}`,
+      `opacity:${layerOpacity}`,
+      `transform:${transformCss}`
+    ];
     if (kind === "text") {
       layerNode.textContent = layer.content?.text ?? "";
-      const styleParts = [`opacity:${layerOpacity}`, `transform:${transformCss}`];
-      if (hasColor) {
-        const fontSize = Math.min(42, Math.max(14, (layer.content?.font_size ?? 32) / 2.4));
-        styleParts.push(`color:${colorCss}`, `font-size:${fontSize}px`);
+      const fontSize = Number.isFinite(layer.content?.font_size) && layer.content.font_size > 0
+        ? layer.content.font_size
+        : 48;
+      const styleParts = [...baseParts, `font-size:${unit(fontSize)}`];
+      if (hasColor) styleParts.push(`color:${colorCss}`);
+      if (Number.isFinite(layer.content?.max_width) && layer.content.max_width > 0) {
+        styleParts.push(`max-width:${unit(layer.content.max_width)}`);
+      }
+      if (Number.isFinite(layer.content?.line_height) && layer.content.line_height > 0) {
+        styleParts.push(`line-height:${layer.content.line_height}`);
       }
       layerNode.setAttribute("style", styleParts.join(";"));
     } else if (kind === "image") {
       const assetId = layer.content?.asset?.asset_id ?? "";
       const previewUrl = typeof mediaUrl === "function" ? mediaUrl(layer.content?.asset?.content_hash) : null;
-      layerNode.setAttribute("style", `opacity:${layerOpacity};transform:${transformCss}`);
+      const imageWidth = Number(layer.content?.width) > 0 ? Number(layer.content.width) : 320;
+      const imageHeight = Number(layer.content?.height) > 0 ? Number(layer.content.height) : 180;
+      layerNode.setAttribute("style", [
+        ...baseParts,
+        `width:${unit(imageWidth)}`,
+        `height:${unit(imageHeight)}`
+      ].join(";"));
       if (previewUrl) {
         const image = element(document, "img");
         image.className = "stage-image";
@@ -100,31 +186,43 @@ export function renderStageCanvas({
     } else {
       layerNode.textContent = "";
       layerNode.setAttribute("aria-label", copy("stage.shapeLayer"));
-      const width = Math.min(560, Math.max(32, (Number(layer.content?.width) || 200) / 3));
-      const height = Math.min(320, Math.max(18, (Number(layer.content?.height) || 120) / 3));
-      const radius = Math.min(36, Math.max(0, Number(layer.content?.corner_radius) || 0));
+      const rectWidth = Number(layer.content?.width) > 0 ? Number(layer.content.width) : 200;
+      const rectHeight = Number(layer.content?.height) > 0 ? Number(layer.content.height) : 120;
+      const radius = Math.max(0, Number(layer.content?.corner_radius) || 0);
       const styleParts = [
-        `width:${width}px`,
-        `height:${height}px`,
-        `border-radius:${radius}px`,
-        `opacity:${layerOpacity}`,
-        `transform:${transformCss}`
+        ...baseParts,
+        `width:${unit(rectWidth)}`,
+        `height:${unit(rectHeight)}`,
+        `border-radius:${unit(radius)}`
       ];
       if (hasColor) styleParts.push(`background:${colorCss}`, `border-color:${colorCss}`);
       layerNode.setAttribute("style", styleParts.join(";"));
     }
     previewLayers.append(layerNode);
   }
-  canvas.append(
-    element(document, "h2", copy(`panel.${view}`)),
-    element(document, "p", copy(selectionLabel.key, { id: selectionLabel.id })),
-    element(document, "p", revisionText),
-    element(document, "p", selectedScene
-      ? copy("stage.sceneMeta", { layers: selectedScene.layers?.length ?? 0 })
-      : copy("stage.noScenes")),
-    previewLayers
-  );
-  stage.append(canvas);
+  if (!frameReady) {
+    canvas.append(previewLayers);
+    if (revisionState === "ready") {
+      if (!selectedScene) {
+        const empty = element(document, "div");
+        empty.className = "stage-empty";
+        empty.append(element(document, "strong", copy("stage.noScenes")));
+        canvas.append(empty);
+      } else if (layers.length === 0) {
+        const empty = element(document, "div");
+        empty.className = "stage-empty";
+        empty.append(
+          element(document, "strong", copy("stage.emptyTitle")),
+          element(document, "p", copy("stage.emptyHint"))
+        );
+        canvas.append(empty);
+      }
+    }
+  }
+  const viewport = element(document, "div");
+  viewport.className = "stage-viewport";
+  viewport.append(canvas);
+  stage.append(viewport);
   if (revisionState === "loading" || revisionState === "failed") {
     const overlay = element(document, "div");
     overlay.className = "stage-overlay show";

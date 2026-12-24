@@ -1,6 +1,6 @@
 use crate::compiler::{
-    compile_import, compile_local_import, compile_probe, compile_production_with_packs,
-    ProductionCompileInput,
+    compile_import, compile_local_import, compile_preview_frame_with_packs, compile_probe,
+    compile_production_with_packs, ProductionCompileInput,
 };
 use crate::component_packs;
 use crate::content_library::ensure_asset_reference_usable;
@@ -98,6 +98,62 @@ pub fn create_production_plan(
                 "compiled production plan is missing its 2D render node",
             )
             .with_stage("plan.production")
+        })?;
+    validate_production_asset_representations(uow, project_id, render_composition)?;
+    create_plan(uow, contract)
+}
+
+/// Compiles and stores one single-frame Preview operation plan for an explicit
+/// fixed Revision. Preview work never creates a Revision, never changes head
+/// and never writes acceptance/delivery records.
+pub fn create_preview_frame_plan(
+    uow: &mut dyn UnitOfWork,
+    blobs: &dyn BlobStore,
+    project_id: &ProjectId,
+    revision_id: &RevisionId,
+    input: &ProductionCompileInput,
+    frame_index: u64,
+) -> CoreResult<PlanEnvelope> {
+    let project = crate::project::get_project(uow, project_id)?
+        .ok_or_else(|| CoreError::not_found(format!("project {project_id} not found")))?;
+    crate::project::ensure_project_writable(&project)?;
+    let revision = crate::project::get_revision(uow, revision_id)?
+        .ok_or_else(|| CoreError::not_found(format!("revision {revision_id} not found")))?;
+    if revision.project_id != project.project_id {
+        return Err(CoreError::validation(
+            "preview revision belongs to a different project",
+        ));
+    }
+    let packs = component_packs::manifests_for_composition(uow, &revision.composition)?;
+    let data_refs = revision
+        .composition
+        .components
+        .iter()
+        .filter_map(|instance| instance.data_ref.clone())
+        .collect::<Vec<_>>();
+    let datasets = component_packs::resolve_dataset_snapshots(uow, blobs, &data_refs)?;
+    let contract = compile_preview_frame_with_packs(
+        &project,
+        &revision,
+        input,
+        &packs,
+        &datasets,
+        frame_index,
+    )?;
+    let render_composition = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(&spec.composition),
+            _ => None,
+        })
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::Internal,
+                "compiled preview plan is missing its 2D render node",
+            )
+            .with_stage("plan.preview")
         })?;
     validate_production_asset_representations(uow, project_id, render_composition)?;
     create_plan(uow, contract)

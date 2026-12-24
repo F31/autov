@@ -13,11 +13,21 @@ import {
 import { createHostBridge, loadWorkbench } from "./host-adapter.mjs";
 import { createTauriBridge } from "./tauri-bridge.mjs";
 import { clearRecoveryCopy, readRecoveryCopy, writeRecoveryCopy } from "./recovery.mjs";
-import { getFocusKey, markFocusable, restoreFocus } from "./focus.mjs";
+import { cycleFocus, focusOverlayInitial, getFocusKey, isWithin, markFocusable, restoreFocus } from "./focus.mjs";
 import { isBusy, setBusy, statusMessage } from "./a11y.mjs";
 import { errorMessageKey } from "./errors.mjs";
 import { selectionForCheckTarget } from "./locate.mjs";
 import { durationSeconds } from "./format.mjs";
+import {
+  clipDisplayLabel,
+  formatTimecode,
+  layerDisplayLabel,
+  sceneDisplayTitle,
+  sceneRangeMs,
+  shotNumber,
+  trackDisplayLabel
+} from "./presentation.mjs";
+import { sceneIssueSummary } from "./check-issue-index.mjs";
 import { renderSettingsPage } from "./pages/settings-page.mjs";
 import { renderHomePage } from "./pages/home-page.mjs";
 import { renderNewProjectForm } from "./components/new-project-form.mjs";
@@ -36,7 +46,7 @@ import { renderBriefInspector } from "./components/brief-inspector.mjs";
 import { renderTimelineInspector } from "./components/timeline-inspector.mjs";
 import { appendAnimationInspector } from "./components/animation-inspector.mjs";
 import { appendSceneDurationInspector } from "./components/scene-duration-inspector.mjs";
-import { appendTextInspector } from "./components/text-inspector.mjs";
+import { appendShotInspector } from "./components/shot-inspector.mjs";
 import { appendCandidatePanel } from "./components/candidate-panel.mjs";
 import { appendChecksInspector } from "./components/checks-inspector.mjs";
 import { appendExportPanel, countUnsupportedRenderTracks } from "./components/export-panel.mjs";
@@ -52,6 +62,8 @@ import { createPlaybackController } from "./playback-controller.mjs";
 import { createAssetDetailController } from "./asset-detail-controller.mjs";
 import { createDeliveryReviewController } from "./delivery-review-controller.mjs";
 import { createJobsController } from "./jobs-controller.mjs";
+import { createPreviewFrameController } from "./preview-frame-controller.mjs";
+import { previewFpsFromGoal, scenePreviewFrameTarget } from "./preview-requests.mjs";
 import { createAssetsController } from "./assets-controller.mjs";
 import { createDeliveriesController } from "./deliveries-controller.mjs";
 import { createProjectMenuController } from "./project-menu-controller.mjs";
@@ -89,7 +101,14 @@ function requestNonce() {
  * Dynamic workbench shell. Every project name, revision and empty state comes
  * from the Host bridge; no project data is embedded in the frontend.
  */
-export function createWorkbench({ bridge, document, actorId, workspaceId: workspaceIdOption, storage: storageOption }) {
+export function createWorkbench({
+  bridge,
+  document,
+  actorId,
+  workspaceId: workspaceIdOption,
+  storage: storageOption,
+  previewFonts = []
+}) {
   const storage = storageOption ?? (typeof globalThis.localStorage !== "undefined" ? globalThis.localStorage : null);
   const runtimeWorkspaceId = workspaceIdOption ?? bridge?.workspaceId ?? null;
   let root = document.getElementById("app");
@@ -326,6 +345,18 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     getContext: () => context,
     isCurrentResponse: isCurrentProjectResponse
   });
+  // Desktop sessions must inject font resources for real preview frames;
+  // without them the controller records the "fonts" reason and the UI keeps
+  // the approximate editor preview.
+  const previewFrameController = createPreviewFrameController({
+    bridge,
+    actorId,
+    render: () => render(),
+    getContext: () => context,
+    getFonts: () => (typeof previewFonts === "function" ? previewFonts() : previewFonts),
+    requestNonce,
+    mediaUrl
+  });
   const assetsController = createAssetsController({
     bridge,
     actorId,
@@ -353,6 +384,17 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       },
       onReview: (report, decision) => void deliveryReview.review(report, decision)
     });
+  }
+
+  let overlayFocusState = { key: null, node: null, trapNode: null };
+
+  function markOverlayEntering(node) {
+    if (!node) return;
+    if (node.classList && typeof node.classList.add === "function") {
+      node.classList.add("is-entering");
+      return;
+    }
+    node.className = `${node.className ?? ""} is-entering`.trim();
   }
 
   function render() {
@@ -705,6 +747,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
     const leftPaneOpen = workspaceUi.isLeftPaneOpen(context.view);
     const assistantPinned = workspaceUi.assistantOpen && workspaceUi.assistantPinned;
+    let menuOverlayNode = null;
+    let assistantNode = null;
+    let toolDrawerNode = null;
     const editorbody = element(document, "main");
     editorbody.className = `editorbody${leftPaneOpen ? "" : " left-collapsed"}${assistantPinned ? " assistant-pinned" : ""}`;
     setBusy(editorbody, isBusy(draftsController.saveState, candidate.state));
@@ -742,7 +787,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
       right.setAttribute("aria-label", copy("workbench.rightPane"));
 
       if (projectMenu.menuOpen) {
-        left.append(renderProjectMenu({
+        const menuNode = renderProjectMenu({
           document,
           copy,
           markFocusable,
@@ -767,7 +812,9 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             render();
             restoreFocus(root, "project.menu");
           }
-        }));
+        });
+        left.append(menuNode);
+        menuOverlayNode = menuNode;
       }
 
       const leftScenes = revisionController.revision?.composition?.scenes ?? [];
@@ -834,11 +881,40 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         scene.id === (context.selection.sceneId ?? (context.selection.kind === "scene" ? context.selection.sceneId : null))
       ) ?? scenes[0] ?? null;
       const canvasSpec = revisionController.revision?.composition?.canvas ?? {};
+      // Real preview frames are requested only for the adopted revision and a
+      // scene whose primary-timeline start frame is fully derivable from the
+      // composition. Loading, failure, timeout or missing capability keep the
+      // approximate editor preview instead of fabricating a frame.
+      const previewFrameEntry = (() => {
+        if (context.view === "brief") return null;
+        if (revisionController.state !== "ready") return null;
+        if (!selectedScene || (selectedScene.layers ?? []).length === 0) return null;
+        const revisionId = revisionController.revision?.revision_id ?? null;
+        if (!revisionId) return null;
+        const target = scenePreviewFrameTarget({
+          composition: revisionController.revision?.composition,
+          sceneId: selectedScene.id,
+          fps: previewFpsFromGoal(project?.goal)
+        });
+        if (!target) return null;
+        return previewFrameController.ensure({
+          projectId: context.projectId,
+          revisionId,
+          frameIndex: target.frameIndex,
+          fps: target.fps
+        });
+      })();
       const selectedLayer = (selectedScene?.layers ?? []).find((layer) => layer.id === context.selection.objectId) ?? null;
       const selectedFixedDuration = selectedScene?.duration?.kind === "fixed" ? selectedScene.duration.duration : null;
       const selectedTextLayer = (selectedScene?.layers ?? []).find((layer) =>
         layer.id === context.selection.objectId && layer.content?.kind === "text"
       ) ?? null;
+      const shotTextLayers = (selectedScene?.layers ?? []).filter((layer) => layer.content?.kind === "text");
+      // Storyboard shot editing always targets a narration text layer so a
+      // scene card can be edited without selecting an individual layer first.
+      const activeNarrationLayer = context.view === "storyboard"
+        ? (selectedTextLayer ?? shotTextLayers[0] ?? null)
+        : selectedTextLayer;
       const selectedTrack = context.selection.kind === "clip"
         ? (revisionController.revision?.composition?.tracks ?? []).find((track) => track.id === context.selection.trackId) ?? null
         : null;
@@ -847,10 +923,28 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         selectedLayer,
         selectedScene,
         selectedFixedDuration,
-        selectedTextLayer,
+        selectedTextLayer: activeNarrationLayer,
         revisionId: revisionController.revision?.revision_id ?? null
       });
       candidate.syncClipTiming(selectedTrack, selectedTrackItem, revisionController.revision?.revision_id ?? null);
+      const selectShotTextLayer = (sceneId, layerId) => {
+        void draftsController.flush();
+        feedback.clear();
+        context = selectContext(context, { kind: "object", sceneId, objectId: layerId });
+        rememberCurrentPosition();
+        render();
+      };
+      const openShotAnimation = (sceneId) => {
+        feedback.clear();
+        context = selectContext(context, { kind: "scene", sceneId });
+        context = switchViewContext(context, "animation");
+        rememberCurrentPosition();
+        render();
+      };
+      const moveShot = (sceneId, direction) => {
+        feedback.clear();
+        void candidate.previewMoveScene(sceneId, direction);
+      };
       if (context.view === "brief") {
         projectOps.syncGoal(project);
         center.append(renderBriefWorkspace({
@@ -872,28 +966,11 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           markFocusable,
           scenes,
           selectedScene,
+          selectedFrame: previewFrameEntry,
           canvasSpec,
           checks: checksController.checks,
-          selection: context.selection,
-          placementMode: revisionController.revision?.composition?.primary_scene_track?.placement?.mode ?? null,
-          onSelectTextLayer: (sceneId, layerId) => {
-            void draftsController.flush();
-            feedback.clear();
-            context = selectContext(context, { kind: "object", sceneId, objectId: layerId });
-            rememberCurrentPosition();
-            render();
-          },
-          onOpenAnimation: (sceneId) => {
-            feedback.clear();
-            context = selectContext(context, { kind: "scene", sceneId });
-            context = switchViewContext(context, "animation");
-            rememberCurrentPosition();
-            render();
-          },
-          onMoveScene: (sceneId, direction) => {
-            feedback.clear();
-            void candidate.previewMoveScene(sceneId, direction);
-          },
+          onOpenAnimation: openShotAnimation,
+          onAddScene: () => void candidate.previewAddScene(),
           onSelectScene: (sceneId) => {
             void draftsController.flush();
             context = selectContext(context, { kind: "scene", sceneId });
@@ -906,24 +983,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           document,
           copy,
           view: context.view,
-          revisionText,
           canvasSpec,
           selection: context.selection,
           selectedScene,
-          selectionLabel: selected,
           mediaUrl,
+          previewFrame: previewFrameEntry,
           revisionState: revisionController.state,
           unsupportedTrackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
           onSelectLayer: (layerId) => {
             if (!selectedScene) return;
             context = selectContext(context, { kind: "object", sceneId: selectedScene.id, objectId: layerId });
-            rememberCurrentPosition();
-            render();
-          },
-          onSelectClip: (trackId, clipId) => {
-            void draftsController.flush();
-            feedback.clear();
-            context = selectContext(context, { kind: "clip", trackId, clipId });
             rememberCurrentPosition();
             render();
           }
@@ -988,6 +1057,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             playheadMs,
             totalMs,
             collapsed: workspaceUi.timelineCollapsed,
+            sceneTitleFor: (sceneId) => {
+              const index = scenes.findIndex((scene) => scene.id === sceneId);
+              return index >= 0 ? sceneDisplayTitle(scenes[index], index + 1, copy) : null;
+            },
             onToggleCollapse: () => {
               workspaceUi.toggleTimelineCollapsed();
               render();
@@ -1051,14 +1124,61 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
       const inspectorHeader = element(document, "div");
       inspectorHeader.className = "inspector-head";
-      const inspectorKicker = element(document, "p", copy("inspector.kicker"));
-      inspectorKicker.className = "inspector-kicker";
-      const inspectorTitle = element(document, "h2", copy(`panel.${context.view}`));
-      const inspectorTarget = element(document, "p", copy(selected.key, { id: selected.id }));
-      inspectorTarget.className = "inspector-target";
-      inspectorHeader.append(inspectorKicker, inspectorTitle, inspectorTarget);
+      if (context.view === "storyboard" && selectedScene) {
+        const shotIndex = Math.max(0, scenes.findIndex((scene) => scene.id === selectedScene.id));
+        const shotKicker = element(document, "p", copy("scriptWorkspace.sequence", { index: shotNumber(shotIndex + 1) }));
+        shotKicker.className = "inspector-kicker";
+        const shotTitle = element(document, "h2", sceneDisplayTitle(selectedScene, shotIndex + 1, copy));
+        const shotMeta = element(document, "div");
+        shotMeta.className = "inspector-shot-meta";
+        const range = sceneRangeMs(scenes, selectedScene.id);
+        if (range) {
+          const rangeText = range.endMs === null
+            ? formatTimecode(range.startMs)
+            : `${formatTimecode(range.startMs)} – ${formatTimecode(range.endMs)}`;
+          const rangeNode = element(document, "span", rangeText);
+          rangeNode.className = "inspector-target";
+          shotMeta.append(rangeNode);
+        }
+        const shotIssueSummary = sceneIssueSummary(selectedScene.id, checksController.checks);
+        if (shotIssueSummary.count > 0) {
+          const badge = element(document, "span", copy("storyboard.issueBadge", { count: shotIssueSummary.count }));
+          badge.className = `badge badge-${shotIssueSummary.worstSeverity === "error" ? "danger" : "warn"}`;
+          shotMeta.append(badge);
+        }
+        inspectorHeader.append(shotKicker, shotTitle, shotMeta);
+      } else {
+        const inspectorKicker = element(document, "p", copy("inspector.kicker"));
+        inspectorKicker.className = "inspector-kicker";
+        const inspectorTitle = element(document, "h2", copy(`panel.${context.view}`));
+        let inspectorTargetText = copy(selected.key, { id: selected.id });
+        if (context.selection.kind === "scene" && selectedScene) {
+          const sceneIndex = scenes.findIndex((scene) => scene.id === selectedScene.id);
+          inspectorTargetText = sceneDisplayTitle(selectedScene, sceneIndex + 1, copy);
+        } else if (context.selection.kind === "object" && selectedLayer && selectedScene) {
+          const layerIndex = (selectedScene.layers ?? []).findIndex((layer) => layer.id === selectedLayer.id);
+          inspectorTargetText = layerDisplayLabel(selectedLayer, layerIndex + 1, copy);
+        } else if (context.selection.kind === "clip") {
+          inspectorTargetText = [
+            selectedTrack ? trackDisplayLabel(selectedTrack, copy) : null,
+            clipDisplayLabel(selectedTrackItem, 1, copy)
+          ].filter(Boolean).join(" · ");
+        }
+        if (context.view === "brief") {
+          inspectorHeader.append(inspectorKicker, inspectorTitle);
+        } else {
+          const inspectorTarget = element(document, "p", inspectorTargetText);
+          inspectorTarget.className = "inspector-target";
+          inspectorHeader.append(inspectorKicker, inspectorTitle, inspectorTarget);
+        }
+      }
       const inspectorBody = element(document, "div");
       inspectorBody.className = "inspector-body";
+      if (context.view === "brief") {
+        inspectorBody.setAttribute("tabindex", "0");
+        inspectorBody.setAttribute("role", "region");
+        inspectorBody.setAttribute("aria-label", copy("briefInspector.regionLabel"));
+      }
       right.append(inspectorHeader, inspectorBody);
       if (context.view === "brief") {
         inspectorBody.append(...renderBriefInspector({
@@ -1067,38 +1187,36 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           goal: project?.goal ?? null
         }));
       } else if (context.view === "storyboard") {
-        if (selectedTextLayer) {
-          appendTextInspector(inspectorBody, {
-            document,
-            copy,
-            markFocusable,
-            selectedTextLayer,
-            candidateText: candidate.text,
-            replacement: candidate.replacement,
-            candidatePreview: candidate.preview,
-            candidatePreviewKind: candidate.previewKind,
-            onTextInput: (value) => candidate.setText(value),
-            onTextSelectionChange: (start, end) => candidate.setTextSelection(start, end),
-            onReplacementInput: (value) => candidate.setReplacement(value),
-            onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
-            onPreviewText: () => void candidate.previewTextRewrite(selectedScene.id, selectedTextLayer.id)
-          });
-        } else if (selectedScene && context.selection.kind === "scene" && selectedFixedDuration) {
-          appendSceneDurationInspector(inspectorBody, {
-            document,
-            copy,
-            markFocusable,
-            selectedScene,
-            selectedFixedDuration,
-            candidateDuration: candidate.duration,
-            candidatePreview: candidate.preview,
-            candidatePreviewKind: candidate.previewKind,
-            onDurationInput: (value) => candidate.setDuration(value),
-            onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene)
-          });
-        } else {
-          inspectorBody.append(element(document, "p", copy("inspector.selectTarget")));
-        }
+        appendShotInspector(inspectorBody, {
+          document,
+          copy,
+          markFocusable,
+          scenes,
+          selectedScene,
+          placementMode: revisionController.revision?.composition?.primary_scene_track?.placement?.mode ?? null,
+          canvasSpec,
+          textLayers: shotTextLayers,
+          activeTextLayer: activeNarrationLayer,
+          candidateText: candidate.text,
+          replacement: candidate.replacement,
+          candidateDuration: candidate.duration,
+          selectedFixedDuration,
+          candidatePreview: candidate.preview,
+          candidatePreviewKind: candidate.previewKind,
+          onTextInput: (value) => candidate.setText(value),
+          onTextSelectionChange: (start, end) => candidate.setTextSelection(start, end),
+          onReplacementInput: (value) => candidate.setReplacement(value),
+          onReplaceSelection: (textInput) => candidate.replaceInspectorSelection(textInput),
+          onPreviewText: () => {
+            if (!selectedScene || !activeNarrationLayer) return;
+            void candidate.previewTextRewrite(selectedScene.id, activeNarrationLayer.id);
+          },
+          onSelectTextLayer: selectShotTextLayer,
+          onDurationInput: (value) => candidate.setDuration(value),
+          onPreviewDuration: (scene) => void candidate.previewSceneDuration(scene),
+          onMoveScene: moveShot,
+          onOpenAnimation: openShotAnimation
+        });
       } else if (context.view === "animation") {
         if (!selectedLayer && selectedScene && context.selection.kind === "scene") {
           if (selectedFixedDuration) {
@@ -1124,6 +1242,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             markFocusable,
             selectedScene,
             selectedLayer,
+            layerIndex: Math.max(0, (selectedScene?.layers ?? []).findIndex((layer) => layer.id === selectedLayer?.id)),
             candidateOpacity: candidate.opacity,
             candidateTransform: candidate.transform,
             candidatePreview: candidate.preview,
@@ -1168,6 +1287,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           copy,
           markFocusable,
           composition: revisionController.revision?.composition,
+          scenes,
           selection: context.selection,
           timing: {
             start: candidate.clipStart,
@@ -1196,11 +1316,10 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         }));
       }
 
-      let toolDrawerNode = null;
       if (workspaceUi.toolPanel) {
         const titleKey = workspaceUi.toolPanel === "checks" ? "checks.label"
           : workspaceUi.toolPanel === "export" ? "export.label" : "candidates.toolTitle";
-        const tool = createToolDrawer({ document, copy, titleKey, onClose: closeActiveToolPanel });
+        const tool = createToolDrawer({ document, copy, titleKey, onClose: closeActiveToolPanel, markFocusable });
         if (workspaceUi.toolPanel === "checks") {
           appendChecksInspector(tool.body, {
             document,
@@ -1209,6 +1328,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             statusMessage,
             checks: checksController.checks,
             checkDetail: checksController.checkDetail,
+            composition: revisionController.revision?.composition ?? null,
+            assets: assetsController.projectAssets,
             onRefresh: () => void checksController.load(),
             onLocate: (issue) => locateIssue(issue),
             onRevalidate: (issue) => void checksController.revalidate(issue)
@@ -1247,6 +1368,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             previewCommands: candidate.previewCommands,
             composition: revisionController.revision?.composition ?? null,
             state: candidate.state,
+            errorKey: candidate.errorKey,
+            errorText: candidate.errorText,
             onCommandsChange: (value) => candidate.setCommandsJson(value),
             onPreview: () => void candidate.previewCandidate(),
             onAdopt: () => void candidate.adoptCandidate(),
@@ -1259,7 +1382,19 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
 
       const visiblePanes = leftPaneOpen || projectMenu.menuOpen ? [left, center, right] : [center, right];
       if (workspaceUi.assistantOpen) {
-        editorbody.append(...visiblePanes, renderAssistantDrawer({
+        const assistantSelectionText = (() => {
+          if (context.selection.kind === "scene" && selectedScene) {
+            const sceneIndex = scenes.findIndex((scene) => scene.id === selectedScene.id);
+            return sceneDisplayTitle(selectedScene, sceneIndex + 1, copy);
+          }
+          if (context.selection.kind === "object" && selectedScene) {
+            const layers = selectedScene.layers ?? [];
+            const layerIndex = layers.findIndex((layer) => layer.id === context.selection.objectId);
+            if (layerIndex >= 0) return layerDisplayLabel(layers[layerIndex], layerIndex + 1, copy);
+          }
+          return copy(selected.key, { id: selected.id });
+        })();
+        assistantNode = renderAssistantDrawer({
           document,
           copy,
           markFocusable,
@@ -1268,7 +1403,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             workspaceUi.toggleAssistantPinned();
             render();
           },
-          selectionLabel: selected,
+          selectionLabel: assistantSelectionText,
           ai: {
             configured: aiSettings.configured,
             baseUrl: aiSettings.baseUrl,
@@ -1293,7 +1428,8 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
             render();
             restoreFocus(root, "assistant.open");
           }
-        }));
+        });
+        editorbody.append(...visiblePanes, assistantNode);
       } else {
         editorbody.append(...visiblePanes);
       }
@@ -1317,7 +1453,29 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
         onConfirm: confirmRemoveScenePreview
       }));
     }
+    const pageOverlay = (() => {
+      if (projectMenu.menuOpen && menuOverlayNode) {
+        return { key: "menu", node: menuOverlayNode, initialKey: "project.menu.close", trap: false };
+      }
+      if (workspaceUi.toolPanel && toolDrawerNode) {
+        return { key: `tool:${workspaceUi.toolPanel}`, node: toolDrawerNode, initialKey: "tool.close", trap: true };
+      }
+      if (workspaceUi.assistantOpen && !assistantPinned && assistantNode) {
+        return { key: "assistant", node: assistantNode, initialKey: "assistant.close", trap: false };
+      }
+      return null;
+    })();
+    const overlayEntering = Boolean(pageOverlay) && pageOverlay.key !== overlayFocusState.key;
+    if (overlayEntering) markOverlayEntering(pageOverlay.node);
+    overlayFocusState = {
+      key: pageOverlay?.key ?? null,
+      node: pageOverlay?.node ?? null,
+      trapNode: pageOverlay?.trap ? pageOverlay.node : null
+    };
     restoreFocus(root, activeFocusKey);
+    if (pageOverlay && (overlayEntering || !isWithin(pageOverlay.node, document.activeElement))) {
+      focusOverlayInitial(pageOverlay.node, pageOverlay.initialKey);
+    }
   }
 
   function changeView(view) {
@@ -1433,6 +1591,7 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
     assetsController.reset();
     assetDetailController.reset();
     jobsController.reset();
+    previewFrameController.reset();
     projectOps.resetForProjectSwitch();
     workspaceUi.resetForProjectSwitch();
     playback.reset();
@@ -1514,6 +1673,16 @@ export function createWorkbench({ bridge, document, actorId, workspaceId: worksp
           restoreFocus(root, keys[nextIndex]);
         }
         return;
+      }
+      if (event?.key === "Tab" && overlayFocusState.trapNode) {
+        const handled = cycleFocus(overlayFocusState.trapNode, {
+          backwards: event.shiftKey === true,
+          active: document.activeElement
+        });
+        if (handled) {
+          event.preventDefault?.();
+          return;
+        }
       }
       if ((event?.ctrlKey || event?.metaKey) && !event.altKey && !textEditing) {
         const key = String(event.key ?? "").toLowerCase();

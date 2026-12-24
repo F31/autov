@@ -36,9 +36,10 @@ const viewStates = ["workbench-brief", "workbench-storyboard", "workbench-animat
 const pageStates = ["home", "projects", "materials", "jobs", "delivery", "settings"];
 const variantStates = [
   "light-timeline", "light-home", "light-storyboard", "light-animation",
-  "expert-candidate", "assistant-open", "focus-theme", "hover-project"
+  "light-projects", "light-materials", "light-jobs", "light-delivery", "light-settings",
+  "projects-list", "expert-candidate", "assistant-open", "focus-theme", "hover-project"
 ];
-const overlayStates = ["checks-open", "export-open", "project-menu-open"];
+const overlayStates = ["checks-open", "candidate-open", "export-open", "project-menu-open"];
 const stateSets = {
   views: viewStates,
   pages: pageStates,
@@ -201,7 +202,7 @@ async function closeOverlays() {
       }
       const tool = document.querySelector('.tool-drawer-head button');
       if (tool) { tool.click(); return "tool"; }
-      const assistant = document.querySelector('.assistant-drawer > button:last-child');
+      const assistant = document.querySelector('.assistant-close');
       if (assistant) { assistant.click(); return "assistant"; }
       return null;
     })()`);
@@ -231,6 +232,41 @@ async function activateVariant(stateId) {
     await ensureTheme("light");
     await ensureExpert(false);
     await activateState("workbench-animation");
+  } else if (stateId === "light-projects") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("projects");
+    await evaluate(`document.querySelector('[data-focus-key="projects.viewMode.grid"]')?.click(); null`);
+    await sleep(250);
+  } else if (stateId === "light-materials") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("materials");
+  } else if (stateId === "light-jobs") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("jobs");
+  } else if (stateId === "light-delivery") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("delivery");
+  } else if (stateId === "light-settings") {
+    await ensureTheme("light");
+    await ensureExpert(false);
+    await activateState("settings");
+  } else if (stateId === "projects-list") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("projects");
+    await evaluate(`document.querySelector('[data-focus-key="projects.viewMode.list"]')?.click(); null`);
+    await sleep(250);
+  } else if (stateId === "candidate-open") {
+    await ensureTheme("dark");
+    await ensureExpert(false);
+    await activateState("workbench-timeline");
+    await evaluate(`document.querySelector('[data-focus-key="tool.candidate"]')?.click()`);
+    await waitFor(`!!document.querySelector('.tool-drawer')`, "candidate drawer");
+    await sleep(300);
   } else if (stateId === "expert-candidate") {
     await ensureTheme("dark");
     await ensureExpert(true);

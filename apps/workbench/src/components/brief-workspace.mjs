@@ -1,5 +1,6 @@
 import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
+import { aspectRatioLabel } from "../presentation.mjs";
 
 function fallbackDraft(goal) {
   const fps = goal?.target_fps;
@@ -17,7 +18,43 @@ function fallbackDraft(goal) {
   };
 }
 
-/** Editable creative brief backed by the real Host VideoGoalSpec fields. */
+/** Save-state badge for the video goal form; announced via role=status. */
+function goalStatusBadge(document, copy, saveState, errorKey, hasGoal) {
+  let tone = "ok";
+  let key = "briefWorkspace.saved";
+  if (saveState === "dirty") {
+    tone = "warn";
+    key = "briefWorkspace.dirty";
+  } else if (saveState === "saving") {
+    tone = "info";
+    key = "briefWorkspace.saving";
+  } else if (saveState === "invalid") {
+    tone = "danger";
+    key = "briefWorkspace.invalid";
+  } else if (saveState === "failed") {
+    tone = "danger";
+    key = errorKey ?? "briefWorkspace.saveFailed";
+  } else if (saveState === "saved") {
+    tone = "ok";
+    key = "briefWorkspace.saved";
+  } else if (!hasGoal) {
+    tone = "neutral";
+    key = "briefWorkspace.notSet";
+  }
+  const badge = element(document, "span", copy(key));
+  badge.className = `badge brief-save-badge badge-${tone}`;
+  badge.setAttribute("role", "status");
+  badge.setAttribute("aria-live", "polite");
+  badge.setAttribute("data-save-state", saveState);
+  return badge;
+}
+
+/**
+ * Editable creative brief reorganized as grouped "video settings" cards backed
+ * by the real Host VideoGoalSpec fields: basic info, video format and
+ * audio/subtitles. The save action stays the single primary button; the
+ * next-step action is secondary.
+ */
 export function renderBriefWorkspace({
   document,
   copy,
@@ -36,105 +73,176 @@ export function renderBriefWorkspace({
   const head = element(document, "div");
   head.className = "creative-head";
   const headCopy = element(document, "div");
+  headCopy.className = "creative-head-copy";
   headCopy.append(
     element(document, "h2", copy("briefWorkspace.title")),
     element(document, "p", copy("briefWorkspace.hint"))
   );
   head.append(headCopy);
 
-  const goalCard = element(document, "div");
-  goalCard.className = "creative-form";
-  goalCard.append(element(document, "h3", copy("briefWorkspace.goal")));
   const values = draft ?? fallbackDraft(goal);
   const canEdit = typeof onFieldInput === "function";
-  const fields = element(document, "div");
-  fields.className = "brief-fields";
 
-  function addField(labelKey, control) {
-    const label = element(document, "label");
-    label.className = "brief-field";
-    label.append(element(document, "span", copy(labelKey)), control);
-    fields.append(label);
+  function addCard(titleKey, hintKey, extra = null) {
+    const card = element(document, "section");
+    card.className = "brief-card";
+    const cardHead = element(document, "div");
+    cardHead.className = "brief-card-head";
+    const titleRow = element(document, "div");
+    titleRow.className = "brief-card-title";
+    titleRow.append(element(document, "h3", copy(titleKey)));
+    if (extra) titleRow.append(extra);
+    cardHead.append(titleRow, element(document, "p", copy(hintKey)));
+    card.append(cardHead);
+    return card;
   }
 
-  const title = element(document, "input");
-  title.type = "text";
-  title.className = "field";
-  title.value = values.title ?? "";
-  title.setAttribute("aria-label", copy("briefWorkspace.titleLabel"));
-  markFocusable(title, "goal.title");
-  if (canEdit) title.addEventListener("input", () => onFieldInput("title", title.value));
-  addField("briefWorkspace.titleLabel", title);
-
-  const description = element(document, "textarea");
-  description.className = "field brief-description";
-  description.value = values.description ?? "";
-  description.setAttribute("aria-label", copy("briefWorkspace.description"));
-  markFocusable(description, "goal.description");
-  if (canEdit) description.addEventListener("input", () => onFieldInput("description", description.value));
-  addField("briefWorkspace.description", description);
-
-  for (const [field, key, labelKey] of [
-    ["fps", "briefWorkspace.fps", "briefWorkspace.fpsLabel"],
-    ["width", "briefWorkspace.width", "briefWorkspace.width"],
-    ["height", "briefWorkspace.height", "briefWorkspace.height"],
-    ["targetDuration", "briefWorkspace.targetDuration", "briefWorkspace.durationLabel"]
-  ]) {
-    const input = element(document, "input");
-    input.type = "number";
-    input.className = "field";
-    input.min = "0";
-    input.step = "any";
-    input.value = values[field] ?? "";
-    input.setAttribute("aria-label", copy(labelKey));
-    markFocusable(input, `goal.${field}`);
-    if (canEdit) input.addEventListener("input", () => onFieldInput(field, input.value));
-    addField(key, input);
+  function addField(container, { labelKey, hintKey = null, control, full = false }) {
+    const label = element(document, "label");
+    label.className = `brief-field${full ? " brief-field-full" : ""}`;
+    const caption = element(document, "span");
+    caption.className = "brief-field-label";
+    caption.textContent = copy(labelKey);
+    label.append(caption, control);
+    if (hintKey) {
+      const hint = element(document, "span");
+      hint.className = "brief-field-hint";
+      hint.textContent = copy(hintKey);
+      label.append(hint);
+    }
+    container.append(label);
+    return label;
   }
 
-  const audience = element(document, "input");
-  audience.type = "text";
-  audience.className = "field";
-  audience.value = values.audience ?? "";
-  audience.setAttribute("aria-label", copy("briefWorkspace.audience"));
-  markFocusable(audience, "goal.audience");
-  if (canEdit) audience.addEventListener("input", () => onFieldInput("audience", audience.value));
-  addField("briefWorkspace.audience", audience);
+  function textControl(field, tag, ariaKey, focusKey, extraClass = "") {
+    const control = element(document, tag);
+    if (tag === "input") control.type = "text";
+    control.className = `field${extraClass ? ` ${extraClass}` : ""}`;
+    control.value = values[field] ?? "";
+    control.setAttribute("aria-label", copy(ariaKey));
+    markFocusable(control, focusKey);
+    if (canEdit) control.addEventListener("input", () => onFieldInput(field, control.value));
+    return control;
+  }
 
-  const style = element(document, "input");
-  style.type = "text";
-  style.className = "field";
-  style.value = values.style ?? "";
-  style.setAttribute("aria-label", copy("briefWorkspace.style"));
-  markFocusable(style, "goal.style");
-  if (canEdit) style.addEventListener("input", () => onFieldInput("style", style.value));
-  addField("briefWorkspace.style", style);
+  function numberControl(field, ariaKey, focusKey) {
+    const control = element(document, "input");
+    control.type = "number";
+    control.className = "field";
+    control.min = "0";
+    control.step = "any";
+    control.value = values[field] ?? "";
+    control.setAttribute("aria-label", copy(ariaKey));
+    markFocusable(control, focusKey);
+    if (canEdit) control.addEventListener("input", () => onFieldInput(field, control.value));
+    return control;
+  }
 
-  const toggles = element(document, "div");
-  toggles.className = "brief-toggles";
-  for (const [field, key] of [
-    ["narrationEnabled", "briefWorkspace.narration"],
-    ["subtitleEnabled", "briefWorkspace.subtitle"]
+  // Card 1: basic info
+  const basicCard = addCard("briefWorkspace.groupBasic", "briefWorkspace.groupBasicHint");
+  const basicFields = element(document, "div");
+  basicFields.className = "brief-fields";
+  addField(basicFields, {
+    labelKey: "briefWorkspace.titleLabel",
+    hintKey: "briefWorkspace.titleHint",
+    control: textControl("title", "input", "briefWorkspace.titleLabel", "goal.title"),
+    full: true
+  });
+  addField(basicFields, {
+    labelKey: "briefWorkspace.description",
+    hintKey: "briefWorkspace.descriptionHint",
+    control: textControl("description", "textarea", "briefWorkspace.description", "goal.description", "brief-description"),
+    full: true
+  });
+  addField(basicFields, {
+    labelKey: "briefWorkspace.audience",
+    hintKey: "briefWorkspace.audienceHint",
+    control: textControl("audience", "input", "briefWorkspace.audience", "goal.audience")
+  });
+  addField(basicFields, {
+    labelKey: "briefWorkspace.style",
+    hintKey: "briefWorkspace.styleHint",
+    control: textControl("style", "input", "briefWorkspace.style", "goal.style")
+  });
+  basicCard.append(basicFields);
+
+  // Card 2: video format
+  const aspect = aspectRatioLabel({ width: Number(values.width), height: Number(values.height) });
+  const aspectPill = aspect
+    ? element(document, "span", copy("briefWorkspace.aspectNote", { ratio: aspect }))
+    : null;
+  if (aspectPill) aspectPill.className = "stat-pill brief-aspect";
+  const formatCard = addCard("briefWorkspace.groupFormat", "briefWorkspace.groupFormatHint", aspectPill);
+  const formatFields = element(document, "div");
+  formatFields.className = "brief-fields";
+  addField(formatFields, {
+    labelKey: "briefWorkspace.fps",
+    hintKey: "briefWorkspace.fpsHint",
+    control: numberControl("fps", "briefWorkspace.fpsLabel", "goal.fps")
+  });
+  addField(formatFields, {
+    labelKey: "briefWorkspace.targetDuration",
+    hintKey: "briefWorkspace.durationHint",
+    control: numberControl("targetDuration", "briefWorkspace.durationLabel", "goal.targetDuration")
+  });
+  addField(formatFields, {
+    labelKey: "briefWorkspace.width",
+    hintKey: "briefWorkspace.widthHint",
+    control: numberControl("width", "briefWorkspace.width", "goal.width")
+  });
+  addField(formatFields, {
+    labelKey: "briefWorkspace.height",
+    hintKey: "briefWorkspace.heightHint",
+    control: numberControl("height", "briefWorkspace.height", "goal.height")
+  });
+  formatCard.append(formatFields);
+
+  // Card 3: audio & subtitles
+  const audioCard = addCard("briefWorkspace.groupAudio", "briefWorkspace.groupAudioHint");
+  const options = element(document, "div");
+  options.className = "brief-options";
+  for (const [field, key, hintKey] of [
+    ["narrationEnabled", "briefWorkspace.narration", "briefWorkspace.narrationHint"],
+    ["subtitleEnabled", "briefWorkspace.subtitle", "briefWorkspace.subtitleHint"]
   ]) {
     const label = element(document, "label");
-    label.className = "brief-toggle";
+    label.className = "brief-option";
     const checkbox = element(document, "input");
     checkbox.type = "checkbox";
     checkbox.checked = values[field] === true;
     checkbox.setAttribute("aria-label", copy(key));
     markFocusable(checkbox, `goal.${field}`);
     if (canEdit) checkbox.addEventListener("change", () => onFieldInput(field, checkbox.checked));
-    label.append(checkbox, element(document, "span", copy(key)));
-    toggles.append(label);
+    const text = element(document, "span");
+    text.className = "brief-option-copy";
+    text.append(
+      element(document, "strong", copy(key)),
+      element(document, "span", copy(hintKey))
+    );
+    label.append(checkbox, text);
+    options.append(label);
   }
-  goalCard.append(fields, toggles);
+  audioCard.append(options);
 
-  if (saveState === "dirty") goalCard.append(element(document, "p", copy("briefWorkspace.dirty")));
-  if (saveState === "saving") goalCard.append(element(document, "p", copy("briefWorkspace.saving")));
-  if (saveState === "saved") goalCard.append(element(document, "p", copy("briefWorkspace.saved")));
-  if (saveState === "invalid") goalCard.append(element(document, "p", copy("briefWorkspace.invalid")));
-  if (saveState === "failed") {
-    goalCard.append(element(document, "p", copy(errorKey ?? "briefWorkspace.saveFailed")));
+  const scroll = element(document, "div");
+  scroll.className = "brief-scroll";
+  scroll.append(basicCard, formatCard, audioCard);
+
+  const footer = element(document, "div");
+  footer.className = "brief-footer";
+  const status = element(document, "div");
+  status.className = "brief-footer-status";
+  status.append(goalStatusBadge(document, copy, saveState, errorKey, Boolean(goal)));
+  footer.append(status);
+  const actions = element(document, "div");
+  actions.className = "brief-footer-actions";
+  if (typeof onOpenStoryboard === "function") {
+    const openStoryboard = element(document, "button", copy("briefWorkspace.openStoryboard"));
+    openStoryboard.type = "button";
+    openStoryboard.className = "secondary";
+    markFocusable(openStoryboard, "goal.storyboard");
+    openStoryboard.addEventListener("click", () => onOpenStoryboard());
+    actions.append(openStoryboard);
   }
   if (typeof onSaveGoal === "function") {
     const save = element(document, "button", copy(saveState === "saving" ? "briefWorkspace.saving" : "briefWorkspace.save"));
@@ -143,20 +251,10 @@ export function renderBriefWorkspace({
     save.disabled = saveState === "saving" || !canEdit;
     markFocusable(save, "goal.save");
     save.addEventListener("click", () => onSaveGoal());
-    goalCard.append(save);
+    actions.append(save);
   }
+  footer.append(actions);
 
-  const next = element(document, "div");
-  next.className = "creative-form creative-gap";
-  next.append(element(document, "h3", copy("briefWorkspace.nextTitle")));
-  if (typeof onOpenStoryboard === "function") {
-    const openStoryboard = element(document, "button", copy("briefWorkspace.openStoryboard"));
-    openStoryboard.type = "button";
-    openStoryboard.className = "primary";
-    markFocusable(openStoryboard, "goal.storyboard");
-    openStoryboard.addEventListener("click", () => onOpenStoryboard());
-    next.append(openStoryboard);
-  }
-  workspace.append(head, goalCard, next);
+  workspace.append(head, scroll, footer);
   return workspace;
 }

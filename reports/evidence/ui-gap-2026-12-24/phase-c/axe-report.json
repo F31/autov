@@ -1,0 +1,614 @@
+{
+  "schema": "autov.ui.axe-report.v1",
+  "capturedAt": "2026-12-24T04:15:59.242Z",
+  "tool": "axe-core",
+  "version": "4.10.2",
+  "surface": "target/ui-harness-phase-c.html (static bridge fixture, headless Edge)",
+  "states": [
+    "home-1440-dark",
+    "home-1440-light",
+    "projects-1440-dark",
+    "projects-1440-light",
+    "projects-list-1440-dark",
+    "jobs-1440-dark",
+    "jobs-1440-light",
+    "jobs-1280-dark",
+    "jobs-960-dark",
+    "materials-1440-dark",
+    "materials-1440-light",
+    "materials-960-dark",
+    "delivery-1440-dark",
+    "delivery-1440-light",
+    "settings-1440-dark",
+    "settings-1440-light",
+    "workbench-checks-1440-dark",
+    "workbench-checks-1440-light",
+    "workbench-candidate-1440-dark",
+    "workbench-assistant-1440-dark",
+    "workbench-assistant-1440-light",
+    "workbench-menu-1440-dark",
+    "workbench-menu-1440-light"
+  ],
+  "captures": [
+    {
+      "state": "home-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": "p:nth-child(1)",
+              "html": "<p>本地优先 · 从创意到可编辑视频</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".home-hero > h1",
+              "html": "<h1>你今天想创作什么视频？</h1>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(3)",
+              "html": "<p>从已保存的项目继续，所有创作都保留为可编辑 Revision。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-panel > h2",
+              "html": "<h2>创建目标</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-hint",
+              "html": "<p class=\"new-project-hint\">输入目标名称；创建后进入创作方案，可继续设置时长、受众、风格、画幅与声音。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "home-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": "p:nth-child(1)",
+              "html": "<p>本地优先 · 从创意到可编辑视频</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".home-hero > h1",
+              "html": "<h1>你今天想创作什么视频？</h1>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(3)",
+              "html": "<p>从已保存的项目继续，所有创作都保留为可编辑 Revision。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-panel > h2",
+              "html": "<h2>创建目标</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".new-project-hint",
+              "html": "<p class=\"new-project-hint\">输入目标名称；创建后进入创作方案，可继续设置时长、受众、风格、画幅与声音。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "projects-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "projects-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "projects-list-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-1280-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "jobs-960-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "materials-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "materials-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "materials-960-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 37,
+      "inapplicable": 52
+    },
+    {
+      "state": "delivery-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "delivery-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "settings-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 35,
+      "inapplicable": 54
+    },
+    {
+      "state": "settings-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            }
+          ]
+        }
+      ],
+      "passes": 35,
+      "inapplicable": 54
+    },
+    {
+      "state": "workbench-checks-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 43,
+      "inapplicable": 46
+    },
+    {
+      "state": "workbench-checks-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 43,
+      "inapplicable": 46
+    },
+    {
+      "state": "workbench-candidate-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 43,
+      "inapplicable": 46
+    },
+    {
+      "state": "workbench-assistant-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-assistant-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-menu-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 42,
+      "inapplicable": 47
+    },
+    {
+      "state": "workbench-menu-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 42,
+      "inapplicable": 47
+    }
+  ]
+}

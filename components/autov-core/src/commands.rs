@@ -390,7 +390,7 @@ fn apply_one(
             changed.push(changed_object("track", track_id));
         }
         CompositionCommand::AddTrack { track } => {
-            if &composition.primary_scene_track.id == &track.id
+            if composition.primary_scene_track.id == track.id
                 || composition
                     .tracks
                     .iter()

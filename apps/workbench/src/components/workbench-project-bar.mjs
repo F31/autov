@@ -1,8 +1,8 @@
 import { element } from "../dom.mjs";
 /**
- * Workbench project bar: one project-name menu entry with grouped revision/save
- * state, view tabs, left-pane toggle and the grouped tool actions. Every
- * navigation/action intent is injected by the workbench.
+ * Workbench project bar: three groups — project identity (name + version/save
+ * badges), pill view switcher and the tool action group where export is the
+ * single primary action. Every navigation/action intent is injected.
  */
 export function renderWorkbenchProjectBar({
   document,
@@ -40,11 +40,25 @@ export function renderWorkbenchProjectBar({
     backGlyph.setAttribute("aria-hidden", "true");
     back.append(backGlyph);
     back.type = "button";
-    back.className = "project-back";
+    back.className = "project-back icon-action";
     back.setAttribute("aria-label", copy("editor.backToProjects"));
     markFocusable(back, "project.back");
     back.addEventListener("click", () => onOpenProjects());
     projectbar.append(back);
+  }
+
+  if (typeof onToggleLeftPane === "function" && !leftPaneOpen) {
+    const leftToggle = element(document, "button");
+    leftToggle.className = "top-action icon-action left-toggle";
+    leftToggle.type = "button";
+    markFocusable(leftToggle, "left.toggle");
+    leftToggle.setAttribute("data-icon", "panel");
+    leftToggle.setAttribute("aria-label", copy("leftPane.show"));
+    leftToggle.title = copy("leftPane.show");
+    leftToggle.setAttribute("aria-expanded", String(leftPaneOpen));
+    leftToggle.setAttribute("aria-controls", "workbench-left-pane");
+    leftToggle.addEventListener("click", () => onToggleLeftPane());
+    projectbar.append(leftToggle);
   }
 
   const project = projects.find((item) => item.projectId === currentProjectId);
@@ -52,7 +66,7 @@ export function renderWorkbenchProjectBar({
   crumb.className = "projectcrumb";
   if (statusReady && currentProjectId) {
     const menuButton = element(document, "button", `${project?.name ?? ""} ▾`);
-    menuButton.className = "menu-trigger";
+    menuButton.className = "menu-trigger project-name";
     menuButton.type = "button";
     markFocusable(menuButton, "project.menu");
     menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
@@ -60,25 +74,17 @@ export function renderWorkbenchProjectBar({
     menuButton.addEventListener("click", () => onToggleMenu());
     crumb.append(menuButton);
   }
-  const revisionText = revisionNumber === null
-    ? copy("editor.noRevision")
-    : copy("editor.revision", { number: revisionNumber });
-  const revisionBadge = element(document, "span", revisionText);
-  revisionBadge.className = "revision-badge";
   const meta = element(document, "div");
   meta.className = "projectcrumb-meta";
+  const hasRevision = revisionNumber !== null && revisionNumber !== undefined;
+  const revisionText = hasRevision
+    ? copy("editor.revision", { number: revisionNumber })
+    : copy("editor.noRevision");
+  const revisionBadge = element(document, "span", revisionText);
+  revisionBadge.className = `revision-badge badge ${hasRevision ? "badge-neutral" : "badge-warn"}`;
   meta.append(revisionBadge);
-  const topSaveKey = saveState === "saving" ? "drafts.saving"
-    : saveState === "saved" ? "drafts.savedUnadopted"
-      : saveState === "failed" ? "drafts.saveFailed"
-        : draftText.length > 0 ? "drafts.unsaved"
-          : null;
-  if (topSaveKey) {
-    const saveBadge = element(document, "span", copy(topSaveKey));
-    saveBadge.className = "save-badge";
-    saveBadge.setAttribute("role", "status");
-    meta.append(saveBadge);
-  }
+  const saveBadge = saveStatusBadge(document, copy, saveState, draftText, hasRevision);
+  if (saveBadge) meta.append(saveBadge);
   crumb.append(meta);
   projectbar.append(crumb);
 
@@ -94,19 +100,6 @@ export function renderWorkbenchProjectBar({
     nav.append(button);
   }
   projectbar.append(nav);
-  if (typeof onToggleLeftPane === "function" && !leftPaneOpen) {
-    const leftToggle = element(document, "button", copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show"));
-    leftToggle.className = "top-action left-toggle";
-    leftToggle.type = "button";
-    markFocusable(leftToggle, "left.toggle");
-    leftToggle.setAttribute("data-icon", "panel");
-    leftToggle.setAttribute("aria-label", copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show"));
-    leftToggle.title = copy(leftPaneOpen ? "leftPane.hide" : "leftPane.show");
-    leftToggle.setAttribute("aria-expanded", String(leftPaneOpen));
-    leftToggle.setAttribute("aria-controls", "workbench-left-pane");
-    leftToggle.addEventListener("click", () => onToggleLeftPane());
-    projectbar.append(leftToggle);
-  }
 
   const actions = element(document, "div");
   actions.className = "projectbar-actions";
@@ -114,7 +107,7 @@ export function renderWorkbenchProjectBar({
   const undoGlyph = element(document, "span", "↶");
   undoGlyph.setAttribute("aria-hidden", "true");
   undoButton.append(undoGlyph);
-  undoButton.className = "top-action history-action";
+  undoButton.className = "top-action icon-action history-action";
   undoButton.type = "button";
   undoButton.disabled = !canUndo;
   undoButton.setAttribute("aria-label", copy("history.undo"));
@@ -126,7 +119,7 @@ export function renderWorkbenchProjectBar({
   const redoGlyph = element(document, "span", "↷");
   redoGlyph.setAttribute("aria-hidden", "true");
   redoButton.append(redoGlyph);
-  redoButton.className = "top-action history-action";
+  redoButton.className = "top-action icon-action history-action";
   redoButton.type = "button";
   redoButton.disabled = !canRedo;
   redoButton.setAttribute("aria-label", copy("history.redo"));
@@ -134,44 +127,74 @@ export function renderWorkbenchProjectBar({
   redoButton.title = copy(canRedo ? "history.redo" : "history.redoUnavailable");
   markFocusable(redoButton, "history.redo");
   redoButton.addEventListener("click", () => onRedo());
-  const checkTop = element(document, "button", checks?.stale
-    ? copy("checks.topButtonStale")
-    : copy("checks.topButton", { count: checks?.counts?.total ?? 0 }));
-  checkTop.className = "top-action";
-  const checkLabel = checks?.stale
-    ? copy("checks.topButtonStale")
-    : copy("checks.topButton", { count: checks?.counts?.total ?? 0 });
-  checkTop.setAttribute("data-icon", "checks");
-  checkTop.setAttribute("aria-label", checkLabel);
-  checkTop.title = checkLabel;
-  markFocusable(checkTop, "tool.checks");
-  checkTop.type = "button";
-  checkTop.addEventListener("click", () => onChecks());
-  const candidateButton = element(document, "button", copy("candidates.open"));
-  candidateButton.className = "top-action";
-  candidateButton.setAttribute("data-icon", "candidates");
-  candidateButton.setAttribute("aria-label", copy("candidates.open"));
-  candidateButton.title = copy("candidates.open");
-  markFocusable(candidateButton, "tool.candidate");
-  candidateButton.type = "button";
-  candidateButton.addEventListener("click", () => onCandidate());
-  const exportButton = element(document, "button", copy("export.label"));
-  exportButton.className = "top-action";
-  exportButton.setAttribute("data-icon", "export");
-  exportButton.setAttribute("aria-label", copy("export.label"));
-  exportButton.title = copy("export.label");
-  markFocusable(exportButton, "tool.export");
-  exportButton.type = "button";
-  exportButton.addEventListener("click", () => onExport());
+
   const assistantButton = element(document, "button", copy("assistant.open"));
-  assistantButton.className = "top-action";
+  assistantButton.className = "top-action quiet-action assistant-action";
   assistantButton.setAttribute("data-icon", "assistant");
   assistantButton.setAttribute("aria-label", copy("assistant.open"));
   assistantButton.title = copy("assistant.open");
   assistantButton.type = "button";
   markFocusable(assistantButton, "assistant.open");
   assistantButton.addEventListener("click", () => onToggleAssistant());
-  actions.append(undoButton, redoButton, checkTop, candidateButton, exportButton, assistantButton);
+
+  const candidateButton = element(document, "button", copy("candidates.open"));
+  candidateButton.className = "top-action quiet-action";
+  candidateButton.setAttribute("data-icon", "candidates");
+  candidateButton.setAttribute("aria-label", copy("candidates.open"));
+  candidateButton.title = copy("candidates.open");
+  markFocusable(candidateButton, "tool.candidate");
+  candidateButton.type = "button";
+  candidateButton.addEventListener("click", () => onCandidate());
+
+  const checkLabel = checks?.stale
+    ? copy("checks.topButtonStale")
+    : copy("checks.topButton", { count: checks?.counts?.total ?? 0 });
+  const checkTone = checks?.stale ? " is-stale" : (checks?.counts?.total ?? 0) > 0 ? " has-issues" : " is-clear";
+  const checkTop = element(document, "button", checkLabel);
+  checkTop.className = `top-action secondary-action check-action${checkTone}`;
+  checkTop.setAttribute("data-icon", "checks");
+  checkTop.setAttribute("aria-label", checkLabel);
+  checkTop.title = checkLabel;
+  markFocusable(checkTop, "tool.checks");
+  checkTop.type = "button";
+  checkTop.addEventListener("click", () => onChecks());
+
+  const exportButton = element(document, "button", copy("export.label"));
+  exportButton.className = "top-action primary export-action";
+  exportButton.setAttribute("data-icon", "export");
+  exportButton.setAttribute("aria-label", copy("export.label"));
+  exportButton.title = copy("export.label");
+  markFocusable(exportButton, "tool.export");
+  exportButton.type = "button";
+  exportButton.addEventListener("click", () => onExport());
+
+  actions.append(undoButton, redoButton, assistantButton, candidateButton, checkTop, exportButton);
   projectbar.append(actions);
   return { projectbar, revisionText };
+}
+
+function saveStatusBadge(document, copy, saveState, draftText, hasRevision) {
+  let key = null;
+  let tone = "neutral";
+  if (saveState === "saving") {
+    key = "drafts.saving";
+    tone = "info";
+  } else if (saveState === "saved") {
+    key = "drafts.savedUnadopted";
+    tone = "warn";
+  } else if (saveState === "failed") {
+    key = "drafts.saveFailed";
+    tone = "danger";
+  } else if (String(draftText ?? "").length > 0) {
+    key = "drafts.unsaved";
+    tone = "warn";
+  } else if (hasRevision) {
+    key = "editor.savedLocal";
+    tone = "ok";
+  }
+  if (!key) return null;
+  const badge = element(document, "span", copy(key));
+  badge.className = `save-badge badge badge-${tone}`;
+  badge.setAttribute("role", "status");
+  return badge;
 }

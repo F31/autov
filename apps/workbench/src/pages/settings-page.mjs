@@ -1,4 +1,5 @@
 import { element } from "../dom.mjs";
+import { renderPageHeader } from "../components/page-header.mjs";
 /**
  * Settings view. Caller owns runtime dependencies and locale state; this view
  * only produces DOM nodes from the passed-in dynamic values.
@@ -21,13 +22,17 @@ export function renderSettingsPage({
   onSaveAi = () => {}
 }) {
   const nodes = [];
-  nodes.push(element(document, "h1", copy("settings.title")));
-  nodes.push(element(document, "p", copy("settings.subtitle")));
+  nodes.push(renderPageHeader({
+    document,
+    copy,
+    titleKey: "settings.title",
+    subtitleKey: "settings.subtitle"
+  }));
   const grid = element(document, "div");
   grid.className = "settings-grid";
-  const addCard = (titleKey) => {
+  const addCard = (titleKey, extraClass = "") => {
     const card = element(document, "section");
-    card.className = "settings-card";
+    card.className = extraClass ? `settings-card ${extraClass}` : "settings-card";
     card.append(element(document, "h2", copy(titleKey)));
     grid.append(card);
     return card;
@@ -58,7 +63,7 @@ export function renderSettingsPage({
     ? "settings.storageAvailable"
     : "settings.storageUnavailable")));
 
-  const ai = addCard("settings.aiTitle");
+  const ai = addCard("settings.aiTitle", "settings-card-ai");
   if (!localAi?.configured) ai.append(element(document, "p", copy("settings.aiNotConnected")));
   if (localAi) {
     ai.append(element(document, "h3", copy("settings.aiLocalTitle")));
@@ -79,17 +84,27 @@ export function renderSettingsPage({
     baseUrl.placeholder = "http://127.0.0.1:11434/v1";
     baseUrl.setAttribute("aria-label", copy("settings.aiBaseUrl"));
     baseUrl.addEventListener("input", () => onAiBaseUrlChange(baseUrl.value));
+    const baseUrlField = element(document, "label");
+    baseUrlField.className = "settings-field";
+    const baseUrlLabel = element(document, "span", copy("settings.aiBaseUrl"));
+    baseUrlLabel.className = "settings-field-label";
+    baseUrlField.append(baseUrlLabel, baseUrl);
     const model = element(document, "input");
     model.type = "text";
     model.className = "field";
     model.value = localAi.model ?? "";
     model.setAttribute("aria-label", copy("settings.aiModel"));
     model.addEventListener("input", () => onAiModelChange(model.value));
+    const modelField = element(document, "label");
+    modelField.className = "settings-field";
+    const modelLabel = element(document, "span", copy("settings.aiModel"));
+    modelLabel.className = "settings-field-label";
+    modelField.append(modelLabel, model);
     const save = element(document, "button", copy("settings.aiSave"));
     save.type = "button";
     save.className = "primary";
     save.addEventListener("click", () => onSaveAi());
-    ai.append(enabledLabel, baseUrl, model, save);
+    ai.append(enabledLabel, baseUrlField, modelField, save);
     if (localAi.configured) {
       ai.append(element(document, "p", copy("settings.aiReady", { endpoint: localAi.baseUrl, model: localAi.model })));
     }

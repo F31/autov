@@ -1,9 +1,15 @@
 /**
- * Pure builders for Host preview_change requests. They validate UI input and
- * translate intent to command shapes; they never call Host or mutate state.
+ * Pure builders for Host preview_change requests and real preview-frame
+ * lookups. They validate UI input and translate intent to command shapes;
+ * they never call Host or mutate state.
  */
+import { durationSeconds } from "./format.mjs";
+
 const TARGETS = [{ kind: "project_root" }];
 const DEFAULT_TRANSFORM = { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 };
+
+/** Preview sampling rate used when the video goal does not declare one. */
+export const DEFAULT_PREVIEW_FPS = Object.freeze({ num: 30, den: 1 });
 
 function base({ actorId, projectId, baseRevisionId, commands, targets = TARGETS }) {
   return {
@@ -470,4 +476,149 @@ export function requestRemoveTrackItem({ actorId, projectId, baseRevisionId, tra
     baseRevisionId,
     commands: [{ command: "remove_track_item", track_id: trackId.trim(), item_id: itemId.trim() }]
   });
+}
+
+function normalizePreviewFps(fps) {
+  const num = Number(fps?.num);
+  const den = Number(fps?.den);
+  if (!Number.isInteger(num) || !Number.isInteger(den) || num <= 0 || den <= 0) {
+    throw new RangeError("preview frame fps must be a positive rational num/den");
+  }
+  return { num, den };
+}
+
+function normalizePreviewFonts(fonts) {
+  if (!Array.isArray(fonts) || fonts.length === 0) {
+    throw new TypeError("preview frame requires at least one font resource");
+  }
+  return fonts.map((font) => {
+    const family = typeof font?.family === "string" ? font.family.trim() : "";
+    const path = typeof font?.path === "string" ? font.path.trim() : "";
+    const sha256 = typeof font?.sha256 === "string" ? font.sha256 : "";
+    if (family === "" || path === "") {
+      throw new TypeError("preview frame font requires family and path");
+    }
+    if (!/^[0-9a-f]{64}$/.test(sha256)) {
+      throw new TypeError("preview frame font requires a lowercase sha256 content hash");
+    }
+    return { family, path, sha256 };
+  });
+}
+
+/**
+ * Builds the PreviewFrame host request payload. The Host rejects unknown
+ * fields and validates actor and idempotency key, so this builder mirrors
+ * those rules before any call is made.
+ */
+export function requestPreviewFrame({
+  actorId,
+  projectId,
+  revisionId,
+  frameIndex,
+  fps,
+  fonts,
+  requestKey
+}) {
+  if (typeof projectId !== "string" || projectId.trim() === "") {
+    throw new TypeError("preview frame project id must not be empty");
+  }
+  if (typeof revisionId !== "string" || revisionId.trim() === "") {
+    throw new TypeError("preview frame revision id must not be empty");
+  }
+  if (typeof actorId !== "string" || actorId.trim() === "") {
+    throw new TypeError("preview frame actor must not be empty");
+  }
+  if (typeof requestKey !== "string" || !/^[A-Za-z0-9_.:-]{1,255}$/.test(requestKey)) {
+    throw new TypeError("preview frame request key must use 1..255 idempotency characters");
+  }
+  if (!Number.isInteger(frameIndex) || frameIndex < 0) {
+    throw new RangeError("preview frame index must be a non-negative integer");
+  }
+  return {
+    actorId,
+    projectId,
+    revisionId,
+    frameIndex,
+    fps: normalizePreviewFps(fps),
+    fonts: normalizePreviewFonts(fonts),
+    requestKey
+  };
+}
+
+/** Cache key for one rendered frame of one adopted revision at one fps. */
+export function previewFrameCacheKey({ revisionId, frameIndex, fps }) {
+  if (typeof revisionId !== "string" || revisionId.trim() === "") {
+    throw new TypeError("preview frame cache key requires revision id");
+  }
+  if (!Number.isInteger(frameIndex) || frameIndex < 0) {
+    throw new RangeError("preview frame cache key requires a non-negative frame index");
+  }
+  const normalized = normalizePreviewFps(fps);
+  return `${revisionId}:${frameIndex}@${normalized.num}/${normalized.den}`;
+}
+
+/** Video goal fps for preview sampling, falling back to 30/1 when unset. */
+export function previewFpsFromGoal(goal) {
+  const candidate = goal?.target_fps;
+  if (
+    candidate
+    && Number.isInteger(candidate.num)
+    && Number.isInteger(candidate.den)
+    && candidate.num > 0
+    && candidate.den > 0
+  ) {
+    return { num: candidate.num, den: candidate.den };
+  }
+  return { ...DEFAULT_PREVIEW_FPS };
+}
+
+function placementStartSeconds(placement, sceneById, sceneOrder, sceneId) {
+  if (placement?.mode === "free") {
+    const placements = Array.isArray(placement.explicit_placements) ? placement.explicit_placements : [];
+    const entry = placements.find((item) => item?.scene_id === sceneId);
+    return entry ? durationSeconds(entry.start) : null;
+  }
+  if (placement && placement.mode !== "sequential") return null;
+  const orderedRefs = Array.isArray(placement?.ordered_refs) && placement.ordered_refs.length > 0
+    ? placement.ordered_refs
+    : sceneOrder;
+  if (!orderedRefs.includes(sceneId)) return null;
+  const gaps = Array.isArray(placement?.constraints) ? placement.constraints : [];
+  let total = 0;
+  for (const ref of orderedRefs) {
+    if (ref === sceneId) return total;
+    const scene = sceneById.get(ref);
+    if (!scene || scene.duration?.kind !== "fixed") return null;
+    total += durationSeconds(scene.duration.duration);
+    for (const constraint of gaps) {
+      if (constraint?.kind !== "gap" || constraint.after_scene !== ref) continue;
+      total += durationSeconds(constraint.duration);
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolves the primary-timeline frame index at the start of a scene. Only
+ * placements whose start time is fully derivable (sequential fixed durations
+ * with explicit gaps, or free explicit placements) produce a target; anything
+ * else returns null so the caller keeps the approximate editor preview.
+ */
+export function scenePreviewFrameTarget({ composition, sceneId, fps }) {
+  if (!composition || typeof sceneId !== "string" || sceneId === "") return null;
+  const scenes = Array.isArray(composition.scenes) ? composition.scenes : [];
+  const sceneById = new Map(scenes.map((scene) => [scene?.id, scene]));
+  if (!sceneById.has(sceneId)) return null;
+  const placement = composition.primary_scene_track?.placement ?? null;
+  const startSeconds = placementStartSeconds(
+    placement,
+    sceneById,
+    scenes.map((scene) => scene.id),
+    sceneId
+  );
+  if (startSeconds === null || !Number.isFinite(startSeconds) || startSeconds < 0) return null;
+  const normalized = normalizePreviewFps(fps);
+  const exact = (startSeconds * normalized.num) / normalized.den;
+  const frameIndex = Math.max(0, Math.ceil(exact - 1e-9));
+  return { frameIndex, fps: normalized };
 }

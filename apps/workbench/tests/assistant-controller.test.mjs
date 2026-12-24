@@ -11,6 +11,13 @@ class Button {
   click() { for (const listener of this.listeners) if (listener.type === "click") listener.listener({ target: this }); }
 }
 
+function flattenNodes(root) {
+  const result = [];
+  const visit = (node) => { result.push(node); for (const child of node.children ?? []) visit(child); };
+  visit(root);
+  return result;
+}
+
 test("assistant only calls configured local provider on generate and applies suggestion explicitly", async () => {
   let source = "原文";
   let calls = 0;
@@ -97,12 +104,14 @@ test("configured assistant drawer exposes generate, apply and dismiss intents", 
     onManual: () => {},
     onClose: () => {}
   });
-  assert.equal(drawer.children.some((node) => node.textContent === "assistant.localReady"), true);
-  assert.equal(drawer.children.some((node) => node.textContent === "suggestion"), true);
-  drawer.children.find((node) => node.textContent === "assistant.generate").click();
-  drawer.children.find((node) => node.textContent === "assistant.action.concise").click();
-  drawer.children.find((node) => node.textContent === "assistant.apply").click();
-  drawer.children.find((node) => node.textContent === "assistant.dismiss").click();
+  const drawerNodes = flattenNodes(drawer);
+  assert.equal(drawerNodes.some((node) => node.textContent === "assistant.localReady"), true);
+  assert.equal(drawerNodes.some((node) => node.textContent === "assistant.scopeNote"), true);
+  assert.equal(drawerNodes.some((node) => node.textContent === "suggestion"), true);
+  drawerNodes.find((node) => node.textContent === "assistant.action.rewrite").click();
+  drawerNodes.find((node) => node.textContent === "assistant.action.concise").click();
+  drawerNodes.find((node) => node.textContent === "assistant.apply").click();
+  drawerNodes.find((node) => node.textContent === "assistant.dismiss").click();
   assert.deepEqual(calls, ["generate:rewrite", "generate:concise", "apply", "dismiss"]);
 });
 
@@ -333,12 +342,13 @@ test("assistant drawer exposes the custom composer and forwards its intents", ()
     onManual: () => {},
     onClose: () => {}
   });
-  const composer = drawer.children.find((node) => node.tagName === "textarea");
+  const customNodes = flattenNodes(drawer);
+  const composer = customNodes.find((node) => node.tagName === "textarea");
   assert.ok(composer);
   assert.equal(composer.value, "写得更口语化");
   composer.value = "改得更简洁";
   for (const listener of composer.listeners) if (listener.type === "input") listener.listener({ target: composer });
-  drawer.children.find((node) => node.textContent === "assistant.composerGenerate").click();
+  customNodes.find((node) => node.textContent === "assistant.composerGenerate").click();
   assert.deepEqual(calls, ["instruction:改得更简洁", "custom"]);
-  assert.ok(drawer.children.some((node) => node.textContent === "assistant.composerHint"));
+  assert.ok(customNodes.some((node) => node.textContent === "assistant.composerHint"));
 });

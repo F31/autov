@@ -1,11 +1,13 @@
 import { element } from "../dom.mjs";
 import { durationSeconds } from "../format.mjs";
+import { clipDisplayLabel, sceneDisplayTitle, trackDisplayLabel } from "../presentation.mjs";
 /** Read-only inspector for the real timeline composition tracks/placement. */
 export function renderTimelineInspector({
   document,
   copy,
   markFocusable = () => {},
   composition,
+  scenes = [],
   selection = null,
   timing = null,
   candidatePreview = null,
@@ -26,6 +28,15 @@ export function renderTimelineInspector({
   onRemoveTrackItem = null
 }) {
   const nodes = [element(document, "h3", copy("inspector.timelineTracks"))];
+  const sceneTitle = (sceneId) => {
+    const index = scenes.findIndex((scene) => scene.id === sceneId);
+    return index >= 0 ? sceneDisplayTitle(scenes[index], index + 1, copy) : null;
+  };
+  const sourceLabel = (clip) => {
+    if (clip?.source?.kind === "scene") return sceneTitle(clip.source.scene_id) ?? copy("inspector.sourceAsset");
+    if (clip?.source?.kind === "asset") return copy("inspector.sourceAsset");
+    return "—";
+  };
   const selectedTrack = selection?.kind === "clip"
     ? (composition?.tracks ?? []).find((item) => item.id === selection.trackId) ?? null
     : null;
@@ -34,10 +45,9 @@ export function renderTimelineInspector({
     : null;
   if (selection?.kind === "clip") {
     nodes.push(element(document, "p", copy("inspector.selectedClip", {
-      track: selection.trackId ?? "—",
-      clip: selection.clipId ?? "—",
-      source: selectedClip?.source?.kind === "scene" ? selectedClip.source.scene_id
-        : selectedClip?.source?.asset?.asset_id ?? "—"
+      track: selectedTrack ? trackDisplayLabel(selectedTrack, copy) : "—",
+      clip: clipDisplayLabel(selectedClip, 1, copy),
+      source: sourceLabel(selectedClip)
     })));
     if (selectedTrack && selectedClip && timing) {
       nodes.push(element(document, "h3", copy("inspector.clipTiming")));
@@ -164,13 +174,13 @@ export function renderTimelineInspector({
   }
   const primary = composition?.primary_scene_track;
   if (primary) {
-    nodes.push(element(document, "p", copy("inspector.primaryTrack", { id: primary.id })));
+    nodes.push(element(document, "p", copy("inspector.primaryTrack")));
     const placement = primary.placement ?? {};
     if (placement.mode === "sequential") {
       const refs = placement.ordered_refs ?? [];
       nodes.push(element(document, "p", copy("inspector.placement.sequential", {
         count: refs.length,
-        scenes: refs.join(", ")
+        scenes: refs.map((ref) => sceneTitle(ref) ?? clipDisplayLabel({ label: ref }, 1, copy)).join(" · ")
       })));
     } else if (placement.mode === "free") {
       nodes.push(element(document, "p", copy("inspector.placement.free", {
@@ -184,21 +194,20 @@ export function renderTimelineInspector({
   } else {
     for (const track of tracks) {
       nodes.push(element(document, "p", copy("inspector.trackItem", {
-        id: track.id,
-        kind: copy(`inspector.trackKind.${track.kind}`),
+        id: trackDisplayLabel(track, copy),
         items: (track.items ?? []).length,
         flags: copy("inspector.trackFlags", { muted: track.muted ?? false, locked: track.locked ?? false })
       })));
-      for (const item of track.items ?? []) {
+      for (const [itemIndex, item] of (track.items ?? []).entries()) {
         nodes.push(element(document, "p", copy("inspector.trackItemDetail", {
-          id: item.id,
-          source: item.source?.kind === "scene" ? item.source.scene_id : item.source?.asset?.asset_id ?? "",
+          id: clipDisplayLabel(item, itemIndex + 1, copy),
+          source: sourceLabel(item),
           start: durationSeconds(item.start).toFixed(2),
           seconds: durationSeconds(item.duration).toFixed(2)
         })));
       }
       if (typeof onRemoveTrack === "function") {
-        const removeTrack = element(document, "button", copy("inspector.removeTrack", { id: track.id }));
+        const removeTrack = element(document, "button", copy("inspector.removeTrack", { id: trackDisplayLabel(track, copy) }));
         removeTrack.type = "button";
         removeTrack.disabled = track.locked === true;
         markFocusable(removeTrack, `track.remove.${track.id}`);
@@ -230,8 +239,13 @@ export function renderTimelineInspector({
         })));
         continue;
       }
-      for (const entry of candidates) {
-        const label = entry.asset.original_name ?? entry.asset.asset_id;
+      for (const [candidateIndex, entry] of candidates.entries()) {
+        const rawName = String(entry.asset.original_name ?? "").trim();
+        const label = clipDisplayLabel(
+          { label: rawName === "" ? copy("inspector.untitledAsset") : rawName },
+          candidateIndex + 1,
+          copy
+        );
         const button = element(document, "button", copy("inspector.bindAsset.use", { name: label }));
         button.type = "button";
         markFocusable(button, `track.bindAsset.${kind}.${entry.asset.asset_id}`);

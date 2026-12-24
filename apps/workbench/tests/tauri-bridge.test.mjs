@@ -589,3 +589,61 @@ test("Tauri bridge maps ResolveTimeline requests and validates the resolved view
   }), { workspaceId: "ws-session" });
   await assert.rejects(() => incomplete.resolveTimeline({ actorId: "alice", projectId: "p1", revisionId: "r7" }), /resolved timeline response is incomplete/);
 });
+
+test("Tauri bridge maps PreviewFrame requests to the tagged host envelope and validates the receipt", async () => {
+  const requests = [];
+  const bridge = createTauriBridge(async (_command, args) => {
+    requests.push(args.request);
+    return {
+      response: "preview_frame_started",
+      content: {
+        plan_id: "plan-preview-1",
+        frame_index: 150,
+        job: { job_id: "job-preview-1", state: "queued" },
+        created: true
+      }
+    };
+  }, { workspaceId: "ws-session" });
+  const fonts = [{ family: "Noto Sans SC", path: "C:/fonts/NotoSansSC.ttf", sha256: "f".repeat(64) }];
+  const started = await bridge.previewFrame({
+    actorId: "alice",
+    projectId: "p1",
+    revisionId: "r7",
+    frameIndex: 150,
+    fps: { num: 30, den: 1 },
+    fonts,
+    requestKey: "preview-r7-150-30x1-a"
+  });
+  assert.equal(started.plan_id, "plan-preview-1");
+  assert.equal(started.job.job_id, "job-preview-1");
+  assert.deepEqual(requests[0], {
+    method: "preview_frame",
+    project_id: "p1",
+    revision_id: "r7",
+    frame_index: 150,
+    fps: { num: 30, den: 1 },
+    fonts,
+    actor_id: "alice",
+    request_key: "preview-r7-150-30x1-a"
+  });
+  await assert.rejects(
+    () => bridge.previewFrame({ actorId: "alice", projectId: "", revisionId: "r7", frameIndex: 0, fps: { num: 30, den: 1 }, fonts, requestKey: "k" }),
+    HostContractError
+  );
+  const malformed = createTauriBridge(async () => ({
+    response: "preview_frame_started",
+    content: { plan_id: "plan-preview-1", frame_index: 150 }
+  }), { workspaceId: "ws-session" });
+  await assert.rejects(
+    () => malformed.previewFrame({ actorId: "alice", projectId: "p1", revisionId: "r7", frameIndex: 150, fps: { num: 30, den: 1 }, fonts, requestKey: "k" }),
+    /preview frame response is missing plan or job/
+  );
+  const wrongVariant = createTauriBridge(async () => ({
+    response: "job_started",
+    content: { job: { job_id: "job-1" }, created: true }
+  }), { workspaceId: "ws-session" });
+  await assert.rejects(
+    () => wrongVariant.previewFrame({ actorId: "alice", projectId: "p1", revisionId: "r7", frameIndex: 0, fps: { num: 30, den: 1 }, fonts, requestKey: "k" }),
+    /Host returned job_started, expected preview_frame_started/
+  );
+});

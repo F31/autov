@@ -11,6 +11,7 @@ use autov_contracts::capability::{
     MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
 };
 use autov_contracts::component_pack::ComponentPackManifest;
+use autov_contracts::composition::{Composition, ResolvedTimeline};
 use autov_contracts::content::{ArtifactKind, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
@@ -20,7 +21,7 @@ use autov_contracts::plan::{
     ProductionSpec, ResourceLimits, TargetProfile, PLAN_SCHEMA_VERSION,
 };
 use autov_contracts::project::{Project, Revision};
-use autov_contracts::time::{frame_range, Fps, RationalTime, TimeInterval};
+use autov_contracts::time::{frame_range, Fps, FrameRange, RationalTime, TimeInterval};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone)]
@@ -28,6 +29,81 @@ pub struct ProductionCompileInput {
     pub fps: Fps,
     pub fonts: Vec<FontResource>,
     pub video_codec: Option<String>,
+}
+
+/// Shared render basis for every renderer-backed plan. Production and preview
+/// plans are both compiled from this exact expansion/timeline result so preview
+/// frames use the same render semantics as final production.
+struct RenderBasis {
+    composition: Composition,
+    timeline: ResolvedTimeline,
+    pack_hashes: BTreeMap<String, ContentHash>,
+    dataset_hashes: BTreeMap<String, ContentHash>,
+    output_frames: FrameRange,
+    width: u32,
+    height: u32,
+}
+
+fn compile_render_basis(
+    project: &Project,
+    revision: &Revision,
+    input: &ProductionCompileInput,
+    component_packs: &[ComponentPackManifest],
+    datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
+) -> CoreResult<RenderBasis> {
+    if project.goal.validate().is_err() {
+        return Err(CoreError::validation("project goal is invalid"));
+    }
+    if revision.project_id != project.project_id {
+        return Err(CoreError::validation(
+            "revision does not belong to the production project",
+        ));
+    }
+    input.fps.validate()?;
+    if input.fonts.is_empty() {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "render plans require at least one registered font resource",
+        ));
+    }
+    for font in &input.fonts {
+        if font.family.trim().is_empty() || font.path.trim().is_empty() {
+            return Err(CoreError::validation(
+                "font resources require non-empty family and path",
+            ));
+        }
+    }
+    let source_composition = &revision.composition;
+    source_composition.validate()?;
+    let expanded =
+        component_expand::expand_composition(source_composition, component_packs, datasets)?;
+    let composition = expanded.composition;
+    let timeline = composition.resolve_primary_timeline()?;
+    if timeline.total_duration.ticks == 0 {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production requires at least one placed scene with a positive duration",
+        ));
+    }
+    let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
+    let output_frames = frame_range(interval, input.fps)?;
+    if output_frames.frame_count == 0 {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production frame range is empty",
+        ));
+    }
+    let width = composition.canvas.width;
+    let height = composition.canvas.height;
+    Ok(RenderBasis {
+        composition,
+        timeline,
+        pack_hashes: expanded.pack_hashes,
+        dataset_hashes: expanded.dataset_hashes,
+        output_frames,
+        width,
+        height,
+    })
 }
 
 /// Pure compilation of the M0 fixed production recipe. It never runs software,
@@ -51,52 +127,15 @@ pub fn compile_production_with_packs(
     component_packs: &[ComponentPackManifest],
     datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
 ) -> CoreResult<PlanContract> {
-    if project.goal.validate().is_err() {
-        return Err(CoreError::validation("project goal is invalid"));
-    }
-    if revision.project_id != project.project_id {
-        return Err(CoreError::validation(
-            "revision does not belong to the production project",
-        ));
-    }
-    input.fps.validate()?;
-    if input.fonts.is_empty() {
-        return Err(CoreError::new(
-            ErrorCode::MissingInput,
-            "production requires at least one registered font resource",
-        ));
-    }
-    for font in &input.fonts {
-        if font.family.trim().is_empty() || font.path.trim().is_empty() {
-            return Err(CoreError::validation(
-                "font resources require non-empty family and path",
-            ));
-        }
-    }
-    let source_composition = &revision.composition;
-    source_composition.validate()?;
-    let expanded =
-        component_expand::expand_composition(source_composition, component_packs, datasets)?;
-    let composition = expanded.composition;
-    let pack_hashes = expanded.pack_hashes;
-    let dataset_hashes = expanded.dataset_hashes;
-    let timeline = composition.resolve_primary_timeline()?;
-    if timeline.total_duration.ticks == 0 {
-        return Err(CoreError::new(
-            ErrorCode::MissingInput,
-            "production requires at least one placed scene with a positive duration",
-        ));
-    }
-    let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
-    let output_frames = frame_range(interval, input.fps)?;
-    if output_frames.frame_count == 0 {
-        return Err(CoreError::new(
-            ErrorCode::MissingInput,
-            "production frame range is empty",
-        ));
-    }
-    let width = composition.canvas.width;
-    let height = composition.canvas.height;
+    let RenderBasis {
+        composition,
+        timeline,
+        pack_hashes,
+        dataset_hashes,
+        output_frames,
+        width,
+        height,
+    } = compile_render_basis(project, revision, input, component_packs, datasets)?;
     let video_codec = input
         .video_codec
         .clone()
@@ -232,6 +271,132 @@ pub fn compile_production_with_packs(
             cpu_cores: 1,
             memory_mb: 2048,
             disk_mb: 4096,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}
+
+/// Pure compilation of a single-frame Preview operation plan for an explicit
+/// fixed Revision. It reuses the production render basis (component expansion,
+/// primary timeline resolution, canvas and fonts) and narrows only the frame
+/// range to the requested frame, so a preview frame is rendered by the same
+/// renderer with the same semantics. The plan never creates a Revision and is
+/// never a production or delivery plan.
+pub fn compile_preview_frame_with_packs(
+    project: &Project,
+    revision: &Revision,
+    input: &ProductionCompileInput,
+    component_packs: &[ComponentPackManifest],
+    datasets: &BTreeMap<ContentHash, DatasetSnapshot>,
+    frame_index: u64,
+) -> CoreResult<PlanContract> {
+    let RenderBasis {
+        composition,
+        timeline,
+        pack_hashes,
+        dataset_hashes,
+        output_frames,
+        width,
+        height,
+    } = compile_render_basis(project, revision, input, component_packs, datasets)?;
+    if frame_index >= output_frames.frame_count {
+        return Err(CoreError::invalid_input(format!(
+            "preview frame index {frame_index} is outside the {}-frame primary timeline",
+            output_frames.frame_count
+        ))
+        .with_stage("compiler.preview"));
+    }
+    let end_frame_exclusive = frame_index
+        .checked_add(1)
+        .ok_or_else(|| CoreError::validation("preview frame index overflows"))?;
+    let frame_range = FrameRange {
+        first_frame: frame_index,
+        end_frame_exclusive,
+        frame_count: 1,
+    };
+    let render_spec = RenderSpec {
+        schema_version: 1,
+        revision_id: revision.revision_id.clone(),
+        composition,
+        timeline,
+        fps: input.fps,
+        frame_range,
+        width,
+        height,
+        fonts: input.fonts.clone(),
+    };
+    let node_id = NodeId::new("np1-preview-frame")?;
+    let output_contract = OutputContract {
+        media_type: "image/png".to_owned(),
+        artifact_kind: ArtifactKind::PreviewFrame,
+        width: Some(width),
+        height: Some(height),
+        fps: Some(input.fps),
+        frame_count: Some(1),
+    };
+    let graph = MediaGraph {
+        nodes: vec![GraphNode {
+            node_id: node_id.clone(),
+            capability: CapabilityId::Scene2DRender,
+            parameters: NodeParameters::RenderScene2D {
+                spec: Box::new(render_spec),
+            },
+            output_contract: output_contract.clone(),
+        }],
+        edges: Vec::new(),
+    };
+    let provider_builds = default_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node_id,
+        provider_binding(
+            CapabilityId::Scene2DRender,
+            SCENE2D_PROVIDER_ID,
+            &provider_builds,
+        )?,
+    );
+    let snapshot = capability_snapshot(&provider_builds)?;
+    let mut input_asset_hashes = BTreeMap::new();
+    for font in &input.fonts {
+        input_asset_hashes.insert(format!("font:{}", font.family), font.sha256.clone());
+    }
+    for (key, hash) in pack_hashes {
+        input_asset_hashes.insert(key, hash);
+    }
+    for (key, hash) in dataset_hashes {
+        input_asset_hashes.insert(key, hash);
+    }
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Project {
+            workspace_id: project.workspace_id.clone(),
+            project_id: project.project_id.clone(),
+        },
+        purpose: PlanPurpose::Preview,
+        body: PlanBody::Operation(OperationSpec {
+            operation_kind: OperationKind::Preview,
+            input_refs: input.fonts.iter().cloned().map(InputRef::Font).collect(),
+            output_contract,
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::<FallbackRule>::new(),
+        input_asset_hashes,
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([EffectKind::LocalCompute, EffectKind::LocalFileWrite]),
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 2048,
+            disk_mb: 1024,
             max_workers: 1,
         },
         expiry_ms: None,

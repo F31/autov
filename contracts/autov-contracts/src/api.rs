@@ -49,7 +49,7 @@ use crate::time::Fps;
 use crate::timeline::{ResolveTimelineRequest, ResolvedTimelineView};
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 20;
+pub const HOST_PROTOCOL_VERSION: u32 = 21;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -93,6 +93,30 @@ pub struct CreateProductionPlanRequest {
     pub fonts: Vec<FontResource>,
     #[serde(default)]
     pub video_codec: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreviewFrameRequest {
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub frame_index: u64,
+    pub fps: Fps,
+    pub fonts: Vec<FontResource>,
+    pub actor_id: String,
+    pub request_key: String,
+}
+
+impl PreviewFrameRequest {
+    pub fn validate(&self) -> crate::error::CoreResult<()> {
+        if self.actor_id.trim().is_empty() {
+            return Err(crate::error::CoreError::validation(
+                "preview frame actor must not be empty",
+            ));
+        }
+        crate::project::validate_idempotency_key(&self.request_key)?;
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -249,6 +273,16 @@ pub struct JobStarted {
     pub created: bool,
 }
 
+/// Receipt for a requested preview frame. The job runs the single-frame
+/// Preview plan and its derived PNG artifact stays outside delivery roots.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PreviewFrameStarted {
+    pub plan_id: PlanId,
+    pub frame_index: u64,
+    pub job: Job,
+    pub created: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArtifactView {
     pub artifact: Artifact,
@@ -350,6 +384,7 @@ pub enum HostRequest {
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
     CreateProbePlan(CreateProbePlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
+    PreviewFrame(PreviewFrameRequest),
     CreateImportPlan(CreateImportPlanRequest),
     CreateLocalImportPlan(CreateLocalImportPlanRequest),
     GetPlan {
@@ -489,6 +524,7 @@ pub enum HostResponse {
     Plan(PlanEnvelope),
     Grant(ApprovalGrant),
     JobStarted(JobStarted),
+    PreviewFrameStarted(PreviewFrameStarted),
     Job(Option<Job>),
     Jobs(Vec<Job>),
     Cancel(CancelOutcome),

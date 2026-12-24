@@ -1,0 +1,583 @@
+{
+  "capturedAt": "2026-12-24T04:57:37.348Z",
+  "surface": "target/ui-harness-phase-c.html (static bridge fixture, headless Edge)",
+  "cases": [
+    {
+      "state": "home-1440-dark",
+      "ax": {
+        "axNodes": 139,
+        "interactive": 17,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 17,
+        "tabStops": 17,
+        "uniqueVisited": 17,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs"
+        ]
+      }
+    },
+    {
+      "state": "projects-1440-dark",
+      "ax": {
+        "axNodes": 173,
+        "interactive": 23,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 26,
+        "tabStops": 26,
+        "uniqueVisited": 26,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery"
+        ]
+      }
+    },
+    {
+      "state": "projects-list-1440-dark",
+      "ax": {
+        "axNodes": 155,
+        "interactive": 23,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 26,
+        "tabStops": 26,
+        "uniqueVisited": 26,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings"
+        ]
+      }
+    },
+    {
+      "state": "jobs-1440-dark",
+      "ax": {
+        "axNodes": 176,
+        "interactive": 20,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 24,
+        "tabStops": 24,
+        "uniqueVisited": 24,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings",
+          "BUTTON."
+        ]
+      }
+    },
+    {
+      "state": "jobs-960-dark",
+      "ax": {
+        "axNodes": 173,
+        "interactive": 20,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 24,
+        "tabStops": 24,
+        "uniqueVisited": 24,
+        "unreached": 0,
+        "repeatedAt": 4,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings",
+          "BUTTON.",
+          "BUTTON."
+        ]
+      }
+    },
+    {
+      "state": "materials-1440-dark",
+      "ax": {
+        "axNodes": 187,
+        "interactive": 29,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 6,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 32,
+        "tabStops": 32,
+        "uniqueVisited": 32,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs"
+        ]
+      }
+    },
+    {
+      "state": "delivery-1440-dark",
+      "ax": {
+        "axNodes": 143,
+        "interactive": 18,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 21,
+        "tabStops": 21,
+        "uniqueVisited": 21,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery"
+        ]
+      }
+    },
+    {
+      "state": "settings-1440-dark",
+      "ax": {
+        "axNodes": 116,
+        "interactive": 15,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 7,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 15,
+        "tabStops": 15,
+        "uniqueVisited": 15,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings"
+        ]
+      }
+    },
+    {
+      "state": "workbench-brief-1440-dark",
+      "ax": {
+        "axNodes": 308,
+        "interactive": 37,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 13,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 37,
+        "tabStops": 37,
+        "uniqueVisited": 37,
+        "unreached": 0,
+        "repeatedAt": 3,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings",
+          "project.back"
+        ]
+      }
+    },
+    {
+      "state": "workbench-storyboard-1440-dark",
+      "ax": {
+        "axNodes": 213,
+        "interactive": 36,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 7,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 34,
+        "tabStops": 34,
+        "uniqueVisited": 34,
+        "unreached": 0,
+        "repeatedAt": 0,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "theme.toggle",
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs"
+        ]
+      }
+    },
+    {
+      "state": "workbench-animation-1440-dark",
+      "ax": {
+        "axNodes": 188,
+        "interactive": 42,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 3,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 40,
+        "tabStops": 40,
+        "uniqueVisited": 40,
+        "unreached": 0,
+        "repeatedAt": 1,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "expert.toggle",
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery"
+        ]
+      }
+    },
+    {
+      "state": "workbench-timeline-1440-dark",
+      "ax": {
+        "axNodes": 221,
+        "interactive": 38,
+        "interactiveUnnamed": 0,
+        "unnamedRoles": [],
+        "landmarks": [
+          "banner",
+          "navigation",
+          "main",
+          "contentinfo"
+        ],
+        "headings": 5,
+        "dialogs": 0
+      },
+      "keyboard": {
+        "focusableCount": 36,
+        "tabStops": 36,
+        "uniqueVisited": 36,
+        "unreached": 0,
+        "repeatedAt": 2,
+        "bodyVisits": 0,
+        "focusVisibleMissing": [],
+        "outlineMissing": [],
+        "firstStops": [
+          "locale",
+          "BUTTON.rail-item rail-item-home",
+          "BUTTON.rail-item rail-item-projects",
+          "BUTTON.rail-item rail-item-workbench",
+          "BUTTON.rail-item rail-item-materials",
+          "BUTTON.rail-item rail-item-jobs",
+          "BUTTON.rail-item rail-item-delivery",
+          "BUTTON.rail-item rail-item-settings"
+        ]
+      }
+    }
+  ],
+  "overlayFocus": [
+    {
+      "overlay": "checks",
+      "opened": true,
+      "expectedInitial": "tool.close",
+      "initial": {
+        "focusKey": "tool.close",
+        "tag": "BUTTON",
+        "className": "",
+        "inOverlay": true
+      },
+      "trapped": true,
+      "trap": {
+        "overlayFocusableCount": 5,
+        "forwardStops": 7,
+        "forwardSequence": [
+          "checks.refresh",
+          "check.locate.issue-1",
+          "check.recheck.issue-1",
+          "#4",
+          "tool.close",
+          "checks.refresh",
+          "check.locate.issue-1"
+        ],
+        "distinctVisited": 5,
+        "escaped": false,
+        "backwardFromInitial": {
+          "focusKey": null,
+          "index": 4,
+          "inOverlay": true
+        },
+        "wrapsToLast": true
+      },
+      "escapeClose": {
+        "focusKey": "tool.checks",
+        "overlayOpen": false,
+        "expectedTrigger": "tool.checks",
+        "restoredTrigger": true
+      },
+      "closeButton": {
+        "focusKey": "tool.checks",
+        "overlayOpen": false,
+        "restoredTrigger": true
+      }
+    },
+    {
+      "overlay": "candidate",
+      "opened": true,
+      "expectedInitial": "tool.close",
+      "initial": {
+        "focusKey": "tool.close",
+        "tag": "BUTTON",
+        "className": "",
+        "inOverlay": true
+      },
+      "trapped": true,
+      "trap": {
+        "overlayFocusableCount": 2,
+        "forwardStops": 4,
+        "forwardSequence": [
+          "#1",
+          "tool.close",
+          "#1",
+          "tool.close"
+        ],
+        "distinctVisited": 2,
+        "escaped": false,
+        "backwardFromInitial": {
+          "focusKey": null,
+          "index": 1,
+          "inOverlay": true
+        },
+        "wrapsToLast": true
+      },
+      "escapeClose": {
+        "focusKey": "tool.candidate",
+        "overlayOpen": false,
+        "expectedTrigger": "tool.candidate",
+        "restoredTrigger": true
+      },
+      "closeButton": {
+        "focusKey": "tool.candidate",
+        "overlayOpen": false,
+        "restoredTrigger": true
+      }
+    },
+    {
+      "overlay": "assistant",
+      "opened": true,
+      "expectedInitial": "assistant.close",
+      "initial": {
+        "focusKey": "assistant.close",
+        "tag": "BUTTON",
+        "className": "quiet assistant-close",
+        "inOverlay": true
+      },
+      "trapped": false,
+      "escapeClose": {
+        "focusKey": "assistant.open",
+        "overlayOpen": false,
+        "expectedTrigger": "assistant.open",
+        "restoredTrigger": true
+      },
+      "closeButton": {
+        "focusKey": "assistant.open",
+        "overlayOpen": false,
+        "restoredTrigger": true
+      }
+    },
+    {
+      "overlay": "menu",
+      "opened": true,
+      "expectedInitial": "project.menu.close",
+      "initial": {
+        "focusKey": "project.menu.close",
+        "tag": "BUTTON",
+        "className": "quiet menu-close",
+        "inOverlay": true
+      },
+      "trapped": false,
+      "escapeClose": {
+        "focusKey": "project.menu",
+        "overlayOpen": false,
+        "expectedTrigger": "project.menu",
+        "restoredTrigger": true
+      },
+      "closeButton": {
+        "focusKey": "project.menu",
+        "overlayOpen": false,
+        "restoredTrigger": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,548 @@
+{
+  "schema": "autov.ui.axe-report.v1",
+  "capturedAt": "2026-12-24T02:57:44.098Z",
+  "tool": "axe-core",
+  "version": "4.10.2",
+  "surface": "target/ui-harness.html (static bridge fixture, headless Edge)",
+  "states": [
+    "home-1440-dark",
+    "projects-1440-dark",
+    "workbench-brief-1440-dark",
+    "workbench-storyboard-1440-dark",
+    "workbench-animation-1440-dark",
+    "workbench-timeline-1440-dark",
+    "workbench-checks-1440-dark",
+    "workbench-brief-1440-light",
+    "workbench-brief-1280-dark",
+    "workbench-storyboard-1280-dark",
+    "workbench-brief-960-dark",
+    "workbench-timeline-960-dark"
+  ],
+  "captures": [
+    {
+      "state": "home-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": "p:nth-child(1)",
+              "html": "<p>本地优先 · 从创意到可编辑视频</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".home-hero > h1",
+              "html": "<h1>你今天想创作什么视频？</h1>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(3)",
+              "html": "<p>从已保存的项目继续，所有创作都保留为可编辑 Revision。</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".project-card",
+              "html": "<button class=\"project-card\" type=\"button\" data-card-initial=\"H\">HBM 与 GPU 协同原理<span class=\"last-edited-badge\">上次编辑</span><span>版本 v25</span><span>目标：GPU 与 HBM ",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".last-edited-badge",
+              "html": "<span class=\"last-edited-badge\">上次编辑</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".project-card > span:nth-child(2)",
+              "html": "<span>版本 v25</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "span:nth-child(3)",
+              "html": "<span>目标：GPU 与 HBM 如何协同？</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "span:nth-child(4)",
+              "html": "<span>更新：2026/12/24 09:57:31</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 35,
+      "inapplicable": 54
+    },
+    {
+      "state": "projects-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": "h3",
+              "html": "<h3>HBM 与 GPU 协同原理</h3>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "article > p:nth-child(2)",
+              "html": "<p>进行中</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(3)",
+              "html": "<p>目标：GPU 与 HBM 如何协同？</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(4)",
+              "html": "<p>更新：2026/12/24 09:57:31</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "article > button:nth-child(5)",
+              "html": "<button type=\"button\">改名</button>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "article > button:nth-child(6)",
+              "html": "<button type=\"button\">复制项目</button>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "article > button:nth-child(7)",
+              "html": "<button type=\"button\">归档</button>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "button:nth-child(8)",
+              "html": "<button type=\"button\">移入回收站</button>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(9)",
+              "html": "<p>没有未采用草稿</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "workbench-brief-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    },
+    {
+      "state": "workbench-storyboard-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:20.1600000000000",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".script-nav.scene-shot:nth-child(3) > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:16.8px\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 35,
+      "inapplicable": 54
+    },
+    {
+      "state": "workbench-animation-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".canvas > h2",
+              "html": "<h2>对象属性</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(2)",
+              "html": "<p>未选择对象</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(3)",
+              "html": "<p>版本 v25</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(4)",
+              "html": "<p>2 个图层</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    },
+    {
+      "state": "workbench-timeline-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".canvas > h2",
+              "html": "<h2>轨道属性</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(2)",
+              "html": "<p>未选择对象</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(3)",
+              "html": "<p>版本 v25</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(4)",
+              "html": "<p>2 个图层</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    },
+    {
+      "state": "workbench-checks-1440-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".canvas > h2",
+              "html": "<h2>轨道属性</h2>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(2)",
+              "html": "<p>未选择对象</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(3)",
+              "html": "<p>版本 v25</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(4)",
+              "html": "<p>2 个图层</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 41,
+      "inapplicable": 48
+    },
+    {
+      "state": "workbench-brief-1440-light",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    },
+    {
+      "state": "workbench-brief-1280-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    },
+    {
+      "state": "workbench-storyboard-1280-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".active > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:13.541666666666666%;top:39.81481481481482%;opacity:1;color:rgba(237, 240, 246, 1.000);font-size:20.1600000000000",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".script-nav.scene-shot:nth-child(3) > .scene-shot-thumb[aria-hidden=\"true\"] > .text.scene-shot-layer",
+              "html": "<span class=\"scene-shot-layer text\" style=\"left:15.625%;top:37.03703703703704%;opacity:1;font-size:16.8px\">显存带宽决定推理速度</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".shot-empty",
+              "html": "<span class=\"shot-empty\">此镜头暂无可视化图层</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "passes": 36,
+      "inapplicable": 53
+    },
+    {
+      "state": "workbench-brief-960-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".brief-description",
+              "html": "<textarea class=\"field brief-description\" aria-label=\"目标描述\" data-focus-key=\"goal.description\"></textarea>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    },
+    {
+      "state": "workbench-timeline-960-dark",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": ".mark",
+              "html": "<span class=\"mark\" aria-hidden=\"true\">映</span>",
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": ".project-back > span[aria-hidden=\"true\"]",
+              "html": "<span aria-hidden=\"true\">←</span>",
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": ".canvas > p:nth-child(2)",
+              "html": "<p>未选择对象</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".canvas > p:nth-child(3)",
+              "html": "<p>版本 v25</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": "p:nth-child(4)",
+              "html": "<p>2 个图层</p>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".stage-warning > span",
+              "html": "<span>当前画布仅为已采用版本的编辑近似预览；1 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": ".transport > span:nth-child(2)",
+              "html": "<span>1920×1080 · 工作版本</span>",
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "passes": 40,
+      "inapplicable": 49
+    }
+  ]
+}

@@ -24,6 +24,7 @@ import {
   requestRemoveTrackItem
 } from "./preview-requests.mjs";
 import { inverseTimelineCommands } from "./history-commands.mjs";
+import { errorMessageKey } from "./errors.mjs";
 
 /**
  * Candidate editing state slice: edit buffers, preview lifecycle and adopt /
@@ -50,6 +51,8 @@ export function createCandidateController({
   let preview = null;
   let previewKind = null;
   let state = "idle";
+  let errorKey = null;
+  let errorText = null;
   let text = "";
   let textTargetKey = null;
   let replacement = "";
@@ -114,6 +117,17 @@ export function createCandidateController({
     }
   }
 
+  function clearError() {
+    errorKey = null;
+    errorText = null;
+  }
+
+  function recordError(error) {
+    errorKey = errorMessageKey(error);
+    const message = error && typeof error.message === "string" ? error.message.trim() : "";
+    errorText = message !== "" ? message : null;
+  }
+
   async function runPreview(buildRequest, kind) {
     const context = getContext();
     if (!context.projectId || !bridge || !context.revisionId) return;
@@ -121,6 +135,7 @@ export function createCandidateController({
     const startGeneration = context.generation;
     let request = null;
     lastPreviewHistory = null;
+    clearError();
     try {
       request = buildRequest({ context, projectId });
       const result = await bridge.previewChange(request);
@@ -128,13 +143,17 @@ export function createCandidateController({
       preview = result;
       previewKind = kind;
       state = "idle";
+      clearError();
       lastPreviewHistory = {
         commands: request.commands,
         baseRevisionId: request.base_revision_id,
         inverse: inverseTimelineCommands(request.commands, getComposition?.())
       };
-    } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) state = "failed";
+    } catch (error) {
+      if (isCurrentResponse(context, startGeneration, projectId)) {
+        state = "failed";
+        recordError(error);
+      }
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -436,6 +455,7 @@ export function createCandidateController({
     const isCurrentWrite = (current, generation, project) =>
       (isProjectCurrent ?? isCurrentResponse)(current, generation, project);
     state = "adopting";
+    clearError();
     render();
     try {
       const adopted = await bridge.adoptProposal({
@@ -477,11 +497,15 @@ export function createCandidateController({
       lastPreviewHistory = null;
       preview = null;
       state = "adopted";
+      clearError();
       persistHistory();
       await reloadProjects();
       afterAdopt();
-    } catch {
-      if (isCurrentWrite(context, startGeneration, projectId)) state = "failed";
+    } catch (error) {
+      if (isCurrentWrite(context, startGeneration, projectId)) {
+        state = "failed";
+        recordError(error);
+      }
       historyAction = null;
       lastPreviewHistory = null;
     }
@@ -567,13 +591,18 @@ export function createCandidateController({
     const startGeneration = context.generation;
     const isCurrentWrite = (current, generation, project) =>
       (isProjectCurrent ?? isCurrentResponse)(current, generation, project);
+    clearError();
     try {
       await bridge.dismissProposal({ actorId, projectId, proposalId: preview.proposal_id });
       if (!isCurrentWrite(context, startGeneration, projectId)) return;
       preview = null;
       state = "dismissed";
-    } catch {
-      if (isCurrentWrite(context, startGeneration, projectId)) state = "failed";
+      clearError();
+    } catch (error) {
+      if (isCurrentWrite(context, startGeneration, projectId)) {
+        state = "failed";
+        recordError(error);
+      }
     }
     if (isCurrentWrite(context, startGeneration, projectId)) render();
   }
@@ -598,6 +627,7 @@ export function createCandidateController({
     redoStack = [];
     historyAction = null;
     historyHydratedProject = null;
+    clearError();
   }
 
   return {
@@ -606,6 +636,8 @@ export function createCandidateController({
     get previewCommands() { return lastPreviewHistory?.commands ?? []; },
     get previewKind() { return previewKind; },
     get state() { return state; },
+    get errorKey() { return errorKey; },
+    get errorText() { return errorText; },
     get text() { return text; },
     get replacement() { return replacement; },
     get duration() { return duration; },

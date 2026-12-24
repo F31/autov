@@ -1,6 +1,7 @@
 import { element } from "../dom.mjs";
 import { createFilterBar } from "../components/filter-bar.mjs";
 import { renderAssetCard } from "../components/asset-card.mjs";
+import { renderPageHeader } from "../components/page-header.mjs";
 import { renderStatePanel } from "../components/state-panel.mjs";
 
 /**
@@ -39,9 +40,13 @@ export function renderMaterialsPage({
   onRetry = null
 }) {
   const nodes = [];
-  nodes.push(element(document, "h1", copy("materials.title")));
-  nodes.push(element(document, "p", copy("materials.subtitle")));
-  if (pageProject) nodes.push(element(document, "p", copy("projects.currentName", { name: pageProject.name })));
+  nodes.push(renderPageHeader({
+    document,
+    copy,
+    titleKey: "materials.title",
+    subtitleKey: "materials.subtitle",
+    project: pageProject
+  }));
   if (!hasProject) {
     nodes.push(renderStatePanel({
       document,
@@ -52,22 +57,15 @@ export function renderMaterialsPage({
     }));
     return nodes;
   }
-  const search = element(document, "input");
-  search.type = "search";
-  search.className = "project-search";
-  search.value = query;
-  search.placeholder = copy("materials.searchPlaceholder");
-  search.setAttribute("aria-label", copy("materials.searchLabel"));
-  markFocusable(search, "materials.search");
-  search.addEventListener("input", () => onQueryChange(search.value));
-  nodes.push(search);
-  if (query) {
-    const clearSearch = element(document, "button", copy("materials.clearSearch"));
-    clearSearch.type = "button";
-    clearSearch.addEventListener("click", () => onClearSearch());
-    nodes.push(clearSearch);
-  }
-  nodes.push(createFilterBar(document, {
+  const importHint = element(document, "p", copy("materials.importHint"));
+  importHint.className = "page-hint";
+  nodes.push(importHint);
+
+  const toolbar = element(document, "div");
+  toolbar.className = "page-toolbar";
+  const filters = element(document, "div");
+  filters.className = "page-toolbar-group";
+  filters.append(createFilterBar(document, {
     label: copy("materials.filterLabel"),
     options: ["all", "available", "unavailable"].map((key) => ({
       label: copy(key === "all" ? "materials.filter.all" : `materials.${key}`),
@@ -75,7 +73,7 @@ export function renderMaterialsPage({
       onSelect: () => onAvailabilityFilter(key)
     }))
   }));
-  nodes.push(createFilterBar(document, {
+  filters.append(createFilterBar(document, {
     label: copy("materials.scopeFilterLabel"),
     options: ["all", "workspace", "project"].map((key) => ({
       label: copy(key === "all" ? "materials.scopeFilter.all" : `materials.scope.${key}`),
@@ -86,9 +84,30 @@ export function renderMaterialsPage({
   if (query || availabilityFilter !== "all" || scopeFilter !== "all") {
     const clearFilters = element(document, "button", copy("materials.clearFilters"));
     clearFilters.type = "button";
+    clearFilters.className = "quiet";
     clearFilters.addEventListener("click", () => onClearFilters());
-    nodes.push(clearFilters);
+    filters.append(clearFilters);
   }
+  const controls = element(document, "div");
+  controls.className = "page-toolbar-group page-toolbar-controls";
+  const search = element(document, "input");
+  search.type = "search";
+  search.className = "project-search";
+  search.value = query;
+  search.placeholder = copy("materials.searchPlaceholder");
+  search.setAttribute("aria-label", copy("materials.searchLabel"));
+  markFocusable(search, "materials.search");
+  search.addEventListener("input", () => onQueryChange(search.value));
+  controls.append(search);
+  if (query) {
+    const clearSearch = element(document, "button", copy("materials.clearSearch"));
+    clearSearch.type = "button";
+    clearSearch.className = "quiet";
+    clearSearch.addEventListener("click", () => onClearSearch());
+    controls.append(clearSearch);
+  }
+  toolbar.append(filters, controls);
+  nodes.push(toolbar);
   const visibleAssets = assetLibrary.filter((entry) => {
     if (availabilityFilter === "all") return true;
     if (availabilityFilter === "available") return entry.available === true;

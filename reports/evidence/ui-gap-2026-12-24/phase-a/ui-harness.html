@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="../apps/workbench/styles.css" />
+    <title>UI Harness</title>
+  </head>
+  <body>
+    <div id="app" aria-live="polite"></div>
+    <script type="module">
+      const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1 });
+      const fixed = (ticks) => ({ kind: "fixed", duration: rt(ticks) });
+      const projectId = "p1";
+      const revisionId = "r25";
+      const composition = {
+        canvas: { width: 1920, height: 1080, fps: 30 },
+        scenes: [
+          {
+            id: "scene-1797822507658-1",
+            duration: fixed(5),
+            layers: [
+              {
+                id: "layer-1",
+                opacity: 1,
+                transform: { x: 260, y: 430, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+                content: { kind: "text", text: "GPU 与 HBM 如何协同？", font_size: 72, color: { r: 237, g: 240, b: 246, a: 255 } }
+              },
+              {
+                id: "layer-2",
+                opacity: 0.85,
+                transform: { x: 320, y: 760, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+                content: { kind: "rect", width: 760, height: 12, color: { r: 170, g: 188, b: 255, a: 255 } }
+              }
+            ],
+            animations: []
+          },
+          {
+            id: "scene-1797822507658-2",
+            duration: fixed(5),
+            layers: [
+              {
+                id: "layer-3",
+                opacity: 1,
+                transform: { x: 300, y: 400, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+                content: { kind: "text", text: "显存带宽决定推理速度", font_size: 60 }
+              }
+            ],
+            animations: []
+          },
+          {
+            id: "scene-1797822507658-3",
+            duration: fixed(4),
+            layers: [],
+            animations: []
+          }
+        ],
+        tracks: [
+          {
+            id: "acceptance-audio",
+            kind: "audio",
+            z_order: 0,
+            muted: false,
+            locked: false,
+            items: [
+              { id: "clip-1", source: { kind: "scene", scene_id: "scene-1797822507658-1" }, start: rt(0), end: rt(5), duration: rt(5) }
+            ]
+          }
+        ]
+      };
+      const revision = { revision_id: revisionId, revision_number: 25, composition };
+      const resolvedTimeline = {
+        revision_id: revisionId,
+        total_duration: rt(14),
+        primary_scene_track: {
+          id: "primary-scene-track",
+          muted: false,
+          locked: false,
+          placements: [
+            { scene_id: "scene-1797822507658-1", start: rt(0), end: rt(5), duration: rt(5), placement_index: 0 },
+            { scene_id: "scene-1797822507658-2", start: rt(5), end: rt(10), duration: rt(5), placement_index: 1 },
+            { scene_id: "scene-1797822507658-3", start: rt(10), end: rt(14), duration: rt(4), placement_index: 2 }
+          ],
+          gaps: []
+        },
+        tracks: [
+          {
+            id: "acceptance-audio",
+            kind: "audio",
+            z_order: 0,
+            muted: false,
+            locked: false,
+            clips: [
+              { item_id: "clip-1", source: { kind: "scene", scene_id: "scene-1797822507658-1" }, start: rt(0), end: rt(5), duration: rt(5) }
+            ]
+          }
+        ]
+      };
+      const checks = {
+        revision_id: revisionId,
+        job_id: "job-2a2185aab6",
+        rule_set_version: "v096-check-v1",
+        input_digest: "f74ddccc7cea",
+        complete: false,
+        counts: { error: 0, warning: 1, info: 0, blocking: 0, total: 1 },
+        coverage: [],
+        issues: [
+          {
+            issue_id: "issue-1",
+            rule_id: "scene-empty-layers",
+            severity: "warning",
+            target: { kind: "scene", scene_id: "scene-1797822507658-3" },
+            message_key: "storyboard.noNarration",
+            missing_evidence: false
+          }
+        ]
+      };
+      window.__AUTOV_ACTOR__ = "alice";
+      window.__AUTOV_HOST__ = {
+        workspaceId: "ui-harness",
+        async listProjects() {
+          return {
+            projects: [
+              {
+                project_id: projectId,
+                name: "HBM 与 GPU 协同原理",
+                head_revision_id: revisionId,
+                head_revision_number: 25,
+                writable: true,
+                updated_at_ms: Date.now() - 3600_000,
+                draft_summary: { draft_count: 0 },
+                goal: {
+                  title: "GPU 与 HBM 如何协同？",
+                  description: "用三段镜头讲清显存带宽对推理速度的影响。",
+                  fps: 30,
+                  width: 1920,
+                  height: 1080,
+                  target_duration_seconds: 20,
+                  audience: "开发者",
+                  style: "简洁技术解说"
+                }
+              }
+            ]
+          };
+        },
+        async listEditingDrafts() { return []; },
+        async listNamedVersions() { return [{ label: "送审前", revision_id: revisionId, revision_number: 25, created_at_ms: Date.now() - 7200_000 }]; },
+        async listProjectDeliveries() { return []; },
+        async listProjectAssets() { return []; },
+        async listProjectJobs() { return []; },
+        async getRevision() { return revision; },
+        async resolveTimeline() { return resolvedTimeline; },
+        async listChecks() { return checks; },
+        async getResumePosition() { return null; },
+        async saveResumePosition() { return { ok: true }; }
+      };
+      await import("../apps/workbench/src/app.mjs");
+    </script>
+  </body>
+</html>

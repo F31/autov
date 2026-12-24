@@ -1,0 +1,48 @@
+axe home-1440-dark: violations=0 incomplete=1 passes=36
+axe home-1440-light: violations=0 incomplete=1 passes=36
+axe projects-1440-dark: violations=0 incomplete=1 passes=36
+axe projects-1440-light: violations=0 incomplete=1 passes=36
+axe projects-list-1440-dark: violations=0 incomplete=1 passes=36
+axe jobs-1440-dark: violations=0 incomplete=1 passes=36
+axe jobs-1440-light: violations=0 incomplete=1 passes=36
+axe jobs-1280-dark: violations=0 incomplete=1 passes=36
+axe jobs-960-dark: violations=0 incomplete=1 passes=36
+axe materials-1440-dark: violations=0 incomplete=1 passes=36
+axe materials-1440-light: violations=0 incomplete=1 passes=36
+axe materials-960-dark: violations=0 incomplete=1 passes=37
+axe delivery-1440-dark: violations=0 incomplete=1 passes=36
+axe delivery-1440-light: violations=0 incomplete=1 passes=36
+axe settings-1440-dark: violations=0 incomplete=1 passes=35
+axe settings-1440-light: violations=0 incomplete=1 passes=35
+axe workbench-brief-1440-dark: violations=0 incomplete=1 passes=41
+axe workbench-brief-1440-light: violations=0 incomplete=1 passes=41
+axe workbench-storyboard-1440-dark: violations=0 incomplete=1 passes=37
+axe workbench-animation-1440-dark: violations=0 incomplete=1 passes=41
+axe workbench-timeline-1440-dark: violations=0 incomplete=1 passes=41
+axe workbench-timeline-1440-light: violations=0 incomplete=1 passes=41
+axe workbench-checks-1440-dark: violations=0 incomplete=1 passes=43
+axe workbench-checks-1440-light: violations=0 incomplete=1 passes=43
+axe workbench-candidate-1440-dark: violations=0 incomplete=1 passes=39
+axe workbench-assistant-1440-dark: violations=0 incomplete=1 passes=37
+axe workbench-assistant-1440-light: violations=0 incomplete=1 passes=37
+axe workbench-menu-1440-dark: violations=0 incomplete=1 passes=42
+axe workbench-menu-1440-light: violations=0 incomplete=1 passes=42
+keys home-1440-dark: focusable=17 stops=17 unreached=0 outlineMissing=0 unnamed=0
+keys projects-1440-dark: focusable=26 stops=26 unreached=0 outlineMissing=0 unnamed=0
+keys projects-list-1440-dark: focusable=26 stops=26 unreached=0 outlineMissing=0 unnamed=0
+keys jobs-1440-dark: focusable=24 stops=24 unreached=0 outlineMissing=0 unnamed=0
+keys jobs-960-dark: focusable=24 stops=24 unreached=0 outlineMissing=0 unnamed=0
+keys materials-1440-dark: focusable=32 stops=32 unreached=0 outlineMissing=0 unnamed=0
+keys delivery-1440-dark: focusable=21 stops=21 unreached=0 outlineMissing=0 unnamed=0
+keys settings-1440-dark: focusable=15 stops=15 unreached=0 outlineMissing=0 unnamed=0
+keys workbench-brief-1440-dark: focusable=37 stops=37 unreached=0 outlineMissing=0 unnamed=0
+keys workbench-storyboard-1440-dark: focusable=34 stops=34 unreached=0 outlineMissing=0 unnamed=0
+keys workbench-animation-1440-dark: focusable=40 stops=40 unreached=0 outlineMissing=0 unnamed=0
+keys workbench-timeline-1440-dark: focusable=36 stops=36 unreached=0 outlineMissing=0 unnamed=0
+focus checks: initial=tool.close inOverlay=true escape=tool.checks close=tool.checks trapVisited=5/5 escaped=false
+focus candidate: initial=tool.close inOverlay=true escape=tool.candidate close=tool.candidate trapVisited=2/2 escaped=false
+focus assistant: initial=assistant.close inOverlay=true escape=assistant.open close=assistant.open
+focus menu: initial=project.menu.close inOverlay=true escape=project.menu close=project.menu
+motion normal: drawer anim=overlay-enter/0.18s entering=true button transition=0.12s, 0.12s, 0.12s
+motion re-render: entering=false themeToggle entering=false
+motion reduced: drawer anim=overlay-enter/1e-05s button transition=1e-05s
