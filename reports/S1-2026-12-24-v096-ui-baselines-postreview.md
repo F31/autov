@@ -30,3 +30,11 @@
 - 需定位 WebView2 CDP 像素级抖动根因（候选：`is-entering` overlay 动画在背景窗口未推进/部分合成、1px subpixel 抗锯齿、GPU 合成非确定）；可考虑启用 `prefers-reduced-motion` 的捕获模式或固定动画终态 `getAnimations().finish()` 后再截图，但不得放宽真实 UI 回归。
 - **axe/a11y 未重跑**（本轮被 gate 稳定性阻塞）。
 - 真正 playhead 帧映射、GC 预览缓存失效、字体注册表仍未完成。
+
+## 2026-12-24 15:xx 根因诊断（未提交修复）
+
+- 手动定位 checks-open 1920×1277：`:focus-visible` 环在自动聚焦的 tool.close 上随 CDP 输入模态随机显示。用真实 Tab + Shift+Tab 强制显示后，与 baseline 的 718px 差缩到 27px。
+- 剩余 27px 是 drawer 自定义 8px scrollbar thumb 的 1px 竖线（x≈1891, y94–120），15s 延时截图完全相同（不随时间收敛），属渲染抖动而非焦点。
+- 给 capture 增加 `ensureKeyboardFocusRing` 后重拍并 gate4：**18 regressions / 147 same / 21 noise**，projects-list 底部 1px 横线 1846px 也重现；更差，已回退脚本与基线（保留 1d06132 gate3 的 9 regressions 状态）。
+- 结论：不要接受该规则。下一方案：capture-only 隐藏/固定 scrollbar（需重拍并记录差异），或对“1px border/scrollbar 抖动”做最小 per-screenshot allowlist，不能放宽全局阈值。
+- 当前 git 基线回到 1d06132；gate4 输出在 target/ui-postreview-visual-diff4（未提交）。
