@@ -1484,3 +1484,64 @@ fn brand_pack_manifest_loads_with_declarative_brand_assets() {
     .expect_err("unknown executable field must be rejected");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
+
+#[test]
+fn scenario_kit_manifest_loads_pinned_references_and_rejects_duplicates() {
+    use autov_contracts::ids::KnowledgeEntryId;
+    use autov_contracts::scenario_kit::{
+        ComponentPackPin, RecipePackRef, ScenarioKitManifest, SkillPackRef,
+        SCENARIO_KIT_SCHEMA_VERSION,
+    };
+    use autov_contracts::template_pack::TemplatePackPin;
+
+    let component = manifest();
+    let kit = ScenarioKitManifest {
+        schema_version: SCENARIO_KIT_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-scenario").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        license: component.license.clone(),
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        templates: vec![TemplatePackPin {
+            pack_id: PackId::new("pack-template").expect("pack id"),
+            version: "1.0.0".to_owned(),
+            template_id: "title-card".to_owned(),
+        }],
+        components: vec![ComponentPackPin {
+            pack_id: component.pack_id.clone(),
+            version: component.version.clone(),
+            component_id: "card".to_owned(),
+        }],
+        knowledge_refs: vec![KnowledgeEntryId::new("kb-1").expect("knowledge id")],
+        skills: vec![SkillPackRef {
+            skill_id: "skill-1".to_owned(),
+            version: "1.0.0".to_owned(),
+        }],
+        recipes: vec![RecipePackRef {
+            recipe_id: "recipe-1".to_owned(),
+            version: "1.0.0".to_owned(),
+        }],
+        review_rule_refs: vec![KnowledgeEntryId::new("review-1").expect("review id")],
+        examples: Vec::new(),
+    };
+    let bytes = serde_json::to_vec(&kit).expect("scenario kit json");
+    let loaded = ScenarioKitManifest::from_json_bytes(&bytes).expect("load scenario kit");
+    assert_eq!(loaded, kit);
+    assert_eq!(
+        loaded.canonical_hash().expect("hash"),
+        kit.canonical_hash().expect("hash")
+    );
+    let mut duplicate = kit.clone();
+    duplicate.recipes.push(kit.recipes[0].clone());
+    assert!(duplicate.validate().is_err());
+    let mut no_payload = kit.clone();
+    no_payload.templates.clear();
+    no_payload.components.clear();
+    assert!(no_payload.validate().is_err());
+    let mut value = serde_json::to_value(&kit).expect("scenario kit value");
+    value["script"] = serde_json::json!("network or arbitrary code");
+    let error = ScenarioKitManifest::from_json_bytes(
+        &serde_json::to_vec(&value).expect("forged scenario kit json"),
+    )
+    .expect_err("unknown executable field must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}

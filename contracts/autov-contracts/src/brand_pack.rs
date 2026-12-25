@@ -10,18 +10,11 @@ use crate::composition::Color;
 use crate::content::{AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::PackId;
+pub use crate::template_pack::TemplatePackPin;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 pub const BRAND_PACK_SCHEMA_VERSION: u32 = 1;
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TemplatePackPin {
-    pub pack_id: PackId,
-    pub version: String,
-    pub template_id: String,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

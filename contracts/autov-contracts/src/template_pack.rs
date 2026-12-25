@@ -18,6 +18,14 @@ use std::collections::BTreeSet;
 
 pub const TEMPLATE_PACK_SCHEMA_VERSION: u32 = 1;
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TemplatePackPin {
+    pub pack_id: PackId,
+    pub version: String,
+    pub template_id: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TemplateAspectRatio {
