@@ -142,11 +142,94 @@ impl RationalTime {
     pub fn compare_exact(self, other: Self) -> Result<Ordering, TimeError> {
         compare_time(self, other)
     }
+
+    pub fn checked_mul_ratio(self, numerator: u64, denominator: u64) -> Result<Self, TimeError> {
+        validate_time(self)?;
+        if denominator == 0 {
+            return Err(TimeError::InvalidTimebase);
+        }
+        if numerator == 0 || self.ticks == 0 {
+            return Ok(Self::zero());
+        }
+        let mut numerator_value = i128::from(self.ticks)
+            .checked_mul(i128::from(self.timebase_num))
+            .and_then(|value| value.checked_mul(i128::from(numerator)))
+            .ok_or(TimeError::Overflow)?;
+        let mut denominator_value = i128::from(self.timebase_den)
+            .checked_mul(i128::from(denominator))
+            .ok_or(TimeError::Overflow)?;
+        let divisor = gcd_i128(numerator_value, denominator_value);
+        numerator_value /= divisor;
+        denominator_value /= divisor;
+        Ok(Self::new(
+            i64::try_from(numerator_value).map_err(|_| TimeError::Overflow)?,
+            1,
+            u64::try_from(denominator_value).map_err(|_| TimeError::Overflow)?,
+        )?)
+    }
 }
 
 impl Default for RationalTime {
     fn default() -> Self {
         Self::zero()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PlaybackSpeed {
+    pub numerator: u32,
+    pub denominator: u32,
+}
+
+impl Default for PlaybackSpeed {
+    fn default() -> Self {
+        Self {
+            numerator: 1,
+            denominator: 1,
+        }
+    }
+}
+
+impl PlaybackSpeed {
+    pub fn new(numerator: u32, denominator: u32) -> Result<Self, TimeError> {
+        let speed = Self {
+            numerator,
+            denominator,
+        };
+        speed.validate()?;
+        Ok(speed)
+    }
+
+    pub fn validate(&self) -> Result<(), TimeError> {
+        if self.numerator == 0 || self.denominator == 0 {
+            return Err(TimeError::InvalidSpeed);
+        }
+        Ok(())
+    }
+
+    /// A source interval of this length occupies this much timeline time.
+    pub fn timeline_duration(&self, source: TimeInterval) -> Result<RationalTime, TimeError> {
+        self.validate()?;
+        source
+            .duration()?
+            .checked_mul_ratio(u64::from(self.denominator), u64::from(self.numerator))
+    }
+
+    pub fn source_elapsed_to_timeline(
+        &self,
+        elapsed: RationalTime,
+    ) -> Result<RationalTime, TimeError> {
+        self.validate()?;
+        elapsed.checked_mul_ratio(u64::from(self.denominator), u64::from(self.numerator))
+    }
+
+    pub fn timeline_elapsed_to_source(
+        &self,
+        elapsed: RationalTime,
+    ) -> Result<RationalTime, TimeError> {
+        self.validate()?;
+        elapsed.checked_mul_ratio(u64::from(self.numerator), u64::from(self.denominator))
     }
 }
 
@@ -212,6 +295,7 @@ pub enum TimeError {
     OverlappingFrames,
     NoCoveringFrame,
     InvalidSampleRate,
+    InvalidSpeed,
     UnsortedPulses,
     OverlappingPulses,
     PulseOutOfRange,
@@ -231,6 +315,7 @@ impl fmt::Display for TimeError {
             Self::OverlappingFrames => "VFR display frames overlap",
             Self::NoCoveringFrame => "no VFR display frame covers the target time",
             Self::InvalidSampleRate => "audio sample rate must be positive",
+            Self::InvalidSpeed => "playback speed numerator and denominator must be positive",
             Self::UnsortedPulses => "audio pulses must be sorted by start sample",
             Self::OverlappingPulses => "audio pulses overlap",
             Self::PulseOutOfRange => "audio pulse exceeds the sample buffer",
@@ -385,6 +470,17 @@ fn gcd(mut left: u64, mut right: u64) -> u64 {
         right = remainder;
     }
     left
+}
+
+fn gcd_i128(mut left: i128, mut right: i128) -> i128 {
+    left = left.abs();
+    right = right.abs();
+    while right != 0 {
+        let remainder = left % right;
+        left = right;
+        right = remainder;
+    }
+    left.max(1)
 }
 
 fn lcm(left: u64, right: u64) -> Option<u64> {
