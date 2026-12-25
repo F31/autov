@@ -1,8 +1,11 @@
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::document_import::{
-    DocumentImportLoss, DocumentImportLossKind, DocumentImportReport, DocumentPageMode,
-    DocumentPageRecord, DocumentRendererEvidence, DocumentSourceKind,
-    DOCUMENT_IMPORT_REPORT_SCHEMA_VERSION,
+    DocumentAnimationSupport, DocumentImportLoss, DocumentImportLossKind, DocumentImportReport,
+    DocumentNotesSupport, DocumentObjectEditability, DocumentObjectKind, DocumentObjectSourceRef,
+    DocumentPageMode, DocumentPageObject, DocumentPageRecord, DocumentPageRepresentation,
+    DocumentRendererEvidence, DocumentRepresentationKind, DocumentSemanticsSupport,
+    DocumentSourceKind, DocumentStructureSupport, DocumentSupport, DocumentTextSupport,
+    DocumentVisualSupport, DOCUMENT_IMPORT_REPORT_SCHEMA_VERSION,
 };
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::AssetId;
@@ -27,8 +30,17 @@ fn sample_report() -> DocumentImportReport {
             source_page_number: 1,
             width_points: 960,
             height_points: 540,
-            page_blob_hash: ContentHash::from_bytes(b"page blob"),
+            source_content_hash: ContentHash::from_bytes(b"source page content"),
             page_mode: DocumentPageMode::VisualOnly,
+            representations: vec![DocumentPageRepresentation {
+                kind: DocumentRepresentationKind::FullResolution,
+                blob_hash: ContentHash::from_bytes(b"rendered page blob"),
+                width_px: 1920,
+                height_px: 1080,
+                media_type: "image/png".to_owned(),
+            }],
+            residual_background_blob_hash: None,
+            objects: Vec::new(),
             notes: Some("speaker notes".to_owned()),
             audio: Vec::new(),
             timing: None,
@@ -36,21 +48,44 @@ fn sample_report() -> DocumentImportReport {
         }],
         losses: Vec::new(),
         external_links: Vec::new(),
-        full_support: true,
+        support: DocumentSupport {
+            structure: DocumentStructureSupport::Full,
+            visual: DocumentVisualSupport::Available,
+            text: DocumentTextSupport::Full,
+            semantics: DocumentSemanticsSupport::None,
+            animation: DocumentAnimationSupport::Ignored,
+            notes: DocumentNotesSupport::Full,
+        },
     }
 }
 
-fn loss() -> DocumentImportLoss {
+fn loss(kind: DocumentImportLossKind, pointer: &str) -> DocumentImportLoss {
     DocumentImportLoss {
-        kind: DocumentImportLossKind::MissingFont,
-        pointer: "/pages/0/objects/3/font".to_owned(),
-        detail: "font not installed".to_owned(),
-        recovery: Some("install the reviewed font or use a declared fallback".to_owned()),
+        kind,
+        pointer: pointer.to_owned(),
+        detail: "fixture loss detail".to_owned(),
+        recovery: Some("fixture recovery".to_owned()),
+    }
+}
+
+fn sample_native_object() -> DocumentPageObject {
+    DocumentPageObject {
+        object_id: "slide1-shape17".to_owned(),
+        kind: DocumentObjectKind::Text,
+        editability: DocumentObjectEditability::NativeEditable,
+        source_ref: DocumentObjectSourceRef {
+            package_part: "ppt/slides/slide1.xml".to_owned(),
+            shape_id: "17".to_owned(),
+            shape_name: Some("Title 1".to_owned()),
+            paragraph_range: None,
+            run_range: None,
+        },
+        losses: Vec::new(),
     }
 }
 
 #[test]
-fn document_report_requires_renderer_and_zero_losses_for_full_support() {
+fn document_report_requires_renderer_and_representation_for_visual_claims() {
     assert!(sample_report().validate().is_ok());
 
     let mut no_renderer = sample_report();
@@ -59,19 +94,45 @@ fn document_report_requires_renderer_and_zero_losses_for_full_support() {
         no_renderer.validate().expect_err("no renderer").code,
         ErrorCode::ValidationFailed
     );
-    let mut report_loss = sample_report();
-    report_loss.losses.push(loss());
-    assert!(report_loss.validate().is_err());
 
-    let mut page_loss = sample_report();
-    page_loss.pages[0].losses.push(loss());
-    assert!(page_loss.validate().is_err());
+    let mut no_representation = sample_report();
+    no_representation.pages[0].representations.clear();
+    assert!(no_representation.validate().is_err());
+
+    let mut no_renderer_no_visual = sample_report();
+    no_renderer_no_visual.renderer = None;
+    no_renderer_no_visual.support.visual = DocumentVisualSupport::Unavailable;
+    no_renderer_no_visual.pages[0].representations.clear();
+    assert!(no_renderer_no_visual.validate().is_ok());
 
     let mut external = sample_report();
     external
         .external_links
         .push("https://example.invalid".to_owned());
-    assert!(external.validate().is_err());
+    external.support.visual = DocumentVisualSupport::Degraded;
+    assert!(external.validate().is_ok());
+}
+
+#[test]
+fn mixed_page_requires_residual_background_and_native_object() {
+    let mut mixed = sample_report();
+    mixed.pages[0].page_mode = DocumentPageMode::Mixed;
+    mixed.pages[0].objects.push(sample_native_object());
+    mixed.pages[0].residual_background_blob_hash = Some(ContentHash::from_bytes(b"residual page"));
+    mixed.support.semantics = DocumentSemanticsSupport::Subset;
+    assert!(mixed.validate().is_ok());
+
+    let mut no_residual = mixed.clone();
+    no_residual.pages[0].residual_background_blob_hash = None;
+    assert!(no_residual.validate().is_err());
+
+    let mut visual_only = sample_report();
+    visual_only.pages[0].objects.push(sample_native_object());
+    assert!(visual_only.validate().is_err());
+
+    let mut unsupported = sample_report();
+    unsupported.pages[0].page_mode = DocumentPageMode::Unsupported;
+    assert!(unsupported.validate().is_err());
 }
 
 #[test]
@@ -87,15 +148,19 @@ fn document_report_validates_page_identity_dimensions_and_loss_pointer() {
     let mut report = sample_report();
     report.losses.push(DocumentImportLoss {
         pointer: String::new(),
-        ..loss()
+        ..loss(DocumentImportLossKind::MissingFont, "ignored")
     });
     assert!(report.validate().is_err());
 
     let mut report = sample_report();
-    report.full_support = false;
-    report.losses.push(loss());
     report
-        .external_links
-        .push("https://example.invalid".to_owned());
-    assert!(report.validate().is_ok());
+        .losses
+        .push(loss(DocumentImportLossKind::MissingFont, "/pages/0/fonts"));
+    report.support.visual = DocumentVisualSupport::Degraded;
+    report.support.animation = DocumentAnimationSupport::Full;
+    report.pages[0].losses.push(loss(
+        DocumentImportLossKind::AnimationDowngraded,
+        "/pages/0/timing",
+    ));
+    assert!(report.validate().is_err());
 }
