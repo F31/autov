@@ -1,8 +1,13 @@
 # ADR: 文档导入的单一页面权威、双链与对象级可编辑声明
 
-- 状态：Proposed（方向已确认；具体第三方依赖与构建尚未批准）
+- 状态：Superseded（仅保留为将来可选文档视觉导入包的参考；不进入 Base 4.3/5.8）
 - 日期：2026-12-25
 - 关联：4.3、5.8、S1-2026-12-25-v096-document-import-contract.md
+
+> 2026-12-25 产品范围决定：Base 不要求保留 PDF/PPTX 原始页面视觉。
+> Base 只把 PDF/PPTX 作为内容来源，提取文字/大纲/备注后生成原生视频场景。
+> 本 ADR 的 PDFium + LibreOffice + 页面残页混编方案延期为 Base 外的可选文档视觉导入包。
+> 当前范围见 `ADR-2026-12-25-v096-document-content-only-scope.md`。
 
 ## 背景
 

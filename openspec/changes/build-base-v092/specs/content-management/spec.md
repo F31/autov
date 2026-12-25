@@ -21,8 +21,8 @@ Content SHALL 以 SourceAsset、MediaAsset、DatasetAsset、Artifact、Represent
 - **THEN** 编译器要求 Original 或合格 Mezzanine
 - **AND** 不以 Proxy 冒充正式输入
 
-### Requirement: 显式导入与文档损失报告
-导入 SHALL 以 ImportSession 完成安全检查、类型识别、哈希、解析和必要表示登记，并产生 ImportReport；导入 MUST NOT 自动创建项目、Revision、分析或生产 Job。PPTX/PDF 默认混合模式且逐页标记 visual_only、editable 或 mixed，缺失字体、动画降级、复杂对象、外链与不支持特性 MUST 明确报告；无可信页面渲染器时不得声明完整支持。
+### Requirement: 显式导入与文档内容提取报告
+导入 SHALL 以 ImportSession 完成安全检查、类型识别、哈希、解析和必要表示登记，并产生 ImportReport；导入 MUST NOT 自动创建项目、Revision、分析或生产 Job。PPTX/PDF 仅作为内容来源：提取正文、标题/大纲层级、备注、页码/段落来源定位与未能提取的内容；MUST NOT 生成原页面视觉、逐页 visual_only/editable/mixed 标记或依赖 PDF/PPTX 页面渲染器。文档版式、字体、动画、图表/复杂对象与媒体不进入原生可编辑对象，未提取内容 MUST 明确报告为内容损失。
 
 #### Scenario: 仅导入不启动生产
 - **GIVEN** 用户导入一个 PPTX 文件
@@ -54,11 +54,12 @@ Content SHALL 以 SourceAsset、MediaAsset、DatasetAsset、Artifact、Represent
 - **THEN** 导入以包含行号/列名的结构化诊断失败，不登记 DatasetAsset 或 ImportReport
 - **AND** 不静默删除异常行或把异常行当作成功快照
 
-#### Scenario: 复杂幻灯片降级可见
-- **GIVEN** 一份 PPTX 包含 SmartArt、缺失字体和不支持的动画
-- **WHEN** 用户导入并查看报告
-- **THEN** 每页标明 visual_only、editable 或 mixed
-- **AND** 缺失字体、被扁平化对象与动画降级均列为损失项
+#### Scenario: 文档内容提取保留层级与备注
+- **GIVEN** 一份 PPTX 包含多级标题、正文、备注、SmartArt 与动画
+- **WHEN** 用户导入文档内容并查看报告
+- **THEN** 系统产出正文、标题/大纲层级、可定位到页/段落的来源与备注
+- **AND** 不生成页面图片或 visual_only/editable/mixed 标记
+- **AND** 未提取的版式、SmartArt、字体与动画列为内容损失，不宣称完整支持
 
 ### Requirement: 授权直链安全导入
 用户主动输入的 HTTP/HTTPS 文件直链 SHALL 仅在确认下载目的与访问/使用权后，经受控 OperationPlan 下载、探测和登记；系统 MUST 拒绝非 HTTP(S)、私网/环回/链路本地/元数据地址、未授权重定向与 DNS rebinding，并在每次重定向和重连时复验目的地；失败、取消或超限 MUST NOT 登记 ready 资产，签名 URL 与凭据 MUST NOT 进入普通日志。

@@ -17,7 +17,7 @@ pub mod composition_dsl;
 pub mod content;
 pub mod content_library;
 pub mod delivery;
-pub mod document_import;
+pub mod document_content;
 pub mod draft;
 pub mod editability;
 pub mod editor;

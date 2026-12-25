@@ -319,14 +319,14 @@ Composition 查询 SHALL 仅支持显式存在的对象 ID、组件 stable_subob
 - **THEN** 系统预览将转为原生对象的内容、丢失的参数关系与不可恢复项
 - **AND** 只有确认后才以新 Revision 提交，旧修订仍可重新展开
 
-### Requirement: 视觉页覆盖编辑
-文档视觉页 SHALL 通过 Composition 命令添加保留原页面 Blob 与裁剪区域的覆盖层，支持矩形遮罩、可编辑文字或图片、区域放大、高亮与撤销；界面与报告 MUST 标明为覆盖编辑而非源对象恢复，不承诺复杂背景无痕删除。
+### Requirement: 原生画面视觉覆盖编辑
+原生 Scene/Layer、图片或视频帧的视觉覆盖 SHALL 通过 Composition 命令添加独立覆盖层，支持裁剪/遮罩、可编辑文字或图片、区域放大、高亮与撤销；不依赖文档页面视觉导入，不改变底层场景、图片或视频 Representation；界面与报告 MUST 标明为覆盖编辑而非源对象恢复。
 
-#### Scenario: 覆盖编辑不修改原页面
-- **GIVEN** 项目引用了一张 visual_only 的课件页
-- **WHEN** 用户添加遮罩和文字覆盖
+#### Scenario: 覆盖编辑不修改底层素材
+- **GIVEN** 项目中的一个原生 Scene 引用了背景图片或视频帧
+- **WHEN** 用户添加裁剪、遮罩和文字覆盖
 - **THEN** 系统创建新 Revision 保存覆盖层参数
-- **AND** 原页面 Blob 与导入报告保持不变
+- **AND** 底层 Scene、图片或视频 Representation 的内容哈希保持不变
 
 ### Requirement: 创作包、数据组件与 2.5D
 Template、Brand、Component 与 ScenarioKit 包 MUST 版本化并带哈希、Slot Schema、许可与允许特性；实例覆盖与数据快照由 Revision 持有，升级须 diff 与显式采用。数据组件 MUST 使用类型化数据快照与稳定键，并对缺失、重复、单位、NaN 返回诊断；2.5D MUST 复用主 2D Renderer 并标明示意，不得声称真实深度或通过 3D 门禁。

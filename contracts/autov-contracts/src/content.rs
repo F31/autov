@@ -298,7 +298,7 @@ pub struct ImportFormatReport {
     #[serde(default)]
     pub warnings: Vec<String>,
     #[serde(default)]
-    pub document_report: Option<crate::document_import::DocumentImportReport>,
+    pub document_content_report: Option<crate::document_content::DocumentContentReport>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
