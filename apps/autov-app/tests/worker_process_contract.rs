@@ -58,6 +58,8 @@ fn compose_request() -> MediaComposeRequest {
         video_codec: "libopenh264".to_owned(),
 
         mux_timing: None,
+
+        audio_input_path: None,
     }
 }
 
@@ -96,6 +98,8 @@ fn compose_720p_request(
         video_codec: "libopenh264".to_owned(),
 
         mux_timing: None,
+
+        audio_input_path: None,
     }
 }
 

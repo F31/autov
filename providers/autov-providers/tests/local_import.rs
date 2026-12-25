@@ -420,6 +420,8 @@ fn local_video_import_generates_proxy_and_thumbnail() {
                 video_codec: "libopenh264".to_owned(),
 
                 mux_timing: None,
+
+                audio_input_path: None,
             },
             &CancelToken::new(),
         )

@@ -528,6 +528,8 @@ mod tests {
             video_codec: "libopenh264".to_owned(),
 
             mux_timing: None,
+
+            audio_input_path: None,
         };
         let resolved = resolve_worker_task(
             vec![WorkerInputHandle::Directory {
@@ -560,6 +562,8 @@ mod tests {
             video_codec: "libopenh264".to_owned(),
 
             mux_timing: None,
+
+            audio_input_path: None,
         };
         relative.frames_dir = "input-frames".to_owned();
         let error = resolve_worker_task(

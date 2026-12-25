@@ -100,6 +100,8 @@ fn compose_request(
         video_codec: codec.to_owned(),
 
         mux_timing: None,
+
+        audio_input_path: None,
     }
 }
 
@@ -511,6 +513,8 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         video_codec: "libopenh264".to_owned(),
 
         mux_timing: None,
+
+        audio_input_path: None,
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())
@@ -588,4 +592,69 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     );
     assert_eq!(error.stage.as_deref(), Some("media.probe"));
     println!("corrupt probe: code={:?}", error.code);
+}
+
+#[test]
+fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
+    let Some((_ffmpeg_path, _ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg audio mux integration test"
+        );
+        return;
+    };
+    let dir = TempDir::new("real-audio-mux");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render real frames");
+    let wav_path = dir.path().join("tone.wav");
+    write_pcm_wav(&wav_path, 48_000, 9_600);
+    let frames = FrameRange {
+        first_frame: rendered.first_frame,
+        end_frame_exclusive: rendered.first_frame + rendered.frame_count,
+        frame_count: rendered.frame_count,
+    };
+    let samples = autov_contracts::time::SampleRange {
+        first_sample: 0,
+        end_sample_exclusive: 9_600,
+        sample_count: 9_600,
+    };
+    let timing = mux_timestamp_plan(
+        frames,
+        samples,
+        Fps::new(30, 1).expect("fps"),
+        48_000,
+        0,
+        0,
+    )
+    .expect("mux timing");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let output_path = dir.path().join("out-audio.mp4");
+    let request = MediaComposeRequest {
+        frames_dir: rendered.output_dir,
+        frame_pattern: rendered.frame_pattern,
+        first_frame: rendered.first_frame,
+        frame_count: rendered.frame_count,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: rendered.width,
+        height: rendered.height,
+        output_path: output_path.to_string_lossy().into_owned(),
+        video_codec: "libopenh264".to_owned(),
+        mux_timing: Some(timing),
+        audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
+    };
+    let composed = provider
+        .compose_frames(&request, &CancelToken::new())
+        .expect("compose frames and audio into mp4");
+    assert_eq!(composed.frame_count, 6);
+    let (source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(&MediaProbeRequest { source }, &CancelToken::new())
+        .expect("probe audio mux output");
+    assert!(probed.has_video);
+    assert!(probed.has_audio);
+    assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
+    assert_eq!(probed.sample_rate, Some(48_000));
 }

@@ -24,6 +24,7 @@ use std::time::Duration;
 /// The only approved software H.264 encoder for M0. No other encoder name is
 /// silently substituted when unavailable.
 pub const APPROVED_VIDEO_ENCODER: &str = "libopenh264";
+pub const APPROVED_AUDIO_ENCODER: &str = "aac";
 
 const TOOLS_STAGE: &str = "media.tools";
 const COMPOSE_STAGE: &str = "media.compose";
@@ -133,7 +134,7 @@ impl MediaComposeProvider for FfmpegMediaProvider {
         if cancel.is_cancelled() {
             return Err(cancelled(COMPOSE_STAGE));
         }
-        verify_approved_encoder(&self.ffmpeg, cancel)?;
+        verify_approved_encoder(&self.ffmpeg, request.audio_input_path.is_some(), cancel)?;
         if cancel.is_cancelled() {
             return Err(cancelled(COMPOSE_STAGE));
         }
@@ -171,7 +172,7 @@ impl MediaComposeProvider for FfmpegMediaProvider {
         let temp_path = canonical_parent.join(temp_name);
 
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
-        let args = vec![
+        let mut args = vec![
             os_arg("-nostdin"),
             os_arg("-y"),
             os_arg("-hide_banner"),
@@ -183,7 +184,35 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             os_arg(request.first_frame.to_string()),
             os_arg("-i"),
             os_arg(pattern_path.as_os_str()),
-            os_arg("-an"),
+        ];
+        if let Some(audio_input_path) = request.audio_input_path.as_deref() {
+            let timing = request.mux_timing.as_ref().ok_or_else(|| {
+                CoreError::validation("audio input requires an explicit mux timing plan")
+                    .with_stage(COMPOSE_STAGE)
+            })?;
+            let audio_filter = format!(
+                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS",
+                timing.audio_timing.presentation.first_sample,
+                timing.audio_timing.presentation.end_sample_exclusive
+            );
+            args.extend([
+                os_arg("-i"),
+                os_arg(audio_input_path),
+                os_arg("-map"),
+                os_arg("0:v:0"),
+                os_arg("-map"),
+                os_arg("1:a:0"),
+                os_arg("-c:a"),
+                os_arg(APPROVED_AUDIO_ENCODER),
+                os_arg("-b:a"),
+                os_arg("192k"),
+                os_arg("-af"),
+                os_arg(audio_filter),
+            ]);
+        } else {
+            args.push(os_arg("-an"));
+        }
+        args.extend([
             os_arg("-frames:v"),
             os_arg(request.frame_count.to_string()),
             os_arg("-c:v"),
@@ -199,7 +228,7 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             os_arg("-f"),
             os_arg("mp4"),
             os_arg(temp_path.as_os_str()),
-        ];
+        ]);
         let output = match run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &args,
@@ -324,6 +353,18 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
     if request.frame_count == 0 {
         return Err(CoreError::validation("frame_count must be positive").with_stage(COMPOSE_STAGE));
     }
+    if let Some(audio_input_path) = &request.audio_input_path {
+        if audio_input_path.trim().is_empty() {
+            return Err(CoreError::validation("audio_input_path must not be empty")
+                .with_stage(COMPOSE_STAGE));
+        }
+        if request.mux_timing.is_none() {
+            return Err(
+                CoreError::validation("audio input requires an explicit mux timing plan")
+                    .with_stage(COMPOSE_STAGE),
+            );
+        }
+    }
     request
         .first_frame
         .checked_add(request.frame_count)
@@ -373,7 +414,11 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
     Ok(())
 }
 
-fn verify_approved_encoder(ffmpeg: &Path, cancel: &CancelToken) -> CoreResult<()> {
+fn verify_approved_encoder(
+    ffmpeg: &Path,
+    audio_required: bool,
+    cancel: &CancelToken,
+) -> CoreResult<()> {
     let args = vec![
         os_arg("-nostdin"),
         os_arg("-hide_banner"),
@@ -419,6 +464,20 @@ fn verify_approved_encoder(ffmpeg: &Path, cancel: &CancelToken) -> CoreResult<()
         .with_suggestion(
             "install an approved FFmpeg build that includes libopenh264 or update the plan's approved capability",
         ));
+    }
+    if audio_required
+        && !listing
+            .lines()
+            .any(|line| line.split_whitespace().nth(1) == Some(APPROVED_AUDIO_ENCODER))
+    {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            format!(
+                "the configured FFmpeg build does not provide the approved audio encoder {APPROVED_AUDIO_ENCODER}; no substitute encoder is used"
+            ),
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_suggestion("install an approved FFmpeg build that includes AAC or update the plan's approved capability"));
     }
     Ok(())
 }

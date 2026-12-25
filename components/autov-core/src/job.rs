@@ -849,6 +849,7 @@ fn execute_node(
                 output_path: output_path.to_string_lossy().into_owned(),
                 video_codec: spec.video_codec.clone(),
                 mux_timing: spec.mux_timing,
+                audio_input_path: None,
             };
             let result = providers
                 .media_compose

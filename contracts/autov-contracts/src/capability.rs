@@ -273,6 +273,8 @@ pub struct MediaComposeRequest {
     pub video_codec: String,
     #[serde(default)]
     pub mux_timing: Option<MuxTimestampPlan>,
+    #[serde(default)]
+    pub audio_input_path: Option<String>,
 }
 
 /// Plan-time part of a media compose node. Runtime-only staging and output
