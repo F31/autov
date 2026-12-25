@@ -123,7 +123,7 @@ pub fn run_job(
         ));
     }
     let order = topological_order(&plan.contract.graph)?;
-    let mut rendered: Option<RenderedFrames> = None;
+    let mut rendered: Vec<RenderedFrames> = Vec::new();
     let mut stage_dirs: Vec<PathBuf> = Vec::new();
 
     for (index, node_id) in order.iter().enumerate() {
@@ -418,12 +418,76 @@ fn single_rendered_frame_path(frames: &RenderedFrames, frame_index: u64) -> Core
     Ok(Path::new(&frames.output_dir).join(file_name))
 }
 
+fn combine_rendered_segments(
+    segments: &[RenderedFrames],
+    stage_dir: &Path,
+    spec: &autov_contracts::capability::MediaEncodeSpec,
+) -> CoreResult<RenderedFrames> {
+    if segments.is_empty() {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "media compose has no preceding rendered frame sequence",
+        ));
+    }
+    if segments.len() == 1 {
+        return Ok(segments[0].clone());
+    }
+    let mut sorted = segments.to_vec();
+    sorted.sort_by_key(|segment| segment.first_frame);
+    let mut cursor = spec.first_frame;
+    for segment in &sorted {
+        if segment.width != spec.width || segment.height != spec.height {
+            return Err(CoreError::validation(
+                "rendered segment dimensions do not match the media compose spec",
+            ));
+        }
+        if segment.first_frame != cursor {
+            return Err(CoreError::validation(
+                "rendered segments do not form a contiguous frame range",
+            ));
+        }
+        cursor = cursor
+            .checked_add(segment.frame_count)
+            .ok_or_else(|| CoreError::validation("rendered segment frame range overflow"))?;
+    }
+    let expected_end = spec
+        .first_frame
+        .checked_add(spec.frame_count)
+        .ok_or_else(|| CoreError::validation("media compose frame range overflow"))?;
+    if cursor != expected_end {
+        return Err(CoreError::validation(
+            "rendered segments do not cover the media compose frame range",
+        ));
+    }
+    let output_dir = stage_dir.join("combined-frames");
+    fs::create_dir_all(&output_dir).map_err(io_error)?;
+    for segment in &sorted {
+        for offset in 0..segment.frame_count {
+            let frame_index = segment
+                .first_frame
+                .checked_add(offset)
+                .ok_or_else(|| CoreError::validation("rendered frame index overflow"))?;
+            let source = single_rendered_frame_path(segment, frame_index)?;
+            let destination = output_dir.join(format!("frame_{frame_index:06}.png"));
+            fs::copy(&source, &destination).map_err(io_error)?;
+        }
+    }
+    Ok(RenderedFrames {
+        output_dir: output_dir.to_string_lossy().into_owned(),
+        frame_pattern: "frame_%06d.png".to_owned(),
+        first_frame: spec.first_frame,
+        frame_count: spec.frame_count,
+        width: spec.width,
+        height: spec.height,
+    })
+}
+
 fn execute_node(
     providers: &Providers,
     blobs: &mut dyn BlobStore,
     clock: &dyn Clock,
     task: &NodeTask<'_>,
-    rendered: &mut Option<RenderedFrames>,
+    rendered: &mut Vec<RenderedFrames>,
     cancel: &CancelToken,
     limits: &ResourceLimits,
 ) -> CoreResult<NodeExecution> {
@@ -475,7 +539,7 @@ fn execute_node(
                 };
                 return Ok(NodeExecution::Final { artifact });
             }
-            *rendered = Some(frames);
+            rendered.push(frames);
             Ok(NodeExecution::Intermediate)
         }
         NodeParameters::MediaCompose { spec } => {
@@ -485,12 +549,7 @@ fn execute_node(
                     "a media compose node must be final in the M0 graph",
                 ));
             }
-            let frames = rendered.as_ref().ok_or_else(|| {
-                CoreError::new(
-                    ErrorCode::MissingInput,
-                    "media compose has no preceding rendered frame sequence",
-                )
-            })?;
+            let frames = combine_rendered_segments(rendered, stage_dir, spec)?;
             if frames.first_frame != spec.first_frame
                 || frames.frame_count != spec.frame_count
                 || frames.width != spec.width

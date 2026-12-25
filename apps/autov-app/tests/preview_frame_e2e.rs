@@ -133,7 +133,7 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         other => panic!("unexpected project create response: {other:?}"),
     };
     let commands_path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/m0-demo-commands.json");
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/m0-two-scene-commands.json");
     let commands_bytes = std::fs::read(&commands_path).expect("demo command fixture");
     let commands: Vec<CompositionCommand> =
         serde_json::from_slice(&commands_bytes).expect("parse demo commands");
@@ -405,13 +405,13 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
     let out_of_range = PreviewFrameRequest {
         project_id: project_id.clone(),
         revision_id: applied.revision_id.clone(),
-        frame_index: 90,
+        frame_index: 999,
         fps: Fps::new(30, 1).expect("fps"),
         fonts: vec![
             font_resource("Noto Sans SC", &font_path.to_string_lossy()).expect("font resource")
         ],
         actor_id: "e2e".to_owned(),
-        request_key: "preview-e2e-frame-90".to_owned(),
+        request_key: "preview-e2e-frame-999".to_owned(),
     };
     match client
         .request(&HostRequest::PreviewFrame(out_of_range))
@@ -468,6 +468,22 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         unique_node_keys.sort();
         unique_node_keys.dedup();
         assert_eq!(unique_node_keys.len(), node_cache_keys.len());
+        let render_node_count = render_plan
+            .contract
+            .graph
+            .nodes
+            .iter()
+            .filter(|node| {
+                matches!(
+                    &node.parameters,
+                    autov_contracts::plan::NodeParameters::RenderScene2D { .. }
+                )
+            })
+            .count();
+        assert_eq!(
+            render_node_count, 2,
+            "two scene placements must produce two render segments"
+        );
         let whole_plan_key = autov_core::segment_cache::manifest_from_production_plan(&render_plan)
             .expect("whole plan manifest")
             .expect("render node")

@@ -1,0 +1,153 @@
+[
+  {
+    "command": "set_canvas",
+    "width": 640,
+    "height": 360,
+    "background": {
+      "r": 8,
+      "g": 13,
+      "b": 28,
+      "a": 255
+    }
+  },
+  {
+    "command": "add_scene",
+    "scene_id": "scene-1",
+    "duration": {
+      "ticks": 3,
+      "timebase_num": 1,
+      "timebase_den": 1
+    }
+  },
+  {
+    "command": "add_layer",
+    "scene_id": "scene-1",
+    "layer": {
+      "id": "card",
+      "transform": {
+        "x": 48.0,
+        "y": 48.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+        "rotation_deg": 0.0
+      },
+      "opacity": 1.0,
+      "content": {
+        "kind": "rect",
+        "width": 544.0,
+        "height": 264.0,
+        "color": {
+          "r": 30,
+          "g": 41,
+          "b": 59,
+          "a": 255
+        },
+        "corner_radius": 18.0
+      }
+    }
+  },
+  {
+    "command": "add_layer",
+    "scene_id": "scene-1",
+    "layer": {
+      "id": "title",
+      "transform": {
+        "x": 82.0,
+        "y": 92.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+        "rotation_deg": 0.0
+      },
+      "opacity": 1.0,
+      "content": {
+        "kind": "text",
+        "text": "Autov M0\n多场景动画视频工具",
+        "font_family": "Noto Sans SC",
+        "font_fallbacks": [],
+        "font_size": 58.0,
+        "color": {
+          "r": 248,
+          "g": 250,
+          "b": 252,
+          "a": 255
+        },
+        "max_width": 470.0,
+        "line_height": 72.0
+      }
+    }
+  },
+  {
+    "command": "add_animation",
+    "scene_id": "scene-1",
+    "animation": {
+      "id": "title-fade",
+      "target_id": "title",
+      "property": "opacity",
+      "keyframes": [
+        {
+          "time": {
+            "ticks": 0,
+            "timebase_num": 1,
+            "timebase_den": 1
+          },
+          "value": 0.0
+        },
+        {
+          "time": {
+            "ticks": 1,
+            "timebase_num": 1,
+            "timebase_den": 1
+          },
+          "value": 1.0
+        }
+      ]
+    }
+  },
+  {
+    "command": "add_scene",
+    "scene_id": "scene-2",
+    "duration": {
+      "ticks": 3,
+      "timebase_num": 1,
+      "timebase_den": 1
+    }
+  },
+  {
+    "command": "add_layer",
+    "scene_id": "scene-2",
+    "layer": {
+      "id": "card-2",
+      "transform": {
+        "x": 48.0,
+        "y": 48.0,
+        "scale_x": 1.0,
+        "scale_y": 1.0,
+        "rotation_deg": 0.0
+      },
+      "opacity": 1.0,
+      "content": {
+        "kind": "rect",
+        "width": 544.0,
+        "height": 264.0,
+        "color": {
+          "r": 30,
+          "g": 41,
+          "b": 59,
+          "a": 255
+        },
+        "corner_radius": 18.0
+      }
+    }
+  },
+  {
+    "command": "set_primary_placement",
+    "placement": {
+      "mode": "sequential",
+      "ordered_refs": [
+        "scene-1",
+        "scene-2"
+      ],
+      "constraints": []
+    }
+  }
+]

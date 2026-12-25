@@ -106,6 +106,28 @@ fn compile_render_basis(
     })
 }
 
+fn production_segment_ranges(
+    timeline: &autov_contracts::composition::ResolvedTimeline,
+    fps: Fps,
+    overall: FrameRange,
+) -> CoreResult<Vec<FrameRange>> {
+    let mut ranges = Vec::new();
+    let mut cursor = overall.first_frame;
+    for placement in &timeline.placements {
+        let interval = TimeInterval::new(placement.start, placement.end)?;
+        let range = frame_range(interval, fps)?;
+        if range.first_frame != cursor || range.frame_count == 0 {
+            return Ok(vec![overall]);
+        }
+        ranges.push(range);
+        cursor = range.end_frame_exclusive;
+    }
+    if ranges.len() < 2 || cursor != overall.end_frame_exclusive {
+        return Ok(vec![overall]);
+    }
+    Ok(ranges)
+}
+
 /// Pure compilation of the M0 fixed production recipe. It never runs software,
 /// touches the filesystem or writes storage; unavailable fonts/files are
 /// validated by the host/provider before execution.
@@ -140,6 +162,7 @@ pub fn compile_production_with_packs(
         .video_codec
         .clone()
         .unwrap_or_else(|| "libopenh264".to_owned());
+    let segment_ranges = production_segment_ranges(&timeline, input.fps, output_frames)?;
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
@@ -151,16 +174,35 @@ pub fn compile_production_with_packs(
         height,
         fonts: input.fonts.clone(),
     };
-    let render_node_id = NodeId::new("n1-render")?;
+    let mut render_node_ids = Vec::new();
+    let mut render_nodes = Vec::new();
+    for (index, range) in segment_ranges.iter().enumerate() {
+        let render_node_id = if index == 0 {
+            NodeId::new("n1-render")?
+        } else {
+            NodeId::new(format!("n1-render-{index:02}"))?
+        };
+        let mut segment_spec = render_spec.clone();
+        segment_spec.frame_range = *range;
+        let render_contract = OutputContract {
+            media_type: "image/png".to_owned(),
+            artifact_kind: ArtifactKind::Other,
+            width: Some(width),
+            height: Some(height),
+            fps: Some(input.fps),
+            frame_count: Some(range.frame_count),
+        };
+        render_nodes.push(GraphNode {
+            node_id: render_node_id.clone(),
+            capability: CapabilityId::Scene2DRender,
+            parameters: NodeParameters::RenderScene2D {
+                spec: Box::new(segment_spec),
+            },
+            output_contract: render_contract,
+        });
+        render_node_ids.push(render_node_id);
+    }
     let encode_node_id = NodeId::new("n2-encode")?;
-    let render_contract = OutputContract {
-        media_type: "image/png".to_owned(),
-        artifact_kind: ArtifactKind::Other,
-        width: Some(width),
-        height: Some(height),
-        fps: Some(input.fps),
-        frame_count: Some(output_frames.frame_count),
-    };
     let encode_contract = OutputContract {
         media_type: "video/mp4".to_owned(),
         artifact_kind: ArtifactKind::RenderedVideo,
@@ -169,17 +211,8 @@ pub fn compile_production_with_packs(
         fps: Some(input.fps),
         frame_count: Some(output_frames.frame_count),
     };
-    let graph = MediaGraph {
-        nodes: vec![
-            GraphNode {
-                node_id: render_node_id.clone(),
-                capability: CapabilityId::Scene2DRender,
-                parameters: NodeParameters::RenderScene2D {
-                    spec: Box::new(render_spec),
-                },
-                output_contract: render_contract,
-            },
-            GraphNode {
+    let mut graph_nodes = render_nodes;
+    graph_nodes.push(GraphNode {
                 node_id: encode_node_id.clone(),
                 capability: CapabilityId::MediaCompose,
                 parameters: NodeParameters::MediaCompose {
@@ -194,25 +227,31 @@ pub fn compile_production_with_packs(
                     },
                 },
                 output_contract: encode_contract.clone(),
-            },
-        ],
-        edges: vec![GraphEdge {
-            from: render_node_id.clone(),
-            to: encode_node_id.clone(),
-            from_port: "frames".to_owned(),
-            to_port: "frames".to_owned(),
-        }],
+            });
+    let graph = MediaGraph {
+        nodes: graph_nodes,
+        edges: render_node_ids
+            .iter()
+            .map(|render_node_id| GraphEdge {
+                from: render_node_id.clone(),
+                to: encode_node_id.clone(),
+                from_port: "frames".to_owned(),
+                to_port: "frames".to_owned(),
+            })
+            .collect(),
     };
     let provider_builds = default_provider_builds();
     let mut node_bindings = BTreeMap::new();
-    node_bindings.insert(
-        render_node_id,
-        provider_binding(
-            CapabilityId::Scene2DRender,
-            SCENE2D_PROVIDER_ID,
-            &provider_builds,
-        )?,
-    );
+    for render_node_id in &render_node_ids {
+        node_bindings.insert(
+            render_node_id.clone(),
+            provider_binding(
+                CapabilityId::Scene2DRender,
+                SCENE2D_PROVIDER_ID,
+                &provider_builds,
+            )?,
+        );
+    }
     node_bindings.insert(
         encode_node_id,
         provider_binding(
