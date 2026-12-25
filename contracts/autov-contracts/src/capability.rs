@@ -6,7 +6,7 @@ use crate::content::{
 };
 use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
-use crate::media_time::MuxTimestampPlan;
+use crate::media_time::{AudioDelayCompensation, MuxTimestampPlan};
 use crate::time::{Fps, FrameRange};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -299,6 +299,8 @@ pub struct MediaComposeResult {
     pub frame_count: u64,
     pub width: u32,
     pub height: u32,
+    #[serde(default)]
+    pub audio_timing: Option<AudioDelayCompensation>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

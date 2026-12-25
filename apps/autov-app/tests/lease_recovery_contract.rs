@@ -122,6 +122,7 @@ impl MediaComposeProvider for SuccessComposer {
             frame_count: request.frame_count,
             width: request.width,
             height: request.height,
+            audio_timing: None,
         })
     }
 

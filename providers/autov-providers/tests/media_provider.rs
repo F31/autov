@@ -642,6 +642,10 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         .compose_frames(&request, &CancelToken::new())
         .expect("compose frames and audio into mp4");
     assert_eq!(composed.frame_count, 6);
+    let actual_timing = composed.audio_timing.expect("actual audio timing");
+    assert_eq!(actual_timing.encoder_delay_samples, 1024);
+    assert_eq!(actual_timing.encoder_padding_samples, 0);
+    assert_eq!(actual_timing.encoded_sample_count, 9_600 + 1024);
     let (source, _) = file_source(&output_path);
     let probed = provider
         .probe(&MediaProbeRequest { source }, &CancelToken::new())
@@ -738,9 +742,13 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         mux_timing: Some(timing),
         audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
     };
-    provider
+    let composed = provider
         .compose_frames(&request, &CancelToken::new())
         .expect("compose pulse audio");
+    let actual_timing = composed.audio_timing.expect("actual audio timing");
+    assert_eq!(actual_timing.encoder_delay_samples, 1024);
+    assert_eq!(actual_timing.encoder_padding_samples, 0);
+    assert_eq!(actual_timing.encoded_sample_count, 31_600 + 1024);
     let decoded = decode_pcm_mono(&ffmpeg_path, &output_path);
     let first_pulse = decoded
         .iter()

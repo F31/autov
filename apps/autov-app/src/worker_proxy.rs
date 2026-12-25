@@ -735,6 +735,7 @@ mod tests {
                 frame_count: 1,
                 width: 64,
                 height: 64,
+                audio_timing: None,
             },
         };
         assert!(validate_worker_result(&compose_expected, good_compose).is_ok());
@@ -745,6 +746,7 @@ mod tests {
                 frame_count: 1,
                 width: 64,
                 height: 64,
+                audio_timing: None,
             },
         };
         let error = validate_worker_result(&compose_expected, forged_compose)

@@ -291,17 +291,24 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             let _ = fs::remove_file(&temp_path);
             return Err(cancelled(COMPOSE_STAGE));
         }
+        let mut actual_audio_timing = None;
         if request.audio_input_path.is_some() {
             let timing = request.mux_timing.as_ref().ok_or_else(|| {
                 CoreError::validation("audio input requires an explicit mux timing plan")
                     .with_stage(COMPOSE_STAGE)
             })?;
-            if let Err(error) =
-                verify_composed_audio_timing(&self.ffprobe, &temp_path, timing, cancel)
-            {
-                let _ = fs::remove_file(&temp_path);
-                return Err(error);
-            }
+            actual_audio_timing = match verify_composed_audio_timing(
+                &self.ffprobe,
+                &temp_path,
+                timing,
+                cancel,
+            ) {
+                Ok(timing) => Some(timing),
+                Err(error) => {
+                    let _ = fs::remove_file(&temp_path);
+                    return Err(error);
+                }
+            };
         }
         if absolute_output.exists() {
             fs::remove_file(&absolute_output).map_err(|error| {
@@ -334,6 +341,7 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             frame_count: request.frame_count,
             width: request.width,
             height: request.height,
+            audio_timing: actual_audio_timing,
         })
     }
 }
@@ -343,14 +351,14 @@ fn verify_composed_audio_timing(
     media: &Path,
     timing: &autov_contracts::media_time::MuxTimestampPlan,
     cancel: &CancelToken,
-) -> CoreResult<()> {
+) -> CoreResult<autov_contracts::media_time::AudioDelayCompensation> {
     let args = vec![
         os_arg("-v"),
         os_arg("error"),
         os_arg("-select_streams"),
         os_arg("a:0"),
         os_arg("-show_entries"),
-        os_arg("stream=sample_rate,duration_ts,start_time"),
+        os_arg("stream=sample_rate,duration_ts,start_time,time_base:packet=pts,duration"),
         os_arg("-of"),
         os_arg("json"),
         os_arg(media.as_os_str()),
@@ -400,6 +408,11 @@ fn verify_composed_audio_timing(
             .as_u64()
             .or_else(|| value.as_str().and_then(|text| text.parse::<u64>().ok()))
     };
+    let json_i64 = |value: &serde_json::Value| {
+        value
+            .as_i64()
+            .or_else(|| value.as_str().and_then(|text| text.parse::<i64>().ok()))
+    };
     let sample_rate = json_u64(&stream["sample_rate"]);
     let duration_ts = json_u64(&stream["duration_ts"]);
     let start_time = stream["start_time"]
@@ -423,7 +436,88 @@ fn verify_composed_audio_timing(
             "actual_start_time": stream["start_time"],
         })));
     }
-    Ok(())
+    let time_base = stream["time_base"].as_str().unwrap_or_default();
+    if time_base != format!("1/{}", timing.sample_rate) {
+        return Err(CoreError::new(
+            ErrorCode::WorkerFailed,
+            "composed audio stream time_base does not match its sample rate",
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_details(serde_json::json!({ "actual_time_base": time_base })));
+    }
+    let packets = document
+        .get("packets")
+        .and_then(|value| value.as_array())
+        .filter(|packets| !packets.is_empty())
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                "ffprobe did not report composed audio packets",
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+    let first_pts = json_i64(&packets[0]["pts"]).ok_or_else(|| {
+        CoreError::new(
+            ErrorCode::WorkerFailed,
+            "ffprobe audio packet is missing pts",
+        )
+        .with_stage(COMPOSE_STAGE)
+    })?;
+    let mut packet_duration_sum = 0_u64;
+    for packet in packets {
+        let duration = json_u64(&packet["duration"]).ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                "ffprobe audio packet is missing duration",
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+        packet_duration_sum = packet_duration_sum
+            .checked_add(duration)
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "composed audio packet duration sum overflowed",
+                )
+                .with_stage(COMPOSE_STAGE)
+            })?;
+    }
+    let encoder_delay_samples = first_pts
+        .checked_neg()
+        .filter(|value| *value >= 0)
+        .and_then(|value| u64::try_from(value).ok())
+        .unwrap_or(0);
+    let presentation = timing.audio_timing.presentation;
+    let accounted = encoder_delay_samples
+        .checked_add(presentation.sample_count)
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                "composed audio sample accounting overflowed",
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+    if packet_duration_sum < accounted {
+        return Err(CoreError::new(
+            ErrorCode::WorkerFailed,
+            "composed audio packets are shorter than the mux timing plan",
+        )
+        .with_stage(COMPOSE_STAGE));
+    }
+    let encoder_padding_samples = packet_duration_sum - accounted;
+    let actual = autov_contracts::media_time::audio_delay_compensation(
+        presentation,
+        encoder_delay_samples,
+        encoder_padding_samples,
+    )?;
+    if actual.encoded_sample_count != packet_duration_sum {
+        return Err(CoreError::new(
+            ErrorCode::WorkerFailed,
+            "composed audio packet sum does not match delay compensation",
+        )
+        .with_stage(COMPOSE_STAGE));
+    }
+    Ok(actual)
 }
 
 fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
