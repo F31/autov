@@ -1288,3 +1288,38 @@ fn remove_component_instance_round_trips_and_rejects_missing_or_locked_instances
     assert_eq!(error.code, ErrorCode::ValidationFailed);
     assert_eq!(locked.components.len(), 1);
 }
+
+#[test]
+fn baseline_rejects_legacy_scene_placement_fields() {
+    let scene_id = SceneId::new("scene-1").expect("scene id");
+    let mut composition = apply_composition_commands(
+        &base_composition(),
+        &[CompositionCommand::AddScene {
+            scene_id,
+            duration: RationalTime::new(1, 1, 1).expect("time"),
+        }],
+    )
+    .expect("add scene")
+    .composition;
+    let mut value = serde_json::to_value(&composition).expect("composition json");
+    value["scenes"][0]["placement_mode"] = serde_json::json!("sequential");
+    let error = serde_json::from_value::<Composition>(value)
+        .expect_err("legacy Scene.placement_mode must be rejected");
+    assert!(
+        error.to_string().contains("placement_mode") || error.to_string().contains("unknown field"),
+        "unexpected legacy field error: {error}"
+    );
+    // The canonical path still projects through the primary tagged placement.
+    composition = apply_composition_commands(
+        &composition,
+        &[CompositionCommand::SetPrimaryPlacement {
+            placement: PlacementMode::Sequential {
+                ordered_refs: vec![SceneId::new("scene-1").expect("scene id")],
+                constraints: Vec::new(),
+            },
+        }],
+    )
+    .expect("canonical placement")
+    .composition;
+    assert!(composition.resolve_primary_timeline().expect("timeline").total_duration.ticks > 0);
+}
