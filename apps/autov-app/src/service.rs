@@ -32,7 +32,7 @@ use autov_core::transaction::within_transaction;
 use autov_core::{
     backup, capability_disclosure, capability_registry, checks, component_detach, component_packs,
     content_library, delivery, draft, editor, events, export_binding, job, knowledge, plan,
-    plan_observation, policy, project_cards, proposal, retention,
+    pack_documents, plan_observation, policy, project_cards, proposal, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -1156,6 +1156,26 @@ impl HostService {
                     component_packs::list_component_packs(&mut uow)?,
                 ))
             }
+            HostRequest::RegisterPackDocument(request) => {
+                self.register_pack_document(&request)
+            }
+            HostRequest::GetPackDocument(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::PackDocument(
+                    pack_documents::get_pack_document(
+                        &mut uow,
+                        request.kind,
+                        &request.pack_id,
+                        &request.version,
+                    )?,
+                ))
+            }
+            HostRequest::ListPackDocuments(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::PackDocuments(
+                    pack_documents::list_pack_documents(&mut uow, request.kind)?,
+                ))
+            }
             HostRequest::RegisterKnowledgePack(request) => {
                 if !request.access_right_confirmed || !request.use_right_confirmed {
                     return Err(CoreError::authorization_required(
@@ -1848,6 +1868,73 @@ impl HostService {
         )?;
         Ok(HostResponse::ComponentPack(Some(registered)))
     }
+
+    fn register_pack_document(
+        &self,
+        request: &autov_contracts::api::RegisterPackDocumentRequest,
+    ) -> CoreResult<HostResponse> {
+        if request.review_ref.trim().is_empty() {
+            return Err(CoreError::validation(
+                "pack document registration requires a non-empty review reference",
+            )
+            .with_stage("host.pack_document"));
+        }
+        let canonical = std::fs::canonicalize(&request.source_path).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!(
+                    "could not resolve pack document manifest {:?}: {error}",
+                    request.source_path
+                ),
+            )
+            .with_stage("host.pack_document")
+        })?;
+        let bytes = std::fs::read(&canonical).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!("could not read pack document manifest {:?}: {error}", canonical),
+            )
+            .with_stage("host.pack_document")
+        })?;
+        let mut uow = self.open_uow()?;
+        let now_ms = SystemClock.now_ms();
+        let registered = match request.kind {
+            autov_contracts::pack_document::PackDocumentKind::Template => {
+                let manifest =
+                    autov_contracts::template_pack::TemplatePackManifest::from_json_bytes(&bytes)
+                        .map_err(|error| error.with_stage("host.pack_document"))?;
+                pack_documents::register_template_pack(
+                    &mut uow,
+                    &manifest,
+                    &request.review_ref,
+                    now_ms,
+                )?
+            }
+            autov_contracts::pack_document::PackDocumentKind::Brand => {
+                let manifest =
+                    autov_contracts::brand_pack::BrandPackManifest::from_json_bytes(&bytes)
+                        .map_err(|error| error.with_stage("host.pack_document"))?;
+                pack_documents::register_brand_pack(
+                    &mut uow,
+                    &manifest,
+                    &request.review_ref,
+                    now_ms,
+                )?
+            }
+            autov_contracts::pack_document::PackDocumentKind::ScenarioKit => {
+                let manifest =
+                    autov_contracts::scenario_kit::ScenarioKitManifest::from_json_bytes(&bytes)
+                        .map_err(|error| error.with_stage("host.pack_document"))?;
+                pack_documents::register_scenario_kit(
+                    &mut uow,
+                    &manifest,
+                    &request.review_ref,
+                    now_ms,
+                )?
+            }
+        };
+        Ok(HostResponse::PackDocument(Some(registered)))
+    }
 }
 
 pub fn database_path(workspace_root: &Path) -> PathBuf {
@@ -1863,6 +1950,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::CreateLocalImportPlan(_)
             | HostRequest::RegisterKnowledgePack(_)
             | HostRequest::RegisterComponentPack(_)
+            | HostRequest::RegisterPackDocument(_)
             | HostRequest::RevokeKnowledgeEntry(_)
             | HostRequest::AddContentRetentionRoot(_)
             | HostRequest::RemoveContentRetentionRoot(_)

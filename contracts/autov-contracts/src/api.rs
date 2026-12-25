@@ -29,6 +29,7 @@ use crate::ids::{
 };
 use crate::job::{CancelOutcome, Job};
 use crate::observation::{CapabilityDisclosure, CapabilityDisclosureRequest};
+use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use crate::policy::{ApprovalGrant, ApprovalSnapshot, AuthorizationAction};
 use crate::project::{
@@ -50,7 +51,7 @@ use crate::time::Fps;
 use crate::timeline::{ResolveTimelineRequest, ResolvedTimelineView};
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 22;
+pub const HOST_PROTOCOL_VERSION: u32 = 23;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -162,6 +163,28 @@ pub struct RegisterKnowledgePackRequest {
 pub struct RegisterComponentPackRequest {
     pub source_path: String,
     pub review_ref: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterPackDocumentRequest {
+    pub kind: PackDocumentKind,
+    pub source_path: String,
+    pub review_ref: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GetPackDocumentRequest {
+    pub kind: PackDocumentKind,
+    pub pack_id: PackId,
+    pub version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListPackDocumentsRequest {
+    pub kind: PackDocumentKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -430,6 +453,9 @@ pub enum HostRequest {
         version: String,
     },
     ListComponentPacks,
+    RegisterPackDocument(RegisterPackDocumentRequest),
+    GetPackDocument(GetPackDocumentRequest),
+    ListPackDocuments(ListPackDocumentsRequest),
     RegisterKnowledgePack(RegisterKnowledgePackRequest),
     SearchKnowledge(SearchKnowledgeRequest),
     GetKnowledgeEntry {
@@ -541,6 +567,8 @@ pub enum HostResponse {
     Assets(Vec<Asset>),
     ComponentPack(Option<RegisteredComponentPack>),
     ComponentPacks(Vec<RegisteredComponentPack>),
+    PackDocument(Option<RegisteredPackDocument>),
+    PackDocuments(Vec<RegisteredPackDocument>),
     KnowledgeEntries(Vec<KnowledgeEntry>),
     KnowledgeEntry(Option<KnowledgeEntry>),
     KnowledgeIndex(u64),

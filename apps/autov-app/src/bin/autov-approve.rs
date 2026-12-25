@@ -9,7 +9,8 @@ use autov_contracts::api::{
     AddContentRetentionRootRequest, CreateImportPlanRequest, CreateLocalImportPlanRequest,
     ExecuteContentGcRequest, ExportArtifactRequest, HostRequest, HostResponse,
     IssueApprovalGrantRequest, RecordAcceptanceReviewRequest, RegisterComponentPackRequest,
-    RegisterKnowledgePackRequest, RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
+    RegisterKnowledgePackRequest, RegisterPackDocumentRequest, RemoveContentRetentionRootRequest,
+    RevokeKnowledgeEntryRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::component_pack::{ComponentPackManifest, MAX_COMPONENT_PACK_MANIFEST_BYTES};
@@ -21,6 +22,7 @@ use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PlanId, ProjectId,
 };
 use autov_contracts::plan::NodeParameters;
+use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
 use autov_kernel::HostClient;
@@ -63,6 +65,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("import-file") => import_file(&mut client, &parsed),
         Some("knowledge-register") => knowledge_register(&mut client, &parsed),
         Some("component-pack-register") => component_pack_register(&mut client, &parsed),
+        Some("pack-document-register") => pack_document_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("content-protect") => content_protect(&mut client, &parsed),
         Some("content-unprotect") => content_unprotect(&mut client, &parsed),
@@ -460,6 +463,53 @@ fn component_pack_register(
             Ok(ExitCode::FAILURE)
         }
         other => Err(format!("unexpected component pack registration response: {other:?}").into()),
+    }
+}
+
+fn pack_document_register(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let kind = match required(parsed, "--kind")? {
+        "template" => PackDocumentKind::Template,
+        "brand" => PackDocumentKind::Brand,
+        "scenario-kit" | "scenario_kit" => PackDocumentKind::ScenarioKit,
+        other => return Err(format!("unsupported pack document kind {other:?}").into()),
+    };
+    let source_path = required(parsed, "--path")?.to_owned();
+    let review_ref = required(parsed, "--review-ref")?.to_owned();
+    let canonical = std::fs::canonicalize(&source_path)?;
+    println!("Pack document kind: {}", kind.as_str());
+    println!("Pack document manifest: {}", canonical.display());
+    println!("Review reference: {review_ref}");
+    confirm(
+        "Type CONFIRM to register this reviewed pack document: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::RegisterPackDocument(
+        RegisterPackDocumentRequest {
+            kind,
+            source_path: canonical.to_string_lossy().into_owned(),
+            review_ref,
+        },
+    ))?;
+    match response {
+        HostResponse::PackDocument(Some(document)) => {
+            println!(
+                "Registered {} pack {}@{} hash={} review={}",
+                document.kind.as_str(),
+                document.pack_id,
+                document.version,
+                document.content_hash.as_str(),
+                document.review_ref
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected pack document registration response: {other:?}").into()),
     }
 }
 
@@ -873,6 +923,8 @@ fn print_help() {
            knowledge-register --path <knowledge-pack.json> [--project <project-id>] \\\n\
                  --declarant <name>\n\
            component-pack-register --path <component-pack.json> --review-ref <reference>\n\
+           pack-document-register --kind <template|brand|scenario-kit> \\\n\
+                 --path <pack-document.json> --review-ref <reference>\n\
            knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
            content-protect --target <asset|artifact> --id <id> \\\n\
                  --kind <user-lock|delivered-artifact> --reason <reason> [--actor <actor>]\n\
