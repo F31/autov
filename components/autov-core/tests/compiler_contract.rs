@@ -940,3 +940,62 @@ fn pure_compiler_is_deterministic_and_rejects_typed_graph_errors() {
         .expect_err("missing fonts must fail as missing input");
     assert_eq!(error.code, ErrorCode::MissingInput);
 }
+
+#[test]
+fn production_render_segments_use_absolute_timeline_frame_ranges() {
+    let (project, mut revision) = sample_revision();
+    let first = SceneId::new("scene-a").expect("scene id");
+    let second = SceneId::new("scene-b").expect("scene id");
+    let mut scene_a = revision.composition.scenes[0].clone();
+    scene_a.id = first.clone();
+    scene_a.duration = DurationSpec::fixed(RationalTime::new(1, 1, 3).expect("time"))
+        .expect("duration");
+    let mut scene_b = scene_a.clone();
+    scene_b.id = second.clone();
+    scene_b.layers[0].id = LayerId::new("title-b").expect("layer id");
+    revision.composition.scenes = vec![scene_a, scene_b];
+    revision.composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![first, second],
+        constraints: Vec::new(),
+    };
+    let fonts = vec![FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+        sha256: ContentHash::from_bytes(b"font"),
+    }];
+    let contract = compile_production(
+        &project,
+        &revision,
+        &ProductionCompileInput {
+            fps: Fps::new(30_000, 1001).expect("fps"),
+            fonts,
+            video_codec: None,
+        },
+    )
+    .expect("production compilation");
+    let mut ranges: Vec<FrameRange> = contract
+        .graph
+        .nodes
+        .iter()
+        .filter_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.frame_range),
+            _ => None,
+        })
+        .collect();
+    ranges.sort_by_key(|range| range.first_frame);
+    assert_eq!(
+        ranges,
+        vec![
+            FrameRange {
+                first_frame: 0,
+                end_frame_exclusive: 10,
+                frame_count: 10,
+            },
+            FrameRange {
+                first_frame: 10,
+                end_frame_exclusive: 20,
+                frame_count: 10,
+            },
+        ]
+    );
+}

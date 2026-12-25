@@ -1057,6 +1057,16 @@ pub struct ResolvedTimeline {
 }
 
 impl ResolvedTimeline {
+    pub fn segment_frame_ranges(&self, fps: Fps) -> CoreResult<Vec<crate::time::FrameRange>> {
+        self.placements
+            .iter()
+            .map(|placement| {
+                let interval = TimeInterval::new(placement.start, placement.end)?;
+                Ok(crate::time::frame_range(interval, fps)?)
+            })
+            .collect()
+    }
+
     pub fn segment_time_grids(
         &self,
         fps: Fps,

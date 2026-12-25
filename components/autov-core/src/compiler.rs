@@ -111,11 +111,10 @@ fn production_segment_ranges(
     fps: Fps,
     overall: FrameRange,
 ) -> CoreResult<Vec<FrameRange>> {
+    let candidate = timeline.segment_frame_ranges(fps)?;
     let mut ranges = Vec::new();
     let mut cursor = overall.first_frame;
-    for placement in &timeline.placements {
-        let interval = TimeInterval::new(placement.start, placement.end)?;
-        let range = frame_range(interval, fps)?;
+    for range in candidate {
         if range.first_frame != cursor || range.frame_count == 0 {
             return Ok(vec![overall]);
         }
