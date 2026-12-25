@@ -1609,6 +1609,19 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
     let mut overlay = text_layer("overlay-title");
     overlay.overlay_role = Some(OverlayRole::Text);
     let before_layer = setup.composition.scenes[0].layers[0].clone();
+    let role_set = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::SetLayerOverlayRole {
+            scene_id: scene_id.clone(),
+            layer_id: LayerId::new("base-title")?,
+            overlay_role: Some(OverlayRole::Highlight),
+        }],
+    )?;
+    assert_eq!(
+        role_set.composition.scenes[0].layers[0].overlay_role,
+        Some(OverlayRole::Highlight)
+    );
+    assert_eq!(setup.composition.scenes[0].layers[0].overlay_role, None);
     let added = apply_composition_commands(
         &setup.composition,
         &[CompositionCommand::AddOverlay {

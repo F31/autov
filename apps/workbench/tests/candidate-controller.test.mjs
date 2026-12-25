@@ -669,3 +669,47 @@ test("candidate controller persists undo history and hydrates only for the match
   assert.equal(stale.canRedo, false);
   assert.deepEqual(readEditHistory(storage, "ws1", "alice", "p1"), { undo: [], redo: [] });
 });
+
+test("candidate controller previews overlay role and canvas clip changes", async () => {
+  const context = { projectId: "p1", revisionId: "r7", generation: 1 };
+  const calls = [];
+  const controller = createCandidateController({
+    bridge: {
+      async previewChange(request) {
+        calls.push(request);
+        return { proposal_id: `p-${calls.length}`, base_revision_id: "r7", changed_objects: [{}] };
+      }
+    },
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {}
+  });
+  const layer = {
+    id: "layer-overlay",
+    opacity: 1,
+    transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+    content: { kind: "rect" },
+    overlay_role: "mask",
+    clip_rect: { x: 0.1, y: 0.2, width: 0.5, height: 0.6 }
+  };
+  controller.syncDefaults({ selectedLayer: layer, selectedScene: { id: "scene-1" } });
+  assert.equal(controller.overlayRole, "mask");
+  assert.equal(controller.overlayClip.width, "0.5");
+  controller.setOverlayRole("highlight");
+  controller.setOverlayClipField("width", "0.8");
+  await controller.previewOverlayRole("scene-1", "layer-overlay");
+  assert.equal(calls[0].commands[0].command, "set_layer_overlay_role");
+  assert.equal(calls[0].commands[0].overlay_role, "highlight");
+  await controller.previewOverlayClip("scene-1", "layer-overlay");
+  assert.equal(calls[1].commands[0].command, "set_layer_clip_rect");
+  assert.deepEqual(calls[1].commands[0].clip_rect, { x: 0.1, y: 0.2, width: 0.8, height: 0.6 });
+  for (const field of ["x", "y", "width", "height"]) controller.setOverlayClipField(field, "");
+  await controller.previewOverlayClip("scene-1", "layer-overlay");
+  assert.equal(calls[2].commands[0].clip_rect, null);
+});

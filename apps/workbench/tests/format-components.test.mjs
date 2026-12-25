@@ -2847,3 +2847,55 @@ test("candidate panel humanizes targets, localizes failures and guides when empt
   assert.ok(emptyNodes.some((node) => node.textContent === "candidates.emptyHint"));
   assert.ok(emptyNodes.some((node) => node.className === "candidate-advanced" && node.tagName === "details"));
 });
+
+test("animation inspector exposes controlled overlay role and clip editing entry", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  let roleInput = null;
+  let clipInput = null;
+  let rolePreview = null;
+  let clipPreview = null;
+  appendAnimationInspector(parent, {
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    selectedScene: { id: "scene-1", animations: [] },
+    selectedLayer: {
+      id: "layer-1",
+      opacity: 1,
+      transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+      content: { kind: "rect" },
+      overlay_role: "mask",
+      clip_rect: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }
+    },
+    candidateOverlayRole: "mask",
+    candidateOverlayClip: { x: "0.1", y: "0.1", width: "0.5", height: "0.5" },
+    candidateOpacity: "1",
+    candidateTransform: { x: "0", y: "0", scaleX: "1", scaleY: "1", rotation: "0" },
+    candidatePreviewKind: "overlay-clip",
+    onOpacityInput: () => {},
+    onPreviewOpacity: () => {},
+    onTransformInput: () => {},
+    onPreviewTransform: () => {},
+    onOverlayRoleInput: (value) => { roleInput = value; },
+    onOverlayClipInput: (field, value) => { clipInput = `${field}:${value}`; },
+    onPreviewOverlayRole: (sceneId, layerId) => { rolePreview = `${sceneId}:${layerId}`; },
+    onPreviewOverlayClip: (sceneId, layerId) => { clipPreview = `${sceneId}:${layerId}`; },
+    onRemoveLayer: () => {}
+  });
+  const nodes = flattenNodes(parent);
+  const roleSelect = nodes.find((node) => node.tagName === "select"
+    && node.getAttribute("aria-label") === "inspector.overlayRoleLabel");
+  roleSelect.value = "highlight";
+  for (const listener of roleSelect.listeners) if (listener.type === "change") listener.listener();
+  assert.equal(roleInput, "highlight");
+  const widthInput = nodes.find((node) => node.tagName === "input"
+    && node.getAttribute("aria-label") === "inspector.overlayClipField.width");
+  widthInput.value = "0.8";
+  for (const listener of widthInput.listeners) if (listener.type === "input") listener.listener();
+  assert.equal(clipInput, "width:0.8");
+  nodes.find((node) => node.textContent === "inspector.previewOverlayRole").click();
+  assert.equal(rolePreview, "scene-1:layer-1");
+  nodes.find((node) => node.textContent === "inspector.previewOverlayClip").click();
+  assert.equal(clipPreview, "scene-1:layer-1");
+});

@@ -773,6 +773,9 @@ fn validate_target_scope(
                 .find(|binding| &binding.binding_id == binding_id)
                 .is_some_and(|binding| scene_targets.contains(&binding.scene_id)),
             CompositionCommand::AddOverlay { scene_id, .. } => scene_targets.contains(scene_id),
+            CompositionCommand::SetLayerOverlayRole { scene_id, .. } => {
+                scene_targets.contains(scene_id)
+            }
             CompositionCommand::RemoveScene { scene_id } => scene_targets.contains(scene_id),
             CompositionCommand::SetSceneDuration { scene_id, .. }
             | CompositionCommand::AddLayer { scene_id, .. }

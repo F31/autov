@@ -11,6 +11,8 @@ import {
   requestCommandsPreview,
   requestLayerOpacity,
   requestLayerTransform,
+  requestSetLayerOverlayRole,
+  requestSetLayerClipRect,
   requestRemoveLayer,
   requestRemoveScene,
   requestSceneDuration,
@@ -62,6 +64,10 @@ export function createCandidateController({
   let opacityLayerId = null;
   let transform = { x: "", y: "", scaleX: "", scaleY: "", rotation: "" };
   let transformLayerId = null;
+  let overlayRole = "";
+  let overlayRoleLayerId = null;
+  let overlayClip = { x: "", y: "", width: "", height: "" };
+  let overlayClipLayerId = null;
   let animationProperty = "opacity";
   let animationSeconds = "";
   let animationValue = "";
@@ -114,6 +120,22 @@ export function createCandidateController({
     if (textTargetKey !== previousTextTargetKey) {
       textSelectionStart = 0;
       textSelectionEnd = 0;
+    }
+    if (selectedLayer) {
+      if (revisionChanged || overlayRoleLayerId !== selectedLayer.id) {
+        overlayRole = selectedLayer.overlay_role ?? "";
+        overlayRoleLayerId = selectedLayer.id;
+      }
+      if (revisionChanged || overlayClipLayerId !== selectedLayer.id) {
+        const clip = selectedLayer.clip_rect ?? {};
+        overlayClip = {
+          x: clip.x === undefined ? "" : String(clip.x),
+          y: clip.y === undefined ? "" : String(clip.y),
+          width: clip.width === undefined ? "" : String(clip.width),
+          height: clip.height === undefined ? "" : String(clip.height)
+        };
+        overlayClipLayerId = selectedLayer.id;
+      }
     }
   }
 
@@ -254,6 +276,21 @@ export function createCandidateController({
     return runPreview(({ context, projectId }) => requestLayerTransform({
       actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, candidate: transform
     }), "layer-transform");
+  }
+
+  function previewOverlayRole(sceneId, layerId) {
+    return runPreview(({ context, projectId }) => requestSetLayerOverlayRole({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, overlayRole
+    }), "overlay-role");
+  }
+
+  function previewOverlayClip(sceneId, layerId) {
+    const clip = Object.values(overlayClip).every((value) => String(value).trim() === "")
+      ? null
+      : overlayClip;
+    return runPreview(({ context, projectId }) => requestSetLayerClipRect({
+      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, clip
+    }), "overlay-clip");
   }
 
   function previewAddAnimation(sceneId, layer) {
@@ -643,6 +680,8 @@ export function createCandidateController({
     get duration() { return duration; },
     get opacity() { return opacity; },
     get transform() { return transform; },
+    get overlayRole() { return overlayRole; },
+    get overlayClip() { return overlayClip; },
     get animationProperty() { return animationProperty; },
     get animationSeconds() { return animationSeconds; },
     get animationValue() { return animationValue; },
@@ -662,6 +701,8 @@ export function createCandidateController({
     setDuration(value) { duration = value; },
     setOpacity(value) { opacity = value; },
     setTransformField(field, value) { transform[field] = value; },
+    setOverlayRole(value) { overlayRole = value; },
+    setOverlayClipField(field, value) { overlayClip[field] = value; },
     setAnimationProperty(value) { animationProperty = value; },
     setAnimationSeconds(value) { animationSeconds = value; },
     setAnimationValue(value) { animationValue = value; },
@@ -684,6 +725,8 @@ export function createCandidateController({
     previewRemoveScene,
     previewLayerOpacity,
     previewLayerTransform,
+    previewOverlayRole,
+    previewOverlayClip,
     previewAddAnimation,
     previewRemoveAnimation,
     previewMoveScene,

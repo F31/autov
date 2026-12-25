@@ -287,6 +287,16 @@ fn apply_one(
             scene.layers.push(overlay.clone());
             changed.push(changed_object("overlay_layer", overlay_id));
         }
+        CompositionCommand::SetLayerOverlayRole {
+            scene_id,
+            layer_id,
+            overlay_role,
+        } => {
+            check_layer_lock(composition, scene_id, layer_id, LockedProperty::Geometry)?;
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            layer.overlay_role = *overlay_role;
+            changed.push(changed_object("overlay_role", layer_id));
+        }
         CompositionCommand::AddAnimation {
             scene_id,
             animation,

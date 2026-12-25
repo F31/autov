@@ -384,6 +384,11 @@ pub enum CompositionCommand {
         scene_id: SceneId,
         overlay: Layer,
     },
+    SetLayerOverlayRole {
+        scene_id: SceneId,
+        layer_id: LayerId,
+        overlay_role: Option<crate::overlay::OverlayRole>,
+    },
     AddAnimation {
         scene_id: SceneId,
         animation: Animation,

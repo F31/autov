@@ -23,6 +23,8 @@ export function appendAnimationInspector(parent, {
   layerIndex = 0,
   candidateOpacity,
   candidateTransform,
+  candidateOverlayRole,
+  candidateOverlayClip,
   candidatePreview,
   candidatePreviewKind,
   candidateAnimationProperty = "opacity",
@@ -32,6 +34,10 @@ export function appendAnimationInspector(parent, {
   onPreviewOpacity,
   onTransformInput,
   onPreviewTransform,
+  onOverlayRoleInput = () => {},
+  onOverlayClipInput = () => {},
+  onPreviewOverlayRole = () => {},
+  onPreviewOverlayClip = () => {},
   onAnimationPropertyInput = () => {},
   onAnimationSecondsInput = () => {},
   onAnimationValueInput = () => {},
@@ -120,6 +126,57 @@ export function appendAnimationInspector(parent, {
       })
     })));
   }
+
+  const overlayRole = candidateOverlayRole ?? selectedLayer.overlay_role ?? "";
+  const storedClip = selectedLayer.clip_rect ?? {};
+  const overlayClip = candidateOverlayClip ?? {
+    x: storedClip.x === undefined ? "" : String(storedClip.x),
+    y: storedClip.y === undefined ? "" : String(storedClip.y),
+    width: storedClip.width === undefined ? "" : String(storedClip.width),
+    height: storedClip.height === undefined ? "" : String(storedClip.height)
+  };
+  const overlaySection = appendSection(document, parent, "inspector-overlay");
+  overlaySection.append(element(document, "h3", copy("inspector.overlayTitle")));
+  overlaySection.append(element(document, "p", copy("inspector.overlayNote")));
+  const roleSelect = element(document, "select");
+  roleSelect.setAttribute("aria-label", copy("inspector.overlayRoleLabel"));
+  markFocusable(roleSelect, "inspector.overlay.role");
+  for (const role of ["", "text", "image", "crop", "mask", "magnify", "highlight"]) {
+    const option = element(document, "option", copy(`inspector.overlayRole.${role || "none"}`));
+    option.value = role;
+    option.selected = role === overlayRole;
+    roleSelect.append(option);
+  }
+  roleSelect.addEventListener("change", () => onOverlayRoleInput(roleSelect.value));
+  overlaySection.append(roleSelect);
+  const rolePreview = element(document, "button", copy("inspector.previewOverlayRole"));
+  rolePreview.type = "button";
+  rolePreview.addEventListener("click", () => onPreviewOverlayRole(selectedScene.id, selectedLayer.id));
+  overlaySection.append(rolePreview);
+  overlaySection.append(element(document, "h4", copy("inspector.overlayClipTitle")));
+  const clipFields = element(document, "div");
+  clipFields.className = "transform-fields";
+  for (const field of ["x", "y", "width", "height"]) {
+    const label = element(document, "label");
+    label.append(element(document, "span", copy(`inspector.overlayClipField.${field}`)));
+    const fieldInput = element(document, "input");
+    fieldInput.type = "number";
+    fieldInput.min = "0";
+    fieldInput.max = "1";
+    fieldInput.step = "0.01";
+    fieldInput.className = "field";
+    fieldInput.setAttribute("aria-label", copy(`inspector.overlayClipField.${field}`));
+    markFocusable(fieldInput, `inspector.overlay.clip.${field}`);
+    fieldInput.value = overlayClip[field];
+    fieldInput.addEventListener("input", () => onOverlayClipInput(field, fieldInput.value));
+    label.append(fieldInput);
+    clipFields.append(label);
+  }
+  overlaySection.append(clipFields);
+  const clipPreview = element(document, "button", copy("inspector.previewOverlayClip"));
+  clipPreview.type = "button";
+  clipPreview.addEventListener("click", () => onPreviewOverlayClip(selectedScene.id, selectedLayer.id));
+  overlaySection.append(clipPreview);
 
   const animationSection = appendSection(document, parent, "inspector-animations");
   const animations = (selectedScene?.animations ?? []).filter((animation) => animation.target_id === selectedLayer.id);

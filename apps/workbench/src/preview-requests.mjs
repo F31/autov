@@ -211,6 +211,57 @@ export function requestLayerTransform({ actorId, projectId, baseRevisionId, scen
   });
 }
 
+const OVERLAY_ROLES = ["text", "image", "crop", "mask", "magnify", "highlight"];
+
+export function requestSetLayerOverlayRole({ actorId, projectId, baseRevisionId, sceneId, layerId, overlayRole }) {
+  const role = overlayRole === "" ? null : overlayRole;
+  if (role !== null && !OVERLAY_ROLES.includes(role)) {
+    throw new TypeError("unsupported overlay role");
+  }
+  return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "set_layer_overlay_role",
+      scene_id: sceneId,
+      layer_id: layerId,
+      overlay_role: role
+    }]
+  });
+}
+
+export function requestSetLayerClipRect({ actorId, projectId, baseRevisionId, sceneId, layerId, clip }) {
+  let clipRect = null;
+  if (clip !== null) {
+    const values = {
+      x: Number(clip.x),
+      y: Number(clip.y),
+      width: Number(clip.width),
+      height: Number(clip.height)
+    };
+    if (!Object.values(values).every(Number.isFinite)
+      || values.x < 0 || values.y < 0 || values.width <= 0 || values.height <= 0
+      || values.x + values.width > 1 || values.y + values.height > 1) {
+      throw new RangeError("overlay clip must be inside the unit canvas with positive size");
+    }
+    clipRect = values;
+  }
+  return base({
+    targets: [{ kind: "scene", scene_id: sceneId }],
+    actorId,
+    projectId,
+    baseRevisionId,
+    commands: [{
+      command: "set_layer_clip_rect",
+      scene_id: sceneId,
+      layer_id: layerId,
+      clip_rect: clipRect
+    }]
+  });
+}
+
 const ANIMATION_PROPERTIES = ["x", "y", "opacity", "scale_x", "scale_y", "rotation_deg"];
 
 export function requestAddAnimation({
