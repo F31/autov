@@ -4,7 +4,6 @@
 //! locators and content losses. Slide visual fidelity, page images, animation
 //! and original-object editability are intentionally out of Base scope.
 
-use autov_contracts::content::AssetRef;
 use autov_contracts::document_content::{
     DocumentContentKind, DocumentContentLocator, DocumentContentLoss, DocumentContentLossKind,
     DocumentContentReport, DocumentNote, DocumentOutlineNode, DocumentTextBlock,
@@ -21,7 +20,7 @@ use std::sync::Arc;
 use zip::ZipArchive;
 
 pub const DOCUMENT_CONTENT_PARSER: &str = "autov-document-content@1";
-const MAX_DOCUMENT_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MAX_DOCUMENT_BYTES: usize = 64 * 1024 * 1024;
 const MAX_XML_ENTRY_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_PDF_TEXT_BYTES: usize = 8 * 1024 * 1024;
 const MAX_PAGES: usize = 256;
@@ -30,7 +29,6 @@ const MAX_ZIP_ENTRIES: usize = 2048;
 
 fn parse_document_content(
     source_kind: DocumentContentKind,
-    source_asset: AssetRef,
     bytes: &[u8],
 ) -> CoreResult<DocumentContentReport> {
     if bytes.is_empty() || bytes.len() > MAX_DOCUMENT_BYTES {
@@ -39,12 +37,11 @@ fn parse_document_content(
         ));
     }
     let mut report = match source_kind {
-        DocumentContentKind::Pdf => extract_pdf(source_asset.clone(), bytes)?,
-        DocumentContentKind::Pptx => extract_pptx(source_asset.clone(), bytes)?,
-        DocumentContentKind::Docx => extract_docx(source_asset.clone(), bytes)?,
+        DocumentContentKind::Pdf => extract_pdf(bytes)?,
+        DocumentContentKind::Pptx => extract_pptx(bytes)?,
+        DocumentContentKind::Docx => extract_docx(bytes)?,
     };
     report.source_kind = source_kind;
-    report.source_asset = source_asset;
     report.source_media_type = match source_kind {
         DocumentContentKind::Pdf => "application/pdf",
         DocumentContentKind::Pptx => {
@@ -60,7 +57,7 @@ fn parse_document_content(
     Ok(report)
 }
 
-fn extract_pdf(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+fn extract_pdf(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
     let document = lopdf::Document::load_mem(bytes)
         .map_err(|error| content_error(format!("could not parse PDF: {error}")))?;
     if document.is_encrypted() {
@@ -120,7 +117,6 @@ fn extract_pdf(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentConte
     Ok(DocumentContentReport {
         schema_version: DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
         source_kind: DocumentContentKind::Pdf,
-        source_asset,
         source_media_type: String::new(),
         parser: String::new(),
         title: None,
@@ -131,7 +127,7 @@ fn extract_pdf(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentConte
     })
 }
 
-fn extract_pptx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+fn extract_pptx(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
     let mut archive = ZipArchive::new(Cursor::new(bytes))
         .map_err(|error| content_error(format!("could not open PPTX package: {error}")))?;
     if archive.is_empty() || archive.len() > MAX_ZIP_ENTRIES {
@@ -278,7 +274,6 @@ fn extract_pptx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentCont
     Ok(DocumentContentReport {
         schema_version: DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
         source_kind: DocumentContentKind::Pptx,
-        source_asset,
         source_media_type: String::new(),
         parser: String::new(),
         title,
@@ -289,7 +284,7 @@ fn extract_pptx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentCont
     })
 }
 
-fn extract_docx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+fn extract_docx(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
     let mut archive = ZipArchive::new(Cursor::new(bytes))
         .map_err(|error| content_error(format!("could not open DOCX package: {error}")))?;
     if archive.is_empty() || archive.len() > MAX_ZIP_ENTRIES {
@@ -366,7 +361,6 @@ fn extract_docx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentCont
     Ok(DocumentContentReport {
         schema_version: DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
         source_kind: DocumentContentKind::Docx,
-        source_asset,
         source_media_type: String::new(),
         parser: String::new(),
         title,
@@ -811,8 +805,8 @@ impl DocumentContentAdapter for PdfDocumentContentAdapter {
         DOCUMENT_CONTENT_PARSER
     }
 
-    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
-        parse_document_content(DocumentContentKind::Pdf, source_asset.clone(), bytes)
+    fn extract(&self, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+        parse_document_content(DocumentContentKind::Pdf, bytes)
     }
 }
 
@@ -827,8 +821,8 @@ impl DocumentContentAdapter for PptxDocumentContentAdapter {
         DOCUMENT_CONTENT_PARSER
     }
 
-    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
-        parse_document_content(DocumentContentKind::Pptx, source_asset.clone(), bytes)
+    fn extract(&self, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+        parse_document_content(DocumentContentKind::Pptx, bytes)
     }
 }
 
@@ -843,8 +837,8 @@ impl DocumentContentAdapter for DocxDocumentContentAdapter {
         DOCUMENT_CONTENT_PARSER
     }
 
-    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
-        parse_document_content(DocumentContentKind::Docx, source_asset.clone(), bytes)
+    fn extract(&self, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+        parse_document_content(DocumentContentKind::Docx, bytes)
     }
 }
 
@@ -870,7 +864,6 @@ impl DocumentContentExtractor {
     pub fn extract(
         &self,
         kind: DocumentContentKind,
-        source_asset: &AssetRef,
         bytes: &[u8],
     ) -> CoreResult<DocumentContentReport> {
         let adapter = self
@@ -884,7 +877,7 @@ impl DocumentContentExtractor {
                 )
                 .with_stage("provider.document_content")
             })?;
-        let report = adapter.extract(source_asset, bytes)?;
+        let report = adapter.extract(bytes)?;
         if report.parser != adapter.parser() {
             return Err(CoreError::new(
                 ErrorCode::Internal,
@@ -896,13 +889,9 @@ impl DocumentContentExtractor {
         Ok(report)
     }
 
-    pub fn extract_detected(
-        &self,
-        source_asset: &AssetRef,
-        bytes: &[u8],
-    ) -> CoreResult<Option<DocumentContentReport>> {
+    pub fn extract_detected(&self, bytes: &[u8]) -> CoreResult<Option<DocumentContentReport>> {
         match detect_document_content_kind(bytes) {
-            Some(kind) => self.extract(kind, source_asset, bytes).map(Some),
+            Some(kind) => self.extract(kind, bytes).map(Some),
             None => Ok(None),
         }
     }
@@ -910,10 +899,9 @@ impl DocumentContentExtractor {
 
 pub fn extract_document_content(
     kind: DocumentContentKind,
-    source_asset: AssetRef,
     bytes: &[u8],
 ) -> CoreResult<DocumentContentReport> {
-    DocumentContentExtractor::default_adapters().extract(kind, &source_asset, bytes)
+    DocumentContentExtractor::default_adapters().extract(kind, bytes)
 }
 
 pub fn detect_document_content_kind(bytes: &[u8]) -> Option<DocumentContentKind> {

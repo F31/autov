@@ -1,4 +1,3 @@
-use crate::content::AssetRef;
 use crate::error::{CoreError, CoreResult};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -11,6 +10,26 @@ pub enum DocumentContentKind {
     Pdf,
     Pptx,
     Docx,
+}
+
+impl DocumentContentKind {
+    pub const fn media_type(self) -> &'static str {
+        match self {
+            Self::Pdf => "application/pdf",
+            Self::Pptx => {
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            }
+            Self::Docx => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        }
+    }
+
+    pub const fn format_name(self) -> &'static str {
+        match self {
+            Self::Pdf => "pdf",
+            Self::Pptx => "pptx",
+            Self::Docx => "docx",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -65,7 +84,6 @@ pub struct DocumentNote {
 pub struct DocumentContentReport {
     pub schema_version: u32,
     pub source_kind: DocumentContentKind,
-    pub source_asset: AssetRef,
     pub source_media_type: String,
     pub parser: String,
     #[serde(default)]

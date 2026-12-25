@@ -5,6 +5,9 @@
 //! subset, validates/decode-checks it with Skia or FFmpeg, and generates the
 //! required preview derivatives. It never writes databases or final blobs.
 
+use crate::document_content::{
+    detect_document_content_kind, extract_document_content, MAX_DOCUMENT_BYTES,
+};
 use crate::media::process::{run_process, tail_text, ProcessRequest};
 use crate::media::FfmpegMediaProvider;
 use crate::source_fetch::content::{self, Detected, MediaKind};
@@ -119,6 +122,53 @@ impl LocalImportProvider for LocalFileImportProvider {
                 spec,
                 cancel,
             );
+        }
+        if prefix.starts_with(b"%PDF-") || prefix.starts_with(b"PK\x03\x04") {
+            if byte_len > MAX_DOCUMENT_BYTES as u64 {
+                return Err(CoreError::validation(
+                    "document content source exceeds the local import limit",
+                )
+                .with_stage(STAGE));
+            }
+            let bytes = fs::read(&original_path).map_err(|error| {
+                CoreError::new(
+                    ErrorCode::Io,
+                    format!(
+                        "could not read staged document content {:?}: {error}",
+                        original_path
+                    ),
+                )
+                .with_stage(STAGE)
+            })?;
+            if let Some(kind) = detect_document_content_kind(&bytes) {
+                if cancel.is_cancelled() {
+                    return Err(CoreError::new(
+                        ErrorCode::Cancelled,
+                        "document content import was cancelled",
+                    )
+                    .with_stage(STAGE));
+                }
+                let document_report = extract_document_content(kind, &bytes)
+                    .map_err(|error| error.with_stage(STAGE))?;
+                return Ok(LocalImportResult {
+                    output_path: original_path.to_string_lossy().into_owned(),
+                    content_hash,
+                    media_type: kind.media_type().to_owned(),
+                    byte_len,
+                    format_report: ImportFormatReport {
+                        detected_format: kind.format_name().to_owned(),
+                        media_type: kind.media_type().to_owned(),
+                        supported: true,
+                        proxy_generated: false,
+                        thumbnail_generated: false,
+                        warnings: Vec::new(),
+                        document_content_report: Some(document_report),
+                    },
+                    asset_kind: AssetKind::SourceAsset,
+                    dataset_report: None,
+                    derivatives: Vec::new(),
+                });
+            }
         }
         let detected = content::sniff(&prefix);
         let kind = match detected {

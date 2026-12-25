@@ -1,21 +1,12 @@
-use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::document_content::{
     DocumentContentKind, DocumentContentLossKind, DocumentContentReport,
 };
-use autov_contracts::ids::AssetId;
 use autov_providers::document_content::{extract_document_content, DOCUMENT_CONTENT_PARSER};
 use lopdf::content::{Content, Operation};
 use lopdf::{Dictionary, Document, Object, Stream};
 use std::io::{Cursor, Write};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
-
-fn source_asset() -> AssetRef {
-    AssetRef {
-        asset_id: AssetId::new("asset-document-content").expect("asset id"),
-        content_hash: ContentHash::from_bytes(b"source bytes"),
-    }
-}
 
 fn build_pptx() -> Vec<u8> {
     let parts = [
@@ -110,12 +101,11 @@ fn build_pdf() -> Vec<u8> {
 fn assert_content_report(report: &DocumentContentReport) {
     assert!(report.validate().is_ok());
     assert_eq!(report.parser, DOCUMENT_CONTENT_PARSER);
-    assert_eq!(report.source_asset, source_asset());
 }
 
 #[test]
 fn pptx_content_uses_presentation_order_outline_notes_and_reports_losses() {
-    let report = extract_document_content(DocumentContentKind::Pptx, source_asset(), &build_pptx())
+    let report = extract_document_content(DocumentContentKind::Pptx, &build_pptx())
         .expect("extract pptx content");
     assert_content_report(&report);
     assert_eq!(report.title.as_deref(), Some("Agenda"));
@@ -154,7 +144,7 @@ fn pptx_content_uses_presentation_order_outline_notes_and_reports_losses() {
 
 #[test]
 fn pdf_content_extracts_text_per_page_with_page_locator() {
-    let report = extract_document_content(DocumentContentKind::Pdf, source_asset(), &build_pdf())
+    let report = extract_document_content(DocumentContentKind::Pdf, &build_pdf())
         .expect("extract pdf content");
     assert_content_report(&report);
     assert!(report.losses.is_empty());
@@ -173,11 +163,9 @@ fn pdf_content_extracts_text_per_page_with_page_locator() {
 fn malformed_or_truncated_sources_are_rejected() {
     let mut pptx = build_pptx();
     pptx.truncate(pptx.len() / 2);
-    assert!(extract_document_content(DocumentContentKind::Pptx, source_asset(), &pptx).is_err());
-    assert!(
-        extract_document_content(DocumentContentKind::Pdf, source_asset(), b"not a pdf").is_err()
-    );
-    assert!(extract_document_content(DocumentContentKind::Pdf, source_asset(), &[]).is_err());
+    assert!(extract_document_content(DocumentContentKind::Pptx, &pptx).is_err());
+    assert!(extract_document_content(DocumentContentKind::Pdf, b"not a pdf").is_err());
+    assert!(extract_document_content(DocumentContentKind::Pdf, &[]).is_err());
 }
 
 fn build_docx() -> Vec<u8> {
@@ -205,7 +193,7 @@ fn build_docx() -> Vec<u8> {
 
 #[test]
 fn docx_content_extracts_title_headings_body_and_comments_loss() {
-    let report = extract_document_content(DocumentContentKind::Docx, source_asset(), &build_docx())
+    let report = extract_document_content(DocumentContentKind::Docx, &build_docx())
         .expect("extract docx content");
     assert_content_report(&report);
     assert_eq!(report.source_kind, DocumentContentKind::Docx);
@@ -240,7 +228,7 @@ fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     ] {
         assert_eq!(detect_document_content_kind(&bytes), Some(kind));
         let report = extractor
-            .extract_detected(&source_asset(), &bytes)
+            .extract_detected(&&bytes)
             .expect("detect content")
             .expect("known document");
         assert_eq!(report.source_kind, kind);
@@ -248,10 +236,66 @@ fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     }
     let empty = DocumentContentExtractor::new(Vec::new());
     let error = empty
-        .extract(DocumentContentKind::Pdf, &source_asset(), &build_pdf())
+        .extract(DocumentContentKind::Pdf, &&build_pdf())
         .expect_err("missing adapter");
     assert_eq!(
         error.code,
         autov_contracts::error::ErrorCode::UnsupportedCapability
     );
+}
+
+#[test]
+fn local_import_provider_returns_document_content_reports() {
+    use autov_contracts::capability::{FileSource, LocalImportRequest};
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ports::{CancelToken, LocalImportProvider};
+    use autov_providers::LocalFileImportProvider;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let provider = LocalFileImportProvider::new(None, None);
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "autov-document-content-import-{}-{stamp}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).expect("temp root");
+    for (kind, bytes) in [
+        (DocumentContentKind::Pdf, build_pdf()),
+        (DocumentContentKind::Pptx, build_pptx()),
+        (DocumentContentKind::Docx, build_docx()),
+    ] {
+        let path = root.join(format!("input.{}", kind.format_name()));
+        std::fs::write(&path, &bytes).expect("write fixture");
+        let request = LocalImportRequest {
+            source: FileSource {
+                path: path.to_string_lossy().into_owned(),
+                content_hash: ContentHash::from_bytes(&bytes),
+                byte_len: bytes.len() as u64,
+            },
+            destination_dir: root.join(kind.format_name()).to_string_lossy().into_owned(),
+            max_bytes: bytes.len() as u64,
+            purpose: autov_contracts::capability::SourceFetchPurpose::ImportForEditing,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant: "fixture".to_owned(),
+            acquired_at_ms: Some(1),
+            dataset: None,
+        };
+        let result = provider
+            .import_local(&request, &CancelToken::default())
+            .expect("local document import");
+        assert_eq!(result.media_type, kind.media_type());
+        assert_eq!(result.format_report.detected_format, kind.format_name());
+        assert!(result.derivatives.is_empty());
+        let report = result
+            .format_report
+            .document_content_report
+            .expect("document content report");
+        assert_eq!(report.source_kind, kind);
+        assert!(report.validate().is_ok());
+    }
+    let _ = std::fs::remove_dir_all(root);
 }

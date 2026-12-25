@@ -270,6 +270,9 @@ impl ImportReport {
                     "import format report requires a detected format",
                 ));
             }
+            if let Some(document) = &format.document_content_report {
+                document.validate()?;
+            }
         }
         if let Some(dataset) = &self.dataset_report {
             dataset.validate()?;

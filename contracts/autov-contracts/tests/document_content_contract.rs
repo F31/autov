@@ -1,19 +1,13 @@
-use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::document_content::{
     DocumentContentKind, DocumentContentLocator, DocumentContentLoss, DocumentContentLossKind,
     DocumentContentReport, DocumentNote, DocumentOutlineNode, DocumentTextBlock,
     DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
 };
-use autov_contracts::ids::AssetId;
 
 fn sample_report() -> DocumentContentReport {
     DocumentContentReport {
         schema_version: DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
         source_kind: DocumentContentKind::Pptx,
-        source_asset: AssetRef {
-            asset_id: AssetId::new("asset-document-content").expect("asset id"),
-            content_hash: ContentHash::from_bytes(b"document bytes"),
-        },
         source_media_type:
             "application/vnd.openxmlformats-officedocument.presentationml.presentation".to_owned(),
         parser: "fixture-content-parser@1".to_owned(),
