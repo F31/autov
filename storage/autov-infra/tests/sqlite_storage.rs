@@ -1526,6 +1526,8 @@ fn execution_record_repository_round_trips_miss_and_hit() -> CoreResult<()> {
         billed_or_unknown_cost: 0,
         cost_unknown: false,
         diagnostic_refs: vec![ContentHash::from_bytes(b"diag-a")],
+        observed_dependencies: Vec::new(),
+        cache_undeclared: false,
     };
     let mut hit = base.clone();
     hit.actual_cache_hit = true;

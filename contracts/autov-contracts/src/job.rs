@@ -341,6 +341,10 @@ pub struct ExecutionRecord {
     pub cost_unknown: bool,
     #[serde(default)]
     pub diagnostic_refs: Vec<ContentHash>,
+    #[serde(default)]
+    pub observed_dependencies: Vec<crate::plan::DependencyRef>,
+    #[serde(default)]
+    pub cache_undeclared: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

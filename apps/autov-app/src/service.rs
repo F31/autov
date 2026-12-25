@@ -100,6 +100,8 @@ fn record_cache_execution_audit(
         billed_or_unknown_cost: 0,
         cost_unknown: false,
         diagnostic_refs: Vec::new(),
+        observed_dependencies: Vec::new(),
+        cache_undeclared: false,
     };
     within_transaction(uow, |repositories| {
         repositories

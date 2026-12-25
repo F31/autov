@@ -215,6 +215,8 @@ fn estimates_and_execution_observations_do_not_change_plan_identity() {
         billed_or_unknown_cost: 0,
         cost_unknown: false,
         diagnostic_refs: Vec::new(),
+        observed_dependencies: Vec::new(),
+        cache_undeclared: false,
     };
     assert_eq!(estimate.plan_hash, envelope.canonical_plan_hash);
     assert_eq!(execution.plan_hash, envelope.canonical_plan_hash);

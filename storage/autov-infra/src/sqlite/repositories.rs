@@ -4426,6 +4426,10 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
         let input_output_hashes =
             encode_json(&record.input_output_hashes, "execution input/output hashes")?;
         let diagnostic_refs = encode_json(&record.diagnostic_refs, "execution diagnostic refs")?;
+        let observed_dependencies = encode_json(
+            &record.observed_dependencies,
+            "execution observed dependencies",
+        )?;
         let actual_duration_ms = record
             .actual_duration_ms
             .map(|value| to_sql_unsigned(value, "execution actual duration"))
@@ -4436,8 +4440,8 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
                     job_id, plan_hash, node_id, attempt_no, lease_epoch, actual_provider,
                     actual_route, actual_cache_hit, input_output_hashes_json, actual_duration_ms,
                     resource_use, billed_or_unknown_cost, cost_unknown, diagnostic_refs_json,
-                    recorded_at_ms
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                    observed_dependencies_json, cache_undeclared, recorded_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
                 params![
                     record.job_id.as_str(),
                     record.plan_hash.as_str(),
@@ -4457,6 +4461,8 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
                     record.billed_or_unknown_cost,
                     if record.cost_unknown { 1_i64 } else { 0_i64 },
                     diagnostic_refs.as_str(),
+                    observed_dependencies.as_str(),
+                    if record.cache_undeclared { 1_i64 } else { 0_i64 },
                     recorded_at_ms,
                 ],
             )
@@ -4471,7 +4477,7 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
                 "SELECT job_id, plan_hash, node_id, attempt_no, lease_epoch, actual_provider,
                         actual_route, actual_cache_hit, input_output_hashes_json,
                         actual_duration_ms, resource_use, billed_or_unknown_cost, cost_unknown,
-                        diagnostic_refs_json
+                        diagnostic_refs_json, observed_dependencies_json, cache_undeclared
                  FROM job_execution_records
                  WHERE job_id = ?1
                  ORDER BY node_id, attempt_no, lease_epoch, actual_cache_hit",
@@ -4494,6 +4500,8 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
                     row.get::<_, i64>(11)?,
                     row.get::<_, i64>(12)?,
                     row.get::<_, String>(13)?,
+                    row.get::<_, String>(14)?,
+                    row.get::<_, i64>(15)?,
                 ))
             })
             .map_err(|error| sqlite_error("query execution records", error))?;
@@ -4514,12 +4522,18 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
                 billed_or_unknown_cost,
                 cost_unknown,
                 diagnostic_refs_json,
+                observed_dependencies_json,
+                cache_undeclared,
             ) = row.map_err(|error| sqlite_error("read execution record", error))?;
             let input_output_hashes: Vec<ContentHash> =
                 parse_stored_json(input_output_hashes_json, 8)
                     .map_err(|error| sqlite_error("parse execution input/output hashes", error))?;
             let diagnostic_refs: Vec<ContentHash> = parse_stored_json(diagnostic_refs_json, 13)
                 .map_err(|error| sqlite_error("parse execution diagnostic refs", error))?;
+            let observed_dependencies: Vec<autov_contracts::plan::DependencyRef> =
+                parse_stored_json(observed_dependencies_json, 14).map_err(|error| {
+                    sqlite_error("parse execution observed dependencies", error)
+                })?;
             let actual_duration_ms = actual_duration_ms
                 .map(|value| {
                     parse_u64(value, 9)
@@ -4543,6 +4557,8 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
                 billed_or_unknown_cost,
                 cost_unknown: cost_unknown != 0,
                 diagnostic_refs,
+                observed_dependencies,
+                cache_undeclared: cache_undeclared != 0,
             });
         }
         Ok(records)

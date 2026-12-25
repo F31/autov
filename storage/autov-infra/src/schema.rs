@@ -37,6 +37,8 @@ CREATE TABLE job_execution_records (
     billed_or_unknown_cost INTEGER NOT NULL,
     cost_unknown INTEGER NOT NULL CHECK (cost_unknown IN (0, 1)),
     diagnostic_refs_json TEXT NOT NULL,
+    observed_dependencies_json TEXT NOT NULL DEFAULT '[]',
+    cache_undeclared INTEGER NOT NULL DEFAULT 0 CHECK (cache_undeclared IN (0, 1)),
     recorded_at_ms INTEGER NOT NULL CHECK (recorded_at_ms > 0),
     PRIMARY KEY (job_id, node_id, attempt_no, lease_epoch, actual_cache_hit)
 );
