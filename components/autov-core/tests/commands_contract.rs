@@ -1634,6 +1634,44 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
     assert_eq!(report.role, OverlayRole::Text);
     assert!(report.source_unchanged);
     assert_eq!(report.note, "覆盖编辑非源对象恢复");
+    let highlight = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::AddOverlayRect {
+            scene_id: scene_id.clone(),
+            layer_id: LayerId::new("highlight-1")?,
+            role: OverlayRole::Highlight,
+            transform: Transform {
+                x: 5.0,
+                y: 6.0,
+                ..Transform::default()
+            },
+            width: 100.0,
+            height: 20.0,
+            color: Color::opaque(255, 220, 0),
+            corner_radius: 4.0,
+        }],
+    )?;
+    let highlight_layer = &highlight.composition.scenes[0].layers[1];
+    assert_eq!(highlight_layer.overlay_role, Some(OverlayRole::Highlight));
+    assert!(matches!(
+        &highlight_layer.content,
+        LayerContent::Rect(rect) if rect.width == 100.0 && rect.height == 20.0
+    ));
+    let invalid_rect = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::AddOverlayRect {
+            scene_id: scene_id.clone(),
+            layer_id: LayerId::new("bad-rect")?,
+            role: OverlayRole::Text,
+            transform: Transform::default(),
+            width: 1.0,
+            height: 1.0,
+            color: Color::opaque(0, 0, 0),
+            corner_radius: 0.0,
+        }],
+    )
+    .expect_err("AddOverlayRect only supports mask and highlight");
+    assert_eq!(invalid_rect.code, ErrorCode::ValidationFailed);
 
     let moved = apply_composition_commands(
         &added.composition,

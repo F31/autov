@@ -776,6 +776,9 @@ fn validate_target_scope(
             CompositionCommand::SetLayerOverlayRole { scene_id, .. } => {
                 scene_targets.contains(scene_id)
             }
+            CompositionCommand::AddOverlayRect { scene_id, .. } => {
+                scene_targets.contains(scene_id)
+            }
             CompositionCommand::RemoveScene { scene_id } => scene_targets.contains(scene_id),
             CompositionCommand::SetSceneDuration { scene_id, .. }
             | CompositionCommand::AddLayer { scene_id, .. }

@@ -291,3 +291,46 @@ test("inverseTimelineCommands restores component slot, data, override and style/
   assert.equal(inverseTimelineCommands([{ command: "instantiate_component", instance: {} }], comp), null);
   assert.equal(inverseTimelineCommands([{ command: "detach_component", instance_id: "ci-1" }], comp), null);
 });
+
+test("inverseTimelineCommands restores overlay clip, role and removes added overlay", () => {
+  const comp = richComposition();
+  const layer = comp.scenes[0].layers[0];
+  layer.overlay_role = "mask";
+  layer.clip_rect = { x: 0.1, y: 0.2, width: 0.5, height: 0.6 };
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_layer_clip_rect", scene_id: "scene-1", layer_id: "layer-1",
+    clip_rect: { x: 0.2, y: 0.2, width: 0.4, height: 0.4 }
+  }], comp), [{
+    command: "set_layer_clip_rect", scene_id: "scene-1", layer_id: "layer-1",
+    clip_rect: { x: 0.1, y: 0.2, width: 0.5, height: 0.6 }
+  }]);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_layer_overlay_role", scene_id: "scene-1", layer_id: "layer-1", overlay_role: "highlight"
+  }], comp), [{
+    command: "set_layer_overlay_role", scene_id: "scene-1", layer_id: "layer-1", overlay_role: "mask"
+  }]);
+  layer.clip_rect = null;
+  layer.overlay_role = null;
+  assert.equal(inverseTimelineCommands([{
+    command: "set_layer_clip_rect", scene_id: "scene-1", layer_id: "layer-1", clip_rect: { x: 0, y: 0, width: 1, height: 1 }
+  }], comp)[0].clip_rect, null);
+  assert.equal(inverseTimelineCommands([{
+    command: "set_layer_overlay_role", scene_id: "scene-1", layer_id: "layer-1", overlay_role: "text"
+  }], comp)[0].overlay_role, null);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "add_overlay", scene_id: "scene-1", overlay: { id: "overlay-1" }
+  }], comp), [{ command: "remove_layer", scene_id: "scene-1", layer_id: "overlay-1" }]);
+  assert.equal(inverseTimelineCommands([{
+    command: "add_overlay", scene_id: "scene-1", overlay: {}
+  }], comp), null);
+});
+
+test("inverseTimelineCommands removes an added overlay rect", () => {
+  const comp = richComposition();
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "add_overlay_rect", scene_id: "scene-1", layer_id: "overlay-rect-1"
+  }], comp), [{ command: "remove_layer", scene_id: "scene-1", layer_id: "overlay-rect-1" }]);
+  assert.equal(inverseTimelineCommands([{
+    command: "add_overlay_rect", scene_id: "scene-1"
+  }], comp), null);
+});

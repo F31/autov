@@ -158,6 +158,34 @@ export function inverseTimelineCommands(commands, composition) {
         transform: clone(layer.transform)
       }];
     }
+    case "set_layer_clip_rect": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer) return null;
+      return [{
+        command: "set_layer_clip_rect",
+        scene_id: command.scene_id,
+        layer_id: command.layer_id,
+        clip_rect: layer.clip_rect ? clone(layer.clip_rect) : null
+      }];
+    }
+    case "set_layer_overlay_role": {
+      const layer = findLayer(composition, command.scene_id, command.layer_id);
+      if (!layer) return null;
+      return [{
+        command: "set_layer_overlay_role",
+        scene_id: command.scene_id,
+        layer_id: command.layer_id,
+        overlay_role: layer.overlay_role ?? null
+      }];
+    }
+    case "add_overlay":
+      return command.overlay?.id
+        ? [{ command: "remove_layer", scene_id: command.scene_id, layer_id: command.overlay.id }]
+        : null;
+    case "add_overlay_rect":
+      return command.layer_id
+        ? [{ command: "remove_layer", scene_id: command.scene_id, layer_id: command.layer_id }]
+        : null;
     case "set_layer_asset": {
       const layer = findLayer(composition, command.scene_id, command.layer_id);
       if (!layer || layer.content?.kind !== "image" || !layer.content.asset) return null;

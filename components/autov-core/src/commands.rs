@@ -297,6 +297,68 @@ fn apply_one(
             layer.overlay_role = *overlay_role;
             changed.push(changed_object("overlay_role", layer_id));
         }
+        CompositionCommand::AddOverlayRect {
+            scene_id,
+            layer_id,
+            role,
+            transform,
+            width,
+            height,
+            color,
+            corner_radius,
+        } => {
+            if !matches!(
+                role,
+                autov_contracts::overlay::OverlayRole::Mask
+                    | autov_contracts::overlay::OverlayRole::Highlight
+            ) {
+                return Err(CoreError::validation(
+                    "AddOverlayRect supports only mask and highlight roles",
+                ));
+            }
+            if !width.is_finite()
+                || !height.is_finite()
+                || *width <= 0.0
+                || *height <= 0.0
+            {
+                return Err(CoreError::validation(
+                    "overlay rectangle width and height must be positive and finite",
+                ));
+            }
+            if !corner_radius.is_finite() || *corner_radius < 0.0 {
+                return Err(CoreError::validation(
+                    "overlay rectangle corner_radius must be non-negative and finite",
+                ));
+            }
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            if scene.layers.iter().any(|layer| &layer.id == layer_id) {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("layer {layer_id} already exists"),
+                ));
+            }
+            scene.layers.push(autov_contracts::composition::Layer {
+                id: layer_id.clone(),
+                parent: None,
+                transform: *transform,
+                opacity: 1.0,
+                content: autov_contracts::composition::LayerContent::Rect(
+                    autov_contracts::composition::RectLayer {
+                        width: *width,
+                        height: *height,
+                        color: *color,
+                        corner_radius: *corner_radius,
+                    },
+                ),
+                clip_rect: None,
+                overlay_role: Some(*role),
+            });
+            changed.push(changed_object("overlay_layer", layer_id));
+        }
         CompositionCommand::AddAnimation {
             scene_id,
             animation,
