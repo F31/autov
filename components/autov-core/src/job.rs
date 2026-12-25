@@ -173,6 +173,7 @@ pub fn run_job(
             node,
             claim: &claim,
             plan_id: &plan.plan_id,
+            plan: &plan,
             stage_dir: &stage_dir,
             is_final,
             purpose: plan.contract.purpose,
@@ -181,6 +182,7 @@ pub fn run_job(
             providers,
             blobs,
             clock,
+            uow,
             &task,
             &mut rendered,
             cancel,
@@ -300,6 +302,7 @@ struct NodeTask<'a> {
     node: &'a GraphNode,
     claim: &'a ClaimedAttempt,
     plan_id: &'a autov_contracts::ids::PlanId,
+    plan: &'a PlanEnvelope,
     stage_dir: &'a Path,
     is_final: bool,
     purpose: PlanPurpose,
@@ -486,11 +489,13 @@ fn execute_node(
     providers: &Providers,
     blobs: &mut dyn BlobStore,
     clock: &dyn Clock,
+    _uow: &mut dyn UnitOfWork,
     task: &NodeTask<'_>,
     rendered: &mut Vec<RenderedFrames>,
     cancel: &CancelToken,
     limits: &ResourceLimits,
 ) -> CoreResult<NodeExecution> {
+    let _ = task.plan.contract.graph.nodes.len();
     let node = task.node;
     let claim = task.claim;
     let stage_dir = task.stage_dir;
