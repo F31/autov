@@ -31,8 +31,8 @@ use autov_core::timeline;
 use autov_core::transaction::within_transaction;
 use autov_core::{
     backup, capability_disclosure, capability_registry, checks, component_detach, component_packs,
-    content_library, delivery, draft, editor, events, export_binding, job, knowledge, plan,
-    pack_documents, plan_observation, policy, project_cards, proposal, retention,
+    content_library, delivery, draft, editor, events, export_binding, job, knowledge,
+    pack_documents, plan, plan_observation, policy, project_cards, proposal, retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -1156,9 +1156,7 @@ impl HostService {
                     component_packs::list_component_packs(&mut uow)?,
                 ))
             }
-            HostRequest::RegisterPackDocument(request) => {
-                self.register_pack_document(&request)
-            }
+            HostRequest::RegisterPackDocument(request) => self.register_pack_document(&request),
             HostRequest::GetPackDocument(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::PackDocument(
@@ -1174,6 +1172,16 @@ impl HostService {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::PackDocuments(
                     pack_documents::list_pack_documents(&mut uow, request.kind)?,
+                ))
+            }
+            HostRequest::UpgradePack(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::PackUpgraded(
+                    pack_documents::upgrade_pack_document(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
                 ))
             }
             HostRequest::RegisterKnowledgePack(request) => {
@@ -1892,7 +1900,10 @@ impl HostService {
         let bytes = std::fs::read(&canonical).map_err(|error| {
             CoreError::new(
                 ErrorCode::Io,
-                format!("could not read pack document manifest {:?}: {error}", canonical),
+                format!(
+                    "could not read pack document manifest {:?}: {error}",
+                    canonical
+                ),
             )
             .with_stage("host.pack_document")
         })?;

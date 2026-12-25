@@ -29,7 +29,9 @@ use crate::ids::{
 };
 use crate::job::{CancelOutcome, Job};
 use crate::observation::{CapabilityDisclosure, CapabilityDisclosureRequest};
-use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
+use crate::pack_document::{
+    PackDocumentKind, RegisteredPackDocument, UpgradePackRequest, UpgradePackResult,
+};
 use crate::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use crate::policy::{ApprovalGrant, ApprovalSnapshot, AuthorizationAction};
 use crate::project::{
@@ -51,7 +53,7 @@ use crate::time::Fps;
 use crate::timeline::{ResolveTimelineRequest, ResolvedTimelineView};
 use serde::{Deserialize, Serialize};
 
-pub const HOST_PROTOCOL_VERSION: u32 = 23;
+pub const HOST_PROTOCOL_VERSION: u32 = 24;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostHandshakeRequest {
@@ -456,6 +458,7 @@ pub enum HostRequest {
     RegisterPackDocument(RegisterPackDocumentRequest),
     GetPackDocument(GetPackDocumentRequest),
     ListPackDocuments(ListPackDocumentsRequest),
+    UpgradePack(UpgradePackRequest),
     RegisterKnowledgePack(RegisterKnowledgePackRequest),
     SearchKnowledge(SearchKnowledgeRequest),
     GetKnowledgeEntry {
@@ -569,6 +572,7 @@ pub enum HostResponse {
     ComponentPacks(Vec<RegisteredComponentPack>),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
+    PackUpgraded(UpgradePackResult),
     KnowledgeEntries(Vec<KnowledgeEntry>),
     KnowledgeEntry(Option<KnowledgeEntry>),
     KnowledgeIndex(u64),

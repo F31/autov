@@ -24,6 +24,9 @@ use autov_contracts::ids::{
 };
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
+use autov_contracts::pack_document::{
+    PackDocumentKind, UpgradePackRequest,
+};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
     NameRevisionRequest, PreviewCommandsRequest, ProjectState, RenameProjectRequest,
@@ -220,6 +223,7 @@ fn execute(
         "delivery" => execute_delivery(client, parsed),
         "jobs" => execute_jobs(client, parsed),
         "apply" => execute_apply(client, parsed),
+        "pack" => execute_pack(client, parsed),
         "undo" => execute_undo_command(client, parsed),
         "render" => execute_render(client, parsed),
         "preview" => execute_preview(client, parsed),
@@ -990,6 +994,69 @@ fn execute_jobs(
         }
         _ => Err("usage: autov jobs list --project <project-id>".into()),
     }
+}
+
+fn execute_pack(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("upgrade") => execute_pack_upgrade(client, parsed),
+        _ => Err("usage: autov pack upgrade --project <id> --kind <template|brand|scenario-kit> --pack <pack-id> --to <version> [--base <rev>] [--key <key>] [--actor <actor>]".into()),
+    }
+}
+
+fn execute_pack_upgrade(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let project = ProjectId::new(parsed.required("--project")?)?;
+    let kind = match parsed.required("--kind")? {
+        "template" => PackDocumentKind::Template,
+        "brand" => PackDocumentKind::Brand,
+        "scenario-kit" | "scenario_kit" => PackDocumentKind::ScenarioKit,
+        other => return Err(format!("unsupported pack document kind {other:?}").into()),
+    };
+    let pack_id = PackId::new(parsed.required("--pack")?)?;
+    let to_version = parsed.required("--to")?.to_owned();
+    let base_revision_id = match parsed.single("--base")? {
+        Some(base) => RevisionId::new(base)?,
+        None => match client.request(&HostRequest::ProjectGet {
+            project_id: project.clone(),
+        })? {
+            HostResponse::Project(Some(project)) => project.head_revision_id,
+            HostResponse::Project(None) => {
+                return Err(format!("project {project} not found").into())
+            }
+            other => return reject_unexpected(other),
+        },
+    };
+    let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => {
+            let input = format!(
+                "{}:{}:{}:{}:{}:{}",
+                project.as_str(),
+                kind.as_str(),
+                pack_id.as_str(),
+                to_version,
+                base_revision_id.as_str(),
+                actor
+            );
+            format!("pack-upgrade-{}", &sha256_hex(input.as_bytes())[..16])
+        }
+    };
+    let response = client.request(&HostRequest::UpgradePack(UpgradePackRequest {
+        project_id: project,
+        base_revision_id,
+        idempotency_key: key,
+        kind,
+        pack_id,
+        to_version,
+        actor: actor.to_owned(),
+    }))?;
+    print_response(response)
 }
 
 fn execute_apply(
