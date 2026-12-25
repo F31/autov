@@ -3,6 +3,7 @@
 //! `build-base-v092` tasks 2.1-2.8.
 
 pub mod api;
+pub mod brand_pack;
 pub mod canonical;
 pub mod capability;
 pub mod capability_schema;

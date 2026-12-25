@@ -1401,3 +1401,86 @@ fn template_pack_manifest_loads_and_validates_as_a_separate_contract() {
     .expect_err("unknown executable field must be rejected");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
+
+#[test]
+fn brand_pack_manifest_loads_with_declarative_brand_assets() {
+    use autov_contracts::brand_pack::{
+        BrandCoverRule, BrandPackManifest, BrandSafeArea, BrandSubtitleStyle, TemplatePackPin,
+        BRAND_PACK_SCHEMA_VERSION,
+    };
+    use autov_contracts::capability::FontResource;
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ids::AssetId;
+
+    let component = manifest();
+    let brand = BrandPackManifest {
+        schema_version: BRAND_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-brand").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        license: component.license.clone(),
+        allowed_features: BTreeSet::from(["brand".to_owned()]),
+        logo: AssetRef {
+            asset_id: AssetId::new("brand-logo").expect("asset id"),
+            content_hash: ContentHash::from_bytes(b"brand-logo-bytes"),
+        },
+        colors: vec![Color::opaque(24, 32, 48)],
+        fonts: vec![FontResource {
+            family: "Noto Sans SC".to_owned(),
+            path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+            sha256: ContentHash::from_bytes(b"brand-font"),
+        }],
+        intro: vec![TemplatePackPin {
+            pack_id: PackId::new("pack-template").expect("pack id"),
+            version: "1.0.0".to_owned(),
+            template_id: "title-card".to_owned(),
+        }],
+        outro: Vec::new(),
+        subtitle: BrandSubtitleStyle {
+            font_family: "Noto Sans SC".to_owned(),
+            font_size: 32.0,
+            color: Color::opaque(255, 255, 255),
+            outline_color: Color::opaque(0, 0, 0),
+            outline_width: 2.0,
+            safe_area: BrandSafeArea {
+                top: 0.05,
+                right: 0.05,
+                bottom: 0.1,
+                left: 0.05,
+            },
+        },
+        cover: BrandCoverRule {
+            width: 1280,
+            height: 720,
+            safe_area: BrandSafeArea {
+                top: 0.05,
+                right: 0.05,
+                bottom: 0.05,
+                left: 0.05,
+            },
+        },
+        safe_area: BrandSafeArea {
+            top: 0.04,
+            right: 0.04,
+            bottom: 0.04,
+            left: 0.04,
+        },
+    };
+    let bytes = serde_json::to_vec(&brand).expect("brand json");
+    let loaded = BrandPackManifest::from_json_bytes(&bytes).expect("load brand pack");
+    assert_eq!(loaded, brand);
+    assert_eq!(
+        loaded.canonical_hash().expect("hash"),
+        brand.canonical_hash().expect("hash")
+    );
+    let mut overlap = brand.clone();
+    overlap.safe_area.left = 0.7;
+    overlap.safe_area.right = 0.5;
+    assert!(overlap.validate().is_err());
+    let mut value = serde_json::to_value(&brand).expect("brand value");
+    value["script"] = serde_json::json!("network or arbitrary code");
+    let error = BrandPackManifest::from_json_bytes(
+        &serde_json::to_vec(&value).expect("forged brand json"),
+    )
+    .expect_err("unknown executable field must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
