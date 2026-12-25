@@ -213,21 +213,21 @@ pub fn compile_production_with_packs(
     };
     let mut graph_nodes = render_nodes;
     graph_nodes.push(GraphNode {
-                node_id: encode_node_id.clone(),
-                capability: CapabilityId::MediaCompose,
-                parameters: NodeParameters::MediaCompose {
-                    spec: MediaEncodeSpec {
-                        first_frame: output_frames.first_frame,
-                        frame_count: output_frames.frame_count,
-                        fps: input.fps,
-                        width,
-                        height,
-                        video_codec: video_codec.clone(),
-                        output_media_type: "video/mp4".to_owned(),
-                    },
-                },
-                output_contract: encode_contract.clone(),
-            });
+        node_id: encode_node_id.clone(),
+        capability: CapabilityId::MediaCompose,
+        parameters: NodeParameters::MediaCompose {
+            spec: MediaEncodeSpec {
+                first_frame: output_frames.first_frame,
+                frame_count: output_frames.frame_count,
+                fps: input.fps,
+                width,
+                height,
+                video_codec: video_codec.clone(),
+                output_media_type: "video/mp4".to_owned(),
+            },
+        },
+        output_contract: encode_contract.clone(),
+    });
     let graph = MediaGraph {
         nodes: graph_nodes,
         edges: render_node_ids
