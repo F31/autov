@@ -1432,3 +1432,78 @@ fn set_track_item_speed_recomputes_duration_and_checks_source_range(
     assert!(error.is_ok(), "1x item may clear source range");
     Ok(())
 }
+
+#[test]
+fn cue_binding_commands_validate_scene_animation_and_remove(
+) -> autov_contracts::error::CoreResult<()> {
+    use autov_contracts::composition::{Animation, AnimationProperty, Keyframe};
+    use autov_contracts::ids::{AnimationId, CueId};
+    use autov_contracts::time_model::CueTimeBinding;
+
+    let scene_id = SceneId::new("scene-cue")?;
+    let layer_id = LayerId::new("cue-layer")?;
+    let animation_id = AnimationId::new("cue-animation")?;
+    let base = base_composition();
+    let commands = vec![
+        CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(1, 1, 1)?,
+        },
+        CompositionCommand::AddLayer {
+            scene_id: scene_id.clone(),
+            layer: text_layer("cue-layer"),
+        },
+        CompositionCommand::AddAnimation {
+            scene_id: scene_id.clone(),
+            animation: Animation {
+                id: animation_id.clone(),
+                target_id: layer_id,
+                property: AnimationProperty::Opacity,
+                keyframes: vec![
+                    Keyframe {
+                        time: RationalTime::new(0, 1, 1)?,
+                        value: 0.0,
+                    },
+                    Keyframe {
+                        time: RationalTime::new(1, 1, 1)?,
+                        value: 1.0,
+                    },
+                ],
+            },
+        },
+        CompositionCommand::SetPrimaryPlacement {
+            placement: PlacementMode::Sequential {
+                ordered_refs: vec![scene_id.clone()],
+                constraints: Vec::new(),
+            },
+        },
+        CompositionCommand::SetCueBinding {
+            binding: CueTimeBinding {
+                binding_id: "cue-bind".to_owned(),
+                scene_id: scene_id.clone(),
+                cue_id: CueId::new("cue-1")?,
+                target_id: animation_id.clone(),
+                offset: RationalTime::new(0, 1, 1)?,
+                locked_absolute: None,
+            },
+        },
+    ];
+    let applied = apply_composition_commands(&base, &commands)?;
+    assert_eq!(applied.composition.cue_bindings.len(), 1);
+    assert_eq!(applied.composition.cue_bindings[0].binding_id, "cue-bind");
+    let removed = apply_composition_commands(
+        &applied.composition,
+        &[CompositionCommand::RemoveCueBinding {
+            binding_id: "cue-bind".to_owned(),
+        }],
+    )?;
+    assert!(removed.composition.cue_bindings.is_empty());
+
+    let mut unknown_scene = applied.composition.clone();
+    unknown_scene.cue_bindings[0].scene_id = SceneId::new("missing-scene")?;
+    assert!(unknown_scene.validate().is_err());
+    let mut unknown_animation = applied.composition.clone();
+    unknown_animation.cue_bindings[0].target_id = AnimationId::new("missing-animation")?;
+    assert!(unknown_animation.validate().is_err());
+    Ok(())
+}

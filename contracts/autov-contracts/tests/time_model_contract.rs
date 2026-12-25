@@ -1,5 +1,5 @@
 use autov_contracts::composition::DurationSpec;
-use autov_contracts::ids::{CueId, SceneId};
+use autov_contracts::ids::{AnimationId, CueId, SceneId};
 use autov_contracts::time::{
     compare_time, frame_range, Fps, PlaybackSpeed, RationalTime, TimeInterval,
 };
@@ -194,8 +194,9 @@ fn transition_overlap_must_be_shorter_than_both_scenes() {
 fn cue_binding_resolves_unresolved_cues_and_preserves_absolute_locks() {
     let binding = CueTimeBinding {
         binding_id: "cue-bind-1".to_owned(),
+        scene_id: SceneId::new("scene-a").expect("scene id"),
         cue_id: CueId::new("cue-1").expect("cue id"),
-        target_id: "animation-1".to_owned(),
+        target_id: AnimationId::new("animation-1").expect("animation id"),
         offset: rt(2, 1, 1),
         locked_absolute: None,
     };

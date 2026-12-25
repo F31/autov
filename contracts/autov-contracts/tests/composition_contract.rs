@@ -838,3 +838,24 @@ fn auto_duration_uses_last_animation_keyframe_and_rejects_conflicts() {
     no_animation.scenes[0].animations.clear();
     assert!(no_animation.resolve_primary_timeline().is_err());
 }
+
+#[test]
+fn narration_measured_duration_over_fixed_scene_is_structured_conflict() {
+    let scene_id = SceneId::new("scene-narration").expect("scene id");
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.scenes = vec![scene("scene-narration", 5)];
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![scene_id.clone()],
+        constraints: Vec::new(),
+    };
+    let mut measured = BTreeMap::new();
+    measured.insert(scene_id, RationalTime::new(6, 1, 1).expect("narration"));
+    let error = composition
+        .resolve_primary_timeline_with_content(&measured)
+        .expect_err("fixed scene shorter than narration must conflict");
+    assert!(error.message.contains("fixed scene duration"));
+    assert!(error.message.contains("truncate"));
+    assert!(composition.resolve_primary_timeline().is_ok());
+}

@@ -515,6 +515,50 @@ fn apply_one(
             composition.manual_locks.remove(index);
             changed.push(changed_object("manual_lock", lock_key(lock)));
         }
+        CompositionCommand::SetCueBinding { binding } => {
+            binding.validate()?;
+            let scene = composition
+                .scenes
+                .iter()
+                .find(|scene| scene.id == binding.scene_id)
+                .ok_or_else(|| {
+                    CoreError::validation(format!(
+                        "cue binding {} references unknown scene {}",
+                        binding.binding_id, binding.scene_id
+                    ))
+                })?;
+            if !scene
+                .animations
+                .iter()
+                .any(|animation| animation.id == binding.target_id)
+            {
+                return Err(CoreError::validation(format!(
+                    "cue binding {} references unknown animation {}",
+                    binding.binding_id, binding.target_id
+                )));
+            }
+            if let Some(existing) = composition
+                .cue_bindings
+                .iter_mut()
+                .find(|existing| existing.binding_id == binding.binding_id)
+            {
+                *existing = binding.clone();
+            } else {
+                composition.cue_bindings.push(binding.clone());
+            }
+            changed.push(changed_object("cue_binding", binding.binding_id.clone()));
+        }
+        CompositionCommand::RemoveCueBinding { binding_id } => {
+            let index = composition
+                .cue_bindings
+                .iter()
+                .position(|binding| &binding.binding_id == binding_id)
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("cue binding {binding_id} not found"))
+                })?;
+            composition.cue_bindings.remove(index);
+            changed.push(changed_object("cue_binding", binding_id));
+        }
         CompositionCommand::InstantiateComponent { instance } => {
             instance.validate()?;
             if composition.component(&instance.instance_id).is_some() {

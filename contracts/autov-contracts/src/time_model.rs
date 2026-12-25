@@ -1,6 +1,6 @@
 use crate::composition::DurationSpec;
-use crate::error::{CoreError, ErrorCode};
-use crate::ids::{CueId, SceneId};
+use crate::error::{CoreError, CoreResult, ErrorCode};
+use crate::ids::{AnimationId, CueId, SceneId};
 use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -300,11 +300,27 @@ impl SceneTimeMapping {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CueTimeBinding {
     pub binding_id: String,
+    pub scene_id: SceneId,
     pub cue_id: CueId,
-    pub target_id: String,
+    pub target_id: AnimationId,
     pub offset: RationalTime,
     #[serde(default)]
     pub locked_absolute: Option<RationalTime>,
+}
+
+impl CueTimeBinding {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.binding_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "cue binding requires a non-empty binding_id",
+            ));
+        }
+        self.offset.validate()?;
+        if let Some(locked) = self.locked_absolute {
+            locked.validate()?;
+        }
+        Ok(())
+    }
 }
 
 pub fn resolve_cue_binding(
@@ -317,8 +333,16 @@ pub fn resolve_cue_binding(
     );
     let targets = vec![
         binding.cue_id.as_str().to_owned(),
-        binding.target_id.clone(),
+        binding.target_id.as_str().to_owned(),
     ];
+    binding.validate().map_err(|error| {
+        constraint_issue(
+            TimeConstraintCode::TimelineConstraintViolation,
+            &pointer,
+            &targets,
+            error.to_string(),
+        )
+    })?;
     if let Some(locked) = binding.locked_absolute {
         locked
             .validate()

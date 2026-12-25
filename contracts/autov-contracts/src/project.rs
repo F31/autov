@@ -427,6 +427,12 @@ pub enum CompositionCommand {
     RemoveManualLock {
         lock: ManualLock,
     },
+    SetCueBinding {
+        binding: crate::time_model::CueTimeBinding,
+    },
+    RemoveCueBinding {
+        binding_id: String,
+    },
     InstantiateComponent {
         instance: ComponentInstance,
     },

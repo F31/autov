@@ -82,6 +82,8 @@ fn sample_revision() -> (Project, Revision) {
         components: Vec::new(),
         manual_locks: Vec::new(),
         illustration: None,
+
+        cue_bindings: Vec::new(),
     };
     let project = Project {
         project_id: project_id.clone(),

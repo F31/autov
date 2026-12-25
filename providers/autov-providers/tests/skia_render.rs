@@ -165,6 +165,7 @@ fn sequential_composition(canvas: Canvas, scenes: Vec<Scene>) -> Composition {
         components: Vec::new(),
         manual_locks: Vec::new(),
         illustration: None,
+        cue_bindings: Vec::new(),
     }
 }
 
@@ -491,6 +492,8 @@ fn renders_free_placement_gap_background_and_parent_opacity() {
         components: Vec::new(),
         manual_locks: Vec::new(),
         illustration: None,
+
+        cue_bindings: Vec::new(),
     };
     let spec = render_spec(
         composition,

@@ -764,6 +764,14 @@ fn validate_target_scope(
             | CompositionCommand::RemoveTrack { .. }
             | CompositionCommand::AddTrackItem { .. }
             | CompositionCommand::RemoveTrackItem { .. } => false,
+            CompositionCommand::SetCueBinding { binding } => {
+                scene_targets.contains(&binding.scene_id)
+            }
+            CompositionCommand::RemoveCueBinding { binding_id } => composition
+                .cue_bindings
+                .iter()
+                .find(|binding| &binding.binding_id == binding_id)
+                .is_some_and(|binding| scene_targets.contains(&binding.scene_id)),
             CompositionCommand::RemoveScene { scene_id } => scene_targets.contains(scene_id),
             CompositionCommand::SetSceneDuration { scene_id, .. }
             | CompositionCommand::AddLayer { scene_id, .. }

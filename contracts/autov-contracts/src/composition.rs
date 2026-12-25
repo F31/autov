@@ -8,7 +8,7 @@ use crate::illustration::IllustrationKind;
 use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub const COMPOSITION_SCHEMA_VERSION: u32 = 8;
 
@@ -415,6 +415,8 @@ pub struct Composition {
     pub components: Vec<ComponentInstance>,
     #[serde(default)]
     pub manual_locks: Vec<ManualLock>,
+    #[serde(default)]
+    pub cue_bindings: Vec<crate::time_model::CueTimeBinding>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub illustration: Option<IllustrationKind>,
 }
@@ -437,6 +439,7 @@ impl Composition {
             tracks: Vec::new(),
             components: Vec::new(),
             manual_locks: Vec::new(),
+            cue_bindings: Vec::new(),
             illustration: None,
         };
         composition.validate()?;
@@ -563,10 +566,18 @@ impl Composition {
         self.validate_primary_track(&scene_ids)?;
         self.validate_other_tracks(&scene_ids)?;
         self.validate_locks(&scene_ids, &layer_ids)?;
+        self.validate_cue_bindings()?;
         Ok(())
     }
 
     pub fn resolve_primary_timeline(&self) -> CoreResult<ResolvedTimeline> {
+        self.resolve_primary_timeline_with_content(&BTreeMap::new())
+    }
+
+    pub fn resolve_primary_timeline_with_content(
+        &self,
+        measured_content: &BTreeMap<SceneId, RationalTime>,
+    ) -> CoreResult<ResolvedTimeline> {
         self.validate()?;
         let mut scene_lookup = HashMap::new();
         for scene in &self.scenes {
@@ -587,7 +598,11 @@ impl Composition {
                             scene_id
                         ))
                     })?;
-                    let duration = resolved_scene_duration(scene, &self.manual_locks)?;
+                    let duration = resolved_scene_duration(
+                        scene,
+                        &self.manual_locks,
+                        measured_content.get(scene_id).copied(),
+                    )?;
                     let mut start = cursor;
                     if let Some((previous_scene, previous_duration)) = previous {
                         if let Some(SequenceConstraint::Transition {
@@ -653,7 +668,11 @@ impl Composition {
                             placement.scene_id
                         ))
                     })?;
-                    let scene_duration = resolved_scene_duration(scene, &self.manual_locks)?;
+                    let scene_duration = resolved_scene_duration(
+                        scene,
+                        &self.manual_locks,
+                        measured_content.get(&scene.id).copied(),
+                    )?;
                     if compare_time(scene_duration, placement.duration)? != Ordering::Equal {
                         return Err(CoreError::validation(format!(
                             "free placement {} duration must equal scene {} duration",
@@ -840,6 +859,36 @@ impl Composition {
         Ok(())
     }
 
+    fn validate_cue_bindings(&self) -> CoreResult<()> {
+        let mut binding_ids = HashSet::new();
+        for binding in &self.cue_bindings {
+            binding.validate()?;
+            if !binding_ids.insert(binding.binding_id.as_str()) {
+                return Err(CoreError::validation(format!(
+                    "duplicate cue binding id {}",
+                    binding.binding_id
+                )));
+            }
+            let scene = self.scene(&binding.scene_id).ok_or_else(|| {
+                CoreError::validation(format!(
+                    "cue binding {} references unknown scene {}",
+                    binding.binding_id, binding.scene_id
+                ))
+            })?;
+            if !scene
+                .animations
+                .iter()
+                .any(|animation| animation.id == binding.target_id)
+            {
+                return Err(CoreError::validation(format!(
+                    "cue binding {} references unknown animation {}",
+                    binding.binding_id, binding.target_id
+                )));
+            }
+        }
+        Ok(())
+    }
+
     fn validate_locks(
         &self,
         scene_ids: &HashSet<SceneId>,
@@ -977,7 +1026,11 @@ pub struct ResolvedScenePlacement {
     pub placement_index: usize,
 }
 
-fn resolved_scene_duration(scene: &Scene, manual_locks: &[ManualLock]) -> CoreResult<RationalTime> {
+fn resolved_scene_duration(
+    scene: &Scene,
+    manual_locks: &[ManualLock],
+    supplied_content: Option<RationalTime>,
+) -> CoreResult<RationalTime> {
     let mut measured = None;
     for animation in &scene.animations {
         for keyframe in &animation.keyframes {
@@ -990,6 +1043,14 @@ fn resolved_scene_duration(scene: &Scene, manual_locks: &[ManualLock]) -> CoreRe
                 None => keyframe.time,
             });
         }
+    }
+    if let Some(supplied) = supplied_content {
+        supplied.validate()?;
+        measured = Some(match measured {
+            Some(current) if compare_time(supplied, current)? == Ordering::Greater => supplied,
+            Some(current) => current,
+            None => supplied,
+        });
     }
     let locked = manual_locks
         .iter()
