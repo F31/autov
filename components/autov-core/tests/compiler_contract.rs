@@ -682,3 +682,62 @@ fn preview_frame_compilation_reuses_production_render_basis_for_one_frame() {
     .expect_err("frame index at the exclusive end must be rejected");
     assert_eq!(error.code, ErrorCode::InvalidInput);
 }
+
+#[test]
+fn per_node_manifest_keys_invalidate_font_and_provider_changes() {
+    use autov_core::segment_cache::manifest_for_node;
+    use autov_contracts::capability::FontResource;
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ids::PlanId;
+    use autov_contracts::plan::PlanEnvelope;
+
+    let (project, revision) = sample_revision();
+    let base_font = FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+        sha256: ContentHash::from_bytes(b"font-v1"),
+    };
+    let input = autov_core::compiler::ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![base_font.clone()],
+        video_codec: None,
+    };
+    let first = compile_production(&project, &revision, &input).expect("first compile");
+    let render_id = first
+        .graph
+        .nodes
+        .iter()
+        .find(|node| matches!(node.parameters, NodeParameters::RenderScene2D { .. }))
+        .expect("render node")
+        .node_id
+        .clone();
+    let first_envelope = PlanEnvelope::new(PlanId::new("plan-seg-font-1").expect("id"), first).expect("envelope");
+    let first_manifest = manifest_for_node(&first_envelope, &render_id).expect("manifest").expect("render manifest");
+    let first_key = first_manifest.cache_key().expect("key");
+
+    let mut changed_font = base_font;
+    changed_font.sha256 = ContentHash::from_bytes(b"font-v2");
+    let changed_input = autov_core::compiler::ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![changed_font],
+        video_codec: None,
+    };
+    let second = compile_production(&project, &revision, &changed_input).expect("second compile");
+    let second_envelope = PlanEnvelope::new(PlanId::new("plan-seg-font-2").expect("id"), second).expect("envelope");
+    let second_manifest = manifest_for_node(&second_envelope, &render_id).expect("manifest").expect("render manifest");
+    assert_ne!(first_key, second_manifest.cache_key().expect("key"));
+
+    let mut changed_contract = first_envelope.contract.clone();
+    for build in changed_contract.provider_builds.values_mut() {
+        build.version.push_str("-changed");
+    }
+    for binding in changed_contract.node_bindings.values_mut() {
+        binding.provider_version.push_str("-changed");
+    }
+    let provider_envelope = PlanEnvelope::new(PlanId::new("plan-seg-provider").expect("id"), changed_contract)
+        .expect("provider envelope");
+    let provider_manifest = manifest_for_node(&provider_envelope, &render_id)
+        .expect("provider manifest")
+        .expect("render manifest");
+    assert_ne!(first_key, provider_manifest.cache_key().expect("key"));
+}
