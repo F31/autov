@@ -6,7 +6,7 @@ use crate::ids::{
 };
 use crate::illustration::IllustrationKind;
 use crate::overlay::{NormalizedRect, OverlayRole, OverlayTarget};
-use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
+use crate::time::{compare_time, Fps, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1054,6 +1054,26 @@ impl Composition {
 pub struct ResolvedTimeline {
     pub placements: Vec<ResolvedScenePlacement>,
     pub total_duration: RationalTime,
+}
+
+impl ResolvedTimeline {
+    pub fn segment_time_grids(
+        &self,
+        fps: Fps,
+        sample_rate: u32,
+    ) -> CoreResult<Vec<crate::media_time::TimedSegment>> {
+        self.placements
+            .iter()
+            .map(|placement| {
+                let interval = TimeInterval::new(placement.start, placement.end)?;
+                Ok(crate::media_time::TimedSegment {
+                    placement_index: placement.placement_index,
+                    scene_id: placement.scene_id.clone(),
+                    grid: crate::media_time::segment_time_grid(interval, fps, sample_rate)?,
+                })
+            })
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
