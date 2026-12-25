@@ -669,6 +669,47 @@ impl MediaGraph {
                     "graph edge references an unknown node",
                 ));
             }
+            let from_node = self
+                .nodes
+                .iter()
+                .find(|node| node.node_id == edge.from)
+                .ok_or_else(|| {
+                    CoreError::new(ErrorCode::PlanStructure, "graph edge source node disappeared")
+                })?;
+            let to_node = self
+                .nodes
+                .iter()
+                .find(|node| node.node_id == edge.to)
+                .ok_or_else(|| {
+                    CoreError::new(ErrorCode::PlanStructure, "graph edge target node disappeared")
+                })?;
+            // M0 has one typed edge: RenderScene2D frames -> MediaCompose frames.
+            // Unknown ports and implicit conversions are rejected rather than
+            // silently passing arbitrary strings through the graph.
+            if !matches!(
+                (&from_node.parameters, edge.from_port.as_str()),
+                (NodeParameters::RenderScene2D { .. }, "frames")
+            ) {
+                return Err(CoreError::new(
+                    ErrorCode::PlanStructure,
+                    format!(
+                        "node {} has no typed output port {}",
+                        from_node.node_id, edge.from_port
+                    ),
+                ));
+            }
+            if !matches!(
+                (&to_node.parameters, edge.to_port.as_str()),
+                (NodeParameters::MediaCompose { .. }, "frames")
+            ) {
+                return Err(CoreError::new(
+                    ErrorCode::PlanStructure,
+                    format!(
+                        "node {} has no typed input port {}",
+                        to_node.node_id, edge.to_port
+                    ),
+                ));
+            }
             if edge.from == edge.to {
                 return Err(CoreError::new(
                     ErrorCode::PlanStructure,

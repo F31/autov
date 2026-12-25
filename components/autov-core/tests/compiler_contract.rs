@@ -847,3 +847,84 @@ fn segment_manifest_changes_with_cross_segment_track_or_global_pack_hash() {
             .expect("key")
     );
 }
+
+#[test]
+fn pure_compiler_is_deterministic_and_rejects_typed_graph_errors() {
+    use autov_contracts::capability::FontResource;
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ids::PlanId;
+    use autov_contracts::plan::PlanEnvelope;
+
+    let (project, revision) = sample_revision();
+    let input = ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts: vec![FontResource {
+            family: "Noto Sans SC".to_owned(),
+            path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+            sha256: ContentHash::from_bytes(b"font-v1"),
+        }],
+        video_codec: None,
+    };
+    let first = compile_production(&project, &revision, &input).expect("first compile");
+    let second = compile_production(&project, &revision, &input).expect("second compile");
+    assert_eq!(first, second);
+
+    let mut bad_port = first.clone();
+    bad_port.graph.edges[0].to_port = "untyped_frames".to_owned();
+    let error = PlanEnvelope::new(PlanId::new("plan-bad-port").expect("id"), bad_port)
+        .expect_err("unknown typed input port must be rejected");
+    assert_eq!(error.code, ErrorCode::PlanStructure);
+
+    let mut reverse_edge = first.clone();
+    let render_id = first
+        .graph
+        .nodes
+        .iter()
+        .find(|node| matches!(node.parameters, NodeParameters::RenderScene2D { .. }))
+        .expect("render node")
+        .node_id
+        .clone();
+    let encode_id = first
+        .graph
+        .nodes
+        .iter()
+        .find(|node| matches!(node.parameters, NodeParameters::MediaCompose { .. }))
+        .expect("encode node")
+        .node_id
+        .clone();
+    reverse_edge.graph.edges.push(autov_contracts::plan::GraphEdge {
+        from: encode_id,
+        to: render_id,
+        from_port: "frames".to_owned(),
+        to_port: "frames".to_owned(),
+    });
+    let error = PlanEnvelope::new(PlanId::new("plan-reverse-port").expect("id"), reverse_edge)
+        .expect_err("reverse typed edge must be rejected");
+    assert_eq!(error.code, ErrorCode::PlanStructure);
+
+    let mut too_many = first.clone();
+    let template = too_many
+        .graph
+        .nodes
+        .iter()
+        .find(|node| matches!(node.parameters, NodeParameters::RenderScene2D { .. }))
+        .expect("render node")
+        .clone();
+    for index in 0..autov_contracts::plan::MAX_PLAN_NODES {
+        let mut cloned = template.clone();
+        cloned.node_id = autov_contracts::ids::NodeId::new(format!("zz-clone-{index:03}"))
+            .expect("clone node id");
+        too_many.graph.nodes.push(cloned);
+    }
+    let error = PlanEnvelope::new(PlanId::new("plan-too-many-nodes").expect("id"), too_many)
+        .expect_err("graph node limit must be enforced");
+    assert_eq!(error.code, ErrorCode::PlanLimitReached);
+
+    let no_fonts = ProductionCompileInput {
+        fonts: Vec::new(),
+        ..input
+    };
+    let error = compile_production(&project, &revision, &no_fonts)
+        .expect_err("missing fonts must fail as missing input");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+}
