@@ -1412,6 +1412,26 @@ fn template_pack_manifest_loads_and_validates_as_a_separate_contract() {
     let mut changed = document.clone();
     changed.version = "1.0.1".to_owned();
     assert!(!pin.matches(&changed));
+    let mut next_template = template.clone();
+    next_template.version = "1.0.1".to_owned();
+    next_template.slots[0].required = !next_template.slots[0].required;
+    let next_document = autov_contracts::pack_document::RegisteredPackDocument::new_template(
+        &next_template,
+        "review:template-pack@1.0.1",
+        2,
+    )
+    .expect("next template document");
+    let diff = autov_contracts::pack_document::diff_pack_documents(&document, &next_document)
+        .expect("pack document diff");
+    assert_eq!(diff.from_version, "1.0.0");
+    assert_eq!(diff.to_version, "1.0.1");
+    assert_eq!(diff.before_hash, document.content_hash);
+    assert_eq!(diff.after_hash, next_document.content_hash);
+    assert!(diff.changed_fields.iter().any(|field| field == "/version"));
+    assert!(diff
+        .changed_fields
+        .iter()
+        .any(|field| field == "/slots/0/required"));
 }
 
 #[test]
@@ -1490,10 +1510,9 @@ fn brand_pack_manifest_loads_with_declarative_brand_assets() {
     assert!(overlap.validate().is_err());
     let mut value = serde_json::to_value(&brand).expect("brand value");
     value["script"] = serde_json::json!("network or arbitrary code");
-    let error = BrandPackManifest::from_json_bytes(
-        &serde_json::to_vec(&value).expect("forged brand json"),
-    )
-    .expect_err("unknown executable field must be rejected");
+    let error =
+        BrandPackManifest::from_json_bytes(&serde_json::to_vec(&value).expect("forged brand json"))
+            .expect_err("unknown executable field must be rejected");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
 
