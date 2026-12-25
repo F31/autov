@@ -851,6 +851,7 @@ fn execute_node(
                 mux_timing: spec.mux_timing,
                 audio_input_path: None,
                 audio_gain_db: None,
+                audio_mix_inputs: Vec::new(),
             };
             let result = providers
                 .media_compose

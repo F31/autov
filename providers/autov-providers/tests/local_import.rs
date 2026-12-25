@@ -424,6 +424,8 @@ fn local_video_import_generates_proxy_and_thumbnail() {
                 audio_input_path: None,
 
                 audio_gain_db: None,
+
+                audio_mix_inputs: Vec::new(),
             },
             &CancelToken::new(),
         )

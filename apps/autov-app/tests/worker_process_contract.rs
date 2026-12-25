@@ -62,6 +62,8 @@ fn compose_request() -> MediaComposeRequest {
         audio_input_path: None,
 
         audio_gain_db: None,
+
+        audio_mix_inputs: Vec::new(),
     }
 }
 
@@ -104,6 +106,8 @@ fn compose_720p_request(
         audio_input_path: None,
 
         audio_gain_db: None,
+
+        audio_mix_inputs: Vec::new(),
     }
 }
 

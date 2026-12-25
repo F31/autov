@@ -532,6 +532,8 @@ mod tests {
             audio_input_path: None,
 
             audio_gain_db: None,
+
+            audio_mix_inputs: Vec::new(),
         };
         let resolved = resolve_worker_task(
             vec![WorkerInputHandle::Directory {
@@ -568,6 +570,8 @@ mod tests {
             audio_input_path: None,
 
             audio_gain_db: None,
+
+            audio_mix_inputs: Vec::new(),
         };
         relative.frames_dir = "input-frames".to_owned();
         let error = resolve_worker_task(

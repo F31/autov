@@ -199,19 +199,43 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 timing.audio_timing.presentation.first_sample,
                 timing.audio_timing.presentation.end_sample_exclusive
             );
+            let mut audio_inputs: Vec<(&str, i32)> =
+                vec![(audio_input_path, request.audio_gain_db.unwrap_or(0))];
+            for extra in &request.audio_mix_inputs {
+                audio_inputs.push((extra.path.as_str(), extra.gain_db));
+            }
+            for (path, _) in &audio_inputs {
+                args.extend([os_arg("-i"), os_arg(path)]);
+            }
+            args.extend([os_arg("-map"), os_arg("0:v:0")]);
+            if audio_inputs.len() == 1 {
+                args.extend([os_arg("-map"), os_arg("1:a:0")]);
+                args.extend([os_arg("-af"), os_arg(audio_filter)]);
+            } else {
+                let mut graph = String::new();
+                let mut labels = Vec::new();
+                for (index, (_, gain)) in audio_inputs.iter().enumerate() {
+                    graph.push_str(&format!(
+                        "[{}:a:0]atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS,volume={gain}dB[a{index}];",
+                        index + 1,
+                        timing.audio_timing.presentation.first_sample,
+                        timing.audio_timing.presentation.end_sample_exclusive
+                    ));
+                    labels.push(format!("[a{index}]"));
+                }
+                graph.push_str(&format!(
+                    "{}amix=inputs={}:duration=longest:normalize=0[aout]",
+                    labels.concat(),
+                    audio_inputs.len()
+                ));
+                args.extend([os_arg("-filter_complex"), os_arg(graph)]);
+                args.extend([os_arg("-map"), os_arg("[aout]")]);
+            }
             args.extend([
-                os_arg("-i"),
-                os_arg(audio_input_path),
-                os_arg("-map"),
-                os_arg("0:v:0"),
-                os_arg("-map"),
-                os_arg("1:a:0"),
                 os_arg("-c:a"),
                 os_arg(APPROVED_AUDIO_ENCODER),
                 os_arg("-b:a"),
                 os_arg("192k"),
-                os_arg("-af"),
-                os_arg(audio_filter),
                 os_arg("-movie_timescale"),
                 os_arg(timing.sample_rate.to_string()),
             ]);
@@ -566,11 +590,25 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                 .with_stage(COMPOSE_STAGE));
             }
         }
-    } else if request.audio_gain_db.is_some() {
-        return Err(
-            CoreError::validation("audio_gain_db requires an audio input")
-                .with_stage(COMPOSE_STAGE),
-        );
+        for input in &request.audio_mix_inputs {
+            if input.path.trim().is_empty() {
+                return Err(
+                    CoreError::validation("audio_mix_inputs contains an empty path")
+                        .with_stage(COMPOSE_STAGE),
+                );
+            }
+            if !(-96..=24).contains(&input.gain_db) {
+                return Err(CoreError::validation(
+                    "audio_mix_inputs gain_db must be between -96 and 24 dB",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        }
+    } else if request.audio_gain_db.is_some() || !request.audio_mix_inputs.is_empty() {
+        return Err(CoreError::validation(
+            "audio gain and mix inputs require a primary audio input",
+        )
+        .with_stage(COMPOSE_STAGE));
     }
     request
         .first_frame

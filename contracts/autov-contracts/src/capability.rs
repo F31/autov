@@ -277,6 +277,15 @@ pub struct MediaComposeRequest {
     pub audio_input_path: Option<String>,
     #[serde(default)]
     pub audio_gain_db: Option<i32>,
+    #[serde(default)]
+    pub audio_mix_inputs: Vec<MediaAudioInput>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct MediaAudioInput {
+    pub path: String,
+    #[serde(default)]
+    pub gain_db: i32,
 }
 
 /// Plan-time part of a media compose node. Runtime-only staging and output
