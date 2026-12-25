@@ -57,6 +57,18 @@ pub struct ComponentPackLicense {
     pub notice: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComponentPackUpgradeDiff {
+    pub from_version: String,
+    pub to_version: String,
+    pub added_components: Vec<String>,
+    pub removed_components: Vec<String>,
+    pub changed_components: Vec<String>,
+    pub added_features: Vec<String>,
+    pub removed_features: Vec<String>,
+    pub license_changed: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComponentDefinition {
@@ -160,6 +172,82 @@ pub struct RegisteredComponentPack {
 }
 
 impl ComponentPackManifest {
+    pub fn from_json_bytes(bytes: &[u8]) -> CoreResult<Self> {
+        if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAX_COMPONENT_PACK_MANIFEST_BYTES {
+            return Err(CoreError::new(
+                ErrorCode::InvalidInput,
+                "component pack manifest exceeds the local registration limit",
+            )
+            .with_stage("component.pack"));
+        }
+        let manifest: Self = serde_json::from_slice(bytes).map_err(|error| {
+            CoreError::validation(format!(
+                "component pack manifest JSON could not be parsed: {error}"
+            ))
+            .with_stage("component.pack")
+        })?;
+        manifest.validate()?;
+        Ok(manifest)
+    }
+
+    /// Declarative upgrade diff. It is intentionally pure: applying a
+    /// migration to a Revision must still be an explicit command/new Revision.
+    pub fn upgrade_diff(&self, next: &Self) -> CoreResult<ComponentPackUpgradeDiff> {
+        self.validate()?;
+        next.validate()?;
+        if self.pack_id != next.pack_id {
+            return Err(CoreError::validation(
+                "component pack upgrade diff requires the same pack_id",
+            ));
+        }
+        let old = self
+            .components
+            .iter()
+            .map(|component| (component.component_id.as_str(), component))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let new = next
+            .components
+            .iter()
+            .map(|component| (component.component_id.as_str(), component))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        let added_components = new
+            .keys()
+            .filter(|id| !old.contains_key(*id))
+            .map(|id| (*id).to_owned())
+            .collect();
+        let removed_components = old
+            .keys()
+            .filter(|id| !new.contains_key(*id))
+            .map(|id| (*id).to_owned())
+            .collect();
+        let changed_components = old
+            .iter()
+            .filter_map(|(id, component)| {
+                new.get(id)
+                    .filter(|candidate| *candidate != component)
+                    .map(|_| (*id).to_owned())
+            })
+            .collect();
+        Ok(ComponentPackUpgradeDiff {
+            from_version: self.version.clone(),
+            to_version: next.version.clone(),
+            added_components,
+            removed_components,
+            changed_components,
+            added_features: next
+                .allowed_features
+                .difference(&self.allowed_features)
+                .cloned()
+                .collect(),
+            removed_features: self
+                .allowed_features
+                .difference(&next.allowed_features)
+                .cloned()
+                .collect(),
+            license_changed: self.license != next.license,
+        })
+    }
+
     pub fn validate(&self) -> CoreResult<()> {
         if self.schema_version != COMPONENT_PACK_SCHEMA_VERSION {
             return Err(pack_error(

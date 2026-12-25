@@ -410,8 +410,7 @@ fn component_pack_register(
         return Err("component pack manifest exceeds the local registration limit".into());
     }
     let bytes = std::fs::read(&canonical)?;
-    let manifest: ComponentPackManifest = serde_json::from_slice(&bytes)?;
-    manifest.validate()?;
+    let manifest = ComponentPackManifest::from_json_bytes(&bytes)?;
     let content_hash = manifest.content_hash()?;
     println!("Component pack manifest: {}", canonical.display());
     println!(

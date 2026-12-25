@@ -1036,9 +1036,7 @@ impl HostService {
                         == autov_contracts::plan::PlanPurpose::Production
                     {
                         if let Some(manifest) =
-                            autov_core::render_cache::manifest_from_production_plan(
-                                &plan_envelope,
-                            )?
+                            autov_core::render_cache::manifest_from_production_plan(&plan_envelope)?
                         {
                             let cache_key = manifest.cache_key()?;
                             let cached = within_transaction(&mut uow, |repositories| {
@@ -1737,9 +1735,7 @@ impl HostService {
                         == autov_contracts::plan::PlanPurpose::Production
                     {
                         if let Some(manifest) =
-                            autov_core::render_cache::manifest_from_production_plan(
-                                &plan_envelope,
-                            )?
+                            autov_core::render_cache::manifest_from_production_plan(&plan_envelope)?
                         {
                             let entry = autov_contracts::ports::StoredSegmentCacheEntry {
                                 cache_key: manifest.cache_key()?,
@@ -1841,13 +1837,8 @@ impl HostService {
             )
             .with_stage("host.component_pack")
         })?;
-        let manifest: ComponentPackManifest = serde_json::from_slice(&bytes).map_err(|error| {
-            CoreError::validation(format!(
-                "component pack manifest JSON could not be parsed: {error}"
-            ))
-            .with_stage("host.component_pack")
-        })?;
-        manifest.validate()?;
+        let manifest = ComponentPackManifest::from_json_bytes(&bytes)
+            .map_err(|error| error.with_stage("host.component_pack"))?;
         let mut uow = self.open_uow()?;
         let registered = component_packs::register_component_pack(
             &mut uow,

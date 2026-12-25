@@ -1292,3 +1292,55 @@ fn expansion_applies_style_and_manual_override_to_isometric_stack() {
         }
     }
 }
+
+#[test]
+fn component_pack_loader_and_upgrade_diff_are_pure() {
+    let base = manifest();
+    let bytes = serde_json::to_vec(&base).expect("manifest json");
+    let loaded = ComponentPackManifest::from_json_bytes(&bytes).expect("load manifest");
+    assert_eq!(loaded, base);
+    let same = base.upgrade_diff(&base).expect("same-version diff");
+    assert!(same.added_components.is_empty());
+    assert!(same.removed_components.is_empty());
+    assert!(same.changed_components.is_empty());
+    assert!(!same.license_changed);
+
+    let mut next = base.clone();
+    next.version = "1.1.0".to_owned();
+    next.allowed_features.insert("extra".to_owned());
+    next.license.notice = Some("new notice".to_owned());
+    next.components[0].slots[0].required = !next.components[0].slots[0].required;
+    let mut extra = base.components[0].clone();
+    extra.component_id = "extra-card".to_owned();
+    next.components.push(extra);
+    let diff = base.upgrade_diff(&next).expect("upgrade diff");
+    assert_eq!(diff.from_version, "1.0.0");
+    assert_eq!(diff.to_version, "1.1.0");
+    assert_eq!(diff.added_components, vec!["extra-card".to_owned()]);
+    assert!(diff.removed_components.is_empty());
+    assert_eq!(diff.changed_components, vec!["card".to_owned()]);
+    assert_eq!(diff.added_features, vec!["extra".to_owned()]);
+    assert!(diff.removed_features.is_empty());
+    assert!(diff.license_changed);
+
+    let removed = next
+        .upgrade_diff(&{
+            let mut without_extra = next.clone();
+            without_extra.allowed_features.remove("extra");
+            without_extra
+                .components
+                .retain(|component| component.component_id != "extra-card");
+            without_extra
+        })
+        .expect("removed diff");
+    assert_eq!(removed.removed_components, vec!["extra-card".to_owned()]);
+    assert_eq!(removed.removed_features, vec!["extra".to_owned()]);
+
+    let mut forged = serde_json::to_value(&base).expect("manifest value");
+    forged["script"] = serde_json::json!("network or arbitrary code");
+    let error =
+        ComponentPackManifest::from_json_bytes(&serde_json::to_vec(&forged).expect("forged json"))
+            .expect_err("unknown code-like field must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert!(ComponentPackManifest::from_json_bytes(b"not-json").is_err());
+}
