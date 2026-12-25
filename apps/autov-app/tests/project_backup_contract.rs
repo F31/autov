@@ -155,6 +155,8 @@ fn image_layer(asset: AssetRef) -> Layer {
         }),
 
         clip_rect: None,
+
+        overlay_role: None,
     }
 }
 

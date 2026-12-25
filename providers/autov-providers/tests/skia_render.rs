@@ -101,6 +101,8 @@ fn rect_layer(
             corner_radius: 0.0,
         }),
         clip_rect: None,
+
+        overlay_role: None,
     }
 }
 
@@ -132,6 +134,8 @@ fn text_layer(
         }),
 
         clip_rect: None,
+
+        overlay_role: None,
     }
 }
 
@@ -784,6 +788,8 @@ fn image_composition(asset: AssetRef) -> Composition {
         }),
 
         clip_rect: None,
+
+        overlay_role: None,
     };
     let scene = fixed_scene("s1", 1, vec![layer], Vec::new());
     sequential_composition(Canvas::new(32, 32, black()).expect("canvas"), vec![scene])

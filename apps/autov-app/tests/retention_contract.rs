@@ -702,6 +702,8 @@ fn draft_and_pending_proposal_representations_are_gc_roots(
                         }),
 
                         clip_rect: None,
+
+                        overlay_role: None,
                     },
                 },
                 CompositionCommand::SetPrimaryPlacement {

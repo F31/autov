@@ -31,6 +31,8 @@ fn text_layer(id: &str) -> Layer {
         }),
 
         clip_rect: None,
+
+        overlay_role: None,
     }
 }
 
@@ -1576,5 +1578,88 @@ fn set_layer_clip_rect_validates_clears_and_preserves_content(
     )
     .expect_err("clip outside unit canvas must fail");
     assert_eq!(invalid.code, ErrorCode::ValidationFailed);
+    Ok(())
+}
+
+#[test]
+fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_contracts::error::CoreResult<()> {
+    use autov_contracts::overlay::{overlay_edit_report, OverlayRole};
+    let scene_id = SceneId::new("scene-overlay")?;
+    let layer_id = LayerId::new("overlay-title")?;
+    let base = base_composition();
+    let setup = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::AddLayer {
+                scene_id: scene_id.clone(),
+                layer: text_layer("base-title"),
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+        ],
+    )?;
+    let mut overlay = text_layer("overlay-title");
+    overlay.overlay_role = Some(OverlayRole::Text);
+    let before_layer = setup.composition.scenes[0].layers[0].clone();
+    let added = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::AddOverlay {
+            scene_id: scene_id.clone(),
+            overlay,
+        }],
+    )?;
+    assert_eq!(added.composition.scenes[0].layers[0], before_layer);
+    let report = overlay_edit_report(&added.composition, &scene_id, &layer_id)?;
+    assert_eq!(report.role, OverlayRole::Text);
+    assert!(report.source_unchanged);
+    assert_eq!(report.note, "覆盖编辑非源对象恢复");
+
+    let moved = apply_composition_commands(
+        &added.composition,
+        &[
+            CompositionCommand::SetLayerTransform {
+                scene_id: scene_id.clone(),
+                layer_id: layer_id.clone(),
+                transform: Transform {
+                    x: 12.0,
+                    ..Transform::default()
+                },
+            },
+            CompositionCommand::SetLayerClipRect {
+                scene_id: scene_id.clone(),
+                layer_id: layer_id.clone(),
+                clip_rect: Some(autov_contracts::overlay::NormalizedRect {
+                    x: 0.1,
+                    y: 0.1,
+                    width: 0.8,
+                    height: 0.8,
+                }),
+            },
+        ],
+    )?;
+    let serialized = serde_json::to_string(&moved.composition).expect("serialize overlay composition");
+    let reopened: Composition =
+        serde_json::from_str(&serialized).expect("deserialize overlay composition");
+    assert_eq!(reopened, moved.composition);
+    assert!(reopened.validate().is_ok());
+    assert_eq!(reopened.scenes[0].layers[0], before_layer);
+
+    let removed = apply_composition_commands(
+        &moved.composition,
+        &[CompositionCommand::RemoveLayer {
+            scene_id,
+            layer_id,
+        }],
+    )?;
+    assert_eq!(removed.composition.scenes[0].layers.len(), 1);
+    assert_eq!(removed.composition.scenes[0].layers[0], before_layer);
     Ok(())
 }

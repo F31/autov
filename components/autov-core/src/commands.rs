@@ -266,6 +266,27 @@ fn apply_one(
             layer.clip_rect = *clip_rect;
             changed.push(changed_object("clip_rect", layer_id));
         }
+        CompositionCommand::AddOverlay { scene_id, overlay } => {
+            if overlay.overlay_role.is_none() {
+                return Err(CoreError::validation(
+                    "AddOverlay requires an explicit overlay_role",
+                ));
+            }
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            if scene.layers.iter().any(|layer| layer.id == overlay.id) {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("layer {} already exists", overlay.id),
+                ));
+            }
+            let overlay_id = overlay.id.clone();
+            scene.layers.push(overlay.clone());
+            changed.push(changed_object("overlay_layer", overlay_id));
+        }
         CompositionCommand::AddAnimation {
             scene_id,
             animation,

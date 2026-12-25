@@ -380,6 +380,10 @@ pub enum CompositionCommand {
         layer_id: LayerId,
         clip_rect: Option<crate::overlay::NormalizedRect>,
     },
+    AddOverlay {
+        scene_id: SceneId,
+        overlay: Layer,
+    },
     AddAnimation {
         scene_id: SceneId,
         animation: Animation,

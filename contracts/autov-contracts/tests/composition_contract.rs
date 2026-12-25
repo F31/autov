@@ -770,6 +770,8 @@ fn auto_duration_uses_last_animation_keyframe_and_rejects_conflicts() {
         }),
 
         clip_rect: None,
+
+        overlay_role: None,
     };
     let animation = Animation {
         id: AnimationId::new("anim-auto").expect("animation id"),

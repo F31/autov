@@ -5,13 +5,13 @@ use crate::ids::{
     validate_identifier, AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId,
 };
 use crate::illustration::IllustrationKind;
-use crate::overlay::NormalizedRect;
+use crate::overlay::{NormalizedRect, OverlayRole};
 use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 9;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -159,6 +159,8 @@ pub struct Layer {
     pub content: LayerContent,
     #[serde(default)]
     pub clip_rect: Option<NormalizedRect>,
+    #[serde(default)]
+    pub overlay_role: Option<OverlayRole>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]

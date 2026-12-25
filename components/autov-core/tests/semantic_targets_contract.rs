@@ -38,6 +38,8 @@ fn composition() -> Composition {
             }),
 
             clip_rect: None,
+
+            overlay_role: None,
         }],
         animations: Vec::new(),
     });

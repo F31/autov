@@ -108,6 +108,8 @@ fn create_scene_project(
                         }),
 
                         clip_rect: None,
+
+                        overlay_role: None,
                     },
                 },
                 CompositionCommand::SetPrimaryPlacement {

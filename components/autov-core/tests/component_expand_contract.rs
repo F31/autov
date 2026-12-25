@@ -323,6 +323,8 @@ fn composition_with(
             }),
 
             clip_rect: None,
+
+            overlay_role: None,
         }],
         animations: Vec::new(),
     });

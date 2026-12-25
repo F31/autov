@@ -35,6 +35,9 @@ pub fn command_asset_refs(commands: &[CompositionCommand]) -> Vec<AssetRef> {
             CompositionCommand::AddLayer { layer, .. } => {
                 collect_layer_asset_refs(layer, &mut refs);
             }
+            CompositionCommand::AddOverlay { overlay, .. } => {
+                collect_layer_asset_refs(overlay, &mut refs);
+            }
             CompositionCommand::AddTrack { track } => {
                 for item in &track.items {
                     if let TrackItemSource::Asset { asset } = &item.source {

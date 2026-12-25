@@ -301,6 +301,8 @@ fn scene_fixture(width: u32, height: u32) -> RenderSpec {
         }),
 
         clip_rect: None,
+
+        overlay_role: None,
     };
     let composition = Composition {
         schema_version: COMPOSITION_SCHEMA_VERSION,
