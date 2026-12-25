@@ -5,13 +5,13 @@ use crate::ids::{
     validate_identifier, AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId,
 };
 use crate::illustration::IllustrationKind;
-use crate::overlay::{NormalizedRect, OverlayRole};
+use crate::overlay::{NormalizedRect, OverlayRole, OverlayTarget};
 use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 10;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -161,6 +161,8 @@ pub struct Layer {
     pub clip_rect: Option<NormalizedRect>,
     #[serde(default)]
     pub overlay_role: Option<OverlayRole>,
+    #[serde(default)]
+    pub overlay_target: Option<OverlayTarget>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -571,6 +573,7 @@ impl Composition {
         self.validate_primary_track(&scene_ids)?;
         self.validate_other_tracks(&scene_ids)?;
         self.validate_locks(&scene_ids, &layer_ids)?;
+        self.validate_overlay_targets()?;
         self.validate_cue_bindings()?;
         Ok(())
     }
@@ -856,6 +859,37 @@ impl Composition {
                         return Err(CoreError::validation(format!(
                             "track item {} references unknown scene {}",
                             item.id, scene_id
+                        )));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_overlay_targets(&self) -> CoreResult<()> {
+        for scene in &self.scenes {
+            for layer in &scene.layers {
+                let Some(target) = &layer.overlay_target else {
+                    continue;
+                };
+                if layer.overlay_role.is_none() {
+                    return Err(CoreError::validation(format!(
+                        "layer {} has an overlay_target but no overlay_role",
+                        layer.id
+                    )));
+                }
+                if let OverlayTarget::Layer { layer_id } = target {
+                    if layer_id == &layer.id {
+                        return Err(CoreError::validation(format!(
+                            "overlay layer {} cannot target itself",
+                            layer.id
+                        )));
+                    }
+                    if !scene.layers.iter().any(|source| &source.id == layer_id) {
+                        return Err(CoreError::validation(format!(
+                            "overlay layer {} targets unknown layer {}",
+                            layer.id, layer_id
                         )));
                     }
                 }

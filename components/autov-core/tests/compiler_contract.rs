@@ -70,6 +70,8 @@ fn sample_revision() -> (Project, Revision) {
                 clip_rect: None,
 
                 overlay_role: None,
+
+                overlay_target: None,
             }],
             animations: Vec::new(),
         }],

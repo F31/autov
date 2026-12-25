@@ -249,6 +249,8 @@ fn add_image(scene_id: &SceneId, asset: &AssetRef) -> Vec<CompositionCommand> {
                 clip_rect: None,
 
                 overlay_role: None,
+
+                overlay_target: None,
             },
         },
         CompositionCommand::SetPrimaryPlacement {

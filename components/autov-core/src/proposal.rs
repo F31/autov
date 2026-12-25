@@ -776,10 +776,11 @@ fn validate_target_scope(
             CompositionCommand::SetLayerOverlayRole { scene_id, .. } => {
                 scene_targets.contains(scene_id)
             }
-            CompositionCommand::AddOverlayRect { scene_id, .. } => {
+            CompositionCommand::AddOverlayRect { scene_id, .. } => scene_targets.contains(scene_id),
+            CompositionCommand::AddOverlayMagnify { scene_id, .. } => {
                 scene_targets.contains(scene_id)
             }
-            CompositionCommand::AddOverlayMagnify { scene_id, .. } => {
+            CompositionCommand::SetOverlayTarget { scene_id, .. } => {
                 scene_targets.contains(scene_id)
             }
             CompositionCommand::RemoveScene { scene_id } => scene_targets.contains(scene_id),

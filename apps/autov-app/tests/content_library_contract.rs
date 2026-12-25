@@ -265,6 +265,8 @@ fn image_commands(scene_id: &SceneId, asset: &AssetRef) -> Vec<CompositionComman
                 clip_rect: None,
 
                 overlay_role: None,
+
+                overlay_target: None,
             },
         },
         CompositionCommand::SetPrimaryPlacement {

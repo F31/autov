@@ -33,6 +33,8 @@ fn text_layer(id: &str) -> Layer {
         clip_rect: None,
 
         overlay_role: None,
+
+        overlay_target: None,
     }
 }
 
@@ -1582,8 +1584,9 @@ fn set_layer_clip_rect_validates_clears_and_preserves_content(
 }
 
 #[test]
-fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_contracts::error::CoreResult<()> {
-    use autov_contracts::overlay::{overlay_edit_report, OverlayRole};
+fn add_overlay_marks_role_reports_non_source_edit_and_round_trips(
+) -> autov_contracts::error::CoreResult<()> {
+    use autov_contracts::overlay::{overlay_edit_report, OverlayRole, OverlayTarget};
     let scene_id = SceneId::new("scene-overlay")?;
     let layer_id = LayerId::new("overlay-title")?;
     let base = base_composition();
@@ -1634,6 +1637,56 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
     assert_eq!(report.role, OverlayRole::Text);
     assert!(report.source_unchanged);
     assert_eq!(report.note, "覆盖编辑非源对象恢复");
+    let source_asset = AssetRef {
+        asset_id: AssetId::new("source-image")?,
+        content_hash: ContentHash::from_bytes(b"source-image"),
+    };
+    let bound = apply_composition_commands(
+        &added.composition,
+        &[CompositionCommand::SetOverlayTarget {
+            scene_id: scene_id.clone(),
+            layer_id: layer_id.clone(),
+            target: Some(OverlayTarget::Image {
+                asset: source_asset.clone(),
+            }),
+        }],
+    )?;
+    let bound_report = overlay_edit_report(&bound.composition, &scene_id, &layer_id)?;
+    assert_eq!(
+        bound_report.target,
+        Some(OverlayTarget::Image {
+            asset: source_asset.clone()
+        })
+    );
+    assert_eq!(bound_report.source_hash, Some(source_asset.content_hash.clone()));
+    let video_frame = OverlayTarget::VideoFrame {
+        asset: source_asset.clone(),
+        frame_index: 12,
+    };
+    let framed = apply_composition_commands(
+        &bound.composition,
+        &[CompositionCommand::SetOverlayTarget {
+            scene_id: scene_id.clone(),
+            layer_id: layer_id.clone(),
+            target: Some(video_frame.clone()),
+        }],
+    )?;
+    assert_eq!(
+        overlay_edit_report(&framed.composition, &scene_id, &layer_id)?.target,
+        Some(video_frame)
+    );
+    let missing_target = apply_composition_commands(
+        &added.composition,
+        &[CompositionCommand::SetOverlayTarget {
+            scene_id: scene_id.clone(),
+            layer_id: layer_id.clone(),
+            target: Some(OverlayTarget::Layer {
+                layer_id: LayerId::new("missing-source")?,
+            }),
+        }],
+    )
+    .expect_err("missing overlay target layer must fail validation");
+    assert_eq!(missing_target.code, ErrorCode::ValidationFailed);
     let highlight = apply_composition_commands(
         &setup.composition,
         &[CompositionCommand::AddOverlayRect {
@@ -1715,8 +1768,14 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
     assert_eq!(magnify_layer.overlay_role, Some(OverlayRole::Magnify));
     assert_eq!(magnify_layer.content, source_layer.content);
     assert_eq!(magnify_layer.clip_rect, Some(magnify_clip));
-    assert_eq!(magnify_layer.transform.scale_x, source_layer.transform.scale_x * 2.0);
-    assert_eq!(magnify_layer.transform.scale_y, source_layer.transform.scale_y * 2.0);
+    assert_eq!(
+        magnify_layer.transform.scale_x,
+        source_layer.transform.scale_x * 2.0
+    );
+    assert_eq!(
+        magnify_layer.transform.scale_y,
+        source_layer.transform.scale_y * 2.0
+    );
     assert_eq!(magnify_layer.opacity, source_layer.opacity);
     let magnify_animations: Vec<_> = magnified.composition.scenes[0]
         .animations
@@ -1773,7 +1832,8 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
             },
         ],
     )?;
-    let serialized = serde_json::to_string(&moved.composition).expect("serialize overlay composition");
+    let serialized =
+        serde_json::to_string(&moved.composition).expect("serialize overlay composition");
     let reopened: Composition =
         serde_json::from_str(&serialized).expect("deserialize overlay composition");
     assert_eq!(reopened, moved.composition);
@@ -1782,10 +1842,7 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
 
     let removed = apply_composition_commands(
         &moved.composition,
-        &[CompositionCommand::RemoveLayer {
-            scene_id,
-            layer_id,
-        }],
+        &[CompositionCommand::RemoveLayer { scene_id, layer_id }],
     )?;
     assert_eq!(removed.composition.scenes[0].layers.len(), 1);
     assert_eq!(removed.composition.scenes[0].layers[0], before_layer);

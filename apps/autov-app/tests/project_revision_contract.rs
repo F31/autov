@@ -110,6 +110,8 @@ fn image_layer(id: &str, asset: AssetRef) -> Layer {
         clip_rect: None,
 
         overlay_role: None,
+
+        overlay_target: None,
     }
 }
 

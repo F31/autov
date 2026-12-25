@@ -53,6 +53,16 @@ pub fn command_asset_refs(commands: &[CompositionCommand]) -> Vec<AssetRef> {
             CompositionCommand::SetLayerAsset { asset, .. } => {
                 insert_asset_ref(asset, &mut refs);
             }
+            CompositionCommand::SetOverlayTarget {
+                target: Some(autov_contracts::overlay::OverlayTarget::Image { asset }),
+                ..
+            }
+            | CompositionCommand::SetOverlayTarget {
+                target: Some(autov_contracts::overlay::OverlayTarget::VideoFrame { asset, .. }),
+                ..
+            } => {
+                insert_asset_ref(asset, &mut refs);
+            }
             CompositionCommand::InstantiateComponent { instance } => {
                 collect_component_asset_refs(instance, &mut refs);
             }

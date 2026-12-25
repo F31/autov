@@ -1,4 +1,5 @@
-use crate::composition::Composition;
+use crate::composition::{Composition, LayerContent};
+use crate::content::{AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::{LayerId, SceneId};
 use serde::{Deserialize, Serialize};
@@ -27,10 +28,20 @@ pub enum OverlayRole {
 pub const OVERLAY_EDIT_NOTE: &str = "覆盖编辑非源对象恢复";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum OverlayTarget {
+    Layer { layer_id: LayerId },
+    Image { asset: AssetRef },
+    VideoFrame { asset: AssetRef, frame_index: u64 },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct OverlayEditReport {
     pub scene_id: SceneId,
     pub layer_id: LayerId,
     pub role: OverlayRole,
+    pub target: Option<OverlayTarget>,
+    pub source_hash: Option<ContentHash>,
     pub source_unchanged: bool,
     pub note: String,
 }
@@ -51,10 +62,27 @@ pub fn overlay_edit_report(
     let role = layer.overlay_role.ok_or_else(|| {
         CoreError::validation(format!("layer {layer_id} is not a visual overlay"))
     })?;
+    let target = layer.overlay_target.clone();
+    let source_hash = match &target {
+        Some(OverlayTarget::Image { asset }) | Some(OverlayTarget::VideoFrame { asset, .. }) => {
+            Some(asset.content_hash.clone())
+        }
+        Some(OverlayTarget::Layer { layer_id }) => scene
+            .layers
+            .iter()
+            .find(|source| &source.id == layer_id)
+            .and_then(|source| match &source.content {
+                LayerContent::Image(image) => Some(image.asset.content_hash.clone()),
+                _ => None,
+            }),
+        None => None,
+    };
     Ok(OverlayEditReport {
         scene_id: scene_id.clone(),
         layer_id: layer_id.clone(),
         role,
+        target,
+        source_hash,
         source_unchanged: true,
         note: OVERLAY_EDIT_NOTE.to_owned(),
     })

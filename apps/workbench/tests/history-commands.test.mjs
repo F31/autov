@@ -340,3 +340,22 @@ test("inverseTimelineCommands removes an added overlay rect", () => {
     command: "add_overlay_magnify", scene_id: "scene-1"
   }], comp), null);
 });
+
+test("inverseTimelineCommands restores or clears an overlay target", () => {
+  const comp = richComposition();
+  const layer = comp.scenes[0].layers[0];
+  const target = { kind: "image", asset: { asset_id: "asset-1", content_hash: "hash-1" } };
+  layer.overlay_target = target;
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "set_overlay_target", scene_id: "scene-1", layer_id: "layer-1", target: null
+  }], comp), [{
+    command: "set_overlay_target", scene_id: "scene-1", layer_id: "layer-1", target
+  }]);
+  layer.overlay_target = null;
+  assert.equal(inverseTimelineCommands([{
+    command: "set_overlay_target", scene_id: "scene-1", layer_id: "layer-1", target
+  }], comp)[0].target, null);
+  assert.equal(inverseTimelineCommands([{
+    command: "set_overlay_target", scene_id: "scene-1", layer_id: "missing", target
+  }], comp), null);
+});

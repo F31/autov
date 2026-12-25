@@ -82,6 +82,8 @@ fn text_layer() -> Layer {
         clip_rect: None,
 
         overlay_role: None,
+
+        overlay_target: None,
     }
 }
 

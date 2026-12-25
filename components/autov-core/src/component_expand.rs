@@ -302,6 +302,8 @@ pub fn expand_composition(
                 clip_rect: None,
 
                 overlay_role: None,
+
+                overlay_target: None,
             };
             if let Some(style) = style {
                 if let Some(style_override) = style.overrides.get(&template_layer.subobject_id) {
@@ -580,6 +582,8 @@ fn resolve_iso_stack_layers(
             clip_rect: None,
 
             overlay_role: None,
+
+            overlay_target: None,
         });
     }
     Ok(layers)
@@ -860,6 +864,8 @@ fn resolve_bar_chart_layers(
             clip_rect: None,
 
             overlay_role: None,
+
+            overlay_target: None,
         });
     }
     if let Some(label) = &chart.label {
@@ -884,6 +890,8 @@ fn resolve_bar_chart_layers(
                 clip_rect: None,
 
                 overlay_role: None,
+
+                overlay_target: None,
             });
         }
     }
@@ -934,6 +942,8 @@ fn resolve_text_list_layers(
             clip_rect: None,
 
             overlay_role: None,
+
+            overlay_target: None,
         });
     }
     Ok(layers)

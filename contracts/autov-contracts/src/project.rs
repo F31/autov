@@ -406,6 +406,11 @@ pub enum CompositionCommand {
         scale: f32,
         clip_rect: Option<crate::overlay::NormalizedRect>,
     },
+    SetOverlayTarget {
+        scene_id: SceneId,
+        layer_id: LayerId,
+        target: Option<crate::overlay::OverlayTarget>,
+    },
     AddAnimation {
         scene_id: SceneId,
         animation: Animation,

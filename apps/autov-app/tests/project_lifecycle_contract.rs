@@ -105,6 +105,8 @@ fn scene_commands() -> Vec<CompositionCommand> {
                 clip_rect: None,
 
                 overlay_role: None,
+
+                overlay_target: None,
             },
         },
         CompositionCommand::SetPrimaryPlacement {

@@ -316,11 +316,7 @@ fn apply_one(
                     "AddOverlayRect supports only mask and highlight roles",
                 ));
             }
-            if !width.is_finite()
-                || !height.is_finite()
-                || *width <= 0.0
-                || *height <= 0.0
-            {
+            if !width.is_finite() || !height.is_finite() || *width <= 0.0 || *height <= 0.0 {
                 return Err(CoreError::validation(
                     "overlay rectangle width and height must be positive and finite",
                 ));
@@ -356,6 +352,8 @@ fn apply_one(
                 ),
                 clip_rect: None,
                 overlay_role: Some(*role),
+
+                overlay_target: None,
             });
             changed.push(changed_object("overlay_layer", layer_id));
         }
@@ -385,7 +383,9 @@ fn apply_one(
                 .find(|layer| &layer.id == source_layer_id)
                 .cloned()
                 .ok_or_else(|| {
-                    CoreError::not_found(format!("magnify source layer {source_layer_id} not found"))
+                    CoreError::not_found(format!(
+                        "magnify source layer {source_layer_id} not found"
+                    ))
                 })?;
             if source.parent.is_some() {
                 return Err(CoreError::validation(
@@ -415,6 +415,8 @@ fn apply_one(
                 content: source.content,
                 clip_rect: *clip_rect,
                 overlay_role: Some(autov_contracts::overlay::OverlayRole::Magnify),
+
+                overlay_target: None,
             });
             for (index, animation) in source_animations.into_iter().enumerate() {
                 let animation_id = autov_contracts::ids::AnimationId::new(format!(
@@ -448,15 +450,27 @@ fn apply_one(
                         },
                     })
                     .collect();
-                scene.animations.push(autov_contracts::composition::Animation {
-                    id: animation_id.clone(),
-                    target_id: layer_id.clone(),
-                    property: animation.property,
-                    keyframes,
-                });
+                scene
+                    .animations
+                    .push(autov_contracts::composition::Animation {
+                        id: animation_id.clone(),
+                        target_id: layer_id.clone(),
+                        property: animation.property,
+                        keyframes,
+                    });
                 changed.push(changed_object("animation", animation_id));
             }
             changed.push(changed_object("overlay_layer", layer_id));
+        }
+        CompositionCommand::SetOverlayTarget {
+            scene_id,
+            layer_id,
+            target,
+        } => {
+            check_layer_lock(composition, scene_id, layer_id, LockedProperty::Geometry)?;
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            layer.overlay_target = target.clone();
+            changed.push(changed_object("overlay_target", layer_id));
         }
         CompositionCommand::AddAnimation {
             scene_id,
