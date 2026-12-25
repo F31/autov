@@ -14,3 +14,6 @@ sha2.workspace = true
 skia-safe.workspace = true
 rustls.workspace = true
 rustls-native-certs.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+lopdf.workspace = true

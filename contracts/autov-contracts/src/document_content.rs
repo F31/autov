@@ -18,6 +18,7 @@ pub enum DocumentContentLossKind {
     UnsupportedFormat,
     UnsupportedObject,
     UnsupportedMedia,
+    ExternalLink,
     MissingText,
     Other,
 }

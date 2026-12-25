@@ -14,6 +14,7 @@
 //! the immutable contract structs and outputs are written only to the
 //! caller-provided staging paths.
 
+pub mod document_content;
 pub mod local_import;
 pub mod media;
 pub mod scene2d;
