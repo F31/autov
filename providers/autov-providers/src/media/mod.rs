@@ -289,6 +289,18 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             let _ = fs::remove_file(&temp_path);
             return Err(cancelled(COMPOSE_STAGE));
         }
+        if request.audio_input_path.is_some() {
+            let timing = request.mux_timing.as_ref().ok_or_else(|| {
+                CoreError::validation("audio input requires an explicit mux timing plan")
+                    .with_stage(COMPOSE_STAGE)
+            })?;
+            if let Err(error) =
+                verify_composed_audio_timing(&self.ffprobe, &temp_path, timing, cancel)
+            {
+                let _ = fs::remove_file(&temp_path);
+                return Err(error);
+            }
+        }
         if absolute_output.exists() {
             fs::remove_file(&absolute_output).map_err(|error| {
                 let _ = fs::remove_file(&temp_path);
@@ -322,6 +334,94 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             height: request.height,
         })
     }
+}
+
+fn verify_composed_audio_timing(
+    ffprobe: &Path,
+    media: &Path,
+    timing: &autov_contracts::media_time::MuxTimestampPlan,
+    cancel: &CancelToken,
+) -> CoreResult<()> {
+    let args = vec![
+        os_arg("-v"),
+        os_arg("error"),
+        os_arg("-select_streams"),
+        os_arg("a:0"),
+        os_arg("-show_entries"),
+        os_arg("stream=sample_rate,duration_ts,start_time"),
+        os_arg("-of"),
+        os_arg("json"),
+        os_arg(media.as_os_str()),
+    ];
+    let output = run_process(&ProcessRequest {
+        program: ffprobe,
+        args: &args,
+        capture_stdout: true,
+        timeout: Some(ENCODER_PROBE_TIMEOUT),
+        stdout_limit: 1024 * 1024,
+        stderr_limit: COMPOSE_STDERR_LIMIT,
+        cancel: Some(cancel),
+        stage: COMPOSE_STAGE,
+    })?;
+    if !output.success {
+        return Err(CoreError::new(
+            ErrorCode::WorkerFailed,
+            format!(
+                "ffprobe could not verify composed audio timing (exit code {:?})",
+                output.status_code
+            ),
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_details(serde_json::json!({
+            "stderr": tail_text(&output.stderr, COMPOSE_ERROR_TAIL_CHARS),
+        })));
+    }
+    let document: serde_json::Value = serde_json::from_slice(&output.stdout).map_err(|error| {
+        CoreError::new(
+            ErrorCode::WorkerFailed,
+            format!("ffprobe returned invalid audio timing JSON: {error}"),
+        )
+        .with_stage(COMPOSE_STAGE)
+    })?;
+    let stream = document
+        .get("streams")
+        .and_then(|value| value.get(0))
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                "ffprobe did not report the composed audio stream",
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
+    let json_u64 = |value: &serde_json::Value| {
+        value
+            .as_u64()
+            .or_else(|| value.as_str().and_then(|text| text.parse::<u64>().ok()))
+    };
+    let sample_rate = json_u64(&stream["sample_rate"]);
+    let duration_ts = json_u64(&stream["duration_ts"]);
+    let start_time = stream["start_time"]
+        .as_str()
+        .and_then(|text| text.parse::<f64>().ok())
+        .unwrap_or_default();
+    if sample_rate != Some(u64::from(timing.sample_rate))
+        || duration_ts != Some(timing.audio_timing.presentation.sample_count)
+        || start_time.abs() > 1e-6
+    {
+        return Err(CoreError::new(
+            ErrorCode::WorkerFailed,
+            "composed audio timing does not match the approved mux timing plan",
+        )
+        .with_stage(COMPOSE_STAGE)
+        .with_details(serde_json::json!({
+            "expected_sample_rate": timing.sample_rate,
+            "expected_duration_ts": timing.audio_timing.presentation.sample_count,
+            "actual_sample_rate": stream["sample_rate"],
+            "actual_duration_ts": stream["duration_ts"],
+            "actual_start_time": stream["start_time"],
+        })));
+    }
+    Ok(())
 }
 
 fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {

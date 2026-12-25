@@ -620,15 +620,8 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         end_sample_exclusive: 9_600,
         sample_count: 9_600,
     };
-    let timing = mux_timestamp_plan(
-        frames,
-        samples,
-        Fps::new(30, 1).expect("fps"),
-        48_000,
-        0,
-        0,
-    )
-    .expect("mux timing");
+    let timing = mux_timestamp_plan(frames, samples, Fps::new(30, 1).expect("fps"), 48_000, 0, 0)
+        .expect("mux timing");
     let provider =
         FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
     let output_path = dir.path().join("out-audio.mp4");
@@ -661,11 +654,7 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
 
 fn decode_pcm_mono(ffmpeg: &Path, media: &Path) -> Vec<i16> {
     let output = Command::new(ffmpeg)
-        .args([
-            "-v",
-            "error",
-            "-i",
-        ])
+        .args(["-v", "error", "-i"])
         .arg(media)
         .args([
             "-vn",
@@ -711,11 +700,14 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         .expect("render 20 real frames");
     let wav_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../experiments/g02_media/fixtures/pulses-48k-2s.wav");
-    assert!(wav_path.is_file(), "G02 pulse WAV fixture missing: {wav_path:?}");
+    assert!(
+        wav_path.is_file(),
+        "G02 pulse WAV fixture missing: {wav_path:?}"
+    );
     let samples = autov_contracts::time::SampleRange {
         first_sample: 0,
-        end_sample_exclusive: 31_600,
-        sample_count: 31_600,
+        end_sample_exclusive: 24_576,
+        sample_count: 24_576,
     };
     let timing = mux_timestamp_plan(
         FrameRange {
@@ -754,5 +746,8 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         .iter()
         .position(|sample| sample.unsigned_abs() > 8_000)
         .expect("decoded pulse must exist");
-    assert_eq!(first_pulse, 24_000, "AAC mux must preserve pulse sample offset");
+    assert_eq!(
+        first_pulse, 24_000,
+        "AAC mux must preserve pulse sample offset"
+    );
 }
