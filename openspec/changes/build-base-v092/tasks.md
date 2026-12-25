@@ -90,7 +90,7 @@
 - [x] 7.4 实现 Policy 决策、ApprovalGrant 签发/校验/消费/撤销、reserved/committed/released/unknown 账本与 policy epoch；验证：可信 UI 之外不能签发，Agent/MCP/Skill/知识不能扩权，撤销停止未来步骤并保留历史。
 - [x] 7.5 实现 `start_preparation`/`start_production` 单事务：授权消费、预算预留、Job、Outbox、幂等与全部回滚，外部调用在提交后执行；验证：故障注入任一点回滚、重复请求返回原 Job、无重复扣费。
 - [x] 7.6 实现 Job/JobNodeAttempt 状态机、唯一计划引用、CAS 认领、Lease/epoch、心跳、取消/提交竞争裁定、终态不可回退；验证：恢复/重试不改图，取消/提交竞争只有单终态，技术成功与人工审阅分离。
-- [ ] 7.7 实现 Worker 协议与进程管理：只写 staging、不持 DB 权限、限制长度/超时/资源/日志、取消进程树、校验输入句柄与输出格式；验证：退出/超时/迟到结果/路径越权测试通过。
+- [x] 7.7 实现 Worker 协议与进程管理：只写 staging、不持 DB 权限、限制长度/超时/资源/日志、取消进程树、校验输入句柄与输出格式；验证：退出/超时/迟到结果/路径越权测试通过。 【2026-12-25 closure】协议/进程管理证据：只写 staging + worker 不持 DB；bounded JSON/响应/错误输出；输入句柄 hash 与目录校验；取消/超时真实子+孙进程树终止；进程/磁盘/内存配额；迟到结果围栏；pool 复用与显式 idle unload；低磁盘水位拒绝。证据见 reports/S1-2026-12-25-v096-worker-7.7-closure.md。
 - [x] 7.8 实现 Blob/DB 提交协议、启动恢复、未知远程对账与远程 operation_id/请求指纹持久化；验证：staging/rename/DB 各崩溃点和远程超时 fixture 可恢复或明确失败，未知费用不被释放或重复提交。
 - [x] 7.9 实现 CapabilityRegistry 与能力快照：Provider/能力/版本/健康/特性/设备探测、未知能力不标支持、资源忙与未安装区分；验证：声明与实际冲突取可验证交集，探测副作用走授权，快照哈希可追溯。
 
