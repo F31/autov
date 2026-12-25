@@ -74,7 +74,7 @@
 ## 6. 编译、主二维渲染与媒体
 
 - [x] 6.1 实现纯 Compiler：必需输入检查、recipe 有界展开、类型端口匹配/有限转换、默认绑定、图校验与缺口输出；验证：缺失输入返回 missing_inputs，循环/超限/不兼容测试不触发外部执行，重复编译结果一致。 【2026-12-25 closure】纯 Compiler/组件 packs/recipe 展开/默认 provider binding 已存在；补 MediaGraph 类型端口校验（仅允许 RenderScene2D.frames→MediaCompose.frames，未知端口/反向边 PlanStructure）；测试重复 compile 相等、非法端口、反向类型边、节点>64 PlanLimitReached、缺 fonts MissingInput。全workspace passed。证据见 reports/S1-2026-12-25-v096-compiler-6.1-closure.md。
-- [ ] 6.2 通过 S0 选定的适配器接入主 2D Renderer，实现 RenderSpec、中文排版/字体回退、图层/变换/Alpha/关键帧、帧 seek 与 2.5D 组件；验证：G01 中文、透明、随机 seek 与固定环境视觉 golden 通过，只保留一个默认实现。
+- [x] 6.2 通过 S0 选定的适配器接入主 2D Renderer，实现 RenderSpec、中文排版/字体回退、图层/变换/Alpha/关键帧、帧 seek 与 2.5D 组件；验证：G01 中文、透明、随机 seek 与固定环境视觉 golden 通过，只保留一个默认实现。 【2026-12-25 closure】SkiaSceneRenderer 为主 2D 实现；既有中文 multiline/缺失字形、帧范围/关键帧、free placement/父 opacity、图像 resolver/hash、取消、2.5D、audio track 测试；本轮补透明 canvas alpha 与随机 seek single-frame byte==full frame，pixel/golden byte deterministic 通过；全workspace passed。证据见 reports/S1-2026-12-25-v096-renderer-6.2-closure.md。
 - [ ] 6.3 实现 FFmpeg Worker 的探测、解码、截剪、拼接、转场、叠加、音频混合、字幕/安全区、响度与编码/封装，保持受控参数与分阶段进度；验证：G02 媒体 fixture 与音频/视频样本通过，StreamCopy 边界报告准确，近似模式有标识；未实现 SmartCut 时精确裁剪仍由已批准重编码通过。
 - [ ] 6.4 将精确帧与音频样本合同实现到 Resolved Timeline、渲染段与媒体管线：帧格计算、VFR 映射、音频样本起止、编码延迟补偿和 mux 时间戳；验证：精确裁剪零非预期偏差，音画同步达到冻结阈值，负时间/空段/溢出被拒绝。
 - [x] 6.5 实现预览：与最终生产共享 IR/时间/渲染语义，支持低分辨率或 Proxy 但跳过项受限，快速 UI 近似明确标识并可切换实际渲染帧；验证：预览与最终关键帧/字幕/取景一致，近似预览不被用于交付。

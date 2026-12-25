@@ -995,3 +995,66 @@ fn muted_audio_track_does_not_block_but_unmuted_audio_track_does() {
     assert_eq!(error.code, ErrorCode::UnsupportedOperation);
     assert!(error.message.contains("unmuted audio"));
 }
+
+#[test]
+fn transparent_canvas_and_random_seek_match_stable_output() {
+    let animation = Animation {
+        id: AnimationId::new("seek-move-x").expect("animation id"),
+        target_id: layer_id("mover"),
+        property: AnimationProperty::X,
+        keyframes: vec![
+            Keyframe {
+                time: RationalTime::zero(),
+                value: 0.0,
+            },
+            Keyframe {
+                time: RationalTime::from_seconds(2),
+                value: 20.0,
+            },
+        ],
+    };
+    let scene = fixed_scene(
+        "s1",
+        2,
+        vec![rect_layer(
+            "mover",
+            None,
+            transform(10.0, 10.0),
+            1.0,
+            16.0,
+            16.0,
+            red(),
+        )],
+        vec![animation],
+    );
+    let composition = sequential_composition(
+        Canvas::new(80, 60, ContractColor::rgba(4, 8, 12, 0)).expect("canvas"),
+        vec![scene],
+    );
+    let fps = Fps::new(10, 1).expect("fps");
+    let renderer = SkiaSceneRenderer::new();
+    let full_dir = TempDir::new("random-seek-full");
+    let full_spec = render_spec(composition.clone(), fps, 0, 20, Vec::new());
+    renderer
+        .render_frames(&full_spec, full_dir.path(), &CancelToken::new())
+        .expect("full range render");
+    let transparent = decode_png(
+        &fs::read(frame_path(full_dir.path(), 0)).expect("transparent frame"),
+    );
+    assert_eq!(transparent.pixel(79, 59)[3], 0);
+    let tinted = transparent.pixel(10, 10);
+    assert_eq!(tinted, [255, 0, 0, 255]);
+
+    for index in [2_u64, 7_u64] {
+        let seek_dir = TempDir::new("random-seek-single");
+        let seek_spec = render_spec(composition.clone(), fps, index, index + 1, Vec::new());
+        renderer
+            .render_frames(&seek_spec, seek_dir.path(), &CancelToken::new())
+            .expect("single seek render");
+        assert_eq!(
+            fs::read(frame_path(full_dir.path(), index)).expect("full frame bytes"),
+            fs::read(frame_path(seek_dir.path(), index)).expect("sought frame bytes"),
+            "single-frame seek at {index} must match the full sequence"
+        );
+    }
+}
