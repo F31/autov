@@ -10,6 +10,7 @@ pub const DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION: u32 = 1;
 pub enum DocumentContentKind {
     Pdf,
     Pptx,
+    Docx,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

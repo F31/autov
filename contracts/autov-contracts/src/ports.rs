@@ -5,14 +5,15 @@ use crate::capability::{
 };
 use crate::component_pack::RegisteredComponentPack;
 use crate::content::{
-    Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ContentRetentionRoot,
-    ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
-    RetentionTarget, StoredBlob,
+    Artifact, ArtifactRef, Asset, AssetRef, AssetRelation, AssetUsage, ContentHash,
+    ContentRetentionRoot, ImportReport, ImportSession, KnowledgeEntry, Representation,
+    RetentionRootKind, RetentionTarget, StoredBlob,
 };
 use crate::content_library::{
     AssetAccess, AssetReferencePurpose, ProjectAssetReference, StoredAssetReferenceRequest,
 };
 use crate::delivery::{AcceptanceReport, ExportReceipt};
+use crate::document_content::{DocumentContentKind, DocumentContentReport};
 use crate::draft::{DraftKind, EditingDraft, StoredDraftRequest};
 use crate::editor::ProjectResumePosition;
 use crate::error::CoreResult;
@@ -575,6 +576,14 @@ pub trait LocalImportProvider: Send + Sync {
         request: &LocalImportRequest,
         cancel: &CancelToken,
     ) -> CoreResult<LocalImportResult>;
+}
+
+/// A content-only document adapter. Implementations must not render pages,
+/// execute document macros, or access external relationships.
+pub trait DocumentContentAdapter: Send + Sync {
+    fn kind(&self) -> DocumentContentKind;
+    fn parser(&self) -> &'static str;
+    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport>;
 }
 
 /// Optional Speech S interface, excluded from the Base provider container and

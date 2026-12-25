@@ -1,4 +1,4 @@
-//! Bounded content-only extraction for PDF and PPTX.
+//! Bounded content-only extraction for PDF, DOCX and PPTX.
 //!
 //! There is no page renderer here: output is text/outline/notes with source
 //! locators and content losses. Slide visual fidelity, page images, animation
@@ -10,12 +10,14 @@ use autov_contracts::document_content::{
     DocumentContentReport, DocumentNote, DocumentOutlineNode, DocumentTextBlock,
     DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
 };
-use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ports::DocumentContentAdapter;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read};
 use std::str::FromStr;
+use std::sync::Arc;
 use zip::ZipArchive;
 
 pub const DOCUMENT_CONTENT_PARSER: &str = "autov-document-content@1";
@@ -26,7 +28,7 @@ const MAX_PAGES: usize = 256;
 const MAX_PARAGRAPHS_PER_SLIDE: usize = 512;
 const MAX_ZIP_ENTRIES: usize = 2048;
 
-pub fn extract_document_content(
+fn parse_document_content(
     source_kind: DocumentContentKind,
     source_asset: AssetRef,
     bytes: &[u8],
@@ -39,6 +41,7 @@ pub fn extract_document_content(
     let mut report = match source_kind {
         DocumentContentKind::Pdf => extract_pdf(source_asset.clone(), bytes)?,
         DocumentContentKind::Pptx => extract_pptx(source_asset.clone(), bytes)?,
+        DocumentContentKind::Docx => extract_docx(source_asset.clone(), bytes)?,
     };
     report.source_kind = source_kind;
     report.source_asset = source_asset;
@@ -46,6 +49,9 @@ pub fn extract_document_content(
         DocumentContentKind::Pdf => "application/pdf",
         DocumentContentKind::Pptx => {
             "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        }
+        DocumentContentKind::Docx => {
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         }
     }
     .to_owned();
@@ -283,6 +289,192 @@ fn extract_pptx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentCont
     })
 }
 
+fn extract_docx(source_asset: AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+    let mut archive = ZipArchive::new(Cursor::new(bytes))
+        .map_err(|error| content_error(format!("could not open DOCX package: {error}")))?;
+    if archive.is_empty() || archive.len() > MAX_ZIP_ENTRIES {
+        return Err(content_error(
+            "DOCX package has no entries or exceeds the entry limit",
+        ));
+    }
+    let names: BTreeSet<String> = archive.file_names().map(str::to_owned).collect();
+    let document_xml = read_required_zip_text(&mut archive, &names, "word/document.xml")?;
+    let paragraphs = parse_docx_paragraphs(&document_xml)?;
+    let mut title = None;
+    let mut outline = Vec::new();
+    let mut text_blocks = Vec::new();
+    let mut losses = Vec::new();
+    let mut previous_outline_level = 0_u32;
+    for (paragraph_index, paragraph) in paragraphs.into_iter().enumerate() {
+        if paragraph.text.trim().is_empty() {
+            continue;
+        }
+        let paragraph_index = u32::try_from(paragraph_index)
+            .map_err(|_| content_error("DOCX paragraph index overflow"))?;
+        let locator = DocumentContentLocator {
+            page_number: None,
+            paragraph_index: Some(paragraph_index),
+        };
+        text_blocks.push(DocumentTextBlock {
+            block_id: format!("docx-paragraph-{paragraph_index}"),
+            text: paragraph.text.clone(),
+            locator: locator.clone(),
+        });
+        if let Some(level) = paragraph.outline_level {
+            let level = if previous_outline_level == 0 {
+                level
+            } else {
+                level.min(previous_outline_level + 1)
+            };
+            previous_outline_level = level;
+            outline.push(DocumentOutlineNode {
+                node_id: format!("docx-outline-{paragraph_index}"),
+                title: paragraph.text.clone(),
+                level,
+                locator,
+            });
+        }
+        if title.is_none() && paragraph.title_style {
+            title = Some(paragraph.text);
+        }
+    }
+    if title.is_none() {
+        title = outline.first().map(|node| node.title.clone());
+    }
+    if names.contains("word/comments.xml") {
+        losses.push(DocumentContentLoss {
+            kind: DocumentContentLossKind::UnsupportedObject,
+            pointer: "/comments".to_owned(),
+            detail: "DOCX comments are not extracted in the Base content subset".to_owned(),
+        });
+    }
+    if names.contains("word/footnotes.xml") || names.contains("word/endnotes.xml") {
+        losses.push(DocumentContentLoss {
+            kind: DocumentContentLossKind::UnsupportedObject,
+            pointer: "/footnotes".to_owned(),
+            detail: "DOCX footnotes/endnotes are not extracted in the Base content subset"
+                .to_owned(),
+        });
+    }
+    if text_blocks.is_empty() && losses.is_empty() {
+        losses.push(DocumentContentLoss {
+            kind: DocumentContentLossKind::MissingText,
+            pointer: "/document".to_owned(),
+            detail: "no extractable text was found in the DOCX body".to_owned(),
+        });
+    }
+    Ok(DocumentContentReport {
+        schema_version: DOCUMENT_CONTENT_REPORT_SCHEMA_VERSION,
+        source_kind: DocumentContentKind::Docx,
+        source_asset,
+        source_media_type: String::new(),
+        parser: String::new(),
+        title,
+        outline,
+        text_blocks,
+        notes: Vec::new(),
+        losses,
+    })
+}
+
+struct DocxParagraph {
+    text: String,
+    outline_level: Option<u32>,
+    title_style: bool,
+}
+
+fn parse_docx_paragraphs(xml: &str) -> CoreResult<Vec<DocxParagraph>> {
+    let mut reader = Reader::from_str(xml);
+    let mut buffer = Vec::new();
+    let mut paragraphs = Vec::new();
+    let mut current_text = String::new();
+    let mut current_style: Option<String> = None;
+    let mut current_outline: Option<u32> = None;
+    let mut inside_paragraph = false;
+    let mut inside_text = false;
+    loop {
+        let event = reader
+            .read_event_into(&mut buffer)
+            .map_err(|error| content_error(format!("invalid DOCX XML: {error}")))?;
+        match event {
+            Event::Start(element) => match element.local_name().as_ref() {
+                "p" => {
+                    inside_paragraph = true;
+                    current_text.clear();
+                    current_style = None;
+                    current_outline = None;
+                }
+                "pStyle" if inside_paragraph => {
+                    current_style = attribute_local_value(&element, "val")?;
+                }
+                "outlineLvl" if inside_paragraph => {
+                    if let Some(value) = attribute_local_value(&element, "val")? {
+                        current_outline =
+                            Some(u32::from_str(&value).map_err(|_| {
+                                content_error("DOCX outline level is not an integer")
+                            })?);
+                    }
+                }
+                "t" if inside_paragraph => inside_text = true,
+                _ => {}
+            },
+            Event::Empty(element) => match element.local_name().as_ref() {
+                "pStyle" if inside_paragraph => {
+                    current_style = attribute_local_value(&element, "val")?;
+                }
+                "outlineLvl" if inside_paragraph => {
+                    if let Some(value) = attribute_local_value(&element, "val")? {
+                        current_outline =
+                            Some(u32::from_str(&value).map_err(|_| {
+                                content_error("DOCX outline level is not an integer")
+                            })?);
+                    }
+                }
+                _ => {}
+            },
+            Event::Text(text) if inside_text => {
+                let value = quick_xml::escape::unescape(text.as_ref())
+                    .map_err(|error| content_error(format!("invalid DOCX text: {error}")))?;
+                current_text.push_str(&value);
+            }
+            Event::End(element) => match element.local_name().as_ref() {
+                "t" => inside_text = false,
+                "p" if inside_paragraph => {
+                    let text = current_text.trim().to_owned();
+                    if !text.is_empty() {
+                        let level = current_outline
+                            .map(|value| value + 1)
+                            .or_else(|| current_style.as_deref().and_then(heading_level));
+                        let title_style = current_style
+                            .as_deref()
+                            .is_some_and(|style| style.eq_ignore_ascii_case("Title"));
+                        paragraphs.push(DocxParagraph {
+                            text,
+                            outline_level: level,
+                            title_style,
+                        });
+                    }
+                    inside_paragraph = false;
+                    inside_text = false;
+                }
+                _ => {}
+            },
+            Event::Eof => break,
+            _ => {}
+        }
+        buffer.clear();
+    }
+    Ok(paragraphs)
+}
+
+fn heading_level(style: &str) -> Option<u32> {
+    let lower = style.to_ascii_lowercase();
+    lower
+        .strip_prefix("heading")
+        .and_then(|digits| digits.trim().parse::<u32>().ok())
+        .filter(|level| *level > 0)
+}
+
 struct Relationship {
     id: String,
     target: String,
@@ -511,6 +703,20 @@ fn attribute_value(element: &BytesStart<'_>, name: &str) -> CoreResult<Option<St
     Ok(None)
 }
 
+fn attribute_local_value(element: &BytesStart<'_>, name: &str) -> CoreResult<Option<String>> {
+    for attribute in element.attributes() {
+        let attribute =
+            attribute.map_err(|error| content_error(format!("invalid XML attribute: {error}")))?;
+        if attribute.key.local_name().as_ref() == name {
+            let value = attribute
+                .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                .map_err(|error| content_error(format!("invalid XML attribute value: {error}")))?;
+            return Ok(Some(value.into_owned()));
+        }
+    }
+    Ok(None)
+}
+
 fn read_required_zip_text(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     names: &BTreeSet<String>,
@@ -592,6 +798,140 @@ fn resolve_zip_target(source_dir: &str, target: &str) -> CoreResult<String> {
         ));
     }
     Ok(parts.join("/"))
+}
+
+pub struct PdfDocumentContentAdapter;
+
+impl DocumentContentAdapter for PdfDocumentContentAdapter {
+    fn kind(&self) -> DocumentContentKind {
+        DocumentContentKind::Pdf
+    }
+
+    fn parser(&self) -> &'static str {
+        DOCUMENT_CONTENT_PARSER
+    }
+
+    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+        parse_document_content(DocumentContentKind::Pdf, source_asset.clone(), bytes)
+    }
+}
+
+pub struct PptxDocumentContentAdapter;
+
+impl DocumentContentAdapter for PptxDocumentContentAdapter {
+    fn kind(&self) -> DocumentContentKind {
+        DocumentContentKind::Pptx
+    }
+
+    fn parser(&self) -> &'static str {
+        DOCUMENT_CONTENT_PARSER
+    }
+
+    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+        parse_document_content(DocumentContentKind::Pptx, source_asset.clone(), bytes)
+    }
+}
+
+pub struct DocxDocumentContentAdapter;
+
+impl DocumentContentAdapter for DocxDocumentContentAdapter {
+    fn kind(&self) -> DocumentContentKind {
+        DocumentContentKind::Docx
+    }
+
+    fn parser(&self) -> &'static str {
+        DOCUMENT_CONTENT_PARSER
+    }
+
+    fn extract(&self, source_asset: &AssetRef, bytes: &[u8]) -> CoreResult<DocumentContentReport> {
+        parse_document_content(DocumentContentKind::Docx, source_asset.clone(), bytes)
+    }
+}
+
+pub struct DocumentContentExtractor {
+    adapters: Vec<Arc<dyn DocumentContentAdapter>>,
+}
+
+impl DocumentContentExtractor {
+    pub fn new(adapters: Vec<Arc<dyn DocumentContentAdapter>>) -> Self {
+        Self { adapters }
+    }
+
+    pub fn default_adapters() -> Self {
+        Self {
+            adapters: vec![
+                Arc::new(PdfDocumentContentAdapter),
+                Arc::new(PptxDocumentContentAdapter),
+                Arc::new(DocxDocumentContentAdapter),
+            ],
+        }
+    }
+
+    pub fn extract(
+        &self,
+        kind: DocumentContentKind,
+        source_asset: &AssetRef,
+        bytes: &[u8],
+    ) -> CoreResult<DocumentContentReport> {
+        let adapter = self
+            .adapters
+            .iter()
+            .find(|adapter| adapter.kind() == kind)
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    format!("no document content adapter for {kind:?}"),
+                )
+                .with_stage("provider.document_content")
+            })?;
+        let report = adapter.extract(source_asset, bytes)?;
+        if report.parser != adapter.parser() {
+            return Err(CoreError::new(
+                ErrorCode::Internal,
+                "document content adapter returned a mismatched parser identifier",
+            )
+            .with_stage("provider.document_content"));
+        }
+        report.validate()?;
+        Ok(report)
+    }
+
+    pub fn extract_detected(
+        &self,
+        source_asset: &AssetRef,
+        bytes: &[u8],
+    ) -> CoreResult<Option<DocumentContentReport>> {
+        match detect_document_content_kind(bytes) {
+            Some(kind) => self.extract(kind, source_asset, bytes).map(Some),
+            None => Ok(None),
+        }
+    }
+}
+
+pub fn extract_document_content(
+    kind: DocumentContentKind,
+    source_asset: AssetRef,
+    bytes: &[u8],
+) -> CoreResult<DocumentContentReport> {
+    DocumentContentExtractor::default_adapters().extract(kind, &source_asset, bytes)
+}
+
+pub fn detect_document_content_kind(bytes: &[u8]) -> Option<DocumentContentKind> {
+    if bytes.starts_with(b"%PDF-") {
+        return Some(DocumentContentKind::Pdf);
+    }
+    if !bytes.starts_with(b"PK\x03\x04") {
+        return None;
+    }
+    let archive = ZipArchive::new(Cursor::new(bytes)).ok()?;
+    let names: BTreeSet<String> = archive.file_names().map(str::to_owned).collect();
+    if names.contains("word/document.xml") {
+        Some(DocumentContentKind::Docx)
+    } else if names.contains("ppt/presentation.xml") {
+        Some(DocumentContentKind::Pptx)
+    } else {
+        None
+    }
 }
 
 fn content_error(message: impl Into<String>) -> CoreError {

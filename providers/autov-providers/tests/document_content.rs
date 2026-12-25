@@ -179,3 +179,79 @@ fn malformed_or_truncated_sources_are_rejected() {
     );
     assert!(extract_document_content(DocumentContentKind::Pdf, source_asset(), &[]).is_err());
 }
+
+fn build_docx() -> Vec<u8> {
+    let parts = [
+        (
+            "word/document.xml",
+            r#"<w:document xmlns:w="w"><w:body><w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Course</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Section A</w:t></w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="1"/></w:pPr><w:r><w:t>Subsection</w:t></w:r></w:p><w:p><w:r><w:t>Body text</w:t></w:r></w:p></w:body></w:document>"#,
+        ),
+        (
+            "word/comments.xml",
+            r#"<w:comments xmlns:w="w"><w:comment w:id="0"><w:p><w:r><w:t>A comment</w:t></w:r></w:p></w:comment></w:comments>"#,
+        ),
+    ];
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, content) in parts {
+        writer
+            .start_file(name, SimpleFileOptions::default())
+            .expect("start zip file");
+        writer
+            .write_all(content.as_bytes())
+            .expect("write zip file");
+    }
+    writer.finish().expect("finish zip").into_inner()
+}
+
+#[test]
+fn docx_content_extracts_title_headings_body_and_comments_loss() {
+    let report = extract_document_content(DocumentContentKind::Docx, source_asset(), &build_docx())
+        .expect("extract docx content");
+    assert_content_report(&report);
+    assert_eq!(report.source_kind, DocumentContentKind::Docx);
+    assert_eq!(report.title.as_deref(), Some("Course"));
+    let outline: Vec<_> = report
+        .outline
+        .iter()
+        .map(|node| (node.title.as_str(), node.level))
+        .collect();
+    assert_eq!(outline, vec![("Section A", 1), ("Subsection", 2)]);
+    assert!(report
+        .text_blocks
+        .iter()
+        .any(|block| block.text == "Body text"
+            && block.locator.page_number.is_none()
+            && block.locator.paragraph_index.is_some()));
+    assert!(report.losses.iter().any(|loss| {
+        loss.kind == DocumentContentLossKind::UnsupportedObject && loss.pointer == "/comments"
+    }));
+}
+
+#[test]
+fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
+    use autov_providers::document_content::{
+        detect_document_content_kind, DocumentContentExtractor,
+    };
+    let extractor = DocumentContentExtractor::default_adapters();
+    for (kind, bytes) in [
+        (DocumentContentKind::Pdf, build_pdf()),
+        (DocumentContentKind::Pptx, build_pptx()),
+        (DocumentContentKind::Docx, build_docx()),
+    ] {
+        assert_eq!(detect_document_content_kind(&bytes), Some(kind));
+        let report = extractor
+            .extract_detected(&source_asset(), &bytes)
+            .expect("detect content")
+            .expect("known document");
+        assert_eq!(report.source_kind, kind);
+        assert_eq!(report.parser, DOCUMENT_CONTENT_PARSER);
+    }
+    let empty = DocumentContentExtractor::new(Vec::new());
+    let error = empty
+        .extract(DocumentContentKind::Pdf, &source_asset(), &build_pdf())
+        .expect_err("missing adapter");
+    assert_eq!(
+        error.code,
+        autov_contracts::error::ErrorCode::UnsupportedCapability
+    );
+}
