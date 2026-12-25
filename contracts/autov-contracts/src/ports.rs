@@ -4,7 +4,6 @@ use crate::capability::{
     SourceFetchRequest, SourceFetchResult,
 };
 use crate::component_pack::RegisteredComponentPack;
-use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::content::{
     Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ContentRetentionRoot,
     ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
@@ -23,6 +22,7 @@ use crate::ids::{
     NamedVersionId, NodeId, PackId, PlanId, ProjectId, ProposalId, RevisionId, WorkspaceId,
 };
 use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
+use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec};

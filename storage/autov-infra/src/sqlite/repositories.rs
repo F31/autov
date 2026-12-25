@@ -13,7 +13,6 @@ use crate::error::sqlite_error;
 use autov_contracts::capability::CapabilityRegistrySnapshot;
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
-use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef,
@@ -40,6 +39,7 @@ use autov_contracts::job::{
     AttemptState, ExecutionRecord, Job, JobKind, JobNodeAttempt, JobProgress, JobState, Lease,
     RemoteOperation,
 };
+use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
@@ -1096,7 +1096,8 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
         revision.composition.validate()?;
         let composition_json = encode_json(&revision.composition, "composition snapshot")?;
         let adopted_artifacts_json = encode_json(&revision.adopted_artifacts, "adopted artifacts")?;
-        let pack_document_pins_json = encode_json(&revision.pack_document_pins, "revision pack pins")?;
+        let pack_document_pins_json =
+            encode_json(&revision.pack_document_pins, "revision pack pins")?;
         self.transaction
             .execute(
                 "INSERT INTO project_revisions (
@@ -4634,16 +4635,15 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
     }
 }
 
-fn pack_document_from_row(
-    row: &rusqlite::Row<'_>,
-) -> rusqlite::Result<RegisteredPackDocument> {
+fn pack_document_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<RegisteredPackDocument> {
     let kind = match row.get::<_, String>(0)?.as_str() {
         "template" => PackDocumentKind::Template,
         "brand" => PackDocumentKind::Brand,
         "scenario_kit" => PackDocumentKind::ScenarioKit,
         _ => return Err(rusqlite::Error::InvalidQuery),
     };
-    let pack_id = PackId::new(row.get::<_, String>(1)?).map_err(|_| rusqlite::Error::InvalidQuery)?;
+    let pack_id =
+        PackId::new(row.get::<_, String>(1)?).map_err(|_| rusqlite::Error::InvalidQuery)?;
     Ok(RegisteredPackDocument {
         kind,
         pack_id,

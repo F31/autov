@@ -93,9 +93,7 @@ impl TemplatePackManifest {
         self.license.validate()?;
         for feature in &self.allowed_features {
             crate::ids::validate_identifier(feature).map_err(|_| {
-                CoreError::validation(
-                    "template pack features must be bounded ASCII identifiers",
-                )
+                CoreError::validation("template pack features must be bounded ASCII identifiers")
             })?;
         }
         if self.aspect_ratios.is_empty() {

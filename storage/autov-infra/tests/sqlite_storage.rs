@@ -1602,7 +1602,11 @@ fn pack_document_registration_round_trips_and_rejects_same_version_variant() -> 
         repositories.content().insert_pack_document(&document)?;
         let stored = repositories
             .content()
-            .get_pack_document(PackDocumentKind::Template, &document.pack_id, &document.version)?
+            .get_pack_document(
+                PackDocumentKind::Template,
+                &document.pack_id,
+                &document.version,
+            )?
             .expect("stored template pack");
         assert_eq!(stored, document);
         let listed = repositories
@@ -1642,7 +1646,9 @@ fn revision_pack_document_pins_round_trip() -> CoreResult<()> {
             .get_revision(&revision.revision_id)?
             .expect("revision exists");
         assert_eq!(stored.pack_document_pins, revision.pack_document_pins);
-        let listed = repositories.revisions().list_project_revisions(&project.project_id)?;
+        let listed = repositories
+            .revisions()
+            .list_project_revisions(&project.project_id)?;
         assert_eq!(listed[0].pack_document_pins, revision.pack_document_pins);
         Ok(())
     })?;
