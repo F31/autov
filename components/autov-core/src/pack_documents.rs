@@ -1,13 +1,32 @@
 //! Trusted registration and lookup of non-component pack documents.
 
+use crate::ids::revision_id_for;
+use crate::project::{ensure_project_writable, record_content_usage};
 use crate::transaction::within_transaction;
 use autov_contracts::brand_pack::BrandPackManifest;
+use autov_contracts::canonical::canonical_hash;
+use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::PackId;
-use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
-use autov_contracts::ports::UnitOfWork;
+use autov_contracts::ids::{PackId, ProjectId, RevisionId};
+use autov_contracts::pack_document::{
+    PackDocumentKind, PackDocumentPin, RegisteredPackDocument, UpgradePackRequest,
+    UpgradePackResult,
+};
+use autov_contracts::ports::{StoredIdempotency, UnitOfWork};
+use autov_contracts::project::{validate_idempotency_key, Revision};
 use autov_contracts::scenario_kit::ScenarioKitManifest;
 use autov_contracts::template_pack::TemplatePackManifest;
+use serde::Serialize;
+
+#[derive(Serialize)]
+struct UpgradePackDigest<'a> {
+    project_id: &'a ProjectId,
+    actor: &'a str,
+    base_revision_id: &'a RevisionId,
+    kind: PackDocumentKind,
+    pack_id: &'a PackId,
+    to_version: &'a str,
+}
 
 pub fn register_template_pack(
     uow: &mut dyn UnitOfWork,
@@ -56,10 +75,9 @@ pub fn register_pack_document(
     let content_hash = document.content_hash.clone();
     let mut registered = None;
     within_transaction(uow, |repositories| {
-        if let Some(existing) =
-            repositories
-                .content()
-                .get_pack_document(kind, &pack_id, &version)?
+        if let Some(existing) = repositories
+            .content()
+            .get_pack_document(kind, &pack_id, &version)?
         {
             if existing.content_hash != content_hash {
                 return Err(CoreError::new(
@@ -111,5 +129,206 @@ pub fn list_pack_documents(
 ) -> CoreResult<Vec<RegisteredPackDocument>> {
     within_transaction(uow, |repositories| {
         repositories.content().list_pack_documents(kind)
+    })
+}
+
+fn find_pin(
+    pins: &[PackDocumentPin],
+    kind: PackDocumentKind,
+    pack_id: &PackId,
+) -> Option<PackDocumentPin> {
+    pins.iter()
+        .find(|pin| pin.kind == kind && &pin.pack_id == pack_id)
+        .cloned()
+}
+
+pub fn upgrade_pack_document(
+    uow: &mut dyn UnitOfWork,
+    request: &UpgradePackRequest,
+    now_ms: i64,
+) -> CoreResult<UpgradePackResult> {
+    validate_idempotency_key(&request.idempotency_key)?;
+    if request.actor.trim().is_empty() {
+        return Err(CoreError::validation(
+            "pack document upgrade actor must not be empty",
+        ));
+    }
+    if request.to_version.trim().is_empty() {
+        return Err(CoreError::validation(
+            "pack document upgrade target version must not be empty",
+        ));
+    }
+    let digest = ContentHash::new(canonical_hash(&UpgradePackDigest {
+        project_id: &request.project_id,
+        actor: &request.actor,
+        base_revision_id: &request.base_revision_id,
+        kind: request.kind,
+        pack_id: &request.pack_id,
+        to_version: &request.to_version,
+    })?)?;
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("project {} not found", request.project_id))
+            })?;
+        if let Some(record) = repositories.idempotency().get(
+            &request.project_id,
+            &request.actor,
+            &request.idempotency_key,
+        )? {
+            if record.request_digest != digest {
+                return Err(CoreError::idempotency_conflict(
+                    "idempotency key was reused with different pack upgrade parameters",
+                ));
+            }
+            let revision = repositories
+                .revisions()
+                .get_revision(&record.revision_id)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::Internal,
+                        "idempotency record references a missing revision",
+                    )
+                })?;
+            let new_pin = find_pin(&revision.pack_document_pins, request.kind, &request.pack_id)
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::Internal,
+                        "upgraded revision is missing the requested pack pin",
+                    )
+                })?;
+            let previous_pin = repositories
+                .revisions()
+                .get_revision(&request.base_revision_id)?
+                .and_then(|base| {
+                    find_pin(&base.pack_document_pins, request.kind, &request.pack_id)
+                });
+            return Ok(UpgradePackResult {
+                project_id: request.project_id.clone(),
+                revision_id: record.revision_id,
+                revision_number: revision.revision_number,
+                parent_revision_id: request.base_revision_id.clone(),
+                command_digest: digest,
+                previous_pin,
+                new_pin,
+            });
+        }
+        ensure_project_writable(&project)?;
+        if project.head_revision_id != request.base_revision_id {
+            return Err(CoreError::revision_conflict(format!(
+                "base revision {} is not project head {}",
+                request.base_revision_id, project.head_revision_id
+            )));
+        }
+        let base_revision = repositories
+            .revisions()
+            .get_revision(&request.base_revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "base revision {} not found",
+                    request.base_revision_id
+                ))
+            })?;
+        if base_revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "base revision belongs to a different project",
+            ));
+        }
+        let previous_pin = find_pin(
+            &base_revision.pack_document_pins,
+            request.kind,
+            &request.pack_id,
+        );
+        if let Some(previous) = &previous_pin {
+            let previous_document = repositories
+                .content()
+                .get_pack_document(request.kind, &request.pack_id, &previous.version)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::MissingInput,
+                        "the current revision pins a pack document that is missing",
+                    )
+                })?;
+            if !previous.matches(&previous_document) {
+                return Err(CoreError::validation(
+                    "the current revision pin does not match the stored pack document",
+                ));
+            }
+        }
+        let target_document = repositories
+            .content()
+            .get_pack_document(request.kind, &request.pack_id, &request.to_version)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "{} pack {}@{} was not found",
+                    request.kind.as_str(),
+                    request.pack_id,
+                    request.to_version
+                ))
+            })?;
+        target_document.validate()?;
+        let new_pin = target_document.pin();
+        let mut pins = base_revision.pack_document_pins.clone();
+        pins.retain(|pin| pin.kind != request.kind || pin.pack_id != request.pack_id);
+        pins.push(new_pin.clone());
+        pins.sort_by(|left, right| {
+            (left.kind, left.pack_id.as_str()).cmp(&(right.kind, right.pack_id.as_str()))
+        });
+        let new_revision_number = base_revision.revision_number.saturating_add(1);
+        let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
+        let new_revision = Revision {
+            revision_id: new_revision_id.clone(),
+            project_id: request.project_id.clone(),
+            revision_number: new_revision_number,
+            parent_revision_id: Some(request.base_revision_id.clone()),
+            composition: base_revision.composition.clone(),
+            adopted_artifacts: base_revision.adopted_artifacts.clone(),
+            command_digest: Some(digest.clone()),
+            idempotency_key: Some(request.idempotency_key.clone()),
+            pack_document_pins: pins,
+            created_at_ms: now_ms,
+            actor: request.actor.clone(),
+        };
+        repositories.revisions().insert_revision(&new_revision)?;
+        record_content_usage(
+            repositories,
+            &base_revision.composition,
+            &new_revision.composition,
+            &request.project_id,
+            &new_revision_id,
+            now_ms,
+        )?;
+        let updated = repositories.projects().update_head_cas(
+            &request.project_id,
+            &request.base_revision_id,
+            project.aggregate_version,
+            &new_revision_id,
+            new_revision_number,
+            now_ms,
+        )?;
+        if !updated {
+            return Err(CoreError::revision_conflict(
+                "project head changed during pack document upgrade",
+            ));
+        }
+        repositories.idempotency().insert(&StoredIdempotency {
+            project_id: request.project_id.clone(),
+            actor: request.actor.clone(),
+            idempotency_key: request.idempotency_key.clone(),
+            request_digest: digest.clone(),
+            revision_id: new_revision_id.clone(),
+            created_at_ms: now_ms,
+        })?;
+        Ok(UpgradePackResult {
+            project_id: request.project_id.clone(),
+            revision_id: new_revision_id,
+            revision_number: new_revision_number,
+            parent_revision_id: request.base_revision_id.clone(),
+            command_digest: digest,
+            previous_pin,
+            new_pin,
+        })
     })
 }

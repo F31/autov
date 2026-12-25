@@ -5,6 +5,7 @@ use crate::component_pack::MAX_COMPONENT_PACK_MANIFEST_BYTES;
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::PackId;
+use crate::ids::{ProjectId, RevisionId};
 use crate::scenario_kit::ScenarioKitManifest;
 use crate::template_pack::TemplatePackManifest;
 use serde::{Deserialize, Serialize};
@@ -46,6 +47,30 @@ pub struct PackDocumentPin {
     pub pack_id: PackId,
     pub version: String,
     pub content_hash: ContentHash,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpgradePackRequest {
+    pub project_id: ProjectId,
+    pub base_revision_id: RevisionId,
+    pub idempotency_key: String,
+    pub kind: PackDocumentKind,
+    pub pack_id: PackId,
+    pub to_version: String,
+    #[serde(default)]
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UpgradePackResult {
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub revision_number: u64,
+    pub parent_revision_id: RevisionId,
+    pub command_digest: ContentHash,
+    pub previous_pin: Option<PackDocumentPin>,
+    pub new_pin: PackDocumentPin,
 }
 
 impl RegisteredPackDocument {
@@ -187,9 +212,7 @@ impl RegisteredPackDocument {
 
     pub fn scenario_kit_manifest(&self) -> CoreResult<ScenarioKitManifest> {
         if self.kind != PackDocumentKind::ScenarioKit {
-            return Err(CoreError::validation(
-                "pack document is not a scenario kit",
-            ));
+            return Err(CoreError::validation("pack document is not a scenario kit"));
         }
         serde_json::from_str(&self.manifest_json).map_err(json_error)
     }

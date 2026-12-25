@@ -658,3 +658,103 @@ fn preview_commands_is_read_only_and_undo_restores_parent_with_new_revision() {
     .expect("idempotent undo replay");
     assert_eq!(replay.revision_id, undo.revision_id);
 }
+
+#[test]
+fn scenario_kit_upgrade_replaces_revision_pin_and_preserves_old_revision() {
+    use autov_contracts::component_pack::ComponentPackLicense;
+    use autov_contracts::ids::PackId;
+    use autov_contracts::pack_document::{PackDocumentKind, UpgradePackRequest};
+    use autov_contracts::scenario_kit::{ScenarioKitManifest, SCENARIO_KIT_SCHEMA_VERSION};
+    use autov_contracts::template_pack::TemplatePackPin;
+    use autov_core::pack_documents::{register_scenario_kit, upgrade_pack_document};
+
+    let dir = TestDir::new("c02-pack-pin-upgrade").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(&dir.database()).expect("open sqlite");
+    let created = create_project(&mut uow, &create_request(), 1_000).expect("create project");
+    let license = ComponentPackLicense {
+        identifier: "Apache-2.0".to_owned(),
+        notice: None,
+    };
+    let manifest = |version: &str, feature: &str| ScenarioKitManifest {
+        schema_version: SCENARIO_KIT_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-pin-upgrade").expect("pack id"),
+        version: version.to_owned(),
+        license: license.clone(),
+        allowed_features: std::collections::BTreeSet::from([feature.to_owned()]),
+        templates: vec![TemplatePackPin {
+            pack_id: PackId::new("pack-template").expect("template pack id"),
+            version: "1.0.0".to_owned(),
+            template_id: "card".to_owned(),
+        }],
+        components: Vec::new(),
+        knowledge_refs: Vec::new(),
+        skills: Vec::new(),
+        recipes: Vec::new(),
+        review_rule_refs: Vec::new(),
+        examples: Vec::new(),
+    };
+    register_scenario_kit(&mut uow, &manifest("1.0.0", "2d"), "review:kit@1", 1_100)
+        .expect("register kit v1");
+    register_scenario_kit(&mut uow, &manifest("1.1.0", "2d"), "review:kit@1.1", 1_200)
+        .expect("register kit v1.1");
+    let base = created.initial_revision.revision_id.clone();
+    let request = |base: RevisionId, version: &str, key: &str| UpgradePackRequest {
+        project_id: project_id(),
+        base_revision_id: base,
+        idempotency_key: key.to_owned(),
+        kind: PackDocumentKind::ScenarioKit,
+        pack_id: PackId::new("pack-pin-upgrade").expect("pack id"),
+        to_version: version.to_owned(),
+        actor: "test".to_owned(),
+    };
+    let first = upgrade_pack_document(
+        &mut uow,
+        &request(base.clone(), "1.0.0", "pin-kit-1"),
+        1_300,
+    )
+    .expect("bind initial pin");
+    assert!(first.previous_pin.is_none());
+    assert_eq!(first.new_pin.version, "1.0.0");
+    let first_revision = get_revision(&mut uow, &first.revision_id)
+        .expect("read first upgrade revision")
+        .expect("revision exists");
+    assert_eq!(
+        first_revision.pack_document_pins,
+        vec![first.new_pin.clone()]
+    );
+
+    let second = upgrade_pack_document(
+        &mut uow,
+        &request(first.revision_id.clone(), "1.1.0", "pin-kit-2"),
+        1_400,
+    )
+    .expect("upgrade pin");
+    assert_eq!(
+        second.previous_pin.as_ref().expect("previous pin").version,
+        "1.0.0"
+    );
+    assert_eq!(second.new_pin.version, "1.1.0");
+    let prior = get_revision(&mut uow, &first.revision_id)
+        .expect("read prior revision")
+        .expect("prior revision exists");
+    assert_eq!(prior.pack_document_pins[0].version, "1.0.0");
+    let latest = get_revision(&mut uow, &second.revision_id)
+        .expect("read latest revision")
+        .expect("latest revision exists");
+    assert_eq!(latest.pack_document_pins[0].version, "1.1.0");
+
+    let replay = upgrade_pack_document(
+        &mut uow,
+        &request(first.revision_id.clone(), "1.1.0", "pin-kit-2"),
+        1_500,
+    )
+    .expect("idempotent upgrade replay");
+    assert_eq!(replay.revision_id, second.revision_id);
+    let stale = upgrade_pack_document(
+        &mut uow,
+        &request(first.revision_id, "1.1.0", "pin-kit-3"),
+        1_600,
+    )
+    .expect_err("stale base must conflict");
+    assert_eq!(stale.code, ErrorCode::RevisionConflict);
+}
