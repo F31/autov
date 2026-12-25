@@ -10,7 +10,7 @@ use crate::ids::{
     AnimationId, ComponentInstanceId, LayerId, NamedVersionId, ProjectId, RevisionId, SceneId,
     TrackId, TrackItemId, WorkspaceId,
 };
-use crate::time::{Fps, RationalTime, TimeInterval};
+use crate::time::{Fps, PlaybackSpeed, RationalTime, TimeInterval};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -396,6 +396,11 @@ pub enum CompositionCommand {
         track_id: TrackId,
         item_id: TrackItemId,
         source_range: Option<TimeInterval>,
+    },
+    SetTrackItemSpeed {
+        track_id: TrackId,
+        item_id: TrackItemId,
+        speed: PlaybackSpeed,
     },
     SetTrackFlags {
         track_id: TrackId,

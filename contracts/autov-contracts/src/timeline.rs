@@ -1,7 +1,7 @@
 use crate::composition::{ResolvedScenePlacement, TrackItemSource, TrackKind};
 use crate::error::{CoreError, CoreResult};
 use crate::ids::{ProjectId, RevisionId, SceneId, TrackId, TrackItemId, WorkspaceId};
-use crate::time::{RationalTime, TimeInterval};
+use crate::time::{PlaybackSpeed, RationalTime, TimeInterval};
 use serde::{Deserialize, Serialize};
 
 /// Read-only request for the Host-resolved timeline of a project revision.
@@ -70,4 +70,6 @@ pub struct ResolvedTimelineClip {
     pub duration: RationalTime,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_range: Option<TimeInterval>,
+    #[serde(default)]
+    pub speed: PlaybackSpeed,
 }

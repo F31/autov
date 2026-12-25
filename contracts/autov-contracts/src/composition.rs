@@ -5,12 +5,12 @@ use crate::ids::{
     validate_identifier, AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId,
 };
 use crate::illustration::IllustrationKind;
-use crate::time::{compare_time, RationalTime, TimeError, TimeInterval};
+use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 7;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -296,6 +296,10 @@ pub enum SequenceConstraint {
         after_scene: SceneId,
         duration: RationalTime,
     },
+    Transition {
+        after_scene: SceneId,
+        duration: RationalTime,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -338,6 +342,8 @@ pub struct TrackItem {
     pub duration: RationalTime,
     #[serde(default)]
     pub source_range: Option<TimeInterval>,
+    #[serde(default)]
+    pub speed: PlaybackSpeed,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -573,6 +579,7 @@ impl Composition {
                 constraints,
             } => {
                 let mut cursor = RationalTime::zero();
+                let mut previous: Option<(&SceneId, RationalTime)> = None;
                 for (index, scene_id) in ordered_refs.iter().enumerate() {
                     let scene = scene_lookup.get(scene_id).ok_or_else(|| {
                         CoreError::validation(format!(
@@ -580,8 +587,31 @@ impl Composition {
                             scene_id
                         ))
                     })?;
-                    let duration = fixed_scene_duration(scene)?;
-                    let start = cursor;
+                    let duration = resolved_scene_duration(scene, &self.manual_locks)?;
+                    let mut start = cursor;
+                    if let Some((previous_scene, previous_duration)) = previous {
+                        if let Some(SequenceConstraint::Transition {
+                            after_scene,
+                            duration: overlap,
+                        }) = constraints.iter().find(|constraint| {
+                            matches!(
+                                constraint,
+                                SequenceConstraint::Transition { after_scene, .. }
+                                    if after_scene == previous_scene
+                            )
+                        }) {
+                            debug_assert_eq!(after_scene, previous_scene);
+                            crate::time_model::validate_transition_overlap(
+                                previous_scene,
+                                scene_id,
+                                previous_duration,
+                                duration,
+                                *overlap,
+                            )
+                            .map_err(|issue| issue.to_core_error())?;
+                            start = cursor.checked_sub(*overlap).map_err(time_to_core)?;
+                        }
+                    }
                     let end = start.checked_add(duration).map_err(time_to_core)?;
                     placements.push(ResolvedScenePlacement {
                         scene_id: scene_id.clone(),
@@ -592,15 +622,18 @@ impl Composition {
                     });
                     cursor = end;
                     for constraint in constraints {
-                        let SequenceConstraint::Gap {
-                            after_scene,
-                            duration: gap,
-                        } = constraint;
-                        if after_scene == scene_id {
-                            gap.validate()?;
-                            cursor = cursor.checked_add(*gap).map_err(time_to_core)?;
+                        match constraint {
+                            SequenceConstraint::Gap {
+                                after_scene,
+                                duration: gap,
+                            } if after_scene == scene_id => {
+                                gap.validate()?;
+                                cursor = cursor.checked_add(*gap).map_err(time_to_core)?;
+                            }
+                            _ => {}
                         }
                     }
+                    previous = Some((scene_id, duration));
                 }
             }
             PlacementMode::Free {
@@ -620,7 +653,7 @@ impl Composition {
                             placement.scene_id
                         ))
                     })?;
-                    let scene_duration = fixed_scene_duration(scene)?;
+                    let scene_duration = resolved_scene_duration(scene, &self.manual_locks)?;
                     if compare_time(scene_duration, placement.duration)? != Ordering::Equal {
                         return Err(CoreError::validation(format!(
                             "free placement {} duration must equal scene {} duration",
@@ -688,16 +721,33 @@ impl Composition {
                         )));
                     }
                 }
+                let mut constrained_scenes = HashSet::new();
                 for constraint in constraints {
                     match constraint {
                         SequenceConstraint::Gap {
+                            after_scene,
+                            duration,
+                        }
+                        | SequenceConstraint::Transition {
                             after_scene,
                             duration,
                         } => {
                             duration.validate()?;
                             if !seen.contains(after_scene) {
                                 return Err(CoreError::validation(format!(
-                                    "sequence gap references scene {} that is not in the sequence",
+                                    "sequence constraint references scene {} that is not in the sequence",
+                                    after_scene
+                                )));
+                            }
+                            if !constrained_scenes.insert(after_scene.clone()) {
+                                return Err(CoreError::validation(format!(
+                                    "scene {} has multiple sequence timing constraints",
+                                    after_scene
+                                )));
+                            }
+                            if ordered_refs.last() == Some(after_scene) {
+                                return Err(CoreError::validation(format!(
+                                    "scene {} cannot have a sequence constraint because it is last",
                                     after_scene
                                 )));
                             }
@@ -764,6 +814,18 @@ impl Composition {
                             item.id
                         )));
                     }
+                    let expected_duration = item.speed.timeline_duration(range)?;
+                    if compare_time(expected_duration, item.duration)? != Ordering::Equal {
+                        return Err(CoreError::validation(format!(
+                            "track item {} duration does not match source_range and speed",
+                            item.id
+                        )));
+                    }
+                } else if item.speed != PlaybackSpeed::default() {
+                    return Err(CoreError::validation(format!(
+                        "track item {} speed requires an explicit source_range",
+                        item.id
+                    )));
                 }
                 if let TrackItemSource::Scene { scene_id } = &item.source {
                     if !scene_ids.contains(scene_id) {
@@ -915,20 +977,38 @@ pub struct ResolvedScenePlacement {
     pub placement_index: usize,
 }
 
-fn fixed_scene_duration(scene: &Scene) -> CoreResult<RationalTime> {
-    match &scene.duration {
-        DurationSpec::Fixed { duration } => {
-            duration.validate()?;
-            Ok(*duration)
+fn resolved_scene_duration(scene: &Scene, manual_locks: &[ManualLock]) -> CoreResult<RationalTime> {
+    let mut measured = None;
+    for animation in &scene.animations {
+        for keyframe in &animation.keyframes {
+            keyframe.time.validate()?;
+            measured = Some(match measured {
+                Some(current) if compare_time(keyframe.time, current)? == Ordering::Greater => {
+                    keyframe.time
+                }
+                Some(current) => current,
+                None => keyframe.time,
+            });
         }
-        DurationSpec::Auto { .. } => Err(CoreError::new(
-            ErrorCode::UnsupportedOperation,
-            format!(
-                "scene {} uses automatic duration; M0 requires resolved fixed durations",
-                scene.id
-            ),
-        )),
     }
+    let locked = manual_locks
+        .iter()
+        .any(|lock| lock.scene_id == scene.id && lock.property == LockedProperty::Duration);
+    let locked_duration = if locked {
+        match &scene.duration {
+            DurationSpec::Fixed { duration } => Some(*duration),
+            DurationSpec::Auto { .. } => {
+                return Err(CoreError::validation(format!(
+                    "scene {} has a manual duration lock but no fixed duration",
+                    scene.id
+                )))
+            }
+        }
+    } else {
+        None
+    };
+    crate::time_model::resolve_scene_duration(&scene.id, &scene.duration, measured, locked_duration)
+        .map_err(|issue| issue.to_core_error())
 }
 
 fn validate_layer(layer: &Layer) -> CoreResult<()> {

@@ -9,7 +9,7 @@ use autov_contracts::content::{ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ComponentInstanceId, LayerId, SceneId};
 use autov_contracts::project::{ChangedObject, CompositionCommand};
-use autov_contracts::time::TimeInterval;
+use autov_contracts::time::{PlaybackSpeed, TimeInterval};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -124,7 +124,10 @@ fn apply_one(
                 } => {
                     ordered_refs.retain(|id| id != scene_id);
                     constraints.retain(|constraint| match constraint {
-                        SequenceConstraint::Gap { after_scene, .. } => after_scene != scene_id,
+                        SequenceConstraint::Gap { after_scene, .. }
+                        | SequenceConstraint::Transition { after_scene, .. } => {
+                            after_scene != scene_id
+                        }
                     });
                 }
                 PlacementMode::Free {
@@ -368,6 +371,41 @@ fn apply_one(
                 .find(|item| &item.id == item_id)
                 .ok_or_else(|| CoreError::not_found(format!("track item {item_id} not found")))?;
             item.source_range = validated_range;
+            if let Some(range) = item.source_range {
+                item.duration = item.speed.timeline_duration(range)?;
+            } else if item.speed != PlaybackSpeed::default() {
+                return Err(CoreError::validation(
+                    "cannot clear source_range while track item speed is not 1x",
+                ));
+            }
+            changed.push(changed_object("track_item", item_id));
+        }
+        CompositionCommand::SetTrackItemSpeed {
+            track_id,
+            item_id,
+            speed,
+        } => {
+            speed.validate()?;
+            let track = composition
+                .tracks
+                .iter_mut()
+                .find(|track| &track.id == track_id)
+                .ok_or_else(|| CoreError::not_found(format!("track {track_id} not found")))?;
+            if track.locked {
+                return Err(CoreError::validation("track is manually locked"));
+            }
+            let item = track
+                .items
+                .iter_mut()
+                .find(|item| &item.id == item_id)
+                .ok_or_else(|| CoreError::not_found(format!("track item {item_id} not found")))?;
+            let Some(range) = item.source_range else {
+                return Err(CoreError::validation(
+                    "track item speed requires an explicit source_range",
+                ));
+            };
+            item.speed = *speed;
+            item.duration = speed.timeline_duration(range)?;
             changed.push(changed_object("track_item", item_id));
         }
         CompositionCommand::SetTrackFlags {

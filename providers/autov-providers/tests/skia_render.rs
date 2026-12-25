@@ -975,6 +975,8 @@ fn muted_audio_track_does_not_block_but_unmuted_audio_track_does() {
             start: RationalTime::zero(),
             duration: RationalTime::from_seconds(1),
             source_range: None,
+
+            speed: Default::default(),
         }],
     });
     let spec = render_spec(composition, Fps::new(10, 1).expect("fps"), 0, 1, Vec::new());

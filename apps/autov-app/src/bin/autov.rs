@@ -694,7 +694,7 @@ fn execute_project(
             ))?;
             if let Some(path) = parsed.single("--output")? {
                 if let HostResponse::ProjectBackup(backup) = &response {
-                    std::fs::write(path, serde_json::to_vec_pretty(backup)?)?;
+                    std::fs::write(path, serde_json::to_vec_pretty(&backup)?)?;
                 }
             }
             print_response(response)

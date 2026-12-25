@@ -758,6 +758,7 @@ fn validate_target_scope(
             | CompositionCommand::SetPrimaryPlacement { .. }
             | CompositionCommand::SetTrackItemTiming { .. }
             | CompositionCommand::SetTrackItemSourceRange { .. }
+            | CompositionCommand::SetTrackItemSpeed { .. }
             | CompositionCommand::SetTrackFlags { .. }
             | CompositionCommand::AddTrack { .. }
             | CompositionCommand::RemoveTrack { .. }

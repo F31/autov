@@ -591,6 +591,8 @@ fn resolved_timeline_projects_primary_gaps_and_track_clips(
             start: RationalTime::new(10, 1, 1)?,
             duration: RationalTime::new(4, 1, 1)?,
             source_range: None,
+
+            speed: Default::default(),
         }],
     });
     composition.validate()?;

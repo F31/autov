@@ -90,6 +90,7 @@ pub fn resolve_timeline(
                     end,
                     duration: item.duration,
                     source_range: item.source_range,
+                    speed: item.speed,
                 });
             }
             tracks.push(ResolvedTimelineTrack {

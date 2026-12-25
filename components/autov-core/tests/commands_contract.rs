@@ -11,7 +11,7 @@ use autov_contracts::ids::{
     AssetId, ComponentInstanceId, LayerId, PackId, SceneId, TrackId, TrackItemId,
 };
 use autov_contracts::project::CompositionCommand;
-use autov_contracts::time::{RationalTime, TimeInterval};
+use autov_contracts::time::{PlaybackSpeed, RationalTime, TimeInterval};
 use autov_core::commands::apply_composition_commands;
 
 fn text_layer(id: &str) -> Layer {
@@ -793,6 +793,8 @@ fn set_track_item_timing_updates_only_the_selected_track_item() {
             start: RationalTime::new(1, 1, 1).expect("time"),
             duration: RationalTime::new(2, 1, 1).expect("time"),
             source_range: None,
+
+            speed: Default::default(),
         }],
     });
     let applied = apply_composition_commands(
@@ -868,6 +870,8 @@ fn set_track_item_source_range_sets_and_clears_the_half_open_interval() {
             start: RationalTime::new(1, 1, 1).expect("time"),
             duration: RationalTime::new(2, 1, 1).expect("time"),
             source_range: None,
+
+            speed: Default::default(),
         }],
     });
     let range = TimeInterval::new(
@@ -890,7 +894,7 @@ fn set_track_item_source_range_sets_and_clears_the_half_open_interval() {
     );
     assert_eq!(
         applied.composition.tracks[0].items[0].duration,
-        RationalTime::new(2, 1, 1).expect("time")
+        RationalTime::new(3, 1, 2).expect("time")
     );
     assert_eq!(applied.changed_objects.len(), 1);
     assert_eq!(base.tracks[0].items[0].source_range, None);
@@ -1080,6 +1084,8 @@ fn add_track_item_binds_an_asset_to_a_track_and_checks_identity_lock_and_duratio
         start: RationalTime::new(0, 1, 1).expect("time"),
         duration: RationalTime::new(5, 1, 1).expect("time"),
         source_range: None,
+
+        speed: Default::default(),
     };
     let added = apply_composition_commands(
         &base,
@@ -1170,6 +1176,8 @@ fn remove_track_item_removes_only_the_selected_item_and_checks_lock_and_identity
             start: RationalTime::new(0, 1, 1).expect("time"),
             duration: RationalTime::new(2, 1, 1).expect("time"),
             source_range: None,
+
+            speed: Default::default(),
         }],
     });
     let removed = apply_composition_commands(
@@ -1329,4 +1337,98 @@ fn baseline_rejects_legacy_scene_placement_fields() {
             .ticks
             > 0
     );
+}
+
+#[test]
+fn set_track_item_speed_recomputes_duration_and_checks_source_range(
+) -> autov_contracts::error::CoreResult<()> {
+    let mut base = base_composition();
+    let track_id = TrackId::new("audio-track")?;
+    let item_id = TrackItemId::new("voice-1")?;
+    let range = TimeInterval::new(RationalTime::new(0, 1, 1)?, RationalTime::new(4, 1, 1)?)?;
+    base.tracks.push(Track {
+        id: track_id.clone(),
+        kind: TrackKind::Audio,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: item_id.clone(),
+            source: TrackItemSource::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("audio-asset")?,
+                    content_hash: ContentHash::from_bytes(b"audio"),
+                },
+            },
+            start: RationalTime::new(0, 1, 1)?,
+            duration: RationalTime::new(4, 1, 1)?,
+            source_range: Some(range),
+            speed: PlaybackSpeed::default(),
+        }],
+    });
+    let speed_up = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackItemSpeed {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            speed: PlaybackSpeed::new(2, 1)?,
+        }],
+    )?;
+    assert_eq!(
+        speed_up.composition.tracks[0].items[0].speed,
+        PlaybackSpeed::new(2, 1)?
+    );
+    assert_eq!(
+        speed_up.composition.tracks[0].items[0].duration,
+        RationalTime::new(2, 1, 1)?
+    );
+    let slow = apply_composition_commands(
+        &speed_up.composition,
+        &[CompositionCommand::SetTrackItemSpeed {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            speed: PlaybackSpeed::new(1, 2)?,
+        }],
+    )?;
+    assert_eq!(
+        slow.composition.tracks[0].items[0].duration,
+        RationalTime::new(8, 1, 1)?
+    );
+
+    let mut no_range = base.clone();
+    no_range.tracks[0].items[0].source_range = None;
+    let error = apply_composition_commands(
+        &no_range,
+        &[CompositionCommand::SetTrackItemSpeed {
+            track_id: track_id.clone(),
+            item_id: item_id.clone(),
+            speed: PlaybackSpeed::new(2, 1)?,
+        }],
+    )
+    .expect_err("speed needs source range");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let mut locked = base.clone();
+    locked.tracks[0].locked = true;
+    let error = apply_composition_commands(
+        &locked,
+        &[CompositionCommand::SetTrackItemSpeed {
+            track_id,
+            item_id,
+            speed: PlaybackSpeed::new(2, 1)?,
+        }],
+    )
+    .expect_err("locked track must reject speed");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let error = apply_composition_commands(
+        &base,
+        &[CompositionCommand::SetTrackItemSourceRange {
+            track_id: base.tracks[0].id.clone(),
+            item_id: base.tracks[0].items[0].id.clone(),
+            source_range: None,
+        }],
+    );
+    assert!(error.is_ok(), "1x item may clear source range");
+    Ok(())
 }

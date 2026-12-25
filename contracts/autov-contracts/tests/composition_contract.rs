@@ -129,6 +129,8 @@ fn track_item_source_range_is_validated_as_a_half_open_interval() {
                 start: RationalTime::new(1, 1, 1).expect("start"),
                 end: RationalTime::new(1, 1, 1).expect("end"),
             }),
+
+            speed: Default::default(),
         }],
     }];
     assert!(composition.validate().is_err());
@@ -651,4 +653,188 @@ fn illustration_marker_round_trips_on_current_schema() {
     let encoded = serde_json::to_string(&composition).expect("serialize illustration marker");
     let decoded: Composition = serde_json::from_str(&encoded).expect("deserialize illustration");
     assert_eq!(decoded, composition);
+}
+
+#[test]
+fn transition_overlap_shortens_sequential_timeline_without_truncation() {
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    let first = SceneId::new("scene-a").expect("id");
+    let second = SceneId::new("scene-b").expect("id");
+    let third = SceneId::new("scene-c").expect("id");
+    composition.scenes = vec![
+        scene("scene-a", 5),
+        scene("scene-b", 4),
+        scene("scene-c", 3),
+    ];
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![first.clone(), second.clone(), third],
+        constraints: vec![
+            SequenceConstraint::Transition {
+                after_scene: first,
+                duration: RationalTime::new(1, 1, 1).expect("overlap"),
+            },
+            SequenceConstraint::Gap {
+                after_scene: second.clone(),
+                duration: RationalTime::new(2, 1, 1).expect("gap"),
+            },
+        ],
+    };
+    composition
+        .validate()
+        .expect("valid transition composition");
+    let timeline = composition.resolve_primary_timeline().expect("timeline");
+    assert_eq!(
+        timeline.placements[0].start,
+        RationalTime::new(0, 1, 1).expect("start")
+    );
+    assert_eq!(
+        timeline.placements[0].end,
+        RationalTime::new(5, 1, 1).expect("end")
+    );
+    assert_eq!(
+        timeline.placements[1].start,
+        RationalTime::new(4, 1, 1).expect("start")
+    );
+    assert_eq!(
+        timeline.placements[1].end,
+        RationalTime::new(8, 1, 1).expect("end")
+    );
+    assert_eq!(
+        timeline.placements[2].start,
+        RationalTime::new(10, 1, 1).expect("start")
+    );
+    assert_eq!(
+        timeline.placements[2].end,
+        RationalTime::new(13, 1, 1).expect("end")
+    );
+    assert_eq!(
+        timeline.total_duration,
+        RationalTime::new(13, 1, 1).expect("duration")
+    );
+
+    let mut too_long = composition.clone();
+    if let PlacementMode::Sequential { constraints, .. } =
+        &mut too_long.primary_scene_track.placement
+    {
+        constraints[0] = SequenceConstraint::Transition {
+            after_scene: SceneId::new("scene-a").expect("id"),
+            duration: RationalTime::new(4, 1, 1).expect("overlap"),
+        };
+    }
+    assert!(too_long.resolve_primary_timeline().is_err());
+
+    let mut duplicate = composition.clone();
+    if let PlacementMode::Sequential { constraints, .. } =
+        &mut duplicate.primary_scene_track.placement
+    {
+        constraints.push(SequenceConstraint::Gap {
+            after_scene: SceneId::new("scene-a").expect("id"),
+            duration: RationalTime::new(1, 1, 1).expect("gap"),
+        });
+    }
+    assert!(duplicate.validate().is_err());
+
+    let mut last_transition = composition.clone();
+    if let PlacementMode::Sequential { constraints, .. } =
+        &mut last_transition.primary_scene_track.placement
+    {
+        constraints.push(SequenceConstraint::Transition {
+            after_scene: SceneId::new("scene-c").expect("id"),
+            duration: RationalTime::new(1, 1, 1).expect("overlap"),
+        });
+    }
+    assert!(last_transition.validate().is_err());
+}
+
+#[test]
+fn auto_duration_uses_last_animation_keyframe_and_rejects_conflicts() {
+    use autov_contracts::composition::{
+        Animation, AnimationProperty, Keyframe, Layer, LayerContent, RectLayer,
+    };
+    use autov_contracts::ids::{AnimationId, LayerId};
+
+    let scene_id = SceneId::new("scene-auto").expect("scene id");
+    let layer_id = LayerId::new("layer-auto").expect("layer id");
+    let layer = Layer {
+        id: layer_id.clone(),
+        parent: None,
+        transform: Transform::default(),
+        opacity: 1.0,
+        content: LayerContent::Rect(RectLayer {
+            width: 10.0,
+            height: 10.0,
+            color: Color::opaque(255, 255, 255),
+            corner_radius: 0.0,
+        }),
+    };
+    let animation = Animation {
+        id: AnimationId::new("anim-auto").expect("animation id"),
+        target_id: layer_id,
+        property: AnimationProperty::Opacity,
+        keyframes: vec![
+            Keyframe {
+                time: RationalTime::new(2, 1, 1).expect("keyframe"),
+                value: 0.0,
+            },
+            Keyframe {
+                time: RationalTime::new(4, 1, 1).expect("keyframe"),
+                value: 1.0,
+            },
+        ],
+    };
+    let mut scene = scene("scene-auto", 1);
+    scene.duration = DurationSpec::Auto {
+        min: Some(RationalTime::new(1, 1, 1).expect("min")),
+        max: Some(RationalTime::new(6, 1, 1).expect("max")),
+    };
+    scene.layers = vec![layer];
+    scene.animations = vec![animation];
+    let mut composition =
+        Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0)).expect("canvas"))
+            .expect("composition");
+    composition.scenes = vec![scene];
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![scene_id.clone()],
+        constraints: Vec::new(),
+    };
+    let timeline = composition
+        .resolve_primary_timeline()
+        .expect("auto duration resolves from last keyframe");
+    assert_eq!(
+        timeline.total_duration,
+        RationalTime::new(4, 1, 1).expect("duration")
+    );
+
+    composition.scenes[0].duration = DurationSpec::Auto {
+        min: None,
+        max: Some(RationalTime::new(3, 1, 1).expect("max")),
+    };
+    assert!(composition.resolve_primary_timeline().is_err());
+
+    composition.scenes[0].duration = DurationSpec::Fixed {
+        duration: RationalTime::new(3, 1, 1).expect("fixed"),
+    };
+    assert!(composition.resolve_primary_timeline().is_err());
+
+    composition.scenes[0].duration = DurationSpec::Auto {
+        min: Some(RationalTime::new(1, 1, 1).expect("min")),
+        max: Some(RationalTime::new(6, 1, 1).expect("max")),
+    };
+    composition.manual_locks.push(ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: None,
+        slot_name: None,
+        subobject_id: None,
+        override_property: None,
+        property: LockedProperty::Duration,
+    });
+    assert!(composition.resolve_primary_timeline().is_err());
+
+    let mut no_animation = composition.clone();
+    no_animation.manual_locks.clear();
+    no_animation.scenes[0].animations.clear();
+    assert!(no_animation.resolve_primary_timeline().is_err());
 }
