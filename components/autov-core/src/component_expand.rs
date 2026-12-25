@@ -298,6 +298,8 @@ pub fn expand_composition(
                 transform,
                 opacity: resolver.number(&template_layer.opacity, "opacity")?,
                 content: resolve_content(&resolver, &template_layer.content)?,
+
+                clip_rect: None,
             };
             if let Some(style) = style {
                 if let Some(style_override) = style.overrides.get(&template_layer.subobject_id) {
@@ -573,6 +575,7 @@ fn resolve_iso_stack_layers(
                 color,
                 corner_radius: 0.0,
             }),
+            clip_rect: None,
         });
     }
     Ok(layers)
@@ -849,6 +852,8 @@ fn resolve_bar_chart_layers(
                 color: chart.bar_color,
                 corner_radius: 0.0,
             }),
+
+            clip_rect: None,
         });
     }
     if let Some(label) = &chart.label {
@@ -869,6 +874,8 @@ fn resolve_bar_chart_layers(
                 transform: dataset_transform(x, y)?,
                 opacity: 1.0,
                 content: resolve_dataset_text(text, &label.style),
+
+                clip_rect: None,
             });
         }
     }
@@ -915,6 +922,8 @@ fn resolve_text_list_layers(
             transform: dataset_transform(x, y)?,
             opacity: 1.0,
             content: resolve_dataset_text(text, &list.style),
+
+            clip_rect: None,
         });
     }
     Ok(layers)

@@ -375,6 +375,11 @@ pub enum CompositionCommand {
         layer_id: LayerId,
         asset: AssetRef,
     },
+    SetLayerClipRect {
+        scene_id: SceneId,
+        layer_id: LayerId,
+        clip_rect: Option<crate::overlay::NormalizedRect>,
+    },
     AddAnimation {
         scene_id: SceneId,
         animation: Animation,

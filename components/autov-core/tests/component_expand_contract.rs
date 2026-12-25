@@ -321,6 +321,8 @@ fn composition_with(
                 color: Color::opaque(80, 90, 100),
                 corner_radius: 0.0,
             }),
+
+            clip_rect: None,
         }],
         animations: Vec::new(),
     });

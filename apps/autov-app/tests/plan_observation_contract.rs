@@ -106,6 +106,8 @@ fn create_scene_project(
                             max_width: None,
                             line_height: None,
                         }),
+
+                        clip_rect: None,
                     },
                 },
                 CompositionCommand::SetPrimaryPlacement {

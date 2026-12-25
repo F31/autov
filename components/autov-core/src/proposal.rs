@@ -780,6 +780,7 @@ fn validate_target_scope(
             | CompositionCommand::SetLayerTransform { scene_id, .. }
             | CompositionCommand::SetLayerOpacity { scene_id, .. }
             | CompositionCommand::SetLayerAsset { scene_id, .. }
+            | CompositionCommand::SetLayerClipRect { scene_id, .. }
             | CompositionCommand::AddAnimation { scene_id, .. }
             | CompositionCommand::RemoveAnimation { scene_id, .. } => {
                 scene_targets.contains(scene_id)

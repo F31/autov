@@ -153,6 +153,8 @@ fn image_layer(asset: AssetRef) -> Layer {
             width: 320.0,
             height: 180.0,
         }),
+
+        clip_rect: None,
     }
 }
 

@@ -299,6 +299,8 @@ fn scene_fixture(width: u32, height: u32) -> RenderSpec {
             color: ContractColor::opaque(220, 30, 30),
             corner_radius: 0.0,
         }),
+
+        clip_rect: None,
     };
     let composition = Composition {
         schema_version: COMPOSITION_SCHEMA_VERSION,

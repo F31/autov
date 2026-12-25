@@ -261,6 +261,8 @@ fn image_commands(scene_id: &SceneId, asset: &AssetRef) -> Vec<CompositionComman
                     width: 320.0,
                     height: 180.0,
                 }),
+
+                clip_rect: None,
             },
         },
         CompositionCommand::SetPrimaryPlacement {

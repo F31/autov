@@ -5,12 +5,13 @@ use crate::ids::{
     validate_identifier, AnimationId, ComponentInstanceId, LayerId, SceneId, TrackId, TrackItemId,
 };
 use crate::illustration::IllustrationKind;
+use crate::overlay::NormalizedRect;
 use crate::time::{compare_time, PlaybackSpeed, RationalTime, TimeError, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const COMPOSITION_SCHEMA_VERSION: u32 = 8;
+pub const COMPOSITION_SCHEMA_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Color {
@@ -156,6 +157,8 @@ pub struct Layer {
     pub transform: Transform,
     pub opacity: f32,
     pub content: LayerContent,
+    #[serde(default)]
+    pub clip_rect: Option<NormalizedRect>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -1080,6 +1083,9 @@ fn validate_layer(layer: &Layer) -> CoreResult<()> {
         )));
     }
     let transform = &layer.transform;
+    if let Some(clip_rect) = layer.clip_rect {
+        clip_rect.validate()?;
+    }
     if ![
         transform.x,
         transform.y,

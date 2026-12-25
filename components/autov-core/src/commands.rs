@@ -253,6 +253,19 @@ fn apply_one(
             }
             changed.push(changed_object("asset", layer_id));
         }
+        CompositionCommand::SetLayerClipRect {
+            scene_id,
+            layer_id,
+            clip_rect,
+        } => {
+            if let Some(clip_rect) = clip_rect {
+                clip_rect.validate()?;
+            }
+            check_layer_lock(composition, scene_id, layer_id, LockedProperty::Geometry)?;
+            let layer = find_layer_mut(composition, scene_id, layer_id)?;
+            layer.clip_rect = *clip_rect;
+            changed.push(changed_object("clip_rect", layer_id));
+        }
         CompositionCommand::AddAnimation {
             scene_id,
             animation,

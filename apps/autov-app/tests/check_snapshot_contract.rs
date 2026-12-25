@@ -245,6 +245,8 @@ fn add_image(scene_id: &SceneId, asset: &AssetRef) -> Vec<CompositionCommand> {
                     width: 320.0,
                     height: 180.0,
                 }),
+
+                clip_rect: None,
             },
         },
         CompositionCommand::SetPrimaryPlacement {

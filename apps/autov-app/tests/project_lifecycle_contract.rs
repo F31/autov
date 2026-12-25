@@ -101,6 +101,8 @@ fn scene_commands() -> Vec<CompositionCommand> {
                     color: Color::opaque(20, 30, 40),
                     corner_radius: 0.0,
                 }),
+
+                clip_rect: None,
             },
         },
         CompositionCommand::SetPrimaryPlacement {

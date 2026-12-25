@@ -66,6 +66,8 @@ fn sample_revision() -> (Project, Revision) {
                     max_width: Some(560.0),
                     line_height: None,
                 }),
+
+                clip_rect: None,
             }],
             animations: Vec::new(),
         }],

@@ -29,6 +29,8 @@ fn text_layer(id: &str) -> Layer {
             max_width: Some(600.0),
             line_height: None,
         }),
+
+        clip_rect: None,
     }
 }
 
@@ -1505,5 +1507,74 @@ fn cue_binding_commands_validate_scene_animation_and_remove(
     let mut unknown_animation = applied.composition.clone();
     unknown_animation.cue_bindings[0].target_id = AnimationId::new("missing-animation")?;
     assert!(unknown_animation.validate().is_err());
+    Ok(())
+}
+
+#[test]
+fn set_layer_clip_rect_validates_clears_and_preserves_content(
+) -> autov_contracts::error::CoreResult<()> {
+    use autov_contracts::overlay::NormalizedRect;
+    let scene_id = SceneId::new("scene-clip")?;
+    let base = base_composition();
+    let clip = NormalizedRect {
+        x: 0.25,
+        y: 0.25,
+        width: 0.5,
+        height: 0.5,
+    };
+    let setup = apply_composition_commands(
+        &base,
+        &[
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::AddLayer {
+                scene_id: scene_id.clone(),
+                layer: text_layer("clip-layer"),
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+            CompositionCommand::SetLayerClipRect {
+                scene_id: scene_id.clone(),
+                layer_id: LayerId::new("clip-layer")?,
+                clip_rect: Some(clip),
+            },
+        ],
+    )?;
+    let layer = &setup.composition.scenes[0].layers[0];
+    assert_eq!(layer.clip_rect, Some(clip));
+    assert_eq!(layer.content, text_layer("clip-layer").content);
+    assert!(base.scenes.is_empty());
+
+    let cleared = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::SetLayerClipRect {
+            scene_id: scene_id.clone(),
+            layer_id: LayerId::new("clip-layer")?,
+            clip_rect: None,
+        }],
+    )?;
+    assert!(cleared.composition.scenes[0].layers[0].clip_rect.is_none());
+
+    let invalid = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::SetLayerClipRect {
+            scene_id,
+            layer_id: LayerId::new("clip-layer")?,
+            clip_rect: Some(NormalizedRect {
+                x: 0.9,
+                y: 0.1,
+                width: 0.2,
+                height: 0.2,
+            }),
+        }],
+    )
+    .expect_err("clip outside unit canvas must fail");
+    assert_eq!(invalid.code, ErrorCode::ValidationFailed);
     Ok(())
 }

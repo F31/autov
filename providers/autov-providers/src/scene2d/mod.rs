@@ -27,11 +27,13 @@ use autov_contracts::composition::{
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{LayerId, SceneId};
+use autov_contracts::overlay::NormalizedRect;
 use autov_contracts::ports::{CancelToken, Scene2DRenderer};
 use autov_contracts::time::{compare_time, Fps, RationalTime};
 use fonts::LoadedFonts;
 use skia_safe::{
-    surfaces, Canvas, Color as SkiaColor, Data, EncodedImageFormat, Image, Paint, RRect, Rect,
+    surfaces, Canvas, ClipOp, Color as SkiaColor, Data, EncodedImageFormat, Image, Paint, RRect,
+    Rect,
 };
 use std::cmp::Ordering;
 use std::collections::HashMap;
@@ -109,6 +111,7 @@ struct PreparedLayer {
     ancestors: Vec<usize>,
     animations: Vec<(AnimationProperty, Vec<Keyframe>)>,
     content: PreparedContent,
+    clip_rect: Option<NormalizedRect>,
 }
 
 enum PreparedContent {
@@ -594,6 +597,7 @@ fn prepare_scene(
             ancestors,
             animations,
             content,
+            clip_rect: layer.clip_rect,
         });
     }
     Ok(PreparedScene { layers })
@@ -712,7 +716,14 @@ fn render_frame_png(
             .with_stage(RENDER_STAGE)
         })?;
         let local_time = frame_time.checked_sub(placement.start)?;
-        draw_scene(canvas, scene, local_time, cancel)?;
+        draw_scene(
+            canvas,
+            scene,
+            local_time,
+            spec.width as f32,
+            spec.height as f32,
+            cancel,
+        )?;
     }
 
     if cancel.is_cancelled() {
@@ -739,6 +750,8 @@ fn draw_scene(
     canvas: &Canvas,
     scene: &PreparedScene,
     local_time: RationalTime,
+    canvas_width: f32,
+    canvas_height: f32,
     cancel: &CancelToken,
 ) -> CoreResult<()> {
     let sampled = scene
@@ -760,6 +773,18 @@ fn draw_scene(
         }
         let opacity = opacity.clamp(0.0, 1.0);
         let save_count = canvas.save();
+        if let Some(clip) = layer.clip_rect {
+            canvas.clip_rect(
+                Rect::from_xywh(
+                    clip.x * canvas_width,
+                    clip.y * canvas_height,
+                    clip.width * canvas_width,
+                    clip.height * canvas_height,
+                ),
+                ClipOp::Intersect,
+                true,
+            );
+        }
         for ancestor in &layer.ancestors {
             let transform = sampled
                 .get(*ancestor)

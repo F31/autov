@@ -78,6 +78,8 @@ fn text_layer() -> Layer {
             max_width: Some(600.0),
             line_height: None,
         }),
+
+        clip_rect: None,
     }
 }
 

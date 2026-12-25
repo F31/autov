@@ -36,6 +36,8 @@ fn composition() -> Composition {
                 color: Color::opaque(255, 255, 255),
                 corner_radius: 0.0,
             }),
+
+            clip_rect: None,
         }],
         animations: Vec::new(),
     });

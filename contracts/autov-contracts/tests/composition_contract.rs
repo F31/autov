@@ -768,6 +768,8 @@ fn auto_duration_uses_last_animation_keyframe_and_rejects_conflicts() {
             color: Color::opaque(255, 255, 255),
             corner_radius: 0.0,
         }),
+
+        clip_rect: None,
     };
     let animation = Animation {
         id: AnimationId::new("anim-auto").expect("animation id"),

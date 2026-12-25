@@ -364,6 +364,8 @@ fn typed_start_entrypoints_require_matching_plans_and_replay_jobs(
                             max_width: None,
                             line_height: None,
                         }),
+
+                        clip_rect: None,
                     },
                 },
                 CompositionCommand::SetPrimaryPlacement {

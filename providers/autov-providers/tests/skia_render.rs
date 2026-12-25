@@ -100,6 +100,7 @@ fn rect_layer(
             color,
             corner_radius: 0.0,
         }),
+        clip_rect: None,
     }
 }
 
@@ -129,6 +130,8 @@ fn text_layer(
             max_width,
             line_height: None,
         }),
+
+        clip_rect: None,
     }
 }
 
@@ -779,6 +782,8 @@ fn image_composition(asset: AssetRef) -> Composition {
             width: 10.0,
             height: 10.0,
         }),
+
+        clip_rect: None,
     };
     let scene = fixed_scene("s1", 1, vec![layer], Vec::new());
     sequential_composition(Canvas::new(32, 32, black()).expect("canvas"), vec![scene])
@@ -1061,4 +1066,27 @@ fn transparent_canvas_and_random_seek_match_stable_output() {
             "single-frame seek at {index} must match the full sequence"
         );
     }
+}
+
+#[test]
+fn layer_clip_rect_crops_only_that_overlay_layer_in_canvas_coordinates() {
+    use autov_contracts::overlay::NormalizedRect;
+    let mut plate = rect_layer("plate", None, transform(0.0, 0.0), 1.0, 200.0, 100.0, red());
+    plate.clip_rect = Some(NormalizedRect {
+        x: 0.5,
+        y: 0.0,
+        width: 0.5,
+        height: 1.0,
+    });
+    let scene = fixed_scene("s1", 1, vec![plate], Vec::new());
+    let composition =
+        sequential_composition(Canvas::new(200, 100, black()).expect("canvas"), vec![scene]);
+    let spec = render_spec(composition, Fps::new(1, 1).expect("fps"), 0, 1, Vec::new());
+    let dir = TempDir::new("layer-clip");
+    SkiaSceneRenderer::new()
+        .render_frames(&spec, dir.path(), &CancelToken::new())
+        .expect("clipped frame renders");
+    let frame = decode_png(&fs::read(frame_path(dir.path(), 0)).expect("read frame 0"));
+    assert_eq!(frame.pixel(25, 50), [0, 0, 0, 255]);
+    assert_eq!(frame.pixel(150, 50), [255, 0, 0, 255]);
 }

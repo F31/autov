@@ -700,6 +700,8 @@ fn draft_and_pending_proposal_representations_are_gc_roots(
                             width: 320.0,
                             height: 180.0,
                         }),
+
+                        clip_rect: None,
                     },
                 },
                 CompositionCommand::SetPrimaryPlacement {

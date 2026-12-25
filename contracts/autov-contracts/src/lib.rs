@@ -28,6 +28,7 @@ pub mod ids;
 pub mod illustration;
 pub mod job;
 pub mod observation;
+pub mod overlay;
 pub mod pack_document;
 pub mod plan;
 pub mod policy;
