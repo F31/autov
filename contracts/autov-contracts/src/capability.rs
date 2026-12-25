@@ -6,6 +6,7 @@ use crate::content::{
 };
 use crate::error::{CoreError, CoreResult};
 use crate::ids::RevisionId;
+use crate::media_time::MuxTimestampPlan;
 use crate::time::{Fps, FrameRange};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -270,6 +271,8 @@ pub struct MediaComposeRequest {
     pub height: u32,
     pub output_path: String,
     pub video_codec: String,
+    #[serde(default)]
+    pub mux_timing: Option<MuxTimestampPlan>,
 }
 
 /// Plan-time part of a media compose node. Runtime-only staging and output
@@ -283,6 +286,8 @@ pub struct MediaEncodeSpec {
     pub height: u32,
     pub video_codec: String,
     pub output_media_type: String,
+    #[serde(default)]
+    pub mux_timing: Option<MuxTimestampPlan>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

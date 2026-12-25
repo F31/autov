@@ -344,6 +344,32 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
             APPROVED_VIDEO_ENCODER
         )));
     }
+    if let Some(timing) = &request.mux_timing {
+        let frame_end = request
+            .first_frame
+            .checked_add(request.frame_count)
+            .ok_or_else(|| {
+                CoreError::validation("compose frame range overflows").with_stage(COMPOSE_STAGE)
+            })?;
+        let expected = autov_contracts::media_time::mux_timestamp_plan(
+            autov_contracts::time::FrameRange {
+                first_frame: request.first_frame,
+                end_frame_exclusive: frame_end,
+                frame_count: request.frame_count,
+            },
+            timing.audio_timing.presentation,
+            timing.fps,
+            timing.sample_rate,
+            timing.audio_timing.encoder_delay_samples,
+            timing.audio_timing.encoder_padding_samples,
+        )?;
+        if timing.fps != request.fps || expected != *timing {
+            return Err(CoreError::validation(
+                "mux timing does not match the compose frame contract",
+            )
+            .with_stage(COMPOSE_STAGE));
+        }
+    }
     Ok(())
 }
 

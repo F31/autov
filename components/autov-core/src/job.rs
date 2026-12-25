@@ -848,6 +848,7 @@ fn execute_node(
                 height: spec.height,
                 output_path: output_path.to_string_lossy().into_owned(),
                 video_codec: spec.video_codec.clone(),
+                mux_timing: spec.mux_timing,
             };
             let result = providers
                 .media_compose

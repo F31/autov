@@ -397,6 +397,8 @@ fn typed_start_entrypoints_require_matching_plans_and_replay_jobs(
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )?;
     let production_start = start_production(

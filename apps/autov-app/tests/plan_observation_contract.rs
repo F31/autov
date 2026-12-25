@@ -148,6 +148,8 @@ fn production_plan(
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )?)
 }

@@ -208,6 +208,8 @@ fn compile_plan(
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )?)
 }
@@ -229,6 +231,8 @@ fn compile_paid_plan(
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )?;
     contract.effects.insert(EffectKind::Paid);

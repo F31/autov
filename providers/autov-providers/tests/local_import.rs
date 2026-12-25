@@ -418,6 +418,8 @@ fn local_video_import_generates_proxy_and_thumbnail() {
                 height: 64,
                 output_path: video_path.to_string_lossy().into_owned(),
                 video_codec: "libopenh264".to_owned(),
+
+                mux_timing: None,
             },
             &CancelToken::new(),
         )

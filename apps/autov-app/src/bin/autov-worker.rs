@@ -526,6 +526,8 @@ mod tests {
             height: 64,
             output_path: root.join("output.mp4").to_string_lossy().into_owned(),
             video_codec: "libopenh264".to_owned(),
+
+            mux_timing: None,
         };
         let resolved = resolve_worker_task(
             vec![WorkerInputHandle::Directory {
@@ -556,6 +558,8 @@ mod tests {
             height: 64,
             output_path: "relative-output.mp4".to_owned(),
             video_codec: "libopenh264".to_owned(),
+
+            mux_timing: None,
         };
         relative.frames_dir = "input-frames".to_owned();
         let error = resolve_worker_task(

@@ -31,7 +31,7 @@ use autov_contracts::plan::{
     NodeParameters, OperationKind, PlanBody, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
 use autov_contracts::project::{Project, ProjectState, Revision, VideoGoalSpec};
-use autov_contracts::time::{Fps, FrameRange, RationalTime};
+use autov_contracts::time::{Fps, FrameRange, RationalTime, SampleRange};
 use autov_core::compiler::{
     compile_preview_frame_with_packs, compile_probe, compile_production,
     compile_production_with_packs, ProductionCompileInput,
@@ -136,6 +136,8 @@ fn production_compilation_is_pure_and_has_two_typed_nodes() {
             fps: Fps::new(30, 1).expect("fps"),
             fonts,
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )
     .expect("production compilation");
@@ -181,6 +183,8 @@ fn production_plan_rejects_workspace_scope_and_purpose_body_mismatch() {
             fps: Fps::new(30, 1).expect("fps"),
             fonts,
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )
     .expect("production plan");
@@ -305,6 +309,8 @@ fn production_compilation_requires_resolved_component_packs() {
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )
     .expect_err("component instances need resolved packs");
@@ -345,6 +351,8 @@ fn production_compilation_expands_component_template_into_render_spec() {
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
         std::slice::from_ref(&pack),
         &BTreeMap::new(),
@@ -406,6 +414,8 @@ fn production_compilation_marks_isometric_illustration_in_render_spec() {
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
         std::slice::from_ref(&pack),
         &BTreeMap::new(),
@@ -469,6 +479,8 @@ fn production_compilation_expands_isometric_stack_plates() {
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
         std::slice::from_ref(&pack),
         &BTreeMap::new(),
@@ -578,6 +590,8 @@ fn production_compilation_expands_dataset_rows_and_records_dataset_hash() {
                 sha256: ContentHash::from_bytes(b"font"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
         std::slice::from_ref(&pack),
         &datasets,
@@ -633,6 +647,8 @@ fn preview_frame_compilation_reuses_production_render_basis_for_one_frame() {
         fps: Fps::new(30, 1).expect("fps"),
         fonts: fonts.clone(),
         video_codec: None,
+
+        audio_sample_rate: None,
     };
     let production = compile_production(&project, &revision, &input).expect("production plan");
     let preview =
@@ -710,6 +726,8 @@ fn per_node_manifest_keys_invalidate_font_and_provider_changes() {
         fps: Fps::new(30, 1).expect("fps"),
         fonts: vec![base_font.clone()],
         video_codec: None,
+
+        audio_sample_rate: None,
     };
     let first = compile_production(&project, &revision, &input).expect("first compile");
     let render_id = first
@@ -733,6 +751,8 @@ fn per_node_manifest_keys_invalidate_font_and_provider_changes() {
         fps: Fps::new(30, 1).expect("fps"),
         fonts: vec![changed_font],
         video_codec: None,
+
+        audio_sample_rate: None,
     };
     let second = compile_production(&project, &revision, &changed_input).expect("second compile");
     let second_envelope =
@@ -794,6 +814,8 @@ fn segment_manifest_changes_with_cross_segment_track_or_global_pack_hash() {
                 sha256: ContentHash::from_bytes(b"font-v1"),
             }],
             video_codec: None,
+
+            audio_sample_rate: None,
         },
     )
     .expect("compile");
@@ -873,6 +895,8 @@ fn pure_compiler_is_deterministic_and_rejects_typed_graph_errors() {
             sha256: ContentHash::from_bytes(b"font-v1"),
         }],
         video_codec: None,
+
+        audio_sample_rate: None,
     };
     let first = compile_production(&project, &revision, &input).expect("first compile");
     let second = compile_production(&project, &revision, &input).expect("second compile");
@@ -948,8 +972,8 @@ fn production_render_segments_use_absolute_timeline_frame_ranges() {
     let second = SceneId::new("scene-b").expect("scene id");
     let mut scene_a = revision.composition.scenes[0].clone();
     scene_a.id = first.clone();
-    scene_a.duration = DurationSpec::fixed(RationalTime::new(1, 1, 3).expect("time"))
-        .expect("duration");
+    scene_a.duration =
+        DurationSpec::fixed(RationalTime::new(1, 1, 3).expect("time")).expect("duration");
     let mut scene_b = scene_a.clone();
     scene_b.id = second.clone();
     scene_b.layers[0].id = LayerId::new("title-b").expect("layer id");
@@ -970,6 +994,8 @@ fn production_render_segments_use_absolute_timeline_frame_ranges() {
             fps: Fps::new(30_000, 1001).expect("fps"),
             fonts,
             video_codec: None,
+
+            audio_sample_rate: Some(48_000),
         },
     )
     .expect("production compilation");
@@ -997,5 +1023,29 @@ fn production_render_segments_use_absolute_timeline_frame_ranges() {
                 frame_count: 10,
             },
         ]
+    );
+    let mux_timing = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::MediaCompose { spec } => spec.mux_timing,
+            _ => None,
+        })
+        .expect("audio sample rate must produce mux timing");
+    assert_eq!(mux_timing.fps, Fps::new(30_000, 1001).expect("fps"));
+    assert_eq!(mux_timing.sample_rate, 48_000);
+    assert_eq!(
+        mux_timing.audio_timing.presentation,
+        SampleRange {
+            first_sample: 0,
+            end_sample_exclusive: 32_000,
+            sample_count: 32_000,
+        }
+    );
+    assert_eq!(mux_timing.audio_timing.encoded_sample_count, 32_000);
+    assert_eq!(
+        mux_timing.video_first_pts,
+        RationalTime::new(0, 1001, 30_000).expect("video pts")
     );
 }

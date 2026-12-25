@@ -11,10 +11,11 @@ use autov_contracts::composition::{
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
+use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Scene2DRenderer,
 };
-use autov_contracts::time::{Fps, FrameRange, RationalTime};
+use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
 use autov_providers::FfmpegMediaProvider;
 use skia_safe::{surfaces, Color as SkiaColor, EncodedImageFormat};
@@ -97,6 +98,8 @@ fn compose_request(
         height,
         output_path: output_path.to_string_lossy().into_owned(),
         video_codec: codec.to_owned(),
+
+        mux_timing: None,
     }
 }
 
@@ -213,6 +216,45 @@ fn compose_rejects_unapproved_codec_and_pre_cancelled_work() {
         .compose_frames(&request, &token)
         .expect_err("pre-cancelled compose must fail");
     assert_eq!(error.code, ErrorCode::Cancelled);
+}
+
+#[test]
+fn compose_rejects_mux_timing_that_does_not_match_request_fps_before_ffmpeg() {
+    let dir = TempDir::new("compose-mux-timing");
+    let provider = missing_provider();
+    let request = compose_request(
+        dir.path(),
+        &dir.path().join("out.mp4"),
+        0,
+        1,
+        64,
+        64,
+        "libopenh264",
+    );
+    let frames = FrameRange {
+        first_frame: 0,
+        end_frame_exclusive: 1,
+        frame_count: 1,
+    };
+    let samples = sample_range(
+        TimeInterval::new(
+            RationalTime::zero(),
+            RationalTime::new(1, 1, 30).expect("time"),
+        )
+        .expect("interval"),
+        48_000,
+    )
+    .expect("samples");
+    let timing =
+        mux_timestamp_plan(frames, samples, request.fps, 48_000, 1024, 288).expect("mux timing");
+    let mut misplaced = request;
+    misplaced.mux_timing = Some(timing);
+    misplaced.fps = Fps::new(60, 1).expect("fps");
+    let error = provider
+        .compose_frames(&misplaced, &CancelToken::new())
+        .expect_err("mismatched mux timing must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(error.stage.as_deref(), Some("media.compose"));
 }
 
 #[test]
@@ -467,6 +509,8 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         height: rendered.height,
         output_path: output_path.to_string_lossy().into_owned(),
         video_codec: "libopenh264".to_owned(),
+
+        mux_timing: None,
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())

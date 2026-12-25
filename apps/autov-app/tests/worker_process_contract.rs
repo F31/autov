@@ -56,6 +56,8 @@ fn compose_request() -> MediaComposeRequest {
         height: 64,
         output_path: "staging/output.mp4".to_owned(),
         video_codec: "libopenh264".to_owned(),
+
+        mux_timing: None,
     }
 }
 
@@ -92,6 +94,8 @@ fn compose_720p_request(
             .to_string_lossy()
             .into_owned(),
         video_codec: "libopenh264".to_owned(),
+
+        mux_timing: None,
     }
 }
 

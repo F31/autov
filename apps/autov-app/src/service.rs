@@ -814,6 +814,8 @@ impl HostService {
                     fps: request.fps,
                     fonts: request.fonts,
                     video_codec: request.video_codec,
+
+                    audio_sample_rate: None,
                 };
                 Ok(HostResponse::Plan(plan::create_production_plan(
                     &mut uow,
@@ -831,6 +833,8 @@ impl HostService {
                     fps: request.fps,
                     fonts: request.fonts,
                     video_codec: None,
+
+                    audio_sample_rate: None,
                 };
                 let plan = plan::create_preview_frame_plan(
                     &mut uow,

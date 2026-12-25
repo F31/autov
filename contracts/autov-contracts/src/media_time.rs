@@ -29,6 +29,8 @@ pub struct AudioDelayCompensation {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MuxTimestampPlan {
+    pub fps: Fps,
+    pub sample_rate: u32,
     pub video_first_pts: RationalTime,
     pub audio_first_pts: RationalTime,
     pub audio_timing: AudioDelayCompensation,
@@ -100,6 +102,8 @@ pub fn mux_timestamp_plan(
     let audio_timing =
         audio_delay_compensation(presentation, encoder_delay_samples, encoder_padding_samples)?;
     Ok(MuxTimestampPlan {
+        fps,
+        sample_rate,
         video_first_pts,
         audio_first_pts,
         audio_timing,

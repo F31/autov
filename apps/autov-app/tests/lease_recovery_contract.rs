@@ -251,6 +251,8 @@ fn startup_recovery_requeues_after_partial_progress_and_replays_the_same_plan() 
                     sha256: ContentHash::from_bytes(b"test-font"),
                 }],
                 video_codec: None,
+
+                audio_sample_rate: None,
             },
         )
         .expect("production plan");
@@ -443,6 +445,8 @@ fn late_render_result_is_fenced_after_an_expired_lease_is_recovered() {
                     sha256: ContentHash::from_bytes(b"late-result-font"),
                 }],
                 video_codec: None,
+
+                audio_sample_rate: None,
             },
         )
         .expect("production plan");

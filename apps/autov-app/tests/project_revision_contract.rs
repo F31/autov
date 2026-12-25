@@ -526,6 +526,8 @@ fn production_requires_original_or_mezzanine_representation() {
             sha256: ContentHash::from_bytes(b"font"),
         }],
         video_codec: None,
+
+        audio_sample_rate: None,
     };
     let blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");
     let error = create_production_plan(

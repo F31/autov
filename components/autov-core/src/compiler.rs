@@ -29,6 +29,7 @@ pub struct ProductionCompileInput {
     pub fps: Fps,
     pub fonts: Vec<FontResource>,
     pub video_codec: Option<String>,
+    pub audio_sample_rate: Option<u32>,
 }
 
 /// Shared render basis for every renderer-backed plan. Production and preview
@@ -162,6 +163,21 @@ pub fn compile_production_with_packs(
         .clone()
         .unwrap_or_else(|| "libopenh264".to_owned());
     let segment_ranges = production_segment_ranges(&timeline, input.fps, output_frames)?;
+    let mux_timing = match input.audio_sample_rate {
+        Some(sample_rate) => {
+            let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
+            let samples = autov_contracts::time::sample_range(interval, sample_rate)?;
+            Some(autov_contracts::media_time::mux_timestamp_plan(
+                output_frames,
+                samples,
+                input.fps,
+                sample_rate,
+                0,
+                0,
+            )?)
+        }
+        None => None,
+    };
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
@@ -223,6 +239,7 @@ pub fn compile_production_with_packs(
                 height,
                 video_codec: video_codec.clone(),
                 output_media_type: "video/mp4".to_owned(),
+                mux_timing,
             },
         },
         output_contract: encode_contract.clone(),
