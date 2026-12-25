@@ -35,6 +35,7 @@ pub mod proposal;
 pub mod semantic;
 pub mod semantic_source;
 pub mod speech;
+pub mod template_pack;
 pub mod time;
 pub mod timeline;
 pub mod worker;

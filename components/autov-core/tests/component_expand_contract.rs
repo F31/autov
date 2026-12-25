@@ -1344,3 +1344,60 @@ fn component_pack_loader_and_upgrade_diff_are_pure() {
     assert_eq!(error.code, ErrorCode::ValidationFailed);
     assert!(ComponentPackManifest::from_json_bytes(b"not-json").is_err());
 }
+
+#[test]
+fn template_pack_manifest_loads_and_validates_as_a_separate_contract() {
+    use autov_contracts::capability::FontResource;
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::template_pack::{
+        TemplateAspectRatio, TemplatePackManifest, TEMPLATE_PACK_SCHEMA_VERSION,
+    };
+
+    let component = manifest();
+    let template = TemplatePackManifest {
+        schema_version: TEMPLATE_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-template").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        license: component.license.clone(),
+        allowed_features: component.allowed_features.clone(),
+        aspect_ratios: vec![TemplateAspectRatio {
+            width: 16,
+            height: 9,
+        }],
+        slots: component.components[0].slots.clone(),
+        layout: component.components[0].template.clone(),
+        fonts: vec![FontResource {
+            family: "Noto Sans SC".to_owned(),
+            path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+            sha256: ContentHash::from_bytes(b"template-font"),
+        }],
+        assets: Vec::new(),
+        preview: None,
+    };
+    let bytes = serde_json::to_vec(&template).expect("template json");
+    let loaded = TemplatePackManifest::from_json_bytes(&bytes).expect("load template pack");
+    assert_eq!(loaded, template);
+    assert_eq!(
+        loaded.canonical_hash().expect("hash"),
+        template.canonical_hash().expect("hash")
+    );
+
+    let mut duplicated = template.clone();
+    duplicated.aspect_ratios.push(TemplateAspectRatio {
+        width: 16,
+        height: 9,
+    });
+    assert!(duplicated.validate().is_err());
+
+    let mut no_fonts = template.clone();
+    no_fonts.fonts.clear();
+    assert!(no_fonts.validate().is_err());
+
+    let mut value = serde_json::to_value(&template).expect("template value");
+    value["script"] = serde_json::json!("network or arbitrary code");
+    let error = TemplatePackManifest::from_json_bytes(
+        &serde_json::to_vec(&value).expect("forged template json"),
+    )
+    .expect_err("unknown executable field must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}

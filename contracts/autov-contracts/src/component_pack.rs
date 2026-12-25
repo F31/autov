@@ -442,7 +442,7 @@ impl ComponentPackManifest {
 }
 
 impl ComponentPackLicense {
-    fn validate(&self) -> CoreResult<()> {
+    pub(crate) fn validate(&self) -> CoreResult<()> {
         if self.identifier.trim().is_empty()
             || self.identifier.len() > MAX_COMPONENT_PACK_LICENSE_ID_BYTES
             || contains_control(&self.identifier)
@@ -1040,7 +1040,7 @@ impl ComponentDefinition {
 }
 
 impl ComponentSlotDefinition {
-    fn validate(&self) -> CoreResult<()> {
+    pub(crate) fn validate(&self) -> CoreResult<()> {
         let number_only = self.minimum.is_some() || self.maximum.is_some() || self.unit.is_some();
         if self.kind != ComponentSlotKind::Number && number_only {
             return Err(slot_error(
