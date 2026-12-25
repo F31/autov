@@ -34,7 +34,9 @@ export function renderStageCanvas({
   onPreviewFrameLoad = null,
   onPreviewFrameError = null,
   onRetryPreviewFrame = null,
-  onSelectLayer
+  onSelectLayer,
+  draftTransform = null,
+  onDragLayer = null
 }) {
   const stageToolbar = element(document, "div");
   stageToolbar.className = "previewtoolbar";
@@ -125,6 +127,10 @@ export function renderStageCanvas({
     canvas.setAttribute("style", `--u:calc(100cqw / ${DEFAULT_CANVAS_WIDTH});`);
   }
   const unit = (value) => `calc(${formatNumber(value)} * var(--u))`;
+  const finiteNumber = (value, fallback) =>
+    value !== "" && value !== null && value !== undefined && Number.isFinite(Number(value))
+      ? Number(value)
+      : fallback;
   const previewLayers = element(document, "div");
   previewLayers.className = "preview-layers";
   const layers = selectedScene?.layers ?? [];
@@ -147,8 +153,14 @@ export function renderStageCanvas({
     const layerNode = element(document, "button");
     layerNode.type = "button";
     layerNode.className = `preview-layer ${kind}`;
-    layerNode.setAttribute("aria-pressed", String(selection.kind === "object" && selection.objectId === layer.id));
+    const isSelected = selection.kind === "object" && selection.objectId === layer.id;
+    let suppressClick = false;
+    layerNode.setAttribute("aria-pressed", String(isSelected));
     layerNode.addEventListener("click", () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
       if (selectedScene) onSelectLayer(layer.id);
     });
     const layerOpacity = Number.isFinite(layer.opacity) ? layer.opacity : 1;
@@ -158,11 +170,14 @@ export function renderStageCanvas({
       ? `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
       : "";
     const transform = layer.transform ?? {};
-    const positionX = Number.isFinite(transform.x) ? transform.x : 0;
-    const positionY = Number.isFinite(transform.y) ? transform.y : 0;
-    const scaleX = Number.isFinite(transform.scale_x) ? transform.scale_x : 1;
-    const scaleY = Number.isFinite(transform.scale_y) ? transform.scale_y : 1;
-    const rotation = Number.isFinite(transform.rotation_deg) ? transform.rotation_deg : 0;
+    const draft = isSelected && draftTransform && typeof draftTransform === "object"
+      ? draftTransform
+      : null;
+    const positionX = finiteNumber(draft?.x, finiteNumber(transform.x, 0));
+    const positionY = finiteNumber(draft?.y, finiteNumber(transform.y, 0));
+    const scaleX = finiteNumber(draft?.scaleX, finiteNumber(transform.scale_x, 1));
+    const scaleY = finiteNumber(draft?.scaleY, finiteNumber(transform.scale_y, 1));
+    const rotation = finiteNumber(draft?.rotation, finiteNumber(transform.rotation_deg, 0));
     const transformCss = `rotate(${rotation}deg) scale(${scaleX}, ${scaleY})`;
     const baseParts = [
       `left:${unit(positionX)}`,
@@ -170,6 +185,66 @@ export function renderStageCanvas({
       `opacity:${layerOpacity}`,
       `transform:${transformCss}`
     ];
+    if (isSelected && typeof onDragLayer === "function") {
+      let drag = null;
+      let moved = false;
+      const dragPoint = (event, state) => {
+        const deltaX = Number(event.clientX) - state.clientX;
+        const deltaY = Number(event.clientY) - state.clientY;
+        if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY)) return null;
+        return {
+          x: Math.round((state.x + deltaX * state.unitsPerPixel) * 100) / 100,
+          y: Math.round((state.y + deltaY * state.unitsPerPixel) * 100) / 100
+        };
+      };
+      layerNode.addEventListener("pointerdown", (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        const rect = typeof canvas.getBoundingClientRect === "function"
+          ? canvas.getBoundingClientRect()
+          : null;
+        const pixelWidth = Number(rect?.width);
+        if (!Number.isFinite(pixelWidth) || pixelWidth <= 0) return;
+        drag = {
+          pointerId: event.pointerId,
+          clientX: Number(event.clientX),
+          clientY: Number(event.clientY),
+          x: positionX,
+          y: positionY,
+          unitsPerPixel: designWidth / pixelWidth
+        };
+        moved = false;
+        if (typeof layerNode.setPointerCapture === "function") {
+          layerNode.setPointerCapture(event.pointerId);
+        }
+      });
+      layerNode.addEventListener("pointermove", (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const next = dragPoint(event, drag);
+        if (!next) return;
+        moved = true;
+        if (layerNode.style) {
+          layerNode.style.left = unit(next.x);
+          layerNode.style.top = unit(next.y);
+        }
+      });
+      layerNode.addEventListener("pointerup", (event) => {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const state = drag;
+        drag = null;
+        if (!moved) return;
+        const next = dragPoint(event, state);
+        if (!next) return;
+        suppressClick = true;
+        if (typeof setTimeout === "function") {
+          setTimeout(() => { suppressClick = false; }, 0);
+        }
+        onDragLayer(layer.id, next);
+      });
+      layerNode.addEventListener("pointercancel", () => {
+        drag = null;
+        moved = false;
+      });
+    }
     if (kind === "text") {
       layerNode.textContent = layer.content?.text ?? "";
       const fontSize = Number.isFinite(layer.content?.font_size) && layer.content.font_size > 0

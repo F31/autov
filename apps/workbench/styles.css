@@ -1210,7 +1210,8 @@ button.project-card { display: flex; flex-direction: column; align-items: flex-s
 .stage-empty p { margin: 0; max-width: 44ch; color: #93a6c7; font-size: 12px; line-height: 1.5; }
 button.preview-layer.image[aria-pressed="true"], button.preview-layer.rect[aria-pressed="true"] { outline: 2px solid #aabcff99; outline-offset: 2px; }
 button.preview-layer.text[aria-pressed="true"] { outline: 2px solid #aabcff99; outline-offset: 2px; }
-.preview-layer { position: absolute; transform-origin: 0 0; box-sizing: border-box; margin: 0; padding: 0; }
+.preview-layer { position: absolute; transform-origin: 0 0; box-sizing: border-box; margin: 0; padding: 0; cursor: grab; touch-action: none; }
+.preview-layer:active { cursor: grabbing; }
 .preview-layer.text {
   max-width: none;
   color: #dfe8ff;

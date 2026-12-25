@@ -2899,3 +2899,42 @@ test("animation inspector exposes controlled overlay role and clip editing entry
   nodes.find((node) => node.textContent === "inspector.previewOverlayClip").click();
   assert.equal(clipPreview, "scene-1:layer-1");
 });
+
+test("stage canvas drags the selected overlay layer in canvas units and suppresses click-selection", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const drags = [];
+  let selected = null;
+  const [toolbar, stage] = renderStageCanvas({
+    document,
+    copy: (key, values = {}) => `${key}:${values.id ?? ""}`,
+    view: "animation",
+    canvasSpec: { width: 200, height: 100 },
+    selection: { kind: "object", sceneId: "scene-1", objectId: "layer-1" },
+    selectedScene: {
+      id: "scene-1",
+      layers: [{
+        id: "layer-1",
+        opacity: 1,
+        transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+        content: { kind: "rect", width: 100, height: 50, color: { r: 255, g: 0, b: 0, a: 255 } }
+      }]
+    },
+    draftTransform: { x: "0", y: "0", scaleX: "1", scaleY: "1", rotation: "0" },
+    onSelectLayer: (id) => { selected = id; },
+    onDragLayer: (id, position) => { drags.push({ id, ...position }); }
+  });
+  const nodes = flattenNodes(stage);
+  const canvasNode = nodes.find((node) => node.className === "canvas");
+  canvasNode.getBoundingClientRect = () => ({ width: 400, height: 200 });
+  const layerNode = nodes.find((node) => String(node.className).startsWith("preview-layer rect"));
+  layerNode.setPointerCapture = () => {};
+  const fire = (type, event) => {
+    for (const listener of layerNode.listeners) if (listener.type === type) listener.listener(event);
+  };
+  fire("pointerdown", { pointerId: 1, button: 0, clientX: 100, clientY: 50 });
+  fire("pointermove", { pointerId: 1, clientX: 140, clientY: 70 });
+  fire("pointerup", { pointerId: 1, clientX: 140, clientY: 70 });
+  assert.deepEqual(drags, [{ id: "layer-1", x: 20, y: 10 }]);
+  fire("click", {});
+  assert.equal(selected, null);
+});

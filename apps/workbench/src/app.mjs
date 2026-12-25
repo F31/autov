@@ -1044,6 +1044,13 @@ export function createWorkbench({
           onPreviewFrameError: reportPreviewFrameError,
           revisionState: revisionController.state,
           unsupportedTrackCount: countUnsupportedRenderTracks(revisionController.revision?.composition?.tracks),
+          draftTransform: candidate.transform,
+          onDragLayer: (layerId, position) => {
+            if (!stageScene) return;
+            candidate.setTransformField("x", String(position.x));
+            candidate.setTransformField("y", String(position.y));
+            render();
+          },
           onRetryPreviewFrame: () => {
             if (!previewFrameEntry || !context.projectId) return;
             previewFrameController.retry({
