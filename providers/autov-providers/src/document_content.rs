@@ -21,6 +21,8 @@ use zip::ZipArchive;
 
 pub const DOCUMENT_CONTENT_PARSER: &str = "autov-document-content@1";
 pub(crate) const MAX_DOCUMENT_BYTES: usize = 64 * 1024 * 1024;
+/// Public upper bound for a local content-import source.
+pub const MAX_DOCUMENT_CONTENT_SOURCE_BYTES: usize = MAX_DOCUMENT_BYTES;
 const MAX_XML_ENTRY_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_PDF_TEXT_BYTES: usize = 8 * 1024 * 1024;
 const MAX_PAGES: usize = 256;
@@ -66,10 +68,14 @@ fn extract_pdf(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
         ));
     }
     let pages = document.get_pages();
-    if pages.is_empty() || pages.len() > MAX_PAGES {
-        return Err(content_error(
-            "PDF page count is empty or exceeds the content import limit",
-        ));
+    if pages.is_empty() {
+        return Err(content_error("PDF page tree has no pages"));
+    }
+    if pages.len() > MAX_PAGES {
+        return Err(content_error(format!(
+            "PDF page count {} exceeds the content import limit {MAX_PAGES}",
+            pages.len()
+        )));
     }
     let mut text_blocks = Vec::new();
     let mut losses = Vec::new();
@@ -141,10 +147,14 @@ fn extract_pptx(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
         read_required_zip_text(&mut archive, &names, "ppt/_rels/presentation.xml.rels")?;
     let relationships = parse_relationships(&presentation_rels)?;
     let slide_ids = parse_presentation_slide_rids(&presentation)?;
-    if slide_ids.is_empty() || slide_ids.len() > MAX_PAGES {
-        return Err(content_error(
-            "PPTX has no slides or exceeds the page limit",
-        ));
+    if slide_ids.is_empty() {
+        return Err(content_error("PPTX presentation has no slides"));
+    }
+    if slide_ids.len() > MAX_PAGES {
+        return Err(content_error(format!(
+            "PPTX slide count {} exceeds the content import limit {MAX_PAGES}",
+            slide_ids.len()
+        )));
     }
     let mut outline = Vec::new();
     let mut text_blocks = Vec::new();
