@@ -61,4 +61,4 @@ node scripts/capture-ui-fault-bridge.mjs --port 9333 `
 - 没有触发「Host 未连接」的 hostMissing（bridge undefined）路径；本次是 loadFailed（bridge 存在但调用失败）。
 - 未对六张图做逐图主观视觉审查。
 
-相关导出准备失败（callbacks Map 注入）见 [导出失败截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-fault-export.md)。
+相关导出准备失败（callbacks Map 注入）见 [导出失败截图报告](./S1-2026-12-23-v096-r4-ui-desktop-fault-export.md)。

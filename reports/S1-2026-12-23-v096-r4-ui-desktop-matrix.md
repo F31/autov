@@ -69,7 +69,7 @@ node scripts/capture-ui-baseline.mjs --port 9333 --preset desktop --states all `
 - 移动端另有 `reports/ui-baselines/2026-12-23-r4-workbench-mobile/`（M1–M3）。
 - 本轮机器验证了截图尺寸、文件 hash、状态身份与 layout overflow；未对每张图做主观视觉审查。
 
-相关补充状态见 [变异/变体截图报告](../../../reports/S1-2026-12-23-v096-r4-ui-desktop-variants.md)：light/expert/candidate drawer/assistant drawer/focus/hover，36 张，0 overflow。
+相关补充状态见 [变异/变体截图报告](./S1-2026-12-23-v096-r4-ui-desktop-variants.md)：light/expert/candidate drawer/assistant drawer/focus/hover，36 张，0 overflow。
 
 
 > 2026-12-23 已按 a11y 后提交 3b86d79 刷新（timeline contrast 等样式已变化）；旧 hash/字节数留作历史对照。
