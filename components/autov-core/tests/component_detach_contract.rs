@@ -300,6 +300,7 @@ fn detach_preview_reports_native_result_and_losses_without_mutating_the_revision
         ComponentDetachLossKind::SlotParameterization,
         ComponentDetachLossKind::PackVersionPin,
         ComponentDetachLossKind::StableSubobjectMapping,
+        ComponentDetachLossKind::EditabilityLevel,
         ComponentDetachLossKind::ComponentManualLocks,
     ] {
         assert!(
@@ -307,6 +308,14 @@ fn detach_preview_reports_native_result_and_losses_without_mutating_the_revision
             "missing loss {kind:?}"
         );
     }
+    let editability_loss = preview
+        .losses
+        .iter()
+        .find(|loss| loss.kind == ComponentDetachLossKind::EditabilityLevel)
+        .expect("editability loss must be reported");
+    assert!(editability_loss.detail.contains("E1"));
+    assert!(editability_loss.detail.contains("E2"));
+    assert!(editability_loss.detail.contains("E3"));
     assert!(!preview
         .losses
         .iter()

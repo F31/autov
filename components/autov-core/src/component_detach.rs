@@ -341,6 +341,26 @@ fn detach_losses(
             instance.stable_subobject_ids.join(", ")
         ),
     });
+    if let Some(editability) = &component.editability {
+        if !editability.levels.is_empty() {
+            let levels = editability
+                .levels
+                .iter()
+                .map(|level| match level {
+                    autov_contracts::editability::EditabilityLevel::E1 => "E1",
+                    autov_contracts::editability::EditabilityLevel::E2 => "E2",
+                    autov_contracts::editability::EditabilityLevel::E3 => "E3",
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            losses.push(ComponentDetachLoss {
+                kind: ComponentDetachLossKind::EditabilityLevel,
+                detail: format!(
+                    "component editability levels [{levels}] no longer apply; detached native layers are E3 fixed media"
+                ),
+            });
+        }
+    }
     if !removed_manual_locks.is_empty() {
         losses.push(ComponentDetachLoss {
             kind: ComponentDetachLossKind::ComponentManualLocks,

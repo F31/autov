@@ -40,6 +40,7 @@ pub enum ComponentDetachLossKind {
     DatasetBinding,
     PackVersionPin,
     StableSubobjectMapping,
+    EditabilityLevel,
     ComponentManualLocks,
     ManualOverrides,
     StyleOverride,
