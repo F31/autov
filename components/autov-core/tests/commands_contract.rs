@@ -1658,7 +1658,37 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips(
             asset: source_asset.clone()
         })
     );
-    assert_eq!(bound_report.source_hash, Some(source_asset.content_hash.clone()));
+    assert_eq!(
+        bound_report.source_hash,
+        Some(source_asset.content_hash.clone())
+    );
+    let mut image_source = added.composition.clone();
+    image_source.scenes[0].layers[0].content = autov_contracts::composition::LayerContent::Image(
+        autov_contracts::composition::ImageLayer {
+            asset: source_asset.clone(),
+            width: 20.0,
+            height: 20.0,
+        },
+    );
+    let layer_target = apply_composition_commands(
+        &image_source,
+        &[CompositionCommand::SetOverlayTarget {
+            scene_id: scene_id.clone(),
+            layer_id: layer_id.clone(),
+            target: Some(OverlayTarget::Layer {
+                layer_id: LayerId::new("base-title")?,
+            }),
+        }],
+    )?;
+    let layer_report = overlay_edit_report(&layer_target.composition, &scene_id, &layer_id)?;
+    assert_eq!(
+        layer_report.source_hash,
+        Some(source_asset.content_hash.clone())
+    );
+    assert_eq!(
+        layer_target.composition.scenes[0].layers[0].content,
+        image_source.scenes[0].layers[0].content
+    );
     let video_frame = OverlayTarget::VideoFrame {
         asset: source_asset.clone(),
         frame_index: 12,
