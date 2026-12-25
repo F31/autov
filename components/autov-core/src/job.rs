@@ -17,7 +17,7 @@ use autov_contracts::job::{
     RemoteOperationResolution, RemoteOperationState,
 };
 use autov_contracts::plan::{
-    GraphNode, MediaGraph, NodeParameters, PlanEnvelope, PlanPurpose, ResourceLimits,
+    GraphNode, MediaGraph, NodeParameters, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
 use autov_contracts::policy::BudgetState;
 use autov_contracts::ports::{
@@ -701,40 +701,64 @@ fn execute_node(
                     task.plan,
                     &task.node.node_id,
                 )?;
-                crate::segment_cache::has_undeclared_dependencies(
-                    manifest,
-                    &observed_dependencies,
-                )
+                crate::segment_cache::has_undeclared_dependencies(manifest, &observed_dependencies)
             } else {
                 false
             };
-            if let Some(manifest) = &segment_manifest {
-                if !cache_undeclared {
-                let cache_key = manifest.cache_key()?;
-                let cached = within_transaction(uow, |repositories| {
-                    repositories.segment_cache().get_segment_cache(&cache_key)
-                })?;
-                if let Some(entry) = cached {
-                    if let Some(cached_frames) = materialize_cached_render_segment(
-                        blobs,
-                        &entry.content_hash,
-                        stage_dir,
-                        spec,
-                    )? {
-                        record_node_cache_audit(
-                            uow,
-                            task,
-                            manifest,
-                            &entry.content_hash,
-                            true,
-                            &observed_dependencies,
-                            false,
-                            clock.now_ms(),
-                        )?;
-                        rendered.push(cached_frames);
-                        return Ok(NodeExecution::Intermediate);
+            let mut cache_asset_blocked = false;
+            if task.purpose == PlanPurpose::Production && !cache_undeclared {
+                if let PlanScope::Project { project_id, .. } = &task.plan.contract.scope {
+                    let asset_refs = crate::segment_cache::segment_asset_refs_for_node(
+                        task.plan,
+                        &task.node.node_id,
+                    )?;
+                    if !asset_refs.is_empty() {
+                        let all_usable = within_transaction(uow, |repositories| {
+                            for asset_ref in &asset_refs {
+                                if crate::content_library::ensure_asset_reference_usable(
+                                    repositories,
+                                    project_id,
+                                    asset_ref,
+                                )
+                                .is_err()
+                                {
+                                    return Ok(false);
+                                }
+                            }
+                            Ok(true)
+                        })?;
+                        cache_asset_blocked = !all_usable;
                     }
                 }
+            }
+            let cache_eligible = !cache_undeclared && !cache_asset_blocked;
+            if let Some(manifest) = &segment_manifest {
+                if cache_eligible {
+                    let cache_key = manifest.cache_key()?;
+                    let cached = within_transaction(uow, |repositories| {
+                        repositories.segment_cache().get_segment_cache(&cache_key)
+                    })?;
+                    if let Some(entry) = cached {
+                        if let Some(cached_frames) = materialize_cached_render_segment(
+                            blobs,
+                            &entry.content_hash,
+                            stage_dir,
+                            spec,
+                        )? {
+                            record_node_cache_audit(
+                                uow,
+                                task,
+                                manifest,
+                                &entry.content_hash,
+                                true,
+                                &observed_dependencies,
+                                false,
+                                clock.now_ms(),
+                            )?;
+                            rendered.push(cached_frames);
+                            return Ok(NodeExecution::Intermediate);
+                        }
+                    }
                 }
             }
             let frames = providers
@@ -766,7 +790,7 @@ fn execute_node(
                 return Ok(NodeExecution::Final { artifact });
             }
             if let Some(manifest) = &segment_manifest {
-                if cache_undeclared {
+                if !cache_eligible {
                     record_node_cache_audit(
                         uow,
                         task,
@@ -774,7 +798,7 @@ fn execute_node(
                         &ContentHash::new(manifest.cache_key()?)?,
                         false,
                         &observed_dependencies,
-                        true,
+                        cache_undeclared,
                         clock.now_ms(),
                     )?;
                 } else if let Some(audit_content_hash) =

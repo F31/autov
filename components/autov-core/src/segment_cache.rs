@@ -333,6 +333,26 @@ pub fn has_undeclared_dependencies(
     })
 }
 
+pub fn segment_asset_refs_for_node(
+    plan: &PlanEnvelope,
+    node_id: &autov_contracts::ids::NodeId,
+) -> CoreResult<Vec<autov_contracts::content::AssetRef>> {
+    let Some(node) = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find(|node| &node.node_id == node_id)
+    else {
+        return Ok(Vec::new());
+    };
+    let NodeParameters::RenderScene2D { spec } = &node.parameters else {
+        return Ok(Vec::new());
+    };
+    let (composition, _) = scoped_render_composition(spec)?;
+    Ok(crate::content_refs::composition_asset_refs(&composition))
+}
+
 impl SegmentCache {
     pub fn lookup(
         &mut self,
