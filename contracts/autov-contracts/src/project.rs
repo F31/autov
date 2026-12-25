@@ -260,6 +260,38 @@ pub struct ApplyCommandsRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PreviewCommandsRequest {
+    pub project_id: ProjectId,
+    pub base_revision_id: RevisionId,
+    pub commands: Vec<CompositionCommand>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RevisionDiff {
+    pub base_revision_id: RevisionId,
+    pub before_hash: ContentHash,
+    pub after_hash: ContentHash,
+    pub changed_objects: Vec<ChangedObject>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PreviewCommandsResult {
+    pub project_id: ProjectId,
+    pub base_revision_id: RevisionId,
+    pub command_digest: ContentHash,
+    pub diff: RevisionDiff,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UndoLastCommandRequest {
+    pub project_id: ProjectId,
+    pub base_revision_id: RevisionId,
+    pub idempotency_key: String,
+    #[serde(default)]
+    pub actor: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AdoptPreparedArtifactsRequest {
     pub project_id: ProjectId,
     pub base_revision_id: RevisionId,

@@ -12,7 +12,7 @@ use autov_contracts::ids::{
 };
 use autov_contracts::project::{
     AdoptPreparedArtifactsRequest, ApplyCommandsRequest, CompositionCommand, CreateProjectRequest,
-    VideoGoalSpec,
+    PreviewCommandsRequest, UndoLastCommandRequest, VideoGoalSpec,
 };
 use autov_contracts::time::Fps;
 use autov_contracts::time::RationalTime;
@@ -21,6 +21,7 @@ use autov_core::ids::revision_id_for;
 use autov_core::plan::create_production_plan;
 use autov_core::project::{
     adopt_prepared_artifacts, apply_commands, create_project, get_project, get_revision,
+    preview_commands, undo_last_command,
 };
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
@@ -561,3 +562,92 @@ fn production_requires_original_or_mezzanine_representation() {
     );
 }
 use autov_contracts::capability::FontResource;
+
+#[test]
+fn preview_commands_is_read_only_and_undo_restores_parent_with_new_revision() {
+    let dir = TestDir::new("c02-preview-undo").expect("temp dir");
+    let db = dir.database();
+    let mut uow = SqliteUnitOfWork::open(&db).expect("open sqlite");
+    let created = create_project(&mut uow, &create_request(), 1_000).expect("create project");
+    let base = created.initial_revision.revision_id.clone();
+    let base_composition = created.initial_revision.composition.clone();
+    let before_head = get_project(&mut uow, &project_id())
+        .expect("project read")
+        .expect("project exists");
+
+    let preview = preview_commands(
+        &mut uow,
+        &PreviewCommandsRequest {
+            project_id: project_id(),
+            base_revision_id: base.clone(),
+            commands: vec![set_canvas(640, 360)],
+        },
+    )
+    .expect("preview commands");
+    assert_ne!(preview.diff.before_hash, preview.diff.after_hash);
+    assert!(!preview.diff.changed_objects.is_empty());
+    assert_eq!(preview.diff.base_revision_id, base);
+    let after_preview = get_project(&mut uow, &project_id())
+        .expect("project read")
+        .expect("project exists");
+    assert_eq!(after_preview.head_revision_id, base);
+    assert_eq!(after_preview.aggregate_version, before_head.aggregate_version);
+    let invalid_preview = preview_commands(
+        &mut uow,
+        &PreviewCommandsRequest {
+            project_id: project_id(),
+            base_revision_id: base.clone(),
+            commands: vec![CompositionCommand::SetLayerOpacity {
+                scene_id: SceneId::new("missing-scene").expect("scene id"),
+                layer_id: LayerId::new("missing-layer").expect("layer id"),
+                opacity: 0.5,
+            }],
+        },
+    )
+    .expect_err("invalid command must be rejected in preview");
+    assert!(
+        invalid_preview.code == ErrorCode::NotFound
+            || invalid_preview.code == ErrorCode::ValidationFailed
+            || invalid_preview.code == ErrorCode::MissingInput
+    );
+
+    let applied = apply_commands(
+        &mut uow,
+        &apply_request(base.clone(), vec![set_canvas(640, 360)], "preview-undo-apply"),
+        1_200,
+    )
+    .expect("apply previewed command");
+    let undo = undo_last_command(
+        &mut uow,
+        &UndoLastCommandRequest {
+            project_id: project_id(),
+            base_revision_id: applied.revision_id.clone(),
+            idempotency_key: "preview-undo".to_owned(),
+            actor: "test".to_owned(),
+        },
+        1_300,
+    )
+    .expect("undo last command");
+    assert_eq!(undo.revision_number, 3);
+    assert_eq!(undo.parent_revision_id, applied.revision_id);
+    let undone = get_revision(&mut uow, &undo.revision_id)
+        .expect("undo revision read")
+        .expect("undo revision exists");
+    assert_eq!(undone.composition, base_composition);
+    let head_after_undo = get_project(&mut uow, &project_id())
+        .expect("project read")
+        .expect("project exists");
+    assert_eq!(head_after_undo.head_revision_id, undo.revision_id);
+    let replay = undo_last_command(
+        &mut uow,
+        &UndoLastCommandRequest {
+            project_id: project_id(),
+            base_revision_id: applied.revision_id,
+            idempotency_key: "preview-undo".to_owned(),
+            actor: "test".to_owned(),
+        },
+        1_400,
+    )
+    .expect("idempotent undo replay");
+    assert_eq!(replay.revision_id, undo.revision_id);
+}

@@ -21,10 +21,11 @@ use autov_contracts::job::RemoteOperationState;
 use autov_contracts::ports::{BlobStore, Repositories, StoredIdempotency, UnitOfWork};
 use autov_contracts::project::{
     validate_idempotency_key, AdoptPreparedArtifactsRequest, AdoptPreparedArtifactsResult,
-    ApplyCommandsRequest, CommandResult, CompositionCommand, CreateProjectRequest,
-    ForkProjectRequest, NameRevisionRequest, NamedVersion, Project, ProjectCopyResult,
-    ProjectCreateResult, ProjectOrigin, ProjectOriginKind, ProjectState, RenameProjectRequest,
-    RestoreNamedVersionRequest, Revision, SetProjectStateRequest, UpdateProjectGoalRequest,
+    ApplyCommandsRequest, ChangedObject, CommandResult, CompositionCommand, CreateProjectRequest,
+    ForkProjectRequest, NameRevisionRequest, NamedVersion, PreviewCommandsRequest,
+    PreviewCommandsResult, Project, ProjectCopyResult, ProjectCreateResult, ProjectOrigin,
+    ProjectOriginKind, ProjectState, RenameProjectRequest, RestoreNamedVersionRequest, Revision,
+    RevisionDiff, SetProjectStateRequest, UndoLastCommandRequest, UpdateProjectGoalRequest,
     VideoGoalSpec,
 };
 use serde::Serialize;
@@ -45,6 +46,20 @@ struct AdoptDigest<'a> {
     base_revision_id: &'a RevisionId,
     artifacts: &'a [autov_contracts::content::ArtifactRef],
     commands: &'a [autov_contracts::project::CompositionCommand],
+}
+
+#[derive(Serialize)]
+struct PreviewDigest<'a> {
+    project_id: &'a ProjectId,
+    base_revision_id: &'a RevisionId,
+    commands: &'a [CompositionCommand],
+}
+
+#[derive(Serialize)]
+struct UndoDigest<'a> {
+    project_id: &'a ProjectId,
+    actor: &'a str,
+    base_revision_id: &'a RevisionId,
 }
 
 pub fn create_project(
@@ -306,6 +321,250 @@ fn apply_commands_internal(
             parent_revision_id: request.base_revision_id.clone(),
             command_digest: digest,
             changed_objects: applied.changed_objects,
+        })
+    })
+}
+
+pub fn preview_commands(
+    uow: &mut dyn UnitOfWork,
+    request: &PreviewCommandsRequest,
+) -> CoreResult<PreviewCommandsResult> {
+    preview_commands_internal(uow, None, request)
+}
+
+pub fn preview_commands_with_blobs(
+    uow: &mut dyn UnitOfWork,
+    blobs: &dyn BlobStore,
+    request: &PreviewCommandsRequest,
+) -> CoreResult<PreviewCommandsResult> {
+    preview_commands_internal(uow, Some(blobs), request)
+}
+
+fn preview_commands_internal(
+    uow: &mut dyn UnitOfWork,
+    blobs: Option<&dyn BlobStore>,
+    request: &PreviewCommandsRequest,
+) -> CoreResult<PreviewCommandsResult> {
+    if request.commands.is_empty() {
+        return Err(CoreError::validation(
+            "a command batch must contain at least one command",
+        ));
+    }
+    let digest = ContentHash::new(canonical_hash(&PreviewDigest {
+        project_id: &request.project_id,
+        base_revision_id: &request.base_revision_id,
+        commands: &request.commands,
+    })?)?;
+    let detach_context = if request
+        .commands
+        .iter()
+        .any(|command| matches!(command, CompositionCommand::DetachComponent { .. }))
+    {
+        Some(resolve_detach_command_context(
+            uow,
+            blobs,
+            &request.project_id,
+            &request.base_revision_id,
+            &request.commands,
+        )?)
+    } else {
+        None
+    };
+    within_transaction(uow, |repositories| {
+        repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("project {} not found", request.project_id))
+            })?;
+        let base_revision = repositories
+            .revisions()
+            .get_revision(&request.base_revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "base revision {} not found",
+                    request.base_revision_id
+                ))
+            })?;
+        if base_revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "base revision belongs to a different project",
+            ));
+        }
+        let applied = apply_command_batch(
+            &base_revision.composition,
+            &request.commands,
+            detach_context.as_ref(),
+        )?;
+        component_packs::validate_composition_component_state(repositories, &applied.composition)?;
+        validate_composition_asset_usability(
+            repositories,
+            &request.project_id,
+            &applied.composition,
+        )?;
+        component_packs::validate_component_edit_changes(
+            repositories,
+            &base_revision.composition,
+            &applied.composition,
+        )?;
+        let before_hash = ContentHash::new(canonical_hash(&base_revision.composition)?)?;
+        let after_hash = ContentHash::new(canonical_hash(&applied.composition)?)?;
+        Ok(PreviewCommandsResult {
+            project_id: request.project_id.clone(),
+            base_revision_id: request.base_revision_id.clone(),
+            command_digest: digest,
+            diff: RevisionDiff {
+                base_revision_id: request.base_revision_id.clone(),
+                before_hash,
+                after_hash,
+                changed_objects: applied.changed_objects,
+            },
+        })
+    })
+}
+
+pub fn undo_last_command(
+    uow: &mut dyn UnitOfWork,
+    request: &UndoLastCommandRequest,
+    now_ms: i64,
+) -> CoreResult<CommandResult> {
+    validate_idempotency_key(&request.idempotency_key)?;
+    if request.actor.trim().is_empty() {
+        return Err(CoreError::validation("undo actor must not be empty"));
+    }
+    let digest = ContentHash::new(canonical_hash(&UndoDigest {
+        project_id: &request.project_id,
+        actor: &request.actor,
+        base_revision_id: &request.base_revision_id,
+    })?)?;
+    let changed_objects = vec![ChangedObject {
+        kind: "composition".to_owned(),
+        id: request.project_id.as_str().to_owned(),
+    }];
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!("project {} not found", request.project_id))
+            })?;
+        if let Some(record) = repositories.idempotency().get(
+            &request.project_id,
+            &request.actor,
+            &request.idempotency_key,
+        )? {
+            if record.request_digest != digest {
+                return Err(CoreError::idempotency_conflict(
+                    "idempotency key was reused with different undo parameters",
+                ));
+            }
+            let revision = repositories
+                .revisions()
+                .get_revision(&record.revision_id)?
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::Internal,
+                        "idempotency record references a missing revision",
+                    )
+                })?;
+            return Ok(CommandResult {
+                project_id: request.project_id.clone(),
+                revision_id: record.revision_id,
+                revision_number: revision.revision_number,
+                parent_revision_id: request.base_revision_id.clone(),
+                command_digest: digest,
+                changed_objects,
+            });
+        }
+        ensure_project_writable(&project)?;
+        if project.head_revision_id != request.base_revision_id {
+            return Err(CoreError::revision_conflict(format!(
+                "base revision {} is not project head {}",
+                request.base_revision_id, project.head_revision_id
+            )));
+        }
+        let base_revision = repositories
+            .revisions()
+            .get_revision(&request.base_revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "base revision {} not found",
+                    request.base_revision_id
+                ))
+            })?;
+        if base_revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "base revision belongs to a different project",
+            ));
+        }
+        let parent_revision_id = base_revision.parent_revision_id.clone().ok_or_else(|| {
+            CoreError::validation("the initial revision has no previous revision to undo")
+        })?;
+        let parent_revision = repositories
+            .revisions()
+            .get_revision(&parent_revision_id)?
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::MissingInput,
+                    format!("parent revision {parent_revision_id} is missing"),
+                )
+            })?;
+        if parent_revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "parent revision belongs to a different project",
+            ));
+        }
+        let new_revision_number = base_revision.revision_number.saturating_add(1);
+        let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
+        let new_revision = Revision {
+            revision_id: new_revision_id.clone(),
+            project_id: request.project_id.clone(),
+            revision_number: new_revision_number,
+            parent_revision_id: Some(request.base_revision_id.clone()),
+            composition: parent_revision.composition,
+            adopted_artifacts: base_revision.adopted_artifacts.clone(),
+            command_digest: Some(digest.clone()),
+            idempotency_key: Some(request.idempotency_key.clone()),
+            created_at_ms: now_ms,
+            actor: request.actor.clone(),
+        };
+        repositories.revisions().insert_revision(&new_revision)?;
+        record_content_usage(
+            repositories,
+            &base_revision.composition,
+            &new_revision.composition,
+            &request.project_id,
+            &new_revision_id,
+            now_ms,
+        )?;
+        let updated = repositories.projects().update_head_cas(
+            &request.project_id,
+            &request.base_revision_id,
+            project.aggregate_version,
+            &new_revision_id,
+            new_revision_number,
+            now_ms,
+        )?;
+        if !updated {
+            return Err(CoreError::revision_conflict(
+                "project head changed during undo commit",
+            ));
+        }
+        repositories.idempotency().insert(&StoredIdempotency {
+            project_id: request.project_id.clone(),
+            actor: request.actor.clone(),
+            idempotency_key: request.idempotency_key.clone(),
+            request_digest: digest.clone(),
+            revision_id: new_revision_id.clone(),
+            created_at_ms: now_ms,
+        })?;
+        Ok(CommandResult {
+            project_id: request.project_id.clone(),
+            revision_id: new_revision_id,
+            revision_number: new_revision_number,
+            parent_revision_id: request.base_revision_id.clone(),
+            command_digest: digest,
+            changed_objects,
         })
     })
 }
