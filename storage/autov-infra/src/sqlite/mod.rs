@@ -236,17 +236,32 @@ fn migrate(connection: &mut Connection) -> CoreResult<()> {
         )
         .with_stage("storage.sqlite"));
     }
-    if current_version == 21 && supported_version == 22 {
+    let mut migrated_from = current_version;
+    if migrated_from == 21 && supported_version >= 22 {
         transaction
             .execute_batch(crate::schema::MIGRATION_V21_TO_V22_SQL)
             .map_err(|error| sqlite_error("apply v21 to v22 segment cache migration", error))?;
         transaction
             .execute(
                 "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
-                params![supported_version, unix_time_ms()],
+                params![22_i64, unix_time_ms()],
             )
             .map_err(|error| sqlite_error("record schema migration", error))?;
-    } else if current_version != 0 && current_version != supported_version {
+        migrated_from = 22;
+    }
+    if migrated_from == 22 && supported_version >= 23 {
+        transaction
+            .execute_batch(crate::schema::MIGRATION_V22_TO_V23_SQL)
+            .map_err(|error| sqlite_error("apply v22 to v23 pack document migration", error))?;
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                params![23_i64, unix_time_ms()],
+            )
+            .map_err(|error| sqlite_error("record schema migration", error))?;
+        migrated_from = 23;
+    }
+    if migrated_from != 0 && migrated_from != supported_version {
         return Err(CoreError::new(
             ErrorCode::UnsupportedSchemaVersion,
             format!(

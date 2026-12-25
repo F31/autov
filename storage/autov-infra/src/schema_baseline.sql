@@ -514,6 +514,20 @@ CREATE TABLE content_component_packs (
 CREATE INDEX content_component_packs_registered_idx
     ON content_component_packs (registered_at_ms, pack_id, version);
 
+CREATE TABLE content_pack_documents (
+    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
+    pack_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    document_json TEXT NOT NULL,
+    review_ref TEXT NOT NULL,
+    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+    PRIMARY KEY (pack_kind, pack_id, version),
+    UNIQUE (content_hash)
+);
+CREATE INDEX content_pack_documents_registered_idx
+    ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);
+
 CREATE TABLE segment_cache (
     cache_key TEXT PRIMARY KEY NOT NULL CHECK (length(cache_key) = 64),
     dependency_json TEXT NOT NULL,

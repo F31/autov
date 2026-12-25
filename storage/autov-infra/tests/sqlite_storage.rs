@@ -1420,7 +1420,7 @@ fn snapshot_to_writes_a_consistent_database_copy() -> CoreResult<()> {
 }
 
 #[test]
-fn v21_schema_auto_migrates_to_v22_segment_cache() -> CoreResult<()> {
+fn v21_schema_auto_migrates_to_current_manifest_tables() -> CoreResult<()> {
     let temp = TempDir::new("sqlite-v21-to-v22-cache");
     let database_path = temp.path().join("workspace.sqlite");
     {
@@ -1439,7 +1439,6 @@ fn v21_schema_auto_migrates_to_v22_segment_cache() -> CoreResult<()> {
             .map_err(|error| database_error("create v21 schema", error))?;
     }
     let unit_of_work = SqliteUnitOfWork::open(&database_path)?;
-    assert_eq!(unit_of_work.schema_version()?, 22);
     assert_eq!(unit_of_work.schema_version()?, SCHEMA_VERSION);
     drop(unit_of_work);
     let connection = open_raw(&database_path)?;
@@ -1451,12 +1450,20 @@ fn v21_schema_auto_migrates_to_v22_segment_cache() -> CoreResult<()> {
         )
         .map_err(|error| database_error("check segment_cache table", error))?;
     assert_eq!(exists, 1);
+    let exists: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'content_pack_documents'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| database_error("check content_pack_documents table", error))?;
+    assert_eq!(exists, 1);
     let stored_version: i64 = connection
         .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
             row.get(0)
         })
         .map_err(|error| database_error("check migrated version", error))?;
-    assert_eq!(stored_version, 22);
+    assert_eq!(stored_version, i64::from(SCHEMA_VERSION));
     Ok(())
 }
 
@@ -1550,5 +1557,64 @@ fn execution_record_repository_round_trips_miss_and_hit() -> CoreResult<()> {
         assert_eq!(records, vec![base.clone(), hit.clone()]);
         Ok(())
     })?;
+    Ok(())
+}
+
+#[test]
+fn pack_document_registration_round_trips_and_rejects_same_version_variant() -> CoreResult<()> {
+    use autov_contracts::capability::FontResource;
+    use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
+    use autov_contracts::template_pack::{
+        TemplateAspectRatio, TemplatePackManifest, TEMPLATE_PACK_SCHEMA_VERSION,
+    };
+
+    let temp = TempDir::new("sqlite-pack-document");
+    let database_path = temp.path().join("workspace.sqlite");
+    let mut uow = SqliteUnitOfWork::open(&database_path)?;
+    let component = sample_component_pack()?.manifest;
+    let template = TemplatePackManifest {
+        schema_version: TEMPLATE_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-template")?,
+        version: "1.0.0".to_owned(),
+        license: component.license.clone(),
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        aspect_ratios: vec![TemplateAspectRatio {
+            width: 16,
+            height: 9,
+        }],
+        slots: component.components[0].slots.clone(),
+        layout: component.components[0].template.clone(),
+        fonts: vec![FontResource {
+            family: "Test Sans".to_owned(),
+            path: "C:/fixtures/TestSans.ttf".to_owned(),
+            sha256: hash(b"pack-document-font"),
+        }],
+        assets: Vec::new(),
+        preview: None,
+    };
+    let document =
+        RegisteredPackDocument::new_template(&template, "review:pack-template@1.0.0", NOW)?;
+    uow.transaction(&mut |repositories| {
+        repositories.content().insert_pack_document(&document)?;
+        let stored = repositories
+            .content()
+            .get_pack_document(PackDocumentKind::Template, &document.pack_id, &document.version)?
+            .expect("stored template pack");
+        assert_eq!(stored, document);
+        let listed = repositories
+            .content()
+            .list_pack_documents(PackDocumentKind::Template)?;
+        assert_eq!(listed, vec![document.clone()]);
+        Ok(())
+    })?;
+    let mut changed = template.clone();
+    changed.allowed_features.insert("other".to_owned());
+    let variant =
+        RegisteredPackDocument::new_template(&changed, "review:pack-template@1.0.0", NOW + 1)?;
+    assert_ne!(variant.content_hash, document.content_hash);
+    let error = uow
+        .transaction(&mut |repositories| repositories.content().insert_pack_document(&variant))
+        .expect_err("same pack version with different content must be rejected");
+    assert!(error.to_string().contains("UNIQUE") || error.to_string().contains("constraint"));
     Ok(())
 }

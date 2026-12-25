@@ -4,6 +4,7 @@ use crate::capability::{
     SourceFetchRequest, SourceFetchResult,
 };
 use crate::component_pack::RegisteredComponentPack;
+use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::content::{
     Artifact, ArtifactRef, Asset, AssetRelation, AssetUsage, ContentHash, ContentRetentionRoot,
     ImportReport, ImportSession, KnowledgeEntry, Representation, RetentionRootKind,
@@ -290,6 +291,17 @@ pub trait ContentRepository {
     ) -> CoreResult<Option<RegisteredComponentPack>>;
     fn list_component_packs(&mut self) -> CoreResult<Vec<RegisteredComponentPack>>;
     fn insert_component_pack(&mut self, pack: &RegisteredComponentPack) -> CoreResult<()>;
+    fn get_pack_document(
+        &mut self,
+        kind: PackDocumentKind,
+        pack_id: &PackId,
+        version: &str,
+    ) -> CoreResult<Option<RegisteredPackDocument>>;
+    fn list_pack_documents(
+        &mut self,
+        kind: PackDocumentKind,
+    ) -> CoreResult<Vec<RegisteredPackDocument>>;
+    fn insert_pack_document(&mut self, document: &RegisteredPackDocument) -> CoreResult<()>;
     fn get_representation(&mut self, representation_id: &str)
         -> CoreResult<Option<Representation>>;
     fn list_representations(&mut self, asset_id: &AssetId) -> CoreResult<Vec<Representation>>;

@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 22;
+pub const SCHEMA_VERSION: u32 = 23;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -43,6 +43,22 @@ CREATE TABLE job_execution_records (
     PRIMARY KEY (job_id, node_id, attempt_no, lease_epoch, actual_cache_hit)
 );
 CREATE INDEX job_execution_records_job_idx ON job_execution_records (job_id, recorded_at_ms);
+";
+
+pub(crate) const MIGRATION_V22_TO_V23_SQL: &str = "
+CREATE TABLE content_pack_documents (
+    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
+    pack_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    document_json TEXT NOT NULL,
+    review_ref TEXT NOT NULL,
+    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+    PRIMARY KEY (pack_kind, pack_id, version),
+    UNIQUE (content_hash)
+);
+CREATE INDEX content_pack_documents_registered_idx
+    ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);
 ";
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
@@ -89,7 +105,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("count schema tables");
-        assert_eq!(table_count, 41, "schema_migrations plus 40 active tables");
+        assert_eq!(table_count, 42, "schema_migrations plus 41 active tables");
 
         let asset_kind_column: i64 = connection
             .query_row(
@@ -112,6 +128,7 @@ mod tests {
             "project_proposals",
             "project_proposal_adoptions",
             "content_component_packs",
+            "content_pack_documents",
             "content_retention_roots",
             "job_remote_operations",
             "delivery_acceptance_reports",

@@ -24,6 +24,7 @@ pub mod knowledge;
 pub mod plan;
 pub mod plan_observation;
 pub mod plan_support;
+pub mod pack_documents;
 pub mod policy;
 pub mod project;
 pub mod project_cards;

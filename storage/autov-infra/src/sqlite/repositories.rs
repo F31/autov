@@ -13,6 +13,7 @@ use crate::error::sqlite_error;
 use autov_contracts::capability::CapabilityRegistrySnapshot;
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
+use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use autov_contracts::composition::Composition;
 use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef,
@@ -1592,6 +1593,68 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 ],
             )
             .map_err(|error| sqlite_error("insert component pack", error))?;
+        Ok(())
+    }
+
+    fn get_pack_document(
+        &mut self,
+        kind: PackDocumentKind,
+        pack_id: &PackId,
+        version: &str,
+    ) -> CoreResult<Option<RegisteredPackDocument>> {
+        self.transaction
+            .query_row(
+                "SELECT pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+                 FROM content_pack_documents
+                 WHERE pack_kind = ?1 AND pack_id = ?2 AND version = ?3",
+                params![kind.as_str(), pack_id.as_str(), version],
+                pack_document_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read pack document", error))
+    }
+
+    fn list_pack_documents(
+        &mut self,
+        kind: PackDocumentKind,
+    ) -> CoreResult<Vec<RegisteredPackDocument>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+                 FROM content_pack_documents
+                 WHERE pack_kind = ?1
+                 ORDER BY registered_at_ms, pack_id, version",
+            )
+            .map_err(|error| sqlite_error("prepare pack document list", error))?;
+        let rows = statement
+            .query_map(params![kind.as_str()], pack_document_from_row)
+            .map_err(|error| sqlite_error("query pack document list", error))?;
+        let mut documents = Vec::new();
+        for row in rows {
+            documents.push(row.map_err(|error| sqlite_error("read pack document row", error))?);
+        }
+        Ok(documents)
+    }
+
+    fn insert_pack_document(&mut self, document: &RegisteredPackDocument) -> CoreResult<()> {
+        document.validate()?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_pack_documents (
+                    pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    document.kind.as_str(),
+                    document.pack_id.as_str(),
+                    document.version.as_str(),
+                    document.content_hash.as_str(),
+                    document.manifest_json.as_str(),
+                    document.review_ref.as_str(),
+                    document.registered_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert pack document", error))?;
         Ok(())
     }
 
@@ -4563,4 +4626,26 @@ impl ExecutionRecordRepository for SqliteRepositories<'_, '_> {
         }
         Ok(records)
     }
+}
+
+fn pack_document_from_row(
+    row: &rusqlite::Row<'_>,
+) -> rusqlite::Result<RegisteredPackDocument> {
+    let kind = match row.get::<_, String>(0)?.as_str() {
+        "template" => PackDocumentKind::Template,
+        "brand" => PackDocumentKind::Brand,
+        "scenario_kit" => PackDocumentKind::ScenarioKit,
+        _ => return Err(rusqlite::Error::InvalidQuery),
+    };
+    let pack_id = PackId::new(row.get::<_, String>(1)?).map_err(|_| rusqlite::Error::InvalidQuery)?;
+    Ok(RegisteredPackDocument {
+        kind,
+        pack_id,
+        version: row.get(2)?,
+        content_hash: ContentHash::new(row.get::<_, String>(3)?)
+            .map_err(|_| rusqlite::Error::InvalidQuery)?,
+        manifest_json: row.get(4)?,
+        review_ref: row.get(5)?,
+        registered_at_ms: row.get(6)?,
+    })
 }

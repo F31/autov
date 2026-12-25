@@ -26,6 +26,7 @@ pub mod ids;
 pub mod illustration;
 pub mod job;
 pub mod observation;
+pub mod pack_document;
 pub mod plan;
 pub mod policy;
 pub mod ports;
