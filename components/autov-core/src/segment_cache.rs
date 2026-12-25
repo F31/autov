@@ -155,12 +155,22 @@ pub fn manifest_for_node(
         return Ok(None);
     };
     let mut refs = Vec::new();
+    let mut segment_spec_hash_value = None;
     if let NodeParameters::RenderScene2D { spec } = &node.parameters {
         for font in &spec.fonts {
             refs.push(DependencyRef {
                 kind: "font".to_owned(),
                 id: font.family.clone(),
                 content_hash: font.sha256.clone(),
+            });
+        }
+        let (value, assets) = segment_spec_hash(spec)?;
+        segment_spec_hash_value = Some(value);
+        for (asset_id, content_hash) in assets {
+            refs.push(DependencyRef {
+                kind: "asset".to_owned(),
+                id: asset_id,
+                content_hash,
             });
         }
     }
@@ -196,12 +206,11 @@ pub fn manifest_for_node(
             }
         }
     }
-    let spec_hash = if let NodeParameters::RenderScene2D { spec } = &node.parameters {
-        segment_spec_hash(spec)?
-    } else {
-        ContentHash::new(autov_contracts::canonical::canonical_hash(
+    let spec_hash = match segment_spec_hash_value {
+        Some(value) => value,
+        None => ContentHash::new(autov_contracts::canonical::canonical_hash(
             &node.parameters,
-        )?)?
+        )?)?,
     };
     Ok(Some(DependencyManifest {
         schema_version: 1,
@@ -216,7 +225,9 @@ pub fn manifest_for_node(
     }))
 }
 
-fn segment_spec_hash(spec: &autov_contracts::capability::RenderSpec) -> CoreResult<ContentHash> {
+fn segment_spec_hash(
+    spec: &autov_contracts::capability::RenderSpec,
+) -> CoreResult<(ContentHash, Vec<(String, ContentHash)>)> {
     let mut scene_ids = BTreeSet::new();
     let mut placements = Vec::new();
     for placement in &spec.timeline.placements {
@@ -235,8 +246,12 @@ fn segment_spec_hash(spec: &autov_contracts::capability::RenderSpec) -> CoreResu
         .retain(|scene| scene_ids.contains(&scene.id));
     let mut timeline = spec.timeline.clone();
     timeline.placements = placements;
-    Ok(ContentHash::new(
-        autov_contracts::canonical::canonical_hash(&(
+    let assets = crate::content_refs::composition_asset_refs(&composition)
+        .into_iter()
+        .map(|asset| (asset.asset_id.as_str().to_owned(), asset.content_hash))
+        .collect();
+    Ok((
+        ContentHash::new(autov_contracts::canonical::canonical_hash(&(
             spec.schema_version,
             &composition,
             &timeline,
@@ -245,8 +260,9 @@ fn segment_spec_hash(spec: &autov_contracts::capability::RenderSpec) -> CoreResu
             spec.width,
             spec.height,
             &spec.fonts,
-        ))?,
-    )?)
+        ))?)?,
+        assets,
+    ))
 }
 
 impl SegmentCache {
