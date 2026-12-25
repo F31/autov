@@ -200,12 +200,16 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 timing.audio_timing.presentation.end_sample_exclusive,
                 audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
             );
-            let mut audio_inputs: Vec<(&str, i32)> =
-                vec![(audio_input_path, request.audio_gain_db.unwrap_or(0))];
+            let mut audio_inputs: Vec<(&str, i32, Option<u64>)> =
+                vec![(audio_input_path, request.audio_gain_db.unwrap_or(0), None)];
             for extra in &request.audio_mix_inputs {
-                audio_inputs.push((extra.path.as_str(), extra.gain_db));
+                audio_inputs.push((
+                    extra.path.as_str(),
+                    extra.gain_db,
+                    extra.source_first_sample,
+                ));
             }
-            for (path, _) in &audio_inputs {
+            for (path, _, _) in &audio_inputs {
                 args.extend([os_arg("-i"), os_arg(path)]);
             }
             args.extend([os_arg("-map"), os_arg("0:v:0")]);
@@ -215,12 +219,20 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             } else {
                 let mut graph = String::new();
                 let mut labels = Vec::new();
-                for (index, (_, gain)) in audio_inputs.iter().enumerate() {
+                for (index, (_, gain, source_first)) in audio_inputs.iter().enumerate() {
+                    let start =
+                        source_first.unwrap_or(timing.audio_timing.presentation.first_sample);
+                    let end = start
+                        .checked_add(timing.audio_timing.presentation.sample_count)
+                        .ok_or_else(|| {
+                            CoreError::validation("audio mix source sample range overflows")
+                                .with_stage(COMPOSE_STAGE)
+                        })?;
                     graph.push_str(&format!(
                         "[{}:a:0]atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS,volume={gain}dB[a{index}];",
                         index + 1,
-                        timing.audio_timing.presentation.first_sample,
-                        timing.audio_timing.presentation.end_sample_exclusive
+                        start,
+                        end
                     ));
                     labels.push(format!("[a{index}]"));
                 }
@@ -664,6 +676,19 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                     "audio_mix_inputs gain_db must be between -96 and 24 dB",
                 )
                 .with_stage(COMPOSE_STAGE));
+            }
+            if let Some(source_first) = input.source_first_sample {
+                let count = request
+                    .mux_timing
+                    .as_ref()
+                    .map(|timing| timing.audio_timing.presentation.sample_count)
+                    .unwrap_or(0);
+                if source_first.checked_add(count).is_none() {
+                    return Err(
+                        CoreError::validation("audio mix source sample range overflows")
+                            .with_stage(COMPOSE_STAGE),
+                    );
+                }
             }
         }
     } else if request.audio_gain_db.is_some()

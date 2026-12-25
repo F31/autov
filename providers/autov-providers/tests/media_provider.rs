@@ -865,6 +865,7 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         audio_mix_inputs: vec![MediaAudioInput {
             path: wav_path.to_string_lossy().into_owned(),
             gain_db: -6,
+            source_first_sample: Some(20_000),
         }],
 
         audio_fade_in_samples: None,
@@ -881,15 +882,18 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         .iter()
         .position(|sample| sample.unsigned_abs() > 8_000)
         .expect("mixed pulse must exist");
-    assert_eq!(first_pulse, 24_000, "amix must preserve sample alignment");
+    assert_eq!(
+        first_pulse, 4_000,
+        "amix source offset must shift its pulse"
+    );
     let peak = decoded
         .iter()
         .map(|sample| sample.unsigned_abs())
         .max()
         .expect("mixed peak");
     assert!(
-        peak > 20_000,
-        "two -6 dB pulses must mix above 20000, got {peak}"
+        (10_000..=18_000).contains(&peak),
+        "two -6 dB pulses must mix near 14000, got {peak}"
     );
 }
 
@@ -914,7 +918,10 @@ fn real_ffmpeg_compose_applies_sample_accurate_audio_fade_in() {
         .expect("render 20 real frames for fade");
     let wav_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../experiments/g02_media/fixtures/pulses-48k-2s.wav");
-    assert!(wav_path.is_file(), "G02 pulse WAV fixture missing: {wav_path:?}");
+    assert!(
+        wav_path.is_file(),
+        "G02 pulse WAV fixture missing: {wav_path:?}"
+    );
     let samples = autov_contracts::time::SampleRange {
         first_sample: 0,
         end_sample_exclusive: 31_600,
