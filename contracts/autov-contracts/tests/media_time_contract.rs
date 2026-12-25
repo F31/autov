@@ -4,7 +4,8 @@ use autov_contracts::media_time::{
     audio_delay_compensation, mux_timestamp_plan, segment_time_grid,
 };
 use autov_contracts::time::{
-    compare_time, sample_range, Fps, FrameRange, RationalTime, SampleRange, TimeError, TimeInterval,
+    compare_time, map_sample_time_to_vfr_frame, sample_range, DisplayFrame, Fps, FrameRange,
+    RationalTime, SampleRange, TimeError, TimeInterval,
 };
 use std::cmp::Ordering;
 
@@ -167,4 +168,31 @@ fn empty_segments_negative_times_and_timestamp_overflow_are_rejected() {
         ),
         Err(TimeError::Overflow)
     );
+}
+
+#[test]
+fn vfr_display_intervals_map_to_the_g02_30000_fps_target_sequence() {
+    let pts_ticks = [
+        0_i64, 1000, 2000, 4000, 5000, 6000, 8000, 9000, 10000, 12000, 13000, 14000, 16000,
+    ];
+    let frames: Vec<DisplayFrame> = pts_ticks
+        .iter()
+        .enumerate()
+        .map(|(index, ticks)| DisplayFrame {
+            pts: rt(*ticks, 1, 30_000),
+            display_end: rt(
+                pts_ticks.get(index + 1).copied().unwrap_or(17_000),
+                1,
+                30_000,
+            ),
+        })
+        .collect();
+    let expected = [0_usize, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 8, 9, 10, 11, 11];
+    for (index, expected_source) in expected.iter().enumerate() {
+        let target = rt(i64::try_from(index).expect("index") * 1000, 1, 30_000);
+        assert_eq!(
+            map_sample_time_to_vfr_frame(&frames, target).expect("VFR mapping"),
+            *expected_source
+        );
+    }
 }
