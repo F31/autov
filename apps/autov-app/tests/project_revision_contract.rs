@@ -805,10 +805,7 @@ fn dsl_preview_uses_normal_command_validation_and_never_writes() {
     .expect_err("unresolved cue must fail");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
     assert_eq!(
-        error
-            .details
-            .as_ref()
-            .expect("details")["diagnostics"][0]["pointer"],
+        error.details.as_ref().expect("details")["diagnostics"][0]["pointer"],
         "/cues/0"
     );
     let after_error = get_project(&mut uow, &project_id())

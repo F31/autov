@@ -24,9 +24,7 @@ use autov_contracts::ids::{
 };
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
-use autov_contracts::pack_document::{
-    PackDocumentKind, UpgradePackRequest,
-};
+use autov_contracts::pack_document::{PackDocumentKind, UpgradePackRequest};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
     NameRevisionRequest, PreviewCommandsRequest, ProjectState, RenameProjectRequest,

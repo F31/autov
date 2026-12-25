@@ -6,15 +6,11 @@
 //! being silently interpreted or partially applied.
 
 use crate::project::preview_commands_with_blobs;
-use autov_contracts::composition_dsl::{
-    CompositionDslDiagnostic, COMPOSITION_DSL_SCHEMA_VERSION,
-};
+use autov_contracts::composition_dsl::{CompositionDslDiagnostic, COMPOSITION_DSL_SCHEMA_VERSION};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ProjectId, RevisionId};
 use autov_contracts::ports::{BlobStore, UnitOfWork};
-use autov_contracts::project::{
-    CompositionCommand, PreviewCommandsRequest, PreviewCommandsResult,
-};
+use autov_contracts::project::{CompositionCommand, PreviewCommandsRequest, PreviewCommandsResult};
 use serde_json::Value;
 
 pub fn parse_composition_dsl(source: &str) -> CoreResult<Vec<CompositionCommand>> {
@@ -96,7 +92,9 @@ pub fn parse_composition_dsl(source: &str) -> CoreResult<Vec<CompositionCommand>
                 pointer: format!("/{key}"),
                 code: "unknown_field".to_owned(),
                 message: format!("unknown composition DSL field {key:?}"),
-                suggestion: Some("remove the field; arbitrary code/expressions are not allowed".to_owned()),
+                suggestion: Some(
+                    "remove the field; arbitrary code/expressions are not allowed".to_owned(),
+                ),
             }),
         }
     }
@@ -113,10 +111,9 @@ pub fn parse_composition_dsl(source: &str) -> CoreResult<Vec<CompositionCommand>
             for (index, value) in values.iter().enumerate() {
                 match serde_json::from_value::<CompositionCommand>(value.clone()) {
                     Ok(command) => commands.push(command),
-                    Err(error) => diagnostics.push(serde_diagnostic(
-                        &format!("/commands/{index}"),
-                        &error,
-                    )),
+                    Err(error) => {
+                        diagnostics.push(serde_diagnostic(&format!("/commands/{index}"), &error))
+                    }
                 }
             }
         }

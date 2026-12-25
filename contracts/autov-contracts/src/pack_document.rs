@@ -295,12 +295,7 @@ fn diff_json(
             if old_items.len() == new_items.len() =>
         {
             for (index, (old_value, new_value)) in old_items.iter().zip(new_items).enumerate() {
-                diff_json(
-                    &format!("{pointer}/{index}"),
-                    old_value,
-                    new_value,
-                    output,
-                );
+                diff_json(&format!("{pointer}/{index}"), old_value, new_value, output);
             }
         }
         _ if old != new => output.push(if pointer.is_empty() {
