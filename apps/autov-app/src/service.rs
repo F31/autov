@@ -766,6 +766,23 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::PreviewCommands(request) => {
+                let blobs = self.blob_store()?;
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::CommandsPreviewed(project::preview_commands_with_blobs(
+                    &mut uow,
+                    &blobs,
+                    &request,
+                )?))
+            }
+            HostRequest::UndoLastCommand(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::CommandsUndone(project::undo_last_command(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
             HostRequest::PreviewComponentDetach(request) => {
                 let mut uow = self.open_uow()?;
                 let blobs = self.blob_store()?;

@@ -26,8 +26,8 @@ use autov_contracts::job::{Job, JobState};
 use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
-    NameRevisionRequest, ProjectState, RenameProjectRequest, RestoreNamedVersionRequest,
-    SetProjectStateRequest, VideoGoalSpec,
+    NameRevisionRequest, PreviewCommandsRequest, ProjectState, RenameProjectRequest,
+    RestoreNamedVersionRequest, SetProjectStateRequest, UndoLastCommandRequest, VideoGoalSpec,
 };
 use autov_contracts::project_backup::{
     ProjectBackup, ProjectBackupRequest, RestoreProjectBackupRequest,
@@ -220,6 +220,7 @@ fn execute(
         "delivery" => execute_delivery(client, parsed),
         "jobs" => execute_jobs(client, parsed),
         "apply" => execute_apply(client, parsed),
+        "undo" => execute_undo_command(client, parsed),
         "render" => execute_render(client, parsed),
         "preview" => execute_preview(client, parsed),
         "probe" => execute_probe(client, parsed),
@@ -1015,6 +1016,14 @@ fn execute_apply(
         }
     };
     let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    if parsed.flag("--preview") {
+        let response = client.request(&HostRequest::PreviewCommands(PreviewCommandsRequest {
+            project_id: project,
+            base_revision_id,
+            commands,
+        }))?;
+        return print_response(response);
+    }
     let key = match parsed.single("--key")? {
         Some(key) => key.to_owned(),
         None => {
@@ -1035,6 +1044,48 @@ fn execute_apply(
         actor: actor.to_owned(),
     };
     let response = client.request(&HostRequest::ApplyCommands(request))?;
+    print_response(response)
+}
+
+fn execute_undo_command(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let project = ProjectId::new(parsed.required("--project")?)?;
+    let base_revision_id = match parsed.single("--base")? {
+        Some(base) => RevisionId::new(base)?,
+        None => {
+            let response = client.request(&HostRequest::ProjectGet {
+                project_id: project.clone(),
+            })?;
+            match response {
+                HostResponse::Project(Some(project)) => project.head_revision_id,
+                HostResponse::Project(None) => {
+                    return Err(format!("project {project} not found").into())
+                }
+                other => return reject_unexpected(other),
+            }
+        }
+    };
+    let actor = parsed.single("--actor")?.unwrap_or(DEFAULT_ACTOR);
+    let key = match parsed.single("--key")? {
+        Some(key) => key.to_owned(),
+        None => {
+            let input = format!(
+                "{}:{}:{}",
+                project.as_str(),
+                base_revision_id.as_str(),
+                actor
+            );
+            format!("undo-{}", &sha256_hex(input.as_bytes())[..16])
+        }
+    };
+    let response = client.request(&HostRequest::UndoLastCommand(UndoLastCommandRequest {
+        project_id: project,
+        base_revision_id,
+        idempotency_key: key,
+        actor: actor.to_owned(),
+    }))?;
     print_response(response)
 }
 
