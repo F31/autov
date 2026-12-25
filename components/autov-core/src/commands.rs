@@ -359,6 +359,59 @@ fn apply_one(
             });
             changed.push(changed_object("overlay_layer", layer_id));
         }
+        CompositionCommand::AddOverlayMagnify {
+            scene_id,
+            source_layer_id,
+            layer_id,
+            scale,
+            clip_rect,
+        } => {
+            if !scale.is_finite() || *scale <= 0.0 {
+                return Err(CoreError::validation(
+                    "overlay magnify scale must be positive and finite",
+                ));
+            }
+            if let Some(clip_rect) = clip_rect {
+                clip_rect.validate()?;
+            }
+            let scene = composition
+                .scenes
+                .iter_mut()
+                .find(|scene| &scene.id == scene_id)
+                .ok_or_else(|| CoreError::not_found(format!("scene {scene_id} not found")))?;
+            let source = scene
+                .layers
+                .iter()
+                .find(|layer| &layer.id == source_layer_id)
+                .cloned()
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("magnify source layer {source_layer_id} not found"))
+                })?;
+            if source.parent.is_some() {
+                return Err(CoreError::validation(
+                    "magnify source layer must be top-level to preserve canvas coordinates",
+                ));
+            }
+            if scene.layers.iter().any(|layer| &layer.id == layer_id) {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    format!("layer {layer_id} already exists"),
+                ));
+            }
+            let mut transform = source.transform;
+            transform.scale_x *= *scale;
+            transform.scale_y *= *scale;
+            scene.layers.push(autov_contracts::composition::Layer {
+                id: layer_id.clone(),
+                parent: None,
+                transform,
+                opacity: source.opacity,
+                content: source.content,
+                clip_rect: *clip_rect,
+                overlay_role: Some(autov_contracts::overlay::OverlayRole::Magnify),
+            });
+            changed.push(changed_object("overlay_layer", layer_id));
+        }
         CompositionCommand::AddAnimation {
             scene_id,
             animation,

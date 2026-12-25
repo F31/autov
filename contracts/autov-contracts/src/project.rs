@@ -399,6 +399,13 @@ pub enum CompositionCommand {
         color: crate::composition::Color,
         corner_radius: f32,
     },
+    AddOverlayMagnify {
+        scene_id: SceneId,
+        source_layer_id: LayerId,
+        layer_id: LayerId,
+        scale: f32,
+        clip_rect: Option<crate::overlay::NormalizedRect>,
+    },
     AddAnimation {
         scene_id: SceneId,
         animation: Animation,

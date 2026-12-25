@@ -1672,6 +1672,43 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
     )
     .expect_err("AddOverlayRect only supports mask and highlight");
     assert_eq!(invalid_rect.code, ErrorCode::ValidationFailed);
+    let magnify_clip = autov_contracts::overlay::NormalizedRect {
+        x: 0.2,
+        y: 0.2,
+        width: 0.6,
+        height: 0.6,
+    };
+    let magnified = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::AddOverlayMagnify {
+            scene_id: scene_id.clone(),
+            source_layer_id: LayerId::new("base-title")?,
+            layer_id: LayerId::new("magnify-1")?,
+            scale: 2.0,
+            clip_rect: Some(magnify_clip),
+        }],
+    )?;
+    let source_layer = &magnified.composition.scenes[0].layers[0];
+    let magnify_layer = &magnified.composition.scenes[0].layers[1];
+    assert_eq!(source_layer, &before_layer);
+    assert_eq!(magnify_layer.overlay_role, Some(OverlayRole::Magnify));
+    assert_eq!(magnify_layer.content, source_layer.content);
+    assert_eq!(magnify_layer.clip_rect, Some(magnify_clip));
+    assert_eq!(magnify_layer.transform.scale_x, source_layer.transform.scale_x * 2.0);
+    assert_eq!(magnify_layer.transform.scale_y, source_layer.transform.scale_y * 2.0);
+    assert_eq!(magnify_layer.opacity, source_layer.opacity);
+    let invalid_magnify = apply_composition_commands(
+        &setup.composition,
+        &[CompositionCommand::AddOverlayMagnify {
+            scene_id: scene_id.clone(),
+            source_layer_id: LayerId::new("base-title")?,
+            layer_id: LayerId::new("magnify-bad")?,
+            scale: 0.0,
+            clip_rect: None,
+        }],
+    )
+    .expect_err("zero magnify scale must fail");
+    assert_eq!(invalid_magnify.code, ErrorCode::ValidationFailed);
 
     let moved = apply_composition_commands(
         &added.composition,

@@ -333,4 +333,10 @@ test("inverseTimelineCommands removes an added overlay rect", () => {
   assert.equal(inverseTimelineCommands([{
     command: "add_overlay_rect", scene_id: "scene-1"
   }], comp), null);
+  assert.deepEqual(inverseTimelineCommands([{
+    command: "add_overlay_magnify", scene_id: "scene-1", layer_id: "magnify-1"
+  }], comp), [{ command: "remove_layer", scene_id: "scene-1", layer_id: "magnify-1" }]);
+  assert.equal(inverseTimelineCommands([{
+    command: "add_overlay_magnify", scene_id: "scene-1"
+  }], comp), null);
 });
