@@ -421,6 +421,176 @@ fn single_rendered_frame_path(frames: &RenderedFrames, frame_index: u64) -> Core
     Ok(Path::new(&frames.output_dir).join(file_name))
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct CachedRenderSegment {
+    first_frame: u64,
+    frame_count: u64,
+    width: u32,
+    height: u32,
+    frame_hashes: Vec<ContentHash>,
+}
+
+fn materialize_cached_render_segment(
+    blobs: &dyn BlobStore,
+    manifest_content_hash: &ContentHash,
+    stage_dir: &Path,
+    spec: &autov_contracts::capability::RenderSpec,
+) -> CoreResult<Option<RenderedFrames>> {
+    let manifest_path = blobs.path_for(manifest_content_hash)?;
+    let bytes = fs::read(&manifest_path).map_err(io_error)?;
+    let cached: CachedRenderSegment = serde_json::from_slice(&bytes).map_err(|error| {
+        CoreError::new(
+            ErrorCode::WorkerFailed,
+            format!("cached render segment manifest is invalid: {error}"),
+        )
+    })?;
+    if cached.first_frame != spec.frame_range.first_frame
+        || cached.frame_count != spec.frame_range.frame_count
+        || cached.width != spec.width
+        || cached.height != spec.height
+        || cached.frame_hashes.len() as u64 != cached.frame_count
+    {
+        return Ok(None);
+    }
+    let output_dir = stage_dir.join("cached-segment-frames");
+    fs::create_dir_all(&output_dir).map_err(io_error)?;
+    for (offset, content_hash) in cached.frame_hashes.iter().enumerate() {
+        let frame_index = cached
+            .first_frame
+            .checked_add(u64::try_from(offset).unwrap_or(u64::MAX))
+            .ok_or_else(|| CoreError::validation("cached render frame index overflow"))?;
+        let source = blobs.path_for(content_hash)?;
+        let destination = output_dir.join(format!("frame_{frame_index:06}.png"));
+        fs::copy(&source, &destination).map_err(io_error)?;
+    }
+    Ok(Some(RenderedFrames {
+        output_dir: output_dir.to_string_lossy().into_owned(),
+        frame_pattern: "frame_%06d.png".to_owned(),
+        first_frame: cached.first_frame,
+        frame_count: cached.frame_count,
+        width: cached.width,
+        height: cached.height,
+    }))
+}
+
+fn store_render_segment_cache(
+    uow: &mut dyn UnitOfWork,
+    blobs: &mut dyn BlobStore,
+    clock: &dyn Clock,
+    task: &NodeTask<'_>,
+    manifest: &autov_contracts::plan::DependencyManifest,
+    frames: &RenderedFrames,
+) -> CoreResult<Option<ContentHash>> {
+    let mut frame_paths = Vec::with_capacity(usize::try_from(frames.frame_count).unwrap_or(0));
+    for offset in 0..frames.frame_count {
+        let frame_index = frames
+            .first_frame
+            .checked_add(offset)
+            .ok_or_else(|| CoreError::validation("render cache frame index overflow"))?;
+        let frame_path = single_rendered_frame_path(frames, frame_index)?;
+        if !frame_path.is_file() {
+            return Ok(None);
+        }
+        frame_paths.push(frame_path);
+    }
+    let mut frame_hashes = Vec::with_capacity(usize::try_from(frames.frame_count).unwrap_or(0));
+    for frame_path in &frame_paths {
+        let committed = blobs.put_file(frame_path)?;
+        frame_hashes.push(committed.content_hash);
+    }
+    let manifest_path = task.stage_dir.join("render-segment-cache.json");
+    let manifest_json = serde_json::to_vec(&CachedRenderSegment {
+        first_frame: frames.first_frame,
+        frame_count: frames.frame_count,
+        width: frames.width,
+        height: frames.height,
+        frame_hashes,
+    })
+    .map_err(|error| {
+        CoreError::new(
+            ErrorCode::WorkerFailed,
+            format!("render segment cache manifest could not serialize: {error}"),
+        )
+    })?;
+    fs::write(&manifest_path, manifest_json).map_err(io_error)?;
+    let committed = blobs.put_file(&manifest_path)?;
+    let artifact_id = autov_contracts::ids::ArtifactId::new(format!(
+        "artifact-seg-{}",
+        &committed.content_hash.as_str()[..16]
+    ))?;
+    let artifact = Artifact {
+        artifact_id: artifact_id.clone(),
+        content_hash: committed.content_hash.clone(),
+        media_type: "application/json".to_owned(),
+        byte_len: committed.byte_len,
+        kind: ArtifactKind::Other,
+        created_at_ms: clock.now_ms(),
+    };
+    let entry = autov_contracts::ports::StoredSegmentCacheEntry {
+        cache_key: manifest.cache_key()?,
+        dependency_json: autov_contracts::canonical::canonical_json(manifest)?,
+        job_id: task.claim.job_id.clone(),
+        artifact_id,
+        content_hash: committed.content_hash.clone(),
+        plan_node_id: task.node.node_id.clone(),
+        created_at_ms: clock.now_ms(),
+    };
+    within_transaction(uow, |repositories| {
+        if repositories
+            .content()
+            .get_artifact(&artifact.artifact_id)?
+            .is_none()
+        {
+            repositories.content().insert_artifact(&artifact)?;
+        }
+        repositories.segment_cache().insert_segment_cache(&entry)
+    })?;
+    Ok(Some(committed.content_hash))
+}
+
+fn record_node_cache_audit(
+    uow: &mut dyn UnitOfWork,
+    task: &NodeTask<'_>,
+    manifest: &autov_contracts::plan::DependencyManifest,
+    content_hash: &ContentHash,
+    cache_hit: bool,
+    now_ms: i64,
+) -> CoreResult<()> {
+    let provider = task
+        .plan
+        .contract
+        .node_bindings
+        .get(&task.node.node_id)
+        .map(|binding| binding.provider_id.clone())
+        .unwrap_or_else(|| "worker".to_owned());
+    let record = autov_contracts::job::ExecutionRecord {
+        job_id: task.claim.job_id.clone(),
+        plan_hash: task.plan.canonical_plan_hash.clone(),
+        node_id: task.node.node_id.clone(),
+        attempt_no: task.claim.attempt_no,
+        lease_epoch: task.claim.lease_epoch,
+        actual_provider: provider,
+        actual_route: if cache_hit { "cache" } else { "local" }.to_owned(),
+        actual_cache_hit: cache_hit,
+        input_output_hashes: manifest
+            .refs
+            .iter()
+            .map(|reference| reference.content_hash.clone())
+            .chain(std::iter::once(content_hash.clone()))
+            .collect(),
+        actual_duration_ms: if cache_hit { Some(0) } else { None },
+        resource_use: None,
+        billed_or_unknown_cost: 0,
+        cost_unknown: false,
+        diagnostic_refs: Vec::new(),
+    };
+    within_transaction(uow, |repositories| {
+        repositories
+            .execution_records()
+            .insert_execution_record(&record, now_ms)
+    })
+}
+
 fn combine_rendered_segments(
     segments: &[RenderedFrames],
     stage_dir: &Path,
@@ -489,7 +659,7 @@ fn execute_node(
     providers: &Providers,
     blobs: &mut dyn BlobStore,
     clock: &dyn Clock,
-    _uow: &mut dyn UnitOfWork,
+    uow: &mut dyn UnitOfWork,
     task: &NodeTask<'_>,
     rendered: &mut Vec<RenderedFrames>,
     cancel: &CancelToken,
@@ -515,6 +685,36 @@ fn execute_node(
                     ErrorCode::UnsupportedOperation,
                     "a preview plan must be a single final render node for exactly one frame",
                 ));
+            }
+            let segment_manifest = if task.purpose == PlanPurpose::Production {
+                crate::segment_cache::manifest_for_node(task.plan, &task.node.node_id)?
+            } else {
+                None
+            };
+            if let Some(manifest) = &segment_manifest {
+                let cache_key = manifest.cache_key()?;
+                let cached = within_transaction(uow, |repositories| {
+                    repositories.segment_cache().get_segment_cache(&cache_key)
+                })?;
+                if let Some(entry) = cached {
+                    if let Some(cached_frames) = materialize_cached_render_segment(
+                        blobs,
+                        &entry.content_hash,
+                        stage_dir,
+                        spec,
+                    )? {
+                        record_node_cache_audit(
+                            uow,
+                            task,
+                            manifest,
+                            &entry.content_hash,
+                            true,
+                            clock.now_ms(),
+                        )?;
+                        rendered.push(cached_frames);
+                        return Ok(NodeExecution::Intermediate);
+                    }
+                }
             }
             let frames = providers
                 .renderer
@@ -543,6 +743,20 @@ fn execute_node(
                     created_at_ms: clock.now_ms(),
                 };
                 return Ok(NodeExecution::Final { artifact });
+            }
+            if let Some(manifest) = &segment_manifest {
+                if let Some(audit_content_hash) =
+                    store_render_segment_cache(uow, blobs, clock, task, manifest, &frames)?
+                {
+                    record_node_cache_audit(
+                        uow,
+                        task,
+                        manifest,
+                        &audit_content_hash,
+                        false,
+                        clock.now_ms(),
+                    )?;
+                }
             }
             rendered.push(frames);
             Ok(NodeExecution::Intermediate)

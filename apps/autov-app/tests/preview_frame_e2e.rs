@@ -556,5 +556,92 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         assert!(!render_hit.created);
         assert_eq!(render_hit.job.job_id, render_started.job.job_id);
         assert_eq!(render_hit.job.state, JobState::Succeeded);
+
+        let changed = match client
+            .request(&HostRequest::ApplyCommands(ApplyCommandsRequest {
+                project_id: project_id.clone(),
+                base_revision_id: applied.revision_id.clone(),
+                idempotency_key: "e2e-change-scene2".to_owned(),
+                commands: vec![CompositionCommand::SetLayerOpacity {
+                    scene_id: autov_contracts::ids::SceneId::new("scene-2").expect("scene id"),
+                    layer_id: autov_contracts::ids::LayerId::new("card-2").expect("layer id"),
+                    opacity: 0.5,
+                }],
+                actor: "e2e".to_owned(),
+            }))
+            .expect("apply scene2 opacity change")
+        {
+            HostResponse::CommandsApplied(result) => result,
+            other => panic!("unexpected scene2 change response: {other:?}"),
+        };
+        let changed_plan = match client
+            .request(&HostRequest::CreateProductionPlan(
+                CreateProductionPlanRequest {
+                    project_id: project_id.clone(),
+                    revision_id: Some(changed.revision_id.clone()),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    fonts: vec![font_resource("Noto Sans SC", &font_path.to_string_lossy())
+                        .expect("font resource")],
+                    video_codec: None,
+                },
+            ))
+            .expect("create changed production plan")
+        {
+            HostResponse::Plan(plan) => plan,
+            other => panic!("unexpected changed production plan response: {other:?}"),
+        };
+        let changed_start = match client
+            .request(&HostRequest::StartProduction(StartJobRequest {
+                plan_id: changed_plan.plan_id.clone(),
+                actor: "e2e".to_owned(),
+                idempotency_key: "e2e-render-changed-scene2".to_owned(),
+                grant_ids: Vec::new(),
+            }))
+            .expect("start changed production")
+        {
+            HostResponse::JobStarted(started) => started,
+            other => panic!("unexpected changed start response: {other:?}"),
+        };
+        assert!(changed_start.created);
+        let changed_job = wait_for_job(&mut client, &changed_start.job.job_id)
+            .expect("wait for changed production");
+        assert_eq!(
+            changed_job.state,
+            JobState::Succeeded,
+            "terminal reason: {:?}",
+            changed_job.terminal_reason
+        );
+        match client
+            .request(&HostRequest::GetJobResult {
+                job_id: changed_job.job_id.clone(),
+            })
+            .expect("changed production job result")
+        {
+            HostResponse::JobResult(result) => assert!(result
+                .artifacts
+                .iter()
+                .any(|view| view.artifact.kind == ArtifactKind::RenderedVideo)),
+            other => panic!("unexpected changed production result: {other:?}"),
+        }
+        let mut changed_uow = autov_infra::SqliteUnitOfWork::open(&database_path)
+            .expect("open workspace database after changed production");
+        let changed_records: Vec<autov_contracts::job::ExecutionRecord> = {
+            let mut records = Vec::new();
+            changed_uow
+                .transaction(&mut |repositories| {
+                    records = repositories
+                        .execution_records()
+                        .list_execution_records(&changed_job.job_id)?;
+                    Ok(())
+                })
+                .expect("read changed production execution records");
+            records
+        };
+        assert!(changed_records
+            .iter()
+            .any(|record| { record.actual_cache_hit && record.node_id.as_str() == "n1-render" }));
+        assert!(changed_records.iter().any(|record| {
+            !record.actual_cache_hit && record.node_id.as_str() == "n1-render-01"
+        }));
     }
 }

@@ -7,7 +7,7 @@
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::CoreResult;
 use autov_contracts::plan::{DependencyManifest, DependencyRef, NodeParameters, PlanEnvelope};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SegmentCacheEntry {
@@ -196,19 +196,57 @@ pub fn manifest_for_node(
             }
         }
     }
+    let spec_hash = if let NodeParameters::RenderScene2D { spec } = &node.parameters {
+        segment_spec_hash(spec)?
+    } else {
+        ContentHash::new(autov_contracts::canonical::canonical_hash(
+            &node.parameters,
+        )?)?
+    };
     Ok(Some(DependencyManifest {
         schema_version: 1,
         plan_node_id: node_id.clone(),
         refs,
-        spec_hash: ContentHash::new(autov_contracts::canonical::canonical_hash(
-            &node.parameters,
-        )?)?,
+        spec_hash,
         provider_fingerprint,
         output_contract_hash: ContentHash::new(autov_contracts::canonical::canonical_hash(
             &node.output_contract,
         )?)?,
         upstream_hashes,
     }))
+}
+
+fn segment_spec_hash(spec: &autov_contracts::capability::RenderSpec) -> CoreResult<ContentHash> {
+    let mut scene_ids = BTreeSet::new();
+    let mut placements = Vec::new();
+    for placement in &spec.timeline.placements {
+        let interval = autov_contracts::time::TimeInterval::new(placement.start, placement.end)?;
+        let range = autov_contracts::time::frame_range(interval, spec.fps)?;
+        if range.first_frame < spec.frame_range.end_frame_exclusive
+            && spec.frame_range.first_frame < range.end_frame_exclusive
+        {
+            scene_ids.insert(placement.scene_id.clone());
+            placements.push(placement.clone());
+        }
+    }
+    let mut composition = spec.composition.clone();
+    composition
+        .scenes
+        .retain(|scene| scene_ids.contains(&scene.id));
+    let mut timeline = spec.timeline.clone();
+    timeline.placements = placements;
+    Ok(ContentHash::new(
+        autov_contracts::canonical::canonical_hash(&(
+            spec.schema_version,
+            &composition,
+            &timeline,
+            spec.frame_range,
+            spec.fps,
+            spec.width,
+            spec.height,
+            &spec.fonts,
+        ))?,
+    )?)
 }
 
 impl SegmentCache {
