@@ -303,6 +303,16 @@ impl WorkerSessionPool {
             .unwrap_or_default()
     }
 
+    pub fn shutdown_idle(&self) -> usize {
+        let idle = match self.idle.lock() {
+            Ok(mut idle) => std::mem::take(&mut *idle),
+            Err(_) => return 0,
+        };
+        let count = idle.len();
+        drop(idle);
+        count
+    }
+
     fn spawn_counted(
         config: &WorkerProcessConfig,
         limits: Option<&ResourceLimits>,

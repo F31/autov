@@ -30,6 +30,7 @@ use std::time::{Duration, Instant};
 const DEFAULT_WORKER_TIMEOUT: Duration = Duration::from_secs(600);
 const WORKER_POLL_INTERVAL: Duration = Duration::from_millis(5);
 const WORKER_STAGE: &str = "worker";
+const DISK_SAFETY_MARGIN_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct WorkerProcessClient {
@@ -140,6 +141,12 @@ impl WorkerProcessClient {
         self.pool.idle_pids()
     }
 
+    /// Explicitly unload host-owned idle worker processes. Running workers
+    /// are unaffected; they are released to the pool after their task ends.
+    pub fn unload_idle_workers(&self) -> usize {
+        self.pool.shutdown_idle()
+    }
+
     fn config(&self) -> WorkerProcessConfig {
         WorkerProcessConfig {
             worker_path: self.worker_path.clone(),
@@ -196,6 +203,24 @@ impl WorkerProcessClient {
             }
             _ => None,
         };
+        if let (Some(scope), Some(limit_bytes)) = (disk_scope, disk_limit_bytes) {
+            if let Some(available_bytes) = available_disk_bytes(scope) {
+                let watermark = disk_watermark_bytes(limit_bytes);
+                if available_bytes < watermark {
+                    let unloaded = self.pool.shutdown_idle();
+                    return Err(CoreError::new(
+                        ErrorCode::Io,
+                        format!(
+                            "worker disk watermark reached: {available_bytes} bytes available, need {watermark} bytes including the {DISK_SAFETY_MARGIN_BYTES}-byte safety margin; unloaded {unloaded} idle workers"
+                        ),
+                    )
+                    .with_stage(WORKER_STAGE)
+                    .with_suggestion(
+                        "free disk space on the staging volume or lower the plan disk limit, then retry",
+                    ));
+                }
+            }
+        }
         let deadline = Instant::now() + self.timeout;
         let pooled = limits.is_some();
         let mut session = match limits {
@@ -664,6 +689,36 @@ pub fn worker_providers(client: Arc<WorkerProcessClient>) -> Providers {
         source_fetch: None,
         local_import: None,
     }
+}
+
+fn disk_watermark_bytes(limit_bytes: u64) -> u64 {
+    limit_bytes.saturating_add(DISK_SAFETY_MARGIN_BYTES)
+}
+
+#[cfg(windows)]
+fn available_disk_bytes(path: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+
+    let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+    wide.push(0);
+    let mut available = 0_u64;
+    // SAFETY: `wide` is a NUL-terminated UTF-16 buffer that outlives the call;
+    // `available` is a valid out pointer and the other two out pointers are null.
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut available,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0).then_some(available)
+}
+
+#[cfg(not(windows))]
+fn available_disk_bytes(_path: &Path) -> Option<u64> {
+    None
 }
 
 #[cfg(test)]

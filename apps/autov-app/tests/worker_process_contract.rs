@@ -370,6 +370,42 @@ fn worker_disk_quota_is_enforced_during_execution() {
 }
 
 #[test]
+fn worker_low_disk_watermark_rejects_before_spawning() {
+    let dir = TestDir::new("worker-disk-watermark").expect("temp dir");
+    let staging = dir.path.join("staging");
+    std::fs::create_dir_all(&staging).expect("staging");
+    let frames_dir = prepare_frames(&staging.join("frames"), 1);
+    let client = Arc::new(WorkerProcessClient::with_command(
+        fixture_binary().to_path_buf(),
+        Vec::new(),
+        Duration::from_secs(5),
+    ));
+    let providers = Arc::new(worker_providers(Arc::clone(&client)));
+    let request = MediaComposeRequest {
+        frames_dir: frames_dir.to_string_lossy().into_owned(),
+        output_path: staging.join("output.mp4").to_string_lossy().into_owned(),
+        ..compose_request()
+    };
+    let limits = ResourceLimits {
+        cpu_cores: 1,
+        memory_mb: 256,
+        disk_mb: u64::MAX / (2 * 1024 * 1024),
+        max_workers: 1,
+    };
+    let error = providers
+        .media_compose
+        .compose_frames_with_limits(&request, &CancelToken::new(), &limits, &attempt_context())
+        .expect_err("low disk watermark must reject before spawning a worker");
+    assert_eq!(error.code, ErrorCode::Io);
+    assert!(
+        error.message.contains("worker disk watermark reached"),
+        "unexpected worker error: {}",
+        error.message
+    );
+    assert_eq!(client.worker_spawn_count(), 0);
+}
+
+#[test]
 fn worker_memory_quota_is_enforced() {
     let dir = TestDir::new("worker-memory-quota").expect("temp dir");
     let marker = dir.path.join("memory.marker");
@@ -592,6 +628,19 @@ fn worker_session_pool_reuses_same_limits_and_separates_other_limits() {
     let pids = client_probe.idle_worker_pids();
     assert_eq!(pids.len(), 2);
     assert!(pids.contains(&first_pid));
+
+    assert_eq!(client_probe.unload_idle_workers(), 2);
+    assert_eq!(client_probe.idle_worker_count(), 0);
+    for pid in &pids {
+        assert!(
+            wait_for_process_exit(*pid, Duration::from_secs(5)).expect("wait for unloaded worker"),
+            "idle worker {pid} did not stop after explicit unload"
+        );
+        assert!(
+            !process_is_running(*pid).expect("unloaded worker liveness"),
+            "idle worker {pid} is still running after explicit unload"
+        );
+    }
 
     drop(providers);
     drop(client_probe);
