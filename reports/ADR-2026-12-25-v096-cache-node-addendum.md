@@ -35,3 +35,15 @@
 - 未实现观察依赖审计/未声明依赖诊断。
 
 需要评审此节点级边界后再开始实现。
+
+## 2026-12-25 Compiler/Worker 复核补充
+
+- `compile_production_with_packs` 当前只生成 `n1-render` 一个 RenderScene2D（覆盖整段 composition）和 `n2-encode` 一个 MediaCompose（全片一个 frames_dir）。
+- `MediaEncodeSpec` 只有一个 first_frame/frame_count，没有多段输入/拼接；Worker `run_job` 也只有一个 `rendered: Option<RenderedFrames>`。
+- 因此仅“把 Render 节点拆多份”会让第二个 RenderScene2D 互相覆盖 rendered，最终 MediaCompose 也没有多段输入可消费。
+- 段级缓存必需的前置合同还包括：
+  - MediaCompose/媒体管线支持有序多段 frames_dir + 逐段 frame_range（或显式 concat 节点/合同）
+  - Worker 保存每段独立 RenderedFrames/segment manifest，而非单一 rendered
+  - Compiler 生成按 scene/shot 的独立 Render 节点及各自 frame_range/spec
+  - 每段产物可定位、校验并参与依赖 hash/缓存
+- 在以上合同落定前，不会用单一全局 rendered 假装段级复用。
