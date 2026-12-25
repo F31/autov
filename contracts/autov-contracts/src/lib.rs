@@ -13,6 +13,7 @@ pub mod component_detach;
 pub mod component_pack;
 pub mod component_template;
 pub mod composition;
+pub mod composition_dsl;
 pub mod content;
 pub mod content_library;
 pub mod delivery;

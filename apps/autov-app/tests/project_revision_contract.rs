@@ -758,3 +758,62 @@ fn scenario_kit_upgrade_replaces_revision_pin_and_preserves_old_revision() {
     .expect_err("stale base must conflict");
     assert_eq!(stale.code, ErrorCode::RevisionConflict);
 }
+
+#[test]
+fn dsl_preview_uses_normal_command_validation_and_never_writes() {
+    use autov_core::composition_dsl::preview_composition_dsl;
+
+    let dir = TestDir::new("c02-dsl-preview").expect("temp dir");
+    let mut uow = SqliteUnitOfWork::open(&dir.database()).expect("open sqlite");
+    let created = create_project(&mut uow, &create_request(), 1_000).expect("create project");
+    std::fs::create_dir_all(dir.path.join(".autov")).expect("workspace dir");
+    let blobs = FileBlobStore::open(dir.path.join(".autov")).expect("blobs");
+    let before = get_project(&mut uow, &project_id())
+        .expect("project read")
+        .expect("project exists");
+    let source = r#"{
+      "schema_version": 1,
+      "commands": [{"command":"set_canvas","width":640,"height":360,"background":{"r":8,"g":13,"b":28,"a":255}}]
+    }"#;
+    let preview = preview_composition_dsl(
+        &mut uow,
+        &blobs,
+        &project_id(),
+        &created.initial_revision.revision_id,
+        source,
+    )
+    .expect("dsl preview");
+    assert_ne!(preview.diff.before_hash, preview.diff.after_hash);
+    let after = get_project(&mut uow, &project_id())
+        .expect("project read")
+        .expect("project exists");
+    assert_eq!(after.head_revision_id, before.head_revision_id);
+    assert_eq!(after.aggregate_version, before.aggregate_version);
+
+    let cue_source = r#"{
+      "schema_version": 1,
+      "commands": [{"command":"set_canvas","width":640,"height":360,"background":{"r":8,"g":13,"b":28,"a":255}}],
+      "cues": [{"cue_id":"missing-cue","target_id":"title"}]
+    }"#;
+    let error = preview_composition_dsl(
+        &mut uow,
+        &blobs,
+        &project_id(),
+        &created.initial_revision.revision_id,
+        cue_source,
+    )
+    .expect_err("unresolved cue must fail");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .expect("details")["diagnostics"][0]["pointer"],
+        "/cues/0"
+    );
+    let after_error = get_project(&mut uow, &project_id())
+        .expect("project read")
+        .expect("project exists");
+    assert_eq!(after_error.head_revision_id, before.head_revision_id);
+    assert_eq!(after_error.aggregate_version, before.aggregate_version);
+}

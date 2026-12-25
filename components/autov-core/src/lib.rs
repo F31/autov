@@ -7,6 +7,7 @@ pub mod capability_registry;
 pub mod checks;
 pub mod clock;
 pub mod commands;
+pub mod composition_dsl;
 pub mod compiler;
 pub mod component_detach;
 pub mod component_expand;
