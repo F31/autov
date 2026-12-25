@@ -1678,8 +1678,29 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
         width: 0.6,
         height: 0.6,
     };
-    let magnified = apply_composition_commands(
+    let animated = apply_composition_commands(
         &setup.composition,
+        &[CompositionCommand::AddAnimation {
+            scene_id: scene_id.clone(),
+            animation: autov_contracts::composition::Animation {
+                id: autov_contracts::ids::AnimationId::new("source-scale")?,
+                target_id: LayerId::new("base-title")?,
+                property: autov_contracts::composition::AnimationProperty::ScaleX,
+                keyframes: vec![
+                    autov_contracts::composition::Keyframe {
+                        time: RationalTime::new(0, 1, 1)?,
+                        value: 1.0,
+                    },
+                    autov_contracts::composition::Keyframe {
+                        time: RationalTime::new(1, 1, 1)?,
+                        value: 2.0,
+                    },
+                ],
+            },
+        }],
+    )?;
+    let magnified = apply_composition_commands(
+        &animated.composition,
         &[CompositionCommand::AddOverlayMagnify {
             scene_id: scene_id.clone(),
             source_layer_id: LayerId::new("base-title")?,
@@ -1697,6 +1718,25 @@ fn add_overlay_marks_role_reports_non_source_edit_and_round_trips() -> autov_con
     assert_eq!(magnify_layer.transform.scale_x, source_layer.transform.scale_x * 2.0);
     assert_eq!(magnify_layer.transform.scale_y, source_layer.transform.scale_y * 2.0);
     assert_eq!(magnify_layer.opacity, source_layer.opacity);
+    let magnify_animations: Vec<_> = magnified.composition.scenes[0]
+        .animations
+        .iter()
+        .filter(|animation| animation.target_id == LayerId::new("magnify-1").expect("id"))
+        .collect();
+    assert_eq!(magnify_animations.len(), 1);
+    assert_eq!(
+        magnify_animations[0].property,
+        autov_contracts::composition::AnimationProperty::ScaleX
+    );
+    assert_eq!(
+        magnify_animations[0]
+            .keyframes
+            .iter()
+            .map(|keyframe| keyframe.value)
+            .collect::<Vec<_>>(),
+        vec![2.0, 4.0]
+    );
+    assert_eq!(magnified.composition.scenes[0].animations.len(), 2);
     let invalid_magnify = apply_composition_commands(
         &setup.composition,
         &[CompositionCommand::AddOverlayMagnify {

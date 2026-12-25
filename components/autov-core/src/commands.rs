@@ -401,6 +401,12 @@ fn apply_one(
             let mut transform = source.transform;
             transform.scale_x *= *scale;
             transform.scale_y *= *scale;
+            let source_animations: Vec<_> = scene
+                .animations
+                .iter()
+                .filter(|animation| &animation.target_id == source_layer_id)
+                .cloned()
+                .collect();
             scene.layers.push(autov_contracts::composition::Layer {
                 id: layer_id.clone(),
                 parent: None,
@@ -410,6 +416,46 @@ fn apply_one(
                 clip_rect: *clip_rect,
                 overlay_role: Some(autov_contracts::overlay::OverlayRole::Magnify),
             });
+            for (index, animation) in source_animations.into_iter().enumerate() {
+                let animation_id = autov_contracts::ids::AnimationId::new(format!(
+                    "{}-magnify-{}",
+                    layer_id.as_str(),
+                    index + 1
+                ))?;
+                if scene
+                    .animations
+                    .iter()
+                    .any(|existing| existing.id == animation_id)
+                {
+                    return Err(CoreError::new(
+                        ErrorCode::AlreadyExists,
+                        format!("animation {animation_id} already exists"),
+                    ));
+                }
+                let keyframes = animation
+                    .keyframes
+                    .iter()
+                    .map(|keyframe| autov_contracts::composition::Keyframe {
+                        time: keyframe.time,
+                        value: if matches!(
+                            animation.property,
+                            autov_contracts::composition::AnimationProperty::ScaleX
+                                | autov_contracts::composition::AnimationProperty::ScaleY
+                        ) {
+                            keyframe.value * *scale
+                        } else {
+                            keyframe.value
+                        },
+                    })
+                    .collect();
+                scene.animations.push(autov_contracts::composition::Animation {
+                    id: animation_id.clone(),
+                    target_id: layer_id.clone(),
+                    property: animation.property,
+                    keyframes,
+                });
+                changed.push(changed_object("animation", animation_id));
+            }
             changed.push(changed_object("overlay_layer", layer_id));
         }
         CompositionCommand::AddAnimation {

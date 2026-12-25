@@ -713,3 +713,77 @@ test("candidate controller previews overlay role and canvas clip changes", async
   await controller.previewOverlayClip("scene-1", "layer-overlay");
   assert.equal(calls[2].commands[0].clip_rect, null);
 });
+
+test("candidate controller undoes and redoes overlay role and clip edits through preview and adopt", async () => {
+  const context = { projectId: "p1", revisionId: "r1", generation: 1 };
+  let revision = 1;
+  const requests = [];
+  const layer = {
+    id: "layer-overlay",
+    opacity: 1,
+    transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
+    content: { kind: "rect" },
+    overlay_role: "mask",
+    clip_rect: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }
+  };
+  const composition = { scenes: [{ id: "scene-1", layers: [layer] }] };
+  const bridge = {
+    async previewChange(request) {
+      requests.push(request);
+      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+    },
+    async adoptProposal() {
+      const command = requests.at(-1)?.commands?.[0];
+      if (command?.command === "set_layer_overlay_role") layer.overlay_role = command.overlay_role;
+      if (command?.command === "set_layer_clip_rect") layer.clip_rect = command.clip_rect;
+      revision += 1;
+      context.revisionId = `r${revision}`;
+      return { unchanged: false, revision: { revision_id: `r${revision}` } };
+    }
+  };
+  const controller = createCandidateController({
+    bridge,
+    actorId: "alice",
+    render: () => {},
+    getContext: () => context,
+    isCurrentResponse: () => true,
+    requestNonce: () => "n1",
+    copy: (key) => key,
+    getNewLayerText: () => "",
+    reloadProjects: async () => {},
+    afterAdopt: () => {},
+    getComposition: () => composition
+  });
+  controller.syncDefaults({ selectedLayer: layer, selectedScene: composition.scenes[0] });
+  controller.setOverlayRole("highlight");
+  await controller.previewOverlayRole("scene-1", "layer-overlay");
+  await controller.adoptCandidate();
+  controller.setOverlayClipField("width", "0.8");
+  await controller.previewOverlayClip("scene-1", "layer-overlay");
+  await controller.adoptCandidate();
+  assert.equal(layer.overlay_role, "highlight");
+  assert.equal(layer.clip_rect.width, 0.8);
+  assert.equal(controller.canUndo, true);
+
+  assert.equal(await controller.undoLast(), true);
+  assert.equal(requests.at(-1).commands[0].command, "set_layer_clip_rect");
+  assert.equal(requests.at(-1).commands[0].clip_rect.width, 0.5);
+  assert.equal(layer.overlay_role, "highlight");
+  assert.equal(layer.clip_rect.width, 0.5);
+  assert.equal(await controller.undoLast(), true);
+  assert.equal(requests.at(-1).commands[0].command, "set_layer_overlay_role");
+  assert.equal(requests.at(-1).commands[0].overlay_role, "mask");
+  assert.equal(layer.overlay_role, "mask");
+  assert.equal(controller.canUndo, false);
+  assert.equal(controller.canRedo, true);
+
+  assert.equal(await controller.redoLast(), true);
+  assert.equal(requests.at(-1).commands[0].command, "set_layer_overlay_role");
+  assert.equal(requests.at(-1).commands[0].overlay_role, "highlight");
+  assert.equal(layer.overlay_role, "highlight");
+  assert.equal(await controller.redoLast(), true);
+  assert.equal(requests.at(-1).commands[0].command, "set_layer_clip_rect");
+  assert.equal(requests.at(-1).commands[0].clip_rect.width, 0.8);
+  assert.equal(layer.clip_rect.width, 0.8);
+  assert.equal(controller.canRedo, false);
+});
