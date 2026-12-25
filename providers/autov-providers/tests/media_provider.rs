@@ -706,8 +706,8 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
     );
     let samples = autov_contracts::time::SampleRange {
         first_sample: 0,
-        end_sample_exclusive: 24_576,
-        sample_count: 24_576,
+        end_sample_exclusive: 31_600,
+        sample_count: 31_600,
     };
     let timing = mux_timestamp_plan(
         FrameRange {

@@ -208,6 +208,8 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 os_arg("192k"),
                 os_arg("-af"),
                 os_arg(audio_filter),
+                os_arg("-movie_timescale"),
+                os_arg(timing.sample_rate.to_string()),
             ]);
         } else {
             args.push(os_arg("-an"));
