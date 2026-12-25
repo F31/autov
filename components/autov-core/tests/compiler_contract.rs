@@ -740,4 +740,20 @@ fn per_node_manifest_keys_invalidate_font_and_provider_changes() {
         .expect("provider manifest")
         .expect("render manifest");
     assert_ne!(first_key, provider_manifest.cache_key().expect("key"));
+    let observed = autov_core::segment_cache::observed_dependencies_for_node(
+        &first_envelope,
+        &render_id,
+    )
+    .expect("observed dependencies");
+    assert!(!observed.is_empty());
+    assert!(!autov_core::segment_cache::has_undeclared_dependencies(
+        &first_manifest,
+        &observed,
+    ));
+    let mut undeclared = first_manifest;
+    undeclared.refs.clear();
+    assert!(autov_core::segment_cache::has_undeclared_dependencies(
+        &undeclared,
+        &observed,
+    ));
 }

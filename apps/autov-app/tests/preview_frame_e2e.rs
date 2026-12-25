@@ -643,5 +643,17 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
         assert!(changed_records.iter().any(|record| {
             !record.actual_cache_hit && record.node_id.as_str() == "n1-render-01"
         }));
+        let changed_hit = changed_records
+            .iter()
+            .find(|record| record.actual_cache_hit && record.node_id.as_str() == "n1-render")
+            .expect("scene1 cache hit record");
+        assert!(!changed_hit.cache_undeclared);
+        assert!(!changed_hit.observed_dependencies.is_empty());
+        let changed_miss = changed_records
+            .iter()
+            .find(|record| !record.actual_cache_hit && record.node_id.as_str() == "n1-render-01")
+            .expect("scene2 cache miss record");
+        assert!(!changed_miss.cache_undeclared);
+        assert!(!changed_miss.observed_dependencies.is_empty());
     }
 }

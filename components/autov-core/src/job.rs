@@ -554,6 +554,8 @@ fn record_node_cache_audit(
     manifest: &autov_contracts::plan::DependencyManifest,
     content_hash: &ContentHash,
     cache_hit: bool,
+    observed_dependencies: &[autov_contracts::plan::DependencyRef],
+    cache_undeclared: bool,
     now_ms: i64,
 ) -> CoreResult<()> {
     let provider = task
@@ -583,8 +585,8 @@ fn record_node_cache_audit(
         billed_or_unknown_cost: 0,
         cost_unknown: false,
         diagnostic_refs: Vec::new(),
-        observed_dependencies: Vec::new(),
-        cache_undeclared: false,
+        observed_dependencies: observed_dependencies.to_vec(),
+        cache_undeclared,
     };
     within_transaction(uow, |repositories| {
         repositories
@@ -693,7 +695,21 @@ fn execute_node(
             } else {
                 None
             };
+            let mut observed_dependencies = Vec::new();
+            let cache_undeclared = if let Some(manifest) = &segment_manifest {
+                observed_dependencies = crate::segment_cache::observed_dependencies_for_node(
+                    task.plan,
+                    &task.node.node_id,
+                )?;
+                crate::segment_cache::has_undeclared_dependencies(
+                    manifest,
+                    &observed_dependencies,
+                )
+            } else {
+                false
+            };
             if let Some(manifest) = &segment_manifest {
+                if !cache_undeclared {
                 let cache_key = manifest.cache_key()?;
                 let cached = within_transaction(uow, |repositories| {
                     repositories.segment_cache().get_segment_cache(&cache_key)
@@ -711,11 +727,14 @@ fn execute_node(
                             manifest,
                             &entry.content_hash,
                             true,
+                            &observed_dependencies,
+                            false,
                             clock.now_ms(),
                         )?;
                         rendered.push(cached_frames);
                         return Ok(NodeExecution::Intermediate);
                     }
+                }
                 }
             }
             let frames = providers
@@ -747,7 +766,18 @@ fn execute_node(
                 return Ok(NodeExecution::Final { artifact });
             }
             if let Some(manifest) = &segment_manifest {
-                if let Some(audit_content_hash) =
+                if cache_undeclared {
+                    record_node_cache_audit(
+                        uow,
+                        task,
+                        manifest,
+                        &ContentHash::new(manifest.cache_key()?)?,
+                        false,
+                        &observed_dependencies,
+                        true,
+                        clock.now_ms(),
+                    )?;
+                } else if let Some(audit_content_hash) =
                     store_render_segment_cache(uow, blobs, clock, task, manifest, &frames)?
                 {
                     record_node_cache_audit(
@@ -755,6 +785,8 @@ fn execute_node(
                         task,
                         manifest,
                         &audit_content_hash,
+                        false,
+                        &observed_dependencies,
                         false,
                         clock.now_ms(),
                     )?;

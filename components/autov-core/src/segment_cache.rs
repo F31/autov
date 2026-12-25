@@ -225,9 +225,12 @@ pub fn manifest_for_node(
     }))
 }
 
-fn segment_spec_hash(
+fn scoped_render_composition(
     spec: &autov_contracts::capability::RenderSpec,
-) -> CoreResult<(ContentHash, Vec<(String, ContentHash)>)> {
+) -> CoreResult<(
+    autov_contracts::composition::Composition,
+    autov_contracts::composition::ResolvedTimeline,
+)> {
     let mut scene_ids = BTreeSet::new();
     let mut placements = Vec::new();
     for placement in &spec.timeline.placements {
@@ -246,6 +249,13 @@ fn segment_spec_hash(
         .retain(|scene| scene_ids.contains(&scene.id));
     let mut timeline = spec.timeline.clone();
     timeline.placements = placements;
+    Ok((composition, timeline))
+}
+
+fn segment_spec_hash(
+    spec: &autov_contracts::capability::RenderSpec,
+) -> CoreResult<(ContentHash, Vec<(String, ContentHash)>)> {
+    let (composition, timeline) = scoped_render_composition(spec)?;
     let assets = crate::content_refs::composition_asset_refs(&composition)
         .into_iter()
         .map(|asset| (asset.asset_id.as_str().to_owned(), asset.content_hash))
@@ -263,6 +273,64 @@ fn segment_spec_hash(
         ))?)?,
         assets,
     ))
+}
+
+/// Dependencies actually consumed by a render node's input. This is used only
+/// for execution audit and undeclared-dependency detection; the cache key is
+/// still built exclusively from the pre-execution DependencyManifest.
+pub fn observed_dependencies_for_node(
+    plan: &PlanEnvelope,
+    node_id: &autov_contracts::ids::NodeId,
+) -> CoreResult<Vec<DependencyRef>> {
+    let Some(node) = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find(|node| &node.node_id == node_id)
+    else {
+        return Ok(Vec::new());
+    };
+    let NodeParameters::RenderScene2D { spec } = &node.parameters else {
+        return Ok(Vec::new());
+    };
+    let mut observed = Vec::new();
+    for font in &spec.fonts {
+        observed.push(DependencyRef {
+            kind: "font".to_owned(),
+            id: font.family.clone(),
+            content_hash: font.sha256.clone(),
+        });
+    }
+    let (composition, _) = scoped_render_composition(spec)?;
+    for asset in crate::content_refs::composition_asset_refs(&composition) {
+        observed.push(DependencyRef {
+            kind: "asset".to_owned(),
+            id: asset.asset_id.as_str().to_owned(),
+            content_hash: asset.content_hash,
+        });
+    }
+    for (id, content_hash) in &plan.contract.input_asset_hashes {
+        observed.push(DependencyRef {
+            kind: "asset".to_owned(),
+            id: id.clone(),
+            content_hash: content_hash.clone(),
+        });
+    }
+    Ok(observed)
+}
+
+pub fn has_undeclared_dependencies(
+    manifest: &DependencyManifest,
+    observed: &[DependencyRef],
+) -> bool {
+    observed.iter().any(|observed| {
+        !manifest.refs.iter().any(|declared| {
+            declared.kind == observed.kind
+                && declared.id == observed.id
+                && declared.content_hash == observed.content_hash
+        })
+    })
 }
 
 impl SegmentCache {
