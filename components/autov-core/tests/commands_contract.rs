@@ -1321,5 +1321,12 @@ fn baseline_rejects_legacy_scene_placement_fields() {
     )
     .expect("canonical placement")
     .composition;
-    assert!(composition.resolve_primary_timeline().expect("timeline").total_duration.ticks > 0);
+    assert!(
+        composition
+            .resolve_primary_timeline()
+            .expect("timeline")
+            .total_duration
+            .ticks
+            > 0
+    );
 }

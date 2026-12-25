@@ -591,7 +591,10 @@ fn preview_commands_is_read_only_and_undo_restores_parent_with_new_revision() {
         .expect("project read")
         .expect("project exists");
     assert_eq!(after_preview.head_revision_id, base);
-    assert_eq!(after_preview.aggregate_version, before_head.aggregate_version);
+    assert_eq!(
+        after_preview.aggregate_version,
+        before_head.aggregate_version
+    );
     let invalid_preview = preview_commands(
         &mut uow,
         &PreviewCommandsRequest {
@@ -613,7 +616,11 @@ fn preview_commands_is_read_only_and_undo_restores_parent_with_new_revision() {
 
     let applied = apply_commands(
         &mut uow,
-        &apply_request(base.clone(), vec![set_canvas(640, 360)], "preview-undo-apply"),
+        &apply_request(
+            base.clone(),
+            vec![set_canvas(640, 360)],
+            "preview-undo-apply",
+        ),
         1_200,
     )
     .expect("apply previewed command");

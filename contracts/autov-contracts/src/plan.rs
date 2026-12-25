@@ -674,14 +674,20 @@ impl MediaGraph {
                 .iter()
                 .find(|node| node.node_id == edge.from)
                 .ok_or_else(|| {
-                    CoreError::new(ErrorCode::PlanStructure, "graph edge source node disappeared")
+                    CoreError::new(
+                        ErrorCode::PlanStructure,
+                        "graph edge source node disappeared",
+                    )
                 })?;
             let to_node = self
                 .nodes
                 .iter()
                 .find(|node| node.node_id == edge.to)
                 .ok_or_else(|| {
-                    CoreError::new(ErrorCode::PlanStructure, "graph edge target node disappeared")
+                    CoreError::new(
+                        ErrorCode::PlanStructure,
+                        "graph edge target node disappeared",
+                    )
                 })?;
             // M0 has one typed edge: RenderScene2D frames -> MediaCompose frames.
             // Unknown ports and implicit conversions are rejected rather than

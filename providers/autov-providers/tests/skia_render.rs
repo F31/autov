@@ -1038,9 +1038,8 @@ fn transparent_canvas_and_random_seek_match_stable_output() {
     renderer
         .render_frames(&full_spec, full_dir.path(), &CancelToken::new())
         .expect("full range render");
-    let transparent = decode_png(
-        &fs::read(frame_path(full_dir.path(), 0)).expect("transparent frame"),
-    );
+    let transparent =
+        decode_png(&fs::read(frame_path(full_dir.path(), 0)).expect("transparent frame"));
     assert_eq!(transparent.pixel(79, 59)[3], 0);
     let tinted = transparent.pixel(10, 10);
     assert_eq!(tinted, [255, 0, 0, 255]);
