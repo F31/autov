@@ -8,3 +8,9 @@
 - 本轮按“无旧兼容”方向新增统一文档表，未改 ComponentPack 旧表与哈希；未引入兼容分支。
 
 **仍未完成**：Host/CLI 注册读取、Revision 的固定 pin/旧版绑定、显式 UpgradePack 新 Revision 迁移、ScenarioKit 引用目标存在性/权限、完整许可/SBOM。5.6 不勾。
+
+## Pack pin follow-up
+
+- Added `PackDocumentPin { kind, pack_id, version, content_hash }` and `RegisteredPackDocument::pin()` / `PackDocumentPin::matches(document)`.
+- TemplatePack contract test asserts pin matches its document and fails after version change.
+- Not yet wired into Revision or UpgradePack; 5.6 remains unchecked.

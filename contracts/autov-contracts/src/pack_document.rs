@@ -39,6 +39,15 @@ pub struct RegisteredPackDocument {
     pub registered_at_ms: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PackDocumentPin {
+    pub kind: PackDocumentKind,
+    pub pack_id: PackId,
+    pub version: String,
+    pub content_hash: ContentHash,
+}
+
 impl RegisteredPackDocument {
     pub fn new_template(
         manifest: &TemplatePackManifest,
@@ -151,6 +160,15 @@ impl RegisteredPackDocument {
         Ok(())
     }
 
+    pub fn pin(&self) -> PackDocumentPin {
+        PackDocumentPin {
+            kind: self.kind,
+            pack_id: self.pack_id.clone(),
+            version: self.version.clone(),
+            content_hash: self.content_hash.clone(),
+        }
+    }
+
     pub fn template_manifest(&self) -> CoreResult<TemplatePackManifest> {
         if self.kind != PackDocumentKind::Template {
             return Err(CoreError::validation(
@@ -174,6 +192,15 @@ impl RegisteredPackDocument {
             ));
         }
         serde_json::from_str(&self.manifest_json).map_err(json_error)
+    }
+}
+
+impl PackDocumentPin {
+    pub fn matches(&self, document: &RegisteredPackDocument) -> bool {
+        self.kind == document.kind
+            && self.pack_id == document.pack_id
+            && self.version == document.version
+            && self.content_hash == document.content_hash
     }
 }
 

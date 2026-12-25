@@ -1400,6 +1400,18 @@ fn template_pack_manifest_loads_and_validates_as_a_separate_contract() {
     )
     .expect_err("unknown executable field must be rejected");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
+
+    let document = autov_contracts::pack_document::RegisteredPackDocument::new_template(
+        &template,
+        "review:template-pack",
+        1,
+    )
+    .expect("registered template document");
+    let pin = document.pin();
+    assert!(pin.matches(&document));
+    let mut changed = document.clone();
+    changed.version = "1.0.1".to_owned();
+    assert!(!pin.matches(&changed));
 }
 
 #[test]
