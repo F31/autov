@@ -1,0 +1,7 @@
+# 4.3 文档导入报告合同切片（2026-12-25，partial）
+
+- contract `document_import.rs`: DocumentSourceKind {Pdf,Pptx}, DocumentPageMode {VisualOnly,Editable,Mixed}; DocumentRendererEvidence(name/version/build_hash); DocumentImportLossKind {ComplexObjectFlattened,MissingFont,AnimationDowngraded,ExternalLink,UnsupportedMedia,UnsupportedFeature}; loss pointer/detail/recovery; DocumentAudioReference(AssetRef,offset_ms,duration_ms); DocumentPageTiming(start_ms,duration_ms); DocumentPageRecord(page_index, source_page_number, width_points,height_points,page_blob_hash,page_mode,notes,audio,timing,losses); DocumentImportReport(schema/source kind/source asset/media type/parser/renderer/pages/losses/external_links/full_support)。
+- ImportFormatReport新增可选 document_report，既有 local import 两处设为 None。
+- validate：schema_version=1；parser/media_type非空；至少一页；renderer evidence name/version；page_index连续0基、source_page_number>=1、尺寸正整数、loss pointer/detail非空；audio duration=0拒绝；full_support=true 必须有renderer且无全局/page loss且无external_links，防止无可靠渲染器虚报完整支持。
+- tests document_import_contract 2 passed；full workspace Rust passed=422 failed=0 ignored=2。
+- **未完成**：真实 PDF/PPTX parser与页渲染Blob；G03 fixture；真实 import session 接入、逐页 visual_only/editable/mixed 判定产出；PPTX动画/复杂对象/字体/外链实际检测。4.3不勾。
