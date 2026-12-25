@@ -1,7 +1,9 @@
 use autov_contracts::document_content::{
     DocumentContentKind, DocumentContentLossKind, DocumentContentReport,
 };
-use autov_providers::document_content::{extract_document_content, DOCUMENT_CONTENT_PARSER};
+use autov_providers::document_content::{
+    extract_document_content, DOCUMENT_CONTENT_PARSER, MAX_DOCUMENT_CONTENT_SOURCE_BYTES,
+};
 use lopdf::content::{Content, Operation};
 use lopdf::{Dictionary, Document, Object, Stream};
 use std::io::{Cursor, Write};
@@ -298,4 +300,107 @@ fn local_import_provider_returns_document_content_reports() {
         assert!(report.validate().is_ok());
     }
     let _ = std::fs::remove_dir_all(root);
+}
+
+fn build_pdf_with_page_count(page_count: usize) -> Vec<u8> {
+    let mut document = Document::with_version("1.5");
+    let pages_id = document.new_object_id();
+    let mut kids = Vec::with_capacity(page_count);
+    for _ in 0..page_count {
+        let mut page = Dictionary::new();
+        page.set("Type", Object::Name(b"Page".to_vec()));
+        page.set("Parent", Object::Reference(pages_id));
+        let page_id = document.add_object(Object::Dictionary(page));
+        kids.push(Object::Reference(page_id));
+    }
+    let mut pages = Dictionary::new();
+    pages.set("Type", Object::Name(b"Pages".to_vec()));
+    pages.set("Kids", Object::Array(kids));
+    pages.set("Count", page_count as i64);
+    pages.set(
+        "MediaBox",
+        Object::Array(vec![0.into(), 0.into(), 595.into(), 842.into()]),
+    );
+    document.set_object(pages_id, Object::Dictionary(pages));
+    let mut catalog = Dictionary::new();
+    catalog.set("Type", Object::Name(b"Catalog".to_vec()));
+    catalog.set("Pages", Object::Reference(pages_id));
+    let catalog_id = document.add_object(Object::Dictionary(catalog));
+    document.trailer.set("Root", Object::Reference(catalog_id));
+    let mut bytes = Vec::new();
+    document.save_to(&mut bytes).expect("save pdf fixture");
+    bytes
+}
+
+fn build_encrypted_pdf() -> Vec<u8> {
+    use lopdf::encryption::{EncryptionState, EncryptionVersion, Permissions};
+    let mut document = Document::load_mem(&build_pdf()).expect("load plain pdf");
+    document.trailer.set(
+        "ID",
+        Object::Array(vec![
+            Object::string_literal(b"ABC"),
+            Object::string_literal(b"DEF"),
+        ]),
+    );
+    let version = EncryptionVersion::V1 {
+        document: &document,
+        owner_password: "owner-secret",
+        user_password: "user-secret",
+        permissions: Permissions::all(),
+    };
+    let state = EncryptionState::try_from(version).expect("encryption state");
+    document.encrypt(&state).expect("encrypt pdf");
+    let mut bytes = Vec::new();
+    document.save_to(&mut bytes).expect("save encrypted pdf");
+    bytes
+}
+
+fn report_fingerprint(report: &DocumentContentReport) -> String {
+    autov_contracts::canonical::canonical_hash(report).expect("canonical report hash")
+}
+
+#[test]
+fn encrypted_pdf_is_rejected_by_content_only_importer() {
+    let error = extract_document_content(DocumentContentKind::Pdf, &build_encrypted_pdf())
+        .expect_err("encrypted PDF must be rejected");
+    assert!(error.message.contains("encrypted PDF"));
+    assert_eq!(
+        error.code,
+        autov_contracts::error::ErrorCode::ValidationFailed
+    );
+}
+
+#[test]
+fn pdf_page_limit_is_reported_as_a_bound_not_a_crash() {
+    let error = extract_document_content(DocumentContentKind::Pdf, &build_pdf_with_page_count(257))
+        .expect_err("page limit must reject");
+    assert!(error.message.contains("257"));
+    assert!(error.message.contains("256"));
+}
+
+#[test]
+fn g03_document_content_fixture_report_hashes_are_reproducible() {
+    let pdf = extract_document_content(DocumentContentKind::Pdf, &build_pdf()).expect("pdf");
+    let docx = extract_document_content(DocumentContentKind::Docx, &build_docx()).expect("docx");
+    let pptx = extract_document_content(DocumentContentKind::Pptx, &build_pptx()).expect("pptx");
+    assert_eq!(
+        report_fingerprint(&pdf),
+        "6edbe1463e11824f4a5b383c214bc59772b96875046f997383acc14be70d745a"
+    );
+    assert_eq!(
+        report_fingerprint(&docx),
+        "2b67c78850947f072de6647545255985f1e03b8b73fffb80109f35f6c84bc0e0"
+    );
+    assert_eq!(
+        report_fingerprint(&pptx),
+        "fe1bfb5cf4953084c9ddf578fd6be679efe65110269087c0e755bf1a0a5d1bd3"
+    );
+}
+
+#[test]
+fn oversized_document_is_rejected_before_parsing() {
+    let bytes = vec![b'x'; MAX_DOCUMENT_CONTENT_SOURCE_BYTES + 1];
+    let error =
+        extract_document_content(DocumentContentKind::Pdf, &bytes).expect_err("oversized source");
+    assert!(error.message.contains("exceed the content import limit"));
 }
