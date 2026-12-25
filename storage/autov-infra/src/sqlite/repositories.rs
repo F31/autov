@@ -110,7 +110,7 @@ impl Repositories for SqliteRepositories<'_, '_> {
         self
     }
 
-    fn segment_cache(&mut self) -> &mut dyn SegmentCacheRepository {
+    fn render_cache(&mut self) -> &mut dyn SegmentCacheRepository {
         self
     }
 

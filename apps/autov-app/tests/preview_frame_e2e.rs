@@ -455,7 +455,7 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
             .nodes
             .iter()
             .filter_map(|node| {
-                autov_core::segment_cache::manifest_for_node(&render_plan, &node.node_id)
+                autov_core::render_cache::manifest_for_node(&render_plan, &node.node_id)
                     .expect("node manifest")
             })
             .map(|manifest| manifest.cache_key().expect("node cache key"))
@@ -484,7 +484,7 @@ fn preview_frame_renders_one_png_without_touching_project_facts() {
             render_node_count, 2,
             "two scene placements must produce two render segments"
         );
-        let whole_plan_key = autov_core::segment_cache::manifest_from_production_plan(&render_plan)
+        let whole_plan_key = autov_core::render_cache::manifest_from_production_plan(&render_plan)
             .expect("whole plan manifest")
             .expect("render node")
             .cache_key()

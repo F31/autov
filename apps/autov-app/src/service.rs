@@ -769,11 +769,9 @@ impl HostService {
             HostRequest::PreviewCommands(request) => {
                 let blobs = self.blob_store()?;
                 let mut uow = self.open_uow()?;
-                Ok(HostResponse::CommandsPreviewed(project::preview_commands_with_blobs(
-                    &mut uow,
-                    &blobs,
-                    &request,
-                )?))
+                Ok(HostResponse::CommandsPreviewed(
+                    project::preview_commands_with_blobs(&mut uow, &blobs, &request)?,
+                ))
             }
             HostRequest::UndoLastCommand(request) => {
                 let mut uow = self.open_uow()?;
@@ -842,10 +840,10 @@ impl HostService {
                     &input,
                     request.frame_index,
                 )?;
-                if let Some(manifest) = autov_core::segment_cache::manifest_from_plan(&plan)? {
+                if let Some(manifest) = autov_core::render_cache::manifest_from_plan(&plan)? {
                     let cache_key = manifest.cache_key()?;
                     let cached = within_transaction(&mut uow, |repositories| {
-                        repositories.segment_cache().get_segment_cache(&cache_key)
+                        repositories.render_cache().get_segment_cache(&cache_key)
                     })?;
                     if let Some(entry) = cached {
                         if let Some(job) = job::get_job(&mut uow, &entry.job_id)? {
@@ -1038,13 +1036,13 @@ impl HostService {
                         == autov_contracts::plan::PlanPurpose::Production
                     {
                         if let Some(manifest) =
-                            autov_core::segment_cache::manifest_from_production_plan(
+                            autov_core::render_cache::manifest_from_production_plan(
                                 &plan_envelope,
                             )?
                         {
                             let cache_key = manifest.cache_key()?;
                             let cached = within_transaction(&mut uow, |repositories| {
-                                repositories.segment_cache().get_segment_cache(&cache_key)
+                                repositories.render_cache().get_segment_cache(&cache_key)
                             })?;
                             if let Some(entry) = cached {
                                 if let Some(job) = job::get_job(&mut uow, &entry.job_id)? {
@@ -1700,7 +1698,7 @@ impl HostService {
                     if plan_envelope.contract.purpose == autov_contracts::plan::PlanPurpose::Preview
                     {
                         if let Some(manifest) =
-                            autov_core::segment_cache::manifest_from_plan(&plan_envelope)?
+                            autov_core::render_cache::manifest_from_plan(&plan_envelope)?
                         {
                             let entry = autov_contracts::ports::StoredSegmentCacheEntry {
                                 cache_key: manifest.cache_key()?,
@@ -1714,7 +1712,7 @@ impl HostService {
                                 created_at_ms: SystemClock.now_ms(),
                             };
                             within_transaction(&mut uow, |repositories| {
-                                repositories.segment_cache().insert_segment_cache(&entry)
+                                repositories.render_cache().insert_segment_cache(&entry)
                             })?;
                             record_cache_execution_audit(
                                 &mut uow,
@@ -1739,7 +1737,7 @@ impl HostService {
                         == autov_contracts::plan::PlanPurpose::Production
                     {
                         if let Some(manifest) =
-                            autov_core::segment_cache::manifest_from_production_plan(
+                            autov_core::render_cache::manifest_from_production_plan(
                                 &plan_envelope,
                             )?
                         {
@@ -1755,7 +1753,7 @@ impl HostService {
                                 created_at_ms: SystemClock.now_ms(),
                             };
                             within_transaction(&mut uow, |repositories| {
-                                repositories.segment_cache().insert_segment_cache(&entry)
+                                repositories.render_cache().insert_segment_cache(&entry)
                             })?;
                             record_cache_execution_audit(
                                 &mut uow,

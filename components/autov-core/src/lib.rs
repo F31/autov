@@ -29,7 +29,7 @@ pub mod project;
 pub mod project_cards;
 pub mod proposal;
 pub mod retention;
-pub mod segment_cache;
+pub mod render_cache;
 pub mod semantic_targets;
 pub mod timeline;
 pub mod transaction;

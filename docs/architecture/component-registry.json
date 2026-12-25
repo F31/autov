@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "required_directories": [
+    "apps",
+    "kernel",
+    "contracts",
+    "components",
+    "providers",
+    "adapters",
+    "storage",
+    "packs",
+    "tests"
+  ],
+  "packages": [
+    {
+      "name": "autov-contracts",
+      "directory": "contracts",
+      "layer": "domain",
+      "allowed_workspace_dependencies": [],
+      "forbidden_external_dependencies": [
+        "rusqlite",
+        "libsqlite3-sys",
+        "windows-sys",
+        "skia-safe",
+        "tauri",
+        "reqwest"
+      ]
+    },
+    {
+      "name": "autov-kernel",
+      "directory": "kernel",
+      "layer": "platform",
+      "allowed_workspace_dependencies": ["autov-contracts"],
+      "forbidden_external_dependencies": [
+        "rusqlite",
+        "libsqlite3-sys",
+        "skia-safe",
+        "tauri",
+        "reqwest"
+      ]
+    },
+    {
+      "name": "autov-core",
+      "directory": "components",
+      "layer": "application-domain",
+      "allowed_workspace_dependencies": ["autov-contracts"],
+      "forbidden_external_dependencies": [
+        "rusqlite",
+        "libsqlite3-sys",
+        "windows-sys",
+        "skia-safe",
+        "tauri",
+        "reqwest"
+      ]
+    },
+    {
+      "name": "autov-infra",
+      "directory": "storage",
+      "layer": "infrastructure",
+      "allowed_workspace_dependencies": ["autov-contracts"],
+      "forbidden_external_dependencies": ["skia-safe", "tauri", "reqwest"]
+    },
+    {
+      "name": "autov-providers",
+      "directory": "providers",
+      "layer": "provider-spi",
+      "allowed_workspace_dependencies": ["autov-contracts"],
+      "forbidden_external_dependencies": [
+        "rusqlite",
+        "libsqlite3-sys",
+        "windows-sys",
+        "tauri",
+        "reqwest"
+      ]
+    },
+    {
+      "name": "autov-app",
+      "directory": "apps",
+      "layer": "assembly",
+      "allowed_workspace_dependencies": [
+        "autov-contracts",
+        "autov-kernel",
+        "autov-core",
+        "autov-infra",
+        "autov-providers"
+      ],
+      "forbidden_external_dependencies": []
+    }
+  ],
+  "rule_matrix": [
+    {
+      "id": "required-directories",
+      "check": "check-dependencies.mjs:validateRegistry",
+      "evidence": "required_directories"
+    },
+    {
+      "id": "workspace-membership",
+      "check": "check-dependencies.mjs:validate",
+      "evidence": "packages"
+    },
+    {
+      "id": "domain-no-infrastructure",
+      "check": "check-dependencies.mjs:FORBIDDEN_EXTERNAL",
+      "evidence": "forbidden_external_dependencies"
+    },
+    {
+      "id": "dependency-direction",
+      "check": "check-dependencies.mjs:ALLOWED_WORKSPACE_DEPS",
+      "evidence": "allowed_workspace_dependencies"
+    },
+    {
+      "id": "cycle-free",
+      "check": "check-dependencies.mjs:cycle-detection",
+      "evidence": "workspace dependency graph"
+    },
+    {
+      "id": "experiment-isolation",
+      "check": "check-dependencies.mjs + experiments/tools/check-boundary.mjs",
+      "evidence": "experiments excluded from production workspace"
+    }
+  ]
+}

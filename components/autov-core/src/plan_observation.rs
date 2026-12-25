@@ -43,10 +43,10 @@ pub fn refresh_plan_estimate(
         let mut cache_candidates = Vec::new();
         let manifest = match plan.contract.purpose {
             autov_contracts::plan::PlanPurpose::Preview => {
-                crate::segment_cache::manifest_from_plan(&plan)?
+                crate::render_cache::manifest_from_plan(&plan)?
             }
             autov_contracts::plan::PlanPurpose::Production => {
-                crate::segment_cache::manifest_from_production_plan(&plan)?
+                crate::render_cache::manifest_from_production_plan(&plan)?
             }
             _ => None,
         };

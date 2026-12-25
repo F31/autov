@@ -1478,24 +1478,24 @@ fn segment_cache_repository_round_trips_and_deletes() -> CoreResult<()> {
     let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
     unit_of_work.transaction(&mut |repositories| {
         repositories.content().insert_artifact(&artifact)?;
-        repositories.segment_cache().insert_segment_cache(&entry)?;
+        repositories.render_cache().insert_segment_cache(&entry)?;
         assert_eq!(
             repositories
-                .segment_cache()
+                .render_cache()
                 .get_segment_cache(&entry.cache_key)?,
             Some(entry.clone())
         );
         assert!(repositories
-            .segment_cache()
+            .render_cache()
             .delete_segment_cache(&entry.cache_key)?);
         assert_eq!(
             repositories
-                .segment_cache()
+                .render_cache()
                 .get_segment_cache(&entry.cache_key)?,
             None
         );
         assert!(!repositories
-            .segment_cache()
+            .render_cache()
             .delete_segment_cache(&entry.cache_key)?);
         Ok(())
     })?;

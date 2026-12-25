@@ -543,7 +543,7 @@ fn store_render_segment_cache(
         {
             repositories.content().insert_artifact(&artifact)?;
         }
-        repositories.segment_cache().insert_segment_cache(&entry)
+        repositories.render_cache().insert_segment_cache(&entry)
     })?;
     Ok(Some(committed.content_hash))
 }
@@ -691,24 +691,24 @@ fn execute_node(
                 ));
             }
             let segment_manifest = if task.purpose == PlanPurpose::Production {
-                crate::segment_cache::manifest_for_node(task.plan, &task.node.node_id)?
+                crate::render_cache::manifest_for_node(task.plan, &task.node.node_id)?
             } else {
                 None
             };
             let mut observed_dependencies = Vec::new();
             let cache_undeclared = if let Some(manifest) = &segment_manifest {
-                observed_dependencies = crate::segment_cache::observed_dependencies_for_node(
+                observed_dependencies = crate::render_cache::observed_dependencies_for_node(
                     task.plan,
                     &task.node.node_id,
                 )?;
-                crate::segment_cache::has_undeclared_dependencies(manifest, &observed_dependencies)
+                crate::render_cache::has_undeclared_dependencies(manifest, &observed_dependencies)
             } else {
                 false
             };
             let mut cache_asset_blocked = false;
             if task.purpose == PlanPurpose::Production && !cache_undeclared {
                 if let PlanScope::Project { project_id, .. } = &task.plan.contract.scope {
-                    let asset_refs = crate::segment_cache::segment_asset_refs_for_node(
+                    let asset_refs = crate::render_cache::segment_asset_refs_for_node(
                         task.plan,
                         &task.node.node_id,
                     )?;
@@ -736,7 +736,7 @@ fn execute_node(
                 if cache_eligible {
                     let cache_key = manifest.cache_key()?;
                     let cached = within_transaction(uow, |repositories| {
-                        repositories.segment_cache().get_segment_cache(&cache_key)
+                        repositories.render_cache().get_segment_cache(&cache_key)
                     })?;
                     if let Some(entry) = cached {
                         if let Some(cached_frames) = materialize_cached_render_segment(

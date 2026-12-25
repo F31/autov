@@ -689,7 +689,7 @@ fn per_node_manifest_keys_invalidate_font_and_provider_changes() {
     use autov_contracts::content::ContentHash;
     use autov_contracts::ids::PlanId;
     use autov_contracts::plan::PlanEnvelope;
-    use autov_core::segment_cache::manifest_for_node;
+    use autov_core::render_cache::manifest_for_node;
 
     let (project, revision) = sample_revision();
     let base_font = FontResource {
@@ -750,16 +750,16 @@ fn per_node_manifest_keys_invalidate_font_and_provider_changes() {
         .expect("render manifest");
     assert_ne!(first_key, provider_manifest.cache_key().expect("key"));
     let observed =
-        autov_core::segment_cache::observed_dependencies_for_node(&first_envelope, &render_id)
+        autov_core::render_cache::observed_dependencies_for_node(&first_envelope, &render_id)
             .expect("observed dependencies");
     assert!(!observed.is_empty());
-    assert!(!autov_core::segment_cache::has_undeclared_dependencies(
+    assert!(!autov_core::render_cache::has_undeclared_dependencies(
         &first_manifest,
         &observed,
     ));
     let mut undeclared = first_manifest;
     undeclared.refs.clear();
-    assert!(autov_core::segment_cache::has_undeclared_dependencies(
+    assert!(autov_core::render_cache::has_undeclared_dependencies(
         &undeclared,
         &observed,
     ));
@@ -771,7 +771,7 @@ fn segment_manifest_changes_with_cross_segment_track_or_global_pack_hash() {
     use autov_contracts::content::ContentHash;
     use autov_contracts::ids::PlanId;
     use autov_contracts::plan::PlanEnvelope;
-    use autov_core::segment_cache::manifest_for_node;
+    use autov_core::render_cache::manifest_for_node;
 
     let (project, revision) = sample_revision();
     let contract = compile_production(
@@ -892,12 +892,15 @@ fn pure_compiler_is_deterministic_and_rejects_typed_graph_errors() {
         .expect("encode node")
         .node_id
         .clone();
-    reverse_edge.graph.edges.push(autov_contracts::plan::GraphEdge {
-        from: encode_id,
-        to: render_id,
-        from_port: "frames".to_owned(),
-        to_port: "frames".to_owned(),
-    });
+    reverse_edge
+        .graph
+        .edges
+        .push(autov_contracts::plan::GraphEdge {
+            from: encode_id,
+            to: render_id,
+            from_port: "frames".to_owned(),
+            to_port: "frames".to_owned(),
+        });
     let error = PlanEnvelope::new(PlanId::new("plan-reverse-port").expect("id"), reverse_edge)
         .expect_err("reverse typed edge must be rejected");
     assert_eq!(error.code, ErrorCode::PlanStructure);

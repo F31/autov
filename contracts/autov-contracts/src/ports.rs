@@ -97,7 +97,7 @@ pub trait Repositories {
     fn outbox(&mut self) -> &mut dyn OutboxRepository;
     fn delivery(&mut self) -> &mut dyn DeliveryRepository;
     fn capabilities(&mut self) -> &mut dyn CapabilityRepository;
-    fn segment_cache(&mut self) -> &mut dyn SegmentCacheRepository;
+    fn render_cache(&mut self) -> &mut dyn SegmentCacheRepository;
     fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository;
 }
 
