@@ -41,6 +41,7 @@ fn sample_revision() -> CoreResult<Revision> {
         adopted_artifacts: Vec::new(),
         command_digest: None,
         idempotency_key: None,
+        pack_document_pins: Vec::new(),
         created_at_ms: NOW,
         actor: "tester".to_owned(),
     })

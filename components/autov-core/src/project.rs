@@ -107,6 +107,7 @@ pub fn create_project(
         adopted_artifacts: Vec::new(),
         command_digest: None,
         idempotency_key: None,
+        pack_document_pins: Vec::new(),
         created_at_ms: now_ms,
         actor: request.actor.clone(),
     };
@@ -281,6 +282,7 @@ fn apply_commands_internal(
             adopted_artifacts: base_revision.adopted_artifacts.clone(),
             command_digest: Some(digest.clone()),
             idempotency_key: Some(request.idempotency_key.clone()),
+            pack_document_pins: Vec::new(),
             created_at_ms: now_ms,
             actor: request.actor.clone(),
         };
@@ -525,6 +527,7 @@ pub fn undo_last_command(
             adopted_artifacts: base_revision.adopted_artifacts.clone(),
             command_digest: Some(digest.clone()),
             idempotency_key: Some(request.idempotency_key.clone()),
+            pack_document_pins: Vec::new(),
             created_at_ms: now_ms,
             actor: request.actor.clone(),
         };
@@ -814,6 +817,7 @@ pub fn adopt_prepared_artifacts(
             adopted_artifacts,
             command_digest: Some(digest.clone()),
             idempotency_key: Some(request.idempotency_key.clone()),
+            pack_document_pins: Vec::new(),
             created_at_ms: now_ms,
             actor: request.actor.clone(),
         };
@@ -1530,6 +1534,7 @@ fn copy_project_from_revision(
         adopted_artifacts: source_revision.adopted_artifacts.clone(),
         command_digest: None,
         idempotency_key: None,
+        pack_document_pins: Vec::new(),
         created_at_ms: now_ms,
         actor: actor.to_owned(),
     };

@@ -1078,7 +1078,7 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
             .query_row(
                 "SELECT revision_id, project_id, revision_number, parent_revision_id,
                         composition_json, adopted_artifacts_json, command_digest,
-                        idempotency_key, created_at_ms, actor
+                        idempotency_key, created_at_ms, actor, pack_document_pins_json
                  FROM project_revisions
                  WHERE revision_id = ?1",
                 params![revision_id.as_str()],
@@ -1096,13 +1096,14 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
         revision.composition.validate()?;
         let composition_json = encode_json(&revision.composition, "composition snapshot")?;
         let adopted_artifacts_json = encode_json(&revision.adopted_artifacts, "adopted artifacts")?;
+        let pack_document_pins_json = encode_json(&revision.pack_document_pins, "revision pack pins")?;
         self.transaction
             .execute(
                 "INSERT INTO project_revisions (
                     revision_id, project_id, revision_number, parent_revision_id,
                     composition_json, adopted_artifacts_json, command_digest,
-                    idempotency_key, created_at_ms, actor
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    idempotency_key, created_at_ms, actor, pack_document_pins_json
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 params![
                     revision.revision_id.as_str(),
                     revision.project_id.as_str(),
@@ -1114,6 +1115,7 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
                     revision.idempotency_key.as_deref(),
                     revision.created_at_ms,
                     revision.actor.as_str(),
+                    pack_document_pins_json.as_str(),
                 ],
             )
             .map_err(|error| sqlite_error("insert revision", error))?;
@@ -1126,7 +1128,7 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
             .prepare(
                 "SELECT revision_id, project_id, revision_number, parent_revision_id,
                         composition_json, adopted_artifacts_json, command_digest,
-                        idempotency_key, created_at_ms, actor
+                        idempotency_key, created_at_ms, actor, pack_document_pins_json
                  FROM project_revisions
                  ORDER BY created_at_ms, revision_id",
             )
@@ -1149,7 +1151,7 @@ impl RevisionRepository for SqliteRepositories<'_, '_> {
             .prepare(
                 "SELECT revision_id, project_id, revision_number, parent_revision_id,
                         composition_json, adopted_artifacts_json, command_digest,
-                        idempotency_key, created_at_ms, actor
+                        idempotency_key, created_at_ms, actor, pack_document_pins_json
                  FROM project_revisions
                  WHERE project_id = ?1
                  ORDER BY revision_number",
@@ -3813,6 +3815,9 @@ fn revision_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Revision> {
     let idempotency_key: Option<String> = row.get(7)?;
     let created_at_ms: i64 = row.get(8)?;
     let actor: String = row.get(9)?;
+    let pack_document_pins_json: String = row.get(10)?;
+    let pack_document_pins: Vec<autov_contracts::pack_document::PackDocumentPin> =
+        parse_stored_json(pack_document_pins_json, 10)?;
     Ok(Revision {
         revision_id,
         project_id,
@@ -3822,6 +3827,7 @@ fn revision_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Revision> {
         adopted_artifacts,
         command_digest,
         idempotency_key,
+        pack_document_pins,
         created_at_ms,
         actor,
     })

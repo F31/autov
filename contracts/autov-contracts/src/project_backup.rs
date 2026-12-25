@@ -78,6 +78,8 @@ pub struct BackupRevision {
     pub command_digest: Option<ContentHash>,
     #[serde(default)]
     pub idempotency_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pack_document_pins: Vec<crate::pack_document::PackDocumentPin>,
     pub created_at_ms: i64,
     pub actor: String,
 }

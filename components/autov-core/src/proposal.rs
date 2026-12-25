@@ -380,6 +380,7 @@ fn adopt_proposal_internal(
                 adopted_artifacts: base_revision.adopted_artifacts.clone(),
                 command_digest: Some(proposal.command_digest.clone()),
                 idempotency_key: Some(request.idempotency_key.clone()),
+                pack_document_pins: Vec::new(),
                 created_at_ms: now_ms,
                 actor: request.actor_id.clone(),
             };

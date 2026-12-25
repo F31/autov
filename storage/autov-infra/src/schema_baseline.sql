@@ -30,6 +30,7 @@ CREATE TABLE project_revisions (
     idempotency_key TEXT,
     created_at_ms INTEGER NOT NULL,
     actor TEXT NOT NULL,
+    pack_document_pins_json TEXT NOT NULL DEFAULT '[]',
     UNIQUE (project_id, revision_number)
 );
 CREATE INDEX project_revisions_project_idx

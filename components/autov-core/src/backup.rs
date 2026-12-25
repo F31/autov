@@ -89,6 +89,7 @@ pub fn create_project_backup(
                 adopted_artifacts: revision.adopted_artifacts.clone(),
                 command_digest: revision.command_digest.clone(),
                 idempotency_key: revision.idempotency_key.clone(),
+                pack_document_pins: revision.pack_document_pins.clone(),
                 created_at_ms: revision.created_at_ms,
                 actor: revision.actor.clone(),
             });
@@ -359,6 +360,7 @@ pub fn restore_project_backup(
                 adopted_artifacts: backup_revision.adopted_artifacts.clone(),
                 command_digest: backup_revision.command_digest.clone(),
                 idempotency_key: backup_revision.idempotency_key.clone(),
+                pack_document_pins: backup_revision.pack_document_pins.clone(),
                 created_at_ms: backup_revision.created_at_ms,
                 actor: backup_revision.actor.clone(),
             };

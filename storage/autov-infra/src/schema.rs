@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 23;
+pub const SCHEMA_VERSION: u32 = 24;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -59,6 +59,10 @@ CREATE TABLE content_pack_documents (
 );
 CREATE INDEX content_pack_documents_registered_idx
     ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);
+";
+
+pub(crate) const MIGRATION_V23_TO_V24_SQL: &str = "
+ALTER TABLE project_revisions ADD COLUMN pack_document_pins_json TEXT NOT NULL DEFAULT '[]';
 ";
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "

@@ -95,6 +95,7 @@ fn sample_revision(
         adopted_artifacts: Vec::new(),
         command_digest: None,
         idempotency_key: None,
+        pack_document_pins: Vec::new(),
         created_at_ms: NOW + i64::try_from(revision_number).unwrap_or(0) * 10,
         actor: "tester".to_owned(),
     })
@@ -1434,6 +1435,9 @@ fn v21_schema_auto_migrates_to_current_manifest_tables() -> CoreResult<()> {
                 INSERT INTO schema_migrations (version, applied_at_ms) VALUES (21, 1);
                 CREATE TABLE content_artifacts (
                     artifact_id TEXT PRIMARY KEY NOT NULL
+                );
+                CREATE TABLE project_revisions (
+                    revision_id TEXT PRIMARY KEY NOT NULL
                 );",
             )
             .map_err(|error| database_error("create v21 schema", error))?;
@@ -1616,5 +1620,31 @@ fn pack_document_registration_round_trips_and_rejects_same_version_variant() -> 
         .transaction(&mut |repositories| repositories.content().insert_pack_document(&variant))
         .expect_err("same pack version with different content must be rejected");
     assert!(error.to_string().contains("UNIQUE") || error.to_string().contains("constraint"));
+    Ok(())
+}
+
+#[test]
+fn revision_pack_document_pins_round_trip() -> CoreResult<()> {
+    use autov_contracts::pack_document::{PackDocumentKind, PackDocumentPin};
+    let mut revision = sample_revision("rev-1", 1, None)?;
+    revision.pack_document_pins = vec![PackDocumentPin {
+        kind: PackDocumentKind::Template,
+        pack_id: PackId::new("pack-template")?,
+        version: "1.0.0".to_owned(),
+        content_hash: hash(b"template pin"),
+    }];
+    let project = sample_project();
+    let mut uow = SqliteUnitOfWork::open_in_memory()?;
+    insert_project_and_initial_revision(&mut uow, &project, &revision)?;
+    uow.transaction(&mut |repositories| {
+        let stored = repositories
+            .revisions()
+            .get_revision(&revision.revision_id)?
+            .expect("revision exists");
+        assert_eq!(stored.pack_document_pins, revision.pack_document_pins);
+        let listed = repositories.revisions().list_project_revisions(&project.project_id)?;
+        assert_eq!(listed[0].pack_document_pins, revision.pack_document_pins);
+        Ok(())
+    })?;
     Ok(())
 }

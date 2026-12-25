@@ -261,6 +261,18 @@ fn migrate(connection: &mut Connection) -> CoreResult<()> {
             .map_err(|error| sqlite_error("record schema migration", error))?;
         migrated_from = 23;
     }
+    if migrated_from == 23 && supported_version >= 24 {
+        transaction
+            .execute_batch(crate::schema::MIGRATION_V23_TO_V24_SQL)
+            .map_err(|error| sqlite_error("apply v23 to v24 revision pin migration", error))?;
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                params![24_i64, unix_time_ms()],
+            )
+            .map_err(|error| sqlite_error("record schema migration", error))?;
+        migrated_from = 24;
+    }
     if migrated_from != 0 && migrated_from != supported_version {
         return Err(CoreError::new(
             ErrorCode::UnsupportedSchemaVersion,

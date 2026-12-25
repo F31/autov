@@ -106,6 +106,7 @@ fn sample_revision() -> (Project, Revision) {
         adopted_artifacts: Vec::new(),
         command_digest: None,
         idempotency_key: None,
+        pack_document_pins: Vec::new(),
         created_at_ms: 1,
         actor: "test".to_owned(),
     };
