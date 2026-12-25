@@ -850,6 +850,7 @@ fn execute_node(
                 video_codec: spec.video_codec.clone(),
                 mux_timing: spec.mux_timing,
                 audio_input_path: None,
+                audio_gain_db: None,
             };
             let result = providers
                 .media_compose

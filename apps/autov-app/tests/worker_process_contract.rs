@@ -60,6 +60,8 @@ fn compose_request() -> MediaComposeRequest {
         mux_timing: None,
 
         audio_input_path: None,
+
+        audio_gain_db: None,
     }
 }
 
@@ -100,6 +102,8 @@ fn compose_720p_request(
         mux_timing: None,
 
         audio_input_path: None,
+
+        audio_gain_db: None,
     }
 }
 

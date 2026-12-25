@@ -530,6 +530,8 @@ mod tests {
             mux_timing: None,
 
             audio_input_path: None,
+
+            audio_gain_db: None,
         };
         let resolved = resolve_worker_task(
             vec![WorkerInputHandle::Directory {
@@ -564,6 +566,8 @@ mod tests {
             mux_timing: None,
 
             audio_input_path: None,
+
+            audio_gain_db: None,
         };
         relative.frames_dir = "input-frames".to_owned();
         let error = resolve_worker_task(

@@ -190,8 +190,12 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 CoreError::validation("audio input requires an explicit mux timing plan")
                     .with_stage(COMPOSE_STAGE)
             })?;
+            let gain_filter = request
+                .audio_gain_db
+                .map(|gain| format!(",volume={gain}dB"))
+                .unwrap_or_default();
             let audio_filter = format!(
-                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS",
+                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS{gain_filter}",
                 timing.audio_timing.presentation.first_sample,
                 timing.audio_timing.presentation.end_sample_exclusive
             );
@@ -297,18 +301,14 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 CoreError::validation("audio input requires an explicit mux timing plan")
                     .with_stage(COMPOSE_STAGE)
             })?;
-            actual_audio_timing = match verify_composed_audio_timing(
-                &self.ffprobe,
-                &temp_path,
-                timing,
-                cancel,
-            ) {
-                Ok(timing) => Some(timing),
-                Err(error) => {
-                    let _ = fs::remove_file(&temp_path);
-                    return Err(error);
-                }
-            };
+            actual_audio_timing =
+                match verify_composed_audio_timing(&self.ffprobe, &temp_path, timing, cancel) {
+                    Ok(timing) => Some(timing),
+                    Err(error) => {
+                        let _ = fs::remove_file(&temp_path);
+                        return Err(error);
+                    }
+                };
         }
         if absolute_output.exists() {
             fs::remove_file(&absolute_output).map_err(|error| {
@@ -472,15 +472,13 @@ fn verify_composed_audio_timing(
             )
             .with_stage(COMPOSE_STAGE)
         })?;
-        packet_duration_sum = packet_duration_sum
-            .checked_add(duration)
-            .ok_or_else(|| {
-                CoreError::new(
-                    ErrorCode::WorkerFailed,
-                    "composed audio packet duration sum overflowed",
-                )
-                .with_stage(COMPOSE_STAGE)
-            })?;
+        packet_duration_sum = packet_duration_sum.checked_add(duration).ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                "composed audio packet duration sum overflowed",
+            )
+            .with_stage(COMPOSE_STAGE)
+        })?;
     }
     let encoder_delay_samples = first_pts
         .checked_neg()
@@ -560,6 +558,19 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                     .with_stage(COMPOSE_STAGE),
             );
         }
+        if let Some(gain_db) = request.audio_gain_db {
+            if !(-96..=24).contains(&gain_db) {
+                return Err(CoreError::validation(
+                    "audio_gain_db must be finite and between -96 and 24 dB",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        }
+    } else if request.audio_gain_db.is_some() {
+        return Err(
+            CoreError::validation("audio_gain_db requires an audio input")
+                .with_stage(COMPOSE_STAGE),
+        );
     }
     request
         .first_frame

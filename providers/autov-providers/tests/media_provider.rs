@@ -102,6 +102,8 @@ fn compose_request(
         mux_timing: None,
 
         audio_input_path: None,
+
+        audio_gain_db: None,
     }
 }
 
@@ -515,6 +517,8 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         mux_timing: None,
 
         audio_input_path: None,
+
+        audio_gain_db: None,
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())
@@ -637,6 +641,8 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         video_codec: "libopenh264".to_owned(),
         mux_timing: Some(timing),
         audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
+
+        audio_gain_db: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -741,6 +747,8 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         video_codec: "libopenh264".to_owned(),
         mux_timing: Some(timing),
         audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
+
+        audio_gain_db: Some(-6),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -750,6 +758,15 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
     assert_eq!(actual_timing.encoder_padding_samples, 0);
     assert_eq!(actual_timing.encoded_sample_count, 31_600 + 1024);
     let decoded = decode_pcm_mono(&ffmpeg_path, &output_path);
+    let peak = decoded
+        .iter()
+        .map(|sample| sample.unsigned_abs())
+        .max()
+        .expect("decoded pulse peak");
+    assert!(
+        (10_000..=18_000).contains(&peak),
+        "audio gain -6 dB produced unexpected peak {peak}"
+    );
     let first_pulse = decoded
         .iter()
         .position(|sample| sample.unsigned_abs() > 8_000)

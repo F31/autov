@@ -422,6 +422,8 @@ fn local_video_import_generates_proxy_and_thumbnail() {
                 mux_timing: None,
 
                 audio_input_path: None,
+
+                audio_gain_db: None,
             },
             &CancelToken::new(),
         )
