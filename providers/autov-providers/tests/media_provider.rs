@@ -658,3 +658,101 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
     assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
     assert_eq!(probed.sample_rate, Some(48_000));
 }
+
+fn decode_pcm_mono(ffmpeg: &Path, media: &Path) -> Vec<i16> {
+    let output = Command::new(ffmpeg)
+        .args([
+            "-v",
+            "error",
+            "-i",
+        ])
+        .arg(media)
+        .args([
+            "-vn",
+            "-f",
+            "s16le",
+            "-ac",
+            "1",
+            "-ar",
+            "48000",
+            "-acodec",
+            "pcm_s16le",
+            "-",
+        ])
+        .output()
+        .expect("decode pcm with ffmpeg");
+    assert!(output.status.success(), "ffmpeg decode failed");
+    assert!(output.stdout.len() % 2 == 0);
+    output
+        .stdout
+        .chunks_exact(2)
+        .map(|bytes| i16::from_le_bytes([bytes[0], bytes[1]]))
+        .collect()
+}
+
+#[test]
+fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
+    let Some((ffmpeg_path, _ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg pulse alignment test"
+        );
+        return;
+    };
+    let dir = TempDir::new("real-pulse-mux");
+    let frames_dir = dir.path().join("frames");
+    let mut spec = scene_fixture(64, 64);
+    spec.frame_range = FrameRange {
+        first_frame: 0,
+        end_frame_exclusive: 20,
+        frame_count: 20,
+    };
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render 20 real frames");
+    let wav_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../experiments/g02_media/fixtures/pulses-48k-2s.wav");
+    assert!(wav_path.is_file(), "G02 pulse WAV fixture missing: {wav_path:?}");
+    let samples = autov_contracts::time::SampleRange {
+        first_sample: 0,
+        end_sample_exclusive: 31_600,
+        sample_count: 31_600,
+    };
+    let timing = mux_timestamp_plan(
+        FrameRange {
+            first_frame: 0,
+            end_frame_exclusive: 20,
+            frame_count: 20,
+        },
+        samples,
+        Fps::new(30, 1).expect("fps"),
+        48_000,
+        0,
+        0,
+    )
+    .expect("mux timing");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let output_path = dir.path().join("pulse-mux.mp4");
+    let request = MediaComposeRequest {
+        frames_dir: rendered.output_dir,
+        frame_pattern: rendered.frame_pattern,
+        first_frame: 0,
+        frame_count: 20,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: rendered.width,
+        height: rendered.height,
+        output_path: output_path.to_string_lossy().into_owned(),
+        video_codec: "libopenh264".to_owned(),
+        mux_timing: Some(timing),
+        audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
+    };
+    provider
+        .compose_frames(&request, &CancelToken::new())
+        .expect("compose pulse audio");
+    let decoded = decode_pcm_mono(&ffmpeg_path, &output_path);
+    let first_pulse = decoded
+        .iter()
+        .position(|sample| sample.unsigned_abs() > 8_000)
+        .expect("decoded pulse must exist");
+    assert_eq!(first_pulse, 24_000, "AAC mux must preserve pulse sample offset");
+}
