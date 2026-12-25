@@ -426,6 +426,10 @@ fn local_video_import_generates_proxy_and_thumbnail() {
                 audio_gain_db: None,
 
                 audio_mix_inputs: Vec::new(),
+
+                audio_fade_in_samples: None,
+
+                audio_fade_out_samples: None,
             },
             &CancelToken::new(),
         )

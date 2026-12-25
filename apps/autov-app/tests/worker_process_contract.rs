@@ -64,6 +64,10 @@ fn compose_request() -> MediaComposeRequest {
         audio_gain_db: None,
 
         audio_mix_inputs: Vec::new(),
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     }
 }
 
@@ -108,6 +112,10 @@ fn compose_720p_request(
         audio_gain_db: None,
 
         audio_mix_inputs: Vec::new(),
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     }
 }
 

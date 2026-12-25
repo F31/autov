@@ -108,6 +108,10 @@ fn compose_request(
         audio_gain_db: None,
 
         audio_mix_inputs: Vec::new(),
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     }
 }
 
@@ -525,6 +529,10 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         audio_gain_db: None,
 
         audio_mix_inputs: Vec::new(),
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())
@@ -651,6 +659,10 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         audio_gain_db: None,
 
         audio_mix_inputs: Vec::new(),
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -759,6 +771,10 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         audio_gain_db: Some(-6),
 
         audio_mix_inputs: Vec::new(),
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -808,7 +824,10 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         .expect("render 20 real frames for mix");
     let wav_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../experiments/g02_media/fixtures/pulses-48k-2s.wav");
-    assert!(wav_path.is_file(), "G02 pulse WAV fixture missing: {wav_path:?}");
+    assert!(
+        wav_path.is_file(),
+        "G02 pulse WAV fixture missing: {wav_path:?}"
+    );
     let samples = autov_contracts::time::SampleRange {
         first_sample: 0,
         end_sample_exclusive: 31_600,
@@ -847,6 +866,10 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
             path: wav_path.to_string_lossy().into_owned(),
             gain_db: -6,
         }],
+
+        audio_fade_in_samples: None,
+
+        audio_fade_out_samples: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -864,5 +887,89 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         .map(|sample| sample.unsigned_abs())
         .max()
         .expect("mixed peak");
-    assert!(peak > 20_000, "two -6 dB pulses must mix above 20000, got {peak}");
+    assert!(
+        peak > 20_000,
+        "two -6 dB pulses must mix above 20000, got {peak}"
+    );
+}
+
+#[test]
+fn real_ffmpeg_compose_applies_sample_accurate_audio_fade_in() {
+    let Some((ffmpeg_path, _ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg audio fade test"
+        );
+        return;
+    };
+    let dir = TempDir::new("real-audio-fade");
+    let frames_dir = dir.path().join("frames");
+    let mut spec = scene_fixture(64, 64);
+    spec.frame_range = FrameRange {
+        first_frame: 0,
+        end_frame_exclusive: 20,
+        frame_count: 20,
+    };
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render 20 real frames for fade");
+    let wav_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../experiments/g02_media/fixtures/pulses-48k-2s.wav");
+    assert!(wav_path.is_file(), "G02 pulse WAV fixture missing: {wav_path:?}");
+    let samples = autov_contracts::time::SampleRange {
+        first_sample: 0,
+        end_sample_exclusive: 31_600,
+        sample_count: 31_600,
+    };
+    let timing = mux_timestamp_plan(
+        FrameRange {
+            first_frame: 0,
+            end_frame_exclusive: 20,
+            frame_count: 20,
+        },
+        samples,
+        Fps::new(30, 1).expect("fps"),
+        48_000,
+        0,
+        0,
+    )
+    .expect("mux timing");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let output_path = dir.path().join("fade.mp4");
+    let request = MediaComposeRequest {
+        frames_dir: rendered.output_dir,
+        frame_pattern: rendered.frame_pattern,
+        first_frame: 0,
+        frame_count: 20,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: rendered.width,
+        height: rendered.height,
+        output_path: output_path.to_string_lossy().into_owned(),
+        video_codec: "libopenh264".to_owned(),
+        mux_timing: Some(timing),
+        audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
+        audio_gain_db: None,
+        audio_mix_inputs: Vec::new(),
+        audio_fade_in_samples: Some(31_600),
+        audio_fade_out_samples: None,
+    };
+    let composed = provider
+        .compose_frames(&request, &CancelToken::new())
+        .expect("compose faded audio");
+    assert!(composed.audio_timing.is_some());
+    let decoded = decode_pcm_mono(&ffmpeg_path, &output_path);
+    let first_pulse = decoded
+        .iter()
+        .position(|sample| sample.unsigned_abs() > 8_000)
+        .expect("faded pulse must exist");
+    assert_eq!(first_pulse, 24_000, "fade must preserve sample alignment");
+    let peak = decoded
+        .iter()
+        .map(|sample| sample.unsigned_abs())
+        .max()
+        .expect("faded peak");
+    assert!(
+        (17_000..=25_000).contains(&peak),
+        "linear fade-in at 24000/31600 should give a peak near 21266, got {peak}"
+    );
 }

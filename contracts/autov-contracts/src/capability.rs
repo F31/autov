@@ -279,6 +279,10 @@ pub struct MediaComposeRequest {
     pub audio_gain_db: Option<i32>,
     #[serde(default)]
     pub audio_mix_inputs: Vec<MediaAudioInput>,
+    #[serde(default)]
+    pub audio_fade_in_samples: Option<u64>,
+    #[serde(default)]
+    pub audio_fade_out_samples: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

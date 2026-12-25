@@ -195,9 +195,10 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 .map(|gain| format!(",volume={gain}dB"))
                 .unwrap_or_default();
             let audio_filter = format!(
-                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS{gain_filter}",
+                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS{gain_filter}{}",
                 timing.audio_timing.presentation.first_sample,
-                timing.audio_timing.presentation.end_sample_exclusive
+                timing.audio_timing.presentation.end_sample_exclusive,
+                audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
             );
             let mut audio_inputs: Vec<(&str, i32)> =
                 vec![(audio_input_path, request.audio_gain_db.unwrap_or(0))];
@@ -224,9 +225,10 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                     labels.push(format!("[a{index}]"));
                 }
                 graph.push_str(&format!(
-                    "{}amix=inputs={}:duration=longest:normalize=0[aout]",
+                    "{}amix=inputs={}:duration=longest:normalize=0{}[aout]",
                     labels.concat(),
-                    audio_inputs.len()
+                    audio_inputs.len(),
+                    audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
                 ));
                 args.extend([os_arg("-filter_complex"), os_arg(graph)]);
                 args.extend([os_arg("-map"), os_arg("[aout]")]);
@@ -542,6 +544,20 @@ fn verify_composed_audio_timing(
     Ok(actual)
 }
 
+fn audio_fade_filters(request: &MediaComposeRequest, presentation_samples: u64) -> String {
+    let mut filters = String::new();
+    if let Some(fade_in) = request.audio_fade_in_samples {
+        filters.push_str(&format!(",afade=t=in:start_sample=0:nb_samples={fade_in}"));
+    }
+    if let Some(fade_out) = request.audio_fade_out_samples {
+        filters.push_str(&format!(
+            ",afade=t=out:start_sample={}:nb_samples={fade_out}",
+            presentation_samples - fade_out
+        ));
+    }
+    filters
+}
+
 fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
     if request.frames_dir.trim().is_empty() {
         return Err(CoreError::validation("frames_dir must not be empty").with_stage(COMPOSE_STAGE));
@@ -582,6 +598,52 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                     .with_stage(COMPOSE_STAGE),
             );
         }
+        if let (Some(fade_in), Some(fade_out)) = (
+            request.audio_fade_in_samples,
+            request.audio_fade_out_samples,
+        ) {
+            if fade_in == 0 || fade_out == 0 {
+                return Err(
+                    CoreError::validation("audio fade sample counts must be positive")
+                        .with_stage(COMPOSE_STAGE),
+                );
+            }
+            let count = request
+                .mux_timing
+                .as_ref()
+                .map(|timing| timing.audio_timing.presentation.sample_count)
+                .unwrap_or(0);
+            if fade_in
+                .checked_add(fade_out)
+                .is_none_or(|total| total > count)
+            {
+                return Err(CoreError::validation(
+                    "audio fade samples exceed the audio presentation sample count",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        } else if let Some(fade) = request
+            .audio_fade_in_samples
+            .or(request.audio_fade_out_samples)
+        {
+            if fade == 0 {
+                return Err(
+                    CoreError::validation("audio fade sample counts must be positive")
+                        .with_stage(COMPOSE_STAGE),
+                );
+            }
+            let count = request
+                .mux_timing
+                .as_ref()
+                .map(|timing| timing.audio_timing.presentation.sample_count)
+                .unwrap_or(0);
+            if fade > count {
+                return Err(CoreError::validation(
+                    "audio fade samples exceed the audio presentation sample count",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        }
         if let Some(gain_db) = request.audio_gain_db {
             if !(-96..=24).contains(&gain_db) {
                 return Err(CoreError::validation(
@@ -604,7 +666,11 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                 .with_stage(COMPOSE_STAGE));
             }
         }
-    } else if request.audio_gain_db.is_some() || !request.audio_mix_inputs.is_empty() {
+    } else if request.audio_gain_db.is_some()
+        || !request.audio_mix_inputs.is_empty()
+        || request.audio_fade_in_samples.is_some()
+        || request.audio_fade_out_samples.is_some()
+    {
         return Err(CoreError::validation(
             "audio gain and mix inputs require a primary audio input",
         )
