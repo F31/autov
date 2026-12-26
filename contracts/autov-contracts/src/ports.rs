@@ -23,8 +23,9 @@ use crate::ids::{
     NamedVersionId, NodeId, PackId, PlanId, ProjectId, ProposalId, RevisionId, WorkspaceId,
 };
 use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
-use crate::media_cut::{MediaCutRequest, MediaCutResult};
 use crate::media_concat::{MediaConcatRequest, MediaConcatResult};
+use crate::media_cut::{MediaCutRequest, MediaCutResult};
+use crate::media_subtitle::{MediaSubtitleRequest, MediaSubtitleResult};
 use crate::media_transition::{MediaTransitionRequest, MediaTransitionResult};
 use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
@@ -587,6 +588,14 @@ pub trait MediaTransitionProvider: Send + Sync {
         request: &MediaTransitionRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaTransitionResult>;
+}
+
+pub trait MediaSubtitleProvider: Send + Sync {
+    fn render_subtitles(
+        &self,
+        request: &MediaSubtitleRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaSubtitleResult>;
 }
 
 pub trait SourceFetchProvider: Send + Sync {

@@ -13,13 +13,14 @@ use autov_contracts::composition::{
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
-use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_concat::MediaConcatRequest;
-use autov_contracts::media_transition::{MediaTransitionKind, MediaTransitionRequest};
+use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::media_time::mux_timestamp_plan;
+use autov_contracts::media_transition::{MediaTransitionKind, MediaTransitionRequest};
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaProbeProvider,
-    MediaTransitionProvider, Scene2DRenderer,
+    MediaSubtitleProvider, MediaTransitionProvider, Scene2DRenderer,
 };
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
@@ -1326,7 +1327,10 @@ fn real_ffmpeg_cut_exact_stream_copy_succeeds_on_keyframe_boundaries() {
         .arg(&keyed_path)
         .output()
         .expect("force keyframe with ffmpeg");
-    assert!(generated.status.success(), "force keyframe generation failed");
+    assert!(
+        generated.status.success(),
+        "force keyframe generation failed"
+    );
     let (source, _) = file_source(&keyed_path);
     let interval = TimeInterval::new(
         RationalTime::zero(),
@@ -1481,7 +1485,10 @@ fn real_ffmpeg_concat_joins_same_spec_sources() {
     assert_eq!(result.input_count, 2);
     assert_eq!(result.output_path, request.output_path);
     let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
-    assert_eq!(count, 12, "two six-frame segments must concatenate to 12 frames");
+    assert_eq!(
+        count, 12,
+        "two six-frame segments must concatenate to 12 frames"
+    );
     let (output_source, _) = file_source(&output_path);
     let probed = provider
         .probe(
@@ -1499,7 +1506,9 @@ fn real_ffmpeg_concat_joins_same_spec_sources() {
 #[test]
 fn real_ffmpeg_transition_renders_fade_overlap() {
     let Some((_ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
-        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg transition test");
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg transition test"
+        );
         return;
     };
     let dir = TempDir::new("real-transition");
@@ -1541,7 +1550,10 @@ fn real_ffmpeg_transition_renders_fade_overlap() {
     assert_eq!(result.kind, MediaTransitionKind::Fade);
     assert_eq!(result.duration, request.duration);
     let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
-    assert_eq!(count, 9, "two 6-frame clips with a 3-frame overlap must yield 9 frames");
+    assert_eq!(
+        count, 9,
+        "two 6-frame clips with a 3-frame overlap must yield 9 frames"
+    );
     let (output_source, _) = file_source(&output_path);
     let probed = provider
         .probe(
@@ -1717,4 +1729,93 @@ fn real_ffmpeg_transition_can_preserve_audio() {
     assert!(probed.has_audio);
     assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
     assert_eq!(probed.sample_rate, Some(48_000));
+}
+
+#[test]
+fn real_ffmpeg_subtitle_burn_in_draws_text_inside_safe_margin() {
+    let Some((ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping subtitle test");
+        return;
+    };
+    let font_path = "C:/Windows/Fonts/arial.ttf";
+    if !Path::new(font_path).is_file() {
+        eprintln!("not_run: Arial font is unavailable for subtitle burn-in test");
+        return;
+    }
+    let dir = TempDir::new("real-subtitle");
+    let source_output = dir.path().join("black-source.mp4");
+    let generated = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=128x64:r=30:d=0.2",
+            "-an",
+            "-c:v",
+            "libopenh264",
+            "-b:v",
+            "2M",
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "mp4",
+        ])
+        .arg(&source_output)
+        .output()
+        .expect("generate black subtitle source");
+    assert!(generated.status.success(), "black source generation failed");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let (source, _) = file_source(&source_output);
+    let output_path = dir.path().join("subtitled.mp4");
+    let request = MediaSubtitleRequest {
+        source,
+        output_path: output_path.to_string_lossy().into_owned(),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        font_path: font_path.to_owned(),
+        font_size_px: 16,
+        safe_bottom_margin_px: 4,
+        cues: vec![MediaSubtitleCue {
+            start_ms: 0,
+            end_ms: 150,
+            text: "HELLO".to_owned(),
+        }],
+    };
+    let result = provider
+        .render_subtitles(&request, &CancelToken::new())
+        .expect("burn subtitles");
+    assert_eq!(result.cue_count, 1);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 6);
+    let (output_source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: output_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe subtitle output");
+    assert!(probed.has_video);
+    assert_eq!(probed.width, Some(128));
+    assert_eq!(probed.height, Some(64));
+    let raw = Command::new(&ffmpeg_path)
+        .args(["-v", "error", "-i"])
+        .arg(&output_path)
+        .args(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"])
+        .output()
+        .expect("decode first subtitle frame");
+    assert!(raw.status.success());
+    assert_eq!(raw.stdout.len(), 128 * 64);
+    let bright_pixels = raw.stdout.iter().filter(|value| **value > 200).count();
+    assert!(
+        bright_pixels > 0,
+        "burned-in white subtitle text must produce bright pixels"
+    );
 }

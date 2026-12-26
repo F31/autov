@@ -1,6 +1,5 @@
 use super::{
-    os_arg,
-    probe,
+    os_arg, probe,
     process::{cancelled, run_process, tail_text, ProcessRequest},
     FfmpegMediaProvider, APPROVED_VIDEO_ENCODER,
 };
@@ -39,13 +38,16 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
             .with_stage(TRANSITION_STAGE));
         }
         if request.output_path.trim().is_empty() {
-            return Err(CoreError::validation("output_path must not be empty")
-                .with_stage(TRANSITION_STAGE));
+            return Err(
+                CoreError::validation("output_path must not be empty").with_stage(TRANSITION_STAGE)
+            );
         }
         let duration_seconds = request.duration.seconds_f64();
         if duration_seconds <= 0.0 {
-            return Err(CoreError::validation("transition duration must be positive")
-                .with_stage(TRANSITION_STAGE));
+            return Err(
+                CoreError::validation("transition duration must be positive")
+                    .with_stage(TRANSITION_STAGE),
+            );
         }
         let first = probe::probe(&self.ffprobe, &request.first, cancel)?;
         let second = probe::probe(&self.ffprobe, &request.second, cancel)?;
@@ -116,8 +118,9 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
         }
         let offset_seconds = first_ms as f64 / 1000.0 - duration_seconds;
         if offset_seconds < 0.0 {
-            return Err(CoreError::validation("transition offset is negative")
-                .with_stage(TRANSITION_STAGE));
+            return Err(
+                CoreError::validation("transition offset is negative").with_stage(TRANSITION_STAGE)
+            );
         }
         let output_path = PathBuf::from(&request.output_path);
         let output_name = output_path.file_name().ok_or_else(|| {
@@ -258,11 +261,8 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
         }
         if absolute_output.exists() {
             fs::remove_file(&absolute_output).map_err(|error| {
-                CoreError::new(
-                    ErrorCode::Io,
-                    format!("could not replace output: {error}"),
-                )
-                .with_stage(TRANSITION_STAGE)
+                CoreError::new(ErrorCode::Io, format!("could not replace output: {error}"))
+                    .with_stage(TRANSITION_STAGE)
             })?;
         }
         fs::rename(&temp_path, &absolute_output).map_err(|error| {

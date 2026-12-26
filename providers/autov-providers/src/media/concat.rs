@@ -1,6 +1,5 @@
 use super::{
-    os_arg,
-    probe,
+    os_arg, probe,
     process::{cancelled, run_process, tail_text, ProcessRequest},
     FfmpegMediaProvider, APPROVED_VIDEO_ENCODER,
 };
@@ -26,15 +25,16 @@ impl MediaConcatProvider for FfmpegMediaProvider {
             return Err(cancelled(CONCAT_STAGE));
         }
         if request.sources.len() < 2 {
-            return Err(CoreError::validation(
-                "concat requires at least two source videos",
-            )
-            .with_stage(CONCAT_STAGE));
+            return Err(
+                CoreError::validation("concat requires at least two source videos")
+                    .with_stage(CONCAT_STAGE),
+            );
         }
         request.fps.validate()?;
         if request.output_path.trim().is_empty() {
-            return Err(CoreError::validation("output_path must not be empty")
-                .with_stage(CONCAT_STAGE));
+            return Err(
+                CoreError::validation("output_path must not be empty").with_stage(CONCAT_STAGE)
+            );
         }
         if request.video_codec != APPROVED_VIDEO_ENCODER {
             return Err(CoreError::new(
@@ -58,8 +58,11 @@ impl MediaConcatProvider for FfmpegMediaProvider {
                 .with_stage(CONCAT_STAGE));
             }
             let width = probed.width.ok_or_else(|| {
-                CoreError::new(ErrorCode::UnsupportedOperation, "concat source width is unknown")
-                    .with_stage(CONCAT_STAGE)
+                CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "concat source width is unknown",
+                )
+                .with_stage(CONCAT_STAGE)
             })?;
             let height = probed.height.ok_or_else(|| {
                 CoreError::new(
@@ -170,10 +173,7 @@ impl MediaConcatProvider for FfmpegMediaProvider {
             for index in 0..request.sources.len() {
                 graph.push_str(&format!("[{index}:a:0]"));
             }
-            graph.push_str(&format!(
-                "concat=n={}:v=0:a=1[aout]",
-                request.sources.len()
-            ));
+            graph.push_str(&format!("concat=n={}:v=0:a=1[aout]", request.sources.len()));
         }
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
         args.extend([
@@ -263,11 +263,8 @@ impl MediaConcatProvider for FfmpegMediaProvider {
         }
         if absolute_output.exists() {
             fs::remove_file(&absolute_output).map_err(|error| {
-                CoreError::new(
-                    ErrorCode::Io,
-                    format!("could not replace output: {error}"),
-                )
-                .with_stage(CONCAT_STAGE)
+                CoreError::new(ErrorCode::Io, format!("could not replace output: {error}"))
+                    .with_stage(CONCAT_STAGE)
             })?;
         }
         fs::rename(&temp_path, &absolute_output).map_err(|error| {

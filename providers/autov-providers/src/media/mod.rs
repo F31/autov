@@ -4,12 +4,13 @@
 //! shell), verifies input hashes and frame sets before work begins, and maps
 //! failures to structured [`CoreError`] values.
 
-mod transition;
 mod concat;
 mod cut;
 mod frames;
 pub(crate) mod probe;
 pub(crate) mod process;
+mod subtitle;
+mod transition;
 
 use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
