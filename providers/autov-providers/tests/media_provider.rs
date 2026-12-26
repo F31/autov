@@ -1242,10 +1242,35 @@ fn real_ffmpeg_cut_reencodes_exact_interval_and_rejects_inexact_stream_copy() {
 
     let stream_copy_request = MediaCutRequest {
         mode: MediaCutMode::StreamCopyExact,
-        ..request
+        ..request.clone()
     };
     let error = provider
         .cut_video(&stream_copy_request, &CancelToken::new())
         .expect_err("non-keyframe boundary must reject exact stream copy");
     assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+
+    let approximate_path = dir.path().join("cut-approx.mp4");
+    let approximate_request = MediaCutRequest {
+        mode: MediaCutMode::StreamCopyApproximate,
+        output_path: approximate_path.to_string_lossy().into_owned(),
+        ..request
+    };
+    let approximate = provider
+        .cut_video(&approximate_request, &CancelToken::new())
+        .expect("explicit approximate stream copy");
+    assert_eq!(
+        approximate.boundary.mode,
+        MediaCutMode::StreamCopyApproximate
+    );
+    assert!(!approximate.boundary.exact);
+    let (approximate_source, _) = file_source(&approximate_path);
+    let approximate_probe = provider
+        .probe(
+            &MediaProbeRequest {
+                source: approximate_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe approximate stream-copy output");
+    assert!(approximate_probe.has_video);
 }
