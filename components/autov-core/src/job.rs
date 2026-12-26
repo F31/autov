@@ -854,6 +854,7 @@ fn execute_node(
                 audio_mix_inputs: Vec::new(),
                 audio_fade_in_samples: None,
                 audio_fade_out_samples: None,
+                audio_loudness_target_lufs: None,
             };
             let result = providers
                 .media_compose

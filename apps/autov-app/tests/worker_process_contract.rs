@@ -68,6 +68,8 @@ fn compose_request() -> MediaComposeRequest {
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     }
 }
 
@@ -116,6 +118,8 @@ fn compose_720p_request(
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     }
 }
 

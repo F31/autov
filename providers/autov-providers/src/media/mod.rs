@@ -194,11 +194,13 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 .audio_gain_db
                 .map(|gain| format!(",volume={gain}dB"))
                 .unwrap_or_default();
+            let loudness_filter = audio_loudness_filter(request, timing.sample_rate);
+            let fade_filters =
+                audio_fade_filters(request, timing.audio_timing.presentation.sample_count);
             let audio_filter = format!(
-                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS{gain_filter}{}",
+                "atrim=start_sample={}:end_sample={},asetpts=PTS-STARTPTS{gain_filter}{loudness_filter}{fade_filters}",
                 timing.audio_timing.presentation.first_sample,
-                timing.audio_timing.presentation.end_sample_exclusive,
-                audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
+                timing.audio_timing.presentation.end_sample_exclusive
             );
             let mut audio_inputs: Vec<(&str, i32, Option<u64>, Option<u64>)> = vec![(
                 audio_input_path,
@@ -249,10 +251,9 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                     }
                 }
                 graph.push_str(&format!(
-                    "{}amix=inputs={}:duration=first:normalize=0{}[aout]",
+                    "{}amix=inputs={}:duration=first:normalize=0{loudness_filter}{fade_filters}[aout]",
                     labels.concat(),
-                    audio_inputs.len(),
-                    audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
+                    audio_inputs.len()
                 ));
                 args.extend([os_arg("-filter_complex"), os_arg(graph)]);
                 args.extend([os_arg("-map"), os_arg("[aout]")]);
@@ -262,6 +263,8 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 os_arg(APPROVED_AUDIO_ENCODER),
                 os_arg("-b:a"),
                 os_arg("192k"),
+                os_arg("-ar"),
+                os_arg(timing.sample_rate.to_string()),
                 os_arg("-movie_timescale"),
                 os_arg(timing.sample_rate.to_string()),
             ]);
@@ -582,6 +585,13 @@ fn audio_fade_filters(request: &MediaComposeRequest, presentation_samples: u64) 
     filters
 }
 
+fn audio_loudness_filter(request: &MediaComposeRequest, sample_rate: u32) -> String {
+    request
+        .audio_loudness_target_lufs
+        .map(|target| format!(",loudnorm=I={target}:TP=-1.5:LRA=11,aresample={sample_rate}"))
+        .unwrap_or_default()
+}
+
 fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
     if request.frames_dir.trim().is_empty() {
         return Err(CoreError::validation("frames_dir must not be empty").with_stage(COMPOSE_STAGE));
@@ -621,6 +631,14 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                 CoreError::validation("audio input requires an explicit mux timing plan")
                     .with_stage(COMPOSE_STAGE),
             );
+        }
+        if let Some(target) = request.audio_loudness_target_lufs {
+            if !(-70..=-5).contains(&target) {
+                return Err(CoreError::validation(
+                    "audio_loudness_target_lufs must be between -70 and -5 LUFS",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
         }
         if let (Some(fade_in), Some(fade_out)) = (
             request.audio_fade_in_samples,
@@ -720,6 +738,7 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
         || !request.audio_mix_inputs.is_empty()
         || request.audio_fade_in_samples.is_some()
         || request.audio_fade_out_samples.is_some()
+        || request.audio_loudness_target_lufs.is_some()
     {
         return Err(CoreError::validation(
             "audio gain and mix inputs require a primary audio input",

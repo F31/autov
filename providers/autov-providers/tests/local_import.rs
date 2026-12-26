@@ -430,6 +430,8 @@ fn local_video_import_generates_proxy_and_thumbnail() {
                 audio_fade_in_samples: None,
 
                 audio_fade_out_samples: None,
+
+                audio_loudness_target_lufs: None,
             },
             &CancelToken::new(),
         )

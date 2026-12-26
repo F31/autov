@@ -112,6 +112,8 @@ fn compose_request(
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     }
 }
 
@@ -533,6 +535,8 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())
@@ -663,6 +667,8 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -775,6 +781,8 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -872,6 +880,8 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         audio_fade_in_samples: None,
 
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -960,6 +970,8 @@ fn real_ffmpeg_compose_applies_sample_accurate_audio_fade_in() {
         audio_mix_inputs: Vec::new(),
         audio_fade_in_samples: Some(31_600),
         audio_fade_out_samples: None,
+
+        audio_loudness_target_lufs: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -979,5 +991,112 @@ fn real_ffmpeg_compose_applies_sample_accurate_audio_fade_in() {
     assert!(
         (17_000..=25_000).contains(&peak),
         "linear fade-in at 24000/31600 should give a peak near 21266, got {peak}"
+    );
+}
+
+fn measure_integrated_lufs(ffmpeg: &Path, media: &Path) -> f64 {
+    let output = Command::new(ffmpeg)
+        .args(["-hide_banner", "-nostats", "-i"])
+        .arg(media)
+        .args(["-vn", "-af", "ebur128=peak=true", "-f", "null", "-"])
+        .output()
+        .expect("measure integrated loudness with ffmpeg");
+    assert!(output.status.success(), "ebur128 measurement failed");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    stderr
+        .lines()
+        .rev()
+        .find_map(|line| {
+            let index = line.find("I:")?;
+            line[index + 2..].split_whitespace().next()?.parse::<f64>().ok()
+        })
+        .expect("ebur128 summary integrated loudness")
+}
+
+#[test]
+fn real_ffmpeg_compose_loudnorm_reaches_target_lufs_without_shifting_timing() {
+    let Some((ffmpeg_path, _ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg loudnorm test"
+        );
+        return;
+    };
+    let dir = TempDir::new("real-audio-loudnorm");
+    let frames_dir = dir.path().join("frames");
+    let mut spec = scene_fixture(64, 64);
+    spec.frame_range = FrameRange {
+        first_frame: 0,
+        end_frame_exclusive: 20,
+        frame_count: 20,
+    };
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render 20 real frames for loudnorm");
+    let wav_path = dir.path().join("sine.wav");
+    let generated = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:sample_rate=48000:duration=0.7",
+            "-c:a",
+            "pcm_s16le",
+        ])
+        .arg(&wav_path)
+        .output()
+        .expect("generate sine wav with ffmpeg");
+    assert!(generated.status.success(), "sine wav generation failed");
+    let samples = autov_contracts::time::SampleRange {
+        first_sample: 0,
+        end_sample_exclusive: 31_600,
+        sample_count: 31_600,
+    };
+    let timing = mux_timestamp_plan(
+        FrameRange {
+            first_frame: 0,
+            end_frame_exclusive: 20,
+            frame_count: 20,
+        },
+        samples,
+        Fps::new(30, 1).expect("fps"),
+        48_000,
+        0,
+        0,
+    )
+    .expect("mux timing");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let output_path = dir.path().join("loudnorm.mp4");
+    let request = MediaComposeRequest {
+        frames_dir: rendered.output_dir,
+        frame_pattern: rendered.frame_pattern,
+        first_frame: 0,
+        frame_count: 20,
+        fps: Fps::new(30, 1).expect("fps"),
+        width: rendered.width,
+        height: rendered.height,
+        output_path: output_path.to_string_lossy().into_owned(),
+        video_codec: "libopenh264".to_owned(),
+        mux_timing: Some(timing),
+        audio_input_path: Some(wav_path.to_string_lossy().into_owned()),
+        audio_gain_db: None,
+        audio_mix_inputs: Vec::new(),
+        audio_fade_in_samples: None,
+        audio_fade_out_samples: None,
+        audio_loudness_target_lufs: Some(-16),
+    };
+    let composed = provider
+        .compose_frames(&request, &CancelToken::new())
+        .expect("compose loudnorm audio");
+    assert!(composed.audio_timing.is_some());
+    let lufs = measure_integrated_lufs(&ffmpeg_path, &output_path);
+    assert!(
+        (lufs + 16.0).abs() <= 0.5,
+        "loudnorm output should be near -16 LUFS, got {lufs}"
     );
 }
