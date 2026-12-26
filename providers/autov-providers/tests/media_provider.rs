@@ -1533,6 +1533,7 @@ fn real_ffmpeg_transition_renders_fade_overlap() {
         fps: Fps::new(30, 1).expect("fps"),
         video_codec: "libopenh264".to_owned(),
         output_path: output_path.to_string_lossy().into_owned(),
+        preserve_audio: false,
     };
     let result = provider
         .transition_videos(&request, &CancelToken::new())
@@ -1629,6 +1630,89 @@ fn real_ffmpeg_concat_can_preserve_audio() {
             &CancelToken::new(),
         )
         .expect("probe concat audio output");
+    assert!(probed.has_video);
+    assert!(probed.has_audio);
+    assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
+    assert_eq!(probed.sample_rate, Some(48_000));
+}
+
+#[test]
+fn real_ffmpeg_transition_can_preserve_audio() {
+    let Some((_ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping audio transition test");
+        return;
+    };
+    let dir = TempDir::new("real-transition-audio");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render transition audio source frames");
+    let wav_path = dir.path().join("tone.wav");
+    write_pcm_wav(&wav_path, 48_000, 9_600);
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let source_output = dir.path().join("source-audio.mp4");
+    let mut source_request = compose_request(
+        &frames_dir,
+        &source_output,
+        rendered.first_frame,
+        rendered.frame_count,
+        rendered.width,
+        rendered.height,
+        "libopenh264",
+    );
+    let source_samples = autov_contracts::time::SampleRange {
+        first_sample: 0,
+        end_sample_exclusive: 9_600,
+        sample_count: 9_600,
+    };
+    source_request.mux_timing = Some(
+        mux_timestamp_plan(
+            FrameRange {
+                first_frame: 0,
+                end_frame_exclusive: 6,
+                frame_count: 6,
+            },
+            source_samples,
+            Fps::new(30, 1).expect("fps"),
+            48_000,
+            0,
+            0,
+        )
+        .expect("source mux timing"),
+    );
+    source_request.audio_input_path = Some(wav_path.to_string_lossy().into_owned());
+    provider
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("compose audio source for transition");
+    let (source, _) = file_source(&source_output);
+    let output_path = dir.path().join("fade-audio.mp4");
+    let request = MediaTransitionRequest {
+        first: source.clone(),
+        second: source,
+        kind: MediaTransitionKind::Fade,
+        duration: RationalTime::new(1, 1, 10).expect("transition duration"),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        output_path: output_path.to_string_lossy().into_owned(),
+        preserve_audio: true,
+    };
+    let result = provider
+        .transition_videos(&request, &CancelToken::new())
+        .expect("render fade with audio");
+    assert_eq!(result.kind, MediaTransitionKind::Fade);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 9);
+    let (output_source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: output_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe transition audio output");
     assert!(probed.has_video);
     assert!(probed.has_audio);
     assert_eq!(probed.audio_codec.as_deref(), Some("aac"));

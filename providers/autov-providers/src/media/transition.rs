@@ -70,6 +70,40 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
             )
             .with_stage(TRANSITION_STAGE));
         }
+        let mut expected_sample_rate = None;
+        if request.preserve_audio {
+            for source in [&first, &second] {
+                if !source.has_audio {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedOperation,
+                        "audio transition requires both sources to contain an audio stream",
+                    )
+                    .with_stage(TRANSITION_STAGE));
+                }
+            }
+            let first_rate = first.sample_rate.ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "first transition source sample_rate is unknown",
+                )
+                .with_stage(TRANSITION_STAGE)
+            })?;
+            let second_rate = second.sample_rate.ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "second transition source sample_rate is unknown",
+                )
+                .with_stage(TRANSITION_STAGE)
+            })?;
+            if first_rate != second_rate {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "audio transition sources must share a sample rate",
+                )
+                .with_stage(TRANSITION_STAGE));
+            }
+            expected_sample_rate = Some(first_rate);
+        }
         let first_ms = first.duration_ms;
         let second_ms = second.duration_ms;
         if duration_seconds * 1000.0 >= first_ms as f64
@@ -119,11 +153,16 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
         let transition_name = match request.kind {
             MediaTransitionKind::Fade => "fade",
         };
-        let graph = format!(
+        let mut graph = format!(
             "[0:v:0][1:v:0]xfade=transition={transition_name}:duration={duration_seconds:.9}:offset={offset_seconds:.9}[vout]"
         );
+        if request.preserve_audio {
+            graph.push_str(&format!(
+                ";[0:a:0][1:a:0]acrossfade=d={duration_seconds:.9}:c1=tri:c2=tri[aout]"
+            ));
+        }
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
-        let args = vec![
+        let mut args = vec![
             os_arg("-nostdin"),
             os_arg("-y"),
             os_arg("-hide_banner"),
@@ -137,7 +176,27 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
             os_arg(graph),
             os_arg("-map"),
             os_arg("[vout]"),
-            os_arg("-an"),
+        ];
+        if request.preserve_audio {
+            args.extend([
+                os_arg("-map"),
+                os_arg("[aout]"),
+                os_arg("-c:a"),
+                os_arg("aac"),
+                os_arg("-b:a"),
+                os_arg("192k"),
+                os_arg("-ar"),
+                os_arg(
+                    expected_sample_rate
+                        .unwrap_or_default()
+                        .to_string()
+                        .as_str(),
+                ),
+            ]);
+        } else {
+            args.push(os_arg("-an"));
+        }
+        args.extend([
             os_arg("-c:v"),
             os_arg(APPROVED_VIDEO_ENCODER),
             os_arg("-b:v"),
@@ -151,7 +210,7 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
             os_arg("-f"),
             os_arg("mp4"),
             os_arg(temp_path.as_os_str()),
-        ];
+        ]);
         let output = match run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &args,

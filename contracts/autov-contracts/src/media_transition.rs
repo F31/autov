@@ -17,6 +17,8 @@ pub struct MediaTransitionRequest {
     pub fps: Fps,
     pub video_codec: String,
     pub output_path: String,
+    #[serde(default)]
+    pub preserve_audio: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
