@@ -14,9 +14,11 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_concat::MediaConcatRequest;
 use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaCutProvider, MediaProbeProvider, Scene2DRenderer,
+    CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaProbeProvider,
+    Scene2DRenderer,
 };
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
@@ -1434,4 +1436,60 @@ fn real_ffmpeg_cut_can_preserve_audio_with_exact_reencode() {
     assert!(probed.has_audio);
     assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
     assert_eq!(probed.sample_rate, Some(48_000));
+}
+
+#[test]
+fn real_ffmpeg_concat_joins_same_spec_sources() {
+    let Some((_ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg concat test");
+        return;
+    };
+    let dir = TempDir::new("real-concat");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render source frames for concat");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let source_output = dir.path().join("source.mp4");
+    let source_request = compose_request(
+        &frames_dir,
+        &source_output,
+        rendered.first_frame,
+        rendered.frame_count,
+        rendered.width,
+        rendered.height,
+        "libopenh264",
+    );
+    provider
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("compose concat source");
+    let (source, _) = file_source(&source_output);
+    let output_path = dir.path().join("concat.mp4");
+    let request = MediaConcatRequest {
+        sources: vec![source.clone(), source],
+        output_path: output_path.to_string_lossy().into_owned(),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+    };
+    let result = provider
+        .concat_videos(&request, &CancelToken::new())
+        .expect("concat two video segments");
+    assert_eq!(result.input_count, 2);
+    assert_eq!(result.output_path, request.output_path);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 12, "two six-frame segments must concatenate to 12 frames");
+    let (output_source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: output_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe concat output");
+    assert!(probed.has_video);
+    assert_eq!(probed.width, Some(64));
+    assert_eq!(probed.height, Some(64));
 }
