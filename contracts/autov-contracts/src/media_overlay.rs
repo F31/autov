@@ -18,6 +18,8 @@ pub struct MediaOverlayRequest {
     pub start_ms: Option<u64>,
     #[serde(default)]
     pub end_ms: Option<u64>,
+    #[serde(default)]
+    pub opacity_percent: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

@@ -1912,6 +1912,7 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
         preserve_audio: false,
         start_ms: None,
         end_ms: None,
+        opacity_percent: None,
     };
     let result = provider
         .overlay_image(&request, &CancelToken::new())
@@ -1980,6 +1981,31 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
         window_raw.stdout[expired_pixel] < 40,
         "overlay must disappear after its time window"
     );
+    let opacity_path = dir.path().join("half-opacity.mp4");
+    let opacity_request = MediaOverlayRequest {
+        output_path: opacity_path.to_string_lossy().into_owned(),
+        opacity_percent: Some(50),
+        ..request.clone()
+    };
+    provider
+        .overlay_image(&opacity_request, &CancelToken::new())
+        .expect("overlay at half opacity");
+    let opacity_raw = Command::new(&ffmpeg_path)
+        .args(["-v", "error", "-i"])
+        .arg(&opacity_path)
+        .args(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        .output()
+        .expect("decode half-opacity overlay frame");
+    assert!(opacity_raw.status.success());
+    assert_eq!(opacity_raw.stdout.len(), 64 * 64 * 3);
+    let opacity_pixel = (10 * 64 + 10) * 3;
+    let red = opacity_raw.stdout[opacity_pixel];
+    assert!(
+        (70..=190).contains(&red),
+        "50 percent red overlay over black should have mid-range red, got {red}"
+    );
+    assert!(opacity_raw.stdout[opacity_pixel + 1] < 90);
+    assert!(opacity_raw.stdout[opacity_pixel + 2] < 90);
 }
 
 #[test]
@@ -2068,6 +2094,7 @@ fn real_ffmpeg_overlay_can_preserve_audio() {
         preserve_audio: true,
         start_ms: None,
         end_ms: None,
+        opacity_percent: None,
     };
     let result = provider
         .overlay_image(&request, &CancelToken::new())

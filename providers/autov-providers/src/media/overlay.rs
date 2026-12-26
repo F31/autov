@@ -44,6 +44,12 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             return Err(CoreError::validation("overlay_width_px must be positive")
                 .with_stage(OVERLAY_STAGE));
         }
+        if request.opacity_percent.is_some_and(|opacity| opacity > 100) {
+            return Err(
+                CoreError::validation("opacity_percent must be between 0 and 100")
+                    .with_stage(OVERLAY_STAGE),
+            );
+        }
         match (request.start_ms, request.end_ms) {
             (Some(start), Some(end)) if start < end => {}
             (Some(_), Some(_)) => {
@@ -143,10 +149,17 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             .parent()
             .unwrap_or_else(|| Path::new("."))
             .join(temp_name);
-        let mut graph = format!(
-            "[1:v:0]scale={}:-1[ov];[0:v:0][ov]overlay=x={}:y={}",
-            request.overlay_width_px, request.x_px, request.y_px
-        );
+        let mut graph = format!("[1:v:0]scale={}:-1", request.overlay_width_px);
+        if let Some(opacity) = request.opacity_percent.filter(|value| *value < 100) {
+            graph.push_str(&format!(
+                ",format=rgba,colorchannelmixer=aa={:.3}",
+                opacity as f64 / 100.0
+            ));
+        }
+        graph.push_str(&format!(
+            "[ov];[0:v:0][ov]overlay=x={}:y={}",
+            request.x_px, request.y_px
+        ));
         if let (Some(start), Some(end)) = (request.start_ms, request.end_ms) {
             graph.push_str(&format!(
                 ":enable='between(t,{:.3},{:.3})'",
