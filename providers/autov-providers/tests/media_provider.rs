@@ -1274,3 +1274,75 @@ fn real_ffmpeg_cut_reencodes_exact_interval_and_rejects_inexact_stream_copy() {
         .expect("probe approximate stream-copy output");
     assert!(approximate_probe.has_video);
 }
+
+#[test]
+fn real_ffmpeg_cut_exact_stream_copy_succeeds_on_keyframe_boundaries() {
+    let Some((ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping exact stream-copy test");
+        return;
+    };
+    let dir = TempDir::new("real-cut-exact-copy");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render source frames for exact copy");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let source_output = dir.path().join("source.mp4");
+    let source_request = compose_request(
+        &frames_dir,
+        &source_output,
+        rendered.first_frame,
+        rendered.frame_count,
+        rendered.width,
+        rendered.height,
+        "libopenh264",
+    );
+    provider
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("compose exact-copy source");
+    let keyed_path = dir.path().join("keyed.mp4");
+    let generated = Command::new(&ffmpeg_path)
+        .args(["-nostdin", "-y", "-hide_banner", "-loglevel", "error", "-i"])
+        .arg(&source_output)
+        .args([
+            "-an",
+            "-c:v",
+            "libopenh264",
+            "-b:v",
+            "2M",
+            "-pix_fmt",
+            "yuv420p",
+            "-force_key_frames",
+            "0.1",
+            "-f",
+            "mp4",
+        ])
+        .arg(&keyed_path)
+        .output()
+        .expect("force keyframe with ffmpeg");
+    assert!(generated.status.success(), "force keyframe generation failed");
+    let (source, _) = file_source(&keyed_path);
+    let interval = TimeInterval::new(
+        RationalTime::zero(),
+        RationalTime::new(1, 1, 10).expect("end"),
+    )
+    .expect("exact interval");
+    let output_path = dir.path().join("exact-copy.mp4");
+    let request = MediaCutRequest {
+        source,
+        output_path: output_path.to_string_lossy().into_owned(),
+        interval,
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        mode: MediaCutMode::StreamCopyExact,
+    };
+    let result = provider
+        .cut_video(&request, &CancelToken::new())
+        .expect("exact keyframe stream copy");
+    assert_eq!(result.boundary.mode, MediaCutMode::StreamCopyExact);
+    assert!(result.boundary.exact);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 3, "keyframe-aligned stream copy must keep 3 frames");
+}
