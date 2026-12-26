@@ -14,6 +14,7 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_time::mux_timestamp_plan;
+use autov_contracts::media_cut::MediaCutMode;
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Scene2DRenderer,
 };
@@ -567,6 +568,19 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         .windows(2)
         .all(|pair| pair[0] <= pair[1]));
     assert!(!probed.video_keyframe_pts_truncated);
+    let boundary = probed
+        .stream_copy_boundary_report(
+            TimeInterval::new(
+                RationalTime::zero(),
+                RationalTime::new(1, 1, 5).expect("time"),
+            )
+            .expect("interval"),
+            false,
+        )
+        .expect("stream-copy boundary report");
+    assert!(boundary.start_is_keyframe);
+    assert!(boundary.exact);
+    assert_ne!(boundary.mode, MediaCutMode::StreamCopyApproximate);
     assert_eq!(probed.video_codec.as_deref(), Some("h264"));
     assert!(
         (190..=210).contains(&probed.duration_ms),
