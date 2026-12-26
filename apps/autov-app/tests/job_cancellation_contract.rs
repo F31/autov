@@ -93,6 +93,9 @@ impl MediaProbeProvider for BlockingProbe {
                 video_codec: None,
                 audio_codec: None,
                 sample_rate: None,
+                avg_frame_rate: None,
+                video_time_base: None,
+                audio_time_base: None,
             }),
         }
     }
@@ -130,6 +133,9 @@ impl MediaProbeProvider for ImmediateProbe {
             video_codec: None,
             audio_codec: None,
             sample_rate: None,
+            avg_frame_rate: None,
+            video_time_base: None,
+            audio_time_base: None,
         })
     }
 }

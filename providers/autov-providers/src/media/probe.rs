@@ -54,6 +54,8 @@ struct StreamInfo {
     #[serde(default)]
     duration: Option<String>,
     #[serde(default)]
+    time_base: Option<String>,
+    #[serde(default)]
     disposition: Option<Disposition>,
 }
 
@@ -314,6 +316,12 @@ fn parse_probe_document(bytes: &[u8]) -> CoreResult<MediaProbeResult> {
                 .and_then(|rate| rate.trim().parse::<u32>().ok())
                 .filter(|rate| *rate > 0)
         }),
+        avg_frame_rate: video_stream
+            .and_then(|stream| parse_frame_rate(stream.avg_frame_rate.as_deref())),
+        video_time_base: video_stream
+            .and_then(|stream| parse_frame_rate(stream.time_base.as_deref())),
+        audio_time_base: audio_stream
+            .and_then(|stream| parse_frame_rate(stream.time_base.as_deref())),
     })
 }
 

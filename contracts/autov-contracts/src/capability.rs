@@ -258,6 +258,12 @@ pub struct MediaProbeResult {
     pub video_codec: Option<String>,
     pub audio_codec: Option<String>,
     pub sample_rate: Option<u32>,
+    #[serde(default)]
+    pub avg_frame_rate: Option<Fps>,
+    #[serde(default)]
+    pub video_time_base: Option<Fps>,
+    #[serde(default)]
+    pub audio_time_base: Option<Fps>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
