@@ -1569,6 +1569,23 @@ fn real_ffmpeg_transition_renders_fade_overlap() {
     assert!(probed.has_video);
     assert_eq!(probed.width, Some(64));
     assert_eq!(probed.height, Some(64));
+    for (kind, name) in [
+        (MediaTransitionKind::Dissolve, "dissolve"),
+        (MediaTransitionKind::WipeLeft, "wipeleft"),
+        (MediaTransitionKind::SlideLeft, "slideleft"),
+    ] {
+        let path = dir.path().join(format!("{name}.mp4"));
+        let extra_request = MediaTransitionRequest {
+            kind,
+            output_path: path.to_string_lossy().into_owned(),
+            ..request.clone()
+        };
+        let extra = provider
+            .transition_videos(&extra_request, &CancelToken::new())
+            .unwrap_or_else(|error| panic!("{name} transition failed: {error:?}"));
+        assert_eq!(extra.kind, kind);
+        assert_eq!(run_ffprobe_frame_count(&ffprobe_path, &path), 9);
+    }
 }
 
 #[test]

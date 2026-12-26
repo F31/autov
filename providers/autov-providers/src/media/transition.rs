@@ -155,6 +155,9 @@ impl MediaTransitionProvider for FfmpegMediaProvider {
             .join(temp_name);
         let transition_name = match request.kind {
             MediaTransitionKind::Fade => "fade",
+            MediaTransitionKind::Dissolve => "dissolve",
+            MediaTransitionKind::WipeLeft => "wipeleft",
+            MediaTransitionKind::SlideLeft => "slideleft",
         };
         let mut graph = format!(
             "[0:v:0][1:v:0]xfade=transition={transition_name}:duration={duration_seconds:.9}:offset={offset_seconds:.9}[vout]"
