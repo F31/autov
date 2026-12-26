@@ -2198,6 +2198,8 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
         source,
         output_dir: decoded_dir.to_string_lossy().into_owned(),
         fps: Fps::new(30, 1).expect("fps"),
+        width: None,
+        height: None,
     };
     let decoded = provider
         .decode_frames(&decode_request, &CancelToken::new())
@@ -2225,4 +2227,32 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
         run_ffprobe_frame_count(&ffprobe_path, &recomposed_output),
         6
     );
+    let (scaled_source, _) = file_source(&source_output);
+    let scaled_dir = dir.path().join("decoded-32");
+    let scaled = provider
+        .decode_frames(
+            &MediaDecodeRequest {
+                source: scaled_source,
+                output_dir: scaled_dir.to_string_lossy().into_owned(),
+                fps: Fps::new(30, 1).expect("fps"),
+                width: Some(32),
+                height: None,
+            },
+            &CancelToken::new(),
+        )
+        .expect("decode frames scaled to width 32");
+    assert_eq!(scaled.frame_count, 6);
+    assert_eq!(scaled.width, 32);
+    assert_eq!(scaled.height, 32);
+    let (scaled_frame, _) = file_source(&scaled_dir.join("frame_000000.png"));
+    let scaled_probe = provider
+        .probe(
+            &MediaProbeRequest {
+                source: scaled_frame,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe scaled png");
+    assert_eq!(scaled_probe.width, Some(32));
+    assert_eq!(scaled_probe.height, Some(32));
 }

@@ -7,6 +7,10 @@ pub struct MediaDecodeRequest {
     pub source: FileSource,
     pub output_dir: String,
     pub fps: Fps,
+    #[serde(default)]
+    pub width: Option<u32>,
+    #[serde(default)]
+    pub height: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

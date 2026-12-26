@@ -52,6 +52,30 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
             )
             .with_stage(DECODE_STAGE)
         })?;
+        if request.width == Some(0) || request.height == Some(0) {
+            return Err(CoreError::validation(
+                "decode width/height must be positive when specified",
+            )
+            .with_stage(DECODE_STAGE));
+        }
+        let source_width = width;
+        let source_height = height;
+        let (output_width, output_height) = match (request.width, request.height) {
+            (Some(width), Some(height)) => (width, height),
+            (Some(width), None) => {
+                let scaled = (u64::from(source_height) * u64::from(width)
+                    + u64::from(source_width) / 2)
+                    / u64::from(source_width);
+                (width, u32::try_from(scaled.max(1)).unwrap_or(u32::MAX))
+            }
+            (None, Some(height)) => {
+                let scaled = (u64::from(source_width) * u64::from(height)
+                    + u64::from(source_height) / 2)
+                    / u64::from(source_height);
+                (u32::try_from(scaled.max(1)).unwrap_or(u32::MAX), height)
+            }
+            (None, None) => (source_width, source_height),
+        };
         let output_dir = PathBuf::from(&request.output_dir);
         let output_name = output_dir.file_name().ok_or_else(|| {
             CoreError::validation("output_dir must name a directory").with_stage(DECODE_STAGE)
@@ -101,6 +125,11 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
         })?;
         let pattern_path = staging.join(FRAME_PATTERN);
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
+        let video_filter = if (output_width, output_height) == (source_width, source_height) {
+            format!("fps={fps}")
+        } else {
+            format!("fps={fps},scale={output_width}:{output_height}")
+        };
         let args = vec![
             os_arg("-nostdin"),
             os_arg("-y"),
@@ -113,7 +142,7 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
             os_arg("0:v:0"),
             os_arg("-an"),
             os_arg("-vf"),
-            os_arg(&format!("fps={fps}")),
+            os_arg(&video_filter),
             os_arg("-c:v"),
             os_arg("png"),
             os_arg("-start_number"),
@@ -202,8 +231,8 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
             frame_pattern: FRAME_PATTERN.to_owned(),
             frame_count,
             fps: request.fps,
-            width,
-            height,
+            width: output_width,
+            height: output_height,
         })
     }
 }
