@@ -561,6 +561,12 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     assert_eq!(probed.avg_frame_rate, Fps::new(30, 1).ok());
     assert!(probed.video_time_base.is_some());
     assert!(probed.audio_time_base.is_none());
+    assert!(!probed.video_keyframe_pts.is_empty());
+    assert!(probed
+        .video_keyframe_pts
+        .windows(2)
+        .all(|pair| pair[0] <= pair[1]));
+    assert!(!probed.video_keyframe_pts_truncated);
     assert_eq!(probed.video_codec.as_deref(), Some("h264"));
     assert!(
         (190..=210).contains(&probed.duration_ms),
@@ -589,6 +595,7 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     assert_eq!(wav_probe.sample_rate, Some(8_000));
     assert!(wav_probe.audio_time_base.is_some());
     assert!(wav_probe.video_time_base.is_none());
+    assert!(wav_probe.video_keyframe_pts.is_empty());
     assert_eq!(wav_probe.audio_codec.as_deref(), Some("pcm_s16le"));
     assert_eq!(wav_probe.duration_ms, 1_000);
     println!(

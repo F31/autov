@@ -96,6 +96,8 @@ impl MediaProbeProvider for BlockingProbe {
                 avg_frame_rate: None,
                 video_time_base: None,
                 audio_time_base: None,
+                video_keyframe_pts: Vec::new(),
+                video_keyframe_pts_truncated: false,
             }),
         }
     }
@@ -136,6 +138,8 @@ impl MediaProbeProvider for ImmediateProbe {
             avg_frame_rate: None,
             video_time_base: None,
             audio_time_base: None,
+            video_keyframe_pts: Vec::new(),
+            video_keyframe_pts_truncated: false,
         })
     }
 }

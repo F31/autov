@@ -81,6 +81,7 @@ pub(crate) fn probe(
         )
         .with_stage(PROBE_STAGE)
     })?;
+    let keyframe_path = absolute.clone();
     let args = vec![
         os_arg("-v"),
         os_arg("error"),
@@ -126,7 +127,76 @@ pub(crate) fn probe(
         )
         .with_stage(PROBE_STAGE));
     }
-    parse_probe_document(&output.stdout)
+    let mut result = parse_probe_document(&output.stdout)?;
+    if result.has_video {
+        let (pts, truncated) = probe_keyframe_pts(ffprobe, &keyframe_path, cancel)?;
+        result.video_keyframe_pts = pts;
+        result.video_keyframe_pts_truncated = truncated;
+    }
+    Ok(result)
+}
+
+fn probe_keyframe_pts(
+    ffprobe: &Path,
+    path: &Path,
+    cancel: &CancelToken,
+) -> CoreResult<(Vec<i64>, bool)> {
+    let args = vec![
+        os_arg("-v"),
+        os_arg("error"),
+        os_arg("-select_streams"),
+        os_arg("v:0"),
+        os_arg("-skip_frame"),
+        os_arg("nokey"),
+        os_arg("-show_entries"),
+        os_arg("frame=pts"),
+        os_arg("-of"),
+        os_arg("csv=p=0"),
+        os_arg(path.as_os_str()),
+    ];
+    let output = run_process(&ProcessRequest {
+        program: ffprobe,
+        args: &args,
+        capture_stdout: true,
+        timeout: Some(PROBE_TIMEOUT),
+        stdout_limit: 1024 * 1024,
+        stderr_limit: PROBE_STDERR_LIMIT,
+        cancel: Some(cancel),
+        stage: PROBE_STAGE,
+    })?;
+    if !output.success {
+        return Err(CoreError::new(
+            ErrorCode::WorkerFailed,
+            "ffprobe could not list keyframe timestamps",
+        )
+        .with_stage(PROBE_STAGE)
+        .with_details(serde_json::json!({
+            "exit_code": output.status_code,
+            "stderr": tail_text(&output.stderr, PROBE_ERROR_TAIL_CHARS),
+        })));
+    }
+    const MAX_KEYFRAME_PTS: usize = 4096;
+    let mut result = Vec::new();
+    let mut truncated = false;
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if result.len() >= MAX_KEYFRAME_PTS || output.stdout_truncated {
+            truncated = true;
+            break;
+        }
+        let pts = line.parse::<i64>().map_err(|_| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                format!("ffprobe returned invalid keyframe pts {line:?}"),
+            )
+            .with_stage(PROBE_STAGE)
+        })?;
+        result.push(pts);
+    }
+    Ok((result, truncated))
 }
 
 fn validate_file_source(source: &FileSource) -> CoreResult<PathBuf> {
@@ -322,6 +392,8 @@ fn parse_probe_document(bytes: &[u8]) -> CoreResult<MediaProbeResult> {
             .and_then(|stream| parse_frame_rate(stream.time_base.as_deref())),
         audio_time_base: audio_stream
             .and_then(|stream| parse_frame_rate(stream.time_base.as_deref())),
+        video_keyframe_pts: Vec::new(),
+        video_keyframe_pts_truncated: false,
     })
 }
 

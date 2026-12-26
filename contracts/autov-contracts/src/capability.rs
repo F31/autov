@@ -264,6 +264,10 @@ pub struct MediaProbeResult {
     pub video_time_base: Option<Fps>,
     #[serde(default)]
     pub audio_time_base: Option<Fps>,
+    #[serde(default)]
+    pub video_keyframe_pts: Vec<i64>,
+    #[serde(default)]
+    pub video_keyframe_pts_truncated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
