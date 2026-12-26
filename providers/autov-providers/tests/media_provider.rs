@@ -1804,7 +1804,7 @@ fn real_ffmpeg_subtitle_burn_in_draws_text_inside_safe_margin() {
         cues: vec![MediaSubtitleCue {
             start_ms: 0,
             end_ms: 150,
-            text: "HELLO".to_owned(),
+            text: "Hi, it's: [ok]".to_owned(),
         }],
         preserve_audio: false,
     };
@@ -2197,7 +2197,7 @@ fn real_ffmpeg_subtitle_burn_in_can_preserve_audio() {
         cues: vec![MediaSubtitleCue {
             start_ms: 0,
             end_ms: 150,
-            text: "HELLO".to_owned(),
+            text: "Hi, it's: [ok]".to_owned(),
         }],
         preserve_audio: true,
     };

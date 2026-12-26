@@ -21,14 +21,11 @@ fn validate_cue_text(text: &str) -> CoreResult<()> {
             CoreError::validation("subtitle cue text must not be empty").with_stage(SUBTITLE_STAGE)
         );
     }
-    if text
-        .chars()
-        .any(|ch| ch.is_control() || matches!(ch, '\'' | '\\' | ':' | '%' | ',' | ';' | '[' | ']'))
-    {
-        return Err(CoreError::validation(
-            "subtitle cue text contains characters not accepted by the drawtext filter",
-        )
-        .with_stage(SUBTITLE_STAGE));
+    if text.contains('\0') {
+        return Err(
+            CoreError::validation("subtitle cue text must not contain NUL")
+                .with_stage(SUBTITLE_STAGE),
+        );
     }
     Ok(())
 }
@@ -169,13 +166,43 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             .unwrap_or_else(|| Path::new("."))
             .join(temp_name);
         let font_path = request.font_path.replace('\\', "/").replace(':', "\\:");
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or_default();
+        let text_dir =
+            std::env::temp_dir().join(format!("autov-subtitle-{}-{unique}", std::process::id()));
+        fs::create_dir_all(&text_dir).map_err(|error| {
+            CoreError::new(
+                ErrorCode::Io,
+                format!("could not create subtitle text staging directory: {error}"),
+            )
+            .with_stage(SUBTITLE_STAGE)
+        })?;
+        let mut text_files = Vec::with_capacity(request.cues.len());
+        for (index, cue) in request.cues.iter().enumerate() {
+            let path = text_dir.join(format!("cue-{index}.txt"));
+            if let Err(error) = fs::write(&path, &cue.text) {
+                let _ = fs::remove_dir_all(&text_dir);
+                return Err(CoreError::new(
+                    ErrorCode::Io,
+                    format!("could not write subtitle cue text: {error}"),
+                )
+                .with_stage(SUBTITLE_STAGE));
+            }
+            text_files.push(path);
+        }
         let filters = request
             .cues
             .iter()
-            .map(|cue| {
+            .zip(text_files.iter())
+            .map(|(cue, text_file)| {
+                let text_path = text_file
+                    .to_string_lossy()
+                    .replace('\\', "/")
+                    .replace(':', "\\:");
                 format!(
-                    "drawtext=fontfile='{font_path}':text='{}':fontsize={}:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=h-text_h-{}:enable='between(t,{:.3},{:.3})'",
-                    cue.text,
+                    "drawtext=fontfile='{font_path}':textfile='{text_path}':expansion=none:fontsize={}:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=h-text_h-{}:enable='between(t,{:.3},{:.3})'",
                     request.font_size_px,
                     request.safe_bottom_margin_px,
                     cue.start_ms as f64 / 1000.0,
@@ -223,7 +250,7 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             os_arg("mp4"),
             os_arg(temp_path.as_os_str()),
         ]);
-        let output = match run_process(&ProcessRequest {
+        let process_result = run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &args,
             capture_stdout: false,
@@ -232,7 +259,9 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             stderr_limit: SUBTITLE_STDERR_LIMIT,
             cancel: Some(cancel),
             stage: SUBTITLE_STAGE,
-        }) {
+        });
+        let _ = fs::remove_dir_all(&text_dir);
+        let output = match process_result {
             Ok(output) => output,
             Err(error) => {
                 let _ = fs::remove_file(&temp_path);
