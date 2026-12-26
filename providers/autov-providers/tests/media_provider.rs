@@ -15,13 +15,15 @@ use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_concat::MediaConcatRequest;
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_decode::MediaDecodeRequest;
 use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::media_transition::{MediaTransitionKind, MediaTransitionRequest};
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaOverlayProvider,
-    MediaProbeProvider, MediaSubtitleProvider, MediaTransitionProvider, Scene2DRenderer,
+    CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaDecodeProvider,
+    MediaOverlayProvider, MediaProbeProvider, MediaSubtitleProvider, MediaTransitionProvider,
+    Scene2DRenderer,
 };
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
@@ -2124,4 +2126,66 @@ fn real_ffmpeg_subtitle_burn_in_can_preserve_audio() {
     assert!(probed.has_audio);
     assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
     assert_eq!(probed.sample_rate, Some(48_000));
+}
+
+#[test]
+fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
+    let Some((_ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping decode test");
+        return;
+    };
+    let dir = TempDir::new("real-decode");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render decode source frames");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let source_output = dir.path().join("source.mp4");
+    let source_request = compose_request(
+        &frames_dir,
+        &source_output,
+        rendered.first_frame,
+        rendered.frame_count,
+        rendered.width,
+        rendered.height,
+        "libopenh264",
+    );
+    provider
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("compose decode source");
+    let (source, _) = file_source(&source_output);
+    let decoded_dir = dir.path().join("decoded");
+    let decode_request = MediaDecodeRequest {
+        source,
+        output_dir: decoded_dir.to_string_lossy().into_owned(),
+        fps: Fps::new(30, 1).expect("fps"),
+    };
+    let decoded = provider
+        .decode_frames(&decode_request, &CancelToken::new())
+        .expect("decode frames to png");
+    assert_eq!(decoded.frame_count, 6);
+    assert_eq!(decoded.frame_pattern, "frame_%06d.png");
+    assert_eq!(decoded.width, 64);
+    assert_eq!(decoded.height, 64);
+    assert!(decoded_dir.join("frame_000000.png").is_file());
+    let recomposed_output = dir.path().join("recomposed.mp4");
+    let recompose_request = compose_request(
+        &PathBuf::from(&decoded.output_dir),
+        &recomposed_output,
+        0,
+        u64::from(decoded.frame_count),
+        decoded.width,
+        decoded.height,
+        "libopenh264",
+    );
+    let recomposed = provider
+        .compose_frames(&recompose_request, &CancelToken::new())
+        .expect("compose decoded png frames");
+    assert_eq!(recomposed.frame_count, 6);
+    assert_eq!(
+        run_ffprobe_frame_count(&ffprobe_path, &recomposed_output),
+        6
+    );
 }
