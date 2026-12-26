@@ -58,6 +58,30 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
             )
             .with_stage(DECODE_STAGE));
         }
+        match (request.start_ms, request.end_ms) {
+            (Some(start), Some(end)) if start < end => {}
+            (Some(_), Some(_)) => {
+                return Err(
+                    CoreError::validation("decode time window must have start_ms < end_ms")
+                        .with_stage(DECODE_STAGE),
+                )
+            }
+            (Some(_), None) | (None, Some(_)) => {
+                return Err(CoreError::validation(
+                    "decode start_ms and end_ms must be provided together",
+                )
+                .with_stage(DECODE_STAGE))
+            }
+            (None, None) => {}
+        }
+        if let (Some(_), Some(end)) = (request.start_ms, request.end_ms) {
+            if end > source.duration_ms {
+                return Err(
+                    CoreError::validation("decode time window exceeds source duration")
+                        .with_stage(DECODE_STAGE),
+                );
+            }
+        }
         let source_width = width;
         let source_height = height;
         let (output_width, output_height) = match (request.width, request.height) {
@@ -130,7 +154,7 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
         } else {
             format!("fps={fps},scale={output_width}:{output_height}")
         };
-        let args = vec![
+        let mut args = vec![
             os_arg("-nostdin"),
             os_arg("-y"),
             os_arg("-hide_banner"),
@@ -138,6 +162,16 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
             os_arg("error"),
             os_arg("-i"),
             os_arg(&request.source.path),
+        ];
+        if let (Some(start), Some(end)) = (request.start_ms, request.end_ms) {
+            args.extend([
+                os_arg("-ss"),
+                os_arg(&format!("{:.9}", start as f64 / 1000.0)),
+                os_arg("-t"),
+                os_arg(&format!("{:.9}", (end - start) as f64 / 1000.0)),
+            ]);
+        }
+        args.extend([
             os_arg("-map"),
             os_arg("0:v:0"),
             os_arg("-an"),
@@ -150,7 +184,7 @@ impl MediaDecodeProvider for FfmpegMediaProvider {
             os_arg("-f"),
             os_arg("image2"),
             os_arg(pattern_path.as_os_str()),
-        ];
+        ]);
         let output = match run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &args,

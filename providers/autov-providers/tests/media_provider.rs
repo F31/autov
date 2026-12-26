@@ -2217,6 +2217,8 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
         fps: Fps::new(30, 1).expect("fps"),
         width: None,
         height: None,
+        start_ms: None,
+        end_ms: None,
     };
     let decoded = provider
         .decode_frames(&decode_request, &CancelToken::new())
@@ -2254,6 +2256,8 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
                 fps: Fps::new(30, 1).expect("fps"),
                 width: Some(32),
                 height: None,
+                start_ms: None,
+                end_ms: None,
             },
             &CancelToken::new(),
         )
@@ -2272,4 +2276,21 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
         .expect("probe scaled png");
     assert_eq!(scaled_probe.width, Some(32));
     assert_eq!(scaled_probe.height, Some(32));
+    let (window_source, _) = file_source(&source_output);
+    let window_dir = dir.path().join("decoded-window");
+    let windowed = provider
+        .decode_frames(
+            &MediaDecodeRequest {
+                source: window_source,
+                output_dir: window_dir.to_string_lossy().into_owned(),
+                fps: Fps::new(30, 1).expect("fps"),
+                width: None,
+                height: None,
+                start_ms: Some(0),
+                end_ms: Some(100),
+            },
+            &CancelToken::new(),
+        )
+        .expect("decode first 100ms window");
+    assert_eq!(windowed.frame_count, 3);
 }
