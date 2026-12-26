@@ -1893,6 +1893,8 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
         x_px: 8,
         y_px: 8,
         preserve_audio: false,
+        start_ms: None,
+        end_ms: None,
     };
     let result = provider
         .overlay_image(&request, &CancelToken::new())
@@ -1928,6 +1930,39 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
     assert!(raw.stdout[overlay_pixel + 2] < 100);
     let background_pixel = (50 * 64 + 50) * 3;
     assert!(raw.stdout[background_pixel] < 40);
+    let window_path = dir.path().join("windowed.mp4");
+    let window_request = MediaOverlayRequest {
+        output_path: window_path.to_string_lossy().into_owned(),
+        start_ms: Some(0),
+        end_ms: Some(50),
+        ..request.clone()
+    };
+    provider
+        .overlay_image(&window_request, &CancelToken::new())
+        .expect("overlay only inside time window");
+    let window_raw = Command::new(&ffmpeg_path)
+        .args(["-v", "error", "-i"])
+        .arg(&window_path)
+        .args([
+            "-vf",
+            "select=eq(n\\,3)",
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ])
+        .output()
+        .expect("decode windowed overlay frame 3");
+    assert!(window_raw.status.success());
+    assert_eq!(window_raw.stdout.len(), 64 * 64 * 3);
+    let expired_pixel = (10 * 64 + 10) * 3;
+    assert!(
+        window_raw.stdout[expired_pixel] < 40,
+        "overlay must disappear after its time window"
+    );
 }
 
 #[test]
@@ -2014,6 +2049,8 @@ fn real_ffmpeg_overlay_can_preserve_audio() {
         x_px: 8,
         y_px: 8,
         preserve_audio: true,
+        start_ms: None,
+        end_ms: None,
     };
     let result = provider
         .overlay_image(&request, &CancelToken::new())

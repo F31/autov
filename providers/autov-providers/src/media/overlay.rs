@@ -44,6 +44,22 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             return Err(CoreError::validation("overlay_width_px must be positive")
                 .with_stage(OVERLAY_STAGE));
         }
+        match (request.start_ms, request.end_ms) {
+            (Some(start), Some(end)) if start < end => {}
+            (Some(_), Some(_)) => {
+                return Err(CoreError::validation(
+                    "overlay time window must have start_ms < end_ms",
+                )
+                .with_stage(OVERLAY_STAGE))
+            }
+            (Some(_), None) | (None, Some(_)) => {
+                return Err(CoreError::validation(
+                    "overlay start_ms and end_ms must be provided together",
+                )
+                .with_stage(OVERLAY_STAGE))
+            }
+            (None, None) => {}
+        }
         let source = probe::probe(&self.ffprobe, &request.source, cancel)?;
         if !source.has_video {
             return Err(CoreError::new(
@@ -88,6 +104,14 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             )
             .with_stage(OVERLAY_STAGE));
         }
+        if let (Some(_), Some(end)) = (request.start_ms, request.end_ms) {
+            if end > source.duration_ms {
+                return Err(
+                    CoreError::validation("overlay time window exceeds source duration")
+                        .with_stage(OVERLAY_STAGE),
+                );
+            }
+        }
         let output_path = PathBuf::from(&request.output_path);
         let output_name = output_path.file_name().ok_or_else(|| {
             CoreError::validation("output_path must name a file").with_stage(OVERLAY_STAGE)
@@ -119,10 +143,18 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             .parent()
             .unwrap_or_else(|| Path::new("."))
             .join(temp_name);
-        let graph = format!(
-            "[1:v:0]scale={}:-1[ov];[0:v:0][ov]overlay=x={}:y={}[vout]",
+        let mut graph = format!(
+            "[1:v:0]scale={}:-1[ov];[0:v:0][ov]overlay=x={}:y={}",
             request.overlay_width_px, request.x_px, request.y_px
         );
+        if let (Some(start), Some(end)) = (request.start_ms, request.end_ms) {
+            graph.push_str(&format!(
+                ":enable='between(t,{:.3},{:.3})'",
+                start as f64 / 1000.0,
+                end as f64 / 1000.0
+            ));
+        }
+        graph.push_str("[vout]");
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
         let mut args = vec![
             os_arg("-nostdin"),
