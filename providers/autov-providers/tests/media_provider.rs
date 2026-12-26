@@ -115,6 +115,10 @@ fn compose_request(
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     }
 }
 
@@ -538,6 +542,10 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())
@@ -714,6 +722,10 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -828,6 +840,10 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -927,6 +943,10 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -1017,6 +1037,10 @@ fn real_ffmpeg_compose_applies_sample_accurate_audio_fade_in() {
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -1138,6 +1162,10 @@ fn real_ffmpeg_compose_loudnorm_reaches_target_lufs_without_shifting_timing() {
         audio_fade_in_samples: None,
         audio_fade_out_samples: None,
         audio_loudness_target_lufs: Some(-16),
+
+        audio_true_peak_db: Some(-1),
+
+        audio_lra_lu: Some(7),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())

@@ -855,6 +855,8 @@ fn execute_node(
                 audio_fade_in_samples: None,
                 audio_fade_out_samples: None,
                 audio_loudness_target_lufs: None,
+                audio_true_peak_db: None,
+                audio_lra_lu: None,
             };
             let result = providers
                 .media_compose

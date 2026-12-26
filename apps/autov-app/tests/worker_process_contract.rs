@@ -70,6 +70,10 @@ fn compose_request() -> MediaComposeRequest {
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     }
 }
 
@@ -120,6 +124,10 @@ fn compose_720p_request(
         audio_fade_out_samples: None,
 
         audio_loudness_target_lufs: None,
+
+        audio_true_peak_db: None,
+
+        audio_lra_lu: None,
     }
 }
 

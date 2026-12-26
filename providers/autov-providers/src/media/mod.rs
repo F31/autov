@@ -588,7 +588,14 @@ fn audio_fade_filters(request: &MediaComposeRequest, presentation_samples: u64) 
 fn audio_loudness_filter(request: &MediaComposeRequest, sample_rate: u32) -> String {
     request
         .audio_loudness_target_lufs
-        .map(|target| format!(",loudnorm=I={target}:TP=-1.5:LRA=11,aresample={sample_rate}"))
+        .map(|target| {
+            let true_peak = request
+                .audio_true_peak_db
+                .map(|value| value.to_string())
+                .unwrap_or_else(|| "-1.5".to_owned());
+            let lra = request.audio_lra_lu.unwrap_or(11);
+            format!(",loudnorm=I={target}:TP={true_peak}:LRA={lra},aresample={sample_rate}")
+        })
         .unwrap_or_default()
 }
 
@@ -636,6 +643,34 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
             if !(-70..=-5).contains(&target) {
                 return Err(CoreError::validation(
                     "audio_loudness_target_lufs must be between -70 and -5 LUFS",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        }
+        if let Some(true_peak) = request.audio_true_peak_db {
+            if !(-9..=0).contains(&true_peak) {
+                return Err(CoreError::validation(
+                    "audio_true_peak_db must be between -9 and 0 dBTP",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+            if request.audio_loudness_target_lufs.is_none() {
+                return Err(CoreError::validation(
+                    "audio_true_peak_db requires audio_loudness_target_lufs",
+                )
+                .with_stage(COMPOSE_STAGE));
+            }
+        }
+        if let Some(lra) = request.audio_lra_lu {
+            if !(1..=50).contains(&lra) {
+                return Err(
+                    CoreError::validation("audio_lra_lu must be between 1 and 50 LU")
+                        .with_stage(COMPOSE_STAGE),
+                );
+            }
+            if request.audio_loudness_target_lufs.is_none() {
+                return Err(CoreError::validation(
+                    "audio_lra_lu requires audio_loudness_target_lufs",
                 )
                 .with_stage(COMPOSE_STAGE));
             }
@@ -739,6 +774,8 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
         || request.audio_fade_in_samples.is_some()
         || request.audio_fade_out_samples.is_some()
         || request.audio_loudness_target_lufs.is_some()
+        || request.audio_true_peak_db.is_some()
+        || request.audio_lra_lu.is_some()
     {
         return Err(CoreError::validation(
             "audio gain and mix inputs require a primary audio input",

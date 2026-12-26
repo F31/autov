@@ -540,6 +540,10 @@ mod tests {
             audio_fade_out_samples: None,
 
             audio_loudness_target_lufs: None,
+
+            audio_true_peak_db: None,
+
+            audio_lra_lu: None,
         };
         let resolved = resolve_worker_task(
             vec![WorkerInputHandle::Directory {
@@ -584,6 +588,10 @@ mod tests {
             audio_fade_out_samples: None,
 
             audio_loudness_target_lufs: None,
+
+            audio_true_peak_db: None,
+
+            audio_lra_lu: None,
         };
         relative.frames_dir = "input-frames".to_owned();
         let error = resolve_worker_task(

@@ -303,6 +303,10 @@ pub struct MediaComposeRequest {
     pub audio_fade_out_samples: Option<u64>,
     #[serde(default)]
     pub audio_loudness_target_lufs: Option<i32>,
+    #[serde(default)]
+    pub audio_true_peak_db: Option<i32>,
+    #[serde(default)]
+    pub audio_lra_lu: Option<i32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
