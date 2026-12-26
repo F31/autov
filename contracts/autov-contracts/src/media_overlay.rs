@@ -12,6 +12,8 @@ pub struct MediaOverlayRequest {
     pub overlay_width_px: u32,
     pub x_px: u32,
     pub y_px: u32,
+    #[serde(default)]
+    pub preserve_audio: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

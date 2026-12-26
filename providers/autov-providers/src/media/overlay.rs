@@ -124,7 +124,7 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             request.overlay_width_px, request.x_px, request.y_px
         );
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
-        let args = vec![
+        let mut args = vec![
             os_arg("-nostdin"),
             os_arg("-y"),
             os_arg("-hide_banner"),
@@ -138,7 +138,18 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             os_arg(graph),
             os_arg("-map"),
             os_arg("[vout]"),
-            os_arg("-an"),
+        ];
+        if request.preserve_audio {
+            args.extend([
+                os_arg("-map"),
+                os_arg("0:a:0?"),
+                os_arg("-c:a"),
+                os_arg("copy"),
+            ]);
+        } else {
+            args.push(os_arg("-an"));
+        }
+        args.extend([
             os_arg("-c:v"),
             os_arg(APPROVED_VIDEO_ENCODER),
             os_arg("-b:v"),
@@ -152,7 +163,7 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             os_arg("-f"),
             os_arg("mp4"),
             os_arg(temp_path.as_os_str()),
-        ];
+        ]);
         let output = match run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &args,

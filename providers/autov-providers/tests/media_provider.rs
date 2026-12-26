@@ -1889,6 +1889,7 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
         overlay_width_px: 16,
         x_px: 8,
         y_px: 8,
+        preserve_audio: false,
     };
     let result = provider
         .overlay_image(&request, &CancelToken::new())
@@ -1924,4 +1925,110 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
     assert!(raw.stdout[overlay_pixel + 2] < 100);
     let background_pixel = (50 * 64 + 50) * 3;
     assert!(raw.stdout[background_pixel] < 40);
+}
+
+#[test]
+fn real_ffmpeg_overlay_can_preserve_audio() {
+    let Some((ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping overlay audio test");
+        return;
+    };
+    let dir = TempDir::new("real-overlay-audio");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render overlay audio source frames");
+    let wav_path = dir.path().join("tone.wav");
+    write_pcm_wav(&wav_path, 48_000, 9_600);
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let source_output = dir.path().join("source-audio.mp4");
+    let mut source_request = compose_request(
+        &frames_dir,
+        &source_output,
+        rendered.first_frame,
+        rendered.frame_count,
+        rendered.width,
+        rendered.height,
+        "libopenh264",
+    );
+    let source_samples = autov_contracts::time::SampleRange {
+        first_sample: 0,
+        end_sample_exclusive: 9_600,
+        sample_count: 9_600,
+    };
+    source_request.mux_timing = Some(
+        mux_timestamp_plan(
+            FrameRange {
+                first_frame: 0,
+                end_frame_exclusive: 6,
+                frame_count: 6,
+            },
+            source_samples,
+            Fps::new(30, 1).expect("fps"),
+            48_000,
+            0,
+            0,
+        )
+        .expect("source mux timing"),
+    );
+    source_request.audio_input_path = Some(wav_path.to_string_lossy().into_owned());
+    provider
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("compose audio source for overlay");
+    let overlay_output = dir.path().join("red.png");
+    let generated_overlay = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=8x8",
+            "-frames:v",
+            "1",
+            "-c:v",
+            "png",
+        ])
+        .arg(&overlay_output)
+        .output()
+        .expect("generate red overlay for audio test");
+    assert!(generated_overlay.status.success());
+    let (source, _) = file_source(&source_output);
+    let (overlay, _) = file_source(&overlay_output);
+    let output_path = dir.path().join("overlaid-audio.mp4");
+    let request = MediaOverlayRequest {
+        source,
+        overlay,
+        output_path: output_path.to_string_lossy().into_owned(),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        overlay_width_px: 16,
+        x_px: 8,
+        y_px: 8,
+        preserve_audio: true,
+    };
+    let result = provider
+        .overlay_image(&request, &CancelToken::new())
+        .expect("overlay with preserved audio");
+    assert_eq!(result.overlay_width_px, 16);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 6);
+    let (output_source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: output_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe overlay audio output");
+    assert!(probed.has_video);
+    assert!(probed.has_audio);
+    assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
+    assert_eq!(probed.sample_rate, Some(48_000));
 }
