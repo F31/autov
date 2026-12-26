@@ -866,6 +866,7 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
             path: wav_path.to_string_lossy().into_owned(),
             gain_db: -6,
             source_first_sample: Some(20_000),
+            output_delay_samples: Some(8_000),
         }],
 
         audio_fade_in_samples: None,
@@ -883,8 +884,8 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         .position(|sample| sample.unsigned_abs() > 8_000)
         .expect("mixed pulse must exist");
     assert_eq!(
-        first_pulse, 4_000,
-        "amix source offset must shift its pulse"
+        first_pulse, 12_000,
+        "amix source offset plus output delay must place its pulse at 12000"
     );
     let peak = decoded
         .iter()

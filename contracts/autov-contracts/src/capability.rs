@@ -292,6 +292,8 @@ pub struct MediaAudioInput {
     pub gain_db: i32,
     #[serde(default)]
     pub source_first_sample: Option<u64>,
+    #[serde(default)]
+    pub output_delay_samples: Option<u64>,
 }
 
 /// Plan-time part of a media compose node. Runtime-only staging and output

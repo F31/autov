@@ -200,16 +200,21 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                 timing.audio_timing.presentation.end_sample_exclusive,
                 audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
             );
-            let mut audio_inputs: Vec<(&str, i32, Option<u64>)> =
-                vec![(audio_input_path, request.audio_gain_db.unwrap_or(0), None)];
+            let mut audio_inputs: Vec<(&str, i32, Option<u64>, Option<u64>)> = vec![(
+                audio_input_path,
+                request.audio_gain_db.unwrap_or(0),
+                None,
+                None,
+            )];
             for extra in &request.audio_mix_inputs {
                 audio_inputs.push((
                     extra.path.as_str(),
                     extra.gain_db,
                     extra.source_first_sample,
+                    extra.output_delay_samples,
                 ));
             }
-            for (path, _, _) in &audio_inputs {
+            for (path, _, _, _) in &audio_inputs {
                 args.extend([os_arg("-i"), os_arg(path)]);
             }
             args.extend([os_arg("-map"), os_arg("0:v:0")]);
@@ -219,7 +224,9 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             } else {
                 let mut graph = String::new();
                 let mut labels = Vec::new();
-                for (index, (_, gain, source_first)) in audio_inputs.iter().enumerate() {
+                for (index, (_, gain, source_first, output_delay)) in
+                    audio_inputs.iter().enumerate()
+                {
                     let start =
                         source_first.unwrap_or(timing.audio_timing.presentation.first_sample);
                     let end = start
@@ -234,10 +241,15 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                         start,
                         end
                     ));
-                    labels.push(format!("[a{index}]"));
+                    if let Some(delay) = output_delay {
+                        graph.push_str(&format!("[a{index}]adelay={delay}S:all=1[ad{index}];"));
+                        labels.push(format!("[ad{index}]"));
+                    } else {
+                        labels.push(format!("[a{index}]"));
+                    }
                 }
                 graph.push_str(&format!(
-                    "{}amix=inputs={}:duration=longest:normalize=0{}[aout]",
+                    "{}amix=inputs={}:duration=first:normalize=0{}[aout]",
                     labels.concat(),
                     audio_inputs.len(),
                     audio_fade_filters(request, timing.audio_timing.presentation.sample_count)
@@ -688,6 +700,19 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                         CoreError::validation("audio mix source sample range overflows")
                             .with_stage(COMPOSE_STAGE),
                     );
+                }
+            }
+            if let Some(delay) = input.output_delay_samples {
+                let count = request
+                    .mux_timing
+                    .as_ref()
+                    .map(|timing| timing.audio_timing.presentation.sample_count)
+                    .unwrap_or(0);
+                if delay >= count {
+                    return Err(CoreError::validation(
+                        "audio mix output delay must be shorter than the presentation sample count",
+                    )
+                    .with_stage(COMPOSE_STAGE));
                 }
             }
         }
