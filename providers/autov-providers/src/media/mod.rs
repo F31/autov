@@ -4,6 +4,7 @@
 //! shell), verifies input hashes and frame sets before work begins, and maps
 //! failures to structured [`CoreError`] values.
 
+mod cut;
 mod frames;
 pub(crate) mod probe;
 pub(crate) mod process;

@@ -1,6 +1,6 @@
-use crate::capability::MediaProbeResult;
+use crate::capability::{FileSource, MediaProbeResult};
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::time::{compare_time, FrameRange, RationalTime, TimeInterval};
+use crate::time::{compare_time, Fps, FrameRange, RationalTime, TimeInterval};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
@@ -20,6 +20,23 @@ pub struct StreamCopyBoundaryReport {
     pub start_is_keyframe: bool,
     pub end_is_keyframe: bool,
     pub reason: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct MediaCutRequest {
+    pub source: FileSource,
+    pub output_path: String,
+    pub interval: TimeInterval,
+    pub fps: Fps,
+    pub video_codec: String,
+    pub mode: MediaCutMode,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct MediaCutResult {
+    pub output_path: String,
+    pub media_type: String,
+    pub boundary: StreamCopyBoundaryReport,
 }
 
 impl MediaProbeResult {

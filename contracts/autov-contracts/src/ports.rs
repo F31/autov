@@ -23,6 +23,7 @@ use crate::ids::{
     NamedVersionId, NodeId, PackId, PlanId, ProjectId, ProposalId, RevisionId, WorkspaceId,
 };
 use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
+use crate::media_cut::{MediaCutRequest, MediaCutResult};
 use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
@@ -560,6 +561,14 @@ pub trait MediaComposeProvider: Send + Sync {
         let _ = context;
         self.compose_frames(request, cancel)
     }
+}
+
+pub trait MediaCutProvider: Send + Sync {
+    fn cut_video(
+        &self,
+        request: &MediaCutRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaCutResult>;
 }
 
 pub trait SourceFetchProvider: Send + Sync {

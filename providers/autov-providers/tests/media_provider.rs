@@ -13,10 +13,10 @@ use autov_contracts::composition::{
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
-use autov_contracts::media_cut::MediaCutMode;
+use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Scene2DRenderer,
+    CancelToken, MediaComposeProvider, MediaCutProvider, MediaProbeProvider, Scene2DRenderer,
 };
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
@@ -1176,4 +1176,76 @@ fn real_ffmpeg_compose_loudnorm_reaches_target_lufs_without_shifting_timing() {
         (lufs + 16.0).abs() <= 0.5,
         "loudnorm output should be near -16 LUFS, got {lufs}"
     );
+}
+
+#[test]
+fn real_ffmpeg_cut_reencodes_exact_interval_and_rejects_inexact_stream_copy() {
+    let Some((_ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping real FFmpeg cut test");
+        return;
+    };
+    let dir = TempDir::new("real-cut");
+    let frames_dir = dir.path().join("frames");
+    let spec = scene_fixture(64, 64);
+    let rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render source frames for cut");
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let source_output = dir.path().join("source.mp4");
+    let source_request = compose_request(
+        &frames_dir,
+        &source_output,
+        rendered.first_frame,
+        rendered.frame_count,
+        rendered.width,
+        rendered.height,
+        "libopenh264",
+    );
+    provider
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("compose cut source");
+    let (source, _) = file_source(&source_output);
+    let interval = TimeInterval::new(
+        RationalTime::new(2, 1, 30).expect("start"),
+        RationalTime::new(5, 1, 30).expect("end"),
+    )
+    .expect("cut interval");
+    let output_path = dir.path().join("cut.mp4");
+    let request = MediaCutRequest {
+        source: source.clone(),
+        output_path: output_path.to_string_lossy().into_owned(),
+        interval,
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        mode: MediaCutMode::ReencodeExact,
+    };
+    let result = provider
+        .cut_video(&request, &CancelToken::new())
+        .expect("exact reencode cut");
+    assert_eq!(result.boundary.mode, MediaCutMode::ReencodeExact);
+    assert_eq!(result.output_path, request.output_path);
+    let frames_after_cut = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(frames_after_cut, 3, "exact reencode cut must keep 3 frames");
+    let (source_after, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: source_after,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe cut output");
+    assert!(probed.has_video);
+    assert_eq!(probed.width, Some(64));
+    assert_eq!(probed.height, Some(64));
+
+    let stream_copy_request = MediaCutRequest {
+        mode: MediaCutMode::StreamCopyExact,
+        ..request
+    };
+    let error = provider
+        .cut_video(&stream_copy_request, &CancelToken::new())
+        .expect_err("non-keyframe boundary must reject exact stream copy");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
 }
