@@ -25,6 +25,7 @@ use crate::ids::{
 use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::media_concat::{MediaConcatRequest, MediaConcatResult};
 use crate::media_cut::{MediaCutRequest, MediaCutResult};
+use crate::media_overlay::{MediaOverlayRequest, MediaOverlayResult};
 use crate::media_subtitle::{MediaSubtitleRequest, MediaSubtitleResult};
 use crate::media_transition::{MediaTransitionRequest, MediaTransitionResult};
 use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
@@ -596,6 +597,14 @@ pub trait MediaSubtitleProvider: Send + Sync {
         request: &MediaSubtitleRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaSubtitleResult>;
+}
+
+pub trait MediaOverlayProvider: Send + Sync {
+    fn overlay_image(
+        &self,
+        request: &MediaOverlayRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaOverlayResult>;
 }
 
 pub trait SourceFetchProvider: Send + Sync {

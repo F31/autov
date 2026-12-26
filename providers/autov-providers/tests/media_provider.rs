@@ -15,12 +15,13 @@ use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_concat::MediaConcatRequest;
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::media_transition::{MediaTransitionKind, MediaTransitionRequest};
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaProbeProvider,
-    MediaSubtitleProvider, MediaTransitionProvider, Scene2DRenderer,
+    CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaOverlayProvider,
+    MediaProbeProvider, MediaSubtitleProvider, MediaTransitionProvider, Scene2DRenderer,
 };
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
@@ -1818,4 +1819,109 @@ fn real_ffmpeg_subtitle_burn_in_draws_text_inside_safe_margin() {
         bright_pixels > 0,
         "burned-in white subtitle text must produce bright pixels"
     );
+}
+
+#[test]
+fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
+    let Some((ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping overlay test");
+        return;
+    };
+    let dir = TempDir::new("real-overlay");
+    let source_output = dir.path().join("black-source.mp4");
+    let generated_source = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=64x64:r=30:d=0.2",
+            "-an",
+            "-c:v",
+            "libopenh264",
+            "-b:v",
+            "2M",
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "mp4",
+        ])
+        .arg(&source_output)
+        .output()
+        .expect("generate black overlay source");
+    assert!(generated_source.status.success());
+    let overlay_output = dir.path().join("red.png");
+    let generated_overlay = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=8x8",
+            "-frames:v",
+            "1",
+            "-c:v",
+            "png",
+        ])
+        .arg(&overlay_output)
+        .output()
+        .expect("generate red overlay image");
+    assert!(generated_overlay.status.success());
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let (source, _) = file_source(&source_output);
+    let (overlay, _) = file_source(&overlay_output);
+    let output_path = dir.path().join("overlaid.mp4");
+    let request = MediaOverlayRequest {
+        source,
+        overlay,
+        output_path: output_path.to_string_lossy().into_owned(),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        overlay_width_px: 16,
+        x_px: 8,
+        y_px: 8,
+    };
+    let result = provider
+        .overlay_image(&request, &CancelToken::new())
+        .expect("overlay red logo");
+    assert_eq!(result.overlay_width_px, 16);
+    assert_eq!(result.x_px, 8);
+    assert_eq!(result.y_px, 8);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 6);
+    let (output_source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: output_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe overlay output");
+    assert!(probed.has_video);
+    assert_eq!(probed.width, Some(64));
+    assert_eq!(probed.height, Some(64));
+    let raw = Command::new(&ffmpeg_path)
+        .args(["-v", "error", "-i"])
+        .arg(&output_path)
+        .args(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        .output()
+        .expect("decode overlay frame");
+    assert!(raw.status.success());
+    assert_eq!(raw.stdout.len(), 64 * 64 * 3);
+    let overlay_pixel = (10 * 64 + 10) * 3;
+    assert!(raw.stdout[overlay_pixel] > 150);
+    assert!(raw.stdout[overlay_pixel + 1] < 100);
+    assert!(raw.stdout[overlay_pixel + 2] < 100);
+    let background_pixel = (50 * 64 + 50) * 3;
+    assert!(raw.stdout[background_pixel] < 40);
 }

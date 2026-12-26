@@ -7,6 +7,7 @@
 mod concat;
 mod cut;
 mod frames;
+mod overlay;
 pub(crate) mod probe;
 pub(crate) mod process;
 mod subtitle;
