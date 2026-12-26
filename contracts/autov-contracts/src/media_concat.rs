@@ -8,6 +8,8 @@ pub struct MediaConcatRequest {
     pub output_path: String,
     pub fps: Fps,
     pub video_codec: String,
+    #[serde(default)]
+    pub preserve_audio: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

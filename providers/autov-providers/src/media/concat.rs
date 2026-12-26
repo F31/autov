@@ -47,6 +47,7 @@ impl MediaConcatProvider for FfmpegMediaProvider {
             .with_stage(CONCAT_STAGE));
         }
         let mut expected_size = None;
+        let mut expected_sample_rate = None;
         for source in &request.sources {
             let probed = probe::probe(&self.ffprobe, source, cancel)?;
             if !probed.has_video {
@@ -89,6 +90,33 @@ impl MediaConcatProvider for FfmpegMediaProvider {
                     ),
                 )
                 .with_stage(CONCAT_STAGE));
+            }
+            if request.preserve_audio {
+                if !probed.has_audio {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedOperation,
+                        "audio concat requires every source to contain an audio stream",
+                    )
+                    .with_stage(CONCAT_STAGE));
+                }
+                let sample_rate = probed.sample_rate.ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::UnsupportedOperation,
+                        "audio concat source sample_rate is unknown",
+                    )
+                    .with_stage(CONCAT_STAGE)
+                })?;
+                if let Some(expected) = expected_sample_rate {
+                    if sample_rate != expected {
+                        return Err(CoreError::new(
+                            ErrorCode::UnsupportedOperation,
+                            "audio concat sources must share a sample rate",
+                        )
+                        .with_stage(CONCAT_STAGE));
+                    }
+                } else {
+                    expected_sample_rate = Some(sample_rate);
+                }
             }
         }
         let output_path = PathBuf::from(&request.output_path);
@@ -136,17 +164,44 @@ impl MediaConcatProvider for FfmpegMediaProvider {
         for index in 0..request.sources.len() {
             graph.push_str(&format!("[{index}:v:0]"));
         }
-        graph.push_str(&format!(
-            "concat=n={}:v=1:a=0[vout]",
-            request.sources.len()
-        ));
+        graph.push_str(&format!("concat=n={}:v=1:a=0[vout]", request.sources.len()));
+        if request.preserve_audio {
+            graph.push(';');
+            for index in 0..request.sources.len() {
+                graph.push_str(&format!("[{index}:a:0]"));
+            }
+            graph.push_str(&format!(
+                "concat=n={}:v=0:a=1[aout]",
+                request.sources.len()
+            ));
+        }
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
         args.extend([
             os_arg("-filter_complex"),
             os_arg(graph),
             os_arg("-map"),
             os_arg("[vout]"),
-            os_arg("-an"),
+        ]);
+        if request.preserve_audio {
+            args.extend([
+                os_arg("-map"),
+                os_arg("[aout]"),
+                os_arg("-c:a"),
+                os_arg("aac"),
+                os_arg("-b:a"),
+                os_arg("192k"),
+                os_arg("-ar"),
+                os_arg(
+                    expected_sample_rate
+                        .unwrap_or_default()
+                        .to_string()
+                        .as_str(),
+                ),
+            ]);
+        } else {
+            args.push(os_arg("-an"));
+        }
+        args.extend([
             os_arg("-c:v"),
             os_arg(APPROVED_VIDEO_ENCODER),
             os_arg("-b:v"),
