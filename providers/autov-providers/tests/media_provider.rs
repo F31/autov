@@ -1787,6 +1787,7 @@ fn real_ffmpeg_subtitle_burn_in_draws_text_inside_safe_margin() {
             end_ms: 150,
             text: "HELLO".to_owned(),
         }],
+        preserve_audio: false,
     };
     let result = provider
         .render_subtitles(&request, &CancelToken::new())
@@ -2027,6 +2028,98 @@ fn real_ffmpeg_overlay_can_preserve_audio() {
             &CancelToken::new(),
         )
         .expect("probe overlay audio output");
+    assert!(probed.has_video);
+    assert!(probed.has_audio);
+    assert_eq!(probed.audio_codec.as_deref(), Some("aac"));
+    assert_eq!(probed.sample_rate, Some(48_000));
+}
+
+#[test]
+fn real_ffmpeg_subtitle_burn_in_can_preserve_audio() {
+    let Some((ffmpeg_path, ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping subtitle audio test");
+        return;
+    };
+    let font_path = "C:/Windows/Fonts/arial.ttf";
+    if !Path::new(font_path).is_file() {
+        eprintln!("not_run: Arial font is unavailable for subtitle audio test");
+        return;
+    }
+    let dir = TempDir::new("real-subtitle-audio");
+    let source_output = dir.path().join("black-audio-source.mp4");
+    let generated = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=128x64:r=30:d=0.2",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=48000:cl=stereo",
+            "-t",
+            "0.2",
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "libopenh264",
+            "-b:v",
+            "2M",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            "-f",
+            "mp4",
+        ])
+        .arg(&source_output)
+        .output()
+        .expect("generate black audio subtitle source");
+    assert!(generated.status.success());
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let (source, _) = file_source(&source_output);
+    let output_path = dir.path().join("subtitled-audio.mp4");
+    let request = MediaSubtitleRequest {
+        source,
+        output_path: output_path.to_string_lossy().into_owned(),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        font_path: font_path.to_owned(),
+        font_size_px: 16,
+        safe_bottom_margin_px: 4,
+        cues: vec![MediaSubtitleCue {
+            start_ms: 0,
+            end_ms: 150,
+            text: "HELLO".to_owned(),
+        }],
+        preserve_audio: true,
+    };
+    let result = provider
+        .render_subtitles(&request, &CancelToken::new())
+        .expect("burn subtitles with audio");
+    assert_eq!(result.cue_count, 1);
+    let count = run_ffprobe_frame_count(&ffprobe_path, &output_path);
+    assert_eq!(count, 6);
+    let (output_source, _) = file_source(&output_path);
+    let probed = provider
+        .probe(
+            &MediaProbeRequest {
+                source: output_source,
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe subtitle audio output");
     assert!(probed.has_video);
     assert!(probed.has_audio);
     assert_eq!(probed.audio_codec.as_deref(), Some("aac"));

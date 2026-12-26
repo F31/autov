@@ -178,7 +178,7 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             .collect::<Vec<_>>()
             .join(",");
         let fps = format!("{}/{}", request.fps.num, request.fps.den);
-        let args = vec![
+        let mut args = vec![
             os_arg("-nostdin"),
             os_arg("-y"),
             os_arg("-hide_banner"),
@@ -188,7 +188,20 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             os_arg(&request.source.path),
             os_arg("-vf"),
             os_arg(filters),
-            os_arg("-an"),
+        ];
+        if request.preserve_audio {
+            args.extend([
+                os_arg("-map"),
+                os_arg("0:v:0"),
+                os_arg("-map"),
+                os_arg("0:a:0?"),
+                os_arg("-c:a"),
+                os_arg("copy"),
+            ]);
+        } else {
+            args.push(os_arg("-an"));
+        }
+        args.extend([
             os_arg("-c:v"),
             os_arg(APPROVED_VIDEO_ENCODER),
             os_arg("-b:v"),
@@ -202,7 +215,7 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             os_arg("-f"),
             os_arg("mp4"),
             os_arg(temp_path.as_os_str()),
-        ];
+        ]);
         let output = match run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &args,
