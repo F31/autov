@@ -30,6 +30,7 @@ pub mod job;
 pub mod media_cut;
 pub mod media_concat;
 pub mod media_frames;
+pub mod media_transition;
 pub mod media_time;
 pub mod observation;
 pub mod overlay;

@@ -25,6 +25,7 @@ use crate::ids::{
 use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::media_cut::{MediaCutRequest, MediaCutResult};
 use crate::media_concat::{MediaConcatRequest, MediaConcatResult};
+use crate::media_transition::{MediaTransitionRequest, MediaTransitionResult};
 use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
@@ -578,6 +579,14 @@ pub trait MediaConcatProvider: Send + Sync {
         request: &MediaConcatRequest,
         cancel: &CancelToken,
     ) -> CoreResult<MediaConcatResult>;
+}
+
+pub trait MediaTransitionProvider: Send + Sync {
+    fn transition_videos(
+        &self,
+        request: &MediaTransitionRequest,
+        cancel: &CancelToken,
+    ) -> CoreResult<MediaTransitionResult>;
 }
 
 pub trait SourceFetchProvider: Send + Sync {
