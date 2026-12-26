@@ -269,6 +269,10 @@ pub struct MediaProbeResult {
     #[serde(default)]
     pub video_keyframe_pts_truncated: bool,
     #[serde(default)]
+    pub video_pts: Vec<i64>,
+    #[serde(default)]
+    pub video_pts_truncated: bool,
+    #[serde(default)]
     pub nominal_frame_rate: Option<Fps>,
     #[serde(default)]
     pub frame_rate_is_variable: bool,

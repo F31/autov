@@ -129,27 +129,27 @@ pub(crate) fn probe(
     }
     let mut result = parse_probe_document(&output.stdout)?;
     if result.has_video {
-        let (pts, truncated) = probe_keyframe_pts(ffprobe, &keyframe_path, cancel)?;
-        result.video_keyframe_pts = pts;
+        let (keyframes, pts, truncated) = probe_video_frame_pts(ffprobe, &keyframe_path, cancel)?;
+        result.video_keyframe_pts = keyframes;
+        result.video_pts = pts;
         result.video_keyframe_pts_truncated = truncated;
+        result.video_pts_truncated = truncated;
     }
     Ok(result)
 }
 
-fn probe_keyframe_pts(
+fn probe_video_frame_pts(
     ffprobe: &Path,
     path: &Path,
     cancel: &CancelToken,
-) -> CoreResult<(Vec<i64>, bool)> {
+) -> CoreResult<(Vec<i64>, Vec<i64>, bool)> {
     let args = vec![
         os_arg("-v"),
         os_arg("error"),
         os_arg("-select_streams"),
         os_arg("v:0"),
-        os_arg("-skip_frame"),
-        os_arg("nokey"),
         os_arg("-show_entries"),
-        os_arg("frame=pts"),
+        os_arg("frame=key_frame,pts"),
         os_arg("-of"),
         os_arg("csv=p=0"),
         os_arg(path.as_os_str()),
@@ -176,27 +176,52 @@ fn probe_keyframe_pts(
         })));
     }
     const MAX_KEYFRAME_PTS: usize = 4096;
-    let mut result = Vec::new();
+    let mut keyframes = Vec::new();
+    let mut pts = Vec::new();
     let mut truncated = false;
     for line in String::from_utf8_lossy(&output.stdout).lines() {
         let line = line.trim();
         if line.is_empty() {
             continue;
         }
-        if result.len() >= MAX_KEYFRAME_PTS || output.stdout_truncated {
+        if pts.len() >= MAX_KEYFRAME_PTS {
             truncated = true;
             break;
         }
-        let pts = line.parse::<i64>().map_err(|_| {
-            CoreError::new(
+        let Some((key_frame, pts_text)) = line.split_once(',') else {
+            if output.stdout_truncated {
+                truncated = true;
+                break;
+            }
+            return Err(CoreError::new(
                 ErrorCode::WorkerFailed,
-                format!("ffprobe returned invalid keyframe pts {line:?}"),
+                format!("ffprobe returned malformed video frame entry {line:?}"),
             )
-            .with_stage(PROBE_STAGE)
-        })?;
-        result.push(pts);
+            .with_stage(PROBE_STAGE));
+        };
+        let pts_value = match pts_text.parse::<i64>() {
+            Ok(value) => value,
+            Err(_) if output.stdout_truncated => {
+                truncated = true;
+                break;
+            }
+            Err(_) => {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!("ffprobe returned invalid video frame pts {line:?}"),
+                )
+                .with_stage(PROBE_STAGE))
+            }
+        };
+        if key_frame.trim() == "1" {
+            keyframes.push(pts_value);
+        }
+        pts.push(pts_value);
     }
-    Ok((result, truncated))
+    if output.stdout_truncated {
+        truncated = true;
+    }
+    Ok((keyframes, pts, truncated))
 }
 
 fn validate_file_source(source: &FileSource) -> CoreResult<PathBuf> {
@@ -394,6 +419,8 @@ fn parse_probe_document(bytes: &[u8]) -> CoreResult<MediaProbeResult> {
             .and_then(|stream| parse_frame_rate(stream.time_base.as_deref())),
         video_keyframe_pts: Vec::new(),
         video_keyframe_pts_truncated: false,
+        video_pts: Vec::new(),
+        video_pts_truncated: false,
         nominal_frame_rate: video_stream
             .and_then(|stream| parse_frame_rate(stream.r_frame_rate.as_deref())),
         frame_rate_is_variable: video_stream.is_some_and(|stream| {

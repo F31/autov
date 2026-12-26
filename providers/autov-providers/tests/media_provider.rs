@@ -570,6 +570,13 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         .windows(2)
         .all(|pair| pair[0] <= pair[1]));
     assert!(!probed.video_keyframe_pts_truncated);
+    assert_eq!(probed.video_pts.len(), 6);
+    assert!(probed.video_pts.windows(2).all(|pair| pair[0] < pair[1]));
+    assert!(!probed.video_pts_truncated);
+    assert!(probed
+        .video_keyframe_pts
+        .iter()
+        .all(|pts| probed.video_pts.contains(pts)));
     let boundary = probed
         .stream_copy_boundary_report(
             TimeInterval::new(
