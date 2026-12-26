@@ -74,6 +74,13 @@ impl MediaOverlayProvider for FfmpegMediaProvider {
             )
             .with_stage(OVERLAY_STAGE));
         }
+        if request.preserve_audio && !source.has_audio {
+            return Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                "preserve_audio requested but the overlay source has no audio stream",
+            )
+            .with_stage(OVERLAY_STAGE));
+        }
         let overlay = probe::probe(&self.ffprobe, &request.overlay, cancel)?;
         let overlay_width = overlay.width.ok_or_else(|| {
             CoreError::new(

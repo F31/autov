@@ -98,6 +98,13 @@ impl MediaSubtitleProvider for FfmpegMediaProvider {
             )
             .with_stage(SUBTITLE_STAGE));
         }
+        if request.preserve_audio && !source.has_audio {
+            return Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                "preserve_audio requested but the subtitle source has no audio stream",
+            )
+            .with_stage(SUBTITLE_STAGE));
+        }
         if let Some(width) = source.width {
             if u64::from(request.font_size_px) > u64::from(width) * 4 {
                 return Err(

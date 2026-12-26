@@ -2006,6 +2006,19 @@ fn real_ffmpeg_overlay_draws_scaled_logo_inside_bounds() {
     );
     assert!(opacity_raw.stdout[opacity_pixel + 1] < 90);
     assert!(opacity_raw.stdout[opacity_pixel + 2] < 90);
+    let invalid_audio = MediaOverlayRequest {
+        output_path: dir
+            .path()
+            .join("invalid-audio.mp4")
+            .to_string_lossy()
+            .into_owned(),
+        preserve_audio: true,
+        ..request.clone()
+    };
+    let error = provider
+        .overlay_image(&invalid_audio, &CancelToken::new())
+        .expect_err("preserve_audio must reject a video-only source");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
 }
 
 #[test]

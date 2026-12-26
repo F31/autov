@@ -50,6 +50,13 @@ impl MediaCutProvider for FfmpegMediaProvider {
             )
             .with_stage(CUT_STAGE));
         }
+        if request.preserve_audio && !source_probe.has_audio {
+            return Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                "preserve_audio requested but the cut source has no audio stream",
+            )
+            .with_stage(CUT_STAGE));
+        }
         let mut boundary = source_probe.stream_copy_boundary_report(
             interval,
             request.mode == MediaCutMode::StreamCopyApproximate,
