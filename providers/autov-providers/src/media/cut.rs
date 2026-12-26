@@ -124,7 +124,6 @@ impl MediaCutProvider for FfmpegMediaProvider {
                 os_arg(&duration_seconds),
                 os_arg("-map"),
                 os_arg("0:v:0"),
-                os_arg("-an"),
                 os_arg("-vf"),
                 os_arg("setpts=PTS-STARTPTS"),
                 os_arg("-c:v"),
@@ -138,6 +137,18 @@ impl MediaCutProvider for FfmpegMediaProvider {
                 os_arg("-r"),
                 os_arg(&fps),
             ]);
+            if request.preserve_audio {
+                args.extend([
+                    os_arg("-map"),
+                    os_arg("0:a:0?"),
+                    os_arg("-c:a"),
+                    os_arg("aac"),
+                    os_arg("-b:a"),
+                    os_arg("192k"),
+                ]);
+            } else {
+                args.push(os_arg("-an"));
+            }
         } else {
             args.extend([
                 os_arg("-ss"),
@@ -148,12 +159,21 @@ impl MediaCutProvider for FfmpegMediaProvider {
                 os_arg(&duration_seconds),
                 os_arg("-map"),
                 os_arg("0:v:0"),
-                os_arg("-an"),
                 os_arg("-c:v"),
                 os_arg("copy"),
                 os_arg("-avoid_negative_ts"),
                 os_arg("make_zero"),
             ]);
+            if request.preserve_audio {
+                args.extend([
+                    os_arg("-map"),
+                    os_arg("0:a:0?"),
+                    os_arg("-c:a"),
+                    os_arg("copy"),
+                ]);
+            } else {
+                args.push(os_arg("-an"));
+            }
         }
         args.extend([os_arg("-f"), os_arg("mp4"), os_arg(temp_path.as_os_str())]);
         let output = match run_process(&ProcessRequest {

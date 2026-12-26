@@ -30,6 +30,8 @@ pub struct MediaCutRequest {
     pub fps: Fps,
     pub video_codec: String,
     pub mode: MediaCutMode,
+    #[serde(default)]
+    pub preserve_audio: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
