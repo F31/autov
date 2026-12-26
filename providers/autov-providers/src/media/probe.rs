@@ -394,6 +394,13 @@ fn parse_probe_document(bytes: &[u8]) -> CoreResult<MediaProbeResult> {
             .and_then(|stream| parse_frame_rate(stream.time_base.as_deref())),
         video_keyframe_pts: Vec::new(),
         video_keyframe_pts_truncated: false,
+        nominal_frame_rate: video_stream
+            .and_then(|stream| parse_frame_rate(stream.r_frame_rate.as_deref())),
+        frame_rate_is_variable: video_stream.is_some_and(|stream| {
+            let avg = parse_frame_rate(stream.avg_frame_rate.as_deref());
+            let nominal = parse_frame_rate(stream.r_frame_rate.as_deref());
+            avg.is_some() && nominal.is_some() && avg != nominal
+        }),
     })
 }
 

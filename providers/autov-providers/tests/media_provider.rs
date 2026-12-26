@@ -13,8 +13,8 @@ use autov_contracts::composition::{
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
-use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::media_cut::MediaCutMode;
+use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Scene2DRenderer,
 };
@@ -560,6 +560,8 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     assert_eq!(probed.height, Some(64));
     assert_eq!(probed.frame_rate, Fps::new(30, 1).ok());
     assert_eq!(probed.avg_frame_rate, Fps::new(30, 1).ok());
+    assert_eq!(probed.nominal_frame_rate, Fps::new(30, 1).ok());
+    assert!(!probed.frame_rate_is_variable);
     assert!(probed.video_time_base.is_some());
     assert!(probed.audio_time_base.is_none());
     assert!(!probed.video_keyframe_pts.is_empty());
@@ -610,6 +612,8 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
     assert!(wav_probe.audio_time_base.is_some());
     assert!(wav_probe.video_time_base.is_none());
     assert!(wav_probe.video_keyframe_pts.is_empty());
+    assert_eq!(wav_probe.nominal_frame_rate, None);
+    assert!(!wav_probe.frame_rate_is_variable);
     assert_eq!(wav_probe.audio_codec.as_deref(), Some("pcm_s16le"));
     assert_eq!(wav_probe.duration_ms, 1_000);
     println!(

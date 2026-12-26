@@ -22,6 +22,8 @@ fn probe(keyframes: Vec<i64>) -> MediaProbeResult {
         audio_time_base: None,
         video_keyframe_pts: keyframes,
         video_keyframe_pts_truncated: false,
+        nominal_frame_rate: Some(Fps::new(30, 1).expect("fps")),
+        frame_rate_is_variable: false,
     }
 }
 
