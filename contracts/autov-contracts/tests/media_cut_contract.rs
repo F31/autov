@@ -78,3 +78,32 @@ fn stream_copy_report_rejects_missing_keyframes_and_checks_frame_range() {
     )
     .expect("match"));
 }
+
+#[test]
+fn probed_vfr_pts_drive_the_g02_display_frame_mapping() {
+    let pts_ticks = [
+        0_i64, 1000, 2000, 4000, 5000, 6000, 8000, 9000, 10000, 12000, 13000, 14000, 16000,
+    ];
+    let mut probed = probe(vec![0, 5000, 15000]);
+    probed.video_pts = pts_ticks.to_vec();
+    probed.video_time_base = Some(Fps::new(1, 30_000).expect("timebase"));
+    probed.avg_frame_rate = Some(Fps::new(30, 1).expect("avg fps"));
+    probed.nominal_frame_rate = Some(Fps::new(30_000, 1001).expect("nominal fps"));
+    probed.frame_rate_is_variable = true;
+    let frames = probed.vfr_display_frames().expect("display frames");
+    assert_eq!(frames.len(), 13);
+    let expected = [0_usize, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 8, 9, 10, 11, 11];
+    for (index, source) in expected.iter().enumerate() {
+        let target = RationalTime::new(index as i64 * 1000, 1, 30_000).expect("target");
+        assert_eq!(
+            probed.map_time_to_vfr_frame(target).expect("mapping"),
+            *source
+        );
+    }
+    let whole = TimeInterval::new(
+        RationalTime::zero(),
+        RationalTime::new(17_000, 1, 30_000).expect("end"),
+    )
+    .expect("interval");
+    assert!(probed.vfr_interval_available(whole).expect("coverage"));
+}

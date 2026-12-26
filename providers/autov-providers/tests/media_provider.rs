@@ -577,6 +577,14 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         .video_keyframe_pts
         .iter()
         .all(|pts| probed.video_pts.contains(pts)));
+    let display_frames = probed.vfr_display_frames().expect("display frames");
+    assert_eq!(display_frames.len(), 6);
+    assert_eq!(
+        probed
+            .map_time_to_vfr_frame(RationalTime::zero())
+            .expect("frame mapping"),
+        0
+    );
     let boundary = probed
         .stream_copy_boundary_report(
             TimeInterval::new(

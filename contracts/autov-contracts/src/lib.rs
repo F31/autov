@@ -28,6 +28,7 @@ pub mod ids;
 pub mod illustration;
 pub mod job;
 pub mod media_cut;
+pub mod media_frames;
 pub mod media_time;
 pub mod observation;
 pub mod overlay;
