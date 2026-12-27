@@ -6,6 +6,7 @@ use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
+use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{AttemptContext, CancelToken};
@@ -811,4 +812,44 @@ fn real_worker_executes_media_op_cut_with_file_handles() {
     } else {
         eprintln!("not_run: Arial font is unavailable for worker subtitle test");
     }
+    let overlay_fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/frame_720p.png");
+    let overlay_bytes = std::fs::read(&overlay_fixture).expect("read overlay fixture");
+    let overlay_path = output_dir.join("overlaid.mp4");
+    let overlay_result = providers
+        .media_ops
+        .as_ref()
+        .expect("worker media.ops must be wired")
+        .execute(
+            &MediaOpRequest::Overlay {
+                request: MediaOverlayRequest {
+                    source: source.clone(),
+                    overlay: FileSource {
+                        path: overlay_fixture.to_string_lossy().into_owned(),
+                        content_hash: ContentHash::from_bytes(&overlay_bytes),
+                        byte_len: overlay_bytes.len() as u64,
+                    },
+                    output_path: overlay_path.to_string_lossy().into_owned(),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    video_codec: "libopenh264".to_owned(),
+                    overlay_width_px: 160,
+                    x_px: 0,
+                    y_px: 0,
+                    preserve_audio: false,
+                    start_ms: None,
+                    end_ms: None,
+                    opacity_percent: None,
+                },
+            },
+            &CancelToken::new(),
+        )
+        .expect("worker media op overlay");
+    match overlay_result {
+        MediaOpResult::Overlay { result } => {
+            assert_eq!(result.output_path, overlay_path.to_string_lossy());
+            assert_eq!(result.overlay_width_px, 160);
+        }
+        other => panic!("unexpected media op result: {other:?}"),
+    }
+    assert!(overlay_path.is_file());
 }
