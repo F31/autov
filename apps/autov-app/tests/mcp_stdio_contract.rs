@@ -257,14 +257,11 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         followup_responses[2]["result"]["structuredContent"]["handle"]["query_tool"],
         "get_job"
     );
-    let job_id =
-        followup_responses[2]["result"]["structuredContent"]["handle"]["job_id"]
-            .as_str()
-            .expect("job id from polling handle")
-            .to_owned();
-    if std::env::var_os("AUTOV_FFMPEG").is_none()
-        || std::env::var_os("AUTOV_FFPROBE").is_none()
-    {
+    let job_id = followup_responses[2]["result"]["structuredContent"]["handle"]["job_id"]
+        .as_str()
+        .expect("job id from polling handle")
+        .to_owned();
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
         return;
     }
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -297,10 +294,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         let poll_response: Value =
             serde_json::from_str(poll_text.trim()).expect("poll response json");
         assert_eq!(poll_response["result"]["isError"], false);
-        assert_eq!(
-            poll_response["result"]["structuredContent"]["kind"],
-            "data"
-        );
+        assert_eq!(poll_response["result"]["structuredContent"]["kind"], "data");
         assert_eq!(
             poll_response["result"]["structuredContent"]["data"]["response"],
             "job"

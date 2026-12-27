@@ -54,9 +54,7 @@ fn parse_arguments() -> Result<ParsedArguments, Box<dyn std::error::Error>> {
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--workspace" => {
-                let value = arguments
-                    .next()
-                    .ok_or("--workspace requires a path")?;
+                let value = arguments.next().ok_or("--workspace requires a path")?;
                 workspace = Some(PathBuf::from(value));
             }
             "--help" | "-h" => {

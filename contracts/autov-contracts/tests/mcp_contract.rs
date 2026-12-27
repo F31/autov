@@ -1,5 +1,5 @@
-use autov_contracts::ids::JobId;
 use autov_contracts::content::ContentHash;
+use autov_contracts::ids::JobId;
 use autov_contracts::mcp::{
     mcp_catalog_has_duplicate_names, mcp_high_level_tool_catalog, McpJobPollingHandle,
     McpResourceReference, McpTaskMode, McpToolCall, McpToolOutcome, MCP_MAX_TOOL_ARGUMENT_BYTES,
@@ -18,7 +18,9 @@ fn mcp_tool_catalog_is_stable_high_level_and_has_no_inspect_or_execute_escape() 
         assert!(!tool.name.contains("execute"));
         assert!(!tool.name.contains("inspect"));
     }
-    assert!(tools.iter().any(|tool| tool.name == "start_production" && tool.returns_job));
+    assert!(tools
+        .iter()
+        .any(|tool| tool.name == "start_production" && tool.returns_job));
     assert!(tools.iter().any(|tool| tool.name == "get_job"));
     assert!(tools.iter().any(|tool| tool.name == "get_job_result"));
 }
@@ -35,10 +37,7 @@ fn mcp_tool_calls_reject_large_inline_arguments_and_self_authorization_names() {
     let error = huge
         .to_host_request()
         .expect_err("large inline media must be rejected");
-    assert_eq!(
-        error.code,
-        autov_contracts::error::ErrorCode::InvalidInput
-    );
+    assert_eq!(error.code, autov_contracts::error::ErrorCode::InvalidInput);
     assert!(error
         .suggestion
         .as_deref()
@@ -71,7 +70,10 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
     }
     .to_host_request()
     .expect("get_job maps");
-    assert!(matches!(get_job, autov_contracts::api::HostRequest::GetJob { .. }));
+    assert!(matches!(
+        get_job,
+        autov_contracts::api::HostRequest::GetJob { .. }
+    ));
 
     let get_result = McpToolCall {
         name: "get_job_result".to_owned(),
@@ -107,7 +109,10 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         }
         .to_host_request()
         .expect_err("unmapped tool must be rejected");
-        assert_eq!(error.code, autov_contracts::error::ErrorCode::UnsupportedOperation);
+        assert_eq!(
+            error.code,
+            autov_contracts::error::ErrorCode::UnsupportedOperation
+        );
     }
 
     for mapped in [
@@ -186,7 +191,10 @@ fn mcp_outcomes_keep_resource_references_scoped_and_job_handles_standard() {
     assert_eq!(value["kind"], "error");
     assert_eq!(value["error"]["code"], "authorization_required");
     assert_eq!(value["error"]["retryable"], false);
-    assert_eq!(value["error"]["suggestion"], "use the trusted local approval channel");
+    assert_eq!(
+        value["error"]["suggestion"],
+        "use the trusted local approval channel"
+    );
 }
 
 #[test]

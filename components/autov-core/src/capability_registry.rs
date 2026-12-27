@@ -201,7 +201,9 @@ mod tests {
     #[test]
     fn attach_video_encoder_report_updates_media_ops_snapshot_hash() {
         let declared = all_capability_snapshot().expect("declared capabilities");
-        let installed = default_provider_builds().into_keys().collect::<BTreeSet<_>>();
+        let installed = default_provider_builds()
+            .into_keys()
+            .collect::<BTreeSet<_>>();
         let snapshot = build_registry_snapshot(
             &declared,
             &installed,
@@ -222,8 +224,8 @@ mod tests {
                 detail: None,
             }],
         };
-        let attached = attach_video_encoder_report(snapshot.clone(), &report)
-            .expect("attach encoder report");
+        let attached =
+            attach_video_encoder_report(snapshot.clone(), &report).expect("attach encoder report");
         let entry = attached
             .entries
             .iter()

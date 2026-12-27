@@ -29,9 +29,7 @@ impl Drop for TestDir {
 
 #[test]
 fn probe_video_encoders_persists_registry_report() {
-    if std::env::var_os("AUTOV_FFMPEG").is_none()
-        || std::env::var_os("AUTOV_FFPROBE").is_none()
-    {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
         eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
         return;
     }

@@ -29,8 +29,8 @@ use autov_contracts::ids::{
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_decode::MediaDecodeRequest;
-use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::media_encoder::VideoEncoderSelectionReason;
+use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::plan::{
     NodeParameters, OperationKind, PlanBody, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
@@ -168,7 +168,10 @@ fn production_compilation_is_pure_and_has_two_typed_nodes() {
     assert_eq!(selection.encoder, encode_spec.video_codec);
     assert_eq!(selection.encoder, "libopenh264");
     assert!(!selection.fallback_used);
-    assert_eq!(selection.reason, VideoEncoderSelectionReason::SoftwareBaseline);
+    assert_eq!(
+        selection.reason,
+        VideoEncoderSelectionReason::SoftwareBaseline
+    );
     let mut mismatched = encode_spec.clone();
     mismatched.video_codec = "h264_nvenc".to_owned();
     let error = mismatched

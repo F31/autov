@@ -1,8 +1,8 @@
-use crate::ids::{JobId, PlanId};
+use crate::api::{HostRequest, StartJobRequest};
 use crate::content::ContentHash;
 use crate::error::CoreError;
 use crate::error::{CoreResult, ErrorCode};
-use crate::api::{HostRequest, StartJobRequest};
+use crate::ids::{JobId, PlanId};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -123,24 +123,24 @@ impl McpToolCall {
             "adopt_proposal" => Ok(HostRequest::AdoptProposal(
                 self.arguments::<crate::proposal::AdoptProposalRequest>()?,
             )),
-            "list_projects" => Ok(HostRequest::ListProjects(self.arguments::<
-                crate::project_cards::ListProjectsRequest,
-            >()?)),
-            "resume_project" => Ok(HostRequest::ResumeProject(self.arguments::<
-                crate::project_cards::ResumeProjectRequest,
-            >()?)),
-            "apply_commands" => Ok(HostRequest::ApplyCommands(self.arguments::<
-                crate::project::ApplyCommandsRequest,
-            >()?)),
+            "list_projects" => Ok(HostRequest::ListProjects(
+                self.arguments::<crate::project_cards::ListProjectsRequest>()?,
+            )),
+            "resume_project" => Ok(HostRequest::ResumeProject(
+                self.arguments::<crate::project_cards::ResumeProjectRequest>()?,
+            )),
+            "apply_commands" => Ok(HostRequest::ApplyCommands(
+                self.arguments::<crate::project::ApplyCommandsRequest>()?,
+            )),
             "list_checks" => Ok(HostRequest::ListChecks(
                 self.arguments::<crate::checks::ListChecksRequest>()?,
             )),
             "recheck" => Ok(HostRequest::Recheck(
                 self.arguments::<crate::checks::RecheckRequest>()?,
             )),
-            "create_probe_plan" => Ok(HostRequest::CreateProbePlan(self.arguments::<
-                crate::api::CreateProbePlanRequest,
-            >()?)),
+            "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
+                self.arguments::<crate::api::CreateProbePlanRequest>()?,
+            )),
             "create_production_plan" => Ok(HostRequest::CreateProductionPlan(
                 self.arguments::<crate::api::CreateProductionPlanRequest>()?,
             )),
@@ -208,30 +208,130 @@ impl McpJobPollingHandle {
 
 pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
     vec![
-        tool("list_projects", "List projects in the active workspace", false, false),
-        tool("resume_project", "Resume a project and inspect its current revision", false, false),
-        tool("create_project", "Create a project from a goal", true, false),
-        tool("save_draft", "Save an actor-scoped draft with expected sequence", true, false),
-        tool("preview_change", "Preview a command change as a proposal", true, false),
-        tool("adopt_proposal", "Adopt a reviewed proposal as a new revision", true, false),
-        tool("apply_commands", "Apply reviewed commands as a new revision", true, false),
+        tool(
+            "list_projects",
+            "List projects in the active workspace",
+            false,
+            false,
+        ),
+        tool(
+            "resume_project",
+            "Resume a project and inspect its current revision",
+            false,
+            false,
+        ),
+        tool(
+            "create_project",
+            "Create a project from a goal",
+            true,
+            false,
+        ),
+        tool(
+            "save_draft",
+            "Save an actor-scoped draft with expected sequence",
+            true,
+            false,
+        ),
+        tool(
+            "preview_change",
+            "Preview a command change as a proposal",
+            true,
+            false,
+        ),
+        tool(
+            "adopt_proposal",
+            "Adopt a reviewed proposal as a new revision",
+            true,
+            false,
+        ),
+        tool(
+            "apply_commands",
+            "Apply reviewed commands as a new revision",
+            true,
+            false,
+        ),
         tool("list_checks", "List current project checks", false, false),
         tool("recheck", "Re-run current project checks", true, false),
-        tool("create_probe_plan", "Create a probe plan for a local media source", true, false),
-        tool("create_production_plan", "Create a production plan", true, false),
-        tool("create_media_op_plan", "Create a media operation plan", true, false),
-        tool("create_import_plan", "Create a source import plan", true, false),
-        tool("create_local_import_plan", "Create a local source import plan", true, false),
+        tool(
+            "create_probe_plan",
+            "Create a probe plan for a local media source",
+            true,
+            false,
+        ),
+        tool(
+            "create_production_plan",
+            "Create a production plan",
+            true,
+            false,
+        ),
+        tool(
+            "create_media_op_plan",
+            "Create a media operation plan",
+            true,
+            false,
+        ),
+        tool(
+            "create_import_plan",
+            "Create a source import plan",
+            true,
+            false,
+        ),
+        tool(
+            "create_local_import_plan",
+            "Create a local source import plan",
+            true,
+            false,
+        ),
         tool("get_plan", "Read a plan by id", false, false),
-        tool("get_approval_snapshot", "Read an approval snapshot for a plan", false, false),
-        tool("start_production", "Start an approved production job", true, true),
-        tool("start_job", "Start an approved operation, preparation, or production job", true, true),
+        tool(
+            "get_approval_snapshot",
+            "Read an approval snapshot for a plan",
+            false,
+            false,
+        ),
+        tool(
+            "start_production",
+            "Start an approved production job",
+            true,
+            true,
+        ),
+        tool(
+            "start_job",
+            "Start an approved operation, preparation, or production job",
+            true,
+            true,
+        ),
         tool("get_job", "Query a job by id", false, false),
-        tool("get_job_result", "Read the result reference for a completed job", false, false),
-        tool("get_artifact_reference", "Return a permission-scoped artifact reference instead of inline media", false, false),
-        tool("create_acceptance_report", "Create an acceptance report for a job", true, false),
-        tool("get_acceptance_report", "Read an acceptance report for a job", false, false),
-        tool("get_capability_disclosure", "Query L0/L1/L2 capability disclosure", false, false),
+        tool(
+            "get_job_result",
+            "Read the result reference for a completed job",
+            false,
+            false,
+        ),
+        tool(
+            "get_artifact_reference",
+            "Return a permission-scoped artifact reference instead of inline media",
+            false,
+            false,
+        ),
+        tool(
+            "create_acceptance_report",
+            "Create an acceptance report for a job",
+            true,
+            false,
+        ),
+        tool(
+            "get_acceptance_report",
+            "Read an acceptance report for a job",
+            false,
+            false,
+        ),
+        tool(
+            "get_capability_disclosure",
+            "Query L0/L1/L2 capability disclosure",
+            false,
+            false,
+        ),
     ]
 }
 

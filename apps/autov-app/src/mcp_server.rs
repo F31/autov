@@ -65,9 +65,9 @@ pub fn handle_mcp_line(host: &dyn McpHostHandler, line: &str) -> Option<String> 
         }
     };
     if request.jsonrpc != "2.0" {
-        return request.id.map(|id| {
-            error_response(Some(id), -32600, "jsonrpc must be \"2.0\"")
-        });
+        return request
+            .id
+            .map(|id| error_response(Some(id), -32600, "jsonrpc must be \"2.0\""));
     }
     let id = request.id.clone();
     let result = dispatch(host, &request);
@@ -76,11 +76,7 @@ pub fn handle_mcp_line(host: &dyn McpHostHandler, line: &str) -> Option<String> 
         (Some(id), Ok(result)) => {
             Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }).to_string())
         }
-        (Some(id), Err(error)) => Some(error_response(
-            Some(id),
-            error.code,
-            &error.message,
-        )),
+        (Some(id), Err(error)) => Some(error_response(Some(id), error.code, &error.message)),
     }
 }
 
@@ -327,7 +323,8 @@ fn tool_input_schema(name: &str) -> Value {
 }
 
 fn read_resource(host: &dyn McpHostHandler, params: Option<&Value>) -> Result<Value, RpcError> {
-    let params = params.ok_or_else(|| RpcError::invalid_params("resources/read requires params"))?;
+    let params =
+        params.ok_or_else(|| RpcError::invalid_params("resources/read requires params"))?;
     let uri = params
         .get("uri")
         .and_then(Value::as_str)
@@ -352,11 +349,9 @@ fn read_resource(host: &dyn McpHostHandler, params: Option<&Value>) -> Result<Va
             HostResponse::Job(None) => Err(RpcError::invalid_params(format!(
                 "job resource not found: {uri}"
             ))),
-            HostResponse::Error(error) if error.code == ErrorCode::NotFound => {
-                Err(RpcError::invalid_params(format!(
-                    "job resource not found: {uri}"
-                )))
-            }
+            HostResponse::Error(error) if error.code == ErrorCode::NotFound => Err(
+                RpcError::invalid_params(format!("job resource not found: {uri}")),
+            ),
             HostResponse::Error(error) => Err(RpcError {
                 code: -32603,
                 message: error.message,
@@ -368,7 +363,9 @@ fn read_resource(host: &dyn McpHostHandler, params: Option<&Value>) -> Result<Va
         };
     }
     if uri != "autov://capability-registry" {
-        return Err(RpcError::invalid_params(format!("unknown MCP resource: {uri}")));
+        return Err(RpcError::invalid_params(format!(
+            "unknown MCP resource: {uri}"
+        )));
     }
     match host.handle_host_request(HostRequest::GetCapabilityRegistry) {
         HostResponse::CapabilityRegistry(snapshot) => {
@@ -454,12 +451,10 @@ mod tests {
                 HostRequest::GetJob { job_id } => HostResponse::Error(CoreError::not_found(
                     format!("job {} not found", job_id.as_str()),
                 )),
-                HostRequest::StartProduction(_) => {
-                    HostResponse::Error(CoreError::new(
-                        ErrorCode::AuthorizationRequired,
-                        "non-local or charged plans require an ApprovalGrant",
-                    ))
-                }
+                HostRequest::StartProduction(_) => HostResponse::Error(CoreError::new(
+                    ErrorCode::AuthorizationRequired,
+                    "non-local or charged plans require an ApprovalGrant",
+                )),
                 _ => HostResponse::Error(CoreError::new(
                     ErrorCode::UnsupportedOperation,
                     "dummy host",
@@ -483,7 +478,10 @@ mod tests {
             r#"{"jsonrpc":"2.0","id":7,"method":"initialize","params":{"protocolVersion":"2099-01-01"}}"#,
         );
         assert_eq!(unsupported["result"]["protocolVersion"], "2025-06-18");
-        assert_eq!(initialized["result"]["capabilities"]["tools"]["listChanged"], false);
+        assert_eq!(
+            initialized["result"]["capabilities"]["tools"]["listChanged"],
+            false
+        );
         assert_eq!(
             initialized["result"]["capabilities"]["resources"]["listChanged"],
             false
@@ -492,7 +490,9 @@ mod tests {
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
         assert_eq!(tools.len(), 24);
-        assert!(tools.iter().all(|tool| tool["inputSchema"]["type"] == "object"));
+        assert!(tools
+            .iter()
+            .all(|tool| tool["inputSchema"]["type"] == "object"));
         assert!(tools.iter().any(|tool| tool["name"] == "get_job"));
         assert!(!tools.iter().any(|tool| tool["name"] == "execute"));
         let start = tools
@@ -508,10 +508,7 @@ mod tests {
             .iter()
             .find(|tool| tool["name"] == "get_job")
             .expect("get_job schema");
-        assert_eq!(
-            get_job["inputSchema"]["required"][0],
-            "job_id"
-        );
+        assert_eq!(get_job["inputSchema"]["required"][0], "job_id");
         let resources = response(r#"{"jsonrpc":"2.0","id":5,"method":"resources/list"}"#);
         assert_eq!(
             resources["result"]["resources"][0]["uri"],
@@ -545,7 +542,10 @@ mod tests {
         let value = response(&line);
         assert_eq!(value["result"]["isError"], true);
         assert_eq!(value["result"]["structuredContent"]["kind"], "error");
-        assert_eq!(value["result"]["structuredContent"]["error"]["code"], "not_found");
+        assert_eq!(
+            value["result"]["structuredContent"]["error"]["code"],
+            "not_found"
+        );
     }
 
     #[test]
@@ -579,7 +579,7 @@ mod tests {
 
     #[test]
     fn job_started_maps_to_default_job_polling_handle() {
-        use autov_contracts::api::{JobStarted, HostResponse};
+        use autov_contracts::api::{HostResponse, JobStarted};
         use autov_contracts::content::ContentHash;
         use autov_contracts::ids::PlanId;
         use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
@@ -604,7 +604,10 @@ mod tests {
         match host_response_outcome(started) {
             McpToolOutcome::Job { handle } => {
                 assert_eq!(handle.job_id, job_id);
-                assert_eq!(handle.task_mode, autov_contracts::mcp::McpTaskMode::JobIdPolling);
+                assert_eq!(
+                    handle.task_mode,
+                    autov_contracts::mcp::McpTaskMode::JobIdPolling
+                );
                 assert_eq!(handle.query_tool, "get_job");
                 assert_eq!(handle.result_tool, "get_job_result");
                 assert_eq!(handle.poll_after_ms, 1_000);
@@ -617,8 +620,10 @@ mod tests {
     fn unknown_method_and_notifications_follow_json_rpc() {
         let value = response(r#"{"jsonrpc":"2.0","id":4,"method":"tools/execute"}"#);
         assert_eq!(value["error"]["code"], -32601);
-        let notification =
-            handle_mcp_line(&DummyHost, r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
+        let notification = handle_mcp_line(
+            &DummyHost,
+            r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+        );
         assert!(notification.is_none());
     }
 }
