@@ -122,6 +122,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "recheck",
         "create_probe_plan",
         "create_production_plan",
+        "start_job",
         "create_media_op_plan",
         "create_import_plan",
         "create_local_import_plan",

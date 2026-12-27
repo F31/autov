@@ -132,7 +132,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        23
+        24
     );
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
@@ -194,6 +194,18 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
                 "jsonrpc": "2.0", "id": 12, "method": "tools/call",
                 "params": {"name": "get_approval_snapshot", "arguments": {"plan_id": plan_id}}
             }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 13, "method": "tools/call",
+                "params": {
+                    "name": "start_job",
+                    "arguments": {
+                        "plan_id": plan_id,
+                        "actor": "external-agent",
+                        "idempotency_key": "mcp-probe-start-1",
+                        "grant_ids": []
+                    }
+                }
+            }),
         ] {
             writeln!(stdin, "{value}").expect("write followup request");
         }
@@ -210,7 +222,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("followup json"))
         .collect::<Vec<_>>();
-    assert_eq!(followup_responses.len(), 2);
+    assert_eq!(followup_responses.len(), 3);
     assert_eq!(followup_responses[0]["id"], 11);
     assert_eq!(followup_responses[0]["result"]["isError"], false);
     assert_eq!(
@@ -226,5 +238,19 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert_eq!(
         followup_responses[1]["result"]["structuredContent"]["data"]["response"],
         "approval_snapshot"
+    );
+    assert_eq!(followup_responses[2]["id"], 13);
+    assert_eq!(followup_responses[2]["result"]["isError"], false);
+    assert_eq!(
+        followup_responses[2]["result"]["structuredContent"]["kind"],
+        "job"
+    );
+    assert_eq!(
+        followup_responses[2]["result"]["structuredContent"]["handle"]["task_mode"],
+        "job_id_polling"
+    );
+    assert_eq!(
+        followup_responses[2]["result"]["structuredContent"]["handle"]["query_tool"],
+        "get_job"
     );
 }

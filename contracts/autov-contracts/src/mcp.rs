@@ -157,6 +157,10 @@ impl McpToolCall {
                 let request: StartJobRequest = self.arguments()?;
                 Ok(HostRequest::StartProduction(request))
             }
+            "start_job" => {
+                let request: StartJobRequest = self.arguments()?;
+                Ok(HostRequest::StartJob(request))
+            }
             "get_job" => {
                 let arguments: JobIdArguments = self.arguments()?;
                 Ok(HostRequest::GetJob {
@@ -221,6 +225,7 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool("get_plan", "Read a plan by id", false, false),
         tool("get_approval_snapshot", "Read an approval snapshot for a plan", false, false),
         tool("start_production", "Start an approved production job", true, true),
+        tool("start_job", "Start an approved operation, preparation, or production job", true, true),
         tool("get_job", "Query a job by id", false, false),
         tool("get_job_result", "Read the result reference for a completed job", false, false),
         tool("get_artifact_reference", "Return a permission-scoped artifact reference instead of inline media", false, false),
