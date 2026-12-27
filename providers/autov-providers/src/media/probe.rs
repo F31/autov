@@ -188,7 +188,7 @@ fn probe_video_frame_pts(
             truncated = true;
             break;
         }
-        let Some((key_frame, pts_text)) = line.split_once(',') else {
+        let Some(pts_text) = line.split(',').nth(1) else {
             if output.stdout_truncated {
                 truncated = true;
                 break;
@@ -199,6 +199,7 @@ fn probe_video_frame_pts(
             )
             .with_stage(PROBE_STAGE));
         };
+        let key_frame = line.split(',').next().unwrap_or("");
         let pts_value = match pts_text.parse::<i64>() {
             Ok(value) => value,
             Err(_) if output.stdout_truncated => {

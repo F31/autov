@@ -13,8 +13,9 @@
   - 候选：h264_nvenc / h264_qsv / h264_amf / h264_d3d12va /
     h264_vaapi / h264_vulkan / h264_mf；
   - 对每个 listed 候选执行真实小样编码 probe：
-    `color=black 256x256 30fps 2帧 → yuv420p → encoder → null`；
-  - 记录成功/失败及 stderr tail；
+    `color=black 256x256 30fps 2帧 → yuv420p → encoder → temp MP4`，
+    然后用 ffprobe 验证输出 has_video、256x256、video_pts 恰为 2 帧；
+  - 记录成功/失败及 stderr tail（输出合同不符也会失败）；
   - 默认编码器仍是 `libopenh264`，未切换任何生产路径。
 
 ## 本机实测（2026-12-27）
@@ -44,6 +45,9 @@ FFmpeg encoder probe：
 
 - 新真实测试
   `real_ffmpeg_encoder_probe_reports_software_and_hardware_candidates`：passed
+- 发现并修复 `probe_video_frame_pts` 对额外 CSV 列的脆弱性：
+  h264_mf 的 ffprobe 行可能是 `1,0,`，现只取前两列 key_frame,pts；
+- 原 `real_skia_compose_probe_ffmpeg_pipeline` 回归：passed；
 - full release 尝试：连续三次因 LNK1104 文件占用失败（不同测试 exe，
   无遗留测试/worker 进程）；无新断言失败；需干净环境复验。
 
@@ -51,6 +55,6 @@ FFmpeg encoder probe：
 
 - 本机有独显，未在真正无独显 H0 设备上跑真实样片；
 - 未实现自动软件回退选择/记录到 Job/Plan（当前仅探测 API）；
-- 未验证候选编码输出的帧数/时间/质量合同；
+- 候选输出当前只验证 has_video/256x256/2帧 PTS，未验证时间戳/质量等价；
 - 未做硬件设备归属确认（尤其 h264_mf/qsv）；
 - 未集成到 capability registry / device registry。

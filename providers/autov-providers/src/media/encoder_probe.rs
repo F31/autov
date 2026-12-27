@@ -1,14 +1,16 @@
 use super::{
-    os_arg,
+    os_arg, probe,
     process::{cancelled, run_process, tail_text, ProcessRequest},
     FfmpegMediaProvider, APPROVED_VIDEO_ENCODER,
 };
+use autov_contracts::capability::FileSource;
+use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::media_encoder::{
     VideoEncoderCapabilityReport, VideoEncoderKind, VideoEncoderProbe,
 };
 use autov_contracts::ports::CancelToken;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const PROBE_STAGE: &str = "media.encoder_probe";
 const LIST_STDERR_LIMIT: usize = 64 * 1024;
@@ -96,6 +98,14 @@ impl FfmpegMediaProvider {
         encoder: &str,
         cancel: &CancelToken,
     ) -> CoreResult<(bool, Option<String>)> {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or_default();
+        let probe_path = std::env::temp_dir().join(format!(
+            "autov-encoder-probe-{}-{encoder}-{unique}.mp4",
+            std::process::id()
+        ));
         let output = match run_process(&ProcessRequest {
             program: &self.ffmpeg,
             args: &[
@@ -115,8 +125,8 @@ impl FfmpegMediaProvider {
                 os_arg("-c:v"),
                 os_arg(encoder),
                 os_arg("-f"),
-                os_arg("null"),
-                os_arg("-"),
+                os_arg("mp4"),
+                os_arg(probe_path.as_os_str()),
             ],
             capture_stdout: false,
             timeout: Some(PROBE_TIMEOUT),
@@ -128,19 +138,60 @@ impl FfmpegMediaProvider {
             Ok(output) => output,
             Err(error) if cancel.is_cancelled() => return Err(error),
             Err(error) => {
+                let _ = std::fs::remove_file(&probe_path);
                 return Ok((
                     false,
                     Some(format!("{error}").chars().take(ERROR_TAIL_CHARS).collect()),
                 ))
             }
         };
-        if output.success {
-            Ok((true, None))
-        } else {
-            Ok((
+        if !output.success {
+            let _ = std::fs::remove_file(&probe_path);
+            return Ok((
                 false,
                 Some(tail_text(&output.stderr, ERROR_TAIL_CHARS).to_owned()),
-            ))
+            ));
+        }
+        let verified = (|| -> CoreResult<()> {
+            let bytes = std::fs::read(&probe_path).map_err(|error| {
+                CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!("could not read encoder probe output: {error}"),
+                )
+            })?;
+            let probed = probe::probe(
+                &self.ffprobe,
+                &FileSource {
+                    path: probe_path.to_string_lossy().into_owned(),
+                    content_hash: ContentHash::from_bytes(&bytes),
+                    byte_len: bytes.len() as u64,
+                },
+                cancel,
+            )?;
+            if !probed.has_video || probed.width != Some(256) || probed.height != Some(256) {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!(
+                        "encoder probe output contract mismatch: has_video={} width={:?} height={:?}",
+                        probed.has_video, probed.width, probed.height
+                    ),
+                ));
+            }
+            if probed.video_pts.len() != 2 {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!(
+                        "encoder probe output should contain 2 frames, got {}",
+                        probed.video_pts.len()
+                    ),
+                ));
+            }
+            Ok(())
+        })();
+        let _ = std::fs::remove_file(&probe_path);
+        match verified {
+            Ok(()) => Ok((true, None)),
+            Err(error) => Ok((false, Some(format!("{error}")))),
         }
     }
 }
