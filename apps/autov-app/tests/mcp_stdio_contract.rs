@@ -318,4 +318,53 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         std::thread::sleep(Duration::from_millis(100));
     };
     assert_eq!(terminal_state, "succeeded");
+    let mut post = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp post-job");
+    {
+        let stdin = post.stdin.as_mut().expect("post stdin");
+        for value in [
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 15, "method": "tools/call",
+                "params": {"name": "get_job_result", "arguments": {"job_id": job_id}}
+            }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 16, "method": "tools/call",
+                "params": {"name": "create_acceptance_report", "arguments": {"job_id": job_id}}
+            }),
+        ] {
+            writeln!(stdin, "{value}").expect("write post-job request");
+        }
+    }
+    drop(post.stdin.take());
+    let post_output = post.wait_with_output().expect("post-job output");
+    assert!(
+        post_output.status.success(),
+        "autov-mcp post-job failed: {}",
+        String::from_utf8_lossy(&post_output.stderr)
+    );
+    let post_responses = String::from_utf8(post_output.stdout)
+        .expect("post-job stdout utf8")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("post-job json"))
+        .collect::<Vec<_>>();
+    assert_eq!(post_responses.len(), 2);
+    assert_eq!(post_responses[0]["id"], 15);
+    assert_eq!(post_responses[0]["result"]["isError"], false);
+    assert_eq!(
+        post_responses[0]["result"]["structuredContent"]["data"]["response"],
+        "job_result"
+    );
+    assert_eq!(post_responses[1]["id"], 16);
+    assert_eq!(post_responses[1]["result"]["isError"], true);
+    assert_eq!(
+        post_responses[1]["result"]["structuredContent"]["error"]["code"],
+        "validation_failed"
+    );
 }
