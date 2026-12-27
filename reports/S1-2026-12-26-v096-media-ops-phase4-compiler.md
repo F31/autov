@@ -53,7 +53,7 @@ pub fn compile_media_op(
   - provider binding FFmpeg
   - input hash 保留
   - Decode → UnsupportedOperation
-- release full workspace：**474 passed / 0 failed / 2 ignored**
+- release full workspace：**475 passed / 0 failed / 2 ignored**
 
 ## 尚未完成
 
