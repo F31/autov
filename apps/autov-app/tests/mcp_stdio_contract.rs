@@ -59,8 +59,12 @@ fn wait_for_host(workspace: &Path) -> Result<HostClient, Box<dyn std::error::Err
 #[test]
 fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     let directory = TestDir::new("mcp-stdio").expect("temp dir");
-    let probe_source = directory.path.join("probe-source.bin");
-    std::fs::write(&probe_source, b"autov-mcp-probe-source").expect("write probe source");
+    let probe_source = directory.path.join("probe-source.png");
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join("frame_720p.png");
+    std::fs::copy(&fixture, &probe_source).expect("copy probe source fixture");
     let host = Command::new(env!("CARGO_BIN_EXE_autov-core-host"))
         .arg("--workspace")
         .arg(&directory.path)
@@ -253,4 +257,65 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         followup_responses[2]["result"]["structuredContent"]["handle"]["query_tool"],
         "get_job"
     );
+    let job_id =
+        followup_responses[2]["result"]["structuredContent"]["handle"]["job_id"]
+            .as_str()
+            .expect("job id from polling handle")
+            .to_owned();
+    if std::env::var_os("AUTOV_FFMPEG").is_none()
+        || std::env::var_os("AUTOV_FFPROBE").is_none()
+    {
+        return;
+    }
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let terminal_state = loop {
+        let mut poll = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+            .arg("--workspace")
+            .arg(&directory.path)
+            .env("AUTOV_NO_AUTOSTART", "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn autov-mcp poll");
+        {
+            let stdin = poll.stdin.as_mut().expect("poll stdin");
+            let request = serde_json::json!({
+                "jsonrpc": "2.0", "id": 14, "method": "tools/call",
+                "params": {"name": "get_job", "arguments": {"job_id": job_id}}
+            });
+            writeln!(stdin, "{request}").expect("write poll request");
+        }
+        drop(poll.stdin.take());
+        let poll_output = poll.wait_with_output().expect("poll output");
+        assert!(
+            poll_output.status.success(),
+            "autov-mcp poll failed: {}",
+            String::from_utf8_lossy(&poll_output.stderr)
+        );
+        let poll_text = String::from_utf8(poll_output.stdout).expect("poll stdout utf8");
+        let poll_response: Value =
+            serde_json::from_str(poll_text.trim()).expect("poll response json");
+        assert_eq!(poll_response["result"]["isError"], false);
+        assert_eq!(
+            poll_response["result"]["structuredContent"]["kind"],
+            "data"
+        );
+        assert_eq!(
+            poll_response["result"]["structuredContent"]["data"]["response"],
+            "job"
+        );
+        let state = poll_response["result"]["structuredContent"]["data"]["content"]["state"]
+            .as_str()
+            .expect("job state")
+            .to_owned();
+        if matches!(state.as_str(), "succeeded" | "failed" | "cancelled") {
+            break state;
+        }
+        if Instant::now() >= deadline {
+            panic!("probe job did not reach terminal state; last={state}");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    assert_eq!(terminal_state, "succeeded");
 }
