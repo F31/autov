@@ -23,6 +23,8 @@
 - `cargo check --locked --release --workspace --all-targets`：通过
 - capability_disclosure_contract：**4 passed**
 - capability_registry_contract：**2 passed**
+- autov-core --lib：新增 `attach_video_encoder_report_updates_media_ops_snapshot_hash`
+  测试通过（3 passed，验证 report 写入 MediaOps entry、snapshot hash 变化）。
 - 上一完整 full：**476 passed / 0 failed / 2 ignored**
   （本轮再次尝试 full 又因 LNK1104 文件占用失败，未到断言；需干净环境复验）。
 - 未新增 service 端 Handler 的专门持久化测试；需后续补调用

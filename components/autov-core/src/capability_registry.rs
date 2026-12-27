@@ -189,3 +189,50 @@ fn features_for(descriptor: &CapabilityDescriptor) -> BTreeSet<String> {
     }
     features
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plan_support::{all_capability_snapshot, default_provider_builds};
+    use autov_contracts::media_encoder::{
+        VideoEncoderCapabilityReport, VideoEncoderKind, VideoEncoderProbe,
+    };
+
+    #[test]
+    fn attach_video_encoder_report_updates_media_ops_snapshot_hash() {
+        let declared = all_capability_snapshot().expect("declared capabilities");
+        let installed = default_provider_builds().into_keys().collect::<BTreeSet<_>>();
+        let snapshot = build_registry_snapshot(
+            &declared,
+            &installed,
+            &BTreeSet::new(),
+            "test-device",
+            1_000,
+        )
+        .expect("registry snapshot");
+        let report = VideoEncoderCapabilityReport {
+            software_default: "libopenh264".to_owned(),
+            software_listed: true,
+            software_probe_ok: true,
+            encoders: vec![VideoEncoderProbe {
+                encoder: "libopenh264".to_owned(),
+                kind: VideoEncoderKind::Software,
+                listed: true,
+                encode_probe_ok: Some(true),
+                detail: None,
+            }],
+        };
+        let attached = attach_video_encoder_report(snapshot.clone(), &report)
+            .expect("attach encoder report");
+        let entry = attached
+            .entries
+            .iter()
+            .find(|entry| entry.capability_id == CapabilityId::MediaOps)
+            .expect("media.ops registry entry");
+        assert_eq!(entry.video_encoders, Some(report));
+        assert_ne!(
+            attached.snapshot_hash().expect("attached snapshot hash"),
+            snapshot.snapshot_hash().expect("original snapshot hash")
+        );
+    }
+}
