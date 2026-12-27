@@ -2409,16 +2409,10 @@ fn real_ffmpeg_encoder_probe_reports_software_and_hardware_candidates() {
     if nvenc_probe_ok {
         assert_eq!(nvenc.encoder, "h264_nvenc");
         assert!(!nvenc.fallback_used);
-        assert_eq!(
-            nvenc.reason,
-            VideoEncoderSelectionReason::HardwareCandidate
-        );
+        assert_eq!(nvenc.reason, VideoEncoderSelectionReason::HardwareCandidate);
     } else {
         assert_eq!(nvenc.encoder, "libopenh264");
         assert!(nvenc.fallback_used);
-        assert_eq!(
-            nvenc.reason,
-            VideoEncoderSelectionReason::SoftwareFallback
-        );
+        assert_eq!(nvenc.reason, VideoEncoderSelectionReason::SoftwareFallback);
     }
 }

@@ -10,6 +10,8 @@ use autov_contracts::media_encoder::{
     VideoEncoderCapabilityReport, VideoEncoderKind, VideoEncoderProbe,
 };
 use autov_contracts::ports::CancelToken;
+use autov_contracts::time::{compare_time, Fps, RationalTime};
+use std::cmp::Ordering;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const PROBE_STAGE: &str = "media.encoder_probe";
@@ -142,7 +144,7 @@ impl FfmpegMediaProvider {
                 return Ok((
                     false,
                     Some(format!("{error}").chars().take(ERROR_TAIL_CHARS).collect()),
-                ))
+                ));
             }
         };
         if !output.success {
@@ -184,6 +186,31 @@ impl FfmpegMediaProvider {
                         "encoder probe output should contain 2 frames, got {}",
                         probed.video_pts.len()
                     ),
+                ));
+            }
+            let fps = Fps::new(30, 1)?;
+            if probed.frame_rate != Some(fps) {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!(
+                        "encoder probe output frame_rate should be 30/1, got {:?}",
+                        probed.frame_rate
+                    ),
+                ));
+            }
+            let time_base = probed.video_time_base.ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    "encoder probe output video_time_base is missing",
+                )
+            })?;
+            let delta_ticks = probed.video_pts[1] - probed.video_pts[0];
+            let delta = RationalTime::new(delta_ticks, time_base.num, time_base.den)?;
+            let expected = RationalTime::new(1, 1, 30)?;
+            if compare_time(delta, expected)? != Ordering::Equal {
+                return Err(CoreError::new(
+                    ErrorCode::WorkerFailed,
+                    format!("encoder probe output PTS delta should equal 1/30s, got {delta:?}"),
                 ));
             }
             Ok(())
