@@ -24,7 +24,7 @@
 - capability_disclosure_contract：**4 passed**
 - capability_registry_contract：**2 passed**
 - 上一完整 full：**476 passed / 0 failed / 2 ignored**
-  （本轮未再跑 full）。
+  （本轮再次尝试 full 又因 LNK1104 文件占用失败，未到断言；需干净环境复验）。
 - 未新增 service 端 Handler 的专门持久化测试；需后续补调用
   ProbeVideoEncoders 后读取 registry snapshot 验证。
 
