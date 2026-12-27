@@ -515,6 +515,7 @@ pub enum HostRequest {
     GetCapabilityRegistry,
     GetCapabilityDisclosure(CapabilityDisclosureRequest),
     ProbeCapabilities,
+    ProbeVideoEncoders,
     ListCapabilitySnapshots,
 }
 
@@ -599,5 +600,6 @@ pub enum HostResponse {
     CapabilityRegistry(CapabilityRegistrySnapshot),
     CapabilityDisclosure(CapabilityDisclosure),
     CapabilitySnapshots(Vec<CapabilityRegistrySnapshot>),
+    VideoEncoderCapabilities(crate::media_encoder::VideoEncoderCapabilityReport),
     Error(CoreError),
 }

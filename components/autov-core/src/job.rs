@@ -927,6 +927,13 @@ fn execute_node(
                 MediaOpResult::Transition { result } => &result.output_path,
                 MediaOpResult::Overlay { result } => &result.output_path,
                 MediaOpResult::Subtitle { result } => &result.output_path,
+                MediaOpResult::ProbeEncoders { .. } => {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedOperation,
+                        "encoder capability probes are not a final job artifact",
+                    )
+                    .with_stage("job.media_ops"))
+                }
             };
             let result_path = Path::new(result_path);
             if !result_path.is_file() {

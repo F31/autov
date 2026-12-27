@@ -27,6 +27,9 @@ impl MediaOpsProvider for FfmpegMediaProvider {
             MediaOpRequest::Subtitle { request } => Ok(MediaOpResult::Subtitle {
                 result: self.render_subtitles(request, cancel)?,
             }),
+            MediaOpRequest::ProbeEncoders => Ok(MediaOpResult::ProbeEncoders {
+                report: self.probe_video_encoders(cancel)?,
+            }),
         }
     }
 }

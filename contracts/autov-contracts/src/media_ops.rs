@@ -5,6 +5,7 @@ use crate::media_decode::{MediaDecodeRequest, MediaDecodeResult};
 use crate::media_overlay::{MediaOverlayRequest, MediaOverlayResult};
 use crate::media_subtitle::{MediaSubtitleRequest, MediaSubtitleResult};
 use crate::media_transition::{MediaTransitionRequest, MediaTransitionResult};
+use crate::media_encoder::VideoEncoderCapabilityReport;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -16,6 +17,7 @@ pub enum MediaOpRequest {
     Transition { request: MediaTransitionRequest },
     Overlay { request: MediaOverlayRequest },
     Subtitle { request: MediaSubtitleRequest },
+    ProbeEncoders,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -27,6 +29,7 @@ pub enum MediaOpResult {
     Transition { result: MediaTransitionResult },
     Overlay { result: MediaOverlayResult },
     Subtitle { result: MediaSubtitleResult },
+    ProbeEncoders { report: VideoEncoderCapabilityReport },
 }
 
 impl MediaOpRequest {
@@ -38,6 +41,7 @@ impl MediaOpRequest {
             Self::Transition { request } => vec![&request.first, &request.second],
             Self::Overlay { request } => vec![&request.source, &request.overlay],
             Self::Subtitle { request } => vec![&request.source],
+            Self::ProbeEncoders => Vec::new(),
         }
     }
 
@@ -49,6 +53,7 @@ impl MediaOpRequest {
             Self::Transition { request } => Some(&request.output_path),
             Self::Overlay { request } => Some(&request.output_path),
             Self::Subtitle { request } => Some(&request.output_path),
+            Self::ProbeEncoders => None,
         }
     }
 
@@ -60,6 +65,7 @@ impl MediaOpRequest {
             Self::Transition { request } => &request.output_path,
             Self::Overlay { request } => &request.output_path,
             Self::Subtitle { request } => &request.output_path,
+            Self::ProbeEncoders => "",
         }
     }
 
@@ -71,6 +77,7 @@ impl MediaOpRequest {
             Self::Transition { request } => vec![&mut request.first, &mut request.second],
             Self::Overlay { request } => vec![&mut request.source, &mut request.overlay],
             Self::Subtitle { request } => vec![&mut request.source],
+            Self::ProbeEncoders => Vec::new(),
         }
     }
 
@@ -82,6 +89,7 @@ impl MediaOpRequest {
             Self::Transition { request } => request.output_path = path,
             Self::Overlay { request } => request.output_path = path,
             Self::Subtitle { request } => request.output_path = path,
+            Self::ProbeEncoders => return false,
         }
         true
     }
@@ -96,6 +104,7 @@ impl MediaOpResult {
             Self::Transition { result } => &result.output_path,
             Self::Overlay { result } => &result.output_path,
             Self::Subtitle { result } => &result.output_path,
+            Self::ProbeEncoders { .. } => "",
         }
     }
 }

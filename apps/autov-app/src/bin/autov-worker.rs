@@ -376,7 +376,9 @@ fn resolve_worker_task(
             Ok(WorkerTask::Compose { request })
         }
         WorkerTask::MediaOp { mut request } => {
-            validate_output_path(request.output_target(), "media op output path")?;
+            if !request.output_target().is_empty() {
+                validate_output_path(request.output_target(), "media op output path")?;
+            }
             if let autov_contracts::media_ops::MediaOpRequest::Subtitle { request: subtitle } =
                 &mut request
             {

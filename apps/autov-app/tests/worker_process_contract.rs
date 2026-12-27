@@ -938,4 +938,18 @@ fn real_worker_executes_media_op_cut_with_file_handles() {
         other => panic!("unexpected media op result: {other:?}"),
     }
     assert!(decoded_dir.join("frame_000000.png").is_file());
+    let encoder_result = providers
+        .media_ops
+        .as_ref()
+        .expect("worker media.ops must be wired")
+        .execute(&MediaOpRequest::ProbeEncoders, &CancelToken::new())
+        .expect("worker media op probe encoders");
+    match encoder_result {
+        MediaOpResult::ProbeEncoders { report } => {
+            assert_eq!(report.software_default, "libopenh264");
+            assert!(report.software_listed);
+            assert!(report.software_probe_ok);
+        }
+        other => panic!("unexpected media op result: {other:?}"),
+    }
 }

@@ -1484,6 +1484,27 @@ impl HostService {
                 capability_registry::persist_registry_snapshot(&mut uow, &snapshot)?;
                 Ok(HostResponse::CapabilityRegistry(snapshot))
             }
+            HostRequest::ProbeVideoEncoders => {
+                let provider = self.providers.media_ops.as_ref().ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::UnsupportedCapability,
+                        "media.ops provider is not configured",
+                    )
+                })?;
+                let result = provider.execute(
+                    &autov_contracts::media_ops::MediaOpRequest::ProbeEncoders,
+                    &autov_contracts::ports::CancelToken::new(),
+                )?;
+                match result {
+                    autov_contracts::media_ops::MediaOpResult::ProbeEncoders { report } => {
+                        Ok(HostResponse::VideoEncoderCapabilities(report))
+                    }
+                    _ => Err(CoreError::new(
+                        ErrorCode::WorkerFailed,
+                        "media.ops returned an unexpected result for encoder probe",
+                    )),
+                }
+            }
             HostRequest::ListCapabilitySnapshots => {
                 let mut uow = self.open_uow()?;
                 let snapshots = capability_registry::list_registry_snapshots(&mut uow)?;
