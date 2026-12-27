@@ -88,6 +88,11 @@ pub struct CreateProbePlanRequest {
     pub source_path: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CreateMediaOpPlanRequest {
+    pub request: crate::media_ops::MediaOpRequest,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CreateProductionPlanRequest {
     pub project_id: ProjectId,
@@ -411,6 +416,7 @@ pub enum HostRequest {
     PreviewComponentDetach(PreviewComponentDetachRequest),
     AdoptPreparedArtifacts(AdoptPreparedArtifactsRequest),
     CreateProbePlan(CreateProbePlanRequest),
+    CreateMediaOpPlan(CreateMediaOpPlanRequest),
     CreateProductionPlan(CreateProductionPlanRequest),
     PreviewFrame(PreviewFrameRequest),
     CreateImportPlan(CreateImportPlanRequest),

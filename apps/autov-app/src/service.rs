@@ -807,6 +807,14 @@ impl HostService {
                     source,
                 )?))
             }
+            HostRequest::CreateMediaOpPlan(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::Plan(plan::create_media_op_plan(
+                    &mut uow,
+                    &self.workspace_id,
+                    &request.request,
+                )?))
+            }
             HostRequest::CreateProductionPlan(request) => {
                 let blobs = self.blob_store()?;
                 let mut uow = self.open_uow()?;

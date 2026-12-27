@@ -1,6 +1,6 @@
 use crate::compiler::{
-    compile_import, compile_local_import, compile_preview_frame_with_packs, compile_probe,
-    compile_production_with_packs, ProductionCompileInput,
+    compile_import, compile_local_import, compile_media_op, compile_preview_frame_with_packs,
+    compile_probe, compile_production_with_packs, ProductionCompileInput,
 };
 use crate::component_packs;
 use crate::content_library::ensure_asset_reference_usable;
@@ -14,6 +14,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
 use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
+use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::plan::{
     EffectKind, NodeParameters, PlanBody, PlanContract, PlanEnvelope, PlanScope,
 };
@@ -220,6 +221,15 @@ pub fn create_probe_plan(
     source: FileSource,
 ) -> CoreResult<PlanEnvelope> {
     let contract = compile_probe(workspace_id, &source)?;
+    create_plan(uow, contract)
+}
+
+pub fn create_media_op_plan(
+    uow: &mut dyn UnitOfWork,
+    workspace_id: &WorkspaceId,
+    request: &MediaOpRequest,
+) -> CoreResult<PlanEnvelope> {
+    let contract = compile_media_op(workspace_id, request)?;
     create_plan(uow, contract)
 }
 
