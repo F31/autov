@@ -2,11 +2,13 @@ use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::capability::{FileSource, MediaComposeRequest, MediaProbeRequest};
 use autov_contracts::content::ContentHash;
+use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{AttemptContext, CancelToken};
-use autov_contracts::time::Fps;
+use autov_contracts::time::{Fps, RationalTime, TimeInterval};
 use autov_kernel::{process_is_running, wait_for_process_exit};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -690,4 +692,83 @@ fn worker_session_pool_reuses_same_limits_and_separates_other_limits() {
             "idle worker {pid} is still running"
         );
     }
+}
+
+#[test]
+fn real_worker_executes_media_op_cut_with_file_handles() {
+    if !ffmpeg_configured() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return;
+    }
+    let dir = TestDir::new("worker-media-op-cut").expect("temp dir");
+    let frames = prepare_frames(&dir.path.join("frames"), 6);
+    let source_request = compose_720p_request(&frames, &dir.path.join("source-stage"), 6);
+    let client = Arc::new(WorkerProcessClient::with_command(
+        env!("CARGO_BIN_EXE_autov-worker"),
+        Vec::new(),
+        Duration::from_secs(60),
+    ));
+    let providers = worker_providers(client);
+    let composed = providers
+        .media_compose
+        .compose_frames(&source_request, &CancelToken::new())
+        .expect("worker compose media op source");
+    let bytes = std::fs::read(&composed.output_path).expect("read composed source");
+    let source = FileSource {
+        path: composed.output_path.clone(),
+        content_hash: ContentHash::from_bytes(&bytes),
+        byte_len: bytes.len() as u64,
+    };
+    let output_dir = dir.path.join("cut-stage");
+    std::fs::create_dir_all(&output_dir).expect("cut output dir");
+    let output_path = output_dir.join("cut.mp4");
+    let cut_request = MediaCutRequest {
+        source: source.clone(),
+        output_path: output_path.to_string_lossy().into_owned(),
+        interval: TimeInterval::new(
+            RationalTime::zero(),
+            RationalTime::new(1, 1, 10).expect("end"),
+        )
+        .expect("cut interval"),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "libopenh264".to_owned(),
+        mode: MediaCutMode::ReencodeExact,
+        preserve_audio: false,
+    };
+    let result = providers
+        .media_ops
+        .as_ref()
+        .expect("worker media.ops must be wired")
+        .execute(
+            &MediaOpRequest::Cut {
+                request: cut_request,
+            },
+            &CancelToken::new(),
+        )
+        .expect("worker media op cut");
+    match result {
+        MediaOpResult::Cut { result } => {
+            assert_eq!(result.output_path, output_path.to_string_lossy());
+            assert_eq!(result.boundary.mode, MediaCutMode::ReencodeExact);
+        }
+        other => panic!("unexpected media op result: {other:?}"),
+    }
+    assert!(output_path.is_file(), "worker cut output must exist");
+    let output_bytes = std::fs::read(&output_path).expect("read cut output");
+    let probed = providers
+        .media_probe
+        .probe(
+            &MediaProbeRequest {
+                source: FileSource {
+                    path: output_path.to_string_lossy().into_owned(),
+                    content_hash: ContentHash::from_bytes(&output_bytes),
+                    byte_len: output_bytes.len() as u64,
+                },
+            },
+            &CancelToken::new(),
+        )
+        .expect("probe worker media op output");
+    assert!(probed.has_video);
+    assert_eq!(probed.width, Some(1280));
+    assert_eq!(probed.height, Some(720));
 }
