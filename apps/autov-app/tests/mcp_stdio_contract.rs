@@ -719,11 +719,11 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         apply_response["result"]["structuredContent"]["data"]["response"],
         "commands_applied"
     );
-    let applied_revision_id =
-        apply_response["result"]["structuredContent"]["data"]["content"]["revision_id"]
-            .as_str()
-            .expect("revision id after apply_commands")
-            .to_owned();
+    let applied_revision_id = apply_response["result"]["structuredContent"]["data"]["content"]
+        ["revision_id"]
+        .as_str()
+        .expect("revision id after apply_commands")
+        .to_owned();
     let mut applied_revision = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
         .arg("--workspace")
         .arg(&directory.path)
@@ -734,7 +734,10 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .spawn()
         .expect("spawn autov-mcp applied revision");
     {
-        let stdin = applied_revision.stdin.as_mut().expect("applied revision stdin");
+        let stdin = applied_revision
+            .stdin
+            .as_mut()
+            .expect("applied revision stdin");
         let request = serde_json::json!({
             "jsonrpc": "2.0", "id": 26, "method": "tools/call",
             "params": {
@@ -753,8 +756,8 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         "autov-mcp applied revision failed: {}",
         String::from_utf8_lossy(&applied_revision_output.stderr)
     );
-    let applied_revision_text = String::from_utf8(applied_revision_output.stdout)
-        .expect("applied revision stdout utf8");
+    let applied_revision_text =
+        String::from_utf8(applied_revision_output.stdout).expect("applied revision stdout utf8");
     let applied_revision_response: Value =
         serde_json::from_str(applied_revision_text.trim()).expect("applied revision response json");
     assert_eq!(applied_revision_response["id"], 26);
@@ -773,4 +776,386 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             ["canvas"]["height"],
         1080
     );
+    let mut add_scene = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp add scene");
+    {
+        let stdin = add_scene.stdin.as_mut().expect("add scene stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 27, "method": "tools/call",
+            "params": {
+                "name": "apply_commands",
+                "arguments": {
+                    "project_id": project_id,
+                    "base_revision_id": applied_revision_id,
+                    "idempotency_key": "mcp-add-scene-1",
+                    "actor": "mcp-smoke",
+                    "commands": [{
+                        "command": "add_scene",
+                        "scene_id": "scene-mcp",
+                        "duration": {"ticks": 1, "timebase_num": 1, "timebase_den": 1}
+                    }]
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write add scene request");
+    }
+    drop(add_scene.stdin.take());
+    let add_scene_output = add_scene.wait_with_output().expect("add scene output");
+    assert!(
+        add_scene_output.status.success(),
+        "autov-mcp add scene failed: {}",
+        String::from_utf8_lossy(&add_scene_output.stderr)
+    );
+    let add_scene_text = String::from_utf8(add_scene_output.stdout).expect("add scene stdout utf8");
+    let add_scene_response: Value =
+        serde_json::from_str(add_scene_text.trim()).expect("add scene response json");
+    assert_eq!(add_scene_response["id"], 27);
+    assert_eq!(add_scene_response["result"]["isError"], false);
+    assert_eq!(
+        add_scene_response["result"]["structuredContent"]["data"]["response"],
+        "commands_applied"
+    );
+    let scene_revision_id = add_scene_response["result"]["structuredContent"]["data"]["content"]
+        ["revision_id"]
+        .as_str()
+        .expect("revision id after add scene")
+        .to_owned();
+    let mut place_scene = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp place scene");
+    {
+        let stdin = place_scene.stdin.as_mut().expect("place scene stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 29, "method": "tools/call",
+            "params": {
+                "name": "apply_commands",
+                "arguments": {
+                    "project_id": project_id,
+                    "base_revision_id": scene_revision_id,
+                    "idempotency_key": "mcp-place-scene-1",
+                    "actor": "mcp-smoke",
+                    "commands": [{
+                        "command": "set_primary_placement",
+                        "placement": {
+                            "mode": "sequential",
+                            "ordered_refs": ["scene-mcp"],
+                            "constraints": []
+                        }
+                    }]
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write place scene request");
+    }
+    drop(place_scene.stdin.take());
+    let place_scene_output = place_scene.wait_with_output().expect("place scene output");
+    assert!(
+        place_scene_output.status.success(),
+        "autov-mcp place scene failed: {}",
+        String::from_utf8_lossy(&place_scene_output.stderr)
+    );
+    let place_scene_text =
+        String::from_utf8(place_scene_output.stdout).expect("place scene stdout utf8");
+    let place_scene_response: Value =
+        serde_json::from_str(place_scene_text.trim()).expect("place scene response json");
+    assert_eq!(place_scene_response["id"], 29);
+    assert_eq!(place_scene_response["result"]["isError"], false);
+    assert_eq!(
+        place_scene_response["result"]["structuredContent"]["data"]["response"],
+        "commands_applied"
+    );
+    let placed_revision_id = place_scene_response["result"]["structuredContent"]["data"]["content"]
+        ["revision_id"]
+        .as_str()
+        .expect("revision id after place scene")
+        .to_owned();
+    let font_path = "C:/Windows/Fonts/segoeui.ttf";
+    let font_bytes = std::fs::read(font_path).expect("read system font");
+    let font_hash = serde_json::to_value(autov_contracts::content::ContentHash::from_bytes(
+        &font_bytes,
+    ))
+    .expect("font hash json");
+    let mut production_plan = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp production plan");
+    {
+        let stdin = production_plan
+            .stdin
+            .as_mut()
+            .expect("production plan stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 28, "method": "tools/call",
+            "params": {
+                "name": "create_production_plan",
+                "arguments": {
+                    "project_id": project_id,
+                    "revision_id": placed_revision_id,
+                    "fps": {"num": 30, "den": 1},
+                    "fonts": [{"family": "Segoe UI", "path": font_path, "sha256": font_hash}]
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write production plan request");
+    }
+    drop(production_plan.stdin.take());
+    let production_plan_output = production_plan
+        .wait_with_output()
+        .expect("production plan output");
+    assert!(
+        production_plan_output.status.success(),
+        "autov-mcp production plan failed: {}",
+        String::from_utf8_lossy(&production_plan_output.stderr)
+    );
+    let production_plan_text =
+        String::from_utf8(production_plan_output.stdout).expect("production plan stdout utf8");
+    let production_plan_response: Value =
+        serde_json::from_str(production_plan_text.trim()).expect("production plan response json");
+    assert_eq!(production_plan_response["id"], 28);
+    assert_eq!(production_plan_response["result"]["isError"], false);
+    assert_eq!(
+        production_plan_response["result"]["structuredContent"]["data"]["response"],
+        "plan"
+    );
+    let production_plan_id = production_plan_response["result"]["structuredContent"]["data"]
+        ["content"]["plan_id"]
+        .as_str()
+        .expect("production plan id")
+        .to_owned();
+    let mut start_production = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp start production");
+    {
+        let stdin = start_production
+            .stdin
+            .as_mut()
+            .expect("start production stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 30, "method": "tools/call",
+            "params": {
+                "name": "start_production",
+                "arguments": {
+                    "plan_id": production_plan_id,
+                    "actor": "external-agent",
+                    "idempotency_key": "mcp-production-1",
+                    "grant_ids": []
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write start production request");
+    }
+    drop(start_production.stdin.take());
+    let start_production_output = start_production
+        .wait_with_output()
+        .expect("start production output");
+    assert!(
+        start_production_output.status.success(),
+        "autov-mcp start production failed: {}",
+        String::from_utf8_lossy(&start_production_output.stderr)
+    );
+    let start_production_text =
+        String::from_utf8(start_production_output.stdout).expect("start production stdout utf8");
+    let start_production_response: Value =
+        serde_json::from_str(start_production_text.trim()).expect("start production response json");
+    assert_eq!(start_production_response["id"], 30);
+    assert_eq!(start_production_response["result"]["isError"], false);
+    assert_eq!(
+        start_production_response["result"]["structuredContent"]["kind"],
+        "job"
+    );
+    let production_job_id = start_production_response["result"]["structuredContent"]["handle"]
+        ["job_id"]
+        .as_str()
+        .expect("production job id")
+        .to_owned();
+    let production_deadline = Instant::now() + Duration::from_secs(120);
+    let production_terminal_state = loop {
+        let mut production_poll = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+            .arg("--workspace")
+            .arg(&directory.path)
+            .env("AUTOV_NO_AUTOSTART", "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn autov-mcp production poll");
+        {
+            let stdin = production_poll
+                .stdin
+                .as_mut()
+                .expect("production poll stdin");
+            let request = serde_json::json!({
+                "jsonrpc": "2.0", "id": 31, "method": "tools/call",
+                "params": {"name": "get_job", "arguments": {"job_id": production_job_id}}
+            });
+            writeln!(stdin, "{request}").expect("write production poll request");
+        }
+        drop(production_poll.stdin.take());
+        let poll_output = production_poll
+            .wait_with_output()
+            .expect("production poll output");
+        assert!(
+            poll_output.status.success(),
+            "autov-mcp production poll failed: {}",
+            String::from_utf8_lossy(&poll_output.stderr)
+        );
+        let poll_text = String::from_utf8(poll_output.stdout).expect("production poll stdout utf8");
+        let poll_response: Value =
+            serde_json::from_str(poll_text.trim()).expect("production poll response json");
+        assert_eq!(poll_response["result"]["isError"], false);
+        let state = poll_response["result"]["structuredContent"]["data"]["content"]["state"]
+            .as_str()
+            .expect("production job state")
+            .to_owned();
+        if matches!(state.as_str(), "succeeded" | "failed" | "cancelled") {
+            break state;
+        }
+        if Instant::now() >= production_deadline {
+            panic!("production job did not reach terminal state; last={state}");
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    };
+    assert_eq!(production_terminal_state, "succeeded");
+    let mut production_result = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp production result");
+    {
+        let stdin = production_result
+            .stdin
+            .as_mut()
+            .expect("production result stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 32, "method": "tools/call",
+            "params": {"name": "get_job_result", "arguments": {"job_id": production_job_id}}
+        });
+        writeln!(stdin, "{request}").expect("write production result request");
+    }
+    drop(production_result.stdin.take());
+    let production_result_output = production_result
+        .wait_with_output()
+        .expect("production result output");
+    assert!(
+        production_result_output.status.success(),
+        "autov-mcp production result failed: {}",
+        String::from_utf8_lossy(&production_result_output.stderr)
+    );
+    let production_result_text =
+        String::from_utf8(production_result_output.stdout).expect("production result stdout utf8");
+    let production_result_response: Value = serde_json::from_str(production_result_text.trim())
+        .expect("production result response json");
+    assert_eq!(production_result_response["id"], 32);
+    assert_eq!(production_result_response["result"]["isError"], false);
+    assert_eq!(
+        production_result_response["result"]["structuredContent"]["data"]["response"],
+        "job_result"
+    );
+    let artifacts = production_result_response["result"]["structuredContent"]["data"]["content"]
+        ["artifacts"]
+        .as_array()
+        .expect("job result artifacts");
+    assert!(
+        !artifacts.is_empty(),
+        "production job must produce an artifact"
+    );
+    let mut acceptance = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp production acceptance");
+    {
+        let stdin = acceptance.stdin.as_mut().expect("acceptance stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 33, "method": "tools/call",
+            "params": {"name": "create_acceptance_report", "arguments": {"job_id": production_job_id}}
+        });
+        writeln!(stdin, "{request}").expect("write acceptance request");
+    }
+    drop(acceptance.stdin.take());
+    let acceptance_output = acceptance.wait_with_output().expect("acceptance output");
+    assert!(
+        acceptance_output.status.success(),
+        "autov-mcp acceptance failed: {}",
+        String::from_utf8_lossy(&acceptance_output.stderr)
+    );
+    let acceptance_text =
+        String::from_utf8(acceptance_output.stdout).expect("acceptance stdout utf8");
+    let acceptance_response: Value =
+        serde_json::from_str(acceptance_text.trim()).expect("acceptance response json");
+    assert_eq!(acceptance_response["id"], 33);
+    assert_eq!(acceptance_response["result"]["isError"], false);
+    assert_eq!(
+        acceptance_response["result"]["structuredContent"]["data"]["response"],
+        "acceptance_report"
+    );
+    let mut get_acceptance = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp get acceptance");
+    {
+        let stdin = get_acceptance.stdin.as_mut().expect("get acceptance stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 34, "method": "tools/call",
+            "params": {"name": "get_acceptance_report", "arguments": {"job_id": production_job_id}}
+        });
+        writeln!(stdin, "{request}").expect("write get acceptance request");
+    }
+    drop(get_acceptance.stdin.take());
+    let get_acceptance_output = get_acceptance
+        .wait_with_output()
+        .expect("get acceptance output");
+    assert!(
+        get_acceptance_output.status.success(),
+        "autov-mcp get acceptance failed: {}",
+        String::from_utf8_lossy(&get_acceptance_output.stderr)
+    );
+    let get_acceptance_text =
+        String::from_utf8(get_acceptance_output.stdout).expect("get acceptance stdout utf8");
+    let get_acceptance_response: Value =
+        serde_json::from_str(get_acceptance_text.trim()).expect("get acceptance response json");
+    assert_eq!(get_acceptance_response["id"], 34);
+    assert_eq!(get_acceptance_response["result"]["isError"], false);
+    assert_eq!(
+        get_acceptance_response["result"]["structuredContent"]["data"]["response"],
+        "acceptance_report"
+    );
+    assert!(get_acceptance_response["result"]["structuredContent"]["data"]["content"].is_object());
 }
