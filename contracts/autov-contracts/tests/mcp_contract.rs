@@ -70,6 +70,31 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         .expect_err("unmapped tool must be rejected");
         assert_eq!(error.code, autov_contracts::error::ErrorCode::UnsupportedOperation);
     }
+
+    for mapped in [
+        "list_projects",
+        "resume_project",
+        "apply_commands",
+        "list_checks",
+        "recheck",
+        "create_probe_plan",
+        "create_production_plan",
+        "create_media_op_plan",
+        "get_artifact_reference",
+        "get_capability_disclosure",
+    ] {
+        let error = McpToolCall {
+            name: mapped.to_owned(),
+            arguments: serde_json::Value::Null,
+        }
+        .to_host_request()
+        .expect_err("non-object arguments must fail validation");
+        assert_eq!(
+            error.code,
+            autov_contracts::error::ErrorCode::ValidationFailed,
+            "{mapped} should be a mapped tool with typed argument validation"
+        );
+    }
 }
 
 #[test]

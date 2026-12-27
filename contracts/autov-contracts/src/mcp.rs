@@ -3,6 +3,7 @@ use crate::content::ContentHash;
 use crate::error::CoreError;
 use crate::error::{CoreResult, ErrorCode};
 use crate::api::{HostRequest, StartJobRequest};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -55,33 +56,56 @@ struct JobIdArguments {
 }
 
 impl McpToolCall {
+    fn arguments<T: DeserializeOwned>(&self) -> CoreResult<T> {
+        serde_json::from_value(self.arguments.clone()).map_err(|error| {
+            CoreError::validation(format!("invalid arguments for {}: {error}", self.name))
+        })
+    }
+
     pub fn to_host_request(&self) -> CoreResult<HostRequest> {
         match self.name.as_str() {
+            "list_projects" => Ok(HostRequest::ListProjects(self.arguments::<
+                crate::project_cards::ListProjectsRequest,
+            >()?)),
+            "resume_project" => Ok(HostRequest::ResumeProject(self.arguments::<
+                crate::project_cards::ResumeProjectRequest,
+            >()?)),
+            "apply_commands" => Ok(HostRequest::ApplyCommands(self.arguments::<
+                crate::project::ApplyCommandsRequest,
+            >()?)),
+            "list_checks" => Ok(HostRequest::ListChecks(
+                self.arguments::<crate::checks::ListChecksRequest>()?,
+            )),
+            "recheck" => Ok(HostRequest::Recheck(
+                self.arguments::<crate::checks::RecheckRequest>()?,
+            )),
+            "create_probe_plan" => Ok(HostRequest::CreateProbePlan(self.arguments::<
+                crate::api::CreateProbePlanRequest,
+            >()?)),
+            "create_production_plan" => Ok(HostRequest::CreateProductionPlan(
+                self.arguments::<crate::api::CreateProductionPlanRequest>()?,
+            )),
+            "create_media_op_plan" => Ok(HostRequest::CreateMediaOpPlan(
+                self.arguments::<crate::api::CreateMediaOpPlanRequest>()?,
+            )),
+            "get_artifact_reference" => Ok(HostRequest::GetArtifact(
+                self.arguments::<crate::api::ArtifactViewRequest>()?,
+            )),
+            "get_capability_disclosure" => Ok(HostRequest::GetCapabilityDisclosure(
+                self.arguments::<crate::observation::CapabilityDisclosureRequest>()?,
+            )),
             "start_production" => {
-                let request: StartJobRequest =
-                    serde_json::from_value(self.arguments.clone()).map_err(|error| {
-                        CoreError::validation(format!(
-                            "invalid arguments for start_production: {error}"
-                        ))
-                    })?;
+                let request: StartJobRequest = self.arguments()?;
                 Ok(HostRequest::StartProduction(request))
             }
             "get_job" => {
-                let arguments: JobIdArguments =
-                    serde_json::from_value(self.arguments.clone()).map_err(|error| {
-                        CoreError::validation(format!("invalid arguments for get_job: {error}"))
-                    })?;
+                let arguments: JobIdArguments = self.arguments()?;
                 Ok(HostRequest::GetJob {
                     job_id: arguments.job_id,
                 })
             }
             "get_job_result" => {
-                let arguments: JobIdArguments =
-                    serde_json::from_value(self.arguments.clone()).map_err(|error| {
-                        CoreError::validation(format!(
-                            "invalid arguments for get_job_result: {error}"
-                        ))
-                    })?;
+                let arguments: JobIdArguments = self.arguments()?;
                 Ok(HostRequest::GetJobResult {
                     job_id: arguments.job_id,
                 })
