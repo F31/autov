@@ -1,4 +1,6 @@
 use crate::ids::JobId;
+use crate::content::ContentHash;
+use crate::error::CoreError;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -14,6 +16,28 @@ pub struct McpToolDescriptor {
     pub summary: String,
     pub mutates: bool,
     pub returns_job: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct McpResourceReference {
+    pub uri: String,
+    #[serde(default)]
+    pub media_type: Option<String>,
+    #[serde(default)]
+    pub content_hash: Option<ContentHash>,
+    #[serde(default)]
+    pub byte_len: Option<u64>,
+    #[serde(default)]
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum McpToolOutcome {
+    Data { data: serde_json::Value },
+    Job { handle: McpJobPollingHandle },
+    Resource { reference: McpResourceReference },
+    Error { error: CoreError },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
