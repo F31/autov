@@ -3,6 +3,7 @@ use autov_contracts::api::{HostRequest, HostResponse};
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::mcp::{
     mcp_high_level_tool_catalog, McpJobPollingHandle, McpToolCall, McpToolOutcome,
+    MCP_PROTOCOL_VERSION,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -85,13 +86,7 @@ pub fn handle_mcp_line(host: &dyn McpHostHandler, line: &str) -> Option<String> 
 fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value, RpcError> {
     match request.method.as_str() {
         "initialize" => {
-            let protocol_version = request
-                .params
-                .as_ref()
-                .and_then(|params| params.get("protocolVersion"))
-                .and_then(Value::as_str)
-                .filter(|version| !version.is_empty())
-                .unwrap_or("2025-06-18");
+            let protocol_version = MCP_PROTOCOL_VERSION;
             Ok(json!({
                 "protocolVersion": protocol_version,
                 "capabilities": {
@@ -345,6 +340,10 @@ mod tests {
             r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
         );
         assert_eq!(initialized["result"]["protocolVersion"], "2025-06-18");
+        let unsupported = response(
+            r#"{"jsonrpc":"2.0","id":7,"method":"initialize","params":{"protocolVersion":"2099-01-01"}}"#,
+        );
+        assert_eq!(unsupported["result"]["protocolVersion"], "2025-06-18");
         assert_eq!(initialized["result"]["capabilities"]["tools"]["listChanged"], false);
         assert_eq!(
             initialized["result"]["capabilities"]["resources"]["listChanged"],

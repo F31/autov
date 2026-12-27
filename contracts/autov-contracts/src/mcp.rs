@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub const MCP_MAX_TOOL_ARGUMENT_BYTES: usize = 1024 * 1024;
+pub const MCP_PROTOCOL_VERSION: &str = "2025-06-18";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
