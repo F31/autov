@@ -672,4 +672,51 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             ["canvas"]["height"],
         720
     );
+    let mut apply = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp apply");
+    {
+        let stdin = apply.stdin.as_mut().expect("apply stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 25, "method": "tools/call",
+            "params": {
+                "name": "apply_commands",
+                "arguments": {
+                    "project_id": project_id,
+                    "base_revision_id": new_revision_id,
+                    "idempotency_key": "mcp-apply-1",
+                    "actor": "mcp-smoke",
+                    "commands": [{
+                        "command": "set_canvas",
+                        "width": 1920,
+                        "height": 1080,
+                        "background": {"r": 0, "g": 0, "b": 0, "a": 255}
+                    }]
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write apply request");
+    }
+    drop(apply.stdin.take());
+    let apply_output = apply.wait_with_output().expect("apply output");
+    assert!(
+        apply_output.status.success(),
+        "autov-mcp apply failed: {}",
+        String::from_utf8_lossy(&apply_output.stderr)
+    );
+    let apply_text = String::from_utf8(apply_output.stdout).expect("apply stdout utf8");
+    let apply_response: Value =
+        serde_json::from_str(apply_text.trim()).expect("apply response json");
+    assert_eq!(apply_response["id"], 25);
+    assert_eq!(apply_response["result"]["isError"], false);
+    assert_eq!(
+        apply_response["result"]["structuredContent"]["data"]["response"],
+        "commands_applied"
+    );
 }
