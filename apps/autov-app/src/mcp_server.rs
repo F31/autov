@@ -363,6 +363,12 @@ mod tests {
                 HostRequest::GetJob { job_id } => HostResponse::Error(CoreError::not_found(
                     format!("job {} not found", job_id.as_str()),
                 )),
+                HostRequest::StartProduction(_) => {
+                    HostResponse::Error(CoreError::new(
+                        ErrorCode::AuthorizationRequired,
+                        "non-local or charged plans require an ApprovalGrant",
+                    ))
+                }
                 _ => HostResponse::Error(CoreError::new(
                     ErrorCode::UnsupportedOperation,
                     "dummy host",
@@ -449,6 +455,35 @@ mod tests {
         assert_eq!(value["result"]["isError"], true);
         assert_eq!(value["result"]["structuredContent"]["kind"], "error");
         assert_eq!(value["result"]["structuredContent"]["error"]["code"], "not_found");
+    }
+
+    #[test]
+    fn tools_call_start_production_preserves_authorization_required_error() {
+        let line = json!({
+            "jsonrpc": "2.0",
+            "id": 10,
+            "method": "tools/call",
+            "params": {
+                "name": "start_production",
+                "arguments": {
+                    "plan_id": "plan-needs-approval",
+                    "actor": "external-agent",
+                    "idempotency_key": "mcp-auth-1",
+                    "grant_ids": []
+                }
+            }
+        })
+        .to_string();
+        let value = response(&line);
+        assert_eq!(value["result"]["isError"], true);
+        assert_eq!(
+            value["result"]["structuredContent"]["error"]["code"],
+            "authorization_required"
+        );
+        assert_eq!(
+            value["result"]["structuredContent"]["error"]["retryable"],
+            false
+        );
     }
 
     #[test]
