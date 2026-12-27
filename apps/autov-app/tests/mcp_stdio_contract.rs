@@ -719,4 +719,58 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         apply_response["result"]["structuredContent"]["data"]["response"],
         "commands_applied"
     );
+    let applied_revision_id =
+        apply_response["result"]["structuredContent"]["data"]["content"]["revision_id"]
+            .as_str()
+            .expect("revision id after apply_commands")
+            .to_owned();
+    let mut applied_revision = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp applied revision");
+    {
+        let stdin = applied_revision.stdin.as_mut().expect("applied revision stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 26, "method": "tools/call",
+            "params": {
+                "name": "get_revision",
+                "arguments": {"revision_id": applied_revision_id}
+            }
+        });
+        writeln!(stdin, "{request}").expect("write applied revision request");
+    }
+    drop(applied_revision.stdin.take());
+    let applied_revision_output = applied_revision
+        .wait_with_output()
+        .expect("applied revision output");
+    assert!(
+        applied_revision_output.status.success(),
+        "autov-mcp applied revision failed: {}",
+        String::from_utf8_lossy(&applied_revision_output.stderr)
+    );
+    let applied_revision_text = String::from_utf8(applied_revision_output.stdout)
+        .expect("applied revision stdout utf8");
+    let applied_revision_response: Value =
+        serde_json::from_str(applied_revision_text.trim()).expect("applied revision response json");
+    assert_eq!(applied_revision_response["id"], 26);
+    assert_eq!(applied_revision_response["result"]["isError"], false);
+    assert_eq!(
+        applied_revision_response["result"]["structuredContent"]["data"]["response"],
+        "revision"
+    );
+    assert_eq!(
+        applied_revision_response["result"]["structuredContent"]["data"]["content"]["composition"]
+            ["canvas"]["width"],
+        1920
+    );
+    assert_eq!(
+        applied_revision_response["result"]["structuredContent"]["data"]["content"]["composition"]
+            ["canvas"]["height"],
+        1080
+    );
 }
