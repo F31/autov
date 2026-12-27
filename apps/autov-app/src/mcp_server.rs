@@ -350,6 +350,7 @@ mod tests {
             initialized["result"]["capabilities"]["resources"]["listChanged"],
             false
         );
+        assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
         assert_eq!(tools.len(), 13);
@@ -398,6 +399,42 @@ mod tests {
         assert_eq!(value["result"]["isError"], true);
         assert_eq!(value["result"]["structuredContent"]["kind"], "error");
         assert_eq!(value["result"]["structuredContent"]["error"]["code"], "not_found");
+    }
+
+    #[test]
+    fn job_started_maps_to_default_job_polling_handle() {
+        use autov_contracts::api::{JobStarted, HostResponse};
+        use autov_contracts::content::ContentHash;
+        use autov_contracts::ids::PlanId;
+        use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
+
+        let job_id = JobId::new("job-mcp-started").expect("job id");
+        let started = HostResponse::JobStarted(JobStarted {
+            job: Job {
+                job_id: job_id.clone(),
+                plan_id: PlanId::new("plan-mcp-started").expect("plan id"),
+                plan_hash: ContentHash::from_bytes(b"plan-mcp-started"),
+                kind: JobKind::Production,
+                state: JobState::Queued,
+                progress: JobProgress::default(),
+                cancel_requested: false,
+                aggregate_version: 1,
+                created_at_ms: 1,
+                updated_at_ms: 1,
+                terminal_reason: None,
+            },
+            created: true,
+        });
+        match host_response_outcome(started) {
+            McpToolOutcome::Job { handle } => {
+                assert_eq!(handle.job_id, job_id);
+                assert_eq!(handle.task_mode, autov_contracts::mcp::McpTaskMode::JobIdPolling);
+                assert_eq!(handle.query_tool, "get_job");
+                assert_eq!(handle.result_tool, "get_job_result");
+                assert_eq!(handle.poll_after_ms, 1_000);
+            }
+            other => panic!("unexpected outcome: {other:?}"),
+        }
     }
 
     #[test]
