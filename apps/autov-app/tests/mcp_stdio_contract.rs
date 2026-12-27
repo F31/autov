@@ -347,6 +347,21 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
                     }
                 }
             }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 18, "method": "tools/call",
+                "params": {
+                    "name": "create_project",
+                    "arguments": {
+                        "workspace_id": "default",
+                        "name": "MCP created project",
+                        "goal": {
+                            "title": "MCP goal",
+                            "description": "created through autov-mcp"
+                        },
+                        "actor": "mcp-smoke"
+                    }
+                }
+            }),
         ] {
             writeln!(stdin, "{value}").expect("write post-job request");
         }
@@ -363,7 +378,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("post-job json"))
         .collect::<Vec<_>>();
-    assert_eq!(post_responses.len(), 3);
+    assert_eq!(post_responses.len(), 4);
     assert_eq!(post_responses[0]["id"], 15);
     assert_eq!(post_responses[0]["result"]["isError"], false);
     assert_eq!(
@@ -385,5 +400,11 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert_eq!(
         post_responses[2]["result"]["structuredContent"]["error"]["stage"],
         "host.approval"
+    );
+    assert_eq!(post_responses[3]["id"], 18);
+    assert_eq!(post_responses[3]["result"]["isError"], false);
+    assert_eq!(
+        post_responses[3]["result"]["structuredContent"]["data"]["response"],
+        "project_created"
     );
 }
