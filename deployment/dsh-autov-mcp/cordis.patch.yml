@@ -1,0 +1,11 @@
+- insert:
+    - id: autov-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: autov
+        transport: stdio
+        command: autov-mcp
+        args:
+          - --workspace
+          - E:/projects/autov
+        failOnStartupError: true

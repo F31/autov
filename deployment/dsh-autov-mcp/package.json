@@ -1,0 +1,16 @@
+{
+  "name": "@local/autov-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin DSH MCP client bundle for the local autov Core Host",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "cordis.patch.yml",
+    "README.md",
+    "SKILL.md"
+  ]
+}
