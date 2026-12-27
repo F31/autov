@@ -94,7 +94,10 @@ fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value
                 .unwrap_or("2025-06-18");
             Ok(json!({
                 "protocolVersion": protocol_version,
-                "capabilities": { "tools": { "listChanged": false } },
+                "capabilities": {
+                    "tools": { "listChanged": false },
+                    "resources": { "subscribe": false, "listChanged": false }
+                },
                 "serverInfo": { "name": "autov", "version": env!("CARGO_PKG_VERSION") }
             }))
         }
@@ -114,9 +117,54 @@ fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value
             Ok(json!({ "tools": tools }))
         }
         "tools/call" => call_tool(host, request.params.as_ref()),
+        "resources/list" => Ok(json!({
+            "resources": [{
+                "uri": "autov://capability-registry",
+                "name": "Current capability registry",
+                "description": "Current declared/installed capability health snapshot",
+                "mimeType": "application/json"
+            }]
+        })),
+        "resources/read" => read_resource(host, request.params.as_ref()),
         other => Err(RpcError {
             code: -32601,
             message: format!("method not found: {other}"),
+        }),
+    }
+}
+
+fn read_resource(host: &dyn McpHostHandler, params: Option<&Value>) -> Result<Value, RpcError> {
+    let params = params.ok_or_else(|| RpcError::invalid_params("resources/read requires params"))?;
+    let uri = params
+        .get("uri")
+        .and_then(Value::as_str)
+        .ok_or_else(|| RpcError::invalid_params("resources/read requires string uri"))?;
+    if uri != "autov://capability-registry" {
+        return Err(RpcError::invalid_params(format!(
+            "unknown MCP resource: {uri}"
+        )));
+    }
+    match host.handle_host_request(HostRequest::GetCapabilityRegistry) {
+        HostResponse::CapabilityRegistry(snapshot) => {
+            let text = serde_json::to_string(&snapshot).map_err(|error| RpcError {
+                code: -32603,
+                message: format!("could not serialize capability registry: {error}"),
+            })?;
+            Ok(json!({
+                "contents": [{
+                    "uri": uri,
+                    "mimeType": "application/json",
+                    "text": text
+                }]
+            }))
+        }
+        HostResponse::Error(error) => Err(RpcError {
+            code: -32603,
+            message: error.message,
+        }),
+        _ => Err(RpcError {
+            code: -32603,
+            message: "host returned an unexpected response for capability registry".to_owned(),
         }),
     }
 }
@@ -200,12 +248,25 @@ mod tests {
         );
         assert_eq!(initialized["result"]["protocolVersion"], "2025-06-18");
         assert_eq!(initialized["result"]["capabilities"]["tools"]["listChanged"], false);
+        assert_eq!(
+            initialized["result"]["capabilities"]["resources"]["listChanged"],
+            false
+        );
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
         assert_eq!(tools.len(), 13);
         assert!(tools.iter().all(|tool| tool["inputSchema"]["type"] == "object"));
         assert!(tools.iter().any(|tool| tool["name"] == "get_job"));
         assert!(!tools.iter().any(|tool| tool["name"] == "execute"));
+        let resources = response(r#"{"jsonrpc":"2.0","id":5,"method":"resources/list"}"#);
+        assert_eq!(
+            resources["result"]["resources"][0]["uri"],
+            "autov://capability-registry"
+        );
+        let unknown = response(
+            r#"{"jsonrpc":"2.0","id":6,"method":"resources/read","params":{"uri":"autov://unknown"}}"#,
+        );
+        assert_eq!(unknown["error"]["code"], -32602);
     }
 
     #[test]
