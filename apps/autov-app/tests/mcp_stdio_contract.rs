@@ -338,6 +338,21 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
                 "jsonrpc": "2.0", "id": 16, "method": "tools/call",
                 "params": {"name": "create_acceptance_report", "arguments": {"job_id": job_id}}
             }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 17, "method": "tools/call",
+                "params": {
+                    "name": "create_local_import_plan",
+                    "arguments": {
+                        "source_path": probe_source.to_string_lossy(),
+                        "purpose": "import_for_editing",
+                        "access_right_confirmed": true,
+                        "use_right_confirmed": true,
+                        "declarant": "mcp-smoke",
+                        "max_bytes": 10000000,
+                        "acquired_at_ms": 1000
+                    }
+                }
+            }),
         ] {
             writeln!(stdin, "{value}").expect("write post-job request");
         }
@@ -354,7 +369,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("post-job json"))
         .collect::<Vec<_>>();
-    assert_eq!(post_responses.len(), 2);
+    assert_eq!(post_responses.len(), 3);
     assert_eq!(post_responses[0]["id"], 15);
     assert_eq!(post_responses[0]["result"]["isError"], false);
     assert_eq!(
@@ -366,5 +381,15 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert_eq!(
         post_responses[1]["result"]["structuredContent"]["error"]["code"],
         "validation_failed"
+    );
+    assert_eq!(post_responses[2]["id"], 17);
+    assert_eq!(post_responses[2]["result"]["isError"], true);
+    assert_eq!(
+        post_responses[2]["result"]["structuredContent"]["error"]["code"],
+        "authorization_required"
+    );
+    assert_eq!(
+        post_responses[2]["result"]["structuredContent"]["error"]["stage"],
+        "host.approval"
     );
 }
