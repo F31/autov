@@ -6,6 +6,8 @@ use crate::api::{HostRequest, StartJobRequest};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+pub const MCP_MAX_TOOL_ARGUMENT_BYTES: usize = 1024 * 1024;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum McpTaskMode {
@@ -63,6 +65,17 @@ impl McpToolCall {
     }
 
     pub fn to_host_request(&self) -> CoreResult<HostRequest> {
+        let argument_bytes = serde_json::to_vec(&self.arguments)
+            .map_err(|error| CoreError::invalid_input(format!("invalid MCP arguments: {error}")))?
+            .len();
+        if argument_bytes > MCP_MAX_TOOL_ARGUMENT_BYTES {
+            return Err(CoreError::invalid_input(format!(
+                "MCP tool arguments exceed {MCP_MAX_TOOL_ARGUMENT_BYTES} bytes"
+            ))
+            .with_suggestion(
+                "pass a bounded reference or paginated resource instead of inline large media",
+            ));
+        }
         match self.name.as_str() {
             "list_projects" => Ok(HostRequest::ListProjects(self.arguments::<
                 crate::project_cards::ListProjectsRequest,

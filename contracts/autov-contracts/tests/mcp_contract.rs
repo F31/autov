@@ -2,7 +2,7 @@ use autov_contracts::ids::JobId;
 use autov_contracts::content::ContentHash;
 use autov_contracts::mcp::{
     mcp_catalog_has_duplicate_names, mcp_high_level_tool_catalog, McpJobPollingHandle,
-    McpResourceReference, McpTaskMode, McpToolCall, McpToolOutcome,
+    McpResourceReference, McpTaskMode, McpToolCall, McpToolOutcome, MCP_MAX_TOOL_ARGUMENT_BYTES,
 };
 
 #[test]
@@ -21,6 +21,45 @@ fn mcp_tool_catalog_is_stable_high_level_and_has_no_inspect_or_execute_escape() 
     assert!(tools.iter().any(|tool| tool.name == "start_production" && tool.returns_job));
     assert!(tools.iter().any(|tool| tool.name == "get_job"));
     assert!(tools.iter().any(|tool| tool.name == "get_job_result"));
+}
+
+#[test]
+fn mcp_tool_calls_reject_large_inline_arguments_and_self_authorization_names() {
+    let huge = McpToolCall {
+        name: "get_job".to_owned(),
+        arguments: serde_json::json!({
+            "job_id": "job-large",
+            "inline_media": "x".repeat(MCP_MAX_TOOL_ARGUMENT_BYTES)
+        }),
+    };
+    let error = huge
+        .to_host_request()
+        .expect_err("large inline media must be rejected");
+    assert_eq!(
+        error.code,
+        autov_contracts::error::ErrorCode::InvalidInput
+    );
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("reference")));
+    for name in [
+        "issue_approval_grant",
+        "request_plan_approval",
+        "revoke_approval_grant",
+        "advance_policy_epoch",
+    ] {
+        let error = McpToolCall {
+            name: name.to_owned(),
+            arguments: serde_json::json!({}),
+        }
+        .to_host_request()
+        .expect_err("MCP cannot self-authorize");
+        assert_eq!(
+            error.code,
+            autov_contracts::error::ErrorCode::UnsupportedOperation
+        );
+    }
 }
 
 #[test]
