@@ -106,6 +106,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             })
             .to_string(),
         );
+        lines.push(r#"{"jsonrpc":"2.0","id":9,"method":"resources/templates/list"}"#.to_owned());
         for line in lines {
             writeln!(stdin, "{line}").expect("write mcp request");
         }
@@ -122,7 +123,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
         .collect::<Vec<_>>();
-    assert_eq!(responses.len(), 8, "notification must not emit a response");
+    assert_eq!(responses.len(), 9, "notification must not emit a response");
     assert_eq!(responses[0]["id"], 1);
     assert_eq!(responses[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(responses[1]["id"], 2);
@@ -163,5 +164,10 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert_eq!(
         responses[7]["result"]["structuredContent"]["data"]["response"],
         "plan"
+    );
+    assert_eq!(responses[8]["id"], 9);
+    assert_eq!(
+        responses[8]["result"]["resourceTemplates"][0]["uriTemplate"],
+        "autov://jobs/{job_id}"
     );
 }

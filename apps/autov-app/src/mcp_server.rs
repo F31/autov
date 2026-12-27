@@ -1,6 +1,7 @@
 use crate::service::HostService;
 use autov_contracts::api::{HostRequest, HostResponse};
 use autov_contracts::error::{CoreError, ErrorCode};
+use autov_contracts::ids::JobId;
 use autov_contracts::mcp::{
     mcp_high_level_tool_catalog, McpJobPollingHandle, McpToolCall, McpToolOutcome,
     MCP_PROTOCOL_VERSION,
@@ -121,6 +122,14 @@ fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value
             }]
         })),
         "resources/read" => read_resource(host, request.params.as_ref()),
+        "resources/templates/list" => Ok(json!({
+            "resourceTemplates": [{
+                "uriTemplate": "autov://jobs/{job_id}",
+                "name": "Job view",
+                "description": "Current structured job state by job id",
+                "mimeType": "application/json"
+            }]
+        })),
         other => Err(RpcError {
             code: -32601,
             message: format!("method not found: {other}"),
@@ -232,10 +241,43 @@ fn read_resource(host: &dyn McpHostHandler, params: Option<&Value>) -> Result<Va
         .get("uri")
         .and_then(Value::as_str)
         .ok_or_else(|| RpcError::invalid_params("resources/read requires string uri"))?;
+    if let Some(raw_job_id) = uri.strip_prefix("autov://jobs/") {
+        let job_id = JobId::new(raw_job_id)
+            .map_err(|error| RpcError::invalid_params(format!("invalid job resource: {error}")))?;
+        return match host.handle_host_request(HostRequest::GetJob { job_id }) {
+            HostResponse::Job(Some(job)) => {
+                let text = serde_json::to_string(&job).map_err(|error| RpcError {
+                    code: -32603,
+                    message: format!("could not serialize job: {error}"),
+                })?;
+                Ok(json!({
+                    "contents": [{
+                        "uri": uri,
+                        "mimeType": "application/json",
+                        "text": text
+                    }]
+                }))
+            }
+            HostResponse::Job(None) => Err(RpcError::invalid_params(format!(
+                "job resource not found: {uri}"
+            ))),
+            HostResponse::Error(error) if error.code == ErrorCode::NotFound => {
+                Err(RpcError::invalid_params(format!(
+                    "job resource not found: {uri}"
+                )))
+            }
+            HostResponse::Error(error) => Err(RpcError {
+                code: -32603,
+                message: error.message,
+            }),
+            _ => Err(RpcError {
+                code: -32603,
+                message: "host returned an unexpected response for job resource".to_owned(),
+            }),
+        };
+    }
     if uri != "autov://capability-registry" {
-        return Err(RpcError::invalid_params(format!(
-            "unknown MCP resource: {uri}"
-        )));
+        return Err(RpcError::invalid_params(format!("unknown MCP resource: {uri}")));
     }
     match host.handle_host_request(HostRequest::GetCapabilityRegistry) {
         HostResponse::CapabilityRegistry(snapshot) => {
@@ -382,6 +424,15 @@ mod tests {
             r#"{"jsonrpc":"2.0","id":6,"method":"resources/read","params":{"uri":"autov://unknown"}}"#,
         );
         assert_eq!(unknown["error"]["code"], -32602);
+        let templates = response(r#"{"jsonrpc":"2.0","id":8,"method":"resources/templates/list"}"#);
+        assert_eq!(
+            templates["result"]["resourceTemplates"][0]["uriTemplate"],
+            "autov://jobs/{job_id}"
+        );
+        let missing_job = response(
+            r#"{"jsonrpc":"2.0","id":9,"method":"resources/read","params":{"uri":"autov://jobs/job-missing"}}"#,
+        );
+        assert_eq!(missing_job["error"]["code"], -32602);
     }
 
     #[test]
