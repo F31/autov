@@ -110,7 +110,7 @@ fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value
                     json!({
                         "name": tool.name,
                         "description": tool.summary,
-                        "inputSchema": { "type": "object", "additionalProperties": true }
+                        "inputSchema": tool_input_schema(&tool.name)
                     })
                 })
                 .collect::<Vec<_>>();
@@ -130,6 +130,104 @@ fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value
             code: -32601,
             message: format!("method not found: {other}"),
         }),
+    }
+}
+
+fn tool_input_schema(name: &str) -> Value {
+    match name {
+        "list_projects" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "states": {"type": "array", "items": {"type": "string"}},
+                "drafts_only": {"type": "boolean"}
+            },
+            "required": ["workspace_id", "actor_id"]
+        }),
+        "resume_project" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"}
+            },
+            "required": ["workspace_id", "project_id", "actor_id"]
+        }),
+        "apply_commands" => json!({
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string"},
+                "base_revision_id": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+                "commands": {"type": "array", "items": {"type": "object"}},
+                "actor": {"type": "string"}
+            },
+            "required": ["project_id", "base_revision_id", "idempotency_key", "commands"]
+        }),
+        "list_checks" | "recheck" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "revision_id": {"type": "string"},
+                "scopes": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["workspace_id", "project_id", "actor_id"]
+        }),
+        "create_probe_plan" => json!({
+            "type": "object",
+            "properties": {"source_path": {"type": "string"}},
+            "required": ["source_path"]
+        }),
+        "create_production_plan" => json!({
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string"},
+                "revision_id": {"type": "string"},
+                "fps": {"type": "object"},
+                "fonts": {"type": "array", "items": {"type": "object"}},
+                "video_codec": {"type": "string"}
+            },
+            "required": ["project_id", "fps", "fonts"]
+        }),
+        "create_media_op_plan" => json!({
+            "type": "object",
+            "properties": {"request": {"type": "object"}},
+            "required": ["request"]
+        }),
+        "start_production" => json!({
+            "type": "object",
+            "properties": {
+                "plan_id": {"type": "string"},
+                "actor": {"type": "string"},
+                "idempotency_key": {"type": "string"},
+                "grant_ids": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["plan_id", "actor", "idempotency_key"]
+        }),
+        "get_job" | "get_job_result" => json!({
+            "type": "object",
+            "properties": {"job_id": {"type": "string"}},
+            "required": ["job_id"]
+        }),
+        "get_artifact_reference" => json!({
+            "type": "object",
+            "properties": {"artifact_id": {"type": "string"}},
+            "required": ["artifact_id"]
+        }),
+        "get_capability_disclosure" => json!({
+            "type": "object",
+            "properties": {
+                "capability_id": {"type": "string"},
+                "level": {"type": "string"},
+                "expected_version": {"type": "string"},
+                "expected_build_hash": {"type": "string"}
+            },
+            "required": ["capability_id", "level"]
+        }),
+        _ => json!({"type": "object"}),
     }
 }
 
@@ -258,6 +356,23 @@ mod tests {
         assert!(tools.iter().all(|tool| tool["inputSchema"]["type"] == "object"));
         assert!(tools.iter().any(|tool| tool["name"] == "get_job"));
         assert!(!tools.iter().any(|tool| tool["name"] == "execute"));
+        let start = tools
+            .iter()
+            .find(|tool| tool["name"] == "start_production")
+            .expect("start_production schema");
+        assert!(start["inputSchema"]["required"]
+            .as_array()
+            .expect("required array")
+            .iter()
+            .any(|field| field == "plan_id"));
+        let get_job = tools
+            .iter()
+            .find(|tool| tool["name"] == "get_job")
+            .expect("get_job schema");
+        assert_eq!(
+            get_job["inputSchema"]["required"][0],
+            "job_id"
+        );
         let resources = response(r#"{"jsonrpc":"2.0","id":5,"method":"resources/list"}"#);
         assert_eq!(
             resources["result"]["resources"][0]["uri"],
