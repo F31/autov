@@ -1,4 +1,4 @@
-use crate::ids::JobId;
+use crate::ids::{JobId, PlanId};
 use crate::content::ContentHash;
 use crate::error::CoreError;
 use crate::error::{CoreResult, ErrorCode};
@@ -58,6 +58,12 @@ struct JobIdArguments {
     job_id: JobId,
 }
 
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PlanIdArguments {
+    plan_id: PlanId,
+}
+
 impl McpToolCall {
     fn arguments<T: DeserializeOwned>(&self) -> CoreResult<T> {
         serde_json::from_value(self.arguments.clone()).map_err(|error| {
@@ -78,6 +84,33 @@ impl McpToolCall {
             ));
         }
         match self.name.as_str() {
+            "create_import_plan" => Ok(HostRequest::CreateImportPlan(
+                self.arguments::<crate::api::CreateImportPlanRequest>()?,
+            )),
+            "create_local_import_plan" => Ok(HostRequest::CreateLocalImportPlan(
+                self.arguments::<crate::api::CreateLocalImportPlanRequest>()?,
+            )),
+            "get_plan" => {
+                let arguments: PlanIdArguments = self.arguments()?;
+                Ok(HostRequest::GetPlan {
+                    plan_id: arguments.plan_id,
+                })
+            }
+            "get_approval_snapshot" => {
+                let arguments: PlanIdArguments = self.arguments()?;
+                Ok(HostRequest::GetApprovalSnapshot {
+                    plan_id: arguments.plan_id,
+                })
+            }
+            "create_acceptance_report" => Ok(HostRequest::CreateAcceptanceReport(
+                self.arguments::<crate::api::CreateAcceptanceReportRequest>()?,
+            )),
+            "get_acceptance_report" => {
+                let arguments: JobIdArguments = self.arguments()?;
+                Ok(HostRequest::GetAcceptanceReport {
+                    job_id: arguments.job_id,
+                })
+            }
             "create_project" => Ok(HostRequest::ProjectCreate(Box::new(
                 self.arguments::<crate::project::CreateProjectRequest>()?,
             ))),
@@ -183,10 +216,16 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool("create_probe_plan", "Create a probe plan for a local media source", true, false),
         tool("create_production_plan", "Create a production plan", true, false),
         tool("create_media_op_plan", "Create a media operation plan", true, false),
+        tool("create_import_plan", "Create a source import plan", true, false),
+        tool("create_local_import_plan", "Create a local source import plan", true, false),
+        tool("get_plan", "Read a plan by id", false, false),
+        tool("get_approval_snapshot", "Read an approval snapshot for a plan", false, false),
         tool("start_production", "Start an approved production job", true, true),
         tool("get_job", "Query a job by id", false, false),
         tool("get_job_result", "Read the result reference for a completed job", false, false),
         tool("get_artifact_reference", "Return a permission-scoped artifact reference instead of inline media", false, false),
+        tool("create_acceptance_report", "Create an acceptance report for a job", true, false),
+        tool("get_acceptance_report", "Read an acceptance report for a job", false, false),
         tool("get_capability_disclosure", "Query L0/L1/L2 capability disclosure", false, false),
     ]
 }

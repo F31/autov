@@ -123,6 +123,12 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "create_probe_plan",
         "create_production_plan",
         "create_media_op_plan",
+        "create_import_plan",
+        "create_local_import_plan",
+        "get_plan",
+        "get_approval_snapshot",
+        "create_acceptance_report",
+        "get_acceptance_report",
         "get_artifact_reference",
         "get_capability_disclosure",
     ] {

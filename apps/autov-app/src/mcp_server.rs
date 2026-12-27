@@ -255,6 +255,43 @@ fn tool_input_schema(name: &str) -> Value {
             "properties": {"request": {"type": "object"}},
             "required": ["request"]
         }),
+        "create_import_plan" => json!({
+            "type": "object",
+            "properties": {
+                "url": {"type": "string"},
+                "purpose": {"type": "string"},
+                "access_right_confirmed": {"type": "boolean"},
+                "use_right_confirmed": {"type": "boolean"},
+                "declarant": {"type": "string"},
+                "max_bytes": {"type": "integer"},
+                "acquired_at_ms": {"type": "integer"}
+            },
+            "required": ["url", "purpose", "access_right_confirmed", "use_right_confirmed", "declarant", "max_bytes", "acquired_at_ms"]
+        }),
+        "create_local_import_plan" => json!({
+            "type": "object",
+            "properties": {
+                "source_path": {"type": "string"},
+                "purpose": {"type": "string"},
+                "access_right_confirmed": {"type": "boolean"},
+                "use_right_confirmed": {"type": "boolean"},
+                "declarant": {"type": "string"},
+                "max_bytes": {"type": "integer"},
+                "acquired_at_ms": {"type": "integer"},
+                "dataset": {"type": "object"}
+            },
+            "required": ["source_path", "purpose", "access_right_confirmed", "use_right_confirmed", "declarant", "max_bytes", "acquired_at_ms"]
+        }),
+        "get_plan" | "get_approval_snapshot" => json!({
+            "type": "object",
+            "properties": {"plan_id": {"type": "string"}},
+            "required": ["plan_id"]
+        }),
+        "create_acceptance_report" | "get_acceptance_report" => json!({
+            "type": "object",
+            "properties": {"job_id": {"type": "string"}},
+            "required": ["job_id"]
+        }),
         "start_production" => json!({
             "type": "object",
             "properties": {
@@ -454,7 +491,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 17);
+        assert_eq!(tools.len(), 23);
         assert!(tools.iter().all(|tool| tool["inputSchema"]["type"] == "object"));
         assert!(tools.iter().any(|tool| tool["name"] == "get_job"));
         assert!(!tools.iter().any(|tool| tool["name"] == "execute"));
