@@ -338,6 +338,8 @@ pub struct MediaEncodeSpec {
     pub output_media_type: String,
     #[serde(default)]
     pub mux_timing: Option<MuxTimestampPlan>,
+    #[serde(default)]
+    pub video_encoder_selection: Option<crate::media_encoder::VideoEncoderSelection>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

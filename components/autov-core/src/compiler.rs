@@ -16,6 +16,7 @@ use autov_contracts::content::{ArtifactKind, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
 use autov_contracts::media_ops::MediaOpRequest;
+use autov_contracts::media_encoder::{VideoEncoderSelection, VideoEncoderSelectionReason};
 use autov_contracts::plan::{
     EffectKind, FallbackRule, GraphEdge, GraphNode, InputRef, MediaGraph, NodeParameters,
     OperationKind, OperationSpec, OutputContract, PlanBody, PlanContract, PlanPurpose, PlanScope,
@@ -241,6 +242,14 @@ pub fn compile_production_with_packs(
                 video_codec: video_codec.clone(),
                 output_media_type: "video/mp4".to_owned(),
                 mux_timing,
+                video_encoder_selection: (video_codec == "libopenh264").then(|| {
+                    VideoEncoderSelection {
+                        encoder: video_codec.clone(),
+                        requested: None,
+                        fallback_used: false,
+                        reason: VideoEncoderSelectionReason::SoftwareBaseline,
+                    }
+                }),
             },
         },
         output_contract: encode_contract.clone(),

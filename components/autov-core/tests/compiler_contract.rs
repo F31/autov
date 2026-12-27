@@ -30,6 +30,7 @@ use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_decode::MediaDecodeRequest;
 use autov_contracts::media_ops::MediaOpRequest;
+use autov_contracts::media_encoder::VideoEncoderSelectionReason;
 use autov_contracts::plan::{
     NodeParameters, OperationKind, PlanBody, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
@@ -151,6 +152,23 @@ fn production_compilation_is_pure_and_has_two_typed_nodes() {
         .nodes
         .iter()
         .any(|node| { matches!(node.parameters, NodeParameters::RenderScene2D { .. }) }));
+    let encode_spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::MediaCompose { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("media compose spec");
+    let selection = encode_spec
+        .video_encoder_selection
+        .as_ref()
+        .expect("software encoder selection in plan");
+    assert_eq!(selection.encoder, encode_spec.video_codec);
+    assert_eq!(selection.encoder, "libopenh264");
+    assert!(!selection.fallback_used);
+    assert_eq!(selection.reason, VideoEncoderSelectionReason::SoftwareBaseline);
     let envelope =
         PlanEnvelope::new(PlanId::new("plan-test").expect("plan id"), contract).expect("envelope");
     envelope.verify_hash().expect("hash");
