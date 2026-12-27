@@ -78,6 +78,18 @@ impl McpToolCall {
             ));
         }
         match self.name.as_str() {
+            "create_project" => Ok(HostRequest::ProjectCreate(Box::new(
+                self.arguments::<crate::project::CreateProjectRequest>()?,
+            ))),
+            "save_draft" => Ok(HostRequest::SaveDraft(
+                self.arguments::<crate::draft::SaveDraftRequest>()?,
+            )),
+            "preview_change" => Ok(HostRequest::PreviewChange(
+                self.arguments::<crate::proposal::PreviewChangeRequest>()?,
+            )),
+            "adopt_proposal" => Ok(HostRequest::AdoptProposal(
+                self.arguments::<crate::proposal::AdoptProposalRequest>()?,
+            )),
             "list_projects" => Ok(HostRequest::ListProjects(self.arguments::<
                 crate::project_cards::ListProjectsRequest,
             >()?)),
@@ -161,6 +173,10 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
     vec![
         tool("list_projects", "List projects in the active workspace", false, false),
         tool("resume_project", "Resume a project and inspect its current revision", false, false),
+        tool("create_project", "Create a project from a goal", true, false),
+        tool("save_draft", "Save an actor-scoped draft with expected sequence", true, false),
+        tool("preview_change", "Preview a command change as a proposal", true, false),
+        tool("adopt_proposal", "Adopt a reviewed proposal as a new revision", true, false),
         tool("apply_commands", "Apply reviewed commands as a new revision", true, false),
         tool("list_checks", "List current project checks", false, false),
         tool("recheck", "Re-run current project checks", true, false),

@@ -113,6 +113,10 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
     for mapped in [
         "list_projects",
         "resume_project",
+        "create_project",
+        "save_draft",
+        "preview_change",
+        "adopt_proposal",
         "apply_commands",
         "list_checks",
         "recheck",

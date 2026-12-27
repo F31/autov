@@ -158,6 +158,60 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["workspace_id", "project_id", "actor_id"]
         }),
+        "create_project" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "name": {"type": "string"},
+                "goal": {"type": "object"},
+                "initial_composition": {"type": "object"},
+                "actor": {"type": "string"}
+            },
+            "required": ["workspace_id", "name", "goal"]
+        }),
+        "save_draft" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "kind": {"type": "string"},
+                "target": {"type": "object"},
+                "base_revision_id": {"type": "string"},
+                "expected_seq": {"type": "integer"},
+                "payload": {},
+                "asset_refs": {"type": "array", "items": {"type": "object"}},
+                "request_key": {"type": "string"}
+            },
+            "required": ["workspace_id", "project_id", "actor_id", "kind", "target", "base_revision_id", "expected_seq", "payload", "request_key"]
+        }),
+        "preview_change" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "base_revision_id": {"type": "string"},
+                "targets": {"type": "array", "items": {"type": "object"}},
+                "input_drafts": {"type": "array", "items": {"type": "string"}},
+                "commands": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": ["workspace_id", "project_id", "actor_id", "base_revision_id", "targets", "commands"]
+        }),
+        "adopt_proposal" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "proposal_id": {"type": "string"},
+                "expected_base_revision_id": {"type": "string"},
+                "expected_input_drafts": {"type": "array", "items": {"type": "object"}},
+                "idempotency_key": {"type": "string"}
+            },
+            "required": ["workspace_id", "project_id", "actor_id", "proposal_id", "expected_base_revision_id", "idempotency_key"]
+        }),
         "apply_commands" => json!({
             "type": "object",
             "properties": {
@@ -400,7 +454,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 13);
+        assert_eq!(tools.len(), 17);
         assert!(tools.iter().all(|tool| tool["inputSchema"]["type"] == "object"));
         assert!(tools.iter().any(|tool| tool["name"] == "get_job"));
         assert!(!tools.iter().any(|tool| tool["name"] == "execute"));
