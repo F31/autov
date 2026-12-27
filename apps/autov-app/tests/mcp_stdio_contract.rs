@@ -170,4 +170,61 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         responses[8]["result"]["resourceTemplates"][0]["uriTemplate"],
         "autov://jobs/{job_id}"
     );
+    let plan_id = responses[7]["result"]["structuredContent"]["data"]["content"]["plan_id"]
+        .as_str()
+        .expect("created plan id")
+        .to_owned();
+    let mut followup = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp followup");
+    {
+        let stdin = followup.stdin.as_mut().expect("followup stdin");
+        for value in [
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 11, "method": "tools/call",
+                "params": {"name": "get_plan", "arguments": {"plan_id": plan_id}}
+            }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 12, "method": "tools/call",
+                "params": {"name": "get_approval_snapshot", "arguments": {"plan_id": plan_id}}
+            }),
+        ] {
+            writeln!(stdin, "{value}").expect("write followup request");
+        }
+    }
+    drop(followup.stdin.take());
+    let followup_output = followup.wait_with_output().expect("followup output");
+    assert!(
+        followup_output.status.success(),
+        "autov-mcp followup failed: {}",
+        String::from_utf8_lossy(&followup_output.stderr)
+    );
+    let followup_responses = String::from_utf8(followup_output.stdout)
+        .expect("followup stdout utf8")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("followup json"))
+        .collect::<Vec<_>>();
+    assert_eq!(followup_responses.len(), 2);
+    assert_eq!(followup_responses[0]["id"], 11);
+    assert_eq!(followup_responses[0]["result"]["isError"], false);
+    assert_eq!(
+        followup_responses[0]["result"]["structuredContent"]["data"]["response"],
+        "plan"
+    );
+    assert_eq!(
+        followup_responses[0]["result"]["structuredContent"]["data"]["content"]["plan_id"],
+        plan_id
+    );
+    assert_eq!(followup_responses[1]["id"], 12);
+    assert_eq!(followup_responses[1]["result"]["isError"], false);
+    assert_eq!(
+        followup_responses[1]["result"]["structuredContent"]["data"]["response"],
+        "approval_snapshot"
+    );
 }
