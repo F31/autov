@@ -7,6 +7,7 @@
 mod concat;
 mod cut;
 mod decode;
+mod encoder_probe;
 mod frames;
 mod ops;
 mod overlay;

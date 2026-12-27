@@ -16,6 +16,7 @@ use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_concat::MediaConcatRequest;
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_decode::MediaDecodeRequest;
+use autov_contracts::media_encoder::VideoEncoderKind;
 use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
@@ -2343,4 +2344,39 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
         )
         .expect("decode first 100ms window");
     assert_eq!(windowed.frame_count, 3);
+}
+
+#[test]
+fn real_ffmpeg_encoder_probe_reports_software_and_hardware_candidates() {
+    if real_ffmpeg_paths().is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping encoder probe test");
+        return;
+    }
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let report = provider
+        .probe_video_encoders(&CancelToken::new())
+        .expect("probe video encoders");
+    println!("encoder report: {report:?}");
+    assert_eq!(report.software_default, "libopenh264");
+    assert!(report.software_listed);
+    assert!(report.software_probe_ok);
+    let software = report
+        .encoders
+        .iter()
+        .find(|entry| entry.encoder == "libopenh264")
+        .expect("software encoder entry");
+    assert_eq!(software.kind, VideoEncoderKind::Software);
+    assert_eq!(software.encode_probe_ok, Some(true));
+    for entry in report.encoders.iter().filter(|entry| entry.listed) {
+        assert!(
+            entry.encode_probe_ok.is_some(),
+            "listed encoder {} must have an encode probe result",
+            entry.encoder
+        );
+    }
+    assert!(report
+        .encoders
+        .iter()
+        .any(|entry| entry.kind == VideoEncoderKind::HardwareCandidate));
 }
