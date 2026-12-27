@@ -463,4 +463,102 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         draft_response["result"]["structuredContent"]["data"]["response"],
         "draft_saved"
     );
+    let mut preview = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp preview");
+    {
+        let stdin = preview.stdin.as_mut().expect("preview stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 20, "method": "tools/call",
+            "params": {
+                "name": "preview_change",
+                "arguments": {
+                    "workspace_id": "default",
+                    "project_id": project_id,
+                    "actor_id": "mcp-smoke",
+                    "base_revision_id": base_revision_id,
+                    "targets": [{"kind": "project_root"}],
+                    "input_drafts": [],
+                    "commands": [{
+                        "command": "set_canvas",
+                        "width": 1280,
+                        "height": 720,
+                        "background": {"r": 0, "g": 0, "b": 0, "a": 255}
+                    }]
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write preview request");
+    }
+    drop(preview.stdin.take());
+    let preview_output = preview.wait_with_output().expect("preview output");
+    assert!(
+        preview_output.status.success(),
+        "autov-mcp preview failed: {}",
+        String::from_utf8_lossy(&preview_output.stderr)
+    );
+    let preview_text = String::from_utf8(preview_output.stdout).expect("preview stdout utf8");
+    let preview_response: Value =
+        serde_json::from_str(preview_text.trim()).expect("preview response json");
+    assert_eq!(preview_response["id"], 20);
+    assert_eq!(preview_response["result"]["isError"], false);
+    assert_eq!(
+        preview_response["result"]["structuredContent"]["data"]["response"],
+        "proposal_preview"
+    );
+    let proposal_id =
+        preview_response["result"]["structuredContent"]["data"]["content"]["proposal_id"]
+            .as_str()
+            .expect("proposal id")
+            .to_owned();
+    let mut adopt = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp adopt");
+    {
+        let stdin = adopt.stdin.as_mut().expect("adopt stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 21, "method": "tools/call",
+            "params": {
+                "name": "adopt_proposal",
+                "arguments": {
+                    "workspace_id": "default",
+                    "project_id": project_id,
+                    "actor_id": "mcp-smoke",
+                    "proposal_id": proposal_id,
+                    "expected_base_revision_id": base_revision_id,
+                    "expected_input_drafts": [],
+                    "idempotency_key": "mcp-adopt-1"
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write adopt request");
+    }
+    drop(adopt.stdin.take());
+    let adopt_output = adopt.wait_with_output().expect("adopt output");
+    assert!(
+        adopt_output.status.success(),
+        "autov-mcp adopt failed: {}",
+        String::from_utf8_lossy(&adopt_output.stderr)
+    );
+    let adopt_text = String::from_utf8(adopt_output.stdout).expect("adopt stdout utf8");
+    let adopt_response: Value =
+        serde_json::from_str(adopt_text.trim()).expect("adopt response json");
+    assert_eq!(adopt_response["id"], 21);
+    assert_eq!(adopt_response["result"]["isError"], false);
+    assert_eq!(
+        adopt_response["result"]["structuredContent"]["data"]["response"],
+        "proposal_adopted"
+    );
 }
