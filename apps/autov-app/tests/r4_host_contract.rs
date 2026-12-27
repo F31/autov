@@ -96,6 +96,7 @@ fn service(directory: &TestDir) -> HostService {
         renderer: Arc::new(UnusedRenderer),
         media_probe: Arc::new(UnusedProbe),
         media_compose: Arc::new(UnusedComposer),
+        media_ops: None,
         source_fetch: None,
         local_import: None,
     });

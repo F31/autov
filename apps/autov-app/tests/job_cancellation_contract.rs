@@ -174,6 +174,7 @@ fn providers(started: Arc<(Mutex<bool>, Condvar)>, after_cancel: ProbeAfterCance
             after_cancel,
         }),
         media_compose: Arc::new(UnusedComposer),
+        media_ops: None,
         source_fetch: None,
         local_import: None,
     }
@@ -362,6 +363,7 @@ fn committed_job_is_terminal_and_late_cancel_is_already_terminal() {
         renderer: Arc::new(UnusedRenderer),
         media_probe: Arc::new(ImmediateProbe),
         media_compose: Arc::new(UnusedComposer),
+        media_ops: None,
         source_fetch: None,
         local_import: None,
     };

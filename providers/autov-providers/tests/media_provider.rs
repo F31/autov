@@ -16,14 +16,15 @@ use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_concat::MediaConcatRequest;
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_decode::MediaDecodeRequest;
+use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::media_time::mux_timestamp_plan;
 use autov_contracts::media_transition::{MediaTransitionKind, MediaTransitionRequest};
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaConcatProvider, MediaCutProvider, MediaDecodeProvider,
-    MediaOverlayProvider, MediaProbeProvider, MediaSubtitleProvider, MediaTransitionProvider,
-    Scene2DRenderer,
+    MediaOpsProvider, MediaOverlayProvider, MediaProbeProvider, MediaSubtitleProvider,
+    MediaTransitionProvider, Scene2DRenderer,
 };
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
@@ -2260,9 +2261,18 @@ fn real_ffmpeg_decode_frames_roundtrips_into_compose() {
         start_ms: None,
         end_ms: None,
     };
-    let decoded = provider
-        .decode_frames(&decode_request, &CancelToken::new())
-        .expect("decode frames to png");
+    let decoded = match provider
+        .execute(
+            &MediaOpRequest::Decode {
+                request: decode_request,
+            },
+            &CancelToken::new(),
+        )
+        .expect("decode frames via media ops")
+    {
+        MediaOpResult::Decode { result } => result,
+        other => panic!("unexpected media op result: {other:?}"),
+    };
     assert_eq!(decoded.frame_count, 6);
     assert_eq!(decoded.frame_pattern, "frame_%06d.png");
     assert_eq!(decoded.width, 64);

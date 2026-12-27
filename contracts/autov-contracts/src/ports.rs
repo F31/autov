@@ -26,6 +26,7 @@ use crate::job::{ExecutionRecord, Job, JobNodeAttempt, Lease, RemoteOperation};
 use crate::media_concat::{MediaConcatRequest, MediaConcatResult};
 use crate::media_cut::{MediaCutRequest, MediaCutResult};
 use crate::media_decode::{MediaDecodeRequest, MediaDecodeResult};
+use crate::media_ops::{MediaOpRequest, MediaOpResult};
 use crate::media_overlay::{MediaOverlayRequest, MediaOverlayResult};
 use crate::media_subtitle::{MediaSubtitleRequest, MediaSubtitleResult};
 use crate::media_transition::{MediaTransitionRequest, MediaTransitionResult};
@@ -616,6 +617,10 @@ pub trait MediaDecodeProvider: Send + Sync {
     ) -> CoreResult<MediaDecodeResult>;
 }
 
+pub trait MediaOpsProvider: Send + Sync {
+    fn execute(&self, request: &MediaOpRequest, cancel: &CancelToken) -> CoreResult<MediaOpResult>;
+}
+
 pub trait SourceFetchProvider: Send + Sync {
     fn fetch(
         &self,
@@ -657,6 +662,7 @@ pub struct Providers {
     pub media_compose: Arc<dyn MediaComposeProvider>,
     pub source_fetch: Option<Arc<dyn SourceFetchProvider>>,
     pub local_import: Option<Arc<dyn LocalImportProvider>>,
+    pub media_ops: Option<Arc<dyn MediaOpsProvider>>,
 }
 
 pub fn artifact_ref(artifact_id: ArtifactId, content_hash: ContentHash) -> ArtifactRef {

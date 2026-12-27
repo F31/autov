@@ -108,6 +108,7 @@ fn providers() -> Arc<Providers> {
         renderer: Arc::new(UnusedRenderer),
         media_probe: Arc::new(ImmediateProbe),
         media_compose: Arc::new(UnusedComposer),
+        media_ops: None,
         source_fetch: None,
         local_import: None,
     })

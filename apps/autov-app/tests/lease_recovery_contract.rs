@@ -166,6 +166,7 @@ fn providers(
         }),
         source_fetch: None,
         local_import: None,
+        media_ops: None,
     })
 }
 
@@ -471,6 +472,7 @@ fn late_render_result_is_fenced_after_an_expired_lease_is_recovered() {
         }),
         source_fetch: None,
         local_import: None,
+        media_ops: None,
     });
     let thread_job = job_id.clone();
     let thread_clock = Arc::clone(&clock);

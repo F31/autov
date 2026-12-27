@@ -686,6 +686,7 @@ pub fn worker_providers(client: Arc<WorkerProcessClient>) -> Providers {
             client: Arc::clone(&client),
         }),
         media_compose: Arc::new(WorkerMediaComposeProvider { client }),
+        media_ops: None,
         source_fetch: None,
         local_import: None,
     }

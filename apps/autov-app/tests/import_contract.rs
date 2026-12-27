@@ -204,6 +204,7 @@ fn providers_with_parts(
         renderer: Arc::new(UnusedRenderer),
         media_probe: Arc::new(UnusedProbe),
         media_compose: Arc::new(UnusedComposer),
+        media_ops: None,
         source_fetch,
         local_import,
     })

@@ -8,6 +8,7 @@ mod concat;
 mod cut;
 mod decode;
 mod frames;
+mod ops;
 mod overlay;
 pub(crate) mod probe;
 pub(crate) mod process;
