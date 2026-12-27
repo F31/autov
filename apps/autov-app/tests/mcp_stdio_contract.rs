@@ -561,4 +561,56 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         adopt_response["result"]["structuredContent"]["data"]["response"],
         "proposal_adopted"
     );
+    let new_revision_id =
+        adopt_response["result"]["structuredContent"]["data"]["content"]["revision"]
+            ["revision_id"]
+            .as_str()
+            .expect("adopted revision id")
+            .to_owned();
+    assert_ne!(new_revision_id, base_revision_id);
+    let mut resume = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp resume");
+    {
+        let stdin = resume.stdin.as_mut().expect("resume stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 22, "method": "tools/call",
+            "params": {
+                "name": "resume_project",
+                "arguments": {
+                    "workspace_id": "default",
+                    "project_id": project_id,
+                    "actor_id": "mcp-smoke"
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write resume request");
+    }
+    drop(resume.stdin.take());
+    let resume_output = resume.wait_with_output().expect("resume output");
+    assert!(
+        resume_output.status.success(),
+        "autov-mcp resume failed: {}",
+        String::from_utf8_lossy(&resume_output.stderr)
+    );
+    let resume_text = String::from_utf8(resume_output.stdout).expect("resume stdout utf8");
+    let resume_response: Value =
+        serde_json::from_str(resume_text.trim()).expect("resume response json");
+    assert_eq!(resume_response["id"], 22);
+    assert_eq!(resume_response["result"]["isError"], false);
+    assert_eq!(
+        resume_response["result"]["structuredContent"]["data"]["response"],
+        "project_card"
+    );
+    assert_eq!(
+        resume_response["result"]["structuredContent"]["data"]["content"]["project"]
+            ["head_revision_id"],
+        new_revision_id
+    );
 }
