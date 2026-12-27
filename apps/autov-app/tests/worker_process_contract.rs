@@ -5,9 +5,12 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_concat::MediaConcatRequest;
+use autov_contracts::media_decode::MediaDecodeRequest;
 use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
+use autov_contracts::media_transition::{MediaTransitionKind, MediaTransitionRequest};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{AttemptContext, CancelToken};
 use autov_contracts::time::{Fps, RationalTime, TimeInterval};
@@ -852,4 +855,87 @@ fn real_worker_executes_media_op_cut_with_file_handles() {
         other => panic!("unexpected media op result: {other:?}"),
     }
     assert!(overlay_path.is_file());
+    let concat_path = output_dir.join("concat.mp4");
+    let concat_result = providers
+        .media_ops
+        .as_ref()
+        .expect("worker media.ops must be wired")
+        .execute(
+            &MediaOpRequest::Concat {
+                request: MediaConcatRequest {
+                    sources: vec![source.clone(), source.clone()],
+                    output_path: concat_path.to_string_lossy().into_owned(),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    video_codec: "libopenh264".to_owned(),
+                    preserve_audio: false,
+                },
+            },
+            &CancelToken::new(),
+        )
+        .expect("worker media op concat");
+    match concat_result {
+        MediaOpResult::Concat { result } => {
+            assert_eq!(result.output_path, concat_path.to_string_lossy());
+            assert_eq!(result.input_count, 2);
+        }
+        other => panic!("unexpected media op result: {other:?}"),
+    }
+    assert!(concat_path.is_file());
+    let transition_path = output_dir.join("transition.mp4");
+    let transition_result = providers
+        .media_ops
+        .as_ref()
+        .expect("worker media.ops must be wired")
+        .execute(
+            &MediaOpRequest::Transition {
+                request: MediaTransitionRequest {
+                    first: source.clone(),
+                    second: source.clone(),
+                    kind: MediaTransitionKind::Dissolve,
+                    duration: RationalTime::new(1, 1, 10).expect("transition duration"),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    video_codec: "libopenh264".to_owned(),
+                    output_path: transition_path.to_string_lossy().into_owned(),
+                    preserve_audio: false,
+                },
+            },
+            &CancelToken::new(),
+        )
+        .expect("worker media op transition");
+    match transition_result {
+        MediaOpResult::Transition { result } => {
+            assert_eq!(result.output_path, transition_path.to_string_lossy());
+            assert_eq!(result.kind, MediaTransitionKind::Dissolve);
+        }
+        other => panic!("unexpected media op result: {other:?}"),
+    }
+    assert!(transition_path.is_file());
+    let decoded_dir = output_dir.join("decoded");
+    let decode_result = providers
+        .media_ops
+        .as_ref()
+        .expect("worker media.ops must be wired")
+        .execute(
+            &MediaOpRequest::Decode {
+                request: MediaDecodeRequest {
+                    source: source.clone(),
+                    output_dir: decoded_dir.to_string_lossy().into_owned(),
+                    fps: Fps::new(30, 1).expect("fps"),
+                    width: None,
+                    height: None,
+                    start_ms: None,
+                    end_ms: None,
+                },
+            },
+            &CancelToken::new(),
+        )
+        .expect("worker media op decode");
+    match decode_result {
+        MediaOpResult::Decode { result } => {
+            assert_eq!(result.output_dir, decoded_dir.to_string_lossy());
+            assert_eq!(result.frame_count, 6);
+        }
+        other => panic!("unexpected media op result: {other:?}"),
+    }
+    assert!(decoded_dir.join("frame_000000.png").is_file());
 }
