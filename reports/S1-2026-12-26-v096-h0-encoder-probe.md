@@ -48,8 +48,8 @@ FFmpeg encoder probe：
 - 发现并修复 `probe_video_frame_pts` 对额外 CSV 列的脆弱性：
   h264_mf 的 ffprobe 行可能是 `1,0,`，现只取前两列 key_frame,pts；
 - 原 `real_skia_compose_probe_ffmpeg_pipeline` 回归：passed；
-- full release 尝试：连续三次因 LNK1104 文件占用失败（不同测试 exe，
-  无遗留测试/worker 进程）；无新断言失败；需干净环境复验。
+- release full workspace：**476 passed / 0 failed / 2 ignored**
+  （多次 LNK1104 重试后成功）。
 
 ## 6.8 仍未勾
 

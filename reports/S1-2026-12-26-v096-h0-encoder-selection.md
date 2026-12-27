@@ -41,9 +41,8 @@ VideoEncoderSelection {
     - 否则 → libopenh264/SoftwareFallback；
   - 本机 probe 结果 libopenh264/nvenc/qsv/mf true；
 - 目标真实测试 passed。
-- 本轮未再复跑 full release；上一完整 full：475 passed / 0 failed / 2 ignored
-  （在 6.8 encoder probe 之前的 6.3 closure 状态）。最近 full 尝试因环境 LNK1104
-  未通过，需干净环境复验。
+- release full workspace：**476 passed / 0 failed / 2 ignored**
+  （多次 LNK1104 重试后成功）。
 
 ## 6.8 仍未勾
 
