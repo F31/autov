@@ -2415,4 +2415,25 @@ fn real_ffmpeg_encoder_probe_reports_software_and_hardware_candidates() {
         assert!(nvenc.fallback_used);
         assert_eq!(nvenc.reason, VideoEncoderSelectionReason::SoftwareFallback);
     }
+    let hardware_request = MediaCutRequest {
+        source: FileSource {
+            path: "not-used-by-validation.mp4".to_owned(),
+            content_hash: ContentHash::from_bytes(b"not-used-by-validation"),
+            byte_len: 23,
+        },
+        output_path: "target/never-created-nvenc.mp4".to_owned(),
+        interval: TimeInterval::new(
+            RationalTime::zero(),
+            RationalTime::new(1, 1, 10).expect("end"),
+        )
+        .expect("interval"),
+        fps: Fps::new(30, 1).expect("fps"),
+        video_codec: "h264_nvenc".to_owned(),
+        mode: MediaCutMode::ReencodeExact,
+        preserve_audio: false,
+    };
+    let error = provider
+        .cut_video(&hardware_request, &CancelToken::new())
+        .expect_err("hardware encoder probe must not enable the production path");
+    assert_eq!(error.code, ErrorCode::UnsupportedCapability);
 }

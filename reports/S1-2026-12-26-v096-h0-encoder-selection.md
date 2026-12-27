@@ -41,6 +41,9 @@ VideoEncoderSelection {
     - 否则 → libopenh264/SoftwareFallback；
   - 本机 probe 结果 libopenh264/nvenc/qsv/mf true；
 - 目标真实测试 passed。
+- 新增负向断言：即使本机 h264_nvenc probe=true，
+  `cut_video(MediaCutRequest.video_codec="h264_nvenc")` 仍返回
+  UnsupportedCapability；生产路径仍只接受 libopenh264。
 - release full workspace：**476 passed / 0 failed / 2 ignored**
   （多次 LNK1104 重试后成功）。
 
