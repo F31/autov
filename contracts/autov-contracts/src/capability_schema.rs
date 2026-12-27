@@ -8,12 +8,14 @@ use crate::capability::{
     SourceFetchRequest,
 };
 use crate::error::{CoreError, CoreResult, ErrorCode};
+use crate::media_ops::MediaOpRequest;
 
 pub fn capability_input_schema(capability_id: CapabilityId) -> CoreResult<serde_json::Value> {
     let schema = match capability_id {
         CapabilityId::Scene2DRender => schemars::schema_for!(RenderSpec),
         CapabilityId::MediaProbe => schemars::schema_for!(MediaProbeRequest),
         CapabilityId::MediaCompose => schemars::schema_for!(MediaComposeRequest),
+        CapabilityId::MediaOps => schemars::schema_for!(MediaOpRequest),
         CapabilityId::SourceFetch => schemars::schema_for!(SourceFetchRequest),
         CapabilityId::ContentImport => schemars::schema_for!(LocalImportRequest),
     };

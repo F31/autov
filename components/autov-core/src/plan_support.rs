@@ -66,6 +66,13 @@ pub fn capability_snapshot(
                 output_type: "VideoArtifact".to_owned(),
                 supports_cancel: true,
             },
+            CapabilityDescriptor {
+                capability_id: CapabilityId::MediaOps,
+                version: PROVIDER_VERSION.to_owned(),
+                input_type: "MediaOpRequest".to_owned(),
+                output_type: "MediaOpResult".to_owned(),
+                supports_cancel: true,
+            },
         ],
         provider_builds: provider_builds.values().cloned().collect(),
     })
@@ -172,7 +179,9 @@ pub fn all_capability_snapshot() -> CoreResult<CapabilitySnapshot> {
 pub fn provider_id_for_capability(capability: CapabilityId) -> &'static str {
     match capability {
         CapabilityId::Scene2DRender => SCENE2D_PROVIDER_ID,
-        CapabilityId::MediaProbe | CapabilityId::MediaCompose => FFMPEG_PROVIDER_ID,
+        CapabilityId::MediaProbe | CapabilityId::MediaCompose | CapabilityId::MediaOps => {
+            FFMPEG_PROVIDER_ID
+        }
         CapabilityId::SourceFetch => SOURCE_FETCH_PROVIDER_ID,
         CapabilityId::ContentImport => LOCAL_IMPORT_PROVIDER_ID,
     }

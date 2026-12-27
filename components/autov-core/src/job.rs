@@ -16,6 +16,7 @@ use autov_contracts::job::{
     AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease, RemoteOperation,
     RemoteOperationResolution, RemoteOperationState,
 };
+use autov_contracts::media_ops::MediaOpResult;
 use autov_contracts::plan::{
     GraphNode, MediaGraph, NodeParameters, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
@@ -873,6 +874,78 @@ fn execute_node(
             let committed = blobs.put_file(Path::new(&result.output_path))?;
             let artifact_id =
                 artifact_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "video")?;
+            let artifact = Artifact {
+                artifact_id,
+                content_hash: committed.content_hash,
+                media_type: node.output_contract.media_type.clone(),
+                byte_len: committed.byte_len,
+                kind: node.output_contract.artifact_kind,
+                created_at_ms: clock.now_ms(),
+            };
+            Ok(NodeExecution::Final { artifact })
+        }
+        NodeParameters::MediaOp { request } => {
+            if !is_final {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "a media op node must be final",
+                ));
+            }
+            let Some(_) = request.output_path() else {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "decode frame directories are not supported as a final job artifact",
+                ));
+            };
+            let provider = providers.media_ops.as_ref().ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    "media.ops provider is not configured",
+                )
+                .with_stage("job.media_ops")
+            })?;
+            let mut execution_request = request.clone();
+            let output_path = stage_dir.join("media-op.mp4");
+            if !execution_request.set_output_path(output_path.to_string_lossy().into_owned()) {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedOperation,
+                    "decode frame directories are not supported as a final job artifact",
+                )
+                .with_stage("job.media_ops"));
+            }
+            let result = provider.execute(&execution_request, cancel)?;
+            let result_path = match &result {
+                MediaOpResult::Decode { .. } => {
+                    return Err(CoreError::new(
+                        ErrorCode::UnsupportedOperation,
+                        "decode frame directories are not supported as a final job artifact",
+                    )
+                    .with_stage("job.media_ops"))
+                }
+                MediaOpResult::Cut { result } => &result.output_path,
+                MediaOpResult::Concat { result } => &result.output_path,
+                MediaOpResult::Transition { result } => &result.output_path,
+                MediaOpResult::Overlay { result } => &result.output_path,
+                MediaOpResult::Subtitle { result } => &result.output_path,
+            };
+            let result_path = Path::new(result_path);
+            if !result_path.is_file() {
+                return Err(
+                    CoreError::validation("media op did not produce a ready output file")
+                        .with_stage("job.media_ops"),
+                );
+            }
+            let canonical_stage = fs::canonicalize(stage_dir).map_err(io_error)?;
+            let canonical_output = fs::canonicalize(result_path).map_err(io_error)?;
+            if !canonical_output.starts_with(&canonical_stage) {
+                return Err(CoreError::validation(
+                    "media op output escaped the attempt staging directory",
+                )
+                .with_stage("job.media_ops"));
+            }
+            let committed = blobs.put_file(&canonical_output)?;
+            let artifact_id =
+                artifact_id_for(&claim.job_id, &claim.node_id, claim.attempt_no, "media-op")?;
             let artifact = Artifact {
                 artifact_id,
                 content_hash: committed.content_hash,

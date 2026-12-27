@@ -440,6 +440,11 @@ fn collect_plan_hashes(plan: &PlanEnvelope, roots: &mut BTreeSet<ContentHash>) {
             NodeParameters::LocalImport { request } => {
                 roots.insert(request.source.content_hash.clone());
             }
+            NodeParameters::MediaOp { request } => {
+                for source in request.input_sources() {
+                    roots.insert(source.content_hash.clone());
+                }
+            }
             NodeParameters::MediaCompose { .. } | NodeParameters::SourceFetch { .. } => {}
         }
     }

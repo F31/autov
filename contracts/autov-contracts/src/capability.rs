@@ -30,6 +30,7 @@ pub enum CapabilityId {
     Scene2DRender,
     MediaProbe,
     MediaCompose,
+    MediaOps,
     SourceFetch,
     ContentImport,
 }
@@ -40,6 +41,7 @@ impl CapabilityId {
             Self::Scene2DRender => "scene2d.render",
             Self::MediaProbe => "media.probe",
             Self::MediaCompose => "media.compose",
+            Self::MediaOps => "media.ops",
             Self::SourceFetch => "source.fetch",
             Self::ContentImport => "content.import",
         }
@@ -54,6 +56,7 @@ impl std::str::FromStr for CapabilityId {
             "scene2d.render" => Ok(Self::Scene2DRender),
             "media.probe" => Ok(Self::MediaProbe),
             "media.compose" => Ok(Self::MediaCompose),
+            "media.ops" => Ok(Self::MediaOps),
             "source.fetch" => Ok(Self::SourceFetch),
             "content.import" => Ok(Self::ContentImport),
             other => Err(CoreError::invalid_input(format!(

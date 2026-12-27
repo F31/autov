@@ -157,6 +157,9 @@ fn features_for(descriptor: &CapabilityDescriptor) -> BTreeSet<String> {
         CapabilityId::MediaCompose => {
             features.insert("frame_encode".to_owned());
         }
+        CapabilityId::MediaOps => {
+            features.insert("media_ops".to_owned());
+        }
         CapabilityId::SourceFetch => {
             features.insert("network".to_owned());
         }

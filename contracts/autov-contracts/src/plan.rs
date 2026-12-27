@@ -6,6 +6,7 @@ use crate::capability::{
 use crate::content::{ArtifactKind, ArtifactRef, AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{NodeId, PlanId, ProjectId, RevisionId, WorkspaceId};
+use crate::media_ops::MediaOpRequest;
 use crate::time::Fps;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -166,6 +167,7 @@ pub enum NodeParameters {
     RenderScene2D { spec: Box<RenderSpec> },
     MediaProbe { request: MediaProbeRequest },
     MediaCompose { spec: MediaEncodeSpec },
+    MediaOp { request: MediaOpRequest },
     SourceFetch { request: SourceFetchRequest },
     LocalImport { request: LocalImportRequest },
 }
@@ -176,6 +178,7 @@ impl NodeParameters {
             Self::RenderScene2D { .. } => CapabilityId::Scene2DRender,
             Self::MediaProbe { .. } => CapabilityId::MediaProbe,
             Self::MediaCompose { .. } => CapabilityId::MediaCompose,
+            Self::MediaOp { .. } => CapabilityId::MediaOps,
             Self::SourceFetch { .. } => CapabilityId::SourceFetch,
             Self::LocalImport { .. } => CapabilityId::ContentImport,
         }

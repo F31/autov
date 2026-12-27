@@ -1,3 +1,4 @@
+use crate::capability::FileSource;
 use crate::media_concat::{MediaConcatRequest, MediaConcatResult};
 use crate::media_cut::{MediaCutRequest, MediaCutResult};
 use crate::media_decode::{MediaDecodeRequest, MediaDecodeResult};
@@ -26,4 +27,40 @@ pub enum MediaOpResult {
     Transition { result: MediaTransitionResult },
     Overlay { result: MediaOverlayResult },
     Subtitle { result: MediaSubtitleResult },
+}
+
+impl MediaOpRequest {
+    pub fn input_sources(&self) -> Vec<&FileSource> {
+        match self {
+            Self::Decode { request } => vec![&request.source],
+            Self::Cut { request } => vec![&request.source],
+            Self::Concat { request } => request.sources.iter().collect(),
+            Self::Transition { request } => vec![&request.first, &request.second],
+            Self::Overlay { request } => vec![&request.source, &request.overlay],
+            Self::Subtitle { request } => vec![&request.source],
+        }
+    }
+
+    pub fn output_path(&self) -> Option<&str> {
+        match self {
+            Self::Decode { .. } => None,
+            Self::Cut { request } => Some(&request.output_path),
+            Self::Concat { request } => Some(&request.output_path),
+            Self::Transition { request } => Some(&request.output_path),
+            Self::Overlay { request } => Some(&request.output_path),
+            Self::Subtitle { request } => Some(&request.output_path),
+        }
+    }
+
+    pub fn set_output_path(&mut self, path: String) -> bool {
+        match self {
+            Self::Decode { .. } => return false,
+            Self::Cut { request } => request.output_path = path,
+            Self::Concat { request } => request.output_path = path,
+            Self::Transition { request } => request.output_path = path,
+            Self::Overlay { request } => request.output_path = path,
+            Self::Subtitle { request } => request.output_path = path,
+        }
+        true
+    }
 }

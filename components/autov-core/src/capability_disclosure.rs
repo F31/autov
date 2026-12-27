@@ -80,6 +80,7 @@ fn capability_purpose(capability_id: CapabilityId) -> &'static str {
         }
         CapabilityId::MediaProbe => "Probe a media source and report stream metadata",
         CapabilityId::MediaCompose => "Encode rendered frames into a video media artifact",
+        CapabilityId::MediaOps => "Decode, cut, concatenate, transition, overlay or subtitle media",
         CapabilityId::SourceFetch => "Fetch an authorized direct-link source into managed staging",
         CapabilityId::ContentImport => "Import a local source file into managed content",
     }
