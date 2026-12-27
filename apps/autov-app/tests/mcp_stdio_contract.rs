@@ -90,6 +90,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"execute","arguments":{}}}"#,
             r#"{"jsonrpc":"2.0","id":5,"method":"resources/list"}"#,
             r#"{"jsonrpc":"2.0","id":6,"method":"resources/read","params":{"uri":"autov://capability-registry"}}"#,
+            r#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"list_projects","arguments":{"workspace_id":"default","actor_id":"mcp-smoke"}}}"#,
         ] {
             writeln!(stdin, "{line}").expect("write mcp request");
         }
@@ -106,7 +107,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
         .collect::<Vec<_>>();
-    assert_eq!(responses.len(), 6, "notification must not emit a response");
+    assert_eq!(responses.len(), 7, "notification must not emit a response");
     assert_eq!(responses[0]["id"], 1);
     assert_eq!(responses[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(responses[1]["id"], 2);
@@ -137,4 +138,8 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .expect("resource text");
     assert!(text.contains("\"schema_version\""));
     assert!(!text.contains("base64"));
+    assert_eq!(responses[6]["id"], 7);
+    assert_eq!(responses[6]["result"]["isError"], false);
+    assert_eq!(responses[6]["result"]["structuredContent"]["kind"], "data");
+    assert!(responses[6]["result"]["structuredContent"]["data"].is_object());
 }
