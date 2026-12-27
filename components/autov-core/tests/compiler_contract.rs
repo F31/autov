@@ -27,13 +27,16 @@ use autov_contracts::ids::{
     WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
+use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_decode::MediaDecodeRequest;
+use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::plan::{
     NodeParameters, OperationKind, PlanBody, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
 use autov_contracts::project::{Project, ProjectState, Revision, VideoGoalSpec};
-use autov_contracts::time::{Fps, FrameRange, RationalTime, SampleRange};
+use autov_contracts::time::{Fps, FrameRange, RationalTime, SampleRange, TimeInterval};
 use autov_core::compiler::{
-    compile_preview_frame_with_packs, compile_probe, compile_production,
+    compile_media_op, compile_preview_frame_with_packs, compile_probe, compile_production,
     compile_production_with_packs, ProductionCompileInput,
 };
 use serde_json::json;
@@ -1048,4 +1051,70 @@ fn production_render_segments_use_absolute_timeline_frame_ranges() {
         mux_timing.video_first_pts,
         RationalTime::new(0, 1001, 30_000).expect("video pts")
     );
+}
+
+#[test]
+fn media_op_compilation_builds_workspace_operation_plan() {
+    let workspace = WorkspaceId::new("default").expect("workspace");
+    let source = FileSource {
+        path: "source.mp4".to_owned(),
+        content_hash: ContentHash::from_bytes(b"media-op-source"),
+        byte_len: 123,
+    };
+    let fps = Fps::new(30, 1).expect("fps");
+    let request = MediaOpRequest::Cut {
+        request: MediaCutRequest {
+            source: source.clone(),
+            output_path: "staging/cut.mp4".to_owned(),
+            interval: TimeInterval::new(
+                RationalTime::zero(),
+                RationalTime::new(1, 1, 10).expect("end"),
+            )
+            .expect("interval"),
+            fps,
+            video_codec: "libopenh264".to_owned(),
+            mode: MediaCutMode::ReencodeExact,
+            preserve_audio: false,
+        },
+    };
+    let contract = compile_media_op(&workspace, &request).expect("media op plan");
+    assert_eq!(contract.purpose, PlanPurpose::MediaOp);
+    match &contract.body {
+        PlanBody::Operation(spec) => assert_eq!(spec.operation_kind, OperationKind::MediaOp),
+        other => panic!("unexpected media op plan body: {other:?}"),
+    }
+    assert_eq!(contract.graph.nodes.len(), 1);
+    assert_eq!(
+        contract.graph.nodes[0].capability,
+        autov_contracts::capability::CapabilityId::MediaOps
+    );
+    assert!(matches!(
+        contract.graph.nodes[0].parameters,
+        NodeParameters::MediaOp { .. }
+    ));
+    let binding = contract
+        .node_bindings
+        .values()
+        .next()
+        .expect("media op node binding");
+    assert_eq!(binding.provider_id, "autov-providers-ffmpeg");
+    assert!(contract
+        .input_asset_hashes
+        .values()
+        .any(|hash| hash == &source.content_hash));
+
+    let decode = MediaOpRequest::Decode {
+        request: MediaDecodeRequest {
+            source,
+            output_dir: "frames".to_owned(),
+            fps,
+            width: None,
+            height: None,
+            start_ms: None,
+            end_ms: None,
+        },
+    };
+    let error = compile_media_op(&workspace, &decode)
+        .expect_err("decode directory is not a final artifact");
+    assert_eq!(error.code, ErrorCode::UnsupportedOperation);
 }

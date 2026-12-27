@@ -15,6 +15,7 @@ use autov_contracts::composition::{Composition, ResolvedTimeline};
 use autov_contracts::content::{ArtifactKind, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
+use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::plan::{
     EffectKind, FallbackRule, GraphEdge, GraphNode, InputRef, MediaGraph, NodeParameters,
     OperationKind, OperationSpec, OutputContract, PlanBody, PlanContract, PlanPurpose, PlanScope,
@@ -508,6 +509,84 @@ pub fn compile_probe(workspace_id: &WorkspaceId, source: &FileSource) -> CoreRes
         body: PlanBody::Operation(OperationSpec {
             operation_kind: OperationKind::Probe,
             input_refs: vec![InputRef::File(source.clone())],
+            output_contract,
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::new(),
+        input_asset_hashes,
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([EffectKind::LocalCompute]),
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 1024,
+            disk_mb: 4096,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}
+
+pub fn compile_media_op(
+    workspace_id: &WorkspaceId,
+    request: &MediaOpRequest,
+) -> CoreResult<PlanContract> {
+    if request.output_path().is_none() {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "decode frame directory output is not a final media operation artifact",
+        ));
+    }
+    let node_id = NodeId::new("media-op-1")?;
+    let output_contract = OutputContract {
+        media_type: "video/mp4".to_owned(),
+        artifact_kind: ArtifactKind::RenderedVideo,
+        width: None,
+        height: None,
+        fps: None,
+        frame_count: None,
+    };
+    let graph = MediaGraph {
+        nodes: vec![GraphNode {
+            node_id: node_id.clone(),
+            capability: CapabilityId::MediaOps,
+            parameters: NodeParameters::MediaOp {
+                request: request.clone(),
+            },
+            output_contract: output_contract.clone(),
+        }],
+        edges: Vec::new(),
+    };
+    let provider_builds = default_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node_id,
+        provider_binding(CapabilityId::MediaOps, FFMPEG_PROVIDER_ID, &provider_builds)?,
+    );
+    let snapshot = capability_snapshot(&provider_builds)?;
+    let mut input_asset_hashes = BTreeMap::new();
+    let mut input_refs = Vec::new();
+    for (index, source) in request.input_sources().into_iter().enumerate() {
+        input_asset_hashes.insert(format!("input-{index}"), source.content_hash.clone());
+        input_refs.push(InputRef::File(source.clone()));
+    }
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Workspace {
+            workspace_id: workspace_id.clone(),
+        },
+        purpose: PlanPurpose::MediaOp,
+        body: PlanBody::Operation(OperationSpec {
+            operation_kind: OperationKind::MediaOp,
+            input_refs,
             output_contract,
         }),
         compiler_version: "autov-core-0.1.0".to_owned(),

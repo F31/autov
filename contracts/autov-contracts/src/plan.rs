@@ -49,6 +49,7 @@ pub enum PlanPurpose {
     Proxy,
     Probe,
     Preview,
+    MediaOp,
     Prepare,
     Production,
 }
@@ -76,6 +77,7 @@ pub enum OperationKind {
     Proxy,
     Probe,
     Preview,
+    MediaOp,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -437,7 +439,8 @@ impl PlanContract {
                 PlanPurpose::Import
                 | PlanPurpose::Proxy
                 | PlanPurpose::Probe
-                | PlanPurpose::Preview,
+                | PlanPurpose::Preview
+                | PlanPurpose::MediaOp,
                 PlanBody::Operation(spec),
             ) => {
                 if matches!(self.purpose, PlanPurpose::Import)
@@ -448,6 +451,8 @@ impl PlanContract {
                         && spec.operation_kind != OperationKind::Probe
                     || matches!(self.purpose, PlanPurpose::Preview)
                         && spec.operation_kind != OperationKind::Preview
+                    || matches!(self.purpose, PlanPurpose::MediaOp)
+                        && spec.operation_kind != OperationKind::MediaOp
                 {
                     return Err(CoreError::new(
                         ErrorCode::PlanStructure,
