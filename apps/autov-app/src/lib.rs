@@ -4,6 +4,7 @@ pub mod clock;
 pub mod export;
 pub mod files;
 pub mod host_connect;
+pub mod mcp_server;
 pub mod service;
 pub mod worker_heartbeat;
 pub mod worker_proxy;
