@@ -48,6 +48,7 @@ fn registry(declared: &CapabilitySnapshot, health: CapabilityHealth) -> Capabili
                 .into_iter()
                 .map(str::to_owned)
                 .collect(),
+            video_encoders: None,
             device_class: "windows-test".to_owned(),
             probe_at_ms: 1_000,
             valid_until_ms: Some(2_000),

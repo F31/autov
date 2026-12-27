@@ -60,6 +60,7 @@ pub fn build_registry_snapshot(
             build_hash: build.build_hash.clone(),
             health,
             features: features_for(descriptor),
+            video_encoders: None,
             device_class: device_class.to_owned(),
             probe_at_ms: now_ms,
             valid_until_ms: now_ms.checked_add(SNAPSHOT_VALIDITY_MS),
@@ -72,6 +73,25 @@ pub fn build_registry_snapshot(
         declared_snapshot_hash: declared_hash,
         entries,
     };
+    snapshot.validate()?;
+    Ok(snapshot)
+}
+
+pub fn attach_video_encoder_report(
+    mut snapshot: CapabilityRegistrySnapshot,
+    report: &autov_contracts::media_encoder::VideoEncoderCapabilityReport,
+) -> CoreResult<CapabilityRegistrySnapshot> {
+    let Some(entry) = snapshot
+        .entries
+        .iter_mut()
+        .find(|entry| entry.capability_id == CapabilityId::MediaOps)
+    else {
+        return Err(CoreError::new(
+            autov_contracts::error::ErrorCode::UnsupportedCapability,
+            "capability registry has no media.ops entry for encoder report",
+        ));
+    };
+    entry.video_encoders = Some(report.clone());
     snapshot.validate()?;
     Ok(snapshot)
 }

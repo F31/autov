@@ -115,6 +115,8 @@ pub struct CapabilityRegistryEntry {
     pub health: CapabilityHealth,
     #[serde(default)]
     pub features: BTreeSet<String>,
+    #[serde(default)]
+    pub video_encoders: Option<crate::media_encoder::VideoEncoderCapabilityReport>,
     pub device_class: String,
     pub probe_at_ms: i64,
     #[serde(default)]

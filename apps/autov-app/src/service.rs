@@ -1497,6 +1497,12 @@ impl HostService {
                 )?;
                 match result {
                     autov_contracts::media_ops::MediaOpResult::ProbeEncoders { report } => {
+                        let snapshot = capability_registry::attach_video_encoder_report(
+                            self.current_capability_registry()?,
+                            &report,
+                        )?;
+                        let mut uow = self.open_uow()?;
+                        capability_registry::persist_registry_snapshot(&mut uow, &snapshot)?;
                         Ok(HostResponse::VideoEncoderCapabilities(report))
                     }
                     _ => Err(CoreError::new(
