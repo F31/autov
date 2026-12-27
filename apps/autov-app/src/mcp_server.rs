@@ -283,6 +283,11 @@ fn tool_input_schema(name: &str) -> Value {
             "properties": {"plan_id": {"type": "string"}},
             "required": ["plan_id"]
         }),
+        "get_revision" => json!({
+            "type": "object",
+            "properties": {"revision_id": {"type": "string"}},
+            "required": ["revision_id"]
+        }),
         "create_acceptance_report" | "get_acceptance_report" => json!({
             "type": "object",
             "properties": {"job_id": {"type": "string"}},
@@ -489,7 +494,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 24);
+        assert_eq!(tools.len(), 25);
         assert!(tools
             .iter()
             .all(|tool| tool["inputSchema"]["type"] == "object"));

@@ -2,7 +2,7 @@ use crate::api::{HostRequest, StartJobRequest};
 use crate::content::ContentHash;
 use crate::error::CoreError;
 use crate::error::{CoreResult, ErrorCode};
-use crate::ids::{JobId, PlanId};
+use crate::ids::{JobId, PlanId, RevisionId};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -64,6 +64,12 @@ struct PlanIdArguments {
     plan_id: PlanId,
 }
 
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RevisionIdArguments {
+    revision_id: RevisionId,
+}
+
 impl McpToolCall {
     fn arguments<T: DeserializeOwned>(&self) -> CoreResult<T> {
         serde_json::from_value(self.arguments.clone()).map_err(|error| {
@@ -94,6 +100,12 @@ impl McpToolCall {
                 let arguments: PlanIdArguments = self.arguments()?;
                 Ok(HostRequest::GetPlan {
                     plan_id: arguments.plan_id,
+                })
+            }
+            "get_revision" => {
+                let arguments: RevisionIdArguments = self.arguments()?;
+                Ok(HostRequest::RevisionGet {
+                    revision_id: arguments.revision_id,
                 })
             }
             "get_approval_snapshot" => {
@@ -283,6 +295,7 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             false,
         ),
         tool("get_plan", "Read a plan by id", false, false),
+        tool("get_revision", "Read a revision by id", false, false),
         tool(
             "get_approval_snapshot",
             "Read an approval snapshot for a plan",

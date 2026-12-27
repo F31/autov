@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        24
+        25
     );
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
@@ -407,8 +407,8 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         post_responses[3]["result"]["structuredContent"]["data"]["response"],
         "project_created"
     );
-    let project_id = post_responses[3]["result"]["structuredContent"]["data"]["content"]
-        ["project"]["project_id"]
+    let project_id = post_responses[3]["result"]["structuredContent"]["data"]["content"]["project"]
+        ["project_id"]
         .as_str()
         .expect("created project id")
         .to_owned();
@@ -512,11 +512,11 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         preview_response["result"]["structuredContent"]["data"]["response"],
         "proposal_preview"
     );
-    let proposal_id =
-        preview_response["result"]["structuredContent"]["data"]["content"]["proposal_id"]
-            .as_str()
-            .expect("proposal id")
-            .to_owned();
+    let proposal_id = preview_response["result"]["structuredContent"]["data"]["content"]
+        ["proposal_id"]
+        .as_str()
+        .expect("proposal id")
+        .to_owned();
     let mut adopt = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
         .arg("--workspace")
         .arg(&directory.path)
@@ -561,12 +561,11 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         adopt_response["result"]["structuredContent"]["data"]["response"],
         "proposal_adopted"
     );
-    let new_revision_id =
-        adopt_response["result"]["structuredContent"]["data"]["content"]["revision"]
-            ["revision_id"]
-            .as_str()
-            .expect("adopted revision id")
-            .to_owned();
+    let new_revision_id = adopt_response["result"]["structuredContent"]["data"]["content"]
+        ["revision"]["revision_id"]
+        .as_str()
+        .expect("adopted revision id")
+        .to_owned();
     assert_ne!(new_revision_id, base_revision_id);
     let mut resume = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
         .arg("--workspace")
@@ -612,5 +611,51 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         resume_response["result"]["structuredContent"]["data"]["content"]["project"]
             ["head_revision_id"],
         new_revision_id
+    );
+    let mut revision = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp revision");
+    {
+        let stdin = revision.stdin.as_mut().expect("revision stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 23, "method": "tools/call",
+            "params": {
+                "name": "get_revision",
+                "arguments": {"revision_id": new_revision_id}
+            }
+        });
+        writeln!(stdin, "{request}").expect("write revision request");
+    }
+    drop(revision.stdin.take());
+    let revision_output = revision.wait_with_output().expect("revision output");
+    assert!(
+        revision_output.status.success(),
+        "autov-mcp revision failed: {}",
+        String::from_utf8_lossy(&revision_output.stderr)
+    );
+    let revision_text = String::from_utf8(revision_output.stdout).expect("revision stdout utf8");
+    let revision_response: Value =
+        serde_json::from_str(revision_text.trim()).expect("revision response json");
+    assert_eq!(revision_response["id"], 23);
+    assert_eq!(revision_response["result"]["isError"], false);
+    assert_eq!(
+        revision_response["result"]["structuredContent"]["data"]["response"],
+        "revision"
+    );
+    assert_eq!(
+        revision_response["result"]["structuredContent"]["data"]["content"]["composition"]
+            ["canvas"]["width"],
+        1280
+    );
+    assert_eq!(
+        revision_response["result"]["structuredContent"]["data"]["content"]["composition"]
+            ["canvas"]["height"],
+        720
     );
 }
