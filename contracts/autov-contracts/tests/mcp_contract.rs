@@ -2,7 +2,7 @@ use autov_contracts::ids::JobId;
 use autov_contracts::content::ContentHash;
 use autov_contracts::mcp::{
     mcp_catalog_has_duplicate_names, mcp_high_level_tool_catalog, McpJobPollingHandle,
-    McpResourceReference, McpTaskMode, McpToolOutcome,
+    McpResourceReference, McpTaskMode, McpToolCall, McpToolOutcome,
 };
 
 #[test]
@@ -21,6 +21,55 @@ fn mcp_tool_catalog_is_stable_high_level_and_has_no_inspect_or_execute_escape() 
     assert!(tools.iter().any(|tool| tool.name == "start_production" && tool.returns_job));
     assert!(tools.iter().any(|tool| tool.name == "get_job"));
     assert!(tools.iter().any(|tool| tool.name == "get_job_result"));
+}
+
+#[test]
+fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
+    let job_id = JobId::new("job-mcp-call").expect("job id");
+    let get_job = McpToolCall {
+        name: "get_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": job_id.as_str() }),
+    }
+    .to_host_request()
+    .expect("get_job maps");
+    assert!(matches!(get_job, autov_contracts::api::HostRequest::GetJob { .. }));
+
+    let get_result = McpToolCall {
+        name: "get_job_result".to_owned(),
+        arguments: serde_json::json!({ "job_id": job_id.as_str() }),
+    }
+    .to_host_request()
+    .expect("get_job_result maps");
+    assert!(matches!(
+        get_result,
+        autov_contracts::api::HostRequest::GetJobResult { .. }
+    ));
+
+    let start = McpToolCall {
+        name: "start_production".to_owned(),
+        arguments: serde_json::json!({
+            "plan_id": "plan-mcp-call",
+            "actor": "external-agent",
+            "idempotency_key": "mcp-call-1",
+            "grant_ids": []
+        }),
+    }
+    .to_host_request()
+    .expect("start_production maps");
+    assert!(matches!(
+        start,
+        autov_contracts::api::HostRequest::StartProduction(_)
+    ));
+
+    for escape in ["inspect", "execute", "unknown_tool"] {
+        let error = McpToolCall {
+            name: escape.to_owned(),
+            arguments: serde_json::json!({}),
+        }
+        .to_host_request()
+        .expect_err("unmapped tool must be rejected");
+        assert_eq!(error.code, autov_contracts::error::ErrorCode::UnsupportedOperation);
+    }
 }
 
 #[test]

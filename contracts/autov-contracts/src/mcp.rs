@@ -1,6 +1,8 @@
 use crate::ids::JobId;
 use crate::content::ContentHash;
 use crate::error::CoreError;
+use crate::error::{CoreResult, ErrorCode};
+use crate::api::{HostRequest, StartJobRequest};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -38,6 +40,62 @@ pub enum McpToolOutcome {
     Job { handle: McpJobPollingHandle },
     Resource { reference: McpResourceReference },
     Error { error: CoreError },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct McpToolCall {
+    pub name: String,
+    pub arguments: serde_json::Value,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JobIdArguments {
+    job_id: JobId,
+}
+
+impl McpToolCall {
+    pub fn to_host_request(&self) -> CoreResult<HostRequest> {
+        match self.name.as_str() {
+            "start_production" => {
+                let request: StartJobRequest =
+                    serde_json::from_value(self.arguments.clone()).map_err(|error| {
+                        CoreError::validation(format!(
+                            "invalid arguments for start_production: {error}"
+                        ))
+                    })?;
+                Ok(HostRequest::StartProduction(request))
+            }
+            "get_job" => {
+                let arguments: JobIdArguments =
+                    serde_json::from_value(self.arguments.clone()).map_err(|error| {
+                        CoreError::validation(format!("invalid arguments for get_job: {error}"))
+                    })?;
+                Ok(HostRequest::GetJob {
+                    job_id: arguments.job_id,
+                })
+            }
+            "get_job_result" => {
+                let arguments: JobIdArguments =
+                    serde_json::from_value(self.arguments.clone()).map_err(|error| {
+                        CoreError::validation(format!(
+                            "invalid arguments for get_job_result: {error}"
+                        ))
+                    })?;
+                Ok(HostRequest::GetJobResult {
+                    job_id: arguments.job_id,
+                })
+            }
+            "inspect" | "execute" => Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                "inspect/execute escape tools are not part of the stable MCP catalog",
+            )),
+            other => Err(CoreError::new(
+                ErrorCode::UnsupportedOperation,
+                format!("MCP tool {other:?} is not mapped by this Host adapter yet"),
+            )),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
