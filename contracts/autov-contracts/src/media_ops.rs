@@ -52,6 +52,28 @@ impl MediaOpRequest {
         }
     }
 
+    pub fn output_target(&self) -> &str {
+        match self {
+            Self::Decode { request } => &request.output_dir,
+            Self::Cut { request } => &request.output_path,
+            Self::Concat { request } => &request.output_path,
+            Self::Transition { request } => &request.output_path,
+            Self::Overlay { request } => &request.output_path,
+            Self::Subtitle { request } => &request.output_path,
+        }
+    }
+
+    pub fn input_sources_mut(&mut self) -> Vec<&mut FileSource> {
+        match self {
+            Self::Decode { request } => vec![&mut request.source],
+            Self::Cut { request } => vec![&mut request.source],
+            Self::Concat { request } => request.sources.iter_mut().collect(),
+            Self::Transition { request } => vec![&mut request.first, &mut request.second],
+            Self::Overlay { request } => vec![&mut request.source, &mut request.overlay],
+            Self::Subtitle { request } => vec![&mut request.source],
+        }
+    }
+
     pub fn set_output_path(&mut self, path: String) -> bool {
         match self {
             Self::Decode { .. } => return false,
@@ -62,5 +84,18 @@ impl MediaOpRequest {
             Self::Subtitle { request } => request.output_path = path,
         }
         true
+    }
+}
+
+impl MediaOpResult {
+    pub fn output_target(&self) -> &str {
+        match self {
+            Self::Decode { result } => &result.output_dir,
+            Self::Cut { result } => &result.output_path,
+            Self::Concat { result } => &result.output_path,
+            Self::Transition { result } => &result.output_path,
+            Self::Overlay { result } => &result.output_path,
+            Self::Subtitle { result } => &result.output_path,
+        }
     }
 }

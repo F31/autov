@@ -12,11 +12,13 @@ use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames,
 };
+use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{
-    AttemptContext, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers,
-    Scene2DRenderer,
+    AttemptContext, CancelToken, MediaComposeProvider, MediaOpsProvider, MediaProbeProvider,
+    Providers, Scene2DRenderer,
 };
 use autov_contracts::worker::{
     WorkerInputHandle, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
@@ -265,6 +267,7 @@ enum ExpectedWorkerResult {
     Render(String),
     Probe,
     Compose(String),
+    MediaOp(String),
 }
 
 fn canonical_input_path(path: &str) -> String {
@@ -312,6 +315,30 @@ fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHand
             request.frames_dir = handle;
             (WorkerTask::Compose { request }, handles)
         }
+        WorkerTask::MediaOp { mut request } => {
+            if let MediaOpRequest::Subtitle { request: subtitle } = &mut request {
+                let handle = "input-font".to_owned();
+                let bytes = fs::read(&subtitle.font_path).unwrap_or_default();
+                handles.push(WorkerInputHandle::File {
+                    handle: handle.clone(),
+                    path: canonical_input_path(&subtitle.font_path),
+                    content_hash: ContentHash::from_bytes(&bytes),
+                    byte_len: Some(bytes.len() as u64),
+                });
+                subtitle.font_path = handle;
+            }
+            for (index, source) in request.input_sources_mut().into_iter().enumerate() {
+                let handle = format!("input-media-{index}");
+                handles.push(WorkerInputHandle::File {
+                    handle: handle.clone(),
+                    path: canonical_input_path(&source.path),
+                    content_hash: source.content_hash.clone(),
+                    byte_len: Some(source.byte_len),
+                });
+                source.path = handle;
+            }
+            (WorkerTask::MediaOp { request }, handles)
+        }
     }
 }
 
@@ -321,6 +348,9 @@ fn expected_worker_result(task: &WorkerTask) -> ExpectedWorkerResult {
         WorkerTask::Probe { .. } => ExpectedWorkerResult::Probe,
         WorkerTask::Compose { request } => {
             ExpectedWorkerResult::Compose(request.output_path.clone())
+        }
+        WorkerTask::MediaOp { request } => {
+            ExpectedWorkerResult::MediaOp(request.output_target().to_owned())
         }
     }
 }
@@ -341,6 +371,11 @@ fn validate_worker_result(
             WorkerResult::Composed { result: composed },
             ExpectedWorkerResult::Compose(output_path),
         ) if composed.output_path == *output_path => Ok(result),
+        (WorkerResult::MediaOp { result: media_op }, ExpectedWorkerResult::MediaOp(target))
+            if media_op.output_target() == target =>
+        {
+            Ok(result)
+        }
         (WorkerResult::Rendered { .. }, _) => Err(protocol_error(
             "worker renderer returned an output directory outside the requested staging directory",
         )),
@@ -349,6 +384,9 @@ fn validate_worker_result(
         )),
         (WorkerResult::Probed { .. }, _) => Err(protocol_error(
             "worker returned an unexpected result for media.probe",
+        )),
+        (WorkerResult::MediaOp { .. }, _) => Err(protocol_error(
+            "worker returned an unexpected result for media.ops",
         )),
     }
 }
@@ -559,6 +597,16 @@ pub struct WorkerMediaComposeProvider {
     client: Arc<WorkerProcessClient>,
 }
 
+pub struct WorkerMediaOpsProvider {
+    client: Arc<WorkerProcessClient>,
+}
+
+impl MediaOpsProvider for WorkerMediaOpsProvider {
+    fn execute(&self, request: &MediaOpRequest, cancel: &CancelToken) -> CoreResult<MediaOpResult> {
+        media_op_with(&self.client, request, cancel, None, None)
+    }
+}
+
 impl MediaComposeProvider for WorkerMediaComposeProvider {
     fn compose_frames(
         &self,
@@ -677,6 +725,42 @@ fn compose_with(
     }
 }
 
+fn media_op_with(
+    client: &WorkerProcessClient,
+    request: &MediaOpRequest,
+    cancel: &CancelToken,
+    limits: Option<&ResourceLimits>,
+    context: Option<&AttemptContext>,
+) -> CoreResult<MediaOpResult> {
+    let expected_target = request.output_target().to_owned();
+    let disk_scope = Path::new(&expected_target)
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty());
+    let result = client.run(
+        WorkerTask::MediaOp {
+            request: request.clone(),
+        },
+        cancel,
+        limits,
+        disk_scope,
+        context,
+    )?;
+    match result {
+        WorkerResult::MediaOp { result } => {
+            if result.output_target() != expected_target {
+                return Err(protocol_error(
+                    "worker media op returned an output target outside the requested path",
+                ));
+            }
+            Ok(result)
+        }
+        WorkerResult::Failed { error } => Err(error),
+        _ => Err(protocol_error(
+            "worker returned an unexpected result for media.ops",
+        )),
+    }
+}
+
 pub fn worker_providers(client: Arc<WorkerProcessClient>) -> Providers {
     Providers {
         renderer: Arc::new(WorkerSceneRenderer {
@@ -685,8 +769,10 @@ pub fn worker_providers(client: Arc<WorkerProcessClient>) -> Providers {
         media_probe: Arc::new(WorkerMediaProbeProvider {
             client: Arc::clone(&client),
         }),
-        media_compose: Arc::new(WorkerMediaComposeProvider { client }),
-        media_ops: None,
+        media_compose: Arc::new(WorkerMediaComposeProvider {
+            client: Arc::clone(&client),
+        }),
+        media_ops: Some(Arc::new(WorkerMediaOpsProvider { client })),
         source_fetch: None,
         local_import: None,
     }

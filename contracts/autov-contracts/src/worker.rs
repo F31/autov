@@ -10,6 +10,7 @@ use crate::capability::{
 };
 use crate::content::ContentHash;
 use crate::error::CoreError;
+use crate::media_ops::{MediaOpRequest, MediaOpResult};
 use serde::{Deserialize, Serialize};
 
 pub const WORKER_PROTOCOL_VERSION: u32 = 4;
@@ -50,6 +51,9 @@ pub enum WorkerTask {
     Compose {
         request: MediaComposeRequest,
     },
+    MediaOp {
+        request: MediaOpRequest,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -66,6 +70,7 @@ pub enum WorkerResult {
     Rendered { frames: RenderedFrames },
     Probed { result: MediaProbeResult },
     Composed { result: MediaComposeResult },
+    MediaOp { result: MediaOpResult },
     Failed { error: CoreError },
 }
 

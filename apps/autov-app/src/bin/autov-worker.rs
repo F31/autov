@@ -9,7 +9,7 @@
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::ports::{
-    CancelToken, MediaComposeProvider, MediaProbeProvider, Scene2DRenderer,
+    CancelToken, MediaComposeProvider, MediaOpsProvider, MediaProbeProvider, Scene2DRenderer,
 };
 use autov_contracts::worker::{
     WorkerHeartbeat, WorkerInputHandle, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
@@ -375,6 +375,40 @@ fn resolve_worker_task(
             request.frames_dir = path.to_string_lossy().into_owned();
             Ok(WorkerTask::Compose { request })
         }
+        WorkerTask::MediaOp { mut request } => {
+            validate_output_path(request.output_target(), "media op output path")?;
+            if let autov_contracts::media_ops::MediaOpRequest::Subtitle { request: subtitle } =
+                &mut request
+            {
+                let handle_id = subtitle.font_path.clone();
+                let Some(ResolvedInput::File { path, .. }) = resolved.get(&handle_id) else {
+                    return Err(handle_error(format!(
+                        "subtitle font handle {handle_id} is missing or is not a file"
+                    )));
+                };
+                subtitle.font_path = path.to_string_lossy().into_owned();
+            }
+            for source in request.input_sources_mut() {
+                let handle_id = source.path.clone();
+                let Some(ResolvedInput::File {
+                    path,
+                    content_hash,
+                    byte_len,
+                }) = resolved.get(&handle_id)
+                else {
+                    return Err(handle_error(format!(
+                        "media op input handle {handle_id} is missing or is not a file"
+                    )));
+                };
+                if content_hash != &source.content_hash || *byte_len != source.byte_len {
+                    return Err(handle_error(format!(
+                        "media op input handle {handle_id} does not match the request hash or length"
+                    )));
+                }
+                source.path = path.to_string_lossy().into_owned();
+            }
+            Ok(WorkerTask::MediaOp { request })
+        }
     }
 }
 
@@ -400,6 +434,13 @@ fn execute(task: WorkerTask) -> WorkerResult {
         WorkerTask::Compose { request } => match FfmpegMediaProvider::from_env() {
             Ok(provider) => match provider.compose_frames(&request, &CancelToken::new()) {
                 Ok(result) => WorkerResult::Composed { result },
+                Err(error) => WorkerResult::Failed { error },
+            },
+            Err(error) => WorkerResult::Failed { error },
+        },
+        WorkerTask::MediaOp { request } => match FfmpegMediaProvider::from_env() {
+            Ok(provider) => match provider.execute(&request, &CancelToken::new()) {
+                Ok(result) => WorkerResult::MediaOp { result },
                 Err(error) => WorkerResult::Failed { error },
             },
             Err(error) => WorkerResult::Failed { error },
