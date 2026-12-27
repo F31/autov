@@ -1,0 +1,127 @@
+use autov_contracts::api::{HostHandshakeRequest, HOST_PROTOCOL_VERSION};
+use autov_contracts::ids::WorkspaceId;
+use autov_kernel::{ClientConfig, HostClient};
+use serde_json::Value;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+struct TestDir {
+    path: PathBuf,
+}
+
+impl TestDir {
+    fn new(label: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("autov-{label}-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&path)?;
+        Ok(Self { path })
+    }
+}
+
+impl Drop for TestDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
+struct HostProcess(Child);
+
+impl Drop for HostProcess {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn wait_for_host(workspace: &Path) -> Result<HostClient, Box<dyn std::error::Error>> {
+    let handshake = HostHandshakeRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        protocol_version: HOST_PROTOCOL_VERSION,
+        expected_instance_epoch: None,
+    };
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        match HostClient::connect(workspace, &handshake, ClientConfig::default()) {
+            Ok(client) => return Ok(client),
+            Err(error) => {
+                if Instant::now() >= deadline {
+                    return Err(format!("host did not become ready: {error}").into());
+                }
+                std::thread::sleep(Duration::from_millis(150));
+            }
+        }
+    }
+}
+
+#[test]
+fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
+    let directory = TestDir::new("mcp-stdio").expect("temp dir");
+    let host = Command::new(env!("CARGO_BIN_EXE_autov-core-host"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn autov-core-host");
+    let _host = HostProcess(host);
+    let connected = wait_for_host(&directory.path).expect("host ready");
+    drop(connected);
+
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp");
+    {
+        let stdin = mcp.stdin.as_mut().expect("mcp stdin");
+        for line in [
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
+            r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+            r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_job","arguments":{"job_id":"job-mcp-smoke-missing"}}}"#,
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"execute","arguments":{}}}"#,
+        ] {
+            writeln!(stdin, "{line}").expect("write mcp request");
+        }
+    }
+    drop(mcp.stdin.take());
+    let output = mcp.wait_with_output().expect("mcp output");
+    assert!(
+        output.status.success(),
+        "autov-mcp failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let responses = String::from_utf8(output.stdout)
+        .expect("mcp stdout utf8")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
+        .collect::<Vec<_>>();
+    assert_eq!(responses.len(), 4, "notification must not emit a response");
+    assert_eq!(responses[0]["id"], 1);
+    assert_eq!(responses[0]["result"]["protocolVersion"], "2025-06-18");
+    assert_eq!(responses[1]["id"], 2);
+    assert_eq!(
+        responses[1]["result"]["tools"]
+            .as_array()
+            .expect("tools array")
+            .len(),
+        13
+    );
+    assert_eq!(responses[2]["id"], 3);
+    assert_eq!(responses[2]["result"]["isError"], false);
+    assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");
+    assert_eq!(responses[3]["id"], 4);
+    assert_eq!(responses[3]["result"]["isError"], true);
+    assert_eq!(
+        responses[3]["result"]["structuredContent"]["error"]["code"],
+        "unsupported_operation"
+    );
+}
