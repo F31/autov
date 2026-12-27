@@ -16,7 +16,7 @@ use autov_contracts::ids::{LayerId, RevisionId, SceneId, TrackId};
 use autov_contracts::media_concat::MediaConcatRequest;
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_decode::MediaDecodeRequest;
-use autov_contracts::media_encoder::VideoEncoderKind;
+use autov_contracts::media_encoder::{VideoEncoderKind, VideoEncoderSelectionReason};
 use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::media_overlay::MediaOverlayRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
@@ -2379,4 +2379,46 @@ fn real_ffmpeg_encoder_probe_reports_software_and_hardware_candidates() {
         .encoders
         .iter()
         .any(|entry| entry.kind == VideoEncoderKind::HardwareCandidate));
+    let baseline = report
+        .select_h264_encoder(None)
+        .expect("software baseline selection");
+    assert_eq!(baseline.encoder, "libopenh264");
+    assert!(!baseline.fallback_used);
+    assert_eq!(
+        baseline.reason,
+        VideoEncoderSelectionReason::SoftwareBaseline
+    );
+    let missing = report
+        .select_h264_encoder(Some("missing-h264-encoder"))
+        .expect("missing candidate falls back to software");
+    assert_eq!(missing.encoder, "libopenh264");
+    assert!(missing.fallback_used);
+    assert_eq!(
+        missing.reason,
+        VideoEncoderSelectionReason::SoftwareFallback
+    );
+    let nvenc_probe_ok = report
+        .encoders
+        .iter()
+        .find(|entry| entry.encoder == "h264_nvenc")
+        .and_then(|entry| entry.encode_probe_ok)
+        .unwrap_or(false);
+    let nvenc = report
+        .select_h264_encoder(Some("h264_nvenc"))
+        .expect("nvenc selection");
+    if nvenc_probe_ok {
+        assert_eq!(nvenc.encoder, "h264_nvenc");
+        assert!(!nvenc.fallback_used);
+        assert_eq!(
+            nvenc.reason,
+            VideoEncoderSelectionReason::HardwareCandidate
+        );
+    } else {
+        assert_eq!(nvenc.encoder, "libopenh264");
+        assert!(nvenc.fallback_used);
+        assert_eq!(
+            nvenc.reason,
+            VideoEncoderSelectionReason::SoftwareFallback
+        );
+    }
 }
