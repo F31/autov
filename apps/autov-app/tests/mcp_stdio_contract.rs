@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        25
+        26
     );
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
@@ -362,6 +362,10 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
                     }
                 }
             }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 24, "method": "tools/call",
+                "params": {"name": "cancel_job", "arguments": {"job_id": job_id}}
+            }),
         ] {
             writeln!(stdin, "{value}").expect("write post-job request");
         }
@@ -378,7 +382,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("post-job json"))
         .collect::<Vec<_>>();
-    assert_eq!(post_responses.len(), 4);
+    assert_eq!(post_responses.len(), 5);
     assert_eq!(post_responses[0]["id"], 15);
     assert_eq!(post_responses[0]["result"]["isError"], false);
     assert_eq!(
@@ -406,6 +410,16 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert_eq!(
         post_responses[3]["result"]["structuredContent"]["data"]["response"],
         "project_created"
+    );
+    assert_eq!(post_responses[4]["id"], 24);
+    assert_eq!(post_responses[4]["result"]["isError"], false);
+    assert_eq!(
+        post_responses[4]["result"]["structuredContent"]["data"]["response"],
+        "cancel"
+    );
+    assert_eq!(
+        post_responses[4]["result"]["structuredContent"]["data"]["content"],
+        "already_terminal"
     );
     let project_id = post_responses[3]["result"]["structuredContent"]["data"]["content"]["project"]
         ["project_id"]

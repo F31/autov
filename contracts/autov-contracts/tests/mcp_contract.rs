@@ -133,6 +133,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "create_local_import_plan",
         "get_plan",
         "get_revision",
+        "cancel_job",
         "get_approval_snapshot",
         "create_acceptance_report",
         "get_acceptance_report",

@@ -185,6 +185,12 @@ impl McpToolCall {
                     job_id: arguments.job_id,
                 })
             }
+            "cancel_job" => {
+                let arguments: JobIdArguments = self.arguments()?;
+                Ok(HostRequest::CancelJob {
+                    job_id: arguments.job_id,
+                })
+            }
             "inspect" | "execute" => Err(CoreError::new(
                 ErrorCode::UnsupportedOperation,
                 "inspect/execute escape tools are not part of the stable MCP catalog",
@@ -315,6 +321,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             true,
         ),
         tool("get_job", "Query a job by id", false, false),
+        tool(
+            "cancel_job",
+            "Request cancellation of a non-terminal job",
+            true,
+            false,
+        ),
         tool(
             "get_job_result",
             "Read the result reference for a completed job",
