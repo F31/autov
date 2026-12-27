@@ -169,6 +169,12 @@ fn production_compilation_is_pure_and_has_two_typed_nodes() {
     assert_eq!(selection.encoder, "libopenh264");
     assert!(!selection.fallback_used);
     assert_eq!(selection.reason, VideoEncoderSelectionReason::SoftwareBaseline);
+    let mut mismatched = encode_spec.clone();
+    mismatched.video_codec = "h264_nvenc".to_owned();
+    let error = mismatched
+        .validate_encoder_selection()
+        .expect_err("mismatched encoder selection must be rejected");
+    assert_eq!(error.code, ErrorCode::PlanStructure);
     let envelope =
         PlanEnvelope::new(PlanId::new("plan-test").expect("plan id"), contract).expect("envelope");
     envelope.verify_hash().expect("hash");

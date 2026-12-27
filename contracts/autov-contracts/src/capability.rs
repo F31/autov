@@ -342,6 +342,20 @@ pub struct MediaEncodeSpec {
     pub video_encoder_selection: Option<crate::media_encoder::VideoEncoderSelection>,
 }
 
+impl MediaEncodeSpec {
+    pub fn validate_encoder_selection(&self) -> CoreResult<()> {
+        if let Some(selection) = &self.video_encoder_selection {
+            if selection.encoder != self.video_codec {
+                return Err(CoreError::new(
+                    crate::error::ErrorCode::PlanStructure,
+                    "media compose encoder selection does not match spec.video_codec",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaComposeResult {
     pub output_path: String,

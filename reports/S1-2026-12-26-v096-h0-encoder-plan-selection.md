@@ -27,6 +27,8 @@
 - compiler_contract：**14 passed**
   - production plan 的 encode spec 中 video_encoder_selection 为
     libopenh264 / not fallback / SoftwareBaseline。
+  - 新增 mismatch 断言：video_codec 改为 h264_nvenc 后
+    `MediaEncodeSpec::validate_encoder_selection()` 返回 PlanStructure。
 - 上一完整 full：**476 passed / 0 failed / 2 ignored**
 - 本轮未跑 full；尚未为 job mismatch 分支加独立测试。
 

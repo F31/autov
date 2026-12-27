@@ -827,15 +827,8 @@ fn execute_node(
                     "a media compose node must be final in the M0 graph",
                 ));
             }
-            if let Some(selection) = &spec.video_encoder_selection {
-                if selection.encoder != spec.video_codec {
-                    return Err(CoreError::new(
-                        ErrorCode::PlanStructure,
-                        "media compose encoder selection does not match spec.video_codec",
-                    )
-                    .with_stage("job.media_compose"));
-                }
-            }
+            spec.validate_encoder_selection()
+                .map_err(|error| error.with_stage("job.media_compose"))?;
             let frames = combine_rendered_segments(rendered, stage_dir, spec)?;
             if frames.first_frame != spec.first_frame
                 || frames.frame_count != spec.frame_count
