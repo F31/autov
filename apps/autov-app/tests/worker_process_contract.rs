@@ -6,6 +6,7 @@ use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{JobId, LeaseId, NodeId};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
 use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
+use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{AttemptContext, CancelToken};
 use autov_contracts::time::{Fps, RationalTime, TimeInterval};
@@ -771,4 +772,43 @@ fn real_worker_executes_media_op_cut_with_file_handles() {
     assert!(probed.has_video);
     assert_eq!(probed.width, Some(1280));
     assert_eq!(probed.height, Some(720));
+    let font_path = "C:/Windows/Fonts/arial.ttf";
+    if Path::new(font_path).is_file() {
+        let subtitle_path = output_dir.join("subtitled.mp4");
+        let subtitle_result = providers
+            .media_ops
+            .as_ref()
+            .expect("worker media.ops must be wired")
+            .execute(
+                &MediaOpRequest::Subtitle {
+                    request: MediaSubtitleRequest {
+                        source: source.clone(),
+                        output_path: subtitle_path.to_string_lossy().into_owned(),
+                        fps: Fps::new(30, 1).expect("fps"),
+                        video_codec: "libopenh264".to_owned(),
+                        font_path: font_path.to_owned(),
+                        font_size_px: 16,
+                        safe_bottom_margin_px: 4,
+                        cues: vec![MediaSubtitleCue {
+                            start_ms: 0,
+                            end_ms: 100,
+                            text: "Worker subtitle OK".to_owned(),
+                        }],
+                        preserve_audio: false,
+                    },
+                },
+                &CancelToken::new(),
+            )
+            .expect("worker media op subtitle");
+        match subtitle_result {
+            MediaOpResult::Subtitle { result } => {
+                assert_eq!(result.output_path, subtitle_path.to_string_lossy());
+                assert_eq!(result.cue_count, 1);
+            }
+            other => panic!("unexpected media op result: {other:?}"),
+        }
+        assert!(subtitle_path.is_file());
+    } else {
+        eprintln!("not_run: Arial font is unavailable for worker subtitle test");
+    }
 }
