@@ -407,4 +407,60 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         post_responses[3]["result"]["structuredContent"]["data"]["response"],
         "project_created"
     );
+    let project_id = post_responses[3]["result"]["structuredContent"]["data"]["content"]
+        ["project"]["project_id"]
+        .as_str()
+        .expect("created project id")
+        .to_owned();
+    let base_revision_id = post_responses[3]["result"]["structuredContent"]["data"]["content"]
+        ["initial_revision"]["revision_id"]
+        .as_str()
+        .expect("initial revision id")
+        .to_owned();
+    let mut draft = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp draft");
+    {
+        let stdin = draft.stdin.as_mut().expect("draft stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 19, "method": "tools/call",
+            "params": {
+                "name": "save_draft",
+                "arguments": {
+                    "workspace_id": "default",
+                    "project_id": project_id,
+                    "actor_id": "mcp-smoke",
+                    "kind": "script",
+                    "target": {"kind": "project_root"},
+                    "base_revision_id": base_revision_id,
+                    "expected_seq": 0,
+                    "payload": {"text": "MCP draft"},
+                    "request_key": "mcp-draft-1"
+                }
+            }
+        });
+        writeln!(stdin, "{request}").expect("write draft request");
+    }
+    drop(draft.stdin.take());
+    let draft_output = draft.wait_with_output().expect("draft output");
+    assert!(
+        draft_output.status.success(),
+        "autov-mcp draft failed: {}",
+        String::from_utf8_lossy(&draft_output.stderr)
+    );
+    let draft_text = String::from_utf8(draft_output.stdout).expect("draft stdout utf8");
+    let draft_response: Value =
+        serde_json::from_str(draft_text.trim()).expect("draft response json");
+    assert_eq!(draft_response["id"], 19);
+    assert_eq!(draft_response["result"]["isError"], false);
+    assert_eq!(
+        draft_response["result"]["structuredContent"]["data"]["response"],
+        "draft_saved"
+    );
 }
