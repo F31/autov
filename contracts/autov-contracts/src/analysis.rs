@@ -365,6 +365,103 @@ pub struct AdoptClipCandidateRequest {
     pub actor: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CandidateSeedKind {
+    UserMarker,
+    Chapter,
+    Silence,
+    TimeWindow,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CandidateSeed {
+    pub kind: CandidateSeedKind,
+    pub range: AnalysisTimeRange,
+    #[serde(default)]
+    pub label: Option<String>,
+}
+
+impl CandidateSeed {
+    pub fn validate(&self) -> CoreResult<()> {
+        self.range.validate()?;
+        if let Some(label) = &self.label {
+            non_empty(label, 200, "candidate seed label")?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClipCandidateGenerationReport {
+    pub candidate_set: ClipCandidateSet,
+    pub skipped_seeds: Vec<CandidateSeed>,
+}
+
+pub fn generate_clip_candidates_from_seeds(
+    transcript: &TranscriptArtifact,
+    seeds: &[CandidateSeed],
+    candidate_prefix: &str,
+) -> CoreResult<ClipCandidateGenerationReport> {
+    transcript.validate()?;
+    non_empty(candidate_prefix, 64, "candidate id prefix")?;
+    let mut candidates = Vec::new();
+    let mut skipped_seeds = Vec::new();
+    for seed in seeds {
+        seed.validate()?;
+        let cue_ids: Vec<String> = transcript
+            .cues
+            .iter()
+            .filter(|cue| seed.range.contains(&cue.range))
+            .map(|cue| cue.cue_id.clone())
+            .collect();
+        if cue_ids.is_empty() {
+            skipped_seeds.push(seed.clone());
+            continue;
+        }
+        let index = candidates.len() + 1;
+        let kind_label = match seed.kind {
+            CandidateSeedKind::UserMarker => "user marker",
+            CandidateSeedKind::Chapter => "chapter",
+            CandidateSeedKind::Silence => "silence",
+            CandidateSeedKind::TimeWindow => "time window",
+        };
+        let score = match seed.kind {
+            CandidateSeedKind::UserMarker => 0.7,
+            CandidateSeedKind::Chapter => 0.5,
+            CandidateSeedKind::Silence => 0.4,
+            CandidateSeedKind::TimeWindow => 0.4,
+        };
+        let reason = match &seed.label {
+            Some(label) => format!("{kind_label} seed: {label}"),
+            None => format!("{kind_label} seed"),
+        };
+        candidates.push(ClipCandidate {
+            candidate_id: format!("{candidate_prefix}-{index}"),
+            source: transcript.source.clone(),
+            analysis_version: transcript.analysis_version.clone(),
+            range: seed.range.clone(),
+            cue_ids,
+            score,
+            reasons: vec![reason],
+            review_state: CandidateReviewState::Pending,
+            requires_review: false,
+        });
+    }
+    let candidate_set = ClipCandidateSet {
+        schema_version: ANALYSIS_SCHEMA_VERSION,
+        analysis_version: transcript.analysis_version.clone(),
+        source: transcript.source.clone(),
+        candidates,
+    };
+    candidate_set.validate_against(transcript)?;
+    Ok(ClipCandidateGenerationReport {
+        candidate_set,
+        skipped_seeds,
+    })
+}
+
 impl AdoptClipCandidateRequest {
     pub fn validate(&self) -> CoreResult<()> {
         for value in [

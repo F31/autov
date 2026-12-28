@@ -1,8 +1,14 @@
+use autov_contracts::analysis::{
+    generate_clip_candidates_from_seeds, AnalysisSourceRef, AnalysisTimeRange, CandidateSeed,
+    CandidateSeedKind, TranscriptArtifact, ANALYSIS_SCHEMA_VERSION,
+};
 use autov_contracts::analysis_subtitles::{
     parse_subtitles, plan_transcript_input, SubtitleFormat, TranscriptCueSource,
     TranscriptInputLimitation,
 };
+use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::AssetId;
 
 #[test]
 fn author_srt_parses_multiline_cues_with_traceable_timecodes() {
@@ -86,4 +92,84 @@ fn author_subtitles_are_preferred_and_missing_transcript_is_not_fabricated() {
     assert_eq!(ready.source, Some(TranscriptCueSource::Asr));
     assert!(ready.should_run_asr);
     assert!(ready.cues.is_empty());
+}
+
+#[test]
+fn basic_candidate_seeds_bind_transcript_cues_and_report_skips() {
+    let cues = parse_subtitles(
+        "1\n00:00:00,000 --> 00:00:01,000\n第一句\n\n2\n00:00:01,500 --> 00:00:02,500\n第二句\n",
+        SubtitleFormat::Srt,
+    )
+    .expect("author subtitle");
+    let transcript = TranscriptArtifact {
+        schema_version: ANALYSIS_SCHEMA_VERSION,
+        analysis_version: "analysis-seeds-1".to_owned(),
+        source: AnalysisSourceRef {
+            asset_id: AssetId::new("asset-seeds").expect("asset id"),
+            content_hash: ContentHash::from_bytes(b"source-seeds"),
+        },
+        language: "zh".to_owned(),
+        cues,
+    };
+    let seeds = vec![
+        CandidateSeed {
+            kind: CandidateSeedKind::UserMarker,
+            range: AnalysisTimeRange {
+                start_ms: 0,
+                end_ms: 1_000,
+            },
+            label: Some("opening".to_owned()),
+        },
+        CandidateSeed {
+            kind: CandidateSeedKind::Chapter,
+            range: AnalysisTimeRange {
+                start_ms: 0,
+                end_ms: 2_500,
+            },
+            label: Some("chapter 1".to_owned()),
+        },
+        CandidateSeed {
+            kind: CandidateSeedKind::Silence,
+            range: AnalysisTimeRange {
+                start_ms: 1_500,
+                end_ms: 2_500,
+            },
+            label: None,
+        },
+        CandidateSeed {
+            kind: CandidateSeedKind::TimeWindow,
+            range: AnalysisTimeRange {
+                start_ms: 4_000,
+                end_ms: 5_000,
+            },
+            label: None,
+        },
+        CandidateSeed {
+            kind: CandidateSeedKind::TimeWindow,
+            range: AnalysisTimeRange {
+                start_ms: 0,
+                end_ms: 1_600,
+            },
+            label: None,
+        },
+    ];
+    let report = generate_clip_candidates_from_seeds(&transcript, &seeds, "seed")
+        .expect("seeded candidates");
+    assert_eq!(report.candidate_set.candidates.len(), 4);
+    assert_eq!(report.skipped_seeds.len(), 1);
+    assert_eq!(report.candidate_set.candidates[0].cue_ids, vec!["srt-1"]);
+    assert_eq!(
+        report.candidate_set.candidates[1].cue_ids,
+        vec!["srt-1", "srt-2"]
+    );
+    assert_eq!(report.candidate_set.candidates[3].cue_ids, vec!["srt-1"]);
+    assert_eq!(
+        report.candidate_set.candidates[0].review_state,
+        autov_contracts::analysis::CandidateReviewState::Pending
+    );
+    assert!(report.candidate_set.candidates[0].reasons[0].contains("user marker"));
+    report
+        .candidate_set
+        .validate_against(&transcript)
+        .expect("seeded candidates remain traceable");
 }
