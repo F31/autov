@@ -1161,6 +1161,17 @@ fn chunk_plan_checkpoint_host_api_resumes_to_final_coverage(
         }
         other => panic!("chunk 1 checkpoint failed: {other:?}"),
     }
+    // Simulate an interrupted worker whose process is restarted on the same workspace.
+    let service = self::service(&workspace);
+    match service.handle(HostRequest::ResumeAnalysisPlan {
+        analysis_version: "chunk-host-1".to_owned(),
+    }) {
+        HostResponse::AnalysisResume(Some(report)) => {
+            assert_eq!(report.completed_chunks, vec![1]);
+            assert_eq!(report.pending_chunks, vec![0, 2]);
+        }
+        other => panic!("restart resume report failed: {other:?}"),
+    }
     for index in [0, 2] {
         match service.handle(HostRequest::SaveAnalysisChunkCheckpoint(checkpoint(index))) {
             HostResponse::AnalysisResume(Some(report)) => {
