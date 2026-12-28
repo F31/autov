@@ -1760,12 +1760,13 @@ test("settings page shows either disabled or ready local AI message, never both"
   const disabled = renderSettingsPage({ ...common, localAi: { enabled: false, baseUrl: "", model: "", configured: false, state: "idle" } });
   const settingsGrid = disabled.find((node) => node.className === "settings-grid");
   assert.ok(settingsGrid);
-  assert.equal(settingsGrid.children.length, 4);
+  assert.equal(settingsGrid.children.length, 5);
   const disabledNodes = flattenNodes(settingsGrid);
   assert.equal(disabledNodes.some((node) => node.textContent === "settings.aiNotConnected"), true);
   assert.equal(disabledNodes.some((node) => node.textContent === "settings.aiReady"), false);
   assert.equal(disabledNodes.some((node) => node.className === "setting-switch"), true);
   assert.equal(disabledNodes.some((node) => node.className === "primary"), true);
+  assert.equal(disabledNodes.some((node) => node.textContent === "settings.workspaceSettingsTitle"), true);
   const ready = renderSettingsPage({ ...common, localAi: { enabled: true, baseUrl: "http://127.0.0.1:11434/v1", model: "m", configured: true, state: "saved" } });
   const readyNodes = flattenNodes(ready.find((node) => node.className === "settings-grid"));
   assert.equal(readyNodes.some((node) => node.textContent === "settings.aiNotConnected"), false);

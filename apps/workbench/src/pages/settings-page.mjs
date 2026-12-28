@@ -16,6 +16,7 @@ export function renderSettingsPage({
   storageAvailable,
   onLocaleChange,
   localAi = null,
+  workspaceSettings = null,
   onAiEnabledChange = () => {},
   onAiBaseUrlChange = () => {},
   onAiModelChange = () => {},
@@ -62,6 +63,33 @@ export function renderSettingsPage({
   storage.append(element(document, "p", copy(storageAvailable
     ? "settings.storageAvailable"
     : "settings.storageUnavailable")));
+
+  const hostSettings = addCard("settings.workspaceSettingsTitle");
+  if (workspaceSettings?.state === "ready" && workspaceSettings.settings) {
+    const saved = workspaceSettings.settings;
+    hostSettings.append(
+      element(document, "p", copy("settings.workspaceSettingsPrivacy", {
+        telemetry: String(saved.privacy.telemetry_enabled === true),
+        remote: String(saved.privacy.remote_providers_enabled === true),
+        background: String(saved.privacy.background_analysis_enabled === true)
+      })),
+      element(document, "p", copy("settings.workspaceSettingsModel", {
+        configured: String(saved.model_connection.enabled === true)
+      })),
+      element(document, "p", copy("settings.workspaceSettingsPacks", {
+        count: String(saved.capability_pack_dirs?.length ?? 0)
+      })),
+      element(document, "p", copy("settings.workspaceSettingsDiagnostics", {
+        paths: String(saved.diagnostics.include_local_paths === true),
+        environment: String(saved.diagnostics.include_environment === true)
+      })),
+      element(document, "p", copy("settings.workspaceSettingsReadOnly"))
+    );
+  } else if (workspaceSettings?.state === "loading") {
+    hostSettings.append(element(document, "p", copy("settings.workspaceSettingsLoading")));
+  } else {
+    hostSettings.append(element(document, "p", copy("settings.workspaceSettingsUnavailable")));
+  }
 
   const ai = addCard("settings.aiTitle", "settings-card-ai");
   if (!localAi?.configured) ai.append(element(document, "p", copy("settings.aiNotConnected")));

@@ -84,6 +84,7 @@ import { createTimelineController } from "./timeline-controller.mjs";
 import { createWorkspaceProjectsController } from "./workspace-projects-controller.mjs";
 import { createMediaUrl } from "./media-url.mjs";
 import { createAiSettingsController } from "./ai-settings-controller.mjs";
+import { createWorkspaceSettingsController } from "./workspace-settings-controller.mjs";
 import { createAssistantController } from "./assistant-controller.mjs";
 import { createLocalAiProvider } from "./local-ai-provider.mjs";
 import { createToolDrawer } from "./components/tool-drawer.mjs";
@@ -194,6 +195,10 @@ export function createWorkbench({
   const workspaceUi = createWorkspaceUiController({ render: () => render() });
   const uiPreferences = createUiPreferences({ storage });
   const aiSettings = createAiSettingsController({ storage, render: () => render() });
+  const workspaceSettingsController = createWorkspaceSettingsController({
+    bridge,
+    render: () => render()
+  });
   const mediaUrl = createMediaUrl((path, protocol) =>
     globalThis.window?.__TAURI__?.core?.convertFileSrc?.(path, protocol));
   const revisionController = createRevisionController({
@@ -460,6 +465,8 @@ export function createWorkbench({
           if (key === "delivery") void deliveriesController.loadCurrent();
           else if (key === "materials") void assetsController.loadLibrary();
           else void jobsController.load();
+        } else if (key === "settings") {
+          void workspaceSettingsController.load();
         } else {
           render();
         }
@@ -695,6 +702,10 @@ export function createWorkbench({
             model: aiSettings.model,
             configured: aiSettings.configured,
             state: aiSettings.state
+          },
+          workspaceSettings: {
+            state: workspaceSettingsController.state,
+            settings: workspaceSettingsController.settings
           },
           onAiEnabledChange: (value) => aiSettings.setEnabled(value),
           onAiBaseUrlChange: (value) => aiSettings.setBaseUrl(value),
