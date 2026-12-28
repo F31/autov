@@ -62,3 +62,46 @@ fn workspace_settings_default_round_trip_and_invalid_rejection(
     );
     Ok(())
 }
+
+#[test]
+fn workspace_setting_directories_fall_back_when_unavailable(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("settings-paths")?;
+    let existing_dir = workspace.path.join("configured-diagnostics");
+    std::fs::create_dir_all(&existing_dir)?;
+    let existing_pack = workspace.path.join("packs-ok");
+    std::fs::create_dir_all(&existing_pack)?;
+    let not_a_dir = workspace.path.join("not-a-dir");
+    std::fs::write(&not_a_dir, b"file")?;
+    let missing = workspace.path.join("missing-cache");
+    let mut settings = WorkspaceSettings::default();
+    settings.paths.cache_dir = Some(missing.to_string_lossy().into_owned());
+    settings.paths.model_dir = Some(not_a_dir.to_string_lossy().into_owned());
+    settings.paths.diagnostics_dir = Some(existing_dir.to_string_lossy().into_owned());
+    settings.capability_pack_dirs = vec![
+        not_a_dir.to_string_lossy().into_owned(),
+        missing.to_string_lossy().into_owned(),
+        existing_pack.to_string_lossy().into_owned(),
+    ];
+    let resolved = autov_core::settings::resolve_workspace_directories(&settings, &workspace.path)?;
+    assert_eq!(resolved.len(), 3);
+    let cache = &resolved[0];
+    assert!(cache.used_fallback);
+    assert_eq!(
+        cache.effective_path,
+        workspace.path.join(".autov").join("cache")
+    );
+    assert!(cache.effective_path.is_dir());
+    let model = &resolved[1];
+    assert!(model.used_fallback);
+    assert_eq!(
+        model.effective_path,
+        workspace.path.join(".autov").join("models")
+    );
+    let diagnostics = &resolved[2];
+    assert!(!diagnostics.used_fallback);
+    assert_eq!(diagnostics.effective_path, existing_dir);
+    let packs = autov_core::settings::usable_capability_pack_directories(&settings)?;
+    assert_eq!(packs, vec![existing_pack]);
+    Ok(())
+}
