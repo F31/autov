@@ -435,6 +435,216 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
 }
 
 #[test]
+fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("golden-b-author-analysis")?;
+    let service = service(&workspace);
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("examples")
+        .join("golden-b");
+    let video = std::fs::read(fixture.join("lesson.mp4"))?;
+    let srt = std::fs::read_to_string(fixture.join("lesson.zh.srt"))?;
+    assert!(video.len() > 10_000);
+    assert_eq!(&video[4..8], b"ftyp", "fixture must be a real MP4");
+    let source_hash = ContentHash::from_bytes(&video);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-golden-b-lesson")?,
+        content_hash: source_hash.clone(),
+    };
+    {
+        let asset = Asset {
+            asset_id: source.asset_id.clone(),
+            content_hash: source_hash,
+            media_type: "video/mp4".to_owned(),
+            byte_len: video.len() as u64,
+            original_name: Some("lesson.mp4".to_owned()),
+            rights: RightsRecord::default(),
+            created_at_ms: 1_000,
+            kind: AssetKind::SourceAsset,
+        };
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| repositories.content().insert_asset(&asset))?;
+    }
+    let analysis_version = "golden-b-author-1";
+    match service.handle(HostRequest::RegisterAuthorSubtitle(
+        RegisterAuthorSubtitleRequest {
+            analysis_version: analysis_version.to_owned(),
+            source: source.clone(),
+            language: "zh".to_owned(),
+            format: SubtitleFormat::Srt,
+            content: srt,
+        },
+    )) {
+        HostResponse::AnalysisArtifact(Some(record)) => {
+            let AnalysisArtifact::Transcript(transcript) = &record.artifact else {
+                panic!("expected transcript artifact");
+            };
+            assert_eq!(transcript.cues.len(), 4);
+            assert_eq!(transcript.cues[0].text, "第一句：课程目标与核心问题。");
+        }
+        other => panic!("register author subtitle failed: {other:?}"),
+    }
+    let outcome = match service.handle(HostRequest::GenerateClipCandidates(
+        GenerateClipCandidatesRequest {
+            analysis_version: analysis_version.to_owned(),
+            seeds: vec![CandidateSeed {
+                kind: CandidateSeedKind::TimeWindow,
+                range: AnalysisTimeRange {
+                    start_ms: 1_500,
+                    end_ms: 4_300,
+                },
+                label: Some("lesson core".to_owned()),
+            }],
+            candidate_prefix: "golden-b".to_owned(),
+        },
+    )) {
+        HostResponse::ClipCandidateGeneration(outcome) => outcome,
+        other => panic!("generate candidates failed: {other:?}"),
+    };
+    let AnalysisArtifact::ClipCandidateSet(set) = &outcome.record.artifact else {
+        panic!("expected clip candidate set");
+    };
+    assert!(!set.candidates.is_empty());
+    assert!(set
+        .candidates
+        .iter()
+        .all(|candidate| { candidate.review_state == CandidateReviewState::Pending }));
+    let candidate_id = set.candidates[0].candidate_id.clone();
+    let (project_id, initial_revision) = create_project(&service)?;
+    let track_id = TrackId::new("golden-b-clip-track")?;
+    let added = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "golden-b-add-track",
+        vec![CompositionCommand::AddTrack {
+            track: Track {
+                id: track_id.clone(),
+                kind: TrackKind::Overlay,
+                z_order: 0,
+                muted: false,
+                locked: false,
+                items: Vec::new(),
+            },
+        }],
+    )?;
+    let adopted = match service.handle(HostRequest::AdoptClipCandidate(AdoptClipCandidateRequest {
+        project_id: project_id.clone(),
+        base_revision_id: added.revision_id.clone(),
+        idempotency_key: "golden-b-adopt-1".to_owned(),
+        analysis_version: analysis_version.to_owned(),
+        candidate_id,
+        track_id,
+        item_id: TrackItemId::new("golden-b-clip-1")?,
+        timeline_start_ms: 0,
+        actor: "golden-b-e2e".to_owned(),
+    })) {
+        HostResponse::CommandsApplied(result) => result,
+        other => panic!("adopt golden B candidate failed: {other:?}"),
+    };
+    assert_eq!(adopted.parent_revision_id, added.revision_id);
+    match service.handle(HostRequest::RevisionGet {
+        revision_id: adopted.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => {
+            let item = revision.composition.tracks[0]
+                .items
+                .iter()
+                .find(|item| item.id.as_str() == "golden-b-clip-1")
+                .expect("adopted source clip");
+            assert!(item.source_range.is_some());
+        }
+        other => panic!("get adopted revision failed: {other:?}"),
+    }
+    match service.handle(HostRequest::BuildReframePlans(BuildReframePlansRequest {
+        source: source.clone(),
+        analysis_version: analysis_version.to_owned(),
+        source_width: 320,
+        source_height: 180,
+        key_content_regions: vec![KeyContentRegion {
+            kind: VisualContentKind::Person,
+            rect: AnalysisNormalizedRect {
+                x: 0.35,
+                y: 0.1,
+                width: 0.3,
+                height: 0.8,
+            },
+            label: "presenter".to_owned(),
+        }],
+    })) {
+        HostResponse::ReframePlans(set) => {
+            set.validate()?;
+            assert_eq!(set.plans.len(), 2);
+            assert_ne!(set.plans[0].crop.width, set.plans[1].crop.width);
+        }
+        other => panic!("build golden B reframe plans failed: {other:?}"),
+    }
+    let profile = DeliveryProfile {
+        profile_id: "golden-b-profile".to_owned(),
+        version: "1.0.0".to_owned(),
+        width: 1_920,
+        height: 1_080,
+        fps_num: 30,
+        fps_den: 1,
+        container: "mp4".to_owned(),
+        video_codec: "h264".to_owned(),
+        audio_codec: Some("aac".to_owned()),
+        subtitle_policy: SubtitlePolicy::Required,
+        subtitle_format: Some("srt".to_owned()),
+        cover_required: false,
+        cover_width: None,
+        cover_height: None,
+    };
+    match service.handle(HostRequest::SaveDeliveryProfile(profile.clone())) {
+        HostResponse::DeliveryProfile(Some(saved)) => assert_eq!(saved, profile),
+        other => panic!("save golden B profile failed: {other:?}"),
+    }
+    for (id, variant_id, aspect, width, height) in [
+        (
+            "golden-b-delivery-landscape",
+            "landscape",
+            ReframeAspect::Landscape16x9,
+            None,
+            None,
+        ),
+        (
+            "golden-b-delivery-portrait",
+            "portrait",
+            ReframeAspect::Portrait9x16,
+            Some(1_080),
+            Some(1_920),
+        ),
+    ] {
+        let revision = match service.handle(HostRequest::CreateDeliveryRevision(
+            CreateDeliveryRevisionRequest {
+                delivery_revision_id: id.to_owned(),
+                project_id: project_id.clone(),
+                revision_id: adopted.revision_id.clone(),
+                profile_id: profile.profile_id.clone(),
+                profile_version: profile.version.clone(),
+                variant: DeliveryVariantOverride {
+                    variant_id: variant_id.to_owned(),
+                    aspect,
+                    width,
+                    height,
+                    subtitle_policy: None,
+                    cover_required: None,
+                },
+            },
+        )) {
+            HostResponse::DeliveryRevision(Some(revision)) => revision,
+            other => panic!("create golden B delivery revision failed: {other:?}"),
+        };
+        assert_eq!(revision.revision_id, adopted.revision_id);
+        assert_eq!(revision.status, DeliveryRevisionStatus::Pending);
+        assert_eq!(revision.aspect, aspect);
+    }
+    Ok(())
+}
+
+#[test]
 fn component_pack_lifecycle_host_api_requires_trusted_client(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("component-pack-lifecycle-api")?;
