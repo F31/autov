@@ -9,16 +9,19 @@
    ```powershell
    cargo build --locked --release -p autov-app --bin autov-mcp
    ```
-2. 将 `target/release` 加入 PATH，或在 [cordis.patch.yml](cordis.patch.yml)
-   中把 `command` 改成 `autov-mcp.exe` 的绝对路径。
-3. 按本机工作区修改 `--workspace` 参数；当前模板是
-   `E:/projects/autov`。
+2. 当前已安装的本机模板在 [cordis.patch.yml](cordis.patch.yml) 中
+   使用 `E:/projects/autov/target/release/autov-mcp.exe` 绝对路径；
+   其他环境请按本机路径修改。
+3. 当前模板 workspace 是 `E:/projects/autov/target/dsh-autov-workspace`；
+   其他环境请按本机路径修改。
+4. 若 Provider 需要 ffmpeg，在 `env` 中提供 `AUTOV_FFMPEG` 与
+   `AUTOV_FFPROBE` 绝对路径（当前模板指向本机 WinGet ffmpeg）。
 
 ## 安装边界
 
-当前仓库只提供 bundle 模板与验证说明；开发过程**未**自动安装或修改
-DSH 当前 profile。安装应由用户通过 DSH plugin manager 或宿主受控流程执行。
-安装成功后，宿主应能看到 `mcp__autov__*` 工具并完成 MCP initialize。
+2026-12-28 已获用户授权，将本目录 bundle 安装到当前桌面 DSH profile，
+并实际验证 `mcp__autov__*` 工具。其他环境仍需通过 DSH plugin manager
+安装；仓库默认不自动修改 profile。
 
 ## 使用约束
 
