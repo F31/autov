@@ -1168,6 +1168,35 @@ impl HostService {
                     )?,
                 )))
             }
+            HostRequest::InstallHostSkill(request) => {
+                let mut uow = self.open_uow()?;
+                let installed =
+                    autov_core::host_skills::install_host_skill(&mut uow, request.skill)?;
+                Ok(HostResponse::HostSkill(Some(installed)))
+            }
+            HostRequest::GetHostSkill { skill_id, version } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::HostSkill(
+                    autov_core::host_skills::get_host_skill(&mut uow, &skill_id, &version)?,
+                ))
+            }
+            HostRequest::ListHostSkills => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::HostSkills(
+                    autov_core::host_skills::list_host_skills(&mut uow)?,
+                ))
+            }
+            HostRequest::SetHostSkillLifecycle(request) => {
+                let mut uow = self.open_uow()?;
+                let updated = autov_core::host_skills::transition_host_skill_lifecycle(
+                    &mut uow,
+                    &request.skill_id,
+                    &request.version,
+                    request.state,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::HostSkill(Some(updated)))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
@@ -2013,6 +2042,8 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::RegisterKnowledgePack(_)
             | HostRequest::RegisterComponentPack(_)
             | HostRequest::SetComponentPackLifecycle(_)
+            | HostRequest::InstallHostSkill(_)
+            | HostRequest::SetHostSkillLifecycle(_)
             | HostRequest::RegisterPackDocument(_)
             | HostRequest::RevokeKnowledgeEntry(_)
             | HostRequest::AddContentRetentionRoot(_)

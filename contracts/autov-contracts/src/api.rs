@@ -182,6 +182,20 @@ pub struct SetComponentPackLifecycleRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct InstallHostSkillRequest {
+    pub skill: crate::pack_lifecycle::HostSkillInstallRecord,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetHostSkillLifecycleRequest {
+    pub skill_id: String,
+    pub version: String,
+    pub state: crate::pack_lifecycle::CapabilityPackLifecycleState,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RegisterPackDocumentRequest {
     pub kind: PackDocumentKind,
     pub source_path: String,
@@ -465,6 +479,13 @@ pub enum HostRequest {
     ListAssets,
     RegisterComponentPack(RegisterComponentPackRequest),
     SetComponentPackLifecycle(SetComponentPackLifecycleRequest),
+    InstallHostSkill(InstallHostSkillRequest),
+    GetHostSkill {
+        skill_id: String,
+        version: String,
+    },
+    ListHostSkills,
+    SetHostSkillLifecycle(SetHostSkillLifecycleRequest),
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -586,6 +607,8 @@ pub enum HostResponse {
     Assets(Vec<Asset>),
     ComponentPack(Option<RegisteredComponentPack>),
     ComponentPacks(Vec<RegisteredComponentPack>),
+    HostSkill(Option<crate::pack_lifecycle::HostSkillInstallRecord>),
+    HostSkills(Vec<crate::pack_lifecycle::HostSkillInstallRecord>),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

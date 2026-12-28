@@ -1,7 +1,8 @@
 use autov_app::service::HostService;
 use autov_contracts::api::{
-    CreateProductionPlanRequest, HostRequest, HostResponse, PreviewComponentDetachRequest,
-    RegisterComponentPackRequest, SetComponentPackLifecycleRequest,
+    CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
+    PreviewComponentDetachRequest, RegisterComponentPackRequest, SetComponentPackLifecycleRequest,
+    SetHostSkillLifecycleRequest,
 };
 use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
@@ -582,6 +583,65 @@ fn host_skill_install_persists_and_conflicts_on_changed_content(
         autov_core::host_skills::list_host_skills(&mut uow)?.len(),
         1
     );
+    Ok(())
+}
+
+#[test]
+fn host_skill_api_is_trusted_and_persists_lifecycle() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("host-skill-api")?;
+    let service = service(&workspace);
+    let skill = HostSkillInstallRecord::install(
+        "skill-api".to_owned(),
+        "1.0.0".to_owned(),
+        ContentHash::from_bytes(b"skill-api-content"),
+        CapabilityPackSupplyChain {
+            license_identifier: "Apache-2.0".to_owned(),
+            license_notice: None,
+            sbom_hash: ContentHash::from_bytes(b"skill-api-sbom"),
+        },
+        1_000,
+    )?;
+    let install_request = HostRequest::InstallHostSkill(InstallHostSkillRequest {
+        skill: skill.clone(),
+    });
+    match service.handle_for_client(
+        install_request.clone(),
+        Some(Path::new("C:/untrusted/autov-approve.exe")),
+    ) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AuthorizationRequired),
+        other => panic!("untrusted skill install must be rejected: {other:?}"),
+    }
+    match service.handle_for_client(install_request, Some(Path::new(&std::env::current_exe()?))) {
+        HostResponse::HostSkill(Some(installed)) => {
+            assert_eq!(installed.skill_id, "skill-api");
+            assert_eq!(installed.state, CapabilityPackLifecycleState::Enabled);
+        }
+        other => panic!("trusted skill install failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetHostSkill {
+        skill_id: "skill-api".to_owned(),
+        version: "1.0.0".to_owned(),
+    }) {
+        HostResponse::HostSkill(Some(found)) => assert_eq!(found, skill),
+        other => panic!("host skill not found: {other:?}"),
+    }
+    match service.handle(HostRequest::ListHostSkills) {
+        HostResponse::HostSkills(skills) => assert_eq!(skills.len(), 1),
+        other => panic!("unexpected host skill list: {other:?}"),
+    }
+    match service.handle_for_client(
+        HostRequest::SetHostSkillLifecycle(SetHostSkillLifecycleRequest {
+            skill_id: "skill-api".to_owned(),
+            version: "1.0.0".to_owned(),
+            state: CapabilityPackLifecycleState::Disabled,
+        }),
+        Some(Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::HostSkill(Some(disabled)) => {
+            assert_eq!(disabled.state, CapabilityPackLifecycleState::Disabled)
+        }
+        other => panic!("trusted host skill disable failed: {other:?}"),
+    }
     Ok(())
 }
 
