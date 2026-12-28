@@ -17,15 +17,20 @@ test("jobs controller loads, cancels, reloads and toggles real result details", 
       return "requested";
     },
     async getJobResult({ jobId }) {
-      return { job: { job_id: jobId }, artifacts: [{ artifact: { artifact_id: "art-1" } }] };
-    }
+      return {
+        job: { job_id: jobId },
+        artifacts: [{ artifact: { artifact_id: "art-1" } }],
+      };
+    },
   };
   const controller = createJobsController({
     bridge,
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
   });
   await controller.load();
   assert.equal(controller.state, "ready");

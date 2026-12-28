@@ -6,12 +6,18 @@ import { element } from "../dom.mjs";
  * no element rather than a fake placeholder image.
  */
 export function mediaPreviewKind(mediaType) {
-  if (["image/png", "image/jpeg", "image/gif", "image/webp"].includes(mediaType)) return "img";
+  if (
+    ["image/png", "image/jpeg", "image/gif", "image/webp"].includes(mediaType)
+  )
+    return "img";
   if (["video/mp4", "video/webm"].includes(mediaType)) return "video";
   return null;
 }
 
-export function appendMediaPreview(parent, { document, copy, mediaType, contentHash, mediaUrl }) {
+export function appendMediaPreview(
+  parent,
+  { document, copy, mediaType, contentHash, mediaUrl },
+) {
   const kind = mediaPreviewKind(mediaType);
   const url = typeof mediaUrl === "function" ? mediaUrl(contentHash) : null;
   if (!kind || !url) return false;
@@ -25,7 +31,10 @@ export function appendMediaPreview(parent, { document, copy, mediaType, contentH
     node.controls = true;
     node.preload = "metadata";
     node.setAttribute("playsinline", "");
-    node.setAttribute("aria-label", copy("materials.previewLabel", { type: mediaType }));
+    node.setAttribute(
+      "aria-label",
+      copy("materials.previewLabel", { type: mediaType }),
+    );
   }
   parent.append(node);
   return true;

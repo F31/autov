@@ -12,7 +12,7 @@ export function createPlaybackController({
   render,
   setIntervalImpl = globalThis.setInterval,
   clearIntervalImpl = globalThis.clearInterval,
-  intervalMs = 250
+  intervalMs = 250,
 }) {
   let timer = null;
   let refs = null;
@@ -50,7 +50,8 @@ export function createPlaybackController({
         current.timecode.textContent = `${formatTimecode(next)} / ${formatTimecode(current.totalMs)}`;
       }
       if (current.scrub) current.scrub.value = String(next / 1000);
-      const playheadSpanMs = current.playheadSpanMs > 0 ? current.playheadSpanMs : current.totalMs;
+      const playheadSpanMs =
+        current.playheadSpanMs > 0 ? current.playheadSpanMs : current.totalMs;
       if (Array.isArray(current.playheads) && playheadSpanMs > 0) {
         const left = `${(Math.min(1, next / playheadSpanMs) * 100).toFixed(3)}%`;
         for (const playhead of current.playheads) {
@@ -90,6 +91,6 @@ export function createPlaybackController({
     toggle,
     stop,
     reset,
-    destroy
+    destroy,
   };
 }

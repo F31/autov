@@ -9,7 +9,7 @@ export function createDeliveryReviewController({
   render,
   getScope,
   reloadDeliveries,
-  reloadAllDeliveries
+  reloadAllDeliveries,
 }) {
   let notes = {};
   let state = "idle";
@@ -31,13 +31,16 @@ export function createDeliveryReviewController({
         actorId,
         jobId: report.job_id,
         decision,
-        note: note || null
+        note: note || null,
       });
       state = decision === "accept" ? "accepted" : "rejected";
       if (getScope() === "all") await reloadAllDeliveries();
       else await reloadDeliveries();
     } catch (error) {
-      state = error?.code === "authorization_required" ? "approvalRequired" : "failed";
+      state =
+        error?.code === "authorization_required"
+          ? "approvalRequired"
+          : "failed";
     }
     render();
   }
@@ -60,6 +63,6 @@ export function createDeliveryReviewController({
     },
     setNote,
     review,
-    reset
+    reset,
   };
 }

@@ -14,7 +14,7 @@ function goalDraftFromGoal(goal) {
     audience: goal?.audience ?? "",
     style: goal?.style ?? "",
     narrationEnabled: goal?.narration_enabled ?? null,
-    subtitleEnabled: goal?.subtitle_enabled ?? null
+    subtitleEnabled: goal?.subtitle_enabled ?? null,
   };
 }
 
@@ -22,7 +22,9 @@ function parseFps(raw) {
   if (String(raw ?? "").trim() === "") return null;
   const value = Number(raw);
   if (!Number.isFinite(value) || value <= 0) return null;
-  return Number.isInteger(value) ? { num: value, den: 1 } : { num: Math.round(value * 1000), den: 1000 };
+  return Number.isInteger(value)
+    ? { num: value, den: 1 }
+    : { num: Math.round(value * 1000), den: 1000 };
 }
 
 function parsePositiveInt(raw) {
@@ -35,7 +37,11 @@ function parseDuration(raw) {
   if (String(raw ?? "").trim() === "") return null;
   const value = Number(raw);
   if (!Number.isFinite(value) || value <= 0) return null;
-  return { ticks: Math.round(value * 1000), timebase_num: 1, timebase_den: 1000 };
+  return {
+    ticks: Math.round(value * 1000),
+    timebase_num: 1,
+    timebase_den: 1000,
+  };
 }
 
 /**
@@ -49,7 +55,7 @@ export function createProjectOperationsController({
   copy,
   getProjects,
   reloadProjects,
-  onCreated
+  onCreated,
 }) {
   let query = "";
   let stateFilter = "all";
@@ -126,7 +132,7 @@ export function createProjectOperationsController({
         actorId,
         projectId: project.projectId,
         expectedMetadataVersion: project.metadataVersion,
-        name
+        name,
       });
       actionState = "renamed";
       renameProjectId = null;
@@ -144,7 +150,7 @@ export function createProjectOperationsController({
       await bridge.forkProject({
         actorId,
         projectId: project.projectId,
-        name: `${project.name}${copy("projects.copySuffix")}`
+        name: `${project.name}${copy("projects.copySuffix")}`,
       });
       actionState = "copied";
       await reloadProjects();
@@ -161,11 +167,14 @@ export function createProjectOperationsController({
         actorId,
         projectId: project.projectId,
         expectedMetadataVersion: project.metadataVersion,
-        targetState
+        targetState,
       });
-      actionState = targetState === "archived"
-        ? "archived"
-        : targetState === "recycled" ? "recycled" : "restored";
+      actionState =
+        targetState === "archived"
+          ? "archived"
+          : targetState === "recycled"
+            ? "recycled"
+            : "restored";
       await reloadProjects();
     } catch {
       actionState = "failed";
@@ -201,9 +210,15 @@ export function createProjectOperationsController({
     const width = parsePositiveInt(goalDraft.width);
     const height = parsePositiveInt(goalDraft.height);
     const duration = parseDuration(goalDraft.targetDuration);
-    const rawInvalid = (field, raw) => String(raw ?? "").trim() !== "" && field === null;
-    if (!title || rawInvalid(fps, goalDraft.fps) || rawInvalid(width, goalDraft.width)
-      || rawInvalid(height, goalDraft.height) || rawInvalid(duration, goalDraft.targetDuration)) {
+    const rawInvalid = (field, raw) =>
+      String(raw ?? "").trim() !== "" && field === null;
+    if (
+      !title ||
+      rawInvalid(fps, goalDraft.fps) ||
+      rawInvalid(width, goalDraft.width) ||
+      rawInvalid(height, goalDraft.height) ||
+      rawInvalid(duration, goalDraft.targetDuration)
+    ) {
       goalState = "invalid";
       goalErrorKey = "briefWorkspace.invalid";
       render();
@@ -219,7 +234,9 @@ export function createProjectOperationsController({
         expectedMetadataVersion: project.metadataVersion,
         goal: {
           title,
-          description: goalDraft.description.trim() ? goalDraft.description : null,
+          description: goalDraft.description.trim()
+            ? goalDraft.description
+            : null,
           target_fps: fps,
           target_width: width,
           target_height: height,
@@ -227,11 +244,13 @@ export function createProjectOperationsController({
           audience: goalDraft.audience.trim() ? goalDraft.audience : null,
           style: goalDraft.style.trim() ? goalDraft.style : null,
           narration_enabled: goalDraft.narrationEnabled,
-          subtitle_enabled: goalDraft.subtitleEnabled
-        }
+          subtitle_enabled: goalDraft.subtitleEnabled,
+        },
       });
       await reloadProjects();
-      const refreshed = getProjects().find((item) => item.projectId === project.projectId);
+      const refreshed = getProjects().find(
+        (item) => item.projectId === project.projectId,
+      );
       goalDraft = goalDraftFromGoal(refreshed?.goal ?? goalDraft);
       goalProjectId = project.projectId;
       goalState = "saved";
@@ -257,13 +276,16 @@ export function createProjectOperationsController({
       const result = await bridge.createProject({
         actorId,
         name,
-        goal: { title: name }
+        goal: { title: name },
       });
       newProjectName = "";
       newProjectState = "created";
       await reloadProjects();
-      const createdId = result?.project?.project_id ?? result?.project?.projectId ?? null;
-      const created = getProjects().find((project) => project.projectId === createdId);
+      const createdId =
+        result?.project?.project_id ?? result?.project?.projectId ?? null;
+      const created = getProjects().find(
+        (project) => project.projectId === createdId,
+      );
       if (created) {
         onCreated(created);
         return;
@@ -287,18 +309,42 @@ export function createProjectOperationsController({
   }
 
   return {
-    get query() { return query; },
-    get stateFilter() { return stateFilter; },
-    get draftsOnly() { return draftsOnly; },
-    get viewMode() { return viewMode; },
-    get newProjectName() { return newProjectName; },
-    get newProjectState() { return newProjectState; },
-    get actionState() { return actionState; },
-    get renameProjectId() { return renameProjectId; },
-    get renameProjectValue() { return renameProjectValue; },
-    get goalDraft() { return goalDraft; },
-    get goalState() { return goalState; },
-    get goalErrorKey() { return goalErrorKey; },
+    get query() {
+      return query;
+    },
+    get stateFilter() {
+      return stateFilter;
+    },
+    get draftsOnly() {
+      return draftsOnly;
+    },
+    get viewMode() {
+      return viewMode;
+    },
+    get newProjectName() {
+      return newProjectName;
+    },
+    get newProjectState() {
+      return newProjectState;
+    },
+    get actionState() {
+      return actionState;
+    },
+    get renameProjectId() {
+      return renameProjectId;
+    },
+    get renameProjectValue() {
+      return renameProjectValue;
+    },
+    get goalDraft() {
+      return goalDraft;
+    },
+    get goalState() {
+      return goalState;
+    },
+    get goalErrorKey() {
+      return goalErrorKey;
+    },
     setQuery,
     clearQuery,
     setStateFilter,
@@ -316,6 +362,6 @@ export function createProjectOperationsController({
     syncGoal,
     setGoalField,
     saveGoal,
-    resetForProjectSwitch
+    resetForProjectSwitch,
   };
 }

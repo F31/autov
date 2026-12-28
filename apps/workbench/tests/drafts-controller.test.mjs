@@ -11,20 +11,26 @@ function makeDeps(overrides = {}) {
   let hostDrafts = [];
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
   const bridge = {
-    async listEditingDrafts() { return hostDrafts; },
+    async listEditingDrafts() {
+      return hostDrafts;
+    },
     async saveDraft(request) {
       calls.push(request);
-      if (overrides.saveFails) throw overrides.saveError ?? new Error("save failed");
-      hostDrafts = [{
-        draft_id: "draft-1",
-        draft_seq: request.expectedSeq + 1,
-        kind: "script",
-        target: { kind: "project_root" },
-        base_revision_id: request.baseRevisionId,
-        payload: request.payload
-      }];
-      if (overrides.savePersistsThenFails) throw overrides.saveError ?? new Error("response lost");
-    }
+      if (overrides.saveFails)
+        throw overrides.saveError ?? new Error("save failed");
+      hostDrafts = [
+        {
+          draft_id: "draft-1",
+          draft_seq: request.expectedSeq + 1,
+          kind: "script",
+          target: { kind: "project_root" },
+          base_revision_id: request.baseRevisionId,
+          payload: request.payload,
+        },
+      ];
+      if (overrides.savePersistsThenFails)
+        throw overrides.saveError ?? new Error("response lost");
+    },
   };
   const controller = createDraftsController({
     bridge,
@@ -33,14 +39,24 @@ function makeDeps(overrides = {}) {
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId,
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
     requestNonce: () => `nonce-${++nonce}`,
-    readRecoveryCopy: (_storage, _actor, projectId) => recovery.get(projectId) ?? null,
-    writeRecoveryCopy: (_storage, _actor, projectId, value) => recovery.set(projectId, value),
-    clearRecoveryCopy: (_storage, _actor, projectId) => recovery.delete(projectId)
-    ,
-    schedule: (fn) => { timerId += 1; timers.set(timerId, fn); return timerId; },
-    cancelSchedule: (id) => { timers.delete(id); }
+    readRecoveryCopy: (_storage, _actor, projectId) =>
+      recovery.get(projectId) ?? null,
+    writeRecoveryCopy: (_storage, _actor, projectId, value) =>
+      recovery.set(projectId, value),
+    clearRecoveryCopy: (_storage, _actor, projectId) =>
+      recovery.delete(projectId),
+    schedule: (fn) => {
+      timerId += 1;
+      timers.set(timerId, fn);
+      return timerId;
+    },
+    cancelSchedule: (id) => {
+      timers.delete(id);
+    },
   });
   return {
     controller,
@@ -48,25 +64,29 @@ function makeDeps(overrides = {}) {
     calls,
     context,
     timers,
-    setHostDrafts: (next) => { hostDrafts = next; },
+    setHostDrafts: (next) => {
+      hostDrafts = next;
+    },
     runScheduled: () => {
       const fns = [...timers.values()];
       timers.clear();
       for (const fn of fns) fn();
-    }
+    },
   };
 }
 
 test("drafts controller backfills host draft, saves with expected seq and clears recovery", async () => {
   const { controller, recovery, calls, context, setHostDrafts } = makeDeps();
-  setHostDrafts([{
-    draft_id: "draft-old",
-    draft_seq: 3,
-    kind: "script",
-    target: { kind: "project_root" },
-    base_revision_id: "r6",
-    payload: { text: "Host text" }
-  }]);
+  setHostDrafts([
+    {
+      draft_id: "draft-old",
+      draft_seq: 3,
+      kind: "script",
+      target: { kind: "project_root" },
+      base_revision_id: "r6",
+      payload: { text: "Host text" },
+    },
+  ]);
   await controller.load();
   assert.equal(controller.text, "Host text");
   assert.equal(controller.saveState, "saved");
@@ -89,7 +109,11 @@ test("drafts controller backfills host draft, saves with expected seq and clears
   controller.reset();
   context.projectId = "p2";
   context.revisionId = "r8";
-  recovery.set("p2", { text: "Recovered locally", baseRevisionId: "r8", savedAtMs: 1 });
+  recovery.set("p2", {
+    text: "Recovered locally",
+    baseRevisionId: "r8",
+    savedAtMs: 1,
+  });
   setHostDrafts([]);
   await controller.load();
   assert.equal(controller.text, "Recovered locally");
@@ -102,7 +126,9 @@ test("drafts controller backfills host draft, saves with expected seq and clears
 });
 
 test("drafts controller keeps input and recovery copy when Host save fails", async () => {
-  const { controller, recovery, context, calls } = makeDeps({ saveFails: true });
+  const { controller, recovery, context, calls } = makeDeps({
+    saveFails: true,
+  });
   context.projectId = "p1";
   controller.input("Keep me");
   await controller.save();
@@ -113,7 +139,9 @@ test("drafts controller keeps input and recovery copy when Host save fails", asy
 });
 
 test("drafts controller reconciles a lost receipt when Host persisted the same draft", async () => {
-  const { controller, recovery, calls } = makeDeps({ savePersistsThenFails: true });
+  const { controller, recovery, calls } = makeDeps({
+    savePersistsThenFails: true,
+  });
   controller.input("Persisted despite lost response");
   await controller.save();
   assert.equal(calls.length, 1);
@@ -121,7 +149,10 @@ test("drafts controller reconciles a lost receipt when Host persisted the same d
   assert.equal(controller.saveErrorKey, null);
   assert.equal(controller.text, "Persisted despite lost response");
   assert.equal(controller.drafts.length, 1);
-  assert.equal(controller.drafts[0].payload.text, "Persisted despite lost response");
+  assert.equal(
+    controller.drafts[0].payload.text,
+    "Persisted despite lost response",
+  );
   assert.equal(controller.drafts[0].base_revision_id, "r7");
   assert.equal(recovery.has("p1"), false);
 });
@@ -152,32 +183,42 @@ test("drafts controller invalidates an in-flight receipt when input changes", as
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
   const controller = createDraftsController({
     bridge: {
-      async listEditingDrafts() { return hostDrafts; },
+      async listEditingDrafts() {
+        return hostDrafts;
+      },
       async saveDraft(request) {
         requests.push(request);
         requestCount += 1;
-        if (requestCount === 1) await new Promise((resolve) => { resolveFirst = resolve; });
-        hostDrafts = [{
-          draft_id: "draft-1",
-          draft_seq: request.expectedSeq + 1,
-          kind: "script",
-          target: { kind: "project_root" },
-          base_revision_id: request.baseRevisionId,
-          payload: request.payload
-        }];
-      }
+        if (requestCount === 1)
+          await new Promise((resolve) => {
+            resolveFirst = resolve;
+          });
+        hostDrafts = [
+          {
+            draft_id: "draft-1",
+            draft_seq: request.expectedSeq + 1,
+            kind: "script",
+            target: { kind: "project_root" },
+            base_revision_id: request.baseRevisionId,
+            payload: request.payload,
+          },
+        ];
+      },
     },
     actorId: "alice",
     storage: {},
     render: () => {},
     getContext: () => context,
     isCurrentResponse: () => true,
-    requestNonce: (() => { let n = 0; return () => `n${++n}`; })(),
+    requestNonce: (() => {
+      let n = 0;
+      return () => `n${++n}`;
+    })(),
     readRecoveryCopy: () => null,
     writeRecoveryCopy: () => {},
     clearRecoveryCopy: () => {},
     schedule: () => 1,
-    cancelSchedule: () => {}
+    cancelSchedule: () => {},
   });
   controller.input("First");
   const first = controller.flush();
@@ -193,8 +234,13 @@ test("drafts controller invalidates an in-flight receipt when input changes", as
 });
 
 test("drafts controller classifies concurrent draft conflict and storage failure without dropping input", async () => {
-  const conflict = Object.assign(new Error("seq mismatch"), { code: "draft_conflict" });
-  const { controller, calls } = makeDeps({ saveFails: true, saveError: conflict });
+  const conflict = Object.assign(new Error("seq mismatch"), {
+    code: "draft_conflict",
+  });
+  const { controller, calls } = makeDeps({
+    saveFails: true,
+    saveError: conflict,
+  });
   controller.input("my copy");
   await controller.save();
   assert.equal(controller.saveState, "failed");
@@ -211,7 +257,9 @@ test("drafts controller classifies concurrent draft conflict and storage failure
   second.controller.input("retry text");
   assert.equal(second.controller.saveErrorKey, null);
 
-  const readOnlyError = Object.assign(new Error("read only"), { code: "project_read_only" });
+  const readOnlyError = Object.assign(new Error("read only"), {
+    code: "project_read_only",
+  });
   const readOnly = makeDeps({ saveFails: true, saveError: readOnlyError });
   readOnly.controller.input("archived input still here");
   await readOnly.controller.save();
@@ -249,17 +297,25 @@ test("drafts flush skips redundant saves after the latest text is already saved"
 });
 
 test("drafts controller refreshes the Host sequence after a conflict and then saves the kept input", async () => {
-  const conflict = Object.assign(new Error("seq mismatch"), { code: "draft_conflict" });
+  const conflict = Object.assign(new Error("seq mismatch"), {
+    code: "draft_conflict",
+  });
   const overrides = { saveFails: true, saveError: conflict };
   const { controller, recovery, calls, setHostDrafts } = makeDeps(overrides);
   controller.input("my copy");
   await controller.save();
   assert.equal(controller.saveState, "failed");
   assert.equal(controller.saveErrorKey, "drafts.errorConflict");
-  setHostDrafts([{
-    draft_id: "draft-1", draft_seq: 4, kind: "script", target: { kind: "project_root" },
-    base_revision_id: "r7", payload: { text: "other window text" }
-  }]);
+  setHostDrafts([
+    {
+      draft_id: "draft-1",
+      draft_seq: 4,
+      kind: "script",
+      target: { kind: "project_root" },
+      base_revision_id: "r7",
+      payload: { text: "other window text" },
+    },
+  ]);
   overrides.saveFails = false;
   await controller.load();
   assert.equal(controller.drafts[0].draft_seq, 4);

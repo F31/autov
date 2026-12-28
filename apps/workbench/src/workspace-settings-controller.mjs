@@ -1,4 +1,7 @@
-export function createWorkspaceSettingsController({ bridge = null, render = () => {} } = {}) {
+export function createWorkspaceSettingsController({
+  bridge = null,
+  render = () => {},
+} = {}) {
   let state = "idle";
   let settings = null;
 
@@ -22,8 +25,12 @@ export function createWorkspaceSettingsController({ bridge = null, render = () =
   }
 
   return {
-    get state() { return state; },
-    get settings() { return settings; },
-    load
+    get state() {
+      return state;
+    },
+    get settings() {
+      return settings;
+    },
+    load,
   };
 }

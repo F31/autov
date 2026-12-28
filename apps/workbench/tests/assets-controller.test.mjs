@@ -10,17 +10,33 @@ test("assets controller searches, filters, loads references and attaches/detache
   const bridge = {
     async searchAssetLibrary({ projectId, query, includeUnavailable }) {
       searchArgs.push({ projectId, query, includeUnavailable });
-      return [{ asset: { asset_id: "asset-1", content_hash: "hash-1" }, available: true }];
+      return [
+        {
+          asset: { asset_id: "asset-1", content_hash: "hash-1" },
+          available: true,
+        },
+      ];
     },
-    async listProjectAssets() { return references; },
+    async listProjectAssets() {
+      return references;
+    },
     async attachAsset(args) {
       attachArgs.push({ kind: "attach", ...args });
-      references = [{ reference: { asset_id: args.assetId, content_hash: args.contentHash, purpose: args.purpose }, available: true }];
+      references = [
+        {
+          reference: {
+            asset_id: args.assetId,
+            content_hash: args.contentHash,
+            purpose: args.purpose,
+          },
+          available: true,
+        },
+      ];
     },
     async detachAsset(args) {
       attachArgs.push({ kind: "detach", ...args });
       references = [];
-    }
+    },
   };
   let nonce = 0;
   const controller = createAssetsController({
@@ -29,13 +45,19 @@ test("assets controller searches, filters, loads references and attaches/detache
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId,
-    requestNonce: () => `nonce-${++nonce}`
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
+    requestNonce: () => `nonce-${++nonce}`,
   });
   await controller.loadLibrary();
   assert.equal(controller.libraryState, "ready");
   assert.equal(controller.library[0].asset.asset_id, "asset-1");
-  assert.deepEqual(searchArgs[0], { projectId: "p1", query: "", includeUnavailable: true });
+  assert.deepEqual(searchArgs[0], {
+    projectId: "p1",
+    query: "",
+    includeUnavailable: true,
+  });
   controller.setQuery("clip");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(searchArgs[1].query, "clip");
@@ -77,27 +99,67 @@ test("assets controller caches only real thumbnail representations from asset de
   const bridge = {
     async searchAssetLibrary() {
       return [
-        { asset: { asset_id: "image-1", media_type: "image/png", content_hash: "a".repeat(64) }, available: true },
-        { asset: { asset_id: "audio-1", media_type: "audio/mpeg", content_hash: "c".repeat(64) }, available: true },
-        { asset: { asset_id: "image-no-thumb", media_type: "image/jpeg", content_hash: "d".repeat(64) }, available: true },
-        { asset: { asset_id: "broken", media_type: "video/mp4", content_hash: "e".repeat(64) }, available: true }
+        {
+          asset: {
+            asset_id: "image-1",
+            media_type: "image/png",
+            content_hash: "a".repeat(64),
+          },
+          available: true,
+        },
+        {
+          asset: {
+            asset_id: "audio-1",
+            media_type: "audio/mpeg",
+            content_hash: "c".repeat(64),
+          },
+          available: true,
+        },
+        {
+          asset: {
+            asset_id: "image-no-thumb",
+            media_type: "image/jpeg",
+            content_hash: "d".repeat(64),
+          },
+          available: true,
+        },
+        {
+          asset: {
+            asset_id: "broken",
+            media_type: "video/mp4",
+            content_hash: "e".repeat(64),
+          },
+          available: true,
+        },
       ];
     },
     async getAsset({ assetId }) {
       assetCalls.push(assetId);
       if (assetId === "broken") throw new Error("detail unavailable");
       if (assetId === "image-no-thumb") {
-        return { representations: [{ representation_kind: "original", content_hash: "d".repeat(64), media_type: "image/jpeg" }] };
+        return {
+          representations: [
+            {
+              representation_kind: "original",
+              content_hash: "d".repeat(64),
+              media_type: "image/jpeg",
+            },
+          ],
+        };
       }
       return {
-        representations: [{
-          representation_kind: "thumbnail",
-          content_hash: thumbnailHash,
-          media_type: "image/png"
-        }]
+        representations: [
+          {
+            representation_kind: "thumbnail",
+            content_hash: thumbnailHash,
+            media_type: "image/png",
+          },
+        ],
       };
     },
-    async listProjectAssets() { return []; }
+    async listProjectAssets() {
+      return [];
+    },
   };
   const controller = createAssetsController({
     bridge,
@@ -105,14 +167,16 @@ test("assets controller caches only real thumbnail representations from asset de
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId,
-    requestNonce: () => "nonce"
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
+    requestNonce: () => "nonce",
   });
   await controller.loadLibrary();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(assetCalls, ["image-1", "image-no-thumb", "broken"]);
   assert.deepEqual(controller.thumbnails, {
-    "image-1": { content_hash: thumbnailHash, media_type: "image/png" }
+    "image-1": { content_hash: thumbnailHash, media_type: "image/png" },
   });
   controller.reset();
   assert.deepEqual(controller.thumbnails, {});

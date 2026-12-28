@@ -9,15 +9,21 @@ test("playback controller ticks transport refs, stops at end and restarts from z
   let intervalMs = null;
   const controller = createPlaybackController({
     getPlayheadMs: () => playhead,
-    setPlayheadMs: (value) => { playhead = value; },
+    setPlayheadMs: (value) => {
+      playhead = value;
+    },
     copy: (key, params) => `${key}:${params.current}/${params.total}`,
-    render: () => { rendered += 1; },
+    render: () => {
+      rendered += 1;
+    },
     setIntervalImpl: (fn, ms) => {
       timerFn = fn;
       intervalMs = ms;
       return 42;
     },
-    clearIntervalImpl: () => { timerFn = null; }
+    clearIntervalImpl: () => {
+      timerFn = null;
+    },
   });
   const timecode = { textContent: "" };
   const scrub = { value: "0" };
@@ -50,20 +56,33 @@ test("playback ticks move timeline playhead refs without rebuilding the DOM", ()
   let timerFn = null;
   const controller = createPlaybackController({
     getPlayheadMs: () => playhead,
-    setPlayheadMs: (value) => { playhead = value; },
+    setPlayheadMs: (value) => {
+      playhead = value;
+    },
     copy: (key, params) => `${key}:${params.current}/${params.total}`,
-    render: () => { rendered += 1; },
-    setIntervalImpl: (fn) => { timerFn = fn; return 7; },
-    clearIntervalImpl: () => { timerFn = null; }
+    render: () => {
+      rendered += 1;
+    },
+    setIntervalImpl: (fn) => {
+      timerFn = fn;
+      return 7;
+    },
+    clearIntervalImpl: () => {
+      timerFn = null;
+    },
   });
   const moves = [];
-  const playheadRef = { setAttribute(name, value) { moves.push([name, value]); } };
+  const playheadRef = {
+    setAttribute(name, value) {
+      moves.push([name, value]);
+    },
+  };
   controller.setRefs({
     totalMs: 5000,
     playheadSpanMs: 10000,
     playheads: [playheadRef],
     timecode: { textContent: "" },
-    scrub: { value: "0" }
+    scrub: { value: "0" },
   });
   controller.toggle();
   timerFn();

@@ -8,14 +8,23 @@ test("project operations controller handles filters, rename, copy, state and cre
   let reloads = 0;
   let createdId = null;
   const bridge = {
-    async renameProject(args) { calls.push({ kind: "rename", ...args }); },
-    async forkProject(args) { calls.push({ kind: "copy", ...args }); },
-    async setProjectState(args) { calls.push({ kind: "state", ...args }); },
+    async renameProject(args) {
+      calls.push({ kind: "rename", ...args });
+    },
+    async forkProject(args) {
+      calls.push({ kind: "copy", ...args });
+    },
+    async setProjectState(args) {
+      calls.push({ kind: "state", ...args });
+    },
     async createProject(args) {
       calls.push({ kind: "create", ...args });
-      projects = [...projects, { projectId: "p-new", name: args.name, metadataVersion: 1 }];
+      projects = [
+        ...projects,
+        { projectId: "p-new", name: args.name, metadataVersion: 1 },
+      ];
       return { project: { project_id: "p-new" } };
-    }
+    },
   };
   const controller = createProjectOperationsController({
     bridge,
@@ -23,8 +32,12 @@ test("project operations controller handles filters, rename, copy, state and cre
     render: () => {},
     copy: (key) => `[${key}]`,
     getProjects: () => projects,
-    reloadProjects: async () => { reloads += 1; },
-    onCreated: (project) => { createdId = project.projectId; }
+    reloadProjects: async () => {
+      reloads += 1;
+    },
+    onCreated: (project) => {
+      createdId = project.projectId;
+    },
   });
   controller.setQuery("One");
   assert.equal(controller.query, "One");
@@ -48,7 +61,13 @@ test("project operations controller handles filters, rename, copy, state and cre
   assert.equal(controller.actionState, "empty");
   controller.setRenameValue(" Renamed ");
   await controller.rename(projects[0]);
-  assert.deepEqual(calls[0], { kind: "rename", actorId: "alice", projectId: "p1", expectedMetadataVersion: 2, name: "Renamed" });
+  assert.deepEqual(calls[0], {
+    kind: "rename",
+    actorId: "alice",
+    projectId: "p1",
+    expectedMetadataVersion: 2,
+    name: "Renamed",
+  });
   assert.equal(controller.actionState, "renamed");
   assert.equal(controller.renameProjectId, null);
   assert.equal(controller.renameProjectValue, "");
@@ -56,7 +75,13 @@ test("project operations controller handles filters, rename, copy, state and cre
   assert.equal(calls[1].kind, "copy");
   assert.ok(calls[1].name.endsWith("[projects.copySuffix]"));
   await controller.changeState(projects[0], "archived");
-  assert.deepEqual(calls[2], { kind: "state", actorId: "alice", projectId: "p1", expectedMetadataVersion: 2, targetState: "archived" });
+  assert.deepEqual(calls[2], {
+    kind: "state",
+    actorId: "alice",
+    projectId: "p1",
+    expectedMetadataVersion: 2,
+    targetState: "archived",
+  });
   assert.equal(controller.actionState, "archived");
   controller.setNewProjectName("   ");
   await controller.createNewProject();
@@ -83,31 +108,43 @@ test("project operations controller handles filters, rename, copy, state and cre
 });
 
 test("project operations controller edits and saves video goals through metadata CAS", async () => {
-  let projects = [{
-    projectId: "p1",
-    name: "One",
-    metadataVersion: 2,
-    goal: {
-      title: "Old goal",
-      description: "Old description",
-      target_fps: { num: 30, den: 1 },
-      target_width: 1920,
-      target_height: 1080,
-      target_duration: { ticks: 30, timebase_num: 1, timebase_den: 1 },
-      audience: "Learners",
-      style: "Technical",
-      narration_enabled: true,
-      subtitle_enabled: false
-    }
-  }];
+  let projects = [
+    {
+      projectId: "p1",
+      name: "One",
+      metadataVersion: 2,
+      goal: {
+        title: "Old goal",
+        description: "Old description",
+        target_fps: { num: 30, den: 1 },
+        target_width: 1920,
+        target_height: 1080,
+        target_duration: { ticks: 30, timebase_num: 1, timebase_den: 1 },
+        audience: "Learners",
+        style: "Technical",
+        narration_enabled: true,
+        subtitle_enabled: false,
+      },
+    },
+  ];
   const calls = [];
   let reloads = 0;
   const bridge = {
     async updateProjectGoal(args) {
       calls.push(args);
-      projects = [{ ...projects[0], metadataVersion: args.expectedMetadataVersion + 1, goal: args.goal }];
-      return { project_id: "p1", metadata_version: args.expectedMetadataVersion + 1, goal: args.goal };
-    }
+      projects = [
+        {
+          ...projects[0],
+          metadataVersion: args.expectedMetadataVersion + 1,
+          goal: args.goal,
+        },
+      ];
+      return {
+        project_id: "p1",
+        metadata_version: args.expectedMetadataVersion + 1,
+        goal: args.goal,
+      };
+    },
   };
   const controller = createProjectOperationsController({
     bridge,
@@ -115,8 +152,10 @@ test("project operations controller edits and saves video goals through metadata
     render: () => {},
     copy: (key) => key,
     getProjects: () => projects,
-    reloadProjects: async () => { reloads += 1; },
-    onCreated: () => {}
+    reloadProjects: async () => {
+      reloads += 1;
+    },
+    onCreated: () => {},
   });
   controller.syncGoal(projects[0]);
   assert.equal(controller.goalDraft.title, "Old goal");
@@ -136,7 +175,11 @@ test("project operations controller edits and saves video goals through metadata
   assert.equal(calls[0].goal.title, "New goal");
   assert.deepEqual(calls[0].goal.target_fps, { num: 24, den: 1 });
   assert.equal(calls[0].goal.target_width, 1280);
-  assert.deepEqual(calls[0].goal.target_duration, { ticks: 45000, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(calls[0].goal.target_duration, {
+    ticks: 45000,
+    timebase_num: 1,
+    timebase_den: 1000,
+  });
   assert.equal(calls[0].goal.audience, "Developers");
   assert.equal(calls[0].goal.narration_enabled, false);
   assert.equal(controller.goalState, "saved");

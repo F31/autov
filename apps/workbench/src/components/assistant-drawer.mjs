@@ -31,7 +31,7 @@ export function renderAssistantDrawer({
   onGenerateCustom = () => {},
   onGenerate = () => {},
   onApply = () => {},
-  onDismiss = () => {}
+  onDismiss = () => {},
 }) {
   const configured = Boolean(ai?.configured);
   const generating = ai?.state === "generating";
@@ -45,14 +45,22 @@ export function renderAssistantDrawer({
   const titleWrap = element(document, "div");
   titleWrap.className = "assistant-head-title";
   titleWrap.append(element(document, "h2", copy("assistant.title")));
-  const modelBadge = element(document, "span", copy(configured ? "assistant.modelReady" : "assistant.modelOff"));
+  const modelBadge = element(
+    document,
+    "span",
+    copy(configured ? "assistant.modelReady" : "assistant.modelOff"),
+  );
   modelBadge.className = `badge badge-${configured ? "ok" : "neutral"}`;
   titleWrap.append(modelBadge);
   head.append(titleWrap);
   const headActions = element(document, "div");
   headActions.className = "assistant-head-actions";
   if (typeof onTogglePin === "function") {
-    const pin = element(document, "button", copy(pinned ? "assistant.unpin" : "assistant.pin"));
+    const pin = element(
+      document,
+      "button",
+      copy(pinned ? "assistant.unpin" : "assistant.pin"),
+    );
     pin.type = "button";
     pin.className = "quiet assistant-pin";
     pin.setAttribute("aria-pressed", String(pinned));
@@ -72,9 +80,13 @@ export function renderAssistantDrawer({
   const body = element(document, "div");
   body.className = "assistant-body";
 
-  const context = element(document, "p", copy("assistant.selection", {
-    selection: selectionText(selectionLabel, copy)
-  }));
+  const context = element(
+    document,
+    "p",
+    copy("assistant.selection", {
+      selection: selectionText(selectionLabel, copy),
+    }),
+  );
   context.className = "assistant-context";
   body.append(context);
 
@@ -85,17 +97,25 @@ export function renderAssistantDrawer({
   if (!configured) {
     const notice = element(document, "div");
     notice.className = "assistant-message assistant-message-info";
-    notice.append(element(document, "strong", copy("assistant.unavailableTitle")));
+    notice.append(
+      element(document, "strong", copy("assistant.unavailableTitle")),
+    );
     notice.append(element(document, "p", copy("assistant.unavailable")));
     messages.append(notice);
   } else {
     const scope = element(document, "div");
     scope.className = "assistant-message assistant-message-system";
     scope.append(element(document, "p", copy("assistant.scopeNote")));
-    scope.append(element(document, "p", copy("assistant.localReady", {
-      endpoint: ai.baseUrl,
-      model: ai.model
-    })));
+    scope.append(
+      element(
+        document,
+        "p",
+        copy("assistant.localReady", {
+          endpoint: ai.baseUrl,
+          model: ai.model,
+        }),
+      ),
+    );
     messages.append(scope);
     if (generating) {
       const waiting = element(document, "div");
@@ -106,7 +126,9 @@ export function renderAssistantDrawer({
     if (ai.state === "empty") {
       const empty = element(document, "div");
       empty.className = "assistant-message assistant-message-warn";
-      empty.append(element(document, "p", copy(ai.errorKey ?? "assistant.empty")));
+      empty.append(
+        element(document, "p", copy(ai.errorKey ?? "assistant.empty")),
+      );
       messages.append(empty);
     }
     if ((ai.state === "failed" || ai.state === "stale") && ai.errorKey) {
@@ -122,7 +144,11 @@ export function renderAssistantDrawer({
       suggestion.append(element(document, "p", ai.result));
       const actions = element(document, "div");
       actions.className = "assistant-result-actions";
-      const apply = element(document, "button", copy(ai.state === "applied" ? "assistant.applied" : "assistant.apply"));
+      const apply = element(
+        document,
+        "button",
+        copy(ai.state === "applied" ? "assistant.applied" : "assistant.apply"),
+      );
       apply.type = "button";
       apply.className = ai.state === "applied" ? "secondary" : "primary";
       apply.disabled = ai.state === "applied";
@@ -140,15 +166,24 @@ export function renderAssistantDrawer({
   }
   body.append(messages);
 
-  const hasResult = Boolean(ai?.result) && ["ready", "applied"].includes(ai.state);
+  const hasResult =
+    Boolean(ai?.result) && ["ready", "applied"].includes(ai.state);
   if (configured) {
     const chips = element(document, "div");
     chips.className = "assistant-chips";
-    const chipsLabel = element(document, "span", copy("assistant.quickActionsLabel"));
+    const chipsLabel = element(
+      document,
+      "span",
+      copy("assistant.quickActionsLabel"),
+    );
     chipsLabel.className = "section-label assistant-chips-label";
     chips.append(chipsLabel);
     for (const action of QUICK_ACTIONS) {
-      const chip = element(document, "button", copy(`assistant.action.${action}`));
+      const chip = element(
+        document,
+        "button",
+        copy(`assistant.action.${action}`),
+      );
       chip.type = "button";
       chip.className = "assistant-chip";
       chip.disabled = generating;
@@ -165,11 +200,17 @@ export function renderAssistantDrawer({
     composer.setAttribute("aria-label", copy("assistant.composerLabel"));
     composer.disabled = generating;
     markFocusable(composer, "assistant.instruction");
-    composer.addEventListener("input", () => onInstructionChange(composer.value));
+    composer.addEventListener("input", () =>
+      onInstructionChange(composer.value),
+    );
     body.append(composer);
     const composerActions = element(document, "div");
     composerActions.className = "assistant-composer-actions";
-    const compose = element(document, "button", copy(generating ? "assistant.generating" : "assistant.composerGenerate"));
+    const compose = element(
+      document,
+      "button",
+      copy(generating ? "assistant.generating" : "assistant.composerGenerate"),
+    );
     compose.type = "button";
     compose.className = hasResult ? "secondary" : "primary";
     compose.disabled = generating;
@@ -183,7 +224,9 @@ export function renderAssistantDrawer({
   }
 
   const manual = element(document, "button", copy("assistant.manual"));
-  manual.className = configured ? "secondary assistant-manual" : "primary assistant-manual";
+  manual.className = configured
+    ? "secondary assistant-manual"
+    : "primary assistant-manual";
   manual.type = "button";
   markFocusable(manual, "assistant.manual");
   manual.addEventListener("click", () => onManual());

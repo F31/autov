@@ -17,7 +17,7 @@ export function syncInspectorDefaults({
   candidateDuration,
   candidateTextTargetKey,
   candidateText,
-  revisionChanged = false
+  revisionChanged = false,
 }) {
   if (selectedLayer) {
     if (revisionChanged || candidateOpacityLayerId !== selectedLayer.id) {
@@ -31,12 +31,16 @@ export function syncInspectorDefaults({
         y: String(currentTransform.y ?? 0),
         scaleX: String(currentTransform.scale_x ?? 1),
         scaleY: String(currentTransform.scale_y ?? 1),
-        rotation: String(currentTransform.rotation_deg ?? 0)
+        rotation: String(currentTransform.rotation_deg ?? 0),
       };
       candidateTransformLayerId = selectedLayer.id;
     }
   }
-  if (selectedScene && selectedFixedDuration && (revisionChanged || candidateDurationSceneId !== selectedScene.id)) {
+  if (
+    selectedScene &&
+    selectedFixedDuration &&
+    (revisionChanged || candidateDurationSceneId !== selectedScene.id)
+  ) {
     candidateDuration = String(durationSeconds(selectedFixedDuration));
     candidateDurationSceneId = selectedScene.id;
   }
@@ -55,6 +59,6 @@ export function syncInspectorDefaults({
     candidateDurationSceneId,
     candidateDuration,
     candidateTextTargetKey,
-    candidateText
+    candidateText,
   };
 }

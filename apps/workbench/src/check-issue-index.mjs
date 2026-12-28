@@ -13,7 +13,10 @@ export function sceneIssueSummary(sceneId, checks) {
     if (target.target?.scene_id !== sceneId) continue;
     count += 1;
     const severity = issue.severity;
-    if (!worstSeverity || (SEVERITY_RANK[severity] ?? 0) > (SEVERITY_RANK[worstSeverity] ?? 0)) {
+    if (
+      !worstSeverity ||
+      (SEVERITY_RANK[severity] ?? 0) > (SEVERITY_RANK[worstSeverity] ?? 0)
+    ) {
       worstSeverity = severity;
     }
   }

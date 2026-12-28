@@ -5,11 +5,15 @@ import {
   isCurrentResponse,
   select,
   switchProject,
-  switchView
+  switchView,
 } from "../src/editor-context.mjs";
 
 test("view switching and selection never change project or revision facts", () => {
-  const initial = createEditorContext({ projectId: "p1", revisionId: "r4", revisionNumber: 4 });
+  const initial = createEditorContext({
+    projectId: "p1",
+    revisionId: "r4",
+    revisionNumber: 4,
+  });
   const next = switchView(initial, "timeline");
   assert.equal(next.view, "timeline");
   assert.equal(next.projectId, "p1");
@@ -24,10 +28,18 @@ test("view switching and selection never change project or revision facts", () =
 
 test("switching project clears stale selection and resets the view", () => {
   const initial = select(
-    createEditorContext({ projectId: "p1", revisionId: "r4", view: "animation" }),
-    { kind: "scene", sceneId: "scene-1" }
+    createEditorContext({
+      projectId: "p1",
+      revisionId: "r4",
+      view: "animation",
+    }),
+    { kind: "scene", sceneId: "scene-1" },
   );
-  const switched = switchProject(initial, { projectId: "p2", revisionId: "r9", revisionNumber: 9 });
+  const switched = switchProject(initial, {
+    projectId: "p2",
+    revisionId: "r9",
+    revisionNumber: 9,
+  });
   assert.equal(switched.projectId, "p2");
   assert.equal(switched.revisionId, "r9");
   assert.equal(switched.view, "brief");
@@ -41,10 +53,22 @@ test("late responses are rejected after view/project changes", () => {
   const changed = switchView(initial, "storyboard");
   assert.equal(isCurrentResponse(changed, pendingGeneration), false);
   assert.equal(isCurrentResponse(changed, changed.generation), true);
-  assert.equal(isCurrentResponse(switchProject(changed, { projectId: "p2" }), changed.generation), false);
+  assert.equal(
+    isCurrentResponse(
+      switchProject(changed, { projectId: "p2" }),
+      changed.generation,
+    ),
+    false,
+  );
 });
 
 test("unsupported views and malformed selections are rejected", () => {
-  assert.throws(() => switchView(createEditorContext(), "settings"), RangeError);
-  assert.throws(() => select(createEditorContext(), { kind: "object", sceneId: "s1" }), TypeError);
+  assert.throws(
+    () => switchView(createEditorContext(), "settings"),
+    RangeError,
+  );
+  assert.throws(
+    () => select(createEditorContext(), { kind: "object", sceneId: "s1" }),
+    TypeError,
+  );
 });

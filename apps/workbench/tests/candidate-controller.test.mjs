@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCandidateController } from "../src/candidate-controller.mjs";
-import { readEditHistory, rememberEditHistory } from "../src/edit-history-session.mjs";
+import {
+  readEditHistory,
+  rememberEditHistory,
+} from "../src/edit-history-session.mjs";
 
 test("candidate controller previews, adopts, dismisses and syncs editable defaults", async () => {
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
@@ -12,10 +15,19 @@ test("candidate controller previews, adopts, dismisses and syncs editable defaul
   const bridge = {
     async previewChange(request) {
       calls.push({ kind: "preview", ...request });
-      return { proposal_id: `prop-${calls.length}`, base_revision_id: "r7", changed_objects: [{}], input_drafts: [] };
+      return {
+        proposal_id: `prop-${calls.length}`,
+        base_revision_id: "r7",
+        changed_objects: [{}],
+        input_drafts: [],
+      };
     },
-    async adoptProposal(args) { calls.push({ kind: "adopt", ...args }); },
-    async dismissProposal(args) { calls.push({ kind: "dismiss", ...args }); }
+    async adoptProposal(args) {
+      calls.push({ kind: "adopt", ...args });
+    },
+    async dismissProposal(args) {
+      calls.push({ kind: "dismiss", ...args });
+    },
   };
   const controller = createCandidateController({
     bridge,
@@ -23,24 +35,30 @@ test("candidate controller previews, adopts, dismisses and syncs editable defaul
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId,
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
     requestNonce: () => `nonce-${++nonce}`,
     copy: (key) => `[${key}]`,
     getNewLayerText: () => "Hello layer",
-    reloadProjects: async () => { reloads += 1; },
-    afterAdopt: () => { afterAdopts += 1; }
+    reloadProjects: async () => {
+      reloads += 1;
+    },
+    afterAdopt: () => {
+      afterAdopts += 1;
+    },
   });
   const layer = {
     id: "layer-1",
     opacity: 0.5,
     transform: { x: 3, y: 4, scale_x: 1, scale_y: 2, rotation_deg: 10 },
-    content: { kind: "text", text: "Old text" }
+    content: { kind: "text", text: "Old text" },
   };
   controller.syncDefaults({
     selectedLayer: layer,
     selectedScene: { id: "scene-1" },
     selectedFixedDuration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
-    selectedTextLayer: layer
+    selectedTextLayer: layer,
   });
   assert.equal(controller.opacity, "0.5");
   assert.equal(controller.transform.x, "3");
@@ -51,7 +69,7 @@ test("candidate controller previews, adopts, dismisses and syncs editable defaul
     selectedLayer: layer,
     selectedScene: { id: "scene-1" },
     selectedFixedDuration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
-    selectedTextLayer: layer
+    selectedTextLayer: layer,
   });
   assert.equal(controller.opacity, "0.8");
   controller.setText("Candidate text");
@@ -88,7 +106,11 @@ test("candidate controller previews, adopts, dismisses and syncs editable defaul
 test("candidate controller fails preview on invalid opacity and reports failure state", async () => {
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
   const controller = createCandidateController({
-    bridge: { async previewChange() { return { proposal_id: "should-not-run" }; } },
+    bridge: {
+      async previewChange() {
+        return { proposal_id: "should-not-run" };
+      },
+    },
     actorId: "alice",
     render: () => {},
     getContext: () => context,
@@ -97,7 +119,7 @@ test("candidate controller fails preview on invalid opacity and reports failure 
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   controller.setOpacity("2");
   await controller.previewLayerOpacity("scene-1", "layer-1");
@@ -117,7 +139,7 @@ test("candidate controller tracks text selection and replaces only the bound ran
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   controller.setText("Hello wonderful world");
   controller.setTextSelection(6, 15);
@@ -135,18 +157,31 @@ test("candidate controller tracks text selection and replaces only the bound ran
 test("candidate controller previews moving a scene in sequential placement with constraints preserved", async () => {
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
   let request = null;
-  const constraint = { kind: "gap", after_scene: "scene-a", duration: { ticks: 1, timebase_num: 1, timebase_den: 1 } };
+  const constraint = {
+    kind: "gap",
+    after_scene: "scene-a",
+    duration: { ticks: 1, timebase_num: 1, timebase_den: 1 },
+  };
   const composition = {
     primary_scene_track: {
-      placement: { mode: "sequential", ordered_refs: ["scene-a", "scene-b", "scene-c"], constraints: [constraint] }
-    }
+      placement: {
+        mode: "sequential",
+        ordered_refs: ["scene-a", "scene-b", "scene-c"],
+        constraints: [constraint],
+      },
+    },
   };
   const controller = createCandidateController({
     bridge: {
       async previewChange(payload) {
         request = payload;
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "placement" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "placement" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -157,11 +192,15 @@ test("candidate controller previews moving a scene in sequential placement with 
     getNewLayerText: () => "",
     reloadProjects: async () => {},
     afterAdopt: () => {},
-    getComposition: () => composition
+    getComposition: () => composition,
   });
   await controller.previewMoveScene("scene-b", "earlier");
   assert.equal(request.commands[0].command, "set_primary_placement");
-  assert.deepEqual(request.commands[0].placement.ordered_refs, ["scene-b", "scene-a", "scene-c"]);
+  assert.deepEqual(request.commands[0].placement.ordered_refs, [
+    "scene-b",
+    "scene-a",
+    "scene-c",
+  ]);
   assert.deepEqual(request.commands[0].placement.constraints, [constraint]);
   assert.equal(controller.previewKind, "placement");
   assert.equal(controller.state, "idle");
@@ -170,18 +209,31 @@ test("candidate controller previews moving a scene in sequential placement with 
 test("candidate controller previewAddScene appends the new scene to sequential placement in the same preview", async () => {
   const context = { projectId: "p1", revisionId: "r7", generation: 1 };
   let request = null;
-  const constraint = { kind: "gap", after_scene: "scene-a", duration: { ticks: 1, timebase_num: 1, timebase_den: 1 } };
+  const constraint = {
+    kind: "gap",
+    after_scene: "scene-a",
+    duration: { ticks: 1, timebase_num: 1, timebase_den: 1 },
+  };
   const composition = {
     primary_scene_track: {
-      placement: { mode: "sequential", ordered_refs: ["scene-a"], constraints: [constraint] }
-    }
+      placement: {
+        mode: "sequential",
+        ordered_refs: ["scene-a"],
+        constraints: [constraint],
+      },
+    },
   };
   const controller = createCandidateController({
     bridge: {
       async previewChange(payload) {
         request = payload;
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "new" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "new" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -192,13 +244,16 @@ test("candidate controller previewAddScene appends the new scene to sequential p
     getNewLayerText: () => "",
     reloadProjects: async () => {},
     afterAdopt: () => {},
-    getComposition: () => composition
+    getComposition: () => composition,
   });
   await controller.previewAddScene();
   assert.equal(request.commands[0].command, "add_scene");
   assert.equal(request.commands[0].scene_id, "scene-new");
   assert.equal(request.commands[1].command, "set_primary_placement");
-  assert.deepEqual(request.commands[1].placement.ordered_refs, ["scene-a", "scene-new"]);
+  assert.deepEqual(request.commands[1].placement.ordered_refs, [
+    "scene-a",
+    "scene-new",
+  ]);
   assert.deepEqual(request.commands[1].placement.constraints, [constraint]);
 });
 
@@ -208,21 +263,31 @@ test("candidate adopt receipt survives a selection-driven generation change when
   const controller = createCandidateController({
     bridge: {
       async previewChange() {
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{}], input_drafts: [] };
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{}],
+          input_drafts: [],
+        };
       },
-      async adoptProposal() {}
+      async adoptProposal() {},
     },
     actorId: "alice",
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && generation === context.generation && projectId === context.projectId,
-    isProjectCurrent: (_snapshot, _generation, projectId) => context.projectId === projectId,
+      ctx === context &&
+      generation === context.generation &&
+      projectId === context.projectId,
+    isProjectCurrent: (_snapshot, _generation, projectId) =>
+      context.projectId === projectId,
     requestNonce: () => "n",
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => { afterAdopt += 1; }
+    afterAdopt: () => {
+      afterAdopt += 1;
+    },
   });
   controller.setText("x");
   await controller.previewTextRewrite("scene-1", "layer-1");
@@ -241,8 +306,13 @@ test("candidate controller edits clip timing defaults and previews the selected 
     bridge: {
       async previewChange(request) {
         requests.push(request);
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "track-item" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -252,10 +322,14 @@ test("candidate controller edits clip timing defaults and previews the selected 
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   const track = { id: "audio-1" };
-  const item = { id: "clip-1", start: { ticks: 1, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } };
+  const item = {
+    id: "clip-1",
+    start: { ticks: 1, timebase_num: 1, timebase_den: 1 },
+    duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
+  };
   controller.syncClipTiming(track, item);
   assert.equal(controller.clipStart, "1");
   assert.equal(controller.clipDuration, "2");
@@ -267,12 +341,27 @@ test("candidate controller edits clip timing defaults and previews the selected 
   await controller.previewTrackItemTiming("audio-1", item);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].commands[0].command, "set_track_item_timing");
-  assert.deepEqual(requests[0].commands[0].start, { ticks: 1500, timebase_num: 1, timebase_den: 1000 });
-  assert.deepEqual(requests[0].commands[0].duration, { ticks: 2250, timebase_num: 1, timebase_den: 1000 });
+  assert.deepEqual(requests[0].commands[0].start, {
+    ticks: 1500,
+    timebase_num: 1,
+    timebase_den: 1000,
+  });
+  assert.deepEqual(requests[0].commands[0].duration, {
+    ticks: 2250,
+    timebase_num: 1,
+    timebase_den: 1000,
+  });
   assert.equal(controller.previewKind, "track-timing");
   await controller.previewTrackItemTiming("another-track", item);
   assert.equal(requests.length, 1);
-  controller.syncClipTiming({ id: "audio-1" }, { id: "clip-2", start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 4, timebase_num: 1, timebase_den: 1 } });
+  controller.syncClipTiming(
+    { id: "audio-1" },
+    {
+      id: "clip-2",
+      start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+      duration: { ticks: 4, timebase_num: 1, timebase_den: 1 },
+    },
+  );
   assert.equal(controller.clipStart, "0");
   assert.equal(controller.clipDuration, "4");
 });
@@ -284,8 +373,13 @@ test("candidate controller edits clip source range and previews set_track_item_s
     bridge: {
       async previewChange(request) {
         requests.push(request);
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "track-item" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -295,13 +389,16 @@ test("candidate controller edits clip source range and previews set_track_item_s
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   const item = {
     id: "clip-1",
     start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
     duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
-    source_range: { start: { ticks: 500, timebase_num: 1, timebase_den: 1000 }, end: { ticks: 2000, timebase_num: 1, timebase_den: 1000 } }
+    source_range: {
+      start: { ticks: 500, timebase_num: 1, timebase_den: 1000 },
+      end: { ticks: 2000, timebase_num: 1, timebase_den: 1000 },
+    },
   };
   controller.syncClipTiming({ id: "audio-1" }, item);
   assert.equal(controller.clipSourceStart, "0.5");
@@ -313,7 +410,7 @@ test("candidate controller edits clip source range and previews set_track_item_s
   assert.equal(requests[0].commands[0].command, "set_track_item_source_range");
   assert.deepEqual(requests[0].commands[0].source_range, {
     start: { ticks: 250, timebase_num: 1, timebase_den: 1000 },
-    end: { ticks: 1750, timebase_num: 1, timebase_den: 1000 }
+    end: { ticks: 1750, timebase_num: 1, timebase_den: 1000 },
   });
   assert.equal(controller.previewKind, "track-source-range");
   controller.setClipSourceStart("");
@@ -329,8 +426,13 @@ test("candidate controller previews real track flags from the selected clip trac
     bridge: {
       async previewChange(request) {
         requests.push(request);
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-1" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "track-1" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -340,10 +442,14 @@ test("candidate controller previews real track flags from the selected clip trac
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   const track = { id: "audio-1", muted: false, locked: false };
-  const item = { id: "clip-1", start: { ticks: 0, timebase_num: 1, timebase_den: 1 }, duration: { ticks: 2, timebase_num: 1, timebase_den: 1 } };
+  const item = {
+    id: "clip-1",
+    start: { ticks: 0, timebase_num: 1, timebase_den: 1 },
+    duration: { ticks: 2, timebase_num: 1, timebase_den: 1 },
+  };
   controller.syncClipTiming(track, item);
   assert.equal(controller.clipTrackMuted, false);
   assert.equal(controller.clipTrackLocked, false);
@@ -355,7 +461,7 @@ test("candidate controller previews real track flags from the selected clip trac
     command: "set_track_flags",
     track_id: "audio-1",
     muted: true,
-    locked: true
+    locked: true,
   });
   assert.equal(controller.previewKind, "track-flags");
   await controller.previewTrackFlags("other-track");
@@ -369,8 +475,13 @@ test("candidate controller previews adding an empty track and removing an existi
     bridge: {
       async previewChange(request) {
         requests.push(request);
-        return { proposal_id: `prop-${requests.length}`, base_revision_id: "r7", changed_objects: [{}], input_drafts: [] };
-      }
+        return {
+          proposal_id: `prop-${requests.length}`,
+          base_revision_id: "r7",
+          changed_objects: [{}],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -381,18 +492,39 @@ test("candidate controller previews adding an empty track and removing an existi
     getNewLayerText: () => "",
     reloadProjects: async () => {},
     afterAdopt: () => {},
-    getComposition: () => ({ tracks: [{ id: "audio-old", kind: "audio", z_order: 2, muted: false, locked: false, items: [] }] })
+    getComposition: () => ({
+      tracks: [
+        {
+          id: "audio-old",
+          kind: "audio",
+          z_order: 2,
+          muted: false,
+          locked: false,
+          items: [],
+        },
+      ],
+    }),
   });
   await controller.previewAddTrack("caption");
   assert.deepEqual(requests[0].commands[0], {
     command: "add_track",
-    track: { id: "track-n1", kind: "caption", z_order: 3, muted: false, locked: false, items: [] }
+    track: {
+      id: "track-n1",
+      kind: "caption",
+      z_order: 3,
+      muted: false,
+      locked: false,
+      items: [],
+    },
   });
   assert.equal(controller.previewKind, "add-track");
   await controller.previewAddTrack("overlay");
   assert.equal(requests.length, 1);
   await controller.previewRemoveTrack("audio-old");
-  assert.deepEqual(requests[1].commands[0], { command: "remove_track", track_id: "audio-old" });
+  assert.deepEqual(requests[1].commands[0], {
+    command: "remove_track",
+    track_id: "audio-old",
+  });
   assert.equal(controller.previewKind, "remove-track");
 });
 
@@ -403,8 +535,13 @@ test("candidate controller binds an asset to a track as a default five-second cl
     bridge: {
       async previewChange(request) {
         requests.push(request);
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "track-item" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -414,22 +551,31 @@ test("candidate controller binds an asset to a track as a default five-second cl
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
-  await controller.previewBindTrackItem("audio-1", { asset_id: "asset-audio", content_hash: "hash-audio" });
+  await controller.previewBindTrackItem("audio-1", {
+    asset_id: "asset-audio",
+    content_hash: "hash-audio",
+  });
   assert.deepEqual(requests[0].commands[0], {
     command: "add_track_item",
     track_id: "audio-1",
     item: {
       id: "clip-n1",
-      source: { kind: "asset", asset: { asset_id: "asset-audio", content_hash: "hash-audio" } },
+      source: {
+        kind: "asset",
+        asset: { asset_id: "asset-audio", content_hash: "hash-audio" },
+      },
       start: { ticks: 0, timebase_num: 1, timebase_den: 1000 },
       duration: { ticks: 5000, timebase_num: 1, timebase_den: 1000 },
-      source_range: null
-    }
+      source_range: null,
+    },
   });
   assert.equal(controller.previewKind, "add-track-item");
-  await controller.previewBindTrackItem("", { asset_id: "x", content_hash: "y" });
+  await controller.previewBindTrackItem("", {
+    asset_id: "x",
+    content_hash: "y",
+  });
   assert.equal(requests.length, 1);
 });
 
@@ -440,8 +586,13 @@ test("candidate controller previews removing the selected track item", async () 
     bridge: {
       async previewChange(request) {
         requests.push(request);
-        return { proposal_id: "prop-1", base_revision_id: "r7", changed_objects: [{ id: "track-item" }], input_drafts: [] };
-      }
+        return {
+          proposal_id: "prop-1",
+          base_revision_id: "r7",
+          changed_objects: [{ id: "track-item" }],
+          input_drafts: [],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -451,10 +602,14 @@ test("candidate controller previews removing the selected track item", async () 
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   await controller.previewRemoveTrackItem("audio-1", "clip-1");
-  assert.deepEqual(requests[0].commands[0], { command: "remove_track_item", track_id: "audio-1", item_id: "clip-1" });
+  assert.deepEqual(requests[0].commands[0], {
+    command: "remove_track_item",
+    track_id: "audio-1",
+    item_id: "clip-1",
+  });
   assert.equal(controller.previewKind, "remove-track-item");
   await controller.previewRemoveTrackItem("", "clip-1");
   assert.equal(requests.length, 1);
@@ -464,22 +619,41 @@ test("candidate controller replays inverse timeline commands through preview and
   const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1000 });
   const context = { projectId: "p1", revisionId: "r1", generation: 1 };
   let revision = 1;
-  const item = { id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rt(1500), duration: rt(2250), source_range: null };
-  const track = { id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, items: [item] };
+  const item = {
+    id: "clip-1",
+    source: { kind: "scene", scene_id: "scene-1" },
+    start: rt(1500),
+    duration: rt(2250),
+    source_range: null,
+  };
+  const track = {
+    id: "audio-1",
+    kind: "audio",
+    z_order: 0,
+    muted: false,
+    locked: false,
+    items: [item],
+  };
   const composition = { tracks: [track] };
   const requests = [];
   const bridge = {
     async previewChange(request) {
       requests.push(request);
-      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+      return {
+        proposal_id: `prop-${requests.length}`,
+        base_revision_id: context.revisionId,
+        changed_objects: [{}],
+        input_drafts: [],
+      };
     },
     async adoptProposal() {
       const command = requests.at(-1)?.commands?.[0];
-      if (command?.command === "set_track_item_timing") item.start = command.start;
+      if (command?.command === "set_track_item_timing")
+        item.start = command.start;
       revision += 1;
       context.revisionId = `r${revision}`;
       return { unchanged: false, revision: { revision_id: `r${revision}` } };
-    }
+    },
   };
   const controller = createCandidateController({
     bridge,
@@ -492,7 +666,7 @@ test("candidate controller replays inverse timeline commands through preview and
     getNewLayerText: () => "Hello",
     reloadProjects: async () => {},
     afterAdopt: () => {},
-    getComposition: () => composition
+    getComposition: () => composition,
   });
   controller.syncClipTiming(track, item);
   controller.setClipStart("2");
@@ -550,9 +724,16 @@ test("candidate controller clears undo and redo after a non-invertible adopted c
   const bridge = {
     async previewChange(request) {
       requests.push(request);
-      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+      return {
+        proposal_id: `prop-${requests.length}`,
+        base_revision_id: context.revisionId,
+        changed_objects: [{}],
+        input_drafts: [],
+      };
     },
-    async adoptProposal() { return { unchanged: false, revision: { revision_id: "r2" } }; }
+    async adoptProposal() {
+      return { unchanged: false, revision: { revision_id: "r2" } };
+    },
   };
   const controller = createCandidateController({
     bridge,
@@ -565,9 +746,13 @@ test("candidate controller clears undo and redo after a non-invertible adopted c
     getNewLayerText: () => "Hello",
     reloadProjects: async () => {},
     afterAdopt: () => {},
-    getComposition: () => ({ tracks: [] })
+    getComposition: () => ({ tracks: [] }),
   });
-  controller.setCommandsJson(JSON.stringify([{ command: "set_layer_text", scene_id: "s1", layer_id: "l1", text: "x" }]));
+  controller.setCommandsJson(
+    JSON.stringify([
+      { command: "set_layer_text", scene_id: "s1", layer_id: "l1", text: "x" },
+    ]),
+  );
   await controller.previewCandidate();
   await controller.adoptCandidate();
   assert.equal(controller.canUndo, false);
@@ -577,8 +762,19 @@ test("candidate controller clears undo and redo after a non-invertible adopted c
 test("syncClipTiming keeps a draft within one revision and resyncs from the new revision after undo/redo", async () => {
   const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1000 });
   const context = { projectId: "p1", revisionId: "r1", generation: 1 };
-  const track = { id: "audio-1", kind: "audio", muted: false, locked: false, items: [] };
-  const item = { id: "clip-1", start: rt(1500), duration: rt(2250), source_range: null };
+  const track = {
+    id: "audio-1",
+    kind: "audio",
+    muted: false,
+    locked: false,
+    items: [],
+  };
+  const item = {
+    id: "clip-1",
+    start: rt(1500),
+    duration: rt(2250),
+    source_range: null,
+  };
   const controller = createCandidateController({
     bridge: {},
     actorId: "alice",
@@ -589,7 +785,7 @@ test("syncClipTiming keeps a draft within one revision and resyncs from the new 
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   controller.syncClipTiming(track, item, "r1");
   assert.equal(controller.clipStart, "1.5");
@@ -604,26 +800,56 @@ test("candidate controller persists undo history and hydrates only for the match
   const rt = (ticks) => ({ ticks, timebase_num: 1, timebase_den: 1000 });
   const context = { projectId: "p1", revisionId: "r1", generation: 1 };
   let revision = 1;
-  const item = { id: "clip-1", source: { kind: "scene", scene_id: "scene-1" }, start: rt(1500), duration: rt(2250), source_range: null };
-  const composition = { tracks: [{ id: "audio-1", kind: "audio", z_order: 0, muted: false, locked: false, items: [item] }] };
+  const item = {
+    id: "clip-1",
+    source: { kind: "scene", scene_id: "scene-1" },
+    start: rt(1500),
+    duration: rt(2250),
+    source_range: null,
+  };
+  const composition = {
+    tracks: [
+      {
+        id: "audio-1",
+        kind: "audio",
+        z_order: 0,
+        muted: false,
+        locked: false,
+        items: [item],
+      },
+    ],
+  };
   const requests = [];
   const storageValues = new Map();
   const storage = {
-    getItem(key) { return storageValues.has(key) ? storageValues.get(key) : null; },
-    setItem(key, value) { storageValues.set(key, String(value)); }
+    getItem(key) {
+      return storageValues.has(key) ? storageValues.get(key) : null;
+    },
+    setItem(key, value) {
+      storageValues.set(key, String(value));
+    },
   };
   const bridge = {
     async previewChange(request) {
       requests.push(request);
-      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+      return {
+        proposal_id: `prop-${requests.length}`,
+        base_revision_id: context.revisionId,
+        changed_objects: [{}],
+        input_drafts: [],
+      };
     },
     async adoptProposal() {
       const command = requests.at(-1)?.commands?.[0];
-      if (command?.command === "set_track_item_timing") item.start = command.start;
+      if (command?.command === "set_track_item_timing")
+        item.start = command.start;
       revision += 1;
       context.revisionId = `r${revision}`;
-      return { unchanged: false, revision: { revision_id: context.revisionId } };
-    }
+      return {
+        unchanged: false,
+        revision: { revision_id: context.revisionId },
+      };
+    },
   };
   const options = {
     bridge,
@@ -637,8 +863,10 @@ test("candidate controller persists undo history and hydrates only for the match
     reloadProjects: async () => {},
     afterAdopt: () => {},
     getComposition: () => composition,
-    loadHistory: (projectId) => readEditHistory(storage, "ws1", "alice", projectId),
-    saveHistory: (projectId, history) => rememberEditHistory(storage, "ws1", "alice", projectId, history)
+    loadHistory: (projectId) =>
+      readEditHistory(storage, "ws1", "alice", projectId),
+    saveHistory: (projectId, history) =>
+      rememberEditHistory(storage, "ws1", "alice", projectId, history),
   };
   const first = createCandidateController(options);
   first.syncClipTiming(composition.tracks[0], item);
@@ -667,7 +895,10 @@ test("candidate controller persists undo history and hydrates only for the match
   stale.hydrateHistory("p1", "r999");
   assert.equal(stale.canUndo, false);
   assert.equal(stale.canRedo, false);
-  assert.deepEqual(readEditHistory(storage, "ws1", "alice", "p1"), { undo: [], redo: [] });
+  assert.deepEqual(readEditHistory(storage, "ws1", "alice", "p1"), {
+    undo: [],
+    redo: [],
+  });
 });
 
 test("candidate controller previews overlay role and canvas clip changes", async () => {
@@ -677,8 +908,12 @@ test("candidate controller previews overlay role and canvas clip changes", async
     bridge: {
       async previewChange(request) {
         calls.push(request);
-        return { proposal_id: `p-${calls.length}`, base_revision_id: "r7", changed_objects: [{}] };
-      }
+        return {
+          proposal_id: `p-${calls.length}`,
+          base_revision_id: "r7",
+          changed_objects: [{}],
+        };
+      },
     },
     actorId: "alice",
     render: () => {},
@@ -688,7 +923,7 @@ test("candidate controller previews overlay role and canvas clip changes", async
     copy: (key) => key,
     getNewLayerText: () => "",
     reloadProjects: async () => {},
-    afterAdopt: () => {}
+    afterAdopt: () => {},
   });
   const layer = {
     id: "layer-overlay",
@@ -696,9 +931,12 @@ test("candidate controller previews overlay role and canvas clip changes", async
     transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
     content: { kind: "rect" },
     overlay_role: "mask",
-    clip_rect: { x: 0.1, y: 0.2, width: 0.5, height: 0.6 }
+    clip_rect: { x: 0.1, y: 0.2, width: 0.5, height: 0.6 },
   };
-  controller.syncDefaults({ selectedLayer: layer, selectedScene: { id: "scene-1" } });
+  controller.syncDefaults({
+    selectedLayer: layer,
+    selectedScene: { id: "scene-1" },
+  });
   assert.equal(controller.overlayRole, "mask");
   assert.equal(controller.overlayClip.width, "0.5");
   controller.setOverlayRole("highlight");
@@ -708,8 +946,14 @@ test("candidate controller previews overlay role and canvas clip changes", async
   assert.equal(calls[0].commands[0].overlay_role, "highlight");
   await controller.previewOverlayClip("scene-1", "layer-overlay");
   assert.equal(calls[1].commands[0].command, "set_layer_clip_rect");
-  assert.deepEqual(calls[1].commands[0].clip_rect, { x: 0.1, y: 0.2, width: 0.8, height: 0.6 });
-  for (const field of ["x", "y", "width", "height"]) controller.setOverlayClipField(field, "");
+  assert.deepEqual(calls[1].commands[0].clip_rect, {
+    x: 0.1,
+    y: 0.2,
+    width: 0.8,
+    height: 0.6,
+  });
+  for (const field of ["x", "y", "width", "height"])
+    controller.setOverlayClipField(field, "");
   await controller.previewOverlayClip("scene-1", "layer-overlay");
   assert.equal(calls[2].commands[0].clip_rect, null);
 });
@@ -724,22 +968,29 @@ test("candidate controller undoes and redoes overlay role and clip edits through
     transform: { x: 0, y: 0, scale_x: 1, scale_y: 1, rotation_deg: 0 },
     content: { kind: "rect" },
     overlay_role: "mask",
-    clip_rect: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }
+    clip_rect: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
   };
   const composition = { scenes: [{ id: "scene-1", layers: [layer] }] };
   const bridge = {
     async previewChange(request) {
       requests.push(request);
-      return { proposal_id: `prop-${requests.length}`, base_revision_id: context.revisionId, changed_objects: [{}], input_drafts: [] };
+      return {
+        proposal_id: `prop-${requests.length}`,
+        base_revision_id: context.revisionId,
+        changed_objects: [{}],
+        input_drafts: [],
+      };
     },
     async adoptProposal() {
       const command = requests.at(-1)?.commands?.[0];
-      if (command?.command === "set_layer_overlay_role") layer.overlay_role = command.overlay_role;
-      if (command?.command === "set_layer_clip_rect") layer.clip_rect = command.clip_rect;
+      if (command?.command === "set_layer_overlay_role")
+        layer.overlay_role = command.overlay_role;
+      if (command?.command === "set_layer_clip_rect")
+        layer.clip_rect = command.clip_rect;
       revision += 1;
       context.revisionId = `r${revision}`;
       return { unchanged: false, revision: { revision_id: `r${revision}` } };
-    }
+    },
   };
   const controller = createCandidateController({
     bridge,
@@ -752,9 +1003,12 @@ test("candidate controller undoes and redoes overlay role and clip edits through
     getNewLayerText: () => "",
     reloadProjects: async () => {},
     afterAdopt: () => {},
-    getComposition: () => composition
+    getComposition: () => composition,
   });
-  controller.syncDefaults({ selectedLayer: layer, selectedScene: composition.scenes[0] });
+  controller.syncDefaults({
+    selectedLayer: layer,
+    selectedScene: composition.scenes[0],
+  });
   controller.setOverlayRole("highlight");
   await controller.previewOverlayRole("scene-1", "layer-overlay");
   await controller.adoptCandidate();

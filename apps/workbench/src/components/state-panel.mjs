@@ -14,7 +14,7 @@ export function renderStatePanel({
   actionLabelKey = null,
   onAction = null,
   actionFocusKey = null,
-  busy = false
+  busy = false,
 }) {
   const panel = element(document, "section");
   panel.className = `state-panel state-panel-${tone}`;
@@ -31,7 +31,8 @@ export function renderStatePanel({
     const action = element(document, "button", copy(actionLabelKey));
     action.type = "button";
     action.className = "state-panel-action";
-    if (typeof markFocusable === "function" && actionFocusKey) markFocusable(action, actionFocusKey);
+    if (typeof markFocusable === "function" && actionFocusKey)
+      markFocusable(action, actionFocusKey);
     action.addEventListener("click", () => onAction());
     panel.append(action);
   }

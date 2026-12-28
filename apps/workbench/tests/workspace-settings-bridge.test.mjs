@@ -10,9 +10,9 @@ const settings = {
   privacy: {
     telemetry_enabled: false,
     remote_providers_enabled: false,
-    background_analysis_enabled: false
+    background_analysis_enabled: false,
   },
-  diagnostics: { include_local_paths: false, include_environment: false }
+  diagnostics: { include_local_paths: false, include_environment: false },
 };
 
 test("Tauri bridge maps get_workspace_settings read-only request", async () => {
@@ -22,7 +22,7 @@ test("Tauri bridge maps get_workspace_settings read-only request", async () => {
       calls.push({ command, args });
       return { response: "workspace_settings", content: settings };
     },
-    { workspaceId: "ws-session" }
+    { workspaceId: "ws-session" },
   );
   const result = await bridge.getWorkspaceSettings();
   assert.deepEqual(result, settings);
@@ -34,7 +34,7 @@ test("Tauri bridge maps get_workspace_settings read-only request", async () => {
 test("Tauri bridge rejects incomplete workspace settings response", async () => {
   const bridge = createTauriBridge(
     async () => ({ response: "workspace_settings", content: { privacy: {} } }),
-    { workspaceId: "ws-session" }
+    { workspaceId: "ws-session" },
   );
   await assert.rejects(() => bridge.getWorkspaceSettings(), HostContractError);
 });

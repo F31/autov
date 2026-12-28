@@ -9,7 +9,7 @@ export function createWorkspaceProjectsController({
   setContext,
   isCurrentResponse,
   loadProjects,
-  validateBridge
+  validateBridge,
 }) {
   let projects = [];
   let status = "loading";
@@ -48,14 +48,17 @@ export function createWorkspaceProjectsController({
     try {
       const loaded = await loadProjects();
       const currentContext = getContext();
-      if (!isCurrentResponse(currentContext, startGeneration, projectId)) return;
+      if (!isCurrentResponse(currentContext, startGeneration, projectId))
+        return;
       projects = [...loaded];
-      const current = projects.find((project) => project.projectId === currentContext.projectId);
+      const current = projects.find(
+        (project) => project.projectId === currentContext.projectId,
+      );
       if (current) {
         setContext({
           ...currentContext,
           revisionId: current.revisionId,
-          revisionNumber: current.revisionNumber
+          revisionNumber: current.revisionNumber,
         });
       }
     } catch {
@@ -65,9 +68,13 @@ export function createWorkspaceProjectsController({
   }
 
   return {
-    get projects() { return projects; },
-    get status() { return status; },
+    get projects() {
+      return projects;
+    },
+    get status() {
+      return status;
+    },
     load,
-    reloadProjects
+    reloadProjects,
   };
 }

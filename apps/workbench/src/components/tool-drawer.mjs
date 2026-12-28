@@ -1,7 +1,13 @@
 import { element } from "../dom.mjs";
 
 /** Temporary right-side tool drawer. Exactly one tool (checks/export/candidate) is mounted at a time. */
-export function createToolDrawer({ document, copy, titleKey, onClose, markFocusable = () => {} }) {
+export function createToolDrawer({
+  document,
+  copy,
+  titleKey,
+  onClose,
+  markFocusable = () => {},
+}) {
   const drawer = element(document, "div");
   drawer.className = "tool-drawer";
   drawer.setAttribute("role", "dialog");

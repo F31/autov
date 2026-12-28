@@ -7,17 +7,26 @@ test("asset detail controller toggles, caches and ignores stale responses", asyn
   const pending = [];
   const bridge = {
     getAsset({ assetId }) {
-      return new Promise((resolve, reject) => pending.push({ assetId, resolve, reject }));
-    }
+      return new Promise((resolve, reject) =>
+        pending.push({ assetId, resolve, reject }),
+      );
+    },
   };
-  const controller = createAssetDetailController({ bridge, render: () => { renders += 1; } });
+  const controller = createAssetDetailController({
+    bridge,
+    render: () => {
+      renders += 1;
+    },
+  });
   assert.equal(controller.state, "idle");
   assert.equal(controller.id, null);
   const first = controller.toggle({ asset_id: "asset-a" });
   assert.equal(controller.id, "asset-a");
   assert.equal(controller.state, "loading");
   assert.equal(renders, 1);
-  pending.shift().resolve({ asset: { asset_id: "asset-a" }, representations: [] });
+  pending
+    .shift()
+    .resolve({ asset: { asset_id: "asset-a" }, representations: [] });
   await first;
   assert.equal(controller.state, "ready");
   assert.equal(controller.data.representations.length, 0);
@@ -35,7 +44,9 @@ test("asset detail controller toggles, caches and ignores stale responses", asyn
   assert.equal(controller.id, "asset-b");
   assert.equal(controller.state, "loading");
   assert.equal(controller.data, null);
-  pending.shift().resolve({ asset: { asset_id: "asset-b" }, representations: ["rep-b"] });
+  pending
+    .shift()
+    .resolve({ asset: { asset_id: "asset-b" }, representations: ["rep-b"] });
   await current;
   assert.equal(controller.state, "ready");
   assert.equal(controller.data.representations[0], "rep-b");

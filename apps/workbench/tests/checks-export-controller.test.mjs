@@ -11,12 +11,19 @@ test("checks controller loads snapshots, revalidates with selection and handles 
   let appliedTarget = null;
   let rejectRevalidate = false;
   const bridge = {
-    async listChecks() { return { revision_id: "r7", passed: false, counts: { total: 1 }, issues: [] }; },
+    async listChecks() {
+      return {
+        revision_id: "r7",
+        passed: false,
+        counts: { total: 1 },
+        issues: [],
+      };
+    },
     async revalidateCheckIssue(args) {
       if (rejectRevalidate) throw new Error("revalidate failed");
       revalidated = args;
       return { disposition: "resolved" };
-    }
+    },
   };
   const controller = createChecksController({
     bridge,
@@ -25,19 +32,24 @@ test("checks controller loads snapshots, revalidates with selection and handles 
     getContext: () => context,
     isCurrentResponse: () => true,
     feedback,
-    applySelection: (target) => { appliedTarget = target; }
+    applySelection: (target) => {
+      appliedTarget = target;
+    },
   });
   await controller.load();
   assert.equal(controller.checks.revision_id, "r7");
   assert.equal(feedback.message, null);
-  const issue = { issue_id: "issue-1", target: { kind: "layer", target: { scene_id: "s1", layer_id: "l1" } } };
+  const issue = {
+    issue_id: "issue-1",
+    target: { kind: "layer", target: { scene_id: "s1", layer_id: "l1" } },
+  };
   await controller.revalidate(issue);
   assert.deepEqual(revalidated, {
     actorId: "alice",
     projectId: "p1",
     revisionId: "r7",
     issueId: "issue-1",
-    target: issue.target
+    target: issue.target,
   });
   assert.equal(controller.checkDetail.disposition, "resolved");
   assert.equal(appliedTarget, issue.target);
@@ -60,14 +72,14 @@ test("checks load preserves an unrelated undo feedback toast and clears its own 
       async listChecks() {
         if (fail) throw new Error("checks unavailable");
         return { revision_id: "r7", counts: { total: 0 }, issues: [] };
-      }
+      },
     },
     actorId: "alice",
     render: () => {},
     getContext: () => context,
     isCurrentResponse: () => true,
     feedback,
-    applySelection: () => {}
+    applySelection: () => {},
   });
   feedback.set("history.undone");
   await controller.load();
@@ -88,12 +100,14 @@ test("export controller prepares, confirms and recovers export_head_changed", as
   let confirmArgs = null;
   let confirmError = null;
   const bridge = {
-    async prepareExport() { return { head_revision_id: "r7", draft_count: 1 }; },
+    async prepareExport() {
+      return { head_revision_id: "r7", draft_count: 1 };
+    },
     async confirmExport(args) {
       if (confirmError) throw confirmError;
       confirmArgs = args;
       return { revision_number: 3 };
-    }
+    },
   };
   const controller = createExportController({
     bridge,
@@ -102,8 +116,13 @@ test("export controller prepares, confirms and recovers export_head_changed", as
     getContext: () => context,
     feedback,
     errorMessageKey: (error) => `mapped:${error.details?.reason ?? "generic"}`,
-    reloadProjects: async () => { reloadProjects += 1; },
-    reloadChecks: async () => { reloadChecks += 1; feedback.clear(); }
+    reloadProjects: async () => {
+      reloadProjects += 1;
+    },
+    reloadChecks: async () => {
+      reloadChecks += 1;
+      feedback.clear();
+    },
   });
   await controller.prepare();
   assert.equal(controller.prepared.head_revision_id, "r7");
@@ -115,7 +134,7 @@ test("export controller prepares, confirms and recovers export_head_changed", as
     projectId: "p1",
     revisionId: "r7",
     expectedHeadRevisionId: "r7",
-    continueWithDrafts: true
+    continueWithDrafts: true,
   });
   assert.equal(controller.prepared, null);
   assert.equal(controller.bound.revision_number, 3);

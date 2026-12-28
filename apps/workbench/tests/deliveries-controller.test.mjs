@@ -6,8 +6,10 @@ test("deliveries controller loads scopes, toggles details and clears filters", a
   let context = { projectId: "p1", generation: 1 };
   const bridge = {
     async listProjectDeliveries({ projectId }) {
-      return projectId === "p1" ? [{ acceptance_id: "acc-1", delivery_status: "accepted" }] : [{ acceptance_id: "acc-2", delivery_status: "blocked" }];
-    }
+      return projectId === "p1"
+        ? [{ acceptance_id: "acc-1", delivery_status: "accepted" }]
+        : [{ acceptance_id: "acc-2", delivery_status: "blocked" }];
+    },
   };
   const controller = createDeliveriesController({
     bridge,
@@ -16,7 +18,9 @@ test("deliveries controller loads scopes, toggles details and clears filters", a
     getProjects: () => [{ projectId: "p1" }, { projectId: "p2" }],
     loadAllProjects: async () => [],
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
   });
   await controller.loadCurrent();
   assert.equal(controller.deliveriesState, "ready");

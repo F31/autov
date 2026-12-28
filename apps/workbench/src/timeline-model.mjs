@@ -7,7 +7,8 @@ function seconds(value) {
 
 function sourceLabel(clip, fallback) {
   if (clip.source?.kind === "scene") return clip.source.scene_id;
-  if (clip.source?.kind === "asset") return clip.source.asset?.asset_id ?? fallback;
+  if (clip.source?.kind === "asset")
+    return clip.source.asset?.asset_id ?? fallback;
   return fallback;
 }
 
@@ -23,17 +24,17 @@ export function buildTimelineRowsFromResolved(resolved) {
     sceneId: placement.scene_id,
     label: placement.scene_id,
     startSeconds: seconds(placement.start),
-    durationSeconds: seconds(placement.duration)
+    durationSeconds: seconds(placement.duration),
   }));
   const gaps = (primary?.gaps ?? []).map((gap) => ({
     id: `gap-${gap.after_scene}-${gap.start?.ticks ?? 0}`,
     kind: "gap",
     label: `gap-${gap.after_scene}`,
     startSeconds: seconds(gap.start),
-    durationSeconds: seconds(gap.duration)
+    durationSeconds: seconds(gap.duration),
   }));
-  const visualClips = [...placements, ...gaps].sort((left, right) =>
-    left.startSeconds - right.startSeconds
+  const visualClips = [...placements, ...gaps].sort(
+    (left, right) => left.startSeconds - right.startSeconds,
   );
   const rows = [...(resolved?.tracks ?? [])]
     .sort((left, right) => (left.z_order ?? 0) - (right.z_order ?? 0))
@@ -47,8 +48,8 @@ export function buildTimelineRowsFromResolved(resolved) {
         label: sourceLabel(clip, clip.item_id),
         sourceKind: clip.source?.kind ?? "unknown",
         startSeconds: seconds(clip.start),
-        durationSeconds: seconds(clip.duration)
-      }))
+        durationSeconds: seconds(clip.duration),
+      })),
     }));
   return { visualClips, rows };
 }

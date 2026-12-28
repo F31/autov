@@ -20,7 +20,8 @@ const messages = {
     "stage.canvasSize": "{width}×{height} · 工作版本",
     "stage.noScenes": "当前 Revision 尚无场景",
     "stage.emptyTitle": "这个镜头还没有画面元素",
-    "stage.emptyHint": "切换到左侧「场景与草稿」添加文本层或形状，或选择其他镜头。",
+    "stage.emptyHint":
+      "切换到左侧「场景与草稿」添加文本层或形状，或选择其他镜头。",
     "stage.sceneMeta": "{layers} 个图层",
     "stage.sceneCardMeta": "{layers} 个图层 · {duration} 秒",
     "stage.imageLayer": "{id} 素材层",
@@ -42,8 +43,10 @@ const messages = {
     "stage.overlay.loadingTitle": "正在加载当前 Revision…",
     "stage.overlay.loadingHint": "采用版本与选区就绪后显示画布预览。",
     "stage.overlay.failedTitle": "Revision 加载失败",
-    "stage.overlay.failedHint": "请检查 Host 连接后重试；未加载时不会显示未确认内容。",
-    "stage.trackLimitNote": "当前画布仅为已采用版本的编辑近似预览；{count} 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。",
+    "stage.overlay.failedHint":
+      "请检查 Host 连接后重试；未加载时不会显示未确认内容。",
+    "stage.trackLimitNote":
+      "当前画布仅为已采用版本的编辑近似预览；{count} 条轨道不受当前 2D renderer 支持，真实导出会在渲染阶段失败。",
     "storyboard.title": "故事板",
     "storyboard.narration": "口播：{text}",
     "storyboard.noNarration": "尚无口播文本",
@@ -74,7 +77,8 @@ const messages = {
     "scriptWorkspace.editHint": "编辑",
     "scriptWorkspace.layerCounts": "文本 {text} · 图片 {image} · 形状 {rect}",
     "scriptWorkspace.narrationLabel": "口播脚本",
-    "scriptWorkspace.narrationHint": "修改会作为候选进入预演；采用前不会改动已采用版本。",
+    "scriptWorkspace.narrationHint":
+      "修改会作为候选进入预演；采用前不会改动已采用版本。",
     "scriptWorkspace.narrationPlaceholder": "输入这个镜头的口播文本",
     "scriptWorkspace.narrationLayers": "口播文本图层",
     "scriptWorkspace.durationLabel": "镜头时长",
@@ -86,7 +90,8 @@ const messages = {
     "scriptWorkspace.noSceneTitle": "还没有镜头",
     "scriptWorkspace.noSceneHint": "添加一个镜头，或到创作方案完善视频目标。",
     "briefWorkspace.title": "创作方案",
-    "briefWorkspace.hint": "确定目标、画面规格与声音设置后保存到 Core Host；不会创建新的 Revision，也不会改变已采用内容。",
+    "briefWorkspace.hint":
+      "确定目标、画面规格与声音设置后保存到 Core Host；不会创建新的 Revision，也不会改变已采用内容。",
     "briefWorkspace.goal": "当前创作目标",
     "briefWorkspace.titleLabel": "目标标题",
     "briefWorkspace.untitled": "未命名目标",
@@ -113,13 +118,17 @@ const messages = {
     "briefWorkspace.nextTitle": "下一步",
     "briefWorkspace.openStoryboard": "查看脚本分镜",
     "briefWorkspace.groupBasic": "基本信息",
-    "briefWorkspace.groupBasicHint": "项目名称、目标描述与整体语气，用于统一后续文案。",
+    "briefWorkspace.groupBasicHint":
+      "项目名称、目标描述与整体语气，用于统一后续文案。",
     "briefWorkspace.groupFormat": "画面规格",
-    "briefWorkspace.groupFormatHint": "决定舞台预览与导出的画布尺寸、帧率和目标时长。",
+    "briefWorkspace.groupFormatHint":
+      "决定舞台预览与导出的画布尺寸、帧率和目标时长。",
     "briefWorkspace.groupAudio": "声音与字幕",
-    "briefWorkspace.groupAudioHint": "声明成片是否需要旁白与字幕；实际轨道在时间轴中绑定。",
+    "briefWorkspace.groupAudioHint":
+      "声明成片是否需要旁白与字幕；实际轨道在时间轴中绑定。",
     "briefWorkspace.titleHint": "一句话说明这段视频讲什么。",
-    "briefWorkspace.descriptionHint": "补充背景、要点或限制，帮助后续分镜理解目标。",
+    "briefWorkspace.descriptionHint":
+      "补充背景、要点或限制，帮助后续分镜理解目标。",
     "briefWorkspace.audienceHint": "例如：开发者、客户、学习者。",
     "briefWorkspace.styleHint": "例如：简洁技术解说、教学演示。",
     "briefWorkspace.fpsHint": "常用 24 / 25 / 30 / 60。",
@@ -127,12 +136,16 @@ const messages = {
     "briefWorkspace.heightHint": "横屏 1080、竖屏 1920 等，单位为像素。",
     "briefWorkspace.durationHint": "留空表示不限制目标时长；单位为秒。",
     "briefWorkspace.aspectNote": "当前画幅 {ratio}",
-    "briefWorkspace.narrationHint": "开启后成片需要旁白轨；可在时间轴绑定旁白素材。",
-    "briefWorkspace.subtitleHint": "开启后成片需要字幕轨；可在时间轴绑定或生成字幕后使用。",
-    "briefInspector.hint": "只读摘要：来自已保存到 Core Host 的视频目标；修改左侧表单并保存后会更新。",
+    "briefWorkspace.narrationHint":
+      "开启后成片需要旁白轨；可在时间轴绑定旁白素材。",
+    "briefWorkspace.subtitleHint":
+      "开启后成片需要字幕轨；可在时间轴绑定或生成字幕后使用。",
+    "briefInspector.hint":
+      "只读摘要：来自已保存到 Core Host 的视频目标；修改左侧表单并保存后会更新。",
     "briefInspector.regionLabel": "视频设置摘要",
     "briefInspector.noGoalTitle": "尚未保存视频目标",
-    "briefInspector.noGoalHint": "在左侧填写目标标题与画面规格并保存后，这里会显示只读摘要。",
+    "briefInspector.noGoalHint":
+      "在左侧填写目标标题与画面规格并保存后，这里会显示只读摘要。",
     "briefInspector.missingBadge": "尚缺 {count} 项",
     "briefInspector.groupGoal": "目标",
     "briefInspector.groupPicture": "画面",
@@ -168,7 +181,8 @@ const messages = {
     "leftPane.timelinePrimary": "主场景轨 · {count} 个镜头",
     "leftPane.timelineTrack": "{kind} · {count} 个片段",
     "leftPane.timelineEmpty": "暂无其他轨道",
-    "leftPane.animationSummary": "场景 {scenes} · 图层 {layers} · 可用素材 {assets}",
+    "leftPane.animationSummary":
+      "场景 {scenes} · 图层 {layers} · 可用素材 {assets}",
     "leftPane.noLayers": "此场景暂无图层",
     "leftPane.layerRow": "{kind} · {id}",
     "sceneList.title": "场景列表",
@@ -194,7 +208,8 @@ const messages = {
     "timeline.sceneClip": "{id} · {start}s 起 · {seconds}s",
     "timeline.gap": "间隔 {seconds}s",
     "timeline.trackClip": "{label} · {start}s 起 · {seconds}s",
-    "timeline.trackClipDragHint": "拖动或用 ←/→ 微调起始（Shift 0.5 秒）；然后点击“预览时间调整”提交。",
+    "timeline.trackClipDragHint":
+      "拖动或用 ←/→ 微调起始（Shift 0.5 秒）；然后点击“预览时间调整”提交。",
     "history.undo": "撤销",
     "history.redo": "重做",
     "history.undoUnavailable": "没有可撤销的时间轴修改",
@@ -222,15 +237,18 @@ const messages = {
     "home.openProjects": "查看全部项目",
     "home.startLabel": "开始创作",
     "home.createGoal": "创建目标",
-    "home.createGoalHint": "输入目标名称；创建后进入创作方案，可继续设置时长、受众、风格、画幅与声音。",
+    "home.createGoalHint":
+      "输入目标名称；创建后进入创作方案，可继续设置时长、受众、风格、画幅与声音。",
     "home.createGoalLabel": "目标名称",
     "home.createGoalPlaceholder": "例如：三分钟产品介绍动画",
     "home.createGoalAction": "创建目标",
-    "home.materialsNote": "查看工作区已有素材与当前项目的引用关系；Host 导入通道接入前，暂不能在此选择文件。",
+    "home.materialsNote":
+      "查看工作区已有素材与当前项目的引用关系；Host 导入通道接入前，暂不能在此选择文件。",
     "home.projectsNote": "管理全部项目、草稿与回收站。",
     "home.openMaterials": "查看素材库",
     "projects.title": "我的项目",
-    "projects.subtitle": "管理全部项目、草稿与回收站；数据保存在当前本地工作区。",
+    "projects.subtitle":
+      "管理全部项目、草稿与回收站；数据保存在当前本地工作区。",
     "projects.more": "更多操作",
     "projects.searchLabel": "搜索项目",
     "projects.searchPlaceholder": "搜索项目名称",
@@ -280,7 +298,8 @@ const messages = {
     "projects.updatedAt": "更新：{value}",
     "projects.goal": "目标：{title}",
     "delivery.title": "交付历史",
-    "delivery.subtitle": "本项目已记录的交付验收，来自 Host；不会继承到新版本。",
+    "delivery.subtitle":
+      "本项目已记录的交付验收，来自 Host；不会继承到新版本。",
     "delivery.chooseProject": "请先在工作台选择项目，再查看该项目交付",
     "delivery.untitled": "未命名交付",
     "delivery.revision": "Revision {revision}",
@@ -300,7 +319,8 @@ const messages = {
     "delivery.losses": "损失：{count} 项",
     "delivery.warnings": "警告：{count} 项",
     "delivery.evidenceRefs": "证据引用：{count} 条",
-    "delivery.outputItem": "产物 {kind} · {mediaType} · {state} · {artifacts} 个文件",
+    "delivery.outputItem":
+      "产物 {kind} · {mediaType} · {state} · {artifacts} 个文件",
     "delivery.outputSatisfied": "已满足",
     "delivery.outputMissing": "缺失",
     "delivery.lossItem": "损失：{text}",
@@ -318,7 +338,8 @@ const messages = {
     "delivery.reviewAccepted": "交付已接受",
     "delivery.reviewRejected": "交付已拒绝",
     "delivery.reviewFailed": "交付审阅失败",
-    "delivery.reviewApprovalRequired": "交付审阅需要受信本地审批通道：请在终端运行 autov-approve acceptance-review --job <job-id> --actor <actor> --decision accept|reject（并按提示输入 CONFIRM）；普通工作台按钮不能代替人工审批。",
+    "delivery.reviewApprovalRequired":
+      "交付审阅需要受信本地审批通道：请在终端运行 autov-approve acceptance-review --job <job-id> --actor <actor> --decision accept|reject（并按提示输入 CONFIRM）；普通工作台按钮不能代替人工审批。",
     "delivery.filterLabel": "交付状态筛选",
     "delivery.filter.all": "全部",
     "delivery.filter.accepted": "已接受",
@@ -326,8 +347,10 @@ const messages = {
     "delivery.filter.blocked": "阻塞",
     "delivery.clearFilters": "清除交付筛选",
     "materials.title": "素材库",
-    "materials.subtitle": "查看当前项目可用的授权素材与引用关系；同名文件不会合并。",
-    "materials.importHint": "当前版本尚未接入 Host 导入通道，素材库仅展示已有素材。",
+    "materials.subtitle":
+      "查看当前项目可用的授权素材与引用关系；同名文件不会合并。",
+    "materials.importHint":
+      "当前版本尚未接入 Host 导入通道，素材库仅展示已有素材。",
     "materials.techDetails": "技术详情",
     "materials.chooseProject": "请先在工作台选择项目，再查看该项目可见素材",
     "materials.searchLabel": "搜索素材",
@@ -371,10 +394,12 @@ const messages = {
     "materials.usages": "使用记录：{count} 条",
     "materials.relations": "关系：{count} 条",
     "materials.representationItem": "{id} · {kind} · {type} · {hash}",
-    "materials.usageItem": "{id} · {purpose} · 项目 {project} · Revision {revision}",
+    "materials.usageItem":
+      "{id} · {purpose} · 项目 {project} · Revision {revision}",
     "materials.relationItem": "{id} · {kind} → {target}",
     "jobs.title": "任务中心",
-    "jobs.subtitle": "查看当前项目的准备、预览与正式生产任务状态；数据来自 Host Job 记录。",
+    "jobs.subtitle":
+      "查看当前项目的准备、预览与正式生产任务状态；数据来自 Host Job 记录。",
     "jobs.chooseProject": "请先在工作台选择项目，再查看该项目任务",
     "jobs.empty": "当前项目暂无任务",
     "jobs.plan": "计划 {plan}",
@@ -407,7 +432,8 @@ const messages = {
     "jobs.resultArtifacts": "产物：{count} 个",
     "jobs.resultArtifact": "{id} · {kind} · {type} · {bytes} 字节 · {hash}",
     "jobs.resultImportReport": "包含导入报告",
-    "jobs.jobMeta": "Plan hash：{hash} · 取消请求：{cancel} · 更新时间：{value}",
+    "jobs.jobMeta":
+      "Plan hash：{hash} · 取消请求：{cancel} · 更新时间：{value}",
     "jobs.yes": "是",
     "jobs.no": "否",
     "jobs.filtersLabel": "任务筛选",
@@ -426,46 +452,60 @@ const messages = {
     "jobs.techJob": "任务 ID：{job}",
     "jobs.rawReason": "原始信息：{reason}",
     "settings.title": "设置",
-    "settings.subtitle": "本地工作区运行时信息、语言与隐私说明；仅展示已接入的真实能力。",
+    "settings.subtitle":
+      "本地工作区运行时信息、语言与隐私说明；仅展示已接入的真实能力。",
     "settings.runtime": "运行时",
     "settings.workspace": "Workspace：{id}",
     "settings.actor": "当前用户：{actor}",
     "settings.language": "界面语言",
-    "settings.privacyText": "项目、草稿与 Revision 保存在当前本地工作区，由唯一的 Core Host 维护；桌面壳不直接改写领域数据。",
+    "settings.privacyText":
+      "项目、草稿与 Revision 保存在当前本地工作区，由唯一的 Core Host 维护；桌面壳不直接改写领域数据。",
     "settings.workspaceSettingsTitle": "工作区设置（Host 保存，只读）",
     "settings.workspaceSettingsLoading": "正在读取工作区设置…",
-    "settings.workspaceSettingsUnavailable": "工作区设置不可用；核心路径保持可用。",
-    "settings.workspaceSettingsPrivacy": "隐私：遥测 {telemetry} · 远程 Provider {remote} · 后台分析 {background}",
+    "settings.workspaceSettingsUnavailable":
+      "工作区设置不可用；核心路径保持可用。",
+    "settings.workspaceSettingsPrivacy":
+      "隐私：遥测 {telemetry} · 远程 Provider {remote} · 后台分析 {background}",
     "settings.workspaceSettingsModel": "模型连接：已配置 {configured}",
     "settings.workspaceSettingsPacks": "能力包目录：{count} 个已配置",
-    "settings.workspaceSettingsDiagnostics": "诊断：包含本地路径 {paths} · 包含环境 {environment}",
-    "settings.workspaceSettingsReadOnly": "此视图只读显示 Host 保存的设置；修改请使用可信本地设置命令。",
+    "settings.workspaceSettingsDiagnostics":
+      "诊断：包含本地路径 {paths} · 包含环境 {environment}",
+    "settings.workspaceSettingsReadOnly":
+      "此视图只读显示 Host 保存的设置；修改请使用可信本地设置命令。",
     "settings.aiTitle": "AI 辅助",
-    "settings.aiNotConnected": "本地 AI 未启用：助手保持手工路径，不会发起任何推理请求。",
+    "settings.aiNotConnected":
+      "本地 AI 未启用：助手保持手工路径，不会发起任何推理请求。",
     "settings.aiLocalTitle": "本地 OpenAI 兼容端点（默认关闭）",
     "settings.aiEnable": "启用本地 AI 端点",
-    "settings.aiBaseUrl": "本地 Base URL（仅 http://127.0.0.1 或 http://localhost）",
+    "settings.aiBaseUrl":
+      "本地 Base URL（仅 http://127.0.0.1 或 http://localhost）",
     "settings.aiModel": "模型名称",
     "settings.aiSave": "保存本地 AI 设置",
-    "settings.aiScope": "只允许本机回环 HTTP 端点；端点需允许来自 http://tauri.localhost 的 CORS 预检与 POST。不内置远程目的地、密钥或默认模型调用。",
+    "settings.aiScope":
+      "只允许本机回环 HTTP 端点；端点需允许来自 http://tauri.localhost 的 CORS 预检与 POST。不内置远程目的地、密钥或默认模型调用。",
     "settings.aiReady": "本地 AI 已启用：{endpoint} · 模型 {model}",
     "settings.aiSaved": "本地 AI 设置已保存。",
     "settings.aiInvalid": "设置无效：请填写本机回环 HTTP Base URL 与模型名称。",
     "settings.aiInvalidSaved": "已忽略无效的本地 AI 设置，当前保持关闭。",
     "settings.aiStorageFailed": "设置未保存到本机存储，仅当前会话生效。",
     "settings.storageTitle": "本地恢复副本",
-    "settings.storageAvailable": "本机短期恢复副本存储可用；它仅在 Host 保存成功前兜底。",
-    "settings.storageUnavailable": "本机短期恢复副本存储不可用；草稿仅依赖 Host 保存结果。",
+    "settings.storageAvailable":
+      "本机短期恢复副本存储可用；它仅在 Host 保存成功前兜底。",
+    "settings.storageUnavailable":
+      "本机短期恢复副本存储不可用；草稿仅依赖 Host 保存结果。",
     "inspector.textTitle": "选中文本",
-    "inspector.textHint": "编辑当前选中的 Text 图层；修改先进入预演，不直接改写已采用 Revision。",
+    "inspector.textHint":
+      "编辑当前选中的 Text 图层；修改先进入预演，不直接改写已采用 Revision。",
     "inspector.textLabel": "选中文本内容",
     "inspector.previewText": "预演口播修改",
-    "inspector.selectionHint": "可先在文本中选择一个片段，再输入替换文本并点击“替换选区”；替换只进入候选，不改写已采用内容。",
+    "inspector.selectionHint":
+      "可先在文本中选择一个片段，再输入替换文本并点击“替换选区”；替换只进入候选，不改写已采用内容。",
     "inspector.replacementLabel": "选中片段的替换文本",
     "inspector.replacementPlaceholder": "输入替换选区的文字",
     "inspector.replaceSelection": "替换选区",
     "inspector.sceneDuration": "场景时长",
-    "inspector.durationHint": "当前选中场景使用固定时长；修改秒数后先预演，再采用或取消。",
+    "inspector.durationHint":
+      "当前选中场景使用固定时长；修改秒数后先预演，再采用或取消。",
     "inspector.durationLabel": "场景时长（秒）",
     "inspector.previewDuration": "预演时长修改",
     "inspector.durationDiff": "时长差异：{from} 秒 → {to} 秒",
@@ -478,7 +518,8 @@ const messages = {
     "inspector.untitledAsset": "未命名素材",
     "inspector.objectKind": "类型：{kind}",
     "inspector.objectOpacity": "不透明度：{opacity}",
-    "inspector.objectTransform": "变换：x {x} · y {y} · scale {sx}×{sy} · 旋转 {rotation}°",
+    "inspector.objectTransform":
+      "变换：x {x} · y {y} · scale {sx}×{sy} · 旋转 {rotation}°",
     "inspector.animationsTitle": "图层动画",
     "inspector.opacityTitle": "不透明度",
     "inspector.noAnimations": "该图层尚无动画",
@@ -510,18 +551,22 @@ const messages = {
     "inspector.clipStartLabel": "起始秒",
     "inspector.clipDurationLabel": "时长（秒）",
     "inspector.previewClipTiming": "预览时间调整",
-    "inspector.clipTimingDiff": "时间调整：起始 {fromStart} → {toStart} 秒 · 时长 {fromDuration} → {toDuration} 秒",
+    "inspector.clipTimingDiff":
+      "时间调整：起始 {fromStart} → {toStart} 秒 · 时长 {fromDuration} → {toDuration} 秒",
     "inspector.clipSourceRange": "素材裁切范围（秒，可选）",
-    "inspector.clipSourceRangeHint": "两端留空表示未设置/清除；出点必须大于入点。",
+    "inspector.clipSourceRangeHint":
+      "两端留空表示未设置/清除；出点必须大于入点。",
     "inspector.clipSourceStartLabel": "素材入点（秒）",
     "inspector.clipSourceEndLabel": "素材出点（秒）",
     "inspector.previewClipSourceRange": "预览素材范围",
-    "inspector.clipSourceRangeDiff": "素材范围：{fromStart} → {toStart} 秒 · {fromEnd} → {toEnd} 秒",
+    "inspector.clipSourceRangeDiff":
+      "素材范围：{fromStart} → {toStart} 秒 · {fromEnd} → {toEnd} 秒",
     "inspector.clipTrackFlags": "轨道属性",
     "inspector.clipTrackMuted": "静音轨道",
     "inspector.clipTrackLocked": "锁定轨道",
     "inspector.previewClipTrackFlags": "预览轨道属性",
-    "inspector.clipTrackFlagsDiff": "轨道属性：静音 {fromMuted} → {toMuted} · 锁定 {fromLocked} → {toLocked}",
+    "inspector.clipTrackFlagsDiff":
+      "轨道属性：静音 {fromMuted} → {toMuted} · 锁定 {fromLocked} → {toLocked}",
     "inspector.trackFlagOn": "开",
     "inspector.trackFlagOff": "关",
     "inspector.addTrack.audio": "添加旁白轨",
@@ -529,15 +574,18 @@ const messages = {
     "inspector.removeTrack": "删除 {id}",
     "inspector.bindAsset.audio": "绑定旁白素材",
     "inspector.bindAsset.caption": "绑定字幕素材",
-    "inspector.bindAsset.hint": "将添加为 0–5 秒片段；绑定后可继续调整时点与素材范围。",
-    "inspector.bindAsset.empty": "暂无可绑定的{kind}素材；请先在素材库导入并授权。",
+    "inspector.bindAsset.hint":
+      "将添加为 0–5 秒片段；绑定后可继续调整时点与素材范围。",
+    "inspector.bindAsset.empty":
+      "暂无可绑定的{kind}素材；请先在素材库导入并授权。",
     "inspector.bindAsset.use": "绑定 {name}",
     "inspector.removeTrackItem": "移除所选片段",
     "inspector.primaryTrack": "主场景轨",
     "inspector.placement.sequential": "顺序放置 · {count} 个场景（{scenes}）",
     "inspector.placement.free": "自由放置 · {count} 个显式位置",
     "inspector.trackItem": "{id} · {items} 个片段{flags}",
-    "inspector.trackItemDetail": "{id} · 来源 {source} · {start}s 起 · {seconds}s",
+    "inspector.trackItemDetail":
+      "{id} · 来源 {source} · {start}s 起 · {seconds}s",
     "inspector.trackKind.overlay": "叠加",
     "inspector.trackKind.audio": "旁白/音频",
     "inspector.trackKind.caption": "字幕",
@@ -587,7 +635,8 @@ const messages = {
     "checks.missingEvidence": "缺少来源证据",
     "checks.evidenceCount": "证据引用 {count} 条",
     "checks.evidenceList": "证据：{refs}",
-    "checks.countsDetail": "错误 {error} · 警告 {warning} · 提示 {info} · 阻断 {blocking}",
+    "checks.countsDetail":
+      "错误 {error} · 警告 {warning} · 提示 {info} · 阻断 {blocking}",
     "checks.suggestion": "建议：{text}",
     "checks.locate": "定位",
     "checks.locateUnsupported": "该检查目标无法映射到当前编辑器选区",
@@ -600,32 +649,41 @@ const messages = {
     "assistant.modelOff": "未接入模型",
     "assistant.unavailable": "模型推理尚未接入；可继续使用右侧手工预演路径。",
     "assistant.localReady": "本地模型已配置：{endpoint} · {model}",
-    "assistant.localScope": "只有点击生成时才请求本机端点；结果先作为建议，需你采用后才进入候选文本。",
-    "assistant.scopeNote": "模型只生成改写建议；采用后写入候选文本，不会直接改动已采用版本。",
+    "assistant.localScope":
+      "只有点击生成时才请求本机端点；结果先作为建议，需你采用后才进入候选文本。",
+    "assistant.scopeNote":
+      "模型只生成改写建议；采用后写入候选文本，不会直接改动已采用版本。",
     "assistant.action.rewrite": "改写",
     "assistant.quickActionsLabel": "口播快捷动作：",
     "assistant.composerLabel": "自定义改写指令",
-    "assistant.composerPlaceholder": "例如：改成更口语化的 30 秒旁白，保留原事实",
+    "assistant.composerPlaceholder":
+      "例如：改成更口语化的 30 秒旁白，保留原事实",
     "assistant.composerGenerate": "按指令改写",
-    "assistant.composerHint": "指令只用于本次本地模型请求；结果仍是建议，需你采用后进入候选。",
+    "assistant.composerHint":
+      "指令只用于本次本地模型请求；结果仍是建议，需你采用后进入候选。",
     "assistant.action.colloquial": "通俗化",
     "assistant.action.concise": "精简",
     "assistant.action.expand": "扩写",
     "assistant.generating": "正在请求本地模型…",
-    "assistant.empty": "没有可改写的候选文本；请先在右侧文本编辑区输入或选择文本。",
+    "assistant.empty":
+      "没有可改写的候选文本；请先在右侧文本编辑区输入或选择文本。",
     "assistant.resultTitle": "本地模型建议",
     "assistant.apply": "采用为候选文本",
     "assistant.applied": "已采用为候选文本",
     "assistant.dismiss": "放弃建议",
     "assistant.error.timeout": "本地模型请求超时。",
-    "assistant.error.network": "无法连接本地模型端点（或端点未允许来自 http://tauri.localhost 的 CORS 预检）。",
+    "assistant.error.network":
+      "无法连接本地模型端点（或端点未允许来自 http://tauri.localhost 的 CORS 预检）。",
     "assistant.error.http": "本地模型返回错误状态。",
     "assistant.error.response": "本地模型响应无效或不包含文本。",
     "assistant.error.unknown": "本地模型请求失败。",
-    "assistant.error.targetRequired": "请先选中一个真实文本图层，再生成改写建议。",
+    "assistant.error.targetRequired":
+      "请先选中一个真实文本图层，再生成改写建议。",
     "assistant.error.instructionRequired": "请先输入自定义改写指令。",
-    "assistant.error.instructionTooLong": "自定义改写指令过长，请控制在 1200 字以内。",
-    "assistant.error.targetChanged": "原选中的文本、目标或版本已变化，此建议已失效，请重新生成。",
+    "assistant.error.instructionTooLong":
+      "自定义改写指令过长，请控制在 1200 字以内。",
+    "assistant.error.targetChanged":
+      "原选中的文本、目标或版本已变化，此建议已失效，请重新生成。",
     "assistant.selection": "当前选区：{selection}",
     "assistant.manual": "打开选中文本预演",
     "assistant.close": "关闭助手",
@@ -645,9 +703,11 @@ const messages = {
     "status.loadingHint": "正在从本机 Host 读取数据，请稍候。",
     "status.hostMissingHint": "请确认本机 Host 已启动，然后再重试。",
     "status.loadFailedHint": "请检查 Host 连接后重试；已有项目数据不会受影响。",
-    "state.chooseProjectHint": "在左侧导航打开工作台，选择或创建项目后再返回这里。",
+    "state.chooseProjectHint":
+      "在左侧导航打开工作台，选择或创建项目后再返回这里。",
     "projects.emptyHint": "创建第一个项目，开始可编辑的视频创作。",
-    "projects.emptyFilteredHint": "没有匹配的项目。可以清除搜索或筛选条件后再试。",
+    "projects.emptyFilteredHint":
+      "没有匹配的项目。可以清除搜索或筛选条件后再试。",
     "materials.loadFailed": "素材库读取失败",
     "materials.loadFailedHint": "请重试；当前搜索与筛选条件会保留。",
     "materials.loadingHint": "正在读取素材库与当前项目引用。",
@@ -659,7 +719,8 @@ const messages = {
     "delivery.loadFailed": "交付记录读取失败",
     "delivery.loadFailedHint": "请重试；已保存的交付记录不会丢失。",
     "delivery.loadingHint": "正在读取交付记录。",
-    "delivery.emptyHint": "采用并导出后会生成交付记录；也可以切换范围查看全部项目。",
+    "delivery.emptyHint":
+      "采用并导出后会生成交付记录；也可以切换范围查看全部项目。",
     "editor.noProject": "请选择项目",
     "editor.revision": "版本 v{number}",
     "editor.backToProjects": "返回我的项目",
@@ -711,19 +772,25 @@ const messages = {
     "drafts.saved": "已保存",
     "drafts.savedUnadopted": "草稿已存本机·未采用",
     "drafts.saveFailed": "保存失败；输入内容仍保留在本机",
-    "drafts.saveFailedSwitch": "草稿保存失败，内容已保留在本机；请重试保存后再切换项目。",
-    "drafts.errorConflict": "检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。",
+    "drafts.saveFailedSwitch":
+      "草稿保存失败，内容已保留在本机；请重试保存后再切换项目。",
+    "drafts.errorConflict":
+      "检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。",
     "drafts.refresh": "刷新草稿",
-    "drafts.errorStorage": "本机存储空间或数据库暂时不可写；你的输入仍保留可复制，请释放空间或稍后重试。",
-    "drafts.errorBusy": "项目正被其他操作占用；你的输入仍保留可复制，请稍后重试。",
-    "drafts.errorReadOnly": "项目当前只读（已归档或处于回收站）；你的输入仍保留可复制，请还原或切换到可写项目后再保存。",
+    "drafts.errorStorage":
+      "本机存储空间或数据库暂时不可写；你的输入仍保留可复制，请释放空间或稍后重试。",
+    "drafts.errorBusy":
+      "项目正被其他操作占用；你的输入仍保留可复制，请稍后重试。",
+    "drafts.errorReadOnly":
+      "项目当前只读（已归档或处于回收站）；你的输入仍保留可复制，请还原或切换到可写项目后再保存。",
     "drafts.errorGeneric": "草稿保存未成功；你的输入仍保留可复制，请稍后重试。",
     "home.lastEdited": "上次编辑",
     "drafts.recoveryFound": "已恢复本机未保存副本；它尚未被 Host 保存",
     "drafts.inputLabel": "草稿内容",
     "drafts.placeholder": "输入未采用草稿内容",
     "drafts.item": "草稿 {id} · 序号 {seq}",
-    "drafts.stale": "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。",
+    "drafts.stale":
+      "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。",
     "drafts.discardRecovery": "放弃本机恢复副本",
     "drafts.unsaved": "有未保存草稿",
     "checks.label": "检查问题",
@@ -747,7 +814,8 @@ const messages = {
     "checks.techDetails": "技术详情",
     "checks.draftTag": "草稿预检",
     "checks.emptyTitle": "当前版本未发现问题",
-    "checks.emptyHint": "已执行的检查范围未报告问题；可在技术详情查看覆盖范围。",
+    "checks.emptyHint":
+      "已执行的检查范围未报告问题；可在技术详情查看覆盖范围。",
     "checks.emptyHintIncomplete": "部分检查范围尚未执行，详见技术详情。",
     "checks.rule.composition.validate": "合成校验",
     "checks.rule.composition.components": "组件实例检查",
@@ -775,7 +843,8 @@ const messages = {
     "checks.rule.source-missing": "缺少来源证据",
     "checks.passed": "当前检查范围通过",
     "checks.blocked": "发现阻断问题",
-    "checks.incompleteStatus": "检查覆盖不完整，尚未全部验证；请查看未覆盖范围。",
+    "checks.incompleteStatus":
+      "检查覆盖不完整，尚未全部验证；请查看未覆盖范围。",
     "checks.issuesFound": "检查发现问题，需处理（非阻断）。",
     "checks.stale": "检查已过期，需重查",
     "checks.notRun": "检查尚未运行",
@@ -818,7 +887,8 @@ const messages = {
     "candidates.commandsLabel": "候选命令 JSON",
     "candidates.preview": "预览改动",
     "candidates.changed": "影响 {count} 个对象",
-    "candidates.impact": "影响 {objects} 个对象 · {scenes} 个场景 · {warnings} 条警告",
+    "candidates.impact":
+      "影响 {objects} 个对象 · {scenes} 个场景 · {warnings} 条警告",
     "candidates.previewTitle": "待采用修改",
     "candidates.unadopted": "尚未采用",
     "candidates.baseRevision": "基于当前已采用版本",
@@ -835,17 +905,20 @@ const messages = {
     "candidates.targetSegment": "脚本段 {id}",
     "candidates.targetUnknown": "{kind}",
     "candidates.emptyTitle": "当前没有待采用的修改",
-    "candidates.emptyHint": "在右侧检查器编辑文本、时长或图层后，修改会先进入候选预演；也可展开下方高级选项输入命令 JSON。",
+    "candidates.emptyHint":
+      "在右侧检查器编辑文本、时长或图层后，修改会先进入候选预演；也可展开下方高级选项输入命令 JSON。",
     "candidates.errorDetails": "技术详情",
     "candidates.command.unknown": "其他修改（{command}）",
     "candidates.changesTitle": "将发生的变更",
     "candidates.changeTarget": "目标：{target}",
     "candidates.before": "原值",
     "candidates.after": "候选值",
-    "candidates.noFieldDetails": "该预演没有可展示的字段级差异；请以影响范围为准。",
+    "candidates.noFieldDetails":
+      "该预演没有可展示的字段级差异；请以影响范围为准。",
     "candidates.warningsTitle": "警告",
     "candidates.missingTitle": "待补缺口",
-    "candidates.pendingNote": "尚未采用；已采用版本保持不变。关闭抽屉不会丢失本次候选，可从顶部“候选”重新打开。",
+    "candidates.pendingNote":
+      "尚未采用；已采用版本保持不变。关闭抽屉不会丢失本次候选，可从顶部“候选”重新打开。",
     "candidates.later": "稍后查看",
     "candidates.command.set_layer_text": "修改文本",
     "candidates.command.set_scene_duration": "修改镜头时长",
@@ -866,7 +939,8 @@ const messages = {
     "candidates.command.add_track_item": "添加片段",
     "candidates.command.remove_track_item": "移除片段",
     "modal.removeScene.title": "移除这个镜头？",
-    "modal.removeScene.message": "确认后会生成“移除镜头 {id}”的修改候选。尚未采用，不会立即改变当前已采用版本；候选仍可在卡片中取消。",
+    "modal.removeScene.message":
+      "确认后会生成“移除镜头 {id}”的修改候选。尚未采用，不会立即改变当前已采用版本；候选仍可在卡片中取消。",
     "modal.removeScene.confirm": "继续生成候选",
     "modal.removeScene.cancel": "保留镜头",
     "candidates.adopt": "采用候选",
@@ -892,7 +966,8 @@ const messages = {
     "menu.backup": "项目备份",
     "menu.backupDetails": "备份 JSON 与恢复",
     "menu.backupCreate": "生成项目备份",
-    "menu.backupHint": "备份 JSON 可复制留存在本机文件；粘贴备份 JSON 可恢复为独立副本。备份不包含外部媒体。",
+    "menu.backupHint":
+      "备份 JSON 可复制留存在本机文件；粘贴备份 JSON 可恢复为独立副本。备份不包含外部媒体。",
     "menu.backupLabel": "项目备份 JSON",
     "menu.backupRestore": "从 JSON 恢复为副本",
     "menu.backupExported": "已生成项目备份 JSON",
@@ -914,11 +989,13 @@ const messages = {
     "errors.assetRevoked": "素材访问已撤销，请替换素材或重新授权",
     "errors.checkStale": "检查已过期，请重新检查",
     "errors.generic": "操作失败，请根据错误详情重试",
-    "errors.projectMetadataConflict": "项目元数据已被其他窗口或操作更新，请刷新后重试。",
+    "errors.projectMetadataConflict":
+      "项目元数据已被其他窗口或操作更新，请刷新后重试。",
     "errors.notFound": "未找到对应内容，请刷新后重试",
     "errors.permissionDenied": "当前操作没有权限，请检查项目状态后重试",
     "errors.validation": "输入内容不符合要求，请检查后重试",
-    "errors.rendererTrackUnsupported": "当前渲染器尚不支持叠加、字幕或未静音的音频轨道，请移除或静音相关轨道后重试",
+    "errors.rendererTrackUnsupported":
+      "当前渲染器尚不支持叠加、字幕或未静音的音频轨道，请移除或静音相关轨道后重试",
     "export.label": "导出视频",
     "export.prepare": "准备导出",
     "export.bound": "已绑定 Revision {number}",
@@ -926,9 +1003,10 @@ const messages = {
     "export.summary": "Revision {number} · {scenes} 个场景 · {seconds} 秒",
     "export.empty": "当前版本为空，不能导出。",
     "export.boundMeta": "本次导出已忽略草稿 {count} 份",
-    "export.trackRendererUnsupported": "当前 M0 2D renderer 尚不支持叠加、字幕或未静音的音频轨道（此 Revision 有 {count} 条会产生影响）。直接导出会在渲染阶段失败；请移除或静音轨道后再导出，或等待 renderer 支持。",
+    "export.trackRendererUnsupported":
+      "当前 M0 2D renderer 尚不支持叠加、字幕或未静音的音频轨道（此 Revision 有 {count} 条会产生影响）。直接导出会在渲染阶段失败；请移除或静音轨道后再导出，或等待 renderer 支持。",
     "export.reviewDrafts": "查看草稿",
-    "export.continueAdopted": "继续导出已采用版"
+    "export.continueAdopted": "继续导出已采用版",
   },
   en: {
     "brand.name": "Yingxu",
@@ -939,7 +1017,8 @@ const messages = {
     "statusbar.workspace": "Workspace {workspace} · actor {actor}",
     "feedback.dismiss": "Dismiss message",
     "stage.preview": "Canvas preview",
-    "stage.note": "Canvas is a read-only preview; select a layer to edit it on the right.",
+    "stage.note":
+      "Canvas is a read-only preview; select a layer to edit it on the right.",
     "stage.timecode": "{current}s / {total}s",
     "stage.playhead": "Playhead (seconds)",
     "stage.prevScene": "Previous scene",
@@ -949,7 +1028,8 @@ const messages = {
     "stage.canvasSize": "{width}×{height} · working version",
     "stage.noScenes": "The current Revision has no scenes yet",
     "stage.emptyTitle": "This shot has no visual elements yet",
-    "stage.emptyHint": "Add a text or shape layer from Scenes & drafts on the left, or choose another shot.",
+    "stage.emptyHint":
+      "Add a text or shape layer from Scenes & drafts on the left, or choose another shot.",
     "stage.sceneMeta": "{layers} layers",
     "stage.sceneCardMeta": "{layers} layers · {duration}s",
     "stage.imageLayer": "{id} asset layer",
@@ -959,24 +1039,31 @@ const messages = {
     "stage.previewStatus.frame": "Real rendered frame · shot start",
     "stage.previewStatus.frameLoading": "Rendering the shot-start frame…",
     "stage.previewStatus.framePlayhead": "Real rendered frame · current time",
-    "stage.previewStatus.frameLoadingPlayhead": "Rendering the current-time frame…",
-    "stage.previewStatus.frameFallback": "Real frame unavailable · approximate preview",
+    "stage.previewStatus.frameLoadingPlayhead":
+      "Rendering the current-time frame…",
+    "stage.previewStatus.frameFallback":
+      "Real frame unavailable · approximate preview",
     "stage.previewRetryFrame": "Retry real frame",
     "stage.frameAlt": "Real rendered frame at the selected shot start",
     "stage.frameAltPlayhead": "Real rendered frame at the current playhead",
     "stage.previewStatus.loading": "Loading Revision…",
     "stage.previewStatus.failed": "Revision failed to load",
     "stage.previewStatus.noScene": "No scene",
-    "stage.previewStatus.unsupportedTracks": "Real rendering limited · {count} track(s)",
+    "stage.previewStatus.unsupportedTracks":
+      "Real rendering limited · {count} track(s)",
     "stage.overlay.loadingTitle": "Loading the current Revision…",
-    "stage.overlay.loadingHint": "The canvas preview appears after the adopted version and selection are ready.",
+    "stage.overlay.loadingHint":
+      "The canvas preview appears after the adopted version and selection are ready.",
     "stage.overlay.failedTitle": "Revision failed to load",
-    "stage.overlay.failedHint": "Check the Host connection and retry; no unconfirmed content is shown while unloaded.",
-    "stage.trackLimitNote": "This canvas is only an approximate editor preview of the adopted version; {count} track(s) are unsupported by the current 2D renderer, so a real export will fail during rendering.",
+    "stage.overlay.failedHint":
+      "Check the Host connection and retry; no unconfirmed content is shown while unloaded.",
+    "stage.trackLimitNote":
+      "This canvas is only an approximate editor preview of the adopted version; {count} track(s) are unsupported by the current 2D renderer, so a real export will fail during rendering.",
     "storyboard.title": "Storyboard",
     "storyboard.narration": "Narration: {text}",
     "storyboard.noNarration": "No narration text yet",
-    "storyboard.layerKinds": "Layers: text {text} · image {image} · rectangle {rect}",
+    "storyboard.layerKinds":
+      "Layers: text {text} · image {image} · rectangle {rect}",
     "storyboard.animationCount": "{count} animations",
     "storyboard.issueBadge": "{count} issues",
     "storyboard.scriptListTitle": "Script list",
@@ -989,7 +1076,8 @@ const messages = {
     "storyboard.moveLater": "Move scene {scene} later",
     "storyboard.selected": "Current view and selection",
     "scriptWorkspace.title": "Storyboard workspace",
-    "scriptWorkspace.hint": "Select a shot card to edit and preview its narration in the right panel.",
+    "scriptWorkspace.hint":
+      "Select a shot card to edit and preview its narration in the right panel.",
     "scriptWorkspace.index": "Shot index",
     "scriptWorkspace.detail": "Shot details",
     "scriptWorkspace.selectShot": "Select a shot.",
@@ -1003,7 +1091,8 @@ const messages = {
     "scriptWorkspace.editHint": "Edit",
     "scriptWorkspace.layerCounts": "Text {text} · Image {image} · Shape {rect}",
     "scriptWorkspace.narrationLabel": "Narration script",
-    "scriptWorkspace.narrationHint": "Changes enter a preview candidate; the adopted revision stays untouched until you adopt.",
+    "scriptWorkspace.narrationHint":
+      "Changes enter a preview candidate; the adopted revision stays untouched until you adopt.",
     "scriptWorkspace.narrationPlaceholder": "Write narration for this shot",
     "scriptWorkspace.narrationLayers": "Narration text layers",
     "scriptWorkspace.durationLabel": "Shot duration",
@@ -1013,15 +1102,18 @@ const messages = {
     "scriptWorkspace.visualPlan": "Visual plan",
     "scriptWorkspace.openVisual": "Edit animation & layers",
     "scriptWorkspace.noSceneTitle": "No shots yet",
-    "scriptWorkspace.noSceneHint": "Add a shot, or complete the video goal in the brief view.",
+    "scriptWorkspace.noSceneHint":
+      "Add a shot, or complete the video goal in the brief view.",
     "briefWorkspace.title": "Creative brief",
-    "briefWorkspace.hint": "Set the goal, video format and audio options, then save to Core Host; this does not create a Revision or change adopted content.",
+    "briefWorkspace.hint":
+      "Set the goal, video format and audio options, then save to Core Host; this does not create a Revision or change adopted content.",
     "briefWorkspace.goal": "Current creative goal",
     "briefWorkspace.titleLabel": "Goal title",
     "briefWorkspace.untitled": "Untitled goal",
     "briefWorkspace.description": "Goal description",
     "briefWorkspace.notSet": "Not set",
-    "briefWorkspace.noGoal": "This project does not have a VideoGoalSpec goal yet.",
+    "briefWorkspace.noGoal":
+      "This project does not have a VideoGoalSpec goal yet.",
     "briefWorkspace.resolution": "Canvas",
     "briefWorkspace.fps": "Frame rate",
     "briefWorkspace.fpsLabel": "Frame rate",
@@ -1037,31 +1129,46 @@ const messages = {
     "briefWorkspace.saving": "Saving…",
     "briefWorkspace.saved": "Video goal saved",
     "briefWorkspace.dirty": "Changed, not saved yet",
-    "briefWorkspace.invalid": "Enter a valid goal title, frame rate, dimensions and duration",
+    "briefWorkspace.invalid":
+      "Enter a valid goal title, frame rate, dimensions and duration",
     "briefWorkspace.saveFailed": "Saving the video goal failed; retry later",
     "briefWorkspace.nextTitle": "Next step",
     "briefWorkspace.openStoryboard": "Open storyboard",
     "briefWorkspace.groupBasic": "Basic info",
-    "briefWorkspace.groupBasicHint": "Project name, description and overall tone that guide the script.",
+    "briefWorkspace.groupBasicHint":
+      "Project name, description and overall tone that guide the script.",
     "briefWorkspace.groupFormat": "Video format",
-    "briefWorkspace.groupFormatHint": "Canvas size, frame rate and target duration used for previews and export.",
+    "briefWorkspace.groupFormatHint":
+      "Canvas size, frame rate and target duration used for previews and export.",
     "briefWorkspace.groupAudio": "Audio & subtitles",
-    "briefWorkspace.groupAudioHint": "Declares whether the video needs narration and subtitles; tracks are bound on the timeline.",
-    "briefWorkspace.titleHint": "One sentence describing what this video covers.",
-    "briefWorkspace.descriptionHint": "Add context, key points or constraints to guide the storyboard.",
-    "briefWorkspace.audienceHint": "For example: developers, customers, learners.",
-    "briefWorkspace.styleHint": "For example: concise technical explainer, teaching demo.",
+    "briefWorkspace.groupAudioHint":
+      "Declares whether the video needs narration and subtitles; tracks are bound on the timeline.",
+    "briefWorkspace.titleHint":
+      "One sentence describing what this video covers.",
+    "briefWorkspace.descriptionHint":
+      "Add context, key points or constraints to guide the storyboard.",
+    "briefWorkspace.audienceHint":
+      "For example: developers, customers, learners.",
+    "briefWorkspace.styleHint":
+      "For example: concise technical explainer, teaching demo.",
     "briefWorkspace.fpsHint": "Common values: 24 / 25 / 30 / 60.",
-    "briefWorkspace.widthHint": "Landscape 1920, portrait 1080, etc. In pixels.",
-    "briefWorkspace.heightHint": "Landscape 1080, portrait 1920, etc. In pixels.",
-    "briefWorkspace.durationHint": "Leave empty for no target duration; in seconds.",
+    "briefWorkspace.widthHint":
+      "Landscape 1920, portrait 1080, etc. In pixels.",
+    "briefWorkspace.heightHint":
+      "Landscape 1080, portrait 1920, etc. In pixels.",
+    "briefWorkspace.durationHint":
+      "Leave empty for no target duration; in seconds.",
     "briefWorkspace.aspectNote": "Current aspect ratio {ratio}",
-    "briefWorkspace.narrationHint": "When on, the finished video needs a narration track; bind narration on the timeline.",
-    "briefWorkspace.subtitleHint": "When on, the finished video needs a caption track; bind or generate captions on the timeline.",
-    "briefInspector.hint": "Read-only summary of the video goal saved in Core Host; it updates after you edit and save the form on the left.",
+    "briefWorkspace.narrationHint":
+      "When on, the finished video needs a narration track; bind narration on the timeline.",
+    "briefWorkspace.subtitleHint":
+      "When on, the finished video needs a caption track; bind or generate captions on the timeline.",
+    "briefInspector.hint":
+      "Read-only summary of the video goal saved in Core Host; it updates after you edit and save the form on the left.",
     "briefInspector.regionLabel": "Video settings summary",
     "briefInspector.noGoalTitle": "No saved video goal yet",
-    "briefInspector.noGoalHint": "Fill in the goal title and format on the left and save to see a read-only summary here.",
+    "briefInspector.noGoalHint":
+      "Fill in the goal title and format on the left and save to see a read-only summary here.",
     "briefInspector.missingBadge": "{count} fields not set",
     "briefInspector.groupGoal": "Goal",
     "briefInspector.groupPicture": "Picture",
@@ -1097,7 +1204,8 @@ const messages = {
     "leftPane.timelinePrimary": "Primary scene track · {count} scenes",
     "leftPane.timelineTrack": "{kind} · {count} clips",
     "leftPane.timelineEmpty": "No other tracks yet",
-    "leftPane.animationSummary": "Scenes {scenes} · layers {layers} · media {assets}",
+    "leftPane.animationSummary":
+      "Scenes {scenes} · layers {layers} · media {assets}",
     "leftPane.noLayers": "This scene has no layers yet",
     "leftPane.layerRow": "{kind} · {id}",
     "sceneList.title": "Scenes",
@@ -1123,7 +1231,8 @@ const messages = {
     "timeline.sceneClip": "{id} · from {start}s · {seconds}s",
     "timeline.gap": "Gap {seconds}s",
     "timeline.trackClip": "{label} · from {start}s · {seconds}s",
-    "timeline.trackClipDragHint": "Drag or use ←/→ to nudge the start (Shift = 0.5s); then use Preview timing to submit.",
+    "timeline.trackClipDragHint":
+      "Drag or use ←/→ to nudge the start (Shift = 0.5s); then use Preview timing to submit.",
     "history.undo": "Undo",
     "history.redo": "Redo",
     "history.undoUnavailable": "No timeline change is available to undo",
@@ -1134,8 +1243,10 @@ const messages = {
     "timeline.trackKind.overlay": "Overlay track",
     "timeline.trackKind.audio": "Narration track",
     "timeline.trackKind.caption": "Caption track",
-    "timeline.unbound.audio": "Narration track is unbound: no real audio asset reference yet.",
-    "timeline.unbound.caption": "Caption track has no generated/bound caption clips yet.",
+    "timeline.unbound.audio":
+      "Narration track is unbound: no real audio asset reference yet.",
+    "timeline.unbound.caption":
+      "Caption track has no generated/bound caption clips yet.",
     "rail.label": "Primary navigation",
     "rail.home": "Home",
     "rail.projects": "Projects",
@@ -1146,20 +1257,24 @@ const messages = {
     "rail.settings": "Settings",
     "home.kicker": "Local first · from idea to editable video",
     "home.title": "What video will you create today?",
-    "home.lead": "Continue from saved projects; every change stays an editable Revision.",
+    "home.lead":
+      "Continue from saved projects; every change stays an editable Revision.",
     "home.recent": "Recent projects",
     "home.openProjects": "View all projects",
     "home.startLabel": "Start creating",
     "home.createGoal": "Create a goal",
-    "home.createGoalHint": "Enter the goal name; creation opens the creative brief, where you can set duration, audience, style, aspect ratio and audio.",
+    "home.createGoalHint":
+      "Enter the goal name; creation opens the creative brief, where you can set duration, audience, style, aspect ratio and audio.",
     "home.createGoalLabel": "Goal name",
     "home.createGoalPlaceholder": "e.g. A three-minute product explainer",
     "home.createGoalAction": "Create goal",
-    "home.materialsNote": "Browse workspace assets and how the current project references them; selecting files here waits for the Host import channel.",
+    "home.materialsNote":
+      "Browse workspace assets and how the current project references them; selecting files here waits for the Host import channel.",
     "home.projectsNote": "Manage all projects, drafts and the recycle bin.",
     "home.openMaterials": "Open materials",
     "projects.title": "My projects",
-    "projects.subtitle": "Manage all projects, drafts and the recycle bin; data stays in the current local workspace.",
+    "projects.subtitle":
+      "Manage all projects, drafts and the recycle bin; data stays in the current local workspace.",
     "projects.more": "More actions",
     "projects.searchLabel": "Search projects",
     "projects.searchPlaceholder": "Search project names",
@@ -1209,8 +1324,10 @@ const messages = {
     "projects.updatedAt": "Updated: {value}",
     "projects.goal": "Goal: {title}",
     "delivery.title": "Delivery history",
-    "delivery.subtitle": "Acceptance records for this project from the Host; a new revision never inherits them.",
-    "delivery.chooseProject": "Choose a project in the workbench first to view its deliveries",
+    "delivery.subtitle":
+      "Acceptance records for this project from the Host; a new revision never inherits them.",
+    "delivery.chooseProject":
+      "Choose a project in the workbench first to view its deliveries",
     "delivery.untitled": "Untitled delivery",
     "delivery.revision": "Revision {revision}",
     "delivery.techDetails": "Technical details",
@@ -1229,7 +1346,8 @@ const messages = {
     "delivery.losses": "Losses: {count}",
     "delivery.warnings": "Warnings: {count}",
     "delivery.evidenceRefs": "Evidence refs: {count}",
-    "delivery.outputItem": "Output {kind} · {mediaType} · {state} · {artifacts} artifacts",
+    "delivery.outputItem":
+      "Output {kind} · {mediaType} · {state} · {artifacts} artifacts",
     "delivery.outputSatisfied": "satisfied",
     "delivery.outputMissing": "missing",
     "delivery.lossItem": "Loss: {text}",
@@ -1247,7 +1365,8 @@ const messages = {
     "delivery.reviewAccepted": "Delivery accepted",
     "delivery.reviewRejected": "Delivery rejected",
     "delivery.reviewFailed": "Delivery review failed",
-    "delivery.reviewApprovalRequired": "Acceptance review requires the trusted local approval channel: run autov-approve acceptance-review --job <job-id> --actor <actor> --decision accept|reject in a terminal (then type CONFIRM). A normal workbench button cannot replace human approval.",
+    "delivery.reviewApprovalRequired":
+      "Acceptance review requires the trusted local approval channel: run autov-approve acceptance-review --job <job-id> --actor <actor> --decision accept|reject in a terminal (then type CONFIRM). A normal workbench button cannot replace human approval.",
     "delivery.filterLabel": "Delivery status filters",
     "delivery.filter.all": "All",
     "delivery.filter.accepted": "Accepted",
@@ -1255,12 +1374,16 @@ const messages = {
     "delivery.filter.blocked": "Blocked",
     "delivery.clearFilters": "Clear delivery filters",
     "materials.title": "Asset library",
-    "materials.subtitle": "Authorized assets available to this project and how they are referenced; same-name files are not merged.",
-    "materials.importHint": "This version has no Host import channel yet; the library lists existing assets only.",
+    "materials.subtitle":
+      "Authorized assets available to this project and how they are referenced; same-name files are not merged.",
+    "materials.importHint":
+      "This version has no Host import channel yet; the library lists existing assets only.",
     "materials.techDetails": "Technical details",
-    "materials.chooseProject": "Choose a project in the workbench first to view its visible assets",
+    "materials.chooseProject":
+      "Choose a project in the workbench first to view its visible assets",
     "materials.searchLabel": "Search assets",
-    "materials.searchPlaceholder": "Search by asset id, hash prefix or file name",
+    "materials.searchPlaceholder":
+      "Search by asset id, hash prefix or file name",
     "materials.available": "Available",
     "materials.unavailable": "Unavailable",
     "materials.scope.workspace": "Workspace shared",
@@ -1300,11 +1423,14 @@ const messages = {
     "materials.usages": "Usages: {count}",
     "materials.relations": "Relations: {count}",
     "materials.representationItem": "{id} · {kind} · {type} · {hash}",
-    "materials.usageItem": "{id} · {purpose} · project {project} · Revision {revision}",
+    "materials.usageItem":
+      "{id} · {purpose} · project {project} · Revision {revision}",
     "materials.relationItem": "{id} · {kind} → {target}",
     "jobs.title": "Job center",
-    "jobs.subtitle": "Preparation, preview and production jobs for this project from Host Job records.",
-    "jobs.chooseProject": "Choose a project in the workbench first to view its jobs",
+    "jobs.subtitle":
+      "Preparation, preview and production jobs for this project from Host Job records.",
+    "jobs.chooseProject":
+      "Choose a project in the workbench first to view its jobs",
     "jobs.empty": "No jobs for this project yet",
     "jobs.plan": "Plan {plan}",
     "jobs.state.queued": "Queued",
@@ -1322,7 +1448,8 @@ const messages = {
     "jobs.cancelFailed": "Cancel job failed",
     "jobs.cancelOutcome.requested": "Cancellation requested",
     "jobs.cancelOutcome.already_cancelled": "Job was already cancelled",
-    "jobs.cancelOutcome.already_terminal": "Job already reached a terminal state",
+    "jobs.cancelOutcome.already_terminal":
+      "Job already reached a terminal state",
     "jobs.kind.operation": "Operation",
     "jobs.kind.preparation": "Preparation",
     "jobs.kind.production": "Production",
@@ -1336,7 +1463,8 @@ const messages = {
     "jobs.resultArtifacts": "Artifacts: {count}",
     "jobs.resultArtifact": "{id} · {kind} · {type} · {bytes} bytes · {hash}",
     "jobs.resultImportReport": "Includes an import report",
-    "jobs.jobMeta": "Plan hash: {hash} · cancel requested: {cancel} · updated: {value}",
+    "jobs.jobMeta":
+      "Plan hash: {hash} · cancel requested: {cancel} · updated: {value}",
     "jobs.yes": "yes",
     "jobs.no": "no",
     "jobs.filtersLabel": "Job filters",
@@ -1350,56 +1478,80 @@ const messages = {
     "jobs.summary.succeeded": "Completed",
     "jobs.summary.failedCancelled": "Failed / cancelled",
     "jobs.failedSummary": "Failure: {message}",
-    "jobs.failedNoReason": "The job failed without a recorded reason; open technical details for the raw output",
+    "jobs.failedNoReason":
+      "The job failed without a recorded reason; open technical details for the raw output",
     "jobs.techDetails": "Technical details",
     "jobs.techJob": "Job ID: {job}",
     "jobs.rawReason": "Raw reason: {reason}",
     "settings.title": "Settings",
-    "settings.subtitle": "Local workspace runtime information, language and privacy notes; only wired capabilities are shown.",
+    "settings.subtitle":
+      "Local workspace runtime information, language and privacy notes; only wired capabilities are shown.",
     "settings.runtime": "Runtime",
     "settings.workspace": "Workspace: {id}",
     "settings.actor": "Current user: {actor}",
     "settings.language": "Interface language",
-    "settings.privacyText": "Projects, drafts and Revisions live in the current local workspace and are maintained by the single Core Host; the desktop shell never writes domain data directly.",
-    "settings.workspaceSettingsTitle": "Workspace settings (Host-owned, read-only)",
+    "settings.privacyText":
+      "Projects, drafts and Revisions live in the current local workspace and are maintained by the single Core Host; the desktop shell never writes domain data directly.",
+    "settings.workspaceSettingsTitle":
+      "Workspace settings (Host-owned, read-only)",
     "settings.workspaceSettingsLoading": "Loading workspace settings…",
-    "settings.workspaceSettingsUnavailable": "Workspace settings are unavailable; core paths stay usable.",
-    "settings.workspaceSettingsPrivacy": "Privacy: telemetry {telemetry} · remote provider {remote} · background analysis {background}",
-    "settings.workspaceSettingsModel": "Model connection configured: {configured}",
-    "settings.workspaceSettingsPacks": "Capability pack directories configured: {count}",
-    "settings.workspaceSettingsDiagnostics": "Diagnostics: include local paths {paths} · include environment {environment}",
-    "settings.workspaceSettingsReadOnly": "This view only reads Host-owned settings; use the trusted local settings command to change them.",
+    "settings.workspaceSettingsUnavailable":
+      "Workspace settings are unavailable; core paths stay usable.",
+    "settings.workspaceSettingsPrivacy":
+      "Privacy: telemetry {telemetry} · remote provider {remote} · background analysis {background}",
+    "settings.workspaceSettingsModel":
+      "Model connection configured: {configured}",
+    "settings.workspaceSettingsPacks":
+      "Capability pack directories configured: {count}",
+    "settings.workspaceSettingsDiagnostics":
+      "Diagnostics: include local paths {paths} · include environment {environment}",
+    "settings.workspaceSettingsReadOnly":
+      "This view only reads Host-owned settings; use the trusted local settings command to change them.",
     "settings.aiTitle": "AI assistance",
-    "settings.aiNotConnected": "Local AI is off: the assistant stays manual and sends no inference request.",
-    "settings.aiLocalTitle": "Local OpenAI-compatible endpoint (off by default)",
+    "settings.aiNotConnected":
+      "Local AI is off: the assistant stays manual and sends no inference request.",
+    "settings.aiLocalTitle":
+      "Local OpenAI-compatible endpoint (off by default)",
     "settings.aiEnable": "Enable local AI endpoint",
-    "settings.aiBaseUrl": "Local base URL (http://127.0.0.1 or http://localhost only)",
+    "settings.aiBaseUrl":
+      "Local base URL (http://127.0.0.1 or http://localhost only)",
     "settings.aiModel": "Model name",
     "settings.aiSave": "Save local AI settings",
-    "settings.aiScope": "Loopback HTTP only; the endpoint must allow CORS preflight and POST from http://tauri.localhost. No built-in remote destination, credential or default model call.",
+    "settings.aiScope":
+      "Loopback HTTP only; the endpoint must allow CORS preflight and POST from http://tauri.localhost. No built-in remote destination, credential or default model call.",
     "settings.aiReady": "Local AI enabled: {endpoint} · model {model}",
     "settings.aiSaved": "Local AI settings saved.",
-    "settings.aiInvalid": "Invalid settings: enter a loopback HTTP base URL and a model name.",
-    "settings.aiInvalidSaved": "Ignored invalid saved local AI settings; staying off.",
-    "settings.aiStorageFailed": "Settings were not persisted; they apply only to this session.",
+    "settings.aiInvalid":
+      "Invalid settings: enter a loopback HTTP base URL and a model name.",
+    "settings.aiInvalidSaved":
+      "Ignored invalid saved local AI settings; staying off.",
+    "settings.aiStorageFailed":
+      "Settings were not persisted; they apply only to this session.",
     "settings.storageTitle": "Local recovery copy",
-    "settings.storageAvailable": "Short-lived local recovery storage is available; it only covers writes before Host confirmation.",
-    "settings.storageUnavailable": "Short-lived local recovery storage is unavailable; drafts rely on Host save receipts only.",
+    "settings.storageAvailable":
+      "Short-lived local recovery storage is available; it only covers writes before Host confirmation.",
+    "settings.storageUnavailable":
+      "Short-lived local recovery storage is unavailable; drafts rely on Host save receipts only.",
     "inspector.textTitle": "Selected text",
-    "inspector.textHint": "Edit the selected Text layer; changes are previewed first and never rewrite the adopted Revision directly.",
+    "inspector.textHint":
+      "Edit the selected Text layer; changes are previewed first and never rewrite the adopted Revision directly.",
     "inspector.textLabel": "Selected text content",
     "inspector.previewText": "Preview narration change",
-    "inspector.selectionHint": "Select a fragment in the text first, then enter replacement text and choose Replace selection; the change stays a candidate until previewed and adopted.",
+    "inspector.selectionHint":
+      "Select a fragment in the text first, then enter replacement text and choose Replace selection; the change stays a candidate until previewed and adopted.",
     "inspector.replacementLabel": "Replacement for selected fragment",
-    "inspector.replacementPlaceholder": "Enter replacement text for the selection",
+    "inspector.replacementPlaceholder":
+      "Enter replacement text for the selection",
     "inspector.replaceSelection": "Replace selection",
     "inspector.sceneDuration": "Scene duration",
-    "inspector.durationHint": "The selected scene has a fixed duration; change seconds, preview, then adopt or cancel.",
+    "inspector.durationHint":
+      "The selected scene has a fixed duration; change seconds, preview, then adopt or cancel.",
     "inspector.durationLabel": "Scene duration (seconds)",
     "inspector.previewDuration": "Preview duration change",
     "inspector.durationDiff": "Duration diff: {from}s → {to}s",
     "inspector.videoSettings": "Video settings",
-    "inspector.selectTarget": "Select a scene, object or clip in this view to edit it.",
+    "inspector.selectTarget":
+      "Select a scene, object or clip in this view to edit it.",
     "inspector.objectProperties": "Object properties",
     "inspector.objectId": "Object: {id}",
     "inspector.objectLabel": "Layer: {label}",
@@ -1407,11 +1559,13 @@ const messages = {
     "inspector.untitledAsset": "Untitled asset",
     "inspector.objectKind": "Kind: {kind}",
     "inspector.objectOpacity": "Opacity: {opacity}",
-    "inspector.objectTransform": "Transform: x {x} · y {y} · scale {sx}×{sy} · rotation {rotation}°",
+    "inspector.objectTransform":
+      "Transform: x {x} · y {y} · scale {sx}×{sy} · rotation {rotation}°",
     "inspector.animationsTitle": "Layer animations",
     "inspector.opacityTitle": "Opacity",
     "inspector.noAnimations": "This layer has no animation yet",
-    "inspector.animationItem": "Animation {id} · {property} · {count} keyframes",
+    "inspector.animationItem":
+      "Animation {id} · {property} · {count} keyframes",
     "inspector.keyframeItem": "{time}s → {value}",
     "inspector.animationAddTitle": "Add layer animation (preview)",
     "inspector.animationPropertyLabel": "Animation property",
@@ -1425,32 +1579,39 @@ const messages = {
     "inspector.animationSecondsLabel": "Animation end time (seconds)",
     "inspector.animationValueLabel": "Animation end value",
     "inspector.previewAnimation": "Preview animation",
-    "inspector.animationDiff": "Animation {property}: {from} → {to} ({seconds}s)",
+    "inspector.animationDiff":
+      "Animation {property}: {from} → {to} ({seconds}s)",
     "inspector.removeAnimation": "Preview removing this animation",
     "inspector.animationRemoveDiff": "Remove animation preview: {id}",
     "inspector.layerKind.text": "Text",
     "inspector.layerKind.image": "Image",
     "inspector.layerKind.rect": "Shape",
-    "inspector.noObject": "No layer selected; choose one on the canvas or timeline",
+    "inspector.noObject":
+      "No layer selected; choose one on the canvas or timeline",
     "inspector.kicker": "Inspector",
     "inspector.timelineTracks": "Timeline & tracks",
-    "inspector.selectedClip": "Selected clip: {clip} · track {track} · source {source}",
+    "inspector.selectedClip":
+      "Selected clip: {clip} · track {track} · source {source}",
     "inspector.clipTiming": "Clip timing (seconds)",
     "inspector.clipStartLabel": "Start seconds",
     "inspector.clipDurationLabel": "Duration (seconds)",
     "inspector.previewClipTiming": "Preview timing change",
-    "inspector.clipTimingDiff": "Timing change: start {fromStart} → {toStart}s · duration {fromDuration} → {toDuration}s",
+    "inspector.clipTimingDiff":
+      "Timing change: start {fromStart} → {toStart}s · duration {fromDuration} → {toDuration}s",
     "inspector.clipSourceRange": "Source trim range (seconds, optional)",
-    "inspector.clipSourceRangeHint": "Leave both bounds empty to unset/clear; end must be after start.",
+    "inspector.clipSourceRangeHint":
+      "Leave both bounds empty to unset/clear; end must be after start.",
     "inspector.clipSourceStartLabel": "Source in point (seconds)",
     "inspector.clipSourceEndLabel": "Source out point (seconds)",
     "inspector.previewClipSourceRange": "Preview source range",
-    "inspector.clipSourceRangeDiff": "Source range: {fromStart} → {toStart}s · {fromEnd} → {toEnd}s",
+    "inspector.clipSourceRangeDiff":
+      "Source range: {fromStart} → {toStart}s · {fromEnd} → {toEnd}s",
     "inspector.clipTrackFlags": "Track properties",
     "inspector.clipTrackMuted": "Mute track",
     "inspector.clipTrackLocked": "Lock track",
     "inspector.previewClipTrackFlags": "Preview track properties",
-    "inspector.clipTrackFlagsDiff": "Track properties: mute {fromMuted} → {toMuted} · lock {fromLocked} → {toLocked}",
+    "inspector.clipTrackFlagsDiff":
+      "Track properties: mute {fromMuted} → {toMuted} · lock {fromLocked} → {toLocked}",
     "inspector.trackFlagOn": "on",
     "inspector.trackFlagOff": "off",
     "inspector.addTrack.audio": "Add narration track",
@@ -1458,15 +1619,18 @@ const messages = {
     "inspector.removeTrack": "Remove {id}",
     "inspector.bindAsset.audio": "Bind narration asset",
     "inspector.bindAsset.caption": "Bind caption asset",
-    "inspector.bindAsset.hint": "Adds a 0–5 second clip; adjust timing and source range afterwards.",
-    "inspector.bindAsset.empty": "No {kind} asset is available to bind; import and authorize one in Materials first.",
+    "inspector.bindAsset.hint":
+      "Adds a 0–5 second clip; adjust timing and source range afterwards.",
+    "inspector.bindAsset.empty":
+      "No {kind} asset is available to bind; import and authorize one in Materials first.",
     "inspector.bindAsset.use": "Bind {name}",
     "inspector.removeTrackItem": "Remove selected clip",
     "inspector.primaryTrack": "Primary scene track",
     "inspector.placement.sequential": "Sequential · {count} scenes ({scenes})",
     "inspector.placement.free": "Free · {count} explicit placements",
     "inspector.trackItem": "{id} · {items} clips{flags}",
-    "inspector.trackItemDetail": "{id} · source {source} · from {start}s · {seconds}s",
+    "inspector.trackItemDetail":
+      "{id} · source {source} · from {start}s · {seconds}s",
     "inspector.trackKind.overlay": "Overlay",
     "inspector.trackKind.audio": "Audio/narration",
     "inspector.trackKind.caption": "Captions",
@@ -1483,7 +1647,8 @@ const messages = {
     "inspector.transformField.rotation": "Rotation (degrees)",
     "inspector.previewTransform": "Preview transform change",
     "inspector.overlayTitle": "Visual overlay",
-    "inspector.overlayNote": "Overlay edits do not restore or modify the underlying scene or source asset.",
+    "inspector.overlayNote":
+      "Overlay edits do not restore or modify the underlying scene or source asset.",
     "inspector.overlayRoleLabel": "Overlay role",
     "inspector.overlayRole.none": "Regular layer",
     "inspector.overlayRole.text": "Text overlay",
@@ -1502,7 +1667,8 @@ const messages = {
     "inspector.transformDiff": "Transform diff: {from} → {to}",
     "inspector.removeLayer": "Remove selected layer",
     "inspector.dangerZone": "Danger zone",
-    "inspector.dangerHint": "Removing a layer enters a change candidate for preview and needs manual adoption.",
+    "inspector.dangerHint":
+      "Removing a layer enters a change candidate for preview and needs manual adoption.",
     "inspector.diffTitle": "Preview diff",
     "inspector.original": "Adopted",
     "inspector.proposed": "Candidate",
@@ -1516,10 +1682,12 @@ const messages = {
     "checks.missingEvidence": "Missing source evidence",
     "checks.evidenceCount": "{count} evidence references",
     "checks.evidenceList": "Evidence: {refs}",
-    "checks.countsDetail": "{error} errors · {warning} warnings · {info} info · {blocking} blocking",
+    "checks.countsDetail":
+      "{error} errors · {warning} warnings · {info} info · {blocking} blocking",
     "checks.suggestion": "Suggestion: {text}",
     "checks.locate": "Locate",
-    "checks.locateUnsupported": "This check target cannot be mapped to an editor selection",
+    "checks.locateUnsupported":
+      "This check target cannot be mapped to an editor selection",
     "checks.topButton": "Video checks · {count}",
     "checks.topButtonStale": "Video checks · recheck needed",
     "assistant.open": "AI assistant",
@@ -1527,34 +1695,46 @@ const messages = {
     "assistant.unavailableTitle": "Model not connected",
     "assistant.modelReady": "Local model ready",
     "assistant.modelOff": "No model",
-    "assistant.unavailable": "Model inference is not wired yet; continue with the manual preview path in the Inspector.",
+    "assistant.unavailable":
+      "Model inference is not wired yet; continue with the manual preview path in the Inspector.",
     "assistant.localReady": "Local model configured: {endpoint} · {model}",
-    "assistant.localScope": "The loopback endpoint is called only when you click generate; the result is a suggestion until you explicitly apply it to candidate text.",
-    "assistant.scopeNote": "The model only produces rewrite suggestions; applying writes candidate text and never changes the adopted revision.",
+    "assistant.localScope":
+      "The loopback endpoint is called only when you click generate; the result is a suggestion until you explicitly apply it to candidate text.",
+    "assistant.scopeNote":
+      "The model only produces rewrite suggestions; applying writes candidate text and never changes the adopted revision.",
     "assistant.action.rewrite": "Rewrite",
     "assistant.quickActionsLabel": "Narration quick actions:",
     "assistant.composerLabel": "Custom rewrite instruction",
-    "assistant.composerPlaceholder": "e.g. Make this a more conversational 30-second narration while keeping the facts",
+    "assistant.composerPlaceholder":
+      "e.g. Make this a more conversational 30-second narration while keeping the facts",
     "assistant.composerGenerate": "Rewrite with instruction",
-    "assistant.composerHint": "The instruction is used only for this local model request; the result remains a suggestion until you adopt it into a candidate.",
+    "assistant.composerHint":
+      "The instruction is used only for this local model request; the result remains a suggestion until you adopt it into a candidate.",
     "assistant.action.colloquial": "Make colloquial",
     "assistant.action.concise": "Make concise",
     "assistant.action.expand": "Expand",
     "assistant.generating": "Requesting local model…",
-    "assistant.empty": "No candidate text to rewrite; enter or select text in the right text editor first.",
+    "assistant.empty":
+      "No candidate text to rewrite; enter or select text in the right text editor first.",
     "assistant.resultTitle": "Local model suggestion",
     "assistant.apply": "Apply as candidate text",
     "assistant.applied": "Applied as candidate text",
     "assistant.dismiss": "Discard suggestion",
     "assistant.error.timeout": "Local model request timed out.",
-    "assistant.error.network": "Could not reach the local model endpoint (or it does not allow CORS preflight from http://tauri.localhost).",
+    "assistant.error.network":
+      "Could not reach the local model endpoint (or it does not allow CORS preflight from http://tauri.localhost).",
     "assistant.error.http": "Local model returned an error status.",
-    "assistant.error.response": "Local model response was invalid or contained no text.",
+    "assistant.error.response":
+      "Local model response was invalid or contained no text.",
     "assistant.error.unknown": "Local model request failed.",
-    "assistant.error.targetRequired": "Select a real text layer before generating a rewrite suggestion.",
-    "assistant.error.instructionRequired": "Enter a custom rewrite instruction first.",
-    "assistant.error.instructionTooLong": "The custom rewrite instruction is too long; use at most 1200 characters.",
-    "assistant.error.targetChanged": "The text, target or revision changed; this suggestion is stale. Generate again.",
+    "assistant.error.targetRequired":
+      "Select a real text layer before generating a rewrite suggestion.",
+    "assistant.error.instructionRequired":
+      "Enter a custom rewrite instruction first.",
+    "assistant.error.instructionTooLong":
+      "The custom rewrite instruction is too long; use at most 1200 characters.",
+    "assistant.error.targetChanged":
+      "The text, target or revision changed; this suggestion is stale. Generate again.",
     "assistant.selection": "Current selection: {selection}",
     "assistant.manual": "Open selected-text preview",
     "assistant.close": "Close assistant",
@@ -1568,19 +1748,28 @@ const messages = {
     "projects.none": "No projects yet",
     "projects.choose": "Choose a project",
     "status.loading": "Reading projects…",
-    "status.hostMissing": "Host is not connected; project data cannot be loaded",
+    "status.hostMissing":
+      "Host is not connected; project data cannot be loaded",
     "status.loadFailed": "Could not load project data",
     "status.retry": "Retry",
     "status.loadingHint": "Loading data from the local Host…",
-    "status.hostMissingHint": "Check that the local Host is running, then retry.",
-    "status.loadFailedHint": "Check the Host connection and retry; existing project data is not affected.",
-    "state.chooseProjectHint": "Open the workbench from the left navigation, choose or create a project, then return here.",
-    "projects.emptyHint": "Create your first project to start editable video work.",
-    "projects.emptyFilteredHint": "No projects match. Clear the search or filters and try again.",
+    "status.hostMissingHint":
+      "Check that the local Host is running, then retry.",
+    "status.loadFailedHint":
+      "Check the Host connection and retry; existing project data is not affected.",
+    "state.chooseProjectHint":
+      "Open the workbench from the left navigation, choose or create a project, then return here.",
+    "projects.emptyHint":
+      "Create your first project to start editable video work.",
+    "projects.emptyFilteredHint":
+      "No projects match. Clear the search or filters and try again.",
     "materials.loadFailed": "Could not load the asset library",
-    "materials.loadFailedHint": "Retry; your current search and filters will be preserved.",
-    "materials.loadingHint": "Reading the asset library and current-project references.",
-    "materials.emptyHint": "Adjust the search or filters; authorized assets will appear here.",
+    "materials.loadFailedHint":
+      "Retry; your current search and filters will be preserved.",
+    "materials.loadingHint":
+      "Reading the asset library and current-project references.",
+    "materials.emptyHint":
+      "Adjust the search or filters; authorized assets will appear here.",
     "jobs.loadFailed": "Could not load the job list",
     "jobs.loadFailedHint": "Retry; job state is not modified.",
     "jobs.loadingHint": "Reading jobs for the current project.",
@@ -1588,12 +1777,14 @@ const messages = {
     "delivery.loadFailed": "Could not load delivery records",
     "delivery.loadFailedHint": "Retry; saved delivery records are not lost.",
     "delivery.loadingHint": "Reading delivery records.",
-    "delivery.emptyHint": "Delivery records appear after adoption and export; switch scope to view all projects.",
+    "delivery.emptyHint":
+      "Delivery records appear after adoption and export; switch scope to view all projects.",
     "editor.noProject": "Choose a project",
     "editor.revision": "Revision {number}",
     "editor.backToProjects": "Back to projects",
     "editor.noRevision": "No adopted content yet",
-    "editor.targetMissing": "The selected target no longer exists; returned to the available scene. Select again.",
+    "editor.targetMissing":
+      "The selected target no longer exists; returned to the available scene. Select again.",
     "editor.savedLocal": "Saved locally",
     "presentation.shotTitle": "Shot {index}",
     "presentation.sceneSummary": "{layers} layers · {duration}",
@@ -1640,19 +1831,27 @@ const messages = {
     "drafts.saved": "Saved",
     "drafts.savedUnadopted": "Draft saved locally · not adopted",
     "drafts.saveFailed": "Save failed; your input is kept locally",
-    "drafts.saveFailedSwitch": "Draft save failed and your input is kept locally; retry the save before switching projects.",
-    "drafts.errorConflict": "Another window or session updated this draft (sequence conflict). Your input is kept copyable and was not overwritten; copy it, refresh drafts, then save again.",
+    "drafts.saveFailedSwitch":
+      "Draft save failed and your input is kept locally; retry the save before switching projects.",
+    "drafts.errorConflict":
+      "Another window or session updated this draft (sequence conflict). Your input is kept copyable and was not overwritten; copy it, refresh drafts, then save again.",
     "drafts.refresh": "Refresh drafts",
-    "drafts.errorStorage": "Local storage or the database is temporarily not writable. Your input is kept copyable; free space or retry later.",
-    "drafts.errorBusy": "The project is busy with another operation. Your input is kept copyable; retry later.",
-    "drafts.errorReadOnly": "This project is read-only (archived or in the recycle bin). Your input is kept copyable; restore it or switch to a writable project before saving.",
-    "drafts.errorGeneric": "Draft save did not complete; your input is kept copyable for retry.",
+    "drafts.errorStorage":
+      "Local storage or the database is temporarily not writable. Your input is kept copyable; free space or retry later.",
+    "drafts.errorBusy":
+      "The project is busy with another operation. Your input is kept copyable; retry later.",
+    "drafts.errorReadOnly":
+      "This project is read-only (archived or in the recycle bin). Your input is kept copyable; restore it or switch to a writable project before saving.",
+    "drafts.errorGeneric":
+      "Draft save did not complete; your input is kept copyable for retry.",
     "home.lastEdited": "Last edited",
-    "drafts.recoveryFound": "Recovered an unsaved local copy; it is not saved by the Host yet",
+    "drafts.recoveryFound":
+      "Recovered an unsaved local copy; it is not saved by the Host yet",
     "drafts.inputLabel": "Draft content",
     "drafts.placeholder": "Write an unadopted draft",
     "drafts.item": "Draft {id} · sequence {seq}",
-    "drafts.stale": "This draft is based on an older Revision; it stays viewable/copyable, and changes must be previewed again before adoption.",
+    "drafts.stale":
+      "This draft is based on an older Revision; it stays viewable/copyable, and changes must be previewed again before adoption.",
     "drafts.discardRecovery": "Discard local recovery copy",
     "drafts.unsaved": "Unsaved draft",
     "checks.label": "Check issues",
@@ -1676,17 +1875,21 @@ const messages = {
     "checks.techDetails": "Technical details",
     "checks.draftTag": "Draft precheck",
     "checks.emptyTitle": "No issues found in the current revision",
-    "checks.emptyHint": "Executed check scopes reported no issues; open technical details for coverage.",
-    "checks.emptyHintIncomplete": "Some check scopes have not run yet; see technical details.",
+    "checks.emptyHint":
+      "Executed check scopes reported no issues; open technical details for coverage.",
+    "checks.emptyHintIncomplete":
+      "Some check scopes have not run yet; see technical details.",
     "checks.rule.composition.validate": "Composition validation",
     "checks.rule.composition.components": "Component instance check",
     "checks.rule.job.failed": "Job failed",
     "checks.rule.job.cancelled": "Job cancelled",
     "checks.rule.job.in_progress": "Job still in progress",
-    "checks.rule.delivery.missing_evidence": "Delivery is missing source evidence",
+    "checks.rule.delivery.missing_evidence":
+      "Delivery is missing source evidence",
     "checks.rule.delivery.output_missing": "Delivery output is missing",
     "checks.rule.delivery.technical_failed": "Delivery technical check failed",
-    "checks.rule.delivery.technical_pending": "Delivery technical check pending",
+    "checks.rule.delivery.technical_pending":
+      "Delivery technical check pending",
     "checks.rule.delivery.policy_missing": "Delivery policy not satisfied",
     "checks.rule.delivery.review_pending": "Delivery awaits review",
     "checks.rule.delivery.review_rejected": "Delivery review rejected",
@@ -1695,7 +1898,8 @@ const messages = {
     "checks.rule.asset.revoked": "Asset access revoked",
     "checks.rule.asset.rights": "Asset rights insufficient",
     "checks.rule.asset.scope": "Asset usage scope mismatch",
-    "checks.rule.asset.production_representation": "Asset production representation missing",
+    "checks.rule.asset.production_representation":
+      "Asset production representation missing",
     "checks.rule.plan.expired": "Execution plan expired",
     "checks.rule.policy.missing_approval": "Policy approval missing",
     "checks.rule.draft.base_stale": "Draft base is stale",
@@ -1704,7 +1908,8 @@ const messages = {
     "checks.rule.source-missing": "Source evidence missing",
     "checks.passed": "Current check scope passed",
     "checks.blocked": "Blocking issues found",
-    "checks.incompleteStatus": "Check coverage is incomplete; some scopes have not been verified.",
+    "checks.incompleteStatus":
+      "Check coverage is incomplete; some scopes have not been verified.",
     "checks.issuesFound": "Checks found non-blocking issues to review.",
     "checks.stale": "Check is stale; recheck required",
     "checks.notRun": "Checks not run",
@@ -1734,7 +1939,8 @@ const messages = {
     "checks.disposition.present": "Still present",
     "checks.disposition.resolved": "Resolved",
     "checks.disposition.stale": "Revision changed; recheck required",
-    "checks.disposition.target_missing": "Target is missing or no longer accessible",
+    "checks.disposition.target_missing":
+      "Target is missing or no longer accessible",
     "checks.target.project": "Project",
     "checks.target.revision": "Revision",
     "checks.target.scene": "Scene",
@@ -1747,7 +1953,8 @@ const messages = {
     "candidates.commandsLabel": "Candidate commands JSON",
     "candidates.preview": "Preview change",
     "candidates.changed": "{count} objects affected",
-    "candidates.impact": "{objects} objects affected · {scenes} scenes · {warnings} warnings",
+    "candidates.impact":
+      "{objects} objects affected · {scenes} scenes · {warnings} warnings",
     "candidates.previewTitle": "Pending change",
     "candidates.unadopted": "Not adopted",
     "candidates.baseRevision": "Based on the adopted revision",
@@ -1764,17 +1971,20 @@ const messages = {
     "candidates.targetSegment": "Script segment {id}",
     "candidates.targetUnknown": "{kind}",
     "candidates.emptyTitle": "No pending changes",
-    "candidates.emptyHint": "Edits to text, duration or layers enter a candidate preview first; you can also expand the advanced option below to enter command JSON.",
+    "candidates.emptyHint":
+      "Edits to text, duration or layers enter a candidate preview first; you can also expand the advanced option below to enter command JSON.",
     "candidates.errorDetails": "Technical details",
     "candidates.command.unknown": "Other change ({command})",
     "candidates.changesTitle": "Proposed changes",
     "candidates.changeTarget": "Target: {target}",
     "candidates.before": "Before",
     "candidates.after": "Proposed",
-    "candidates.noFieldDetails": "No field-level diff is available for this preview; use the impact summary.",
+    "candidates.noFieldDetails":
+      "No field-level diff is available for this preview; use the impact summary.",
     "candidates.warningsTitle": "Warnings",
     "candidates.missingTitle": "Missing requirements",
-    "candidates.pendingNote": "Not adopted yet; the adopted revision is unchanged. Closing the drawer keeps this candidate — reopen it from Candidates.",
+    "candidates.pendingNote":
+      "Not adopted yet; the adopted revision is unchanged. Closing the drawer keeps this candidate — reopen it from Candidates.",
     "candidates.later": "Review later",
     "candidates.command.set_layer_text": "Change text",
     "candidates.command.set_scene_duration": "Change scene duration",
@@ -1788,14 +1998,16 @@ const messages = {
     "candidates.command.remove_animation": "Remove animation",
     "candidates.command.set_primary_placement": "Change primary scene order",
     "candidates.command.set_track_item_timing": "Change clip timing",
-    "candidates.command.set_track_item_source_range": "Change clip source range",
+    "candidates.command.set_track_item_source_range":
+      "Change clip source range",
     "candidates.command.set_track_flags": "Change track flags",
     "candidates.command.add_track": "Add track",
     "candidates.command.remove_track": "Remove track",
     "candidates.command.add_track_item": "Add clip",
     "candidates.command.remove_track_item": "Remove clip",
     "modal.removeScene.title": "Remove this scene?",
-    "modal.removeScene.message": "Confirming creates a change candidate that removes scene {id}. Nothing is adopted yet, so the current adopted revision stays unchanged; you can still cancel the candidate in its card.",
+    "modal.removeScene.message":
+      "Confirming creates a change candidate that removes scene {id}. Nothing is adopted yet, so the current adopted revision stays unchanged; you can still cancel the candidate in its card.",
     "modal.removeScene.confirm": "Continue to candidate",
     "modal.removeScene.cancel": "Keep scene",
     "candidates.adopt": "Adopt candidate",
@@ -1821,7 +2033,8 @@ const messages = {
     "menu.backup": "Project backup",
     "menu.backupDetails": "Backup JSON & restore",
     "menu.backupCreate": "Create project backup",
-    "menu.backupHint": "Copy the backup JSON to a local file; paste backup JSON to restore an independent copy. External media is not included.",
+    "menu.backupHint":
+      "Copy the backup JSON to a local file; paste backup JSON to restore an independent copy. External media is not included.",
     "menu.backupLabel": "Project backup JSON",
     "menu.backupRestore": "Restore from JSON as a copy",
     "menu.backupExported": "Project backup JSON generated",
@@ -1837,17 +2050,25 @@ const messages = {
     "menu.deliveryStatus.blocked": "Blocked",
     "menu.deliveryStatus.unknown": "Unknown status",
     "menu.close": "Close",
-    "errors.exportHeadChanged": "The version changed; select the export version again",
-    "errors.emptyProject": "There is no adopted content yet; edit and adopt first",
-    "errors.unadoptedDrafts": "Unadopted drafts exist; confirm continuing with the adopted version",
-    "errors.assetRevoked": "Asset access was revoked; replace or re-authorize the asset",
+    "errors.exportHeadChanged":
+      "The version changed; select the export version again",
+    "errors.emptyProject":
+      "There is no adopted content yet; edit and adopt first",
+    "errors.unadoptedDrafts":
+      "Unadopted drafts exist; confirm continuing with the adopted version",
+    "errors.assetRevoked":
+      "Asset access was revoked; replace or re-authorize the asset",
     "errors.checkStale": "The check is stale; run it again",
-    "errors.generic": "The operation failed; review the error details and retry",
-    "errors.projectMetadataConflict": "Project metadata was updated by another window or operation; refresh and retry.",
+    "errors.generic":
+      "The operation failed; review the error details and retry",
+    "errors.projectMetadataConflict":
+      "Project metadata was updated by another window or operation; refresh and retry.",
     "errors.notFound": "The requested item was not found; refresh and retry",
-    "errors.permissionDenied": "This action is not permitted; check the project state and retry",
+    "errors.permissionDenied":
+      "This action is not permitted; check the project state and retry",
     "errors.validation": "The input is not valid; check it and retry",
-    "errors.rendererTrackUnsupported": "The current renderer does not support overlay, caption or unmuted audio tracks; remove or mute them and retry",
+    "errors.rendererTrackUnsupported":
+      "The current renderer does not support overlay, caption or unmuted audio tracks; remove or mute them and retry",
     "export.label": "Export",
     "export.prepare": "Prepare export",
     "export.bound": "Bound to Revision {number}",
@@ -1855,10 +2076,11 @@ const messages = {
     "export.summary": "Revision {number} · {scenes} scenes · {seconds}s",
     "export.empty": "The current revision is empty and cannot be exported.",
     "export.boundMeta": "Drafts ignored by this export: {count}",
-    "export.trackRendererUnsupported": "The current M0 2D renderer does not support overlay, caption or unmuted audio tracks ({count} in this Revision would affect output). A direct export will fail during rendering; remove or mute the tracks, or wait for renderer support.",
+    "export.trackRendererUnsupported":
+      "The current M0 2D renderer does not support overlay, caption or unmuted audio tracks ({count} in this Revision would affect output). A direct export will fail during rendering; remove or mute the tracks, or wait for renderer support.",
     "export.reviewDrafts": "Review drafts",
-    "export.continueAdopted": "Continue with adopted version"
-  }
+    "export.continueAdopted": "Continue with adopted version",
+  },
 };
 
 function isSupportedLocale(locale) {
@@ -1870,12 +2092,16 @@ export function messageKeys(locale) {
 }
 
 export function t(locale, key, params = {}) {
-  const table = isSupportedLocale(locale) ? messages[locale] : messages["zh-CN"];
+  const table = isSupportedLocale(locale)
+    ? messages[locale]
+    : messages["zh-CN"];
   const template = table[key] ?? messages["zh-CN"][key];
   if (template === undefined) {
     return key;
   }
   return template.replace(/\{(\w+)\}/g, (match, name) =>
-    Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match
+    Object.prototype.hasOwnProperty.call(params, name)
+      ? String(params[name])
+      : match,
   );
 }

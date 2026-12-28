@@ -3,7 +3,10 @@ import { normalizeLocalBaseUrl } from "./local-ai-provider.mjs";
 const STORAGE_KEY = "autov.local-ai.v1";
 
 /** User-explicit, default-disabled local AI settings; only loopback HTTP is valid. */
-export function createAiSettingsController({ storage = null, render = () => {} } = {}) {
+export function createAiSettingsController({
+  storage = null,
+  render = () => {},
+} = {}) {
   let enabled = false;
   let baseUrl = "";
   let model = "";
@@ -26,9 +29,15 @@ export function createAiSettingsController({ storage = null, render = () => {} }
     state = "invalid_saved";
   }
 
-  function setEnabled(value) { enabled = value === true; }
-  function setBaseUrl(value) { baseUrl = String(value ?? ""); }
-  function setModel(value) { model = String(value ?? ""); }
+  function setEnabled(value) {
+    enabled = value === true;
+  }
+  function setBaseUrl(value) {
+    baseUrl = String(value ?? "");
+  }
+  function setModel(value) {
+    model = String(value ?? "");
+  }
 
   function save() {
     try {
@@ -37,7 +46,10 @@ export function createAiSettingsController({ storage = null, render = () => {} }
       if (enabled && !model.trim()) throw new Error("ai_model_required");
       baseUrl = normalized;
       try {
-        storage?.setItem?.(STORAGE_KEY, JSON.stringify({ enabled, baseUrl, model: model.trim() }));
+        storage?.setItem?.(
+          STORAGE_KEY,
+          JSON.stringify({ enabled, baseUrl, model: model.trim() }),
+        );
         state = "saved";
       } catch {
         state = "storage_failed";
@@ -49,17 +61,30 @@ export function createAiSettingsController({ storage = null, render = () => {} }
   }
 
   return {
-    get enabled() { return enabled; },
-    get baseUrl() { return baseUrl; },
-    get model() { return model; },
-    get state() { return state; },
+    get enabled() {
+      return enabled;
+    },
+    get baseUrl() {
+      return baseUrl;
+    },
+    get model() {
+      return model;
+    },
+    get state() {
+      return state;
+    },
     get configured() {
       if (!enabled || !model.trim()) return false;
-      try { normalizeLocalBaseUrl(baseUrl); return true; } catch { return false; }
+      try {
+        normalizeLocalBaseUrl(baseUrl);
+        return true;
+      } catch {
+        return false;
+      }
     },
     setEnabled,
     setBaseUrl,
     setModel,
-    save
+    save,
   };
 }

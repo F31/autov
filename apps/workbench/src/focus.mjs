@@ -13,7 +13,8 @@ export function getFocusKey(element) {
 }
 
 export function restoreFocus(root, key) {
-  if (!root || !key || typeof root.querySelectorAll !== "function") return false;
+  if (!root || !key || typeof root.querySelectorAll !== "function")
+    return false;
   for (const element of root.querySelectorAll("[data-focus-key]")) {
     if (getFocusKey(element) === key && typeof element.focus === "function") {
       element.focus();
@@ -23,7 +24,8 @@ export function restoreFocus(root, key) {
   return false;
 }
 
-const FOCUSABLE_SELECTOR = "a[href],button,input,select,textarea,summary,[tabindex]";
+const FOCUSABLE_SELECTOR =
+  "a[href],button,input,select,textarea,summary,[tabindex]";
 
 function styleAllowsFocus(element) {
   if (!element || element.disabled) return false;
@@ -34,7 +36,11 @@ function styleAllowsFocus(element) {
     const style = getComputedStyle(element);
     if (style.display === "none" || style.visibility === "hidden") return false;
   }
-  if (typeof element.getClientRects === "function" && element.getClientRects().length === 0) return false;
+  if (
+    typeof element.getClientRects === "function" &&
+    element.getClientRects().length === 0
+  )
+    return false;
   return true;
 }
 
@@ -68,7 +74,11 @@ export function focusableIn(container) {
 
 export function isWithin(container, node) {
   if (!container || !node) return false;
-  for (let current = node; current; current = current.parent ?? current.parentElement ?? null) {
+  for (
+    let current = node;
+    current;
+    current = current.parent ?? current.parentElement ?? null
+  ) {
     if (current === container) return true;
   }
   return false;
@@ -91,13 +101,19 @@ export function focusOverlayInitial(container, preferredKey = null) {
  * Moves focus to the next/previous focusable inside a container, wrapping at
  * the edges. Returns true when focus was handled (caller should preventDefault).
  */
-export function cycleFocus(container, { backwards = false, active = null } = {}) {
+export function cycleFocus(
+  container,
+  { backwards = false, active = null } = {},
+) {
   const items = focusableIn(container);
   if (items.length === 0) return false;
   const index = active ? items.indexOf(active) : -1;
-  const nextIndex = index < 0
-    ? (backwards ? items.length - 1 : 0)
-    : (index + (backwards ? -1 : 1) + items.length) % items.length;
+  const nextIndex =
+    index < 0
+      ? backwards
+        ? items.length - 1
+        : 0
+      : (index + (backwards ? -1 : 1) + items.length) % items.length;
   const target = items[nextIndex];
   if (target && typeof target.focus === "function") {
     target.focus();

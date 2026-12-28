@@ -3,7 +3,11 @@ import { createFilterBar } from "../components/filter-bar.mjs";
 import { renderPageHeader } from "../components/page-header.mjs";
 import { renderStatePanel } from "../components/state-panel.mjs";
 
-const PROJECT_STATE_TONES = Object.freeze({ active: "ok", archived: "warn", recycled: "neutral" });
+const PROJECT_STATE_TONES = Object.freeze({
+  active: "ok",
+  archived: "warn",
+  recycled: "neutral",
+});
 
 /**
  * Projects view. All project facts and filters are injected by the workbench;
@@ -36,38 +40,46 @@ export function renderProjectsPage({
   onRenameCancel,
   onCopy,
   onStateChange,
-  onOpen
+  onOpen,
 }) {
   const nodes = [];
-  nodes.push(renderPageHeader({
-    document,
-    copy,
-    titleKey: "projects.title",
-    subtitleKey: "projects.subtitle"
-  }));
+  nodes.push(
+    renderPageHeader({
+      document,
+      copy,
+      titleKey: "projects.title",
+      subtitleKey: "projects.subtitle",
+    }),
+  );
   if (newProjectForm) nodes.push(newProjectForm);
 
   const toolbar = element(document, "div");
   toolbar.className = "page-toolbar";
   const filters = element(document, "div");
   filters.className = "page-toolbar-group";
-  filters.append(createFilterBar(document, {
-    label: copy("projects.filtersLabel"),
-    options: [
-      ...["all", "active", "archived", "recycled"].map((key) => ({
-        label: copy(`projects.filter.${key}`),
-        pressed: stateFilter === key,
-        onSelect: () => onStateFilter(key)
-      })),
-      {
-        label: copy("projects.draftsOnly"),
-        pressed: draftsOnly,
-        onSelect: () => onToggleDrafts()
-      }
-    ]
-  }));
+  filters.append(
+    createFilterBar(document, {
+      label: copy("projects.filtersLabel"),
+      options: [
+        ...["all", "active", "archived", "recycled"].map((key) => ({
+          label: copy(`projects.filter.${key}`),
+          pressed: stateFilter === key,
+          onSelect: () => onStateFilter(key),
+        })),
+        {
+          label: copy("projects.draftsOnly"),
+          pressed: draftsOnly,
+          onSelect: () => onToggleDrafts(),
+        },
+      ],
+    }),
+  );
   if (stateFilter !== "all" || draftsOnly) {
-    const clearProjectFilters = element(document, "button", copy("projects.clearFilters"));
+    const clearProjectFilters = element(
+      document,
+      "button",
+      copy("projects.clearFilters"),
+    );
     clearProjectFilters.type = "button";
     clearProjectFilters.className = "quiet";
     clearProjectFilters.addEventListener("click", () => onClearFilters());
@@ -85,7 +97,11 @@ export function renderProjectsPage({
   search.addEventListener("input", () => onQueryChange(search.value));
   controls.append(search);
   if (query) {
-    const clearSearch = element(document, "button", copy("projects.clearSearch"));
+    const clearSearch = element(
+      document,
+      "button",
+      copy("projects.clearSearch"),
+    );
     clearSearch.type = "button";
     clearSearch.className = "quiet";
     clearSearch.addEventListener("click", () => onClearQuery());
@@ -96,7 +112,11 @@ export function renderProjectsPage({
   viewToggle.setAttribute("role", "group");
   viewToggle.setAttribute("aria-label", copy("projects.viewModeLabel"));
   for (const mode of ["grid", "list"]) {
-    const viewButton = element(document, "button", copy(`projects.viewMode.${mode}`));
+    const viewButton = element(
+      document,
+      "button",
+      copy(`projects.viewMode.${mode}`),
+    );
     viewButton.type = "button";
     viewButton.className = "project-view-mode";
     viewButton.setAttribute("aria-pressed", String(viewMode === mode));
@@ -109,28 +129,51 @@ export function renderProjectsPage({
   nodes.push(toolbar);
 
   const filtered = projects
-    .filter((project) => project.name.toLowerCase().includes(query.trim().toLowerCase()))
-    .filter((project) => stateFilter === "all" || (project.state ?? "active") === stateFilter)
-    .filter((project) => !draftsOnly || (project.draftSummary?.draft_count ?? 0) > 0);
-  const resultCount = element(document, "p", copy("projects.resultCount", { count: filtered.length }));
+    .filter((project) =>
+      project.name.toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .filter(
+      (project) =>
+        stateFilter === "all" || (project.state ?? "active") === stateFilter,
+    )
+    .filter(
+      (project) => !draftsOnly || (project.draftSummary?.draft_count ?? 0) > 0,
+    );
+  const resultCount = element(
+    document,
+    "p",
+    copy("projects.resultCount", { count: filtered.length }),
+  );
   resultCount.className = "page-result-count";
   nodes.push(resultCount);
   if (filtered.length === 0) {
-    const hasProjectFilter = query.trim().length > 0 || stateFilter !== "all" || draftsOnly;
-    nodes.push(renderStatePanel({
-      document,
-      copy,
-      tone: "empty",
-      titleKey: "projects.empty",
-      hintKey: hasProjectFilter ? "projects.emptyFilteredHint" : "projects.emptyHint"
-    }));
+    const hasProjectFilter =
+      query.trim().length > 0 || stateFilter !== "all" || draftsOnly;
+    nodes.push(
+      renderStatePanel({
+        document,
+        copy,
+        tone: "empty",
+        titleKey: "projects.empty",
+        hintKey: hasProjectFilter
+          ? "projects.emptyFilteredHint"
+          : "projects.emptyHint",
+      }),
+    );
   } else {
     const grid = element(document, "div");
     grid.className = viewMode === "list" ? "project-list" : "project-grid";
     for (const project of filtered) {
       const card = element(document, "article");
-      card.className = viewMode === "list" ? "project-card project-card-list" : "project-card";
-      card.setAttribute("data-card-initial", String(project.name ?? "?").trim().slice(0, 1).toUpperCase());
+      card.className =
+        viewMode === "list" ? "project-card project-card-list" : "project-card";
+      card.setAttribute(
+        "data-card-initial",
+        String(project.name ?? "?")
+          .trim()
+          .slice(0, 1)
+          .toUpperCase(),
+      );
       const projectState = project.state ?? "active";
       const heading = element(document, "h3", project.name);
       heading.className = "project-title";
@@ -138,27 +181,52 @@ export function renderProjectsPage({
 
       const meta = element(document, "div");
       meta.className = "project-card-meta";
-      const stateBadge = element(document, "span", copy(`projects.state.${projectState}`));
+      const stateBadge = element(
+        document,
+        "span",
+        copy(`projects.state.${projectState}`),
+      );
       stateBadge.className = `badge badge-${PROJECT_STATE_TONES[projectState] ?? "neutral"} project-state`;
       meta.append(stateBadge);
-      if (project.goal?.title) meta.append(element(document, "p", copy("projects.goal", { title: project.goal.title })));
+      if (project.goal?.title)
+        meta.append(
+          element(
+            document,
+            "p",
+            copy("projects.goal", { title: project.goal.title }),
+          ),
+        );
       if (project.updatedAtMs) {
-        meta.append(element(document, "p", copy("projects.updatedAt", {
-          value: new Date(project.updatedAtMs).toLocaleString(locale)
-        })));
+        meta.append(
+          element(
+            document,
+            "p",
+            copy("projects.updatedAt", {
+              value: new Date(project.updatedAtMs).toLocaleString(locale),
+            }),
+          ),
+        );
       }
       card.append(meta);
 
       const draftCount = project.draftSummary?.draft_count ?? 0;
-      const drafts = element(document, "p", draftCount === 0
-        ? copy("drafts.none")
-        : copy("drafts.count", { count: draftCount }));
+      const drafts = element(
+        document,
+        "p",
+        draftCount === 0
+          ? copy("drafts.none")
+          : copy("drafts.count", { count: draftCount }),
+      );
       drafts.className = "project-drafts";
       card.append(drafts);
       if (project.resumePosition?.view) {
-        const resume = element(document, "p", copy("projects.resumeView", {
-          view: copy(`nav.${project.resumePosition.view}`)
-        }));
+        const resume = element(
+          document,
+          "p",
+          copy("projects.resumeView", {
+            view: copy(`nav.${project.resumePosition.view}`),
+          }),
+        );
         resume.className = "project-resume";
         card.append(resume);
       }
@@ -170,12 +238,22 @@ export function renderProjectsPage({
         nameInput.type = "text";
         nameInput.setAttribute("aria-label", copy("projects.renameLabel"));
         nameInput.value = renameValue;
-        nameInput.addEventListener("input", () => onRenameValue(nameInput.value));
-        const saveName = element(document, "button", copy("projects.renameSave"));
+        nameInput.addEventListener("input", () =>
+          onRenameValue(nameInput.value),
+        );
+        const saveName = element(
+          document,
+          "button",
+          copy("projects.renameSave"),
+        );
         saveName.type = "button";
         saveName.className = "primary";
         saveName.addEventListener("click", () => onRenameSave(project));
-        const cancelName = element(document, "button", copy("projects.renameCancel"));
+        const cancelName = element(
+          document,
+          "button",
+          copy("projects.renameCancel"),
+        );
         cancelName.type = "button";
         cancelName.className = "secondary";
         cancelName.addEventListener("click", () => onRenameCancel());
@@ -200,22 +278,41 @@ export function renderProjectsPage({
         rename.type = "button";
         rename.className = "quiet";
         rename.addEventListener("click", () => onRenameStart(project));
-        const copyProjectButton = element(document, "button", copy("projects.copy"));
+        const copyProjectButton = element(
+          document,
+          "button",
+          copy("projects.copy"),
+        );
         copyProjectButton.type = "button";
         copyProjectButton.className = "quiet";
         copyProjectButton.addEventListener("click", () => onCopy(project));
-        const stateButton = element(document, "button", projectState === "active"
-          ? copy("projects.archive")
-          : copy("projects.restore"));
+        const stateButton = element(
+          document,
+          "button",
+          projectState === "active"
+            ? copy("projects.archive")
+            : copy("projects.restore"),
+        );
         stateButton.type = "button";
         stateButton.className = "quiet";
-        stateButton.addEventListener("click", () => onStateChange(project, projectState === "active" ? "archived" : "active"));
+        stateButton.addEventListener("click", () =>
+          onStateChange(
+            project,
+            projectState === "active" ? "archived" : "active",
+          ),
+        );
         moreMenu.append(rename, copyProjectButton, stateButton);
         if (projectState !== "recycled") {
-          const recycleButton = element(document, "button", copy("projects.recycle"));
+          const recycleButton = element(
+            document,
+            "button",
+            copy("projects.recycle"),
+          );
           recycleButton.type = "button";
           recycleButton.className = "quiet danger";
-          recycleButton.addEventListener("click", () => onStateChange(project, "recycled"));
+          recycleButton.addEventListener("click", () =>
+            onStateChange(project, "recycled"),
+          );
           moreMenu.append(recycleButton);
         }
         more.append(moreMenu);
@@ -225,8 +322,17 @@ export function renderProjectsPage({
     }
     nodes.push(grid);
   }
-  for (const state of ["renamed", "copied", "archived", "recycled", "restored", "empty", "failed"]) {
-    if (actionState === state) nodes.push(statusMessage(document, copy(`projects.action.${state}`)));
+  for (const state of [
+    "renamed",
+    "copied",
+    "archived",
+    "recycled",
+    "restored",
+    "empty",
+    "failed",
+  ]) {
+    if (actionState === state)
+      nodes.push(statusMessage(document, copy(`projects.action.${state}`)));
   }
   return nodes;
 }

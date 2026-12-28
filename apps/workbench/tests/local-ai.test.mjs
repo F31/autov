@@ -1,37 +1,65 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { normalizeLocalBaseUrl, createLocalAiProvider } from "../src/local-ai-provider.mjs";
+import {
+  normalizeLocalBaseUrl,
+  createLocalAiProvider,
+} from "../src/local-ai-provider.mjs";
 import { createAiSettingsController } from "../src/ai-settings-controller.mjs";
 
 test("local AI provider accepts loopback HTTP only and performs a real local chat request", async () => {
-  assert.equal(normalizeLocalBaseUrl("http://127.0.0.1:11434/v1/"), "http://127.0.0.1:11434/v1");
-  assert.throws(() => normalizeLocalBaseUrl("http://example.com/v1"), /loopback/);
-  assert.throws(() => normalizeLocalBaseUrl("https://127.0.0.1/v1"), /loopback/);
-  assert.throws(() => normalizeLocalBaseUrl("http://user:pass@localhost/v1"), /invalid/);
+  assert.equal(
+    normalizeLocalBaseUrl("http://127.0.0.1:11434/v1/"),
+    "http://127.0.0.1:11434/v1",
+  );
+  assert.throws(
+    () => normalizeLocalBaseUrl("http://example.com/v1"),
+    /loopback/,
+  );
+  assert.throws(
+    () => normalizeLocalBaseUrl("https://127.0.0.1/v1"),
+    /loopback/,
+  );
+  assert.throws(
+    () => normalizeLocalBaseUrl("http://user:pass@localhost/v1"),
+    /invalid/,
+  );
   let seen = null;
   const server = http.createServer((request, response) => {
     let body = "";
-    request.on("data", (chunk) => { body += chunk; });
+    request.on("data", (chunk) => {
+      body += chunk;
+    });
     request.on("end", () => {
-      seen = { method: request.method, url: request.url, body: JSON.parse(body) };
+      seen = {
+        method: request.method,
+        url: request.url,
+        body: JSON.parse(body),
+      };
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({
-        model: "local-test-model",
-        choices: [{ message: { role: "assistant", content: "改写后的文本" } }],
-        usage: { prompt_tokens: 5, completion_tokens: 4 }
-      }));
+      response.end(
+        JSON.stringify({
+          model: "local-test-model",
+          choices: [
+            { message: { role: "assistant", content: "改写后的文本" } },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 4 },
+        }),
+      );
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   try {
-    const provider = createLocalAiProvider({ fetchImpl: globalThis.fetch, timeoutMs: 5000 });
+    const provider = createLocalAiProvider({
+      fetchImpl: globalThis.fetch,
+      timeoutMs: 5000,
+    });
     const result = await provider.complete({
       baseUrl: `http://127.0.0.1:${port}/v1`,
       model: "local-test-model",
       messages: [{ role: "user", content: "请改写" }],
-      maxTokens: 64
+      maxTokens: 64,
     });
     assert.equal(seen.method, "POST");
     assert.equal(seen.url, "/v1/chat/completions");
@@ -41,11 +69,15 @@ test("local AI provider accepts loopback HTTP only and performs a real local cha
     assert.equal(result.text, "改写后的文本");
     assert.equal(result.usage.completion_tokens, 4);
     let called = false;
-    await assert.rejects(() => provider.complete({
-      baseUrl: "http://192.168.1.5:11434/v1",
-      model: "local-test-model",
-      messages: [{ role: "user", content: "x" }]
-    }), /loopback/);
+    await assert.rejects(
+      () =>
+        provider.complete({
+          baseUrl: "http://192.168.1.5:11434/v1",
+          model: "local-test-model",
+          messages: [{ role: "user", content: "x" }],
+        }),
+      /loopback/,
+    );
     assert.equal(called, false);
   } finally {
     await new Promise((resolve) => server.close(resolve));
@@ -56,7 +88,7 @@ test("AI settings are default-disabled, validate local config and persist only a
   const map = new Map();
   const storage = {
     getItem: (key) => map.get(key) ?? null,
-    setItem: (key, value) => map.set(key, value)
+    setItem: (key, value) => map.set(key, value),
   };
   const settings = createAiSettingsController({ storage });
   assert.equal(settings.enabled, false);

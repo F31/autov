@@ -10,11 +10,13 @@ function fallbackDraft(goal) {
     fps: fps ? String(fps.den ? fps.num / fps.den : fps.num) : "",
     width: goal?.target_width != null ? String(goal.target_width) : "",
     height: goal?.target_height != null ? String(goal.target_height) : "",
-    targetDuration: goal?.target_duration ? String(durationSeconds(goal.target_duration)) : "",
+    targetDuration: goal?.target_duration
+      ? String(durationSeconds(goal.target_duration))
+      : "",
     audience: goal?.audience ?? "",
     style: goal?.style ?? "",
     narrationEnabled: goal?.narration_enabled ?? null,
-    subtitleEnabled: goal?.subtitle_enabled ?? null
+    subtitleEnabled: goal?.subtitle_enabled ?? null,
   };
 }
 
@@ -65,7 +67,7 @@ export function renderBriefWorkspace({
   errorKey = null,
   onFieldInput = null,
   onSaveGoal = null,
-  onOpenStoryboard = null
+  onOpenStoryboard = null,
 }) {
   const workspace = element(document, "section");
   workspace.className = "creative-surface brief-workspace";
@@ -76,7 +78,7 @@ export function renderBriefWorkspace({
   headCopy.className = "creative-head-copy";
   headCopy.append(
     element(document, "h2", copy("briefWorkspace.title")),
-    element(document, "p", copy("briefWorkspace.hint"))
+    element(document, "p", copy("briefWorkspace.hint")),
   );
   head.append(headCopy);
 
@@ -97,7 +99,10 @@ export function renderBriefWorkspace({
     return card;
   }
 
-  function addField(container, { labelKey, hintKey = null, control, full = false }) {
+  function addField(
+    container,
+    { labelKey, hintKey = null, control, full = false },
+  ) {
     const label = element(document, "label");
     label.className = `brief-field${full ? " brief-field-full" : ""}`;
     const caption = element(document, "span");
@@ -121,7 +126,10 @@ export function renderBriefWorkspace({
     control.value = values[field] ?? "";
     control.setAttribute("aria-label", copy(ariaKey));
     markFocusable(control, focusKey);
-    if (canEdit) control.addEventListener("input", () => onFieldInput(field, control.value));
+    if (canEdit)
+      control.addEventListener("input", () =>
+        onFieldInput(field, control.value),
+      );
     return control;
   }
 
@@ -134,76 +142,129 @@ export function renderBriefWorkspace({
     control.value = values[field] ?? "";
     control.setAttribute("aria-label", copy(ariaKey));
     markFocusable(control, focusKey);
-    if (canEdit) control.addEventListener("input", () => onFieldInput(field, control.value));
+    if (canEdit)
+      control.addEventListener("input", () =>
+        onFieldInput(field, control.value),
+      );
     return control;
   }
 
   // Card 1: basic info
-  const basicCard = addCard("briefWorkspace.groupBasic", "briefWorkspace.groupBasicHint");
+  const basicCard = addCard(
+    "briefWorkspace.groupBasic",
+    "briefWorkspace.groupBasicHint",
+  );
   const basicFields = element(document, "div");
   basicFields.className = "brief-fields";
   addField(basicFields, {
     labelKey: "briefWorkspace.titleLabel",
     hintKey: "briefWorkspace.titleHint",
-    control: textControl("title", "input", "briefWorkspace.titleLabel", "goal.title"),
-    full: true
+    control: textControl(
+      "title",
+      "input",
+      "briefWorkspace.titleLabel",
+      "goal.title",
+    ),
+    full: true,
   });
   addField(basicFields, {
     labelKey: "briefWorkspace.description",
     hintKey: "briefWorkspace.descriptionHint",
-    control: textControl("description", "textarea", "briefWorkspace.description", "goal.description", "brief-description"),
-    full: true
+    control: textControl(
+      "description",
+      "textarea",
+      "briefWorkspace.description",
+      "goal.description",
+      "brief-description",
+    ),
+    full: true,
   });
   addField(basicFields, {
     labelKey: "briefWorkspace.audience",
     hintKey: "briefWorkspace.audienceHint",
-    control: textControl("audience", "input", "briefWorkspace.audience", "goal.audience")
+    control: textControl(
+      "audience",
+      "input",
+      "briefWorkspace.audience",
+      "goal.audience",
+    ),
   });
   addField(basicFields, {
     labelKey: "briefWorkspace.style",
     hintKey: "briefWorkspace.styleHint",
-    control: textControl("style", "input", "briefWorkspace.style", "goal.style")
+    control: textControl(
+      "style",
+      "input",
+      "briefWorkspace.style",
+      "goal.style",
+    ),
   });
   basicCard.append(basicFields);
 
   // Card 2: video format
-  const aspect = aspectRatioLabel({ width: Number(values.width), height: Number(values.height) });
+  const aspect = aspectRatioLabel({
+    width: Number(values.width),
+    height: Number(values.height),
+  });
   const aspectPill = aspect
-    ? element(document, "span", copy("briefWorkspace.aspectNote", { ratio: aspect }))
+    ? element(
+        document,
+        "span",
+        copy("briefWorkspace.aspectNote", { ratio: aspect }),
+      )
     : null;
   if (aspectPill) aspectPill.className = "stat-pill brief-aspect";
-  const formatCard = addCard("briefWorkspace.groupFormat", "briefWorkspace.groupFormatHint", aspectPill);
+  const formatCard = addCard(
+    "briefWorkspace.groupFormat",
+    "briefWorkspace.groupFormatHint",
+    aspectPill,
+  );
   const formatFields = element(document, "div");
   formatFields.className = "brief-fields";
   addField(formatFields, {
     labelKey: "briefWorkspace.fps",
     hintKey: "briefWorkspace.fpsHint",
-    control: numberControl("fps", "briefWorkspace.fpsLabel", "goal.fps")
+    control: numberControl("fps", "briefWorkspace.fpsLabel", "goal.fps"),
   });
   addField(formatFields, {
     labelKey: "briefWorkspace.targetDuration",
     hintKey: "briefWorkspace.durationHint",
-    control: numberControl("targetDuration", "briefWorkspace.durationLabel", "goal.targetDuration")
+    control: numberControl(
+      "targetDuration",
+      "briefWorkspace.durationLabel",
+      "goal.targetDuration",
+    ),
   });
   addField(formatFields, {
     labelKey: "briefWorkspace.width",
     hintKey: "briefWorkspace.widthHint",
-    control: numberControl("width", "briefWorkspace.width", "goal.width")
+    control: numberControl("width", "briefWorkspace.width", "goal.width"),
   });
   addField(formatFields, {
     labelKey: "briefWorkspace.height",
     hintKey: "briefWorkspace.heightHint",
-    control: numberControl("height", "briefWorkspace.height", "goal.height")
+    control: numberControl("height", "briefWorkspace.height", "goal.height"),
   });
   formatCard.append(formatFields);
 
   // Card 3: audio & subtitles
-  const audioCard = addCard("briefWorkspace.groupAudio", "briefWorkspace.groupAudioHint");
+  const audioCard = addCard(
+    "briefWorkspace.groupAudio",
+    "briefWorkspace.groupAudioHint",
+  );
   const options = element(document, "div");
   options.className = "brief-options";
   for (const [field, key, hintKey] of [
-    ["narrationEnabled", "briefWorkspace.narration", "briefWorkspace.narrationHint"],
-    ["subtitleEnabled", "briefWorkspace.subtitle", "briefWorkspace.subtitleHint"]
+    [
+      "narrationEnabled",
+      "briefWorkspace.narration",
+      "briefWorkspace.narrationHint",
+    ],
+    [
+      "subtitleEnabled",
+      "briefWorkspace.subtitle",
+      "briefWorkspace.subtitleHint",
+    ],
   ]) {
     const label = element(document, "label");
     label.className = "brief-option";
@@ -212,12 +273,15 @@ export function renderBriefWorkspace({
     checkbox.checked = values[field] === true;
     checkbox.setAttribute("aria-label", copy(key));
     markFocusable(checkbox, `goal.${field}`);
-    if (canEdit) checkbox.addEventListener("change", () => onFieldInput(field, checkbox.checked));
+    if (canEdit)
+      checkbox.addEventListener("change", () =>
+        onFieldInput(field, checkbox.checked),
+      );
     const text = element(document, "span");
     text.className = "brief-option-copy";
     text.append(
       element(document, "strong", copy(key)),
-      element(document, "span", copy(hintKey))
+      element(document, "span", copy(hintKey)),
     );
     label.append(checkbox, text);
     options.append(label);
@@ -232,12 +296,18 @@ export function renderBriefWorkspace({
   footer.className = "brief-footer";
   const status = element(document, "div");
   status.className = "brief-footer-status";
-  status.append(goalStatusBadge(document, copy, saveState, errorKey, Boolean(goal)));
+  status.append(
+    goalStatusBadge(document, copy, saveState, errorKey, Boolean(goal)),
+  );
   footer.append(status);
   const actions = element(document, "div");
   actions.className = "brief-footer-actions";
   if (typeof onOpenStoryboard === "function") {
-    const openStoryboard = element(document, "button", copy("briefWorkspace.openStoryboard"));
+    const openStoryboard = element(
+      document,
+      "button",
+      copy("briefWorkspace.openStoryboard"),
+    );
     openStoryboard.type = "button";
     openStoryboard.className = "secondary";
     markFocusable(openStoryboard, "goal.storyboard");
@@ -245,7 +315,15 @@ export function renderBriefWorkspace({
     actions.append(openStoryboard);
   }
   if (typeof onSaveGoal === "function") {
-    const save = element(document, "button", copy(saveState === "saving" ? "briefWorkspace.saving" : "briefWorkspace.save"));
+    const save = element(
+      document,
+      "button",
+      copy(
+        saveState === "saving"
+          ? "briefWorkspace.saving"
+          : "briefWorkspace.save",
+      ),
+    );
     save.type = "button";
     save.className = "primary";
     save.disabled = saveState === "saving" || !canEdit;

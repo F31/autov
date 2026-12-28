@@ -4,9 +4,21 @@ import { appendMediaPreview } from "../components/media-preview.mjs";
 import { renderPageHeader } from "../components/page-header.mjs";
 import { renderPageSummary } from "../components/page-summary.mjs";
 import { renderStatePanel } from "../components/state-panel.mjs";
-import { errorDisplay, jobDisplayTitle, jobStateLabel } from "../presentation.mjs";
+import {
+  errorDisplay,
+  jobDisplayTitle,
+  jobStateLabel,
+} from "../presentation.mjs";
 
-const ACTIVE_STATES = ["queued", "running", "verifying", "reconciling", "retry_wait", "input_required", "cancelling"];
+const ACTIVE_STATES = [
+  "queued",
+  "running",
+  "verifying",
+  "reconciling",
+  "retry_wait",
+  "input_required",
+  "cancelling",
+];
 const CANCEL_HIDDEN_STATES = ["succeeded", "failed", "cancelled", "cancelling"];
 const STATE_TONES = Object.freeze({
   queued: "neutral",
@@ -18,7 +30,7 @@ const STATE_TONES = Object.freeze({
   retry_wait: "warn",
   failed: "danger",
   cancelling: "warn",
-  cancelled: "neutral"
+  cancelled: "neutral",
 });
 
 function stateTone(state) {
@@ -30,14 +42,17 @@ function jobProgressView(job, copy) {
   const progress = job?.progress ?? {};
   const completedNodes = Number(progress.completed_nodes);
   const totalNodes = Number(progress.total_nodes);
-  const hasFiniteTotal = Number.isFinite(completedNodes) && Number.isFinite(totalNodes) && totalNodes > 0;
+  const hasFiniteTotal =
+    Number.isFinite(completedNodes) &&
+    Number.isFinite(totalNodes) &&
+    totalNodes > 0;
   const indeterminate = Boolean(progress.indeterminate) || !hasFiniteTotal;
   const progressText = indeterminate
     ? copy("jobs.progressIndeterminate")
     : copy("jobs.progress", {
-      completed: progress.completed_nodes ?? 0,
-      total: progress.total_nodes ?? 0
-    });
+        completed: progress.completed_nodes ?? 0,
+        total: progress.total_nodes ?? 0,
+      });
   return { progress, completedNodes, totalNodes, indeterminate, progressText };
 }
 
@@ -75,30 +90,40 @@ export function renderJobsPage({
   onClearFilters,
   onCancelJob,
   onToggleDetail,
-  onRetry = null
+  onRetry = null,
 }) {
   const nodes = [];
-  nodes.push(renderPageHeader({
-    document,
-    copy,
-    titleKey: "jobs.title",
-    subtitleKey: "jobs.subtitle",
-    project: pageProject
-  }));
+  nodes.push(
+    renderPageHeader({
+      document,
+      copy,
+      titleKey: "jobs.title",
+      subtitleKey: "jobs.subtitle",
+      project: pageProject,
+    }),
+  );
   const toolbar = element(document, "div");
   toolbar.className = "page-toolbar";
   const filters = element(document, "div");
   filters.className = "page-toolbar-group";
-  filters.append(createFilterBar(document, {
-    label: copy("jobs.filtersLabel"),
-    options: ["all", "active", "succeeded", "failed", "cancelled"].map((key) => ({
-      label: copy(`jobs.filter.${key}`),
-      pressed: filter === key,
-      onSelect: () => onFilterChange(key)
-    }))
-  }));
+  filters.append(
+    createFilterBar(document, {
+      label: copy("jobs.filtersLabel"),
+      options: ["all", "active", "succeeded", "failed", "cancelled"].map(
+        (key) => ({
+          label: copy(`jobs.filter.${key}`),
+          pressed: filter === key,
+          onSelect: () => onFilterChange(key),
+        }),
+      ),
+    }),
+  );
   if (filter !== "all") {
-    const clearJobFilters = element(document, "button", copy("jobs.clearFilters"));
+    const clearJobFilters = element(
+      document,
+      "button",
+      copy("jobs.clearFilters"),
+    );
     clearJobFilters.type = "button";
     clearJobFilters.className = "quiet";
     clearJobFilters.addEventListener("click", () => onClearFilters());
@@ -113,53 +138,69 @@ export function renderJobsPage({
   });
   if (hasProject && jobsState === "ready") {
     const summary = renderPageSummary(document, copy, [
-      { key: "jobs.summary.active", count: jobs.filter((job) => ACTIVE_STATES.includes(job.state)).length },
-      { key: "jobs.summary.succeeded", count: jobs.filter((job) => job.state === "succeeded").length },
+      {
+        key: "jobs.summary.active",
+        count: jobs.filter((job) => ACTIVE_STATES.includes(job.state)).length,
+      },
+      {
+        key: "jobs.summary.succeeded",
+        count: jobs.filter((job) => job.state === "succeeded").length,
+      },
       {
         key: "jobs.summary.failedCancelled",
-        count: jobs.filter((job) => job.state === "failed" || job.state === "cancelled").length
-      }
+        count: jobs.filter(
+          (job) => job.state === "failed" || job.state === "cancelled",
+        ).length,
+      },
     ]);
     summary.className = "page-summary jobs-stats";
     nodes.push(summary);
   }
   if (!hasProject) {
-    nodes.push(renderStatePanel({
-      document,
-      copy,
-      tone: "info",
-      titleKey: "jobs.chooseProject",
-      hintKey: "state.chooseProjectHint"
-    }));
+    nodes.push(
+      renderStatePanel({
+        document,
+        copy,
+        tone: "info",
+        titleKey: "jobs.chooseProject",
+        hintKey: "state.chooseProjectHint",
+      }),
+    );
   } else if (jobsState === "loading" || jobsState === "idle") {
-    nodes.push(renderStatePanel({
-      document,
-      copy,
-      tone: "loading",
-      titleKey: "status.loading",
-      hintKey: "jobs.loadingHint",
-      busy: true
-    }));
+    nodes.push(
+      renderStatePanel({
+        document,
+        copy,
+        tone: "loading",
+        titleKey: "status.loading",
+        hintKey: "jobs.loadingHint",
+        busy: true,
+      }),
+    );
   } else if (jobsState === "failed") {
-    nodes.push(renderStatePanel({
-      document,
-      copy,
-      markFocusable,
-      tone: "error",
-      titleKey: "jobs.loadFailed",
-      hintKey: "jobs.loadFailedHint",
-      actionLabelKey: "status.retry",
-      onAction: onRetry,
-      actionFocusKey: "jobs.retry"
-    }));
+    nodes.push(
+      renderStatePanel({
+        document,
+        copy,
+        markFocusable,
+        tone: "error",
+        titleKey: "jobs.loadFailed",
+        hintKey: "jobs.loadFailedHint",
+        actionLabelKey: "status.retry",
+        onAction: onRetry,
+        actionFocusKey: "jobs.retry",
+      }),
+    );
   } else if (visibleJobs.length === 0) {
-    nodes.push(renderStatePanel({
-      document,
-      copy,
-      tone: "empty",
-      titleKey: "jobs.empty",
-      hintKey: "jobs.emptyHint"
-    }));
+    nodes.push(
+      renderStatePanel({
+        document,
+        copy,
+        tone: "empty",
+        titleKey: "jobs.empty",
+        hintKey: "jobs.emptyHint",
+      }),
+    );
   } else {
     const projectName = pageProject?.name ?? null;
     const table = element(document, "div");
@@ -171,15 +212,29 @@ export function renderJobsPage({
 
       const head = element(document, "div");
       head.className = "job-row-head";
-      const jobHeading = element(document, "h3", jobDisplayTitle(job, projectName, copy));
+      const jobHeading = element(
+        document,
+        "h3",
+        jobDisplayTitle(job, projectName, copy),
+      );
       jobHeading.className = "job-title";
       jobHeading.setAttribute("aria-level", "2");
-      const stateBadge = element(document, "span", jobStateLabel(job.state, copy));
+      const stateBadge = element(
+        document,
+        "span",
+        jobStateLabel(job.state, copy),
+      );
       stateBadge.className = `badge badge-${stateTone(job.state)} job-state-badge`;
       head.append(jobHeading, stateBadge);
       row.append(head);
 
-      const { progress, completedNodes, totalNodes, indeterminate, progressText } = jobProgressView(job, copy);
+      const {
+        progress,
+        completedNodes,
+        totalNodes,
+        indeterminate,
+        progressText,
+      } = jobProgressView(job, copy);
       const progressWrap = element(document, "div");
       progressWrap.className = "job-progress";
       progressWrap.append(element(document, "p", progressText));
@@ -200,7 +255,11 @@ export function renderJobsPage({
       }
       progressWrap.append(progressBar);
       if (progress.phase) {
-        const phaseText = element(document, "p", copy("jobs.phase", { phase: progress.phase }));
+        const phaseText = element(
+          document,
+          "p",
+          copy("jobs.phase", { phase: progress.phase }),
+        );
         phaseText.className = "job-phase";
         progressWrap.append(phaseText);
       }
@@ -208,7 +267,8 @@ export function renderJobsPage({
 
       if (ACTIVE_STATES.includes(job.state)) {
         const liveParts = [jobStateLabel(job.state, copy), progressText];
-        if (progress.phase) liveParts.push(copy("jobs.phase", { phase: progress.phase }));
+        if (progress.phase)
+          liveParts.push(copy("jobs.phase", { phase: progress.phase }));
         const live = element(document, "p", liveParts.join(" · "));
         live.className = "sr-only job-progress-live";
         live.setAttribute("role", "status");
@@ -233,9 +293,11 @@ export function renderJobsPage({
         cancelButton.addEventListener("click", () => onCancelJob(job));
         actions.append(cancelButton);
       }
-      const detailButton = element(document, "button", copy(detailId === job.job_id
-        ? "jobs.hideDetails"
-        : "jobs.showDetails"));
+      const detailButton = element(
+        document,
+        "button",
+        copy(detailId === job.job_id ? "jobs.hideDetails" : "jobs.showDetails"),
+      );
       detailButton.type = "button";
       detailButton.className = "secondary";
       markFocusable(detailButton, `jobs.detail.${job.job_id}`);
@@ -246,10 +308,24 @@ export function renderJobsPage({
       const tech = element(document, "details");
       tech.className = "checks-tech job-tech";
       tech.append(element(document, "summary", copy("jobs.techDetails")));
-      tech.append(element(document, "p", copy("jobs.techJob", { job: job.job_id ?? "—" })));
-      tech.append(element(document, "p", copy("jobs.plan", { plan: job.plan_id ?? "—" })));
+      tech.append(
+        element(
+          document,
+          "p",
+          copy("jobs.techJob", { job: job.job_id ?? "—" }),
+        ),
+      );
+      tech.append(
+        element(document, "p", copy("jobs.plan", { plan: job.plan_id ?? "—" })),
+      );
       if (job.terminal_reason) {
-        tech.append(element(document, "p", copy("jobs.rawReason", { reason: job.terminal_reason })));
+        tech.append(
+          element(
+            document,
+            "p",
+            copy("jobs.rawReason", { reason: job.terminal_reason }),
+          ),
+        );
       }
       row.append(tech);
 
@@ -262,33 +338,55 @@ export function renderJobsPage({
           detail.append(statusMessage(document, copy("jobs.resultFailed")));
         } else if (details) {
           const resultJob = details.job ?? {};
-          const meta = element(document, "p", copy("jobs.jobMeta", {
-            hash: String(resultJob.plan_hash ?? "").slice(0, 12),
-            cancel: copy(resultJob.cancel_requested ? "jobs.yes" : "jobs.no"),
-            value: resultJob.updated_at_ms
-              ? new Date(resultJob.updated_at_ms).toLocaleString(locale)
-              : "—"
-          }));
+          const meta = element(
+            document,
+            "p",
+            copy("jobs.jobMeta", {
+              hash: String(resultJob.plan_hash ?? "").slice(0, 12),
+              cancel: copy(resultJob.cancel_requested ? "jobs.yes" : "jobs.no"),
+              value: resultJob.updated_at_ms
+                ? new Date(resultJob.updated_at_ms).toLocaleString(locale)
+                : "—",
+            }),
+          );
           meta.className = "job-result-meta";
           detail.append(meta);
-          detail.append(element(document, "p", copy("jobs.resultArtifacts", {
-            count: (details.artifacts ?? []).length
-          })));
+          detail.append(
+            element(
+              document,
+              "p",
+              copy("jobs.resultArtifacts", {
+                count: (details.artifacts ?? []).length,
+              }),
+            ),
+          );
           for (const view of details.artifacts ?? []) {
             const artifact = view.artifact ?? view;
-            detail.append(element(document, "p", copy("jobs.resultArtifact", {
-              id: artifact.artifact_id ?? artifact.artifactId ?? "",
-              kind: artifact.kind ?? "",
-              type: artifact.media_type ?? "",
-              bytes: artifact.byte_len ?? 0,
-              hash: String(artifact.content_hash ?? "").slice(0, 12)
-            })));
+            detail.append(
+              element(
+                document,
+                "p",
+                copy("jobs.resultArtifact", {
+                  id: artifact.artifact_id ?? artifact.artifactId ?? "",
+                  kind: artifact.kind ?? "",
+                  type: artifact.media_type ?? "",
+                  bytes: artifact.byte_len ?? 0,
+                  hash: String(artifact.content_hash ?? "").slice(0, 12),
+                }),
+              ),
+            );
             appendMediaPreview(detail, {
-              document, copy, mediaType: artifact.media_type, contentHash: artifact.content_hash, mediaUrl
+              document,
+              copy,
+              mediaType: artifact.media_type,
+              contentHash: artifact.content_hash,
+              mediaUrl,
             });
           }
           if (details.import_report) {
-            detail.append(element(document, "p", copy("jobs.resultImportReport")));
+            detail.append(
+              element(document, "p", copy("jobs.resultImportReport")),
+            );
           }
         }
         row.append(detail);
@@ -301,9 +399,13 @@ export function renderJobsPage({
     } else if (cancelState === "failed") {
       nodes.push(statusMessage(document, copy("jobs.cancelFailed")));
     } else if (cancelState === "done") {
-      const key = cancelOutcome && ["requested", "already_cancelled", "already_terminal"].includes(cancelOutcome)
-        ? `jobs.cancelOutcome.${cancelOutcome}`
-        : "jobs.cancelFailed";
+      const key =
+        cancelOutcome &&
+        ["requested", "already_cancelled", "already_terminal"].includes(
+          cancelOutcome,
+        )
+          ? `jobs.cancelOutcome.${cancelOutcome}`
+          : "jobs.cancelFailed";
       nodes.push(statusMessage(document, copy(key)));
     }
   }

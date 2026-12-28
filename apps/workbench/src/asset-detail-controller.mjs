@@ -48,6 +48,6 @@ export function createAssetDetailController({ bridge, render }) {
       return state;
     },
     toggle,
-    reset
+    reset,
   };
 }

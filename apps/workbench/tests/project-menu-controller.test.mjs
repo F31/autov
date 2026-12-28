@@ -9,17 +9,29 @@ test("project menu controller handles versions, backups, menu toggle and invalid
   let projectReloads = 0;
   let deliveryReloads = 0;
   const bridge = {
-    async listNamedVersions() { return versionData; },
+    async listNamedVersions() {
+      return versionData;
+    },
     async nameRevision(args) {
       calls.push({ kind: "name", ...args });
-      versionData = [{ version_id: "ver-1", label: args.label, revision_id: args.revisionId }];
+      versionData = [
+        {
+          version_id: "ver-1",
+          label: args.label,
+          revision_id: args.revisionId,
+        },
+      ];
     },
-    async restoreNamedVersion(args) { calls.push({ kind: "restoreVersion", ...args }); },
+    async restoreNamedVersion(args) {
+      calls.push({ kind: "restoreVersion", ...args });
+    },
     async createProjectBackup(args) {
       calls.push({ kind: "backup", ...args });
       return { project_id: "p1", revision_count: 1 };
     },
-    async restoreProjectBackup(args) { calls.push({ kind: "restoreBackup", ...args }); }
+    async restoreProjectBackup(args) {
+      calls.push({ kind: "restoreBackup", ...args });
+    },
   };
   const controller = createProjectMenuController({
     bridge,
@@ -27,9 +39,15 @@ test("project menu controller handles versions, backups, menu toggle and invalid
     render: () => {},
     getContext: () => context,
     isCurrentResponse: (ctx, generation, projectId) =>
-      ctx === context && ctx.generation === generation && ctx.projectId === projectId,
-    reloadProjects: async () => { projectReloads += 1; },
-    reloadDeliveries: async () => { deliveryReloads += 1; }
+      ctx === context &&
+      ctx.generation === generation &&
+      ctx.projectId === projectId,
+    reloadProjects: async () => {
+      projectReloads += 1;
+    },
+    reloadDeliveries: async () => {
+      deliveryReloads += 1;
+    },
   });
   await controller.loadVersions();
   assert.equal(controller.versions.length, 0);
@@ -53,7 +71,10 @@ test("project menu controller handles versions, backups, menu toggle and invalid
   await controller.createBackup();
   assert.equal(calls[2].selectedDraftIds.length, 0);
   assert.equal(controller.backupState, "exported");
-  assert.deepEqual(JSON.parse(controller.backupJson), { project_id: "p1", revision_count: 1 });
+  assert.deepEqual(JSON.parse(controller.backupJson), {
+    project_id: "p1",
+    revision_count: 1,
+  });
   controller.setBackupJson("{invalid");
   await controller.restoreBackup();
   assert.equal(controller.backupState, "invalid");

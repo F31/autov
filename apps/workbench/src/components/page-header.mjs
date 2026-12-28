@@ -11,7 +11,7 @@ export function renderPageHeader({
   titleKey,
   subtitleKey = null,
   project = null,
-  actions = []
+  actions = [],
 }) {
   const header = element(document, "header");
   header.className = "page-head";
@@ -19,7 +19,14 @@ export function renderPageHeader({
   text.className = "page-head-text";
   text.append(element(document, "h1", copy(titleKey)));
   if (subtitleKey) text.append(element(document, "p", copy(subtitleKey)));
-  if (project) text.append(element(document, "p", copy("projects.currentName", { name: project.name })));
+  if (project)
+    text.append(
+      element(
+        document,
+        "p",
+        copy("projects.currentName", { name: project.name }),
+      ),
+    );
   header.append(text);
   if (actions.length > 0) {
     const group = element(document, "div");

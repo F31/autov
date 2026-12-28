@@ -3,7 +3,8 @@ import { durationSeconds } from "./format.mjs";
 import { t } from "./i18n.mjs";
 
 const zhCopy = (key, params) => t("zh-CN", key, params);
-const RAW_ID_PATTERN = /^(scene|layer|track|clip|job|plan|revision|asset|draft|artifact|proposal|acceptance|delivery|check)[-_]/i;
+const RAW_ID_PATTERN =
+  /^(scene|layer|track|clip|job|plan|revision|asset|draft|artifact|proposal|acceptance|delivery|check)[-_]/i;
 const TRACK_KINDS = Object.freeze(["scene", "audio", "caption", "overlay"]);
 const JOB_KINDS = Object.freeze(["operation", "preparation", "production"]);
 const JOB_STATES = Object.freeze([
@@ -16,7 +17,7 @@ const JOB_STATES = Object.freeze([
   "retry_wait",
   "failed",
   "cancelling",
-  "cancelled"
+  "cancelled",
 ]);
 const SCENE_TITLE_MAX_CHARS = 16;
 
@@ -25,7 +26,9 @@ function copyOf(copy) {
 }
 
 function textOf(value) {
-  return String(value ?? "").replace(/\s+/g, " ").trim();
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -51,13 +54,19 @@ export function rawIdShort(id) {
 export function sceneDisplayTitle(scene, index = 1, copy = zhCopy) {
   const resolve = copyOf(copy);
   const layers = Array.isArray(scene?.layers) ? scene.layers : [];
-  const textLayer = layers.find((layer) => layer?.content?.kind === "text" && textOf(layer.content?.text) !== "");
+  const textLayer = layers.find(
+    (layer) =>
+      layer?.content?.kind === "text" && textOf(layer.content?.text) !== "",
+  );
   const text = textOf(textLayer?.content?.text);
   if (text !== "") {
-    return text.length > SCENE_TITLE_MAX_CHARS ? `${text.slice(0, SCENE_TITLE_MAX_CHARS)}…` : text;
+    return text.length > SCENE_TITLE_MAX_CHARS
+      ? `${text.slice(0, SCENE_TITLE_MAX_CHARS)}…`
+      : text;
   }
   const numeric = Number(index);
-  const displayIndex = Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
+  const displayIndex =
+    Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
   return resolve("presentation.shotTitle", { index: displayIndex });
 }
 
@@ -75,10 +84,13 @@ export function formatDuration(seconds, copy = zhCopy) {
 export function sceneSummary(scene, copy = zhCopy) {
   const resolve = copyOf(copy);
   const layerCount = Array.isArray(scene?.layers) ? scene.layers.length : 0;
-  const seconds = scene?.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) : NaN;
+  const seconds =
+    scene?.duration?.kind === "fixed"
+      ? durationSeconds(scene.duration.duration)
+      : NaN;
   return resolve("presentation.sceneSummary", {
     layers: layerCount,
-    duration: formatDuration(seconds, resolve)
+    duration: formatDuration(seconds, resolve),
   });
 }
 
@@ -86,7 +98,11 @@ export function sceneSummary(scene, copy = zhCopy) {
 export function trackDisplayLabel(track, copy = zhCopy) {
   const resolve = copyOf(copy);
   const kind = typeof track === "string" ? track : track?.kind;
-  return resolve(TRACK_KINDS.includes(kind) ? `presentation.track.${kind}` : "presentation.track.unknown");
+  return resolve(
+    TRACK_KINDS.includes(kind)
+      ? `presentation.track.${kind}`
+      : "presentation.track.unknown",
+  );
 }
 
 const LAYER_KINDS = Object.freeze(["text", "image", "rect"]);
@@ -105,11 +121,17 @@ export function layerDisplayLabel(layer, index = 1, copy = zhCopy) {
     }
   }
   const kindLabel = resolve(
-    LAYER_KINDS.includes(kind) ? `presentation.layerKind.${kind}` : "presentation.layerKind.unknown"
+    LAYER_KINDS.includes(kind)
+      ? `presentation.layerKind.${kind}`
+      : "presentation.layerKind.unknown",
   );
   const numeric = Number(index);
-  const displayIndex = Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
-  return resolve("presentation.layerLabel", { kind: kindLabel, index: displayIndex });
+  const displayIndex =
+    Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
+  return resolve("presentation.layerLabel", {
+    kind: kindLabel,
+    index: displayIndex,
+  });
 }
 
 /**
@@ -124,14 +146,16 @@ export function clipDisplayLabel(clip, index = 1, copy = zhCopy) {
     return label;
   }
   const numeric = Number(index);
-  const displayIndex = Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
+  const displayIndex =
+    Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
   return resolve("presentation.clip", { index: displayIndex });
 }
 
 /** Zero-padded shot number used on cards and inspector kickers ("02"). */
 export function shotNumber(index) {
   const numeric = Number(index);
-  const displayIndex = Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
+  const displayIndex =
+    Number.isFinite(numeric) && numeric > 0 ? Math.floor(numeric) : 1;
   return String(displayIndex).padStart(2, "0");
 }
 
@@ -144,7 +168,10 @@ export function sceneRangeMs(scenes, sceneId) {
   const list = Array.isArray(scenes) ? scenes : [];
   let cursor = 0;
   for (const scene of list) {
-    const fixed = scene?.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) : null;
+    const fixed =
+      scene?.duration?.kind === "fixed"
+        ? durationSeconds(scene.duration.duration)
+        : null;
     const startMs = cursor;
     const endMs = fixed === null ? null : cursor + fixed * 1000;
     if (scene?.id === sceneId) return { startMs, endMs };
@@ -169,7 +196,13 @@ function greatestCommonDivisor(a, b) {
 export function aspectRatioLabel(canvasSpec) {
   const width = Number(canvasSpec?.width);
   const height = Number(canvasSpec?.height);
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  )
+    return null;
   const divisor = greatestCommonDivisor(width, height);
   if (divisor <= 0) return null;
   return `${Math.floor(width) / divisor}:${Math.floor(height) / divisor}`;
@@ -179,16 +212,22 @@ export function aspectRatioLabel(canvasSpec) {
 export function jobDisplayTitle(job, projectName = null, copy = zhCopy) {
   const resolve = copyOf(copy);
   const kindLabel = resolve(
-    JOB_KINDS.includes(job?.kind) ? `jobs.kind.${job.kind}` : "presentation.jobKind"
+    JOB_KINDS.includes(job?.kind)
+      ? `jobs.kind.${job.kind}`
+      : "presentation.jobKind",
   );
   const project = textOf(projectName);
-  return project === "" ? kindLabel : resolve("presentation.jobTitle", { project, kind: kindLabel });
+  return project === ""
+    ? kindLabel
+    : resolve("presentation.jobTitle", { project, kind: kindLabel });
 }
 
 /** Localized job state label with an honest fallback for unknown states. */
 export function jobStateLabel(state, copy = zhCopy) {
   const resolve = copyOf(copy);
-  return JOB_STATES.includes(state) ? resolve(`jobs.state.${state}`) : resolve("presentation.unknownState");
+  return JOB_STATES.includes(state)
+    ? resolve(`jobs.state.${state}`)
+    : resolve("presentation.unknownState");
 }
 
 /** Formats milliseconds as mm:ss.d for transport and timeline chrome. */
@@ -208,7 +247,7 @@ const KNOWN_CODE_KEYS = Object.freeze({
   not_found: "errors.notFound",
   project_not_found: "errors.notFound",
   permission_denied: "errors.permissionDenied",
-  forbidden: "errors.permissionDenied"
+  forbidden: "errors.permissionDenied",
 });
 
 function domainMessageKey(error) {
@@ -217,12 +256,20 @@ function domainMessageKey(error) {
     if (shared !== "errors.generic") return shared;
   }
   const code = typeof error?.code === "string" ? error.code : "";
-  if (Object.prototype.hasOwnProperty.call(KNOWN_CODE_KEYS, code)) return KNOWN_CODE_KEYS[code];
+  if (Object.prototype.hasOwnProperty.call(KNOWN_CODE_KEYS, code))
+    return KNOWN_CODE_KEYS[code];
   const message = rawErrorText(error);
-  if (/does not (?:draw|support)[\s\S]*(?:overlay|caption|audio)|M0 2D (?:scene )?renderer/i.test(message)) {
+  if (
+    /does not (?:draw|support)[\s\S]*(?:overlay|caption|audio)|M0 2D (?:scene )?renderer/i.test(
+      message,
+    )
+  ) {
     return "errors.rendererTrackUnsupported";
   }
-  if (/conflict|revision/i.test(message) && /changed|stale|newer/i.test(message)) {
+  if (
+    /conflict|revision/i.test(message) &&
+    /changed|stale|newer/i.test(message)
+  ) {
     return "errors.exportHeadChanged";
   }
   return "errors.generic";
@@ -246,6 +293,6 @@ export function errorDisplay(error, copy = zhCopy) {
     key,
     message: resolve(key),
     code: typeof error?.code === "string" ? error.code : null,
-    detail: detail === "" ? null : detail
+    detail: detail === "" ? null : detail,
   };
 }

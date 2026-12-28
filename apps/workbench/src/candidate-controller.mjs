@@ -23,7 +23,7 @@ import {
   requestAddTrack,
   requestRemoveTrack,
   requestAddTrackItem,
-  requestRemoveTrackItem
+  requestRemoveTrackItem,
 } from "./preview-requests.mjs";
 import { inverseTimelineCommands } from "./history-commands.mjs";
 import { errorMessageKey } from "./errors.mjs";
@@ -47,7 +47,7 @@ export function createCandidateController({
   afterAdopt,
   getComposition = null,
   loadHistory = null,
-  saveHistory = null
+  saveHistory = null,
 }) {
   let commandsJson = "";
   let preview = null;
@@ -90,7 +90,13 @@ export function createCandidateController({
   let historyAction = null;
   let historyHydratedProject = null;
 
-  function syncDefaults({ selectedLayer, selectedScene, selectedFixedDuration, selectedTextLayer, revisionId = null }) {
+  function syncDefaults({
+    selectedLayer,
+    selectedScene,
+    selectedFixedDuration,
+    selectedTextLayer,
+    revisionId = null,
+  }) {
     const revisionChanged = revisionId !== inspectorRevisionId;
     inspectorRevisionId = revisionId;
     const previousTextTargetKey = textTargetKey;
@@ -107,7 +113,7 @@ export function createCandidateController({
       candidateDuration: duration,
       candidateTextTargetKey: textTargetKey,
       candidateText: text,
-      revisionChanged
+      revisionChanged,
     });
     opacity = result.candidateOpacity;
     opacityLayerId = result.candidateOpacityLayerId;
@@ -132,7 +138,7 @@ export function createCandidateController({
           x: clip.x === undefined ? "" : String(clip.x),
           y: clip.y === undefined ? "" : String(clip.y),
           width: clip.width === undefined ? "" : String(clip.width),
-          height: clip.height === undefined ? "" : String(clip.height)
+          height: clip.height === undefined ? "" : String(clip.height),
         };
         overlayClipLayerId = selectedLayer.id;
       }
@@ -146,7 +152,8 @@ export function createCandidateController({
 
   function recordError(error) {
     errorKey = errorMessageKey(error);
-    const message = error && typeof error.message === "string" ? error.message.trim() : "";
+    const message =
+      error && typeof error.message === "string" ? error.message.trim() : "";
     errorText = message !== "" ? message : null;
   }
 
@@ -169,7 +176,7 @@ export function createCandidateController({
       lastPreviewHistory = {
         commands: request.commands,
         baseRevisionId: request.base_revision_id,
-        inverse: inverseTimelineCommands(request.commands, getComposition?.())
+        inverse: inverseTimelineCommands(request.commands, getComposition?.()),
       };
     } catch (error) {
       if (isCurrentResponse(context, startGeneration, projectId)) {
@@ -189,8 +196,12 @@ export function createCandidateController({
     clipTimingItemId = item?.id ?? null;
     clipStart = item ? String(durationSeconds(item.start)) : "";
     clipDuration = item ? String(durationSeconds(item.duration)) : "";
-    clipSourceStart = item?.source_range ? String(durationSeconds(item.source_range.start)) : "";
-    clipSourceEnd = item?.source_range ? String(durationSeconds(item.source_range.end)) : "";
+    clipSourceStart = item?.source_range
+      ? String(durationSeconds(item.source_range.start))
+      : "";
+    clipSourceEnd = item?.source_range
+      ? String(durationSeconds(item.source_range.end))
+      : "";
     clipTrackMuted = track?.muted === true;
     clipTrackLocked = track?.locked === true;
   }
@@ -198,111 +209,222 @@ export function createCandidateController({
   function previewCandidate() {
     return runPreview(({ context, projectId }) => {
       const commands = JSON.parse(commandsJson);
-      return requestCommandsPreview({ actorId, projectId, baseRevisionId: context.revisionId, commands });
+      return requestCommandsPreview({
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        commands,
+      });
     }, "commands");
   }
 
   function previewTextRewrite(sceneId, layerId) {
-    return runPreview(({ context, projectId }) => requestSetLayerText({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, text
-    }), "text");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetLayerText({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId,
+          text,
+        }),
+      "text",
+    );
   }
 
   function previewSceneDuration(scene) {
-    if (scene?.duration?.kind !== "fixed" || !scene.duration.duration) return Promise.resolve();
-    return runPreview(({ context, projectId }) => requestSceneDuration({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId: scene.id, seconds: duration,
-      previous: scene.duration.duration
-    }), "scene-duration");
+    if (scene?.duration?.kind !== "fixed" || !scene.duration.duration)
+      return Promise.resolve();
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSceneDuration({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId: scene.id,
+          seconds: duration,
+          previous: scene.duration.duration,
+        }),
+      "scene-duration",
+    );
   }
 
   function previewAddScene() {
     return runPreview(({ context, projectId }) => {
       const sceneId = `scene-${requestNonce()}`;
       const current = getComposition?.()?.primary_scene_track?.placement;
-      const placement = current?.mode === "sequential"
-        ? {
-            mode: "sequential",
-            ordered_refs: [...(current.ordered_refs ?? []), sceneId],
-            constraints: current.constraints ?? []
-          }
-        : null;
+      const placement =
+        current?.mode === "sequential"
+          ? {
+              mode: "sequential",
+              ordered_refs: [...(current.ordered_refs ?? []), sceneId],
+              constraints: current.constraints ?? [],
+            }
+          : null;
       return requestAddScene({
-        actorId, projectId, baseRevisionId: context.revisionId, sceneId, placement
+        actorId,
+        projectId,
+        baseRevisionId: context.revisionId,
+        sceneId,
+        placement,
       });
     }, "add-scene");
   }
 
   function previewAddLayer(sceneId) {
-    return runPreview(({ context, projectId }) => requestAddTextLayer({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId,
-      layerId: `layer-${requestNonce()}`,
-      text: getNewLayerText().trim() || copy("sceneList.defaultText")
-    }), "add-layer");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestAddTextLayer({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId: `layer-${requestNonce()}`,
+          text: getNewLayerText().trim() || copy("sceneList.defaultText"),
+        }),
+      "add-layer",
+    );
   }
 
   function previewAddRectLayer(sceneId) {
-    return runPreview(({ context, projectId }) => requestAddRectLayer({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId: `layer-${requestNonce()}`
-    }), "add-rect-layer");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestAddRectLayer({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId: `layer-${requestNonce()}`,
+        }),
+      "add-rect-layer",
+    );
   }
 
   function previewAddImageLayer(sceneId, reference) {
     if (!reference) return Promise.resolve();
-    return runPreview(({ context, projectId }) => requestAddImageLayer({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId: `layer-${requestNonce()}`, reference
-    }), "add-image-layer");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestAddImageLayer({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId: `layer-${requestNonce()}`,
+          reference,
+        }),
+      "add-image-layer",
+    );
   }
 
   function previewRemoveLayer(sceneId, layerId) {
-    return runPreview(({ context, projectId }) => requestRemoveLayer({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId
-    }), "remove-layer");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestRemoveLayer({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId,
+        }),
+      "remove-layer",
+    );
   }
 
   function previewRemoveScene(sceneId) {
-    return runPreview(({ context, projectId }) => requestRemoveScene({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId
-    }), "remove-scene");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestRemoveScene({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+        }),
+      "remove-scene",
+    );
   }
 
   function previewLayerOpacity(sceneId, layerId) {
-    return runPreview(({ context, projectId }) => requestLayerOpacity({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, opacity
-    }), "layer-opacity");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestLayerOpacity({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId,
+          opacity,
+        }),
+      "layer-opacity",
+    );
   }
 
   function previewLayerTransform(sceneId, layerId) {
-    return runPreview(({ context, projectId }) => requestLayerTransform({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, candidate: transform
-    }), "layer-transform");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestLayerTransform({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId,
+          candidate: transform,
+        }),
+      "layer-transform",
+    );
   }
 
   function previewOverlayRole(sceneId, layerId) {
-    return runPreview(({ context, projectId }) => requestSetLayerOverlayRole({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, overlayRole
-    }), "overlay-role");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetLayerOverlayRole({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId,
+          overlayRole,
+        }),
+      "overlay-role",
+    );
   }
 
   function previewOverlayClip(sceneId, layerId) {
-    const clip = Object.values(overlayClip).every((value) => String(value).trim() === "")
+    const clip = Object.values(overlayClip).every(
+      (value) => String(value).trim() === "",
+    )
       ? null
       : overlayClip;
-    return runPreview(({ context, projectId }) => requestSetLayerClipRect({
-      actorId, projectId, baseRevisionId: context.revisionId, sceneId, layerId, clip
-    }), "overlay-clip");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetLayerClipRect({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          layerId,
+          clip,
+        }),
+      "overlay-clip",
+    );
   }
 
   function previewAddAnimation(sceneId, layer) {
     if (!layer?.id) return Promise.resolve();
     return runPreview(({ context, projectId }) => {
       const transform = layer.transform ?? {};
-      const current = animationProperty === "opacity" ? layer.opacity ?? 1
-        : animationProperty === "x" ? transform.x ?? 0
-          : animationProperty === "y" ? transform.y ?? 0
-            : animationProperty === "scale_x" ? transform.scale_x ?? 1
-              : animationProperty === "scale_y" ? transform.scale_y ?? 1
-                : transform.rotation_deg ?? 0;
+      const current =
+        animationProperty === "opacity"
+          ? (layer.opacity ?? 1)
+          : animationProperty === "x"
+            ? (transform.x ?? 0)
+            : animationProperty === "y"
+              ? (transform.y ?? 0)
+              : animationProperty === "scale_x"
+                ? (transform.scale_x ?? 1)
+                : animationProperty === "scale_y"
+                  ? (transform.scale_y ?? 1)
+                  : (transform.rotation_deg ?? 0);
       return requestAddAnimation({
         actorId,
         projectId,
@@ -313,20 +435,25 @@ export function createCandidateController({
         property: animationProperty,
         seconds: animationSeconds,
         value: animationValue,
-        startValue: current
+        startValue: current,
       });
     }, "layer-animation");
   }
 
   function previewRemoveAnimation(sceneId, animationId) {
-    if (typeof animationId !== "string" || animationId.length === 0) return Promise.resolve();
-    return runPreview(({ context, projectId }) => requestRemoveAnimation({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      sceneId,
-      animationId
-    }), "remove-animation");
+    if (typeof animationId !== "string" || animationId.length === 0)
+      return Promise.resolve();
+    return runPreview(
+      ({ context, projectId }) =>
+        requestRemoveAnimation({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          sceneId,
+          animationId,
+        }),
+      "remove-animation",
+    );
   }
 
   function previewMoveScene(sceneId, direction) {
@@ -334,130 +461,176 @@ export function createCandidateController({
     if (!placement || placement.mode !== "sequential") return Promise.resolve();
     const ordered = [...(placement.ordered_refs ?? [])];
     const index = ordered.indexOf(sceneId);
-    const target = index + (direction === "earlier" ? -1 : direction === "later" ? 1 : 0);
-    if (index < 0 || target < 0 || target >= ordered.length || target === index) return Promise.resolve();
+    const target =
+      index + (direction === "earlier" ? -1 : direction === "later" ? 1 : 0);
+    if (index < 0 || target < 0 || target >= ordered.length || target === index)
+      return Promise.resolve();
     [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
-    return runPreview(({ context, projectId }) => requestSetPrimaryPlacement({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      placement: {
-        mode: "sequential",
-        ordered_refs: ordered,
-        constraints: placement.constraints ?? []
-      }
-    }), "placement");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetPrimaryPlacement({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          placement: {
+            mode: "sequential",
+            ordered_refs: ordered,
+            constraints: placement.constraints ?? [],
+          },
+        }),
+      "placement",
+    );
   }
 
   function previewTrackItemTiming(trackId, item) {
-    if (!item || trackId !== clipTimingTrackId || item.id !== clipTimingItemId) {
+    if (
+      !item ||
+      trackId !== clipTimingTrackId ||
+      item.id !== clipTimingItemId
+    ) {
       return Promise.resolve();
     }
-    return runPreview(({ context, projectId }) => requestSetTrackItemTiming({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      trackId,
-      itemId: item.id,
-      startSeconds: clipStart,
-      durationSeconds: clipDuration
-    }), "track-timing");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetTrackItemTiming({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          trackId,
+          itemId: item.id,
+          startSeconds: clipStart,
+          durationSeconds: clipDuration,
+        }),
+      "track-timing",
+    );
   }
 
   function previewTrackItemSourceRange(trackId, item) {
-    if (!item || trackId !== clipTimingTrackId || item.id !== clipTimingItemId) {
+    if (
+      !item ||
+      trackId !== clipTimingTrackId ||
+      item.id !== clipTimingItemId
+    ) {
       return Promise.resolve();
     }
-    return runPreview(({ context, projectId }) => requestSetTrackItemSourceRange({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      trackId,
-      itemId: item.id,
-      startSeconds: clipSourceStart,
-      endSeconds: clipSourceEnd
-    }), "track-source-range");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetTrackItemSourceRange({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          trackId,
+          itemId: item.id,
+          startSeconds: clipSourceStart,
+          endSeconds: clipSourceEnd,
+        }),
+      "track-source-range",
+    );
   }
 
   function previewTrackFlags(trackId) {
     if (!trackId || trackId !== clipTimingTrackId) return Promise.resolve();
-    return runPreview(({ context, projectId }) => requestSetTrackFlags({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      trackId,
-      muted: clipTrackMuted,
-      locked: clipTrackLocked
-    }), "track-flags");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestSetTrackFlags({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          trackId,
+          muted: clipTrackMuted,
+          locked: clipTrackLocked,
+        }),
+      "track-flags",
+    );
   }
 
   function previewAddTrack(kind) {
     if (!["audio", "caption"].includes(kind)) return Promise.resolve();
     const tracks = getComposition?.()?.tracks ?? [];
-    const zOrder = tracks.reduce((highest, track) => {
-      const value = Number.isInteger(track.z_order) ? track.z_order : 0;
-      return Math.max(highest, value);
-    }, 0) + 1;
+    const zOrder =
+      tracks.reduce((highest, track) => {
+        const value = Number.isInteger(track.z_order) ? track.z_order : 0;
+        return Math.max(highest, value);
+      }, 0) + 1;
     const track = {
       id: `track-${requestNonce()}`,
       kind,
       z_order: zOrder,
       muted: false,
       locked: false,
-      items: []
+      items: [],
     };
-    return runPreview(({ context, projectId }) => requestAddTrack({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      track
-    }), "add-track");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestAddTrack({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          track,
+        }),
+      "add-track",
+    );
   }
 
   function previewRemoveTrack(trackId) {
     if (!trackId) return Promise.resolve();
-    return runPreview(({ context, projectId }) => requestRemoveTrack({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      trackId
-    }), "remove-track");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestRemoveTrack({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          trackId,
+        }),
+      "remove-track",
+    );
   }
 
   function previewBindTrackItem(trackId, asset) {
-    if (!trackId || !asset?.asset_id || !asset?.content_hash) return Promise.resolve();
+    if (!trackId || !asset?.asset_id || !asset?.content_hash)
+      return Promise.resolve();
     const item = {
       id: `clip-${requestNonce()}`,
       source: {
         kind: "asset",
-        asset: { asset_id: asset.asset_id, content_hash: asset.content_hash }
+        asset: { asset_id: asset.asset_id, content_hash: asset.content_hash },
       },
       start: { ticks: 0, timebase_num: 1, timebase_den: 1000 },
       duration: { ticks: 5000, timebase_num: 1, timebase_den: 1000 },
-      source_range: null
+      source_range: null,
     };
-    return runPreview(({ context, projectId }) => requestAddTrackItem({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      trackId,
-      item
-    }), "add-track-item");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestAddTrackItem({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          trackId,
+          item,
+        }),
+      "add-track-item",
+    );
   }
 
   function previewRemoveTrackItem(trackId, itemId) {
     if (!trackId || !itemId) return Promise.resolve();
-    return runPreview(({ context, projectId }) => requestRemoveTrackItem({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      trackId,
-      itemId
-    }), "remove-track-item");
+    return runPreview(
+      ({ context, projectId }) =>
+        requestRemoveTrackItem({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          trackId,
+          itemId,
+        }),
+      "remove-track-item",
+    );
   }
 
   function replaceInspectorSelection(input) {
-    const start = Number.isInteger(input?.selectionStart) ? input.selectionStart : 0;
+    const start = Number.isInteger(input?.selectionStart)
+      ? input.selectionStart
+      : 0;
     const end = Number.isInteger(input?.selectionEnd) ? input.selectionEnd : 0;
     if (end <= start || replacement.length === 0) return;
     text = text.slice(0, start) + replacement + text.slice(end);
@@ -466,16 +639,31 @@ export function createCandidateController({
   }
 
   function setTextSelection(start, end) {
-    const boundedStart = Math.max(0, Math.min(text.length, Number.isInteger(start) ? start : 0));
-    const boundedEnd = Math.max(boundedStart, Math.min(text.length, Number.isInteger(end) ? end : boundedStart));
+    const boundedStart = Math.max(
+      0,
+      Math.min(text.length, Number.isInteger(start) ? start : 0),
+    );
+    const boundedEnd = Math.max(
+      boundedStart,
+      Math.min(text.length, Number.isInteger(end) ? end : boundedStart),
+    );
     textSelectionStart = boundedStart;
     textSelectionEnd = boundedEnd;
   }
 
   function replaceTextRange(start, end, value) {
-    const boundedStart = Math.max(0, Math.min(text.length, Number.isInteger(start) ? start : 0));
-    const boundedEnd = Math.max(boundedStart, Math.min(text.length, Number.isInteger(end) ? end : boundedStart));
-    text = text.slice(0, boundedStart) + String(value ?? "") + text.slice(boundedEnd);
+    const boundedStart = Math.max(
+      0,
+      Math.min(text.length, Number.isInteger(start) ? start : 0),
+    );
+    const boundedEnd = Math.max(
+      boundedStart,
+      Math.min(text.length, Number.isInteger(end) ? end : boundedStart),
+    );
+    text =
+      text.slice(0, boundedStart) +
+      String(value ?? "") +
+      text.slice(boundedEnd);
     textSelectionStart = boundedStart + String(value ?? "").length;
     textSelectionEnd = textSelectionStart;
     render();
@@ -501,7 +689,7 @@ export function createCandidateController({
         proposalId: candidate.proposal_id,
         expectedBaseRevisionId: candidate.base_revision_id,
         expectedInputDrafts: candidate.input_drafts ?? [],
-        idempotencyKey: `workbench-adopt-${requestNonce()}`
+        idempotencyKey: `workbench-adopt-${requestNonce()}`,
       });
       if (!isCurrentWrite(context, startGeneration, projectId)) return;
       if (adopted?.unchanged !== true) {
@@ -517,7 +705,7 @@ export function createCandidateController({
           undoStack.push({
             undo: historyRecord.inverse,
             redo: historyRecord.commands,
-            afterRevisionId: adopted?.revision?.revision_id ?? null
+            afterRevisionId: adopted?.revision?.revision_id ?? null,
           });
           redoStack = [];
         } else if (action === null) {
@@ -526,8 +714,10 @@ export function createCandidateController({
         }
         if (action === "undo" || action === "redo") {
           const adoptedRevisionId = adopted?.revision?.revision_id ?? null;
-          if (undoStack.length > 0) undoStack[undoStack.length - 1].afterRevisionId = adoptedRevisionId;
-          if (redoStack.length > 0) redoStack[redoStack.length - 1].afterRevisionId = adoptedRevisionId;
+          if (undoStack.length > 0)
+            undoStack[undoStack.length - 1].afterRevisionId = adoptedRevisionId;
+          if (redoStack.length > 0)
+            redoStack[redoStack.length - 1].afterRevisionId = adoptedRevisionId;
         }
       }
       historyAction = null;
@@ -553,12 +743,16 @@ export function createCandidateController({
   async function undoLast() {
     if (!canUndo()) return false;
     historyAction = "undo";
-    await runPreview(({ context, projectId }) => requestCommandsPreview({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      commands: undoStack[undoStack.length - 1].undo
-    }), "history-undo");
+    await runPreview(
+      ({ context, projectId }) =>
+        requestCommandsPreview({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          commands: undoStack[undoStack.length - 1].undo,
+        }),
+      "history-undo",
+    );
     if (!preview || previewKind !== "history-undo") {
       historyAction = null;
       return false;
@@ -569,12 +763,16 @@ export function createCandidateController({
   async function redoLast() {
     if (!canRedo()) return false;
     historyAction = "redo";
-    await runPreview(({ context, projectId }) => requestCommandsPreview({
-      actorId,
-      projectId,
-      baseRevisionId: context.revisionId,
-      commands: redoStack[redoStack.length - 1].redo
-    }), "history-redo");
+    await runPreview(
+      ({ context, projectId }) =>
+        requestCommandsPreview({
+          actorId,
+          projectId,
+          baseRevisionId: context.revisionId,
+          commands: redoStack[redoStack.length - 1].redo,
+        }),
+      "history-redo",
+    );
     if (!preview || previewKind !== "history-redo") {
       historyAction = null;
       return false;
@@ -603,10 +801,12 @@ export function createCandidateController({
     if (!saved) return;
     const undo = Array.isArray(saved.undo) ? saved.undo : [];
     const redo = Array.isArray(saved.redo) ? saved.redo : [];
-    const topMatches = (stack) => stack.length === 0
-      || stack[stack.length - 1].afterRevisionId === revisionId;
+    const topMatches = (stack) =>
+      stack.length === 0 ||
+      stack[stack.length - 1].afterRevisionId === revisionId;
     if (!topMatches(undo) || !topMatches(redo)) {
-      if (typeof saveHistory === "function") saveHistory(projectId, { undo: [], redo: [] });
+      if (typeof saveHistory === "function")
+        saveHistory(projectId, { undo: [], redo: [] });
       return;
     }
     undoStack = undo;
@@ -614,11 +814,21 @@ export function createCandidateController({
   }
 
   function canUndo() {
-    return undoStack.length > 0 && !preview && state !== "adopting" && historyMatches(undoStack);
+    return (
+      undoStack.length > 0 &&
+      !preview &&
+      state !== "adopting" &&
+      historyMatches(undoStack)
+    );
   }
 
   function canRedo() {
-    return redoStack.length > 0 && !preview && state !== "adopting" && historyMatches(redoStack);
+    return (
+      redoStack.length > 0 &&
+      !preview &&
+      state !== "adopting" &&
+      historyMatches(redoStack)
+    );
   }
 
   async function dismissCandidate() {
@@ -630,7 +840,11 @@ export function createCandidateController({
       (isProjectCurrent ?? isCurrentResponse)(current, generation, project);
     clearError();
     try {
-      await bridge.dismissProposal({ actorId, projectId, proposalId: preview.proposal_id });
+      await bridge.dismissProposal({
+        actorId,
+        projectId,
+        proposalId: preview.proposal_id,
+      });
       if (!isCurrentWrite(context, startGeneration, projectId)) return;
       preview = null;
       state = "dismissed";
@@ -668,50 +882,138 @@ export function createCandidateController({
   }
 
   return {
-    get commandsJson() { return commandsJson; },
-    get preview() { return preview; },
-    get previewCommands() { return lastPreviewHistory?.commands ?? []; },
-    get previewKind() { return previewKind; },
-    get state() { return state; },
-    get errorKey() { return errorKey; },
-    get errorText() { return errorText; },
-    get text() { return text; },
-    get replacement() { return replacement; },
-    get duration() { return duration; },
-    get opacity() { return opacity; },
-    get transform() { return transform; },
-    get overlayRole() { return overlayRole; },
-    get overlayClip() { return overlayClip; },
-    get animationProperty() { return animationProperty; },
-    get animationSeconds() { return animationSeconds; },
-    get animationValue() { return animationValue; },
-    get textSelectionStart() { return textSelectionStart; },
-    get textSelectionEnd() { return textSelectionEnd; },
-    get clipStart() { return clipStart; },
-    get clipDuration() { return clipDuration; },
-    get clipSourceStart() { return clipSourceStart; },
-    get clipSourceEnd() { return clipSourceEnd; },
-    get clipTrackMuted() { return clipTrackMuted; },
-    get clipTrackLocked() { return clipTrackLocked; },
-    get canUndo() { return canUndo(); },
-    get canRedo() { return canRedo(); },
-    setCommandsJson(value) { commandsJson = value; },
-    setText(value) { text = value; },
-    setReplacement(value) { replacement = value; },
-    setDuration(value) { duration = value; },
-    setOpacity(value) { opacity = value; },
-    setTransformField(field, value) { transform[field] = value; },
-    setOverlayRole(value) { overlayRole = value; },
-    setOverlayClipField(field, value) { overlayClip[field] = value; },
-    setAnimationProperty(value) { animationProperty = value; },
-    setAnimationSeconds(value) { animationSeconds = value; },
-    setAnimationValue(value) { animationValue = value; },
-    setClipStart(value) { clipStart = value; },
-    setClipDuration(value) { clipDuration = value; },
-    setClipSourceStart(value) { clipSourceStart = value; },
-    setClipSourceEnd(value) { clipSourceEnd = value; },
-    setClipTrackMuted(value) { clipTrackMuted = Boolean(value); },
-    setClipTrackLocked(value) { clipTrackLocked = Boolean(value); },
+    get commandsJson() {
+      return commandsJson;
+    },
+    get preview() {
+      return preview;
+    },
+    get previewCommands() {
+      return lastPreviewHistory?.commands ?? [];
+    },
+    get previewKind() {
+      return previewKind;
+    },
+    get state() {
+      return state;
+    },
+    get errorKey() {
+      return errorKey;
+    },
+    get errorText() {
+      return errorText;
+    },
+    get text() {
+      return text;
+    },
+    get replacement() {
+      return replacement;
+    },
+    get duration() {
+      return duration;
+    },
+    get opacity() {
+      return opacity;
+    },
+    get transform() {
+      return transform;
+    },
+    get overlayRole() {
+      return overlayRole;
+    },
+    get overlayClip() {
+      return overlayClip;
+    },
+    get animationProperty() {
+      return animationProperty;
+    },
+    get animationSeconds() {
+      return animationSeconds;
+    },
+    get animationValue() {
+      return animationValue;
+    },
+    get textSelectionStart() {
+      return textSelectionStart;
+    },
+    get textSelectionEnd() {
+      return textSelectionEnd;
+    },
+    get clipStart() {
+      return clipStart;
+    },
+    get clipDuration() {
+      return clipDuration;
+    },
+    get clipSourceStart() {
+      return clipSourceStart;
+    },
+    get clipSourceEnd() {
+      return clipSourceEnd;
+    },
+    get clipTrackMuted() {
+      return clipTrackMuted;
+    },
+    get clipTrackLocked() {
+      return clipTrackLocked;
+    },
+    get canUndo() {
+      return canUndo();
+    },
+    get canRedo() {
+      return canRedo();
+    },
+    setCommandsJson(value) {
+      commandsJson = value;
+    },
+    setText(value) {
+      text = value;
+    },
+    setReplacement(value) {
+      replacement = value;
+    },
+    setDuration(value) {
+      duration = value;
+    },
+    setOpacity(value) {
+      opacity = value;
+    },
+    setTransformField(field, value) {
+      transform[field] = value;
+    },
+    setOverlayRole(value) {
+      overlayRole = value;
+    },
+    setOverlayClipField(field, value) {
+      overlayClip[field] = value;
+    },
+    setAnimationProperty(value) {
+      animationProperty = value;
+    },
+    setAnimationSeconds(value) {
+      animationSeconds = value;
+    },
+    setAnimationValue(value) {
+      animationValue = value;
+    },
+    setClipStart(value) {
+      clipStart = value;
+    },
+    setClipDuration(value) {
+      clipDuration = value;
+    },
+    setClipSourceStart(value) {
+      clipSourceStart = value;
+    },
+    setClipSourceEnd(value) {
+      clipSourceEnd = value;
+    },
+    setClipTrackMuted(value) {
+      clipTrackMuted = Boolean(value);
+    },
+    setClipTrackLocked(value) {
+      clipTrackLocked = Boolean(value);
+    },
     setTextSelection,
     syncDefaults,
     previewCandidate,
@@ -745,6 +1047,6 @@ export function createCandidateController({
     redoLast,
     hydrateHistory,
     dismissCandidate,
-    resetForProjectSwitch
+    resetForProjectSwitch,
   };
 }

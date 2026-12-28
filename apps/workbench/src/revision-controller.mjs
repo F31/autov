@@ -1,5 +1,10 @@
 /** Loaded Composition Revision state slice for the current EditorContext. */
-export function createRevisionController({ bridge, render, getContext, onRevisionLoaded = null }) {
+export function createRevisionController({
+  bridge,
+  render,
+  getContext,
+  onRevisionLoaded = null,
+}) {
   let revision = null;
   let epoch = 0;
   let state = "idle";
@@ -17,12 +22,16 @@ export function createRevisionController({ bridge, render, getContext, onRevisio
     render();
     const isCurrent = () => {
       const current = getContext();
-      return epoch === requestEpoch
-        && current.projectId === projectId
-        && current.revisionId === requestedRevisionId;
+      return (
+        epoch === requestEpoch &&
+        current.projectId === projectId &&
+        current.revisionId === requestedRevisionId
+      );
     };
     try {
-      const loaded = await bridge.getRevision({ revisionId: requestedRevisionId });
+      const loaded = await bridge.getRevision({
+        revisionId: requestedRevisionId,
+      });
       if (!isCurrent()) return;
       revision = loaded;
       state = "ready";
@@ -51,6 +60,6 @@ export function createRevisionController({ bridge, render, getContext, onRevisio
       return state;
     },
     loadRevision,
-    reset
+    reset,
   };
 }

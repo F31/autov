@@ -10,7 +10,8 @@ export function isContentHash(value) {
  */
 export function createMediaUrl(convertFileSrc) {
   return (contentHash) => {
-    if (typeof convertFileSrc !== "function" || !isContentHash(contentHash)) return null;
+    if (typeof convertFileSrc !== "function" || !isContentHash(contentHash))
+      return null;
     return convertFileSrc(contentHash, AUTOV_MEDIA_PROTOCOL);
   };
 }

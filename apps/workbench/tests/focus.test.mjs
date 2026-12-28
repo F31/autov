@@ -6,9 +6,15 @@ function fakeElement() {
   const attributes = new Map();
   return {
     focused: 0,
-    setAttribute(name, value) { attributes.set(name, value); },
-    getAttribute(name) { return attributes.has(name) ? attributes.get(name) : null; },
-    focus() { this.focused += 1; }
+    setAttribute(name, value) {
+      attributes.set(name, value);
+    },
+    getAttribute(name) {
+      return attributes.has(name) ? attributes.get(name) : null;
+    },
+    focus() {
+      this.focused += 1;
+    },
   };
 }
 
@@ -23,7 +29,9 @@ test("focus keys survive a full re-render by stable key", () => {
 });
 
 test("restoring a missing focus key or unavailable root is safe", () => {
-  const root = { querySelectorAll: () => [markFocusable(fakeElement(), "view.brief")] };
+  const root = {
+    querySelectorAll: () => [markFocusable(fakeElement(), "view.brief")],
+  };
   assert.equal(restoreFocus(root, "view.timeline"), false);
   assert.equal(restoreFocus(root, null), false);
   assert.equal(restoreFocus(null, "draft.save"), false);

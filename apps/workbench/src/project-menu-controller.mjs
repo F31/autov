@@ -10,7 +10,7 @@ export function createProjectMenuController({
   isCurrentResponse,
   reloadProjects,
   reloadDeliveries,
-  copy = (key) => key
+  copy = (key) => key,
 }) {
   let menuOpen = false;
   let versions = [];
@@ -50,14 +50,15 @@ export function createProjectMenuController({
         actorId,
         projectId,
         revisionId: context.revisionId,
-        label
+        label,
       });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       versionActionState = "saved";
       versionLabel = "";
       await loadVersions();
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
+      if (isCurrentResponse(context, startGeneration, projectId))
+        versionActionState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -72,14 +73,15 @@ export function createProjectMenuController({
         actorId,
         projectId,
         versionId: version.version_id,
-        name: copy("menu.versionCopyName", { label: version.label })
+        name: copy("menu.versionCopyName", { label: version.label }),
       });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       versionActionState = "restored";
       await reloadProjects();
       await loadVersions();
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) versionActionState = "failed";
+      if (isCurrentResponse(context, startGeneration, projectId))
+        versionActionState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -92,7 +94,7 @@ export function createProjectMenuController({
       const backup = await bridge.createProjectBackup({
         actorId,
         projectId,
-        selectedDraftIds: []
+        selectedDraftIds: [],
       });
       backupJson = JSON.stringify(backup, null, 2);
       backupState = "exported";
@@ -148,12 +150,24 @@ export function createProjectMenuController({
   }
 
   return {
-    get menuOpen() { return menuOpen; },
-    get versions() { return versions; },
-    get versionLabel() { return versionLabel; },
-    get versionActionState() { return versionActionState; },
-    get backupJson() { return backupJson; },
-    get backupState() { return backupState; },
+    get menuOpen() {
+      return menuOpen;
+    },
+    get versions() {
+      return versions;
+    },
+    get versionLabel() {
+      return versionLabel;
+    },
+    get versionActionState() {
+      return versionActionState;
+    },
+    get backupJson() {
+      return backupJson;
+    },
+    get backupState() {
+      return backupState;
+    },
     loadVersions,
     saveVersion,
     restoreVersion,
@@ -163,6 +177,6 @@ export function createProjectMenuController({
     closeMenu,
     setVersionLabel,
     setBackupJson,
-    reset
+    reset,
   };
 }

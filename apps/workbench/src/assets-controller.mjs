@@ -2,7 +2,14 @@
  * Asset library state/action slice: search/filter query state, project asset
  * references, purposes and attach/detach lifecycle. Host calls are injected.
  */
-export function createAssetsController({ bridge, actorId, render, getContext, isCurrentResponse, requestNonce }) {
+export function createAssetsController({
+  bridge,
+  actorId,
+  render,
+  getContext,
+  isCurrentResponse,
+  requestNonce,
+}) {
   let library = [];
   let libraryState = "idle";
   let query = "";
@@ -14,29 +21,52 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
   let thumbnails = {};
   let thumbnailToken = 0;
 
-  async function loadThumbnails(entries, context, startGeneration, projectId, token) {
+  async function loadThumbnails(
+    entries,
+    context,
+    startGeneration,
+    projectId,
+    token,
+  ) {
     if (typeof bridge.getAsset !== "function") return;
     const candidates = entries.filter((entry) => {
       const mediaType = String(entry?.asset?.media_type ?? "").toLowerCase();
-      return (mediaType.startsWith("image/") || mediaType.startsWith("video/"))
-        && typeof entry?.asset?.asset_id === "string";
+      return (
+        (mediaType.startsWith("image/") || mediaType.startsWith("video/")) &&
+        typeof entry?.asset?.asset_id === "string"
+      );
     });
     if (candidates.length === 0) return;
-    const loaded = await Promise.all(candidates.map(async (entry) => {
-      try {
-        const detail = await bridge.getAsset({ assetId: entry.asset.asset_id });
-        const thumbnail = (detail?.representations ?? []).find((representation) =>
-          representation.representation_kind === "thumbnail"
-          && typeof representation.content_hash === "string");
-        return thumbnail ? [entry.asset.asset_id, {
-          content_hash: thumbnail.content_hash,
-          media_type: thumbnail.media_type ?? "image/png"
-        }] : null;
-      } catch {
-        return null;
-      }
-    }));
-    if (token !== thumbnailToken || !isCurrentResponse(context, startGeneration, projectId)) return;
+    const loaded = await Promise.all(
+      candidates.map(async (entry) => {
+        try {
+          const detail = await bridge.getAsset({
+            assetId: entry.asset.asset_id,
+          });
+          const thumbnail = (detail?.representations ?? []).find(
+            (representation) =>
+              representation.representation_kind === "thumbnail" &&
+              typeof representation.content_hash === "string",
+          );
+          return thumbnail
+            ? [
+                entry.asset.asset_id,
+                {
+                  content_hash: thumbnail.content_hash,
+                  media_type: thumbnail.media_type ?? "image/png",
+                },
+              ]
+            : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    if (
+      token !== thumbnailToken ||
+      !isCurrentResponse(context, startGeneration, projectId)
+    )
+      return;
     const next = { ...thumbnails };
     for (const pair of loaded) if (pair) next[pair[0]] = pair[1];
     thumbnails = next;
@@ -55,7 +85,7 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
       const loaded = await bridge.searchAssetLibrary({
         projectId,
         query,
-        includeUnavailable: true
+        includeUnavailable: true,
       });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       library = Array.isArray(loaded) ? loaded : [];
@@ -80,7 +110,8 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       projectAssets = Array.isArray(loaded) ? loaded : [];
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) projectAssets = [];
+      if (isCurrentResponse(context, startGeneration, projectId))
+        projectAssets = [];
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -99,7 +130,7 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
           projectId,
           assetId: asset.asset_id,
           contentHash: asset.content_hash,
-          purpose
+          purpose,
         });
       } else {
         await bridge.attachAsset({
@@ -108,14 +139,15 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
           assetId: asset.asset_id,
           contentHash: asset.content_hash,
           purpose,
-          requestKey: `workbench-asset-${requestNonce()}`
+          requestKey: `workbench-asset-${requestNonce()}`,
         });
       }
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       actionState = attached ? "detached" : "attached";
       await loadProjectAssets();
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) actionState = "failed";
+      if (isCurrentResponse(context, startGeneration, projectId))
+        actionState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -166,15 +198,33 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
   }
 
   return {
-    get library() { return library; },
-    get libraryState() { return libraryState; },
-    get query() { return query; },
-    get availabilityFilter() { return availabilityFilter; },
-    get scopeFilter() { return scopeFilter; },
-    get purposes() { return purposes; },
-    get projectAssets() { return projectAssets; },
-    get thumbnails() { return thumbnails; },
-    get actionState() { return actionState; },
+    get library() {
+      return library;
+    },
+    get libraryState() {
+      return libraryState;
+    },
+    get query() {
+      return query;
+    },
+    get availabilityFilter() {
+      return availabilityFilter;
+    },
+    get scopeFilter() {
+      return scopeFilter;
+    },
+    get purposes() {
+      return purposes;
+    },
+    get projectAssets() {
+      return projectAssets;
+    },
+    get thumbnails() {
+      return thumbnails;
+    },
+    get actionState() {
+      return actionState;
+    },
     loadLibrary,
     loadProjectAssets,
     toggleReference,
@@ -184,6 +234,6 @@ export function createAssetsController({ bridge, actorId, render, getContext, is
     setScopeFilter,
     clearFilters,
     setPurpose,
-    reset
+    reset,
   };
 }

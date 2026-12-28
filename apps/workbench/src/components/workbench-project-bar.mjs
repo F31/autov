@@ -30,7 +30,7 @@ export function renderWorkbenchProjectBar({
   onToggleLeftPane = null,
   onExport = () => {},
   onCandidate = () => {},
-  onToggleAssistant
+  onToggleAssistant,
 }) {
   const projectbar = element(document, "div");
   projectbar.className = "projectbar";
@@ -69,7 +69,10 @@ export function renderWorkbenchProjectBar({
     menuButton.className = "menu-trigger project-name";
     menuButton.type = "button";
     markFocusable(menuButton, "project.menu");
-    menuButton.setAttribute("aria-label", copy("menu.open", { name: project?.name ?? "" }));
+    menuButton.setAttribute(
+      "aria-label",
+      copy("menu.open", { name: project?.name ?? "" }),
+    );
     menuButton.setAttribute("aria-expanded", String(projectMenuOpen));
     menuButton.addEventListener("click", () => onToggleMenu());
     crumb.append(menuButton);
@@ -83,7 +86,13 @@ export function renderWorkbenchProjectBar({
   const revisionBadge = element(document, "span", revisionText);
   revisionBadge.className = `revision-badge badge ${hasRevision ? "badge-neutral" : "badge-warn"}`;
   meta.append(revisionBadge);
-  const saveBadge = saveStatusBadge(document, copy, saveState, draftText, hasRevision);
+  const saveBadge = saveStatusBadge(
+    document,
+    copy,
+    saveState,
+    draftText,
+    hasRevision,
+  );
   if (saveBadge) meta.append(saveBadge);
   crumb.append(meta);
   projectbar.append(crumb);
@@ -123,7 +132,10 @@ export function renderWorkbenchProjectBar({
   redoButton.type = "button";
   redoButton.disabled = !canRedo;
   redoButton.setAttribute("aria-label", copy("history.redo"));
-  redoButton.setAttribute("aria-keyshortcuts", "Control+Shift+Z Meta+Shift+Z Control+Y");
+  redoButton.setAttribute(
+    "aria-keyshortcuts",
+    "Control+Shift+Z Meta+Shift+Z Control+Y",
+  );
   redoButton.title = copy(canRedo ? "history.redo" : "history.redoUnavailable");
   markFocusable(redoButton, "history.redo");
   redoButton.addEventListener("click", () => onRedo());
@@ -149,7 +161,11 @@ export function renderWorkbenchProjectBar({
   const checkLabel = checks?.stale
     ? copy("checks.topButtonStale")
     : copy("checks.topButton", { count: checks?.counts?.total ?? 0 });
-  const checkTone = checks?.stale ? " is-stale" : (checks?.counts?.total ?? 0) > 0 ? " has-issues" : " is-clear";
+  const checkTone = checks?.stale
+    ? " is-stale"
+    : (checks?.counts?.total ?? 0) > 0
+      ? " has-issues"
+      : " is-clear";
   const checkTop = element(document, "button", checkLabel);
   checkTop.className = `top-action secondary-action check-action${checkTone}`;
   checkTop.setAttribute("data-icon", "checks");
@@ -168,7 +184,14 @@ export function renderWorkbenchProjectBar({
   exportButton.type = "button";
   exportButton.addEventListener("click", () => onExport());
 
-  actions.append(undoButton, redoButton, assistantButton, candidateButton, checkTop, exportButton);
+  actions.append(
+    undoButton,
+    redoButton,
+    assistantButton,
+    candidateButton,
+    checkTop,
+    exportButton,
+  );
   projectbar.append(actions);
   return { projectbar, revisionText };
 }

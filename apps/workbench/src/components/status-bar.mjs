@@ -8,16 +8,22 @@ export function renderStatusBar({
   actorId,
   projectName = null,
   revisionNumber = null,
-  locationLabel = ""
+  locationLabel = "",
 }) {
   const footer = element(document, "footer");
   footer.className = "statusbar";
   footer.setAttribute("role", "contentinfo");
   footer.setAttribute("aria-label", copy("statusbar.label"));
-  footer.append(element(document, "span", copy("statusbar.workspace", {
-    workspace: workspaceId ?? "—",
-    actor: actorId ?? "—"
-  })));
+  footer.append(
+    element(
+      document,
+      "span",
+      copy("statusbar.workspace", {
+        workspace: workspaceId ?? "—",
+        actor: actorId ?? "—",
+      }),
+    ),
+  );
   const context = [];
   if (projectName) context.push(projectName);
   if (revisionNumber !== null && revisionNumber !== undefined) {

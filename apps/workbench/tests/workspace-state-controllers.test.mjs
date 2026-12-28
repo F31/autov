@@ -5,7 +5,11 @@ import { createRevisionController } from "../src/revision-controller.mjs";
 
 test("workspace UI controller owns active page, assistant and new layer text", () => {
   let renders = 0;
-  const ui = createWorkspaceUiController({ render: () => { renders += 1; } });
+  const ui = createWorkspaceUiController({
+    render: () => {
+      renders += 1;
+    },
+  });
   assert.equal(ui.activePage, "workbench");
   assert.equal(ui.assistantOpen, false);
   ui.setActivePage("materials");
@@ -43,13 +47,18 @@ test("revision controller loads via Host and clears on failure", async () => {
   const bridge = {
     async getRevision({ revisionId }) {
       if (fail) throw new Error("revision failed");
-      return { revision_id: revisionId, composition: { scenes: [{ id: "scene-1" }] } };
-    }
+      return {
+        revision_id: revisionId,
+        composition: { scenes: [{ id: "scene-1" }] },
+      };
+    },
   };
   const controller = createRevisionController({
     bridge,
-    render: () => { renders += 1; },
-    getContext: () => context
+    render: () => {
+      renders += 1;
+    },
+    getContext: () => context,
   });
   const loading = controller.loadRevision();
   assert.equal(controller.state, "loading");
@@ -72,11 +81,14 @@ test("revision load still applies when selection changes its generation mid-flig
   const controller = createRevisionController({
     bridge: {
       async getRevision() {
-        return { revision_id: "r7", composition: { scenes: [{ id: "scene-1" }] } };
-      }
+        return {
+          revision_id: "r7",
+          composition: { scenes: [{ id: "scene-1" }] },
+        };
+      },
     },
     render: () => {},
-    getContext: () => context
+    getContext: () => context,
   });
   const pending = controller.loadRevision();
   context.generation += 1;

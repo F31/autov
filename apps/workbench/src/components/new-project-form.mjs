@@ -16,7 +16,7 @@ export function renderNewProjectForm({
   placeholderKey = "projects.newPlaceholder",
   actionKey = "projects.create",
   onNameChange,
-  onCreate
+  onCreate,
 }) {
   const section = element(document, "div");
   section.className = "new-project-panel";
@@ -42,10 +42,14 @@ export function renderNewProjectForm({
   section.append(input, create);
   for (const key of ["creating", "created", "failed", "empty"]) {
     if (state !== key) continue;
-    const messageKey = key === "empty" ? "projects.nameRequired"
-      : key === "creating" ? "projects.creating"
-        : key === "created" ? "projects.created"
-          : "projects.createFailed";
+    const messageKey =
+      key === "empty"
+        ? "projects.nameRequired"
+        : key === "creating"
+          ? "projects.creating"
+          : key === "created"
+            ? "projects.created"
+            : "projects.createFailed";
     section.append(statusMessage(document, copy(messageKey)));
   }
   return section;

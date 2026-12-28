@@ -4,11 +4,16 @@
  */
 function classifySaveError(error) {
   const code = error?.code;
-  if (code === "draft_conflict" || code === "idempotency_conflict") return "drafts.errorConflict";
+  if (code === "draft_conflict" || code === "idempotency_conflict")
+    return "drafts.errorConflict";
   if (code === "project_read_only") return "drafts.errorReadOnly";
   if (code === "project_busy") return "drafts.errorBusy";
   const message = String(error?.message ?? "").toLowerCase();
-  if (code === "io" || code === "database" || /full|disk|space|locked|busy|存储|磁盘/.test(message)) {
+  if (
+    code === "io" ||
+    code === "database" ||
+    /full|disk|space|locked|busy|存储|磁盘/.test(message)
+  ) {
     return "drafts.errorStorage";
   }
   return "drafts.errorGeneric";
@@ -27,7 +32,7 @@ export function createDraftsController({
   clearRecoveryCopy,
   debounceMs = 350,
   schedule = globalThis.setTimeout.bind(globalThis),
-  cancelSchedule = globalThis.clearTimeout.bind(globalThis)
+  cancelSchedule = globalThis.clearTimeout.bind(globalThis),
 }) {
   let drafts = [];
   let text = "";
@@ -79,19 +84,34 @@ export function createDraftsController({
         editVersion += 1;
         savedVersion = editVersion;
         recoveredNotice = true;
-        draftStale = Boolean(recovered.baseRevisionId && context.revisionId && recovered.baseRevisionId !== context.revisionId);
+        draftStale = Boolean(
+          recovered.baseRevisionId &&
+            context.revisionId &&
+            recovered.baseRevisionId !== context.revisionId,
+        );
         if (!draftStale && context.projectId && bridge) {
           saveState = "saving";
           scheduleSave();
         }
       }
-      const hostDraft = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
-      if (text.length === 0 && hostDraft && typeof hostDraft.payload?.text === "string") {
+      const hostDraft = drafts.find(
+        (draft) =>
+          draft.kind === "script" && draft.target?.kind === "project_root",
+      );
+      if (
+        text.length === 0 &&
+        hostDraft &&
+        typeof hostDraft.payload?.text === "string"
+      ) {
         text = hostDraft.payload.text;
         editVersion += 1;
         savedVersion = editVersion;
         saveState = "saved";
-        draftStale = Boolean(hostDraft.base_revision_id && context.revisionId && hostDraft.base_revision_id !== context.revisionId);
+        draftStale = Boolean(
+          hostDraft.base_revision_id &&
+            context.revisionId &&
+            hostDraft.base_revision_id !== context.revisionId,
+        );
       }
       render();
     } catch {
@@ -108,7 +128,7 @@ export function createDraftsController({
     writeRecoveryCopy(storage, actorId, context.projectId, {
       text,
       baseRevisionId: context.revisionId,
-      savedAtMs: Date.now()
+      savedAtMs: Date.now(),
     });
     cancelTimer();
     if (text.trim().length > 0 && context.projectId && bridge) scheduleSave();
@@ -122,7 +142,8 @@ export function createDraftsController({
   function save() {
     cancelTimer();
     const context = getContext();
-    if (!context.projectId || !bridge || text.trim().length === 0) return Promise.resolve();
+    if (!context.projectId || !bridge || text.trim().length === 0)
+      return Promise.resolve();
     if (savePromise) {
       if (inFlightVersion !== editVersion) savingRequested = true;
       return savePromise;
@@ -136,7 +157,10 @@ export function createDraftsController({
           if (!requestContext.projectId || text.trim().length === 0) break;
           if (!requestContext.revisionId) {
             saveState = "failed";
-            lastResponse = { generation: requestContext.generation, projectId: requestContext.projectId };
+            lastResponse = {
+              generation: requestContext.generation,
+              projectId: requestContext.projectId,
+            };
             break;
           }
           const payload = text;
@@ -145,7 +169,10 @@ export function createDraftsController({
           const baseRevisionId = requestContext.revisionId;
           const projectId = requestContext.projectId;
           const startEpoch = epoch;
-          const existing = drafts.find((draft) => draft.kind === "script" && draft.target?.kind === "project_root");
+          const existing = drafts.find(
+            (draft) =>
+              draft.kind === "script" && draft.target?.kind === "project_root",
+          );
           const expectedSeq = existing?.draft_seq ?? 0;
           saveState = "saving";
           saveErrorKey = null;
@@ -160,7 +187,7 @@ export function createDraftsController({
                 baseRevisionId,
                 expectedSeq,
                 payload: { text: payload },
-                requestKey: `workbench-draft-${requestNonce()}`
+                requestKey: `workbench-draft-${requestNonce()}`,
               });
               return await bridge.listEditingDrafts({ actorId, projectId });
             })();
@@ -183,18 +210,22 @@ export function createDraftsController({
             let reconciled = null;
             if (typeof bridge.listEditingDrafts === "function") {
               try {
-                const loaded = await bridge.listEditingDrafts({ actorId, projectId });
+                const loaded = await bridge.listEditingDrafts({
+                  actorId,
+                  projectId,
+                });
                 if (!isCurrentProject(startEpoch, projectId)) return;
                 if (Array.isArray(loaded)) reconciled = loaded;
               } catch {
                 // Keep the original save error; receipt reconciliation is best-effort.
               }
             }
-            const persisted = reconciled?.find((draft) =>
-              draft.kind === "script"
-              && draft.target?.kind === "project_root"
-              && draft.base_revision_id === baseRevisionId
-              && draft.payload?.text === payload
+            const persisted = reconciled?.find(
+              (draft) =>
+                draft.kind === "script" &&
+                draft.target?.kind === "project_root" &&
+                draft.base_revision_id === baseRevisionId &&
+                draft.payload?.text === payload,
             );
             if (persisted) {
               lastResponse = { epoch: startEpoch, projectId };
@@ -217,7 +248,10 @@ export function createDraftsController({
             saveErrorKey = classifySaveError(error);
             return;
           }
-        } while (savingRequested || (savedVersion !== editVersion && text.trim().length > 0));
+        } while (
+          savingRequested ||
+          (savedVersion !== editVersion && text.trim().length > 0)
+        );
       } finally {
         savePromise = null;
         inFlightVersion = null;
@@ -263,13 +297,25 @@ export function createDraftsController({
     draftStale = false;
   }
 
-    return {
-    get drafts() { return drafts; },
-    get text() { return text; },
-    get saveState() { return saveState; },
-    get saveErrorKey() { return saveErrorKey; },
-    get recoveredNotice() { return recoveredNotice; },
-    get draftStale() { return draftStale; },
+  return {
+    get drafts() {
+      return drafts;
+    },
+    get text() {
+      return text;
+    },
+    get saveState() {
+      return saveState;
+    },
+    get saveErrorKey() {
+      return saveErrorKey;
+    },
+    get recoveredNotice() {
+      return recoveredNotice;
+    },
+    get draftStale() {
+      return draftStale;
+    },
     load,
     input,
     save,
@@ -281,6 +327,6 @@ export function createDraftsController({
       return save();
     },
     discardRecovery,
-    reset
+    reset,
   };
 }

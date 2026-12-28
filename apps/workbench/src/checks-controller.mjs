@@ -9,18 +9,29 @@ export function createChecksController({
   getContext,
   isCurrentResponse,
   feedback,
-  applySelection
+  applySelection,
 }) {
   let checks = null;
   let checkDetail = null;
 
   async function load() {
     const context = getContext();
-    if (!context.projectId || !bridge || typeof bridge.listChecks !== "function") return;
+    if (
+      !context.projectId ||
+      !bridge ||
+      typeof bridge.listChecks !== "function"
+    )
+      return;
     try {
-      checks = await bridge.listChecks({ actorId, projectId: context.projectId });
+      checks = await bridge.listChecks({
+        actorId,
+        projectId: context.projectId,
+      });
       checkDetail = null;
-      if (feedback.message === "checks.notRun" || feedback.message === "checks.detailFailed") {
+      if (
+        feedback.message === "checks.notRun" ||
+        feedback.message === "checks.detailFailed"
+      ) {
         feedback.clear();
       }
     } catch {
@@ -40,7 +51,7 @@ export function createChecksController({
         projectId,
         revisionId: checks?.revision_id ?? null,
         issueId: issue.issue_id,
-        target: issue.target
+        target: issue.target,
       });
       if (!isCurrentResponse(context, startGeneration, projectId)) return;
       checkDetail = detail;
@@ -60,10 +71,14 @@ export function createChecksController({
   }
 
   return {
-    get checks() { return checks; },
-    get checkDetail() { return checkDetail; },
+    get checks() {
+      return checks;
+    },
+    get checkDetail() {
+      return checkDetail;
+    },
     load,
     revalidate,
-    reset
+    reset,
   };
 }

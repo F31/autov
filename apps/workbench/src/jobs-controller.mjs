@@ -2,7 +2,12 @@
  * Project jobs state/action slice: list loading, filter, cancellation outcome
  * and detail loading. Host calls and render/context access are injected.
  */
-export function createJobsController({ bridge, render, getContext, isCurrentResponse }) {
+export function createJobsController({
+  bridge,
+  render,
+  getContext,
+  isCurrentResponse,
+}) {
   let jobs = [];
   let state = "idle";
   let filter = "all";
@@ -46,7 +51,8 @@ export function createJobsController({ bridge, render, getContext, isCurrentResp
       cancelState = "done";
       await load();
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) cancelState = "failed";
+      if (isCurrentResponse(context, startGeneration, projectId))
+        cancelState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -73,7 +79,8 @@ export function createJobsController({ bridge, render, getContext, isCurrentResp
       details = result;
       detailState = "ready";
     } catch {
-      if (isCurrentResponse(context, startGeneration, projectId)) detailState = "failed";
+      if (isCurrentResponse(context, startGeneration, projectId))
+        detailState = "failed";
     }
     if (isCurrentResponse(context, startGeneration, projectId)) render();
   }
@@ -100,19 +107,35 @@ export function createJobsController({ bridge, render, getContext, isCurrentResp
   }
 
   return {
-    get jobs() { return jobs; },
-    get state() { return state; },
-    get filter() { return filter; },
-    get cancelState() { return cancelState; },
-    get cancelOutcome() { return cancelOutcome; },
-    get detailId() { return detailId; },
-    get details() { return details; },
-    get detailState() { return detailState; },
+    get jobs() {
+      return jobs;
+    },
+    get state() {
+      return state;
+    },
+    get filter() {
+      return filter;
+    },
+    get cancelState() {
+      return cancelState;
+    },
+    get cancelOutcome() {
+      return cancelOutcome;
+    },
+    get detailId() {
+      return detailId;
+    },
+    get details() {
+      return details;
+    },
+    get detailState() {
+      return detailState;
+    },
     load,
     cancel,
     toggleDetail,
     setFilter,
     clearFilters,
-    reset
+    reset,
   };
 }

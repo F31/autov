@@ -8,6 +8,27 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  workbench-quality:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/workbench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/workbench/package-lock.json
+      - name: Install workbench dev dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Workbench ESLint
+        run: npm run lint
+      - name: Workbench Prettier check
+        run: npm run format:check
+      - name: Workbench node tests
+        run: npm test
+
   rust-quality:
     runs-on: windows-latest
     steps:

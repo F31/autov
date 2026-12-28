@@ -8,7 +8,7 @@ export function createDeliveriesController({
   getContext,
   getProjects,
   loadAllProjects,
-  isCurrentResponse
+  isCurrentResponse,
 }) {
   let deliveries = null;
   let deliveriesState = "idle";
@@ -44,13 +44,21 @@ export function createDeliveriesController({
     render();
     try {
       const projects = getProjects();
-      const targetProjects = projects.length > 0 ? projects : await loadAllProjects();
-      const results = await Promise.all(targetProjects.map(async (project) => ({
-        project,
-        reports: await bridge.listProjectDeliveries({ projectId: project.projectId })
-      })));
+      const targetProjects =
+        projects.length > 0 ? projects : await loadAllProjects();
+      const results = await Promise.all(
+        targetProjects.map(async (project) => ({
+          project,
+          reports: await bridge.listProjectDeliveries({
+            projectId: project.projectId,
+          }),
+        })),
+      );
       allDeliveries = results.flatMap(({ project, reports }) =>
-        (Array.isArray(reports) ? reports : []).map((report) => ({ project, report }))
+        (Array.isArray(reports) ? reports : []).map((report) => ({
+          project,
+          report,
+        })),
       );
       allDeliveriesState = "ready";
     } catch {
@@ -101,19 +109,33 @@ export function createDeliveriesController({
   }
 
   return {
-    get deliveries() { return deliveries; },
-    get deliveriesState() { return deliveriesState; },
-    get scope() { return scope; },
-    get statusFilter() { return statusFilter; },
-    get allDeliveries() { return allDeliveries; },
-    get allDeliveriesState() { return allDeliveriesState; },
-    get detailsOpenId() { return detailsOpenId; },
+    get deliveries() {
+      return deliveries;
+    },
+    get deliveriesState() {
+      return deliveriesState;
+    },
+    get scope() {
+      return scope;
+    },
+    get statusFilter() {
+      return statusFilter;
+    },
+    get allDeliveries() {
+      return allDeliveries;
+    },
+    get allDeliveriesState() {
+      return allDeliveriesState;
+    },
+    get detailsOpenId() {
+      return detailsOpenId;
+    },
     loadCurrent,
     loadAll,
     toggleScope,
     setFilter,
     clearFilters,
     toggleDetails,
-    reset
+    reset,
   };
 }

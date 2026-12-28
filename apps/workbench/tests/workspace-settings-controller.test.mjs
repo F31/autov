@@ -9,16 +9,20 @@ const settings = {
   privacy: {
     telemetry_enabled: false,
     remote_providers_enabled: false,
-    background_analysis_enabled: false
+    background_analysis_enabled: false,
   },
-  diagnostics: { include_local_paths: false, include_environment: false }
+  diagnostics: { include_local_paths: false, include_environment: false },
 };
 
 test("workspace settings controller loads from bridge and renders transitions", async () => {
   const states = [];
   const controller = createWorkspaceSettingsController({
-    bridge: { async getWorkspaceSettings() { return settings; } },
-    render: () => states.push(controller.state)
+    bridge: {
+      async getWorkspaceSettings() {
+        return settings;
+      },
+    },
+    render: () => states.push(controller.state),
   });
   await controller.load();
   assert.equal(controller.state, "ready");
@@ -31,7 +35,11 @@ test("workspace settings controller handles unavailable and failed host", async 
   await unavailable.load();
   assert.equal(unavailable.state, "unavailable");
   const failed = createWorkspaceSettingsController({
-    bridge: { async getWorkspaceSettings() { throw new Error("offline"); } }
+    bridge: {
+      async getWorkspaceSettings() {
+        throw new Error("offline");
+      },
+    },
   });
   await failed.load();
   assert.equal(failed.state, "failed");

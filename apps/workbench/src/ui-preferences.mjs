@@ -10,7 +10,8 @@ export function createUiPreferences({ storage = null } = {}) {
   if (storage && typeof storage.getItem === "function") {
     try {
       const parsed = JSON.parse(storage.getItem(UI_PREFERENCES_KEY) ?? "null");
-      if (parsed?.theme === "light" || parsed?.theme === "dark") theme = parsed.theme;
+      if (parsed?.theme === "light" || parsed?.theme === "dark")
+        theme = parsed.theme;
       if (typeof parsed?.expert === "boolean") expert = parsed.expert;
     } catch {
       // Corrupt UI preferences never affect project data; fall back to defaults.
@@ -19,7 +20,10 @@ export function createUiPreferences({ storage = null } = {}) {
   function persist() {
     if (!storage || typeof storage.setItem !== "function") return;
     try {
-      storage.setItem(UI_PREFERENCES_KEY, JSON.stringify({ version: 1, theme, expert }));
+      storage.setItem(
+        UI_PREFERENCES_KEY,
+        JSON.stringify({ version: 1, theme, expert }),
+      );
     } catch {
       // Storage failure is non-fatal for local display preferences.
     }
@@ -40,11 +44,19 @@ export function createUiPreferences({ storage = null } = {}) {
     return expert;
   }
   return {
-    get theme() { return theme; },
-    get expert() { return expert; },
+    get theme() {
+      return theme;
+    },
+    get expert() {
+      return expert;
+    },
     setTheme,
-    toggleTheme() { return setTheme(theme === "light" ? "dark" : "light"); },
+    toggleTheme() {
+      return setTheme(theme === "light" ? "dark" : "light");
+    },
     setExpert,
-    toggleExpert() { return setExpert(!expert); }
+    toggleExpert() {
+      return setExpert(!expert);
+    },
   };
 }

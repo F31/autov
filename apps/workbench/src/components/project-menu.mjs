@@ -4,9 +4,13 @@ import { rawIdShort } from "../presentation.mjs";
 const DELIVERY_TONES = {
   accepted: "ok",
   ready_for_review: "warn",
-  blocked: "danger"
+  blocked: "danger",
 };
-const DELIVERY_STATUSES = Object.freeze(["accepted", "ready_for_review", "blocked"]);
+const DELIVERY_STATUSES = Object.freeze([
+  "accepted",
+  "ready_for_review",
+  "blocked",
+]);
 
 function formatSavedTime(ms) {
   const value = Number(ms);
@@ -52,7 +56,7 @@ export function renderProjectMenu({
   onCreateBackup,
   onBackupJsonChange,
   onRestoreBackup,
-  onClose
+  onClose,
 }) {
   const menu = element(document, "section");
   menu.className = "menu-panel";
@@ -74,9 +78,13 @@ export function renderProjectMenu({
   const draftCount = Array.isArray(drafts) ? drafts.length : 0;
   const revisionBadge = element(document, "span", revisionText);
   revisionBadge.className = "badge badge-neutral";
-  const draftBadge = element(document, "span", copy(draftCount === 0
-    ? "drafts.none"
-    : "drafts.count", { count: draftCount }));
+  const draftBadge = element(
+    document,
+    "span",
+    copy(draftCount === 0 ? "drafts.none" : "drafts.count", {
+      count: draftCount,
+    }),
+  );
   draftBadge.className = `badge badge-${draftCount === 0 ? "ok" : "warn"}`;
   statusSection.append(revisionBadge, draftBadge);
   menu.append(statusSection);
@@ -105,10 +113,17 @@ export function renderProjectMenu({
       const meta = element(document, "span", metaParts.join(" · "));
       meta.className = "menu-version-meta";
       info.append(meta);
-      const restoreButton = element(document, "button", copy("menu.restoreCopy"));
+      const restoreButton = element(
+        document,
+        "button",
+        copy("menu.restoreCopy"),
+      );
       restoreButton.type = "button";
       restoreButton.className = "secondary";
-      markFocusable(restoreButton, `project.menu.restore.${version.version_id ?? version.revision_id}`);
+      markFocusable(
+        restoreButton,
+        `project.menu.restore.${version.version_id ?? version.revision_id}`,
+      );
       restoreButton.addEventListener("click", () => onRestoreVersion(version));
       card.append(info, restoreButton);
       list.append(card);
@@ -121,7 +136,9 @@ export function renderProjectMenu({
   versionInput.placeholder = copy("menu.versionPlaceholder");
   versionInput.setAttribute("aria-label", copy("menu.versionLabel"));
   versionInput.value = versionLabel;
-  versionInput.addEventListener("input", () => onVersionLabelChange(versionInput.value));
+  versionInput.addEventListener("input", () =>
+    onVersionLabelChange(versionInput.value),
+  );
   versionsSection.append(versionInput);
   const saveVersion = element(document, "button", copy("menu.saveVersion"));
   saveVersion.className = "primary";
@@ -129,19 +146,34 @@ export function renderProjectMenu({
   markFocusable(saveVersion, "project.menu.saveVersion");
   saveVersion.addEventListener("click", () => onSaveVersion());
   versionsSection.append(saveVersion);
-  const versionStateKey = versionActionState === "saved" ? "menu.versionSaved"
-    : versionActionState === "restored" ? "menu.versionRestored"
-      : versionActionState === "empty" ? "menu.versionEmpty"
-        : versionActionState === "failed" ? "menu.versionFailed"
-          : null;
-  if (versionStateKey) versionsSection.append(statusMessage(document, copy(versionStateKey)));
+  const versionStateKey =
+    versionActionState === "saved"
+      ? "menu.versionSaved"
+      : versionActionState === "restored"
+        ? "menu.versionRestored"
+        : versionActionState === "empty"
+          ? "menu.versionEmpty"
+          : versionActionState === "failed"
+            ? "menu.versionFailed"
+            : null;
+  if (versionStateKey)
+    versionsSection.append(statusMessage(document, copy(versionStateKey)));
 
   // Delivery summary
-  const deliveriesSection = appendSection(menu, document, copy, "menu.deliveries");
+  const deliveriesSection = appendSection(
+    menu,
+    document,
+    copy,
+    "menu.deliveries",
+  );
   if (deliveriesState === "loading") {
-    deliveriesSection.append(statusMessage(document, copy("menu.deliveriesLoading")));
+    deliveriesSection.append(
+      statusMessage(document, copy("menu.deliveriesLoading")),
+    );
   } else if (deliveriesState === "failed") {
-    deliveriesSection.append(statusMessage(document, copy("menu.deliveriesUnavailable")));
+    deliveriesSection.append(
+      statusMessage(document, copy("menu.deliveriesUnavailable")),
+    );
   } else if (Array.isArray(deliveries)) {
     if (deliveries.length === 0) {
       const empty = element(document, "p", copy("menu.noDeliveries"));
@@ -153,9 +185,13 @@ export function renderProjectMenu({
         const row = element(document, "div");
         row.className = "menu-delivery-row";
         const known = DELIVERY_STATUSES.includes(status);
-        const badge = element(document, "span", known
-          ? copy(`menu.deliveryStatus.${status}`)
-          : copy("menu.deliveryStatus.unknown"));
+        const badge = element(
+          document,
+          "span",
+          known
+            ? copy(`menu.deliveryStatus.${status}`)
+            : copy("menu.deliveryStatus.unknown"),
+        );
         badge.className = `badge badge-${DELIVERY_TONES[status] ?? "neutral"}`;
         const id = element(document, "span", rawIdShort(report.acceptance_id));
         id.className = "menu-delivery-id";
@@ -178,26 +214,40 @@ export function renderProjectMenu({
   backupSection.append(backupButton);
   const backupDetails = element(document, "details");
   backupDetails.className = "menu-backup-details";
-  backupDetails.append(element(document, "summary", copy("menu.backupDetails")));
+  backupDetails.append(
+    element(document, "summary", copy("menu.backupDetails")),
+  );
   const backupInput = element(document, "textarea");
   backupInput.className = "field code-field backup-json";
   backupInput.setAttribute("aria-label", copy("menu.backupLabel"));
   backupInput.value = backupJson;
-  backupInput.addEventListener("input", () => onBackupJsonChange(backupInput.value));
+  backupInput.addEventListener("input", () =>
+    onBackupJsonChange(backupInput.value),
+  );
   backupDetails.append(backupInput);
-  const restoreBackupButton = element(document, "button", copy("menu.backupRestore"));
+  const restoreBackupButton = element(
+    document,
+    "button",
+    copy("menu.backupRestore"),
+  );
   restoreBackupButton.type = "button";
   restoreBackupButton.className = "secondary";
   markFocusable(restoreBackupButton, "project.menu.backupRestore");
   restoreBackupButton.addEventListener("click", () => onRestoreBackup());
   backupDetails.append(restoreBackupButton);
   backupSection.append(backupDetails);
-  const backupStateKey = backupState === "exported" ? "menu.backupExported"
-    : backupState === "restored" ? "menu.backupRestored"
-      : backupState === "invalid" ? "menu.backupInvalid"
-        : backupState === "failed" ? "menu.backupFailed"
-          : null;
-  if (backupStateKey) backupSection.append(statusMessage(document, copy(backupStateKey)));
+  const backupStateKey =
+    backupState === "exported"
+      ? "menu.backupExported"
+      : backupState === "restored"
+        ? "menu.backupRestored"
+        : backupState === "invalid"
+          ? "menu.backupInvalid"
+          : backupState === "failed"
+            ? "menu.backupFailed"
+            : null;
+  if (backupStateKey)
+    backupSection.append(statusMessage(document, copy(backupStateKey)));
 
   return menu;
 }

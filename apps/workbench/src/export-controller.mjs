@@ -10,7 +10,7 @@ export function createExportController({
   feedback,
   errorMessageKey,
   reloadProjects,
-  reloadChecks
+  reloadChecks,
 }) {
   let prepared = null;
   let bound = null;
@@ -19,7 +19,10 @@ export function createExportController({
     const context = getContext();
     if (!context.projectId || !bridge) return;
     try {
-      prepared = await bridge.prepareExport({ actorId, projectId: context.projectId });
+      prepared = await bridge.prepareExport({
+        actorId,
+        projectId: context.projectId,
+      });
       bound = null;
       feedback.clear();
     } catch (error) {
@@ -38,7 +41,7 @@ export function createExportController({
         projectId: context.projectId,
         revisionId: prepared.head_revision_id,
         expectedHeadRevisionId: prepared.head_revision_id,
-        continueWithDrafts: true
+        continueWithDrafts: true,
       });
       prepared = null;
       feedback.clear();
@@ -64,11 +67,15 @@ export function createExportController({
   }
 
   return {
-    get prepared() { return prepared; },
-    get bound() { return bound; },
+    get prepared() {
+      return prepared;
+    },
+    get bound() {
+      return bound;
+    },
     prepare,
     confirm,
     clearPrepared,
-    reset
+    reset,
   };
 }

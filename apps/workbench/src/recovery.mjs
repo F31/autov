@@ -14,11 +14,14 @@ export function writeRecoveryCopy(storage, actorId, projectId, copy) {
   const key = recoveryKey(actorId, projectId);
   if (!key) return false;
   try {
-    storage.setItem(key, JSON.stringify({
-      text: copy.text,
-      baseRevisionId: copy.baseRevisionId ?? null,
-      savedAtMs: typeof copy.savedAtMs === "number" ? copy.savedAtMs : null
-    }));
+    storage.setItem(
+      key,
+      JSON.stringify({
+        text: copy.text,
+        baseRevisionId: copy.baseRevisionId ?? null,
+        savedAtMs: typeof copy.savedAtMs === "number" ? copy.savedAtMs : null,
+      }),
+    );
     return true;
   } catch {
     return false;
@@ -36,8 +39,11 @@ export function readRecoveryCopy(storage, actorId, projectId) {
     if (!parsed || typeof parsed.text !== "string") return null;
     return {
       text: parsed.text,
-      baseRevisionId: typeof parsed.baseRevisionId === "string" ? parsed.baseRevisionId : null,
-      savedAtMs: typeof parsed.savedAtMs === "number" ? parsed.savedAtMs : null
+      baseRevisionId:
+        typeof parsed.baseRevisionId === "string"
+          ? parsed.baseRevisionId
+          : null,
+      savedAtMs: typeof parsed.savedAtMs === "number" ? parsed.savedAtMs : null,
     };
   } catch {
     return null;

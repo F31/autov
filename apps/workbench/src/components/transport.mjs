@@ -21,16 +21,24 @@ export function renderTransport({
   onTogglePlayback,
   onPreviousScene,
   onNextScene,
-  onScrub
+  onScrub,
 }) {
   const transport = element(document, "div");
   transport.className = "transport";
-  const timecode = element(document, "span", `${formatTimecode(playheadMs)} / ${formatTimecode(totalMs)}`);
+  const timecode = element(
+    document,
+    "span",
+    `${formatTimecode(playheadMs)} / ${formatTimecode(totalMs)}`,
+  );
   timecode.className = "transport-timecode";
-  const spec = element(document, "span", copy("stage.canvasSize", {
-    width: canvasSpec?.width ?? "—",
-    height: canvasSpec?.height ?? "—"
-  }));
+  const spec = element(
+    document,
+    "span",
+    copy("stage.canvasSize", {
+      width: canvasSpec?.width ?? "—",
+      height: canvasSpec?.height ?? "—",
+    }),
+  );
   spec.className = "stat-pill transport-spec";
   transport.append(timecode, spec);
 
@@ -48,7 +56,10 @@ export function renderTransport({
   playButton.type = "button";
   playButton.className = "transport-button transport-play";
   markFocusable(playButton, "stage.play");
-  playButton.setAttribute("aria-label", copy(isPlaying ? "stage.pause" : "stage.play"));
+  playButton.setAttribute(
+    "aria-label",
+    copy(isPlaying ? "stage.pause" : "stage.play"),
+  );
   playButton.disabled = totalMs <= 0;
   playButton.addEventListener("click", () => onTogglePlayback());
   const nextScene = element(document, "button", "▶");
@@ -56,9 +67,11 @@ export function renderTransport({
   nextScene.className = "transport-button transport-step";
   markFocusable(nextScene, "stage.nextScene");
   nextScene.setAttribute("aria-label", copy("stage.nextScene"));
-  nextScene.disabled = currentSceneIndex < 0 || currentSceneIndex >= sceneCount - 1;
+  nextScene.disabled =
+    currentSceneIndex < 0 || currentSceneIndex >= sceneCount - 1;
   nextScene.addEventListener("click", () => {
-    if (currentSceneIndex >= 0 && currentSceneIndex < sceneCount - 1) onNextScene();
+    if (currentSceneIndex >= 0 && currentSceneIndex < sceneCount - 1)
+      onNextScene();
   });
   transport.append(previousScene, playButton, nextScene);
 
@@ -83,6 +96,6 @@ export function renderTransport({
   }
   return {
     transport,
-    playbackRefs: { totalMs, timecode, scrub, playButton }
+    playbackRefs: { totalMs, timecode, scrub, playButton },
   };
 }

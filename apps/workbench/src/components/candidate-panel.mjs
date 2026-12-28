@@ -3,7 +3,7 @@ import {
   clipDisplayLabel,
   layerDisplayLabel,
   sceneDisplayTitle,
-  trackDisplayLabel
+  trackDisplayLabel,
 } from "../presentation.mjs";
 import { buildPreviewChanges } from "../preview-summary.mjs";
 
@@ -11,11 +11,16 @@ const LIFECYCLE = {
   adopting: { tone: "info", key: "candidates.adopting" },
   adopted: { tone: "ok", key: "candidates.adopted" },
   dismissed: { tone: "neutral", key: "candidates.dismissed" },
-  failed: { tone: "danger", key: "candidates.failed" }
+  failed: { tone: "danger", key: "candidates.failed" },
 };
 
 function targetValues(target) {
-  if (target && typeof target === "object" && target.target && typeof target.target === "object") {
+  if (
+    target &&
+    typeof target === "object" &&
+    target.target &&
+    typeof target.target === "object"
+  ) {
     return target.target;
   }
   return target && typeof target === "object" ? target : {};
@@ -35,21 +40,29 @@ function targetText(target, { copy, composition }) {
   }
   if (kind === "layer") {
     const scenes = Array.isArray(composition?.scenes) ? composition.scenes : [];
-    const sceneIndex = scenes.findIndex((scene) => scene?.id === (values.scene_id ?? ""));
+    const sceneIndex = scenes.findIndex(
+      (scene) => scene?.id === (values.scene_id ?? ""),
+    );
     const scene = sceneIndex >= 0 ? scenes[sceneIndex] : null;
     const layers = Array.isArray(scene?.layers) ? scene.layers : [];
-    const layerIndex = layers.findIndex((layer) => layer?.id === (values.layer_id ?? ""));
-    const sceneTitle = scene ? sceneDisplayTitle(scene, sceneIndex + 1, copy) : copy("candidates.targetSceneFallback");
+    const layerIndex = layers.findIndex(
+      (layer) => layer?.id === (values.layer_id ?? ""),
+    );
+    const sceneTitle = scene
+      ? sceneDisplayTitle(scene, sceneIndex + 1, copy)
+      : copy("candidates.targetSceneFallback");
     if (layerIndex >= 0) {
       return copy("candidates.targetSceneLayer", {
         scene: sceneTitle,
-        layer: layerDisplayLabel(layers[layerIndex], layerIndex + 1, copy)
+        layer: layerDisplayLabel(layers[layerIndex], layerIndex + 1, copy),
       });
     }
     return sceneTitle;
   }
-  if (kind === "instance") return copy("candidates.targetInstance", { id: values.instance_id ?? "—" });
-  if (kind === "script_segment") return copy("candidates.targetSegment", { id: values.segment_id ?? "—" });
+  if (kind === "instance")
+    return copy("candidates.targetInstance", { id: values.instance_id ?? "—" });
+  if (kind === "script_segment")
+    return copy("candidates.targetSegment", { id: values.segment_id ?? "—" });
   return copy("candidates.targetUnknown", { kind: kind ?? "unknown" });
 }
 
@@ -58,38 +71,49 @@ function changeTarget(command, { copy, composition }) {
   const scenes = Array.isArray(composition?.scenes) ? composition.scenes : [];
   if (command?.track_id) {
     const tracks = Array.isArray(composition?.tracks) ? composition.tracks : [];
-    const track = tracks.find((entry) => entry?.id === command.track_id)
-      ?? (command.track?.kind ? command.track : null);
+    const track =
+      tracks.find((entry) => entry?.id === command.track_id) ??
+      (command.track?.kind ? command.track : null);
     const trackLabel = trackDisplayLabel(track, copy);
     if (command.item_id) {
       const items = Array.isArray(track?.items)
         ? track.items
-        : Array.isArray(track?.clips) ? track.clips : [];
+        : Array.isArray(track?.clips)
+          ? track.clips
+          : [];
       const itemIndex = items.findIndex((item) => item?.id === command.item_id);
       const item = {
         kind: command.item?.kind ?? command.item_kind,
-        label: command.item?.label ?? command.label
+        label: command.item?.label ?? command.label,
       };
       return copy("candidates.targetTrackClip", {
         track: trackLabel,
-        clip: clipDisplayLabel(item, itemIndex >= 0 ? itemIndex + 1 : 1, copy)
+        clip: clipDisplayLabel(item, itemIndex >= 0 ? itemIndex + 1 : 1, copy),
       });
     }
     return trackLabel;
   }
   if (command?.scene_id) {
-    const sceneIndex = scenes.findIndex((scene) => scene?.id === command.scene_id);
+    const sceneIndex = scenes.findIndex(
+      (scene) => scene?.id === command.scene_id,
+    );
     const scene = sceneIndex >= 0 ? scenes[sceneIndex] : null;
     const sceneTitle = scene
       ? sceneDisplayTitle(scene, sceneIndex + 1, copy)
       : copy("candidates.targetSceneFallback");
     if (command.layer_id) {
       const layers = Array.isArray(scene?.layers) ? scene.layers : [];
-      const layerIndex = layers.findIndex((layer) => layer?.id === command.layer_id);
-      const layerLabel = layerIndex >= 0
-        ? layerDisplayLabel(layers[layerIndex], layerIndex + 1, copy)
-        : copy("candidates.targetLayerFallback");
-      return copy("candidates.targetSceneLayer", { scene: sceneTitle, layer: layerLabel });
+      const layerIndex = layers.findIndex(
+        (layer) => layer?.id === command.layer_id,
+      );
+      const layerLabel =
+        layerIndex >= 0
+          ? layerDisplayLabel(layers[layerIndex], layerIndex + 1, copy)
+          : copy("candidates.targetLayerFallback");
+      return copy("candidates.targetSceneLayer", {
+        scene: sceneTitle,
+        layer: layerLabel,
+      });
     }
     return sceneTitle;
   }
@@ -97,14 +121,20 @@ function changeTarget(command, { copy, composition }) {
   if (command?.layer) return layerDisplayLabel(command.layer, 1, copy);
   if (command?.track) return trackDisplayLabel(command.track, copy);
   if (command?.item) {
-    return clipDisplayLabel({ kind: command.item.kind, label: command.item.label }, 1, copy);
+    return clipDisplayLabel(
+      { kind: command.item.kind, label: command.item.label },
+      1,
+      copy,
+    );
   }
   return copy("candidates.targetObject");
 }
 
 function changeLabel(change, copy) {
   const resolved = copy(change.labelKey, { command: change.commandName });
-  return resolved === change.labelKey ? copy("candidates.command.unknown", { command: change.commandName }) : resolved;
+  return resolved === change.labelKey
+    ? copy("candidates.command.unknown", { command: change.commandName })
+    : resolved;
 }
 
 function appendList(parent, document, className, heading, items) {
@@ -124,9 +154,18 @@ function renderChangeRow(document, copy, change, command, context) {
   row.setAttribute("data-command", change.commandName);
   const label = element(document, "strong", changeLabel(change, copy));
   row.append(label);
-  row.append(element(document, "p", copy("candidates.changeTarget", {
-    target: changeTarget(command, { copy, composition: context.composition })
-  })));
+  row.append(
+    element(
+      document,
+      "p",
+      copy("candidates.changeTarget", {
+        target: changeTarget(command, {
+          copy,
+          composition: context.composition,
+        }),
+      }),
+    ),
+  );
   const values = element(document, "div");
   values.className = "candidate-change-values";
   const before = element(document, "span", copy("candidates.before"));
@@ -143,9 +182,10 @@ function renderChangeRow(document, copy, change, command, context) {
   return row;
 }
 
-function renderPreviewCard(parent, {
-  document, copy, preview, previewCommands, composition
-}) {
+function renderPreviewCard(
+  parent,
+  { document, copy, preview, previewCommands, composition },
+) {
   const card = element(document, "section");
   card.className = "candidate-preview-card";
   card.setAttribute("aria-label", copy("candidates.previewTitle"));
@@ -158,49 +198,84 @@ function renderPreviewCard(parent, {
   cardHead.append(title, pending);
   card.append(cardHead);
   if (preview.base_revision_id) {
-    card.append(Object.assign(
-      element(document, "p", copy("candidates.baseRevision")),
-      { className: "candidate-base" }
-    ));
+    card.append(
+      Object.assign(element(document, "p", copy("candidates.baseRevision")), {
+        className: "candidate-base",
+      }),
+    );
   }
   for (const target of preview.targets ?? []) {
-    card.append(Object.assign(
-      element(document, "p", copy("candidates.target", {
-        target: targetText(target, { copy, composition })
-      })),
-      { className: "candidate-target" }
-    ));
+    card.append(
+      Object.assign(
+        element(
+          document,
+          "p",
+          copy("candidates.target", {
+            target: targetText(target, { copy, composition }),
+          }),
+        ),
+        { className: "candidate-target" },
+      ),
+    );
   }
   const changes = buildPreviewChanges(previewCommands, composition);
   if (changes.length > 0) {
     const changeSection = element(document, "div");
     changeSection.className = "candidate-change-section";
-    changeSection.append(element(document, "h4", copy("candidates.changesTitle")));
+    changeSection.append(
+      element(document, "h4", copy("candidates.changesTitle")),
+    );
     changes.forEach((change, index) => {
-      changeSection.append(renderChangeRow(document, copy, change, previewCommands[index] ?? {}, { composition }));
+      changeSection.append(
+        renderChangeRow(document, copy, change, previewCommands[index] ?? {}, {
+          composition,
+        }),
+      );
     });
     card.append(changeSection);
   } else {
     card.append(element(document, "p", copy("candidates.noFieldDetails")));
   }
-  card.append(Object.assign(
-    element(document, "p", copy("candidates.impact", {
-      objects: preview.changed_objects?.length ?? 0,
-      scenes: preview.affected_scene_ids?.length ?? 0,
-      warnings: preview.warnings?.length ?? 0
-    })),
-    { className: "candidate-impact" }
-  ));
-  appendList(card, document, "candidate-warning-list", copy("candidates.warningsTitle"), preview.warnings);
-  appendList(card, document, "candidate-missing-list", copy("candidates.missingTitle"), preview.missing_requirements);
-  card.append(Object.assign(
-    element(document, "p", copy("candidates.pendingNote")),
-    { className: "candidate-pending-note" }
-  ));
+  card.append(
+    Object.assign(
+      element(
+        document,
+        "p",
+        copy("candidates.impact", {
+          objects: preview.changed_objects?.length ?? 0,
+          scenes: preview.affected_scene_ids?.length ?? 0,
+          warnings: preview.warnings?.length ?? 0,
+        }),
+      ),
+      { className: "candidate-impact" },
+    ),
+  );
+  appendList(
+    card,
+    document,
+    "candidate-warning-list",
+    copy("candidates.warningsTitle"),
+    preview.warnings,
+  );
+  appendList(
+    card,
+    document,
+    "candidate-missing-list",
+    copy("candidates.missingTitle"),
+    preview.missing_requirements,
+  );
+  card.append(
+    Object.assign(element(document, "p", copy("candidates.pendingNote")), {
+      className: "candidate-pending-note",
+    }),
+  );
   parent.append(card);
 }
 
-function renderLifecycle(parent, { document, copy, state, errorKey, errorText }) {
+function renderLifecycle(
+  parent,
+  { document, copy, state, errorKey, errorText },
+) {
   const info = LIFECYCLE[state];
   if (!info) return;
   const status = element(document, "div");
@@ -210,11 +285,15 @@ function renderLifecycle(parent, { document, copy, state, errorKey, errorText })
   badge.setAttribute("role", "status");
   status.append(badge);
   if (state === "failed") {
-    status.append(element(document, "p", copy(errorKey ?? "candidates.failed")));
+    status.append(
+      element(document, "p", copy(errorKey ?? "candidates.failed")),
+    );
     if (typeof errorText === "string" && errorText !== "") {
       const details = element(document, "details");
       details.className = "checks-tech candidate-error-tech";
-      details.append(element(document, "summary", copy("candidates.errorDetails")));
+      details.append(
+        element(document, "summary", copy("candidates.errorDetails")),
+      );
       details.append(element(document, "p", errorText));
       status.append(details);
     }
@@ -227,27 +306,36 @@ function renderLifecycle(parent, { document, copy, state, errorKey, errorText })
  * per command, impact summary and Adopt / Cancel / Later actions. The raw
  * command JSON editor lives in a collapsed "Advanced" fold at the bottom.
  */
-export function appendCandidatePanel(parent, {
-  document,
-  copy,
-  markFocusable,
-  commandsJson,
-  preview,
-  previewCommands = [],
-  composition = null,
-  state,
-  errorKey = null,
-  errorText = null,
-  onCommandsChange,
-  onPreview,
-  onAdopt,
-  onCancel,
-  onLater = null
-}) {
+export function appendCandidatePanel(
+  parent,
+  {
+    document,
+    copy,
+    markFocusable,
+    commandsJson,
+    preview,
+    previewCommands = [],
+    composition = null,
+    state,
+    errorKey = null,
+    errorText = null,
+    onCommandsChange,
+    onPreview,
+    onAdopt,
+    onCancel,
+    onLater = null,
+  },
+) {
   renderLifecycle(parent, { document, copy, state, errorKey, errorText });
 
   if (preview) {
-    renderPreviewCard(parent, { document, copy, preview, previewCommands, composition });
+    renderPreviewCard(parent, {
+      document,
+      copy,
+      preview,
+      previewCommands,
+      composition,
+    });
     const actions = element(document, "div");
     actions.className = "candidate-preview-actions";
     const adoptButton = element(document, "button", copy("candidates.adopt"));
@@ -270,7 +358,12 @@ export function appendCandidatePanel(parent, {
       actions.append(laterButton);
     }
     parent.append(actions);
-  } else if (!state || state === "idle" || state === "dismissed" || state === "adopted") {
+  } else if (
+    !state ||
+    state === "idle" ||
+    state === "dismissed" ||
+    state === "adopted"
+  ) {
     const empty = element(document, "div");
     empty.className = "candidate-empty";
     empty.append(element(document, "strong", copy("candidates.emptyTitle")));
@@ -287,7 +380,9 @@ export function appendCandidatePanel(parent, {
   candidateInput.setAttribute("aria-label", copy("candidates.commandsLabel"));
   candidateInput.placeholder = copy("candidates.commandsLabel");
   candidateInput.value = commandsJson;
-  candidateInput.addEventListener("input", () => onCommandsChange(candidateInput.value));
+  candidateInput.addEventListener("input", () =>
+    onCommandsChange(candidateInput.value),
+  );
   advanced.append(candidateInput);
   const previewButton = element(document, "button", copy("candidates.preview"));
   previewButton.className = "secondary";

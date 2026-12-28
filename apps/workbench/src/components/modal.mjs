@@ -13,7 +13,7 @@ export function renderConfirmDialog({
   confirmLabel,
   cancelLabel,
   onConfirm,
-  onCancel
+  onCancel,
 }) {
   const backdrop = element(document, "div");
   backdrop.className = "modal-backdrop";

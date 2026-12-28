@@ -7,7 +7,10 @@
  * frame, URL or job result is ever fabricated. Host calls and render/context
  * access are injected.
  */
-import { previewFrameCacheKey, requestPreviewFrame } from "./preview-requests.mjs";
+import {
+  previewFrameCacheKey,
+  requestPreviewFrame,
+} from "./preview-requests.mjs";
 
 const MAX_CACHED_FRAMES = 16;
 const TERMINAL_FAILURE_STATES = new Set(["failed", "cancelled"]);
@@ -28,16 +31,18 @@ export function createPreviewFrameController({
   timeoutMs = 30000,
   maxPolls = 240,
   now = () => Date.now(),
-  sleep = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms))
+  sleep = (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms)),
 }) {
   const entries = new Map();
   const mediaRetryKeys = new Set();
   let epoch = 0;
 
   function isCurrent(entry, projectId, myEpoch) {
-    return myEpoch === epoch
-      && getContext()?.projectId === projectId
-      && entries.get(entry.key) === entry;
+    return (
+      myEpoch === epoch &&
+      getContext()?.projectId === projectId &&
+      entries.get(entry.key) === entry
+    );
   }
 
   function prune() {
@@ -56,12 +61,19 @@ export function createPreviewFrameController({
   }
 
   function cancelEntry(entry) {
-    if (!entry || entry.cancelRequested || typeof entry.jobId !== "string" || entry.jobId === "") return;
+    if (
+      !entry ||
+      entry.cancelRequested ||
+      typeof entry.jobId !== "string" ||
+      entry.jobId === ""
+    )
+      return;
     if (typeof bridge?.cancelJob !== "function") return;
     entry.cancelRequested = true;
     try {
       const pending = bridge.cancelJob({ jobId: entry.jobId });
-      if (pending && typeof pending.catch === "function") pending.catch(() => {});
+      if (pending && typeof pending.catch === "function")
+        pending.catch(() => {});
     } catch {
       // Cancellation is best-effort; the job's own lease/terminal state remains authoritative.
     }
@@ -81,11 +93,14 @@ export function createPreviewFrameController({
     await Promise.resolve();
     if (!isCurrent(entry, projectId, myEpoch)) return;
     if (
-      !bridge
-      || typeof bridge.previewFrame !== "function"
-      || typeof bridge.getJobResult !== "function"
+      !bridge ||
+      typeof bridge.previewFrame !== "function" ||
+      typeof bridge.getJobResult !== "function"
     ) {
-      settle(entry, projectId, myEpoch, { state: "failed", reason: "unsupported" });
+      settle(entry, projectId, myEpoch, {
+        state: "failed",
+        reason: "unsupported",
+      });
       return;
     }
     const fonts = resolveFonts();
@@ -96,7 +111,7 @@ export function createPreviewFrameController({
     let request;
     try {
       const requestKey = sanitizeKeyPart(
-        `preview-${entry.revisionId}-${entry.frameIndex}-${entry.fps.num}x${entry.fps.den}-${requestNonce()}`
+        `preview-${entry.revisionId}-${entry.frameIndex}-${entry.fps.num}x${entry.fps.den}-${requestNonce()}`,
       ).slice(0, 255);
       request = requestPreviewFrame({
         actorId,
@@ -105,7 +120,7 @@ export function createPreviewFrameController({
         frameIndex: entry.frameIndex,
         fps: entry.fps,
         fonts,
-        requestKey
+        requestKey,
       });
     } catch {
       settle(entry, projectId, myEpoch, { state: "failed", reason: "invalid" });
@@ -122,16 +137,21 @@ export function createPreviewFrameController({
         frameIndex: request.frameIndex,
         fps: request.fps,
         fonts: request.fonts,
-        requestKey: request.requestKey
+        requestKey: request.requestKey,
       });
-      jobId = typeof started?.job?.job_id === "string" ? started.job.job_id : "";
+      jobId =
+        typeof started?.job?.job_id === "string" ? started.job.job_id : "";
       if (jobId === "") {
         if (isCurrent(entry, projectId, myEpoch)) {
-          settle(entry, projectId, myEpoch, { state: "failed", reason: "request" });
+          settle(entry, projectId, myEpoch, {
+            state: "failed",
+            reason: "request",
+          });
         }
         return;
       }
-      entry.planId = typeof started.plan_id === "string" ? started.plan_id : null;
+      entry.planId =
+        typeof started.plan_id === "string" ? started.plan_id : null;
       entry.jobId = jobId;
       if (!isCurrent(entry, projectId, myEpoch)) {
         cancelEntry(entry);
@@ -144,7 +164,7 @@ export function createPreviewFrameController({
           settle(entry, projectId, myEpoch, {
             state: "failed",
             reason: "job",
-            detail: job?.state ?? null
+            detail: job?.state ?? null,
           });
           return;
         }
@@ -154,13 +174,21 @@ export function createPreviewFrameController({
           return;
         }
         job = result?.job ?? job;
-        const artifacts = Array.isArray(result?.artifacts) ? result.artifacts : [];
-        const frame = artifacts.find((view) => view?.artifact?.kind === "preview_frame");
+        const artifacts = Array.isArray(result?.artifacts)
+          ? result.artifacts
+          : [];
+        const frame = artifacts.find(
+          (view) => view?.artifact?.kind === "preview_frame",
+        );
         if (frame) {
           const contentHash = frame.artifact?.content_hash;
-          const url = typeof mediaUrl === "function" ? mediaUrl(contentHash) : null;
+          const url =
+            typeof mediaUrl === "function" ? mediaUrl(contentHash) : null;
           if (typeof url !== "string" || url === "") {
-            settle(entry, projectId, myEpoch, { state: "failed", reason: "media" });
+            settle(entry, projectId, myEpoch, {
+              state: "failed",
+              reason: "media",
+            });
             return;
           }
           settle(entry, projectId, myEpoch, {
@@ -169,7 +197,7 @@ export function createPreviewFrameController({
             url,
             contentHash,
             artifactId: frame.artifact?.artifact_id ?? null,
-            mediaType: frame.artifact?.media_type ?? null
+            mediaType: frame.artifact?.media_type ?? null,
           });
           return;
         }
@@ -177,17 +205,23 @@ export function createPreviewFrameController({
           settle(entry, projectId, myEpoch, {
             state: "failed",
             reason: "job",
-            detail: job?.state ?? null
+            detail: job?.state ?? null,
           });
           return;
         }
         if (job?.state === "succeeded") {
-          settle(entry, projectId, myEpoch, { state: "failed", reason: "artifact" });
+          settle(entry, projectId, myEpoch, {
+            state: "failed",
+            reason: "artifact",
+          });
           return;
         }
         if (poll + 1 >= maxPolls || now() - startedAt >= timeoutMs) {
           cancelEntry(entry);
-          settle(entry, projectId, myEpoch, { state: "timeout", reason: "timeout" });
+          settle(entry, projectId, myEpoch, {
+            state: "timeout",
+            reason: "timeout",
+          });
           return;
         }
         await sleep(pollIntervalMs);
@@ -198,13 +232,18 @@ export function createPreviewFrameController({
       settle(entry, projectId, myEpoch, {
         state: "failed",
         reason: phase === "request" ? "request" : "job",
-        detail: typeof error?.code === "string" ? error.code : null
+        detail: typeof error?.code === "string" ? error.code : null,
       });
     }
   }
 
   function ensure({ projectId, revisionId, frameIndex, fps }) {
-    if (typeof projectId !== "string" || projectId === "" || typeof revisionId !== "string" || revisionId === "") {
+    if (
+      typeof projectId !== "string" ||
+      projectId === "" ||
+      typeof revisionId !== "string" ||
+      revisionId === ""
+    ) {
       return null;
     }
     let key;
@@ -229,7 +268,7 @@ export function createPreviewFrameController({
       planId: null,
       jobId: null,
       detail: null,
-      updatedAt: now()
+      updatedAt: now(),
     };
     entries.set(key, entry);
     prune();
@@ -240,7 +279,10 @@ export function createPreviewFrameController({
 
   function entryFor({ revisionId, frameIndex, fps }) {
     try {
-      return entries.get(previewFrameCacheKey({ revisionId, frameIndex, fps })) ?? null;
+      return (
+        entries.get(previewFrameCacheKey({ revisionId, frameIndex, fps })) ??
+        null
+      );
     } catch {
       return null;
     }
@@ -255,7 +297,10 @@ export function createPreviewFrameController({
       return null;
     }
     const existing = entries.get(key);
-    if (existing && (existing.state === "failed" || existing.state === "timeout")) {
+    if (
+      existing &&
+      (existing.state === "failed" || existing.state === "timeout")
+    ) {
       mediaRetryKeys.delete(key);
       entries.delete(key);
     }
@@ -280,7 +325,13 @@ export function createPreviewFrameController({
     const entry = entries.get(key);
     if (!entry || entry.state !== "ready") return null;
     if (mediaRetryKeys.has(key)) {
-      Object.assign(entry, { state: "failed", reason: "media", url: null, contentHash: null, updatedAt: now() });
+      Object.assign(entry, {
+        state: "failed",
+        reason: "media",
+        url: null,
+        contentHash: null,
+        updatedAt: now(),
+      });
       render();
       return null;
     }
@@ -336,6 +387,8 @@ export function createPreviewFrameController({
     invalidateReady,
     retry,
     reset,
-    get size() { return entries.size; }
+    get size() {
+      return entries.size;
+    },
   };
 }

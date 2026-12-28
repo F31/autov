@@ -1,12 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createUiPreferences, UI_PREFERENCES_KEY } from "../src/ui-preferences.mjs";
+import {
+  createUiPreferences,
+  UI_PREFERENCES_KEY,
+} from "../src/ui-preferences.mjs";
 
 function memoryStorage(seed = {}) {
   const values = new Map(Object.entries(seed));
   return {
     getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, String(value))
+    setItem: (key, value) => values.set(key, String(value)),
   };
 }
 
@@ -27,15 +30,27 @@ test("UI preferences default to dark standard mode and persist theme/expert loca
 });
 
 test("corrupt UI preferences fall back to defaults and storage failures do not throw", () => {
-  assert.equal(createUiPreferences({
-    storage: memoryStorage({ [UI_PREFERENCES_KEY]: "{broken" })
-  }).theme, "dark");
-  assert.equal(createUiPreferences({
-    storage: memoryStorage({ [UI_PREFERENCES_KEY]: JSON.stringify({ theme: "neon", expert: "yes" }) })
-  }).expert, false);
+  assert.equal(
+    createUiPreferences({
+      storage: memoryStorage({ [UI_PREFERENCES_KEY]: "{broken" }),
+    }).theme,
+    "dark",
+  );
+  assert.equal(
+    createUiPreferences({
+      storage: memoryStorage({
+        [UI_PREFERENCES_KEY]: JSON.stringify({ theme: "neon", expert: "yes" }),
+      }),
+    }).expert,
+    false,
+  );
   const throwing = {
-    getItem() { throw new Error("storage read failed"); },
-    setItem() { throw new Error("storage write failed"); }
+    getItem() {
+      throw new Error("storage read failed");
+    },
+    setItem() {
+      throw new Error("storage write failed");
+    },
   };
   const prefs = createUiPreferences({ storage: throwing });
   assert.equal(prefs.theme, "dark");

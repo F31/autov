@@ -1,6 +1,17 @@
-export const VIEWS = Object.freeze(["brief", "storyboard", "animation", "timeline"]);
+export const VIEWS = Object.freeze([
+  "brief",
+  "storyboard",
+  "animation",
+  "timeline",
+]);
 
-const SELECTION_KINDS = Object.freeze(["none", "scene", "object", "segment", "clip"]);
+const SELECTION_KINDS = Object.freeze([
+  "none",
+  "scene",
+  "object",
+  "segment",
+  "clip",
+]);
 
 function assertView(view) {
   if (!VIEWS.includes(view)) {
@@ -15,7 +26,10 @@ function assertSelection(selection) {
   if (selection.kind === "scene" && !selection.sceneId) {
     throw new TypeError("Scene selection requires sceneId");
   }
-  if (selection.kind === "object" && (!selection.sceneId || !selection.objectId)) {
+  if (
+    selection.kind === "object" &&
+    (!selection.sceneId || !selection.objectId)
+  ) {
     throw new TypeError("Object selection requires sceneId and objectId");
   }
   if (selection.kind === "segment" && !selection.segmentId) {
@@ -39,7 +53,7 @@ export function createEditorContext(options = {}) {
     selection: options.selection ?? { kind: "none" },
     playheadMs: options.playheadMs ?? 0,
     locale: options.locale ?? "zh-CN",
-    generation: options.generation ?? 0
+    generation: options.generation ?? 0,
   };
   assertView(context.view);
   assertSelection(context.selection);
@@ -53,11 +67,19 @@ export function switchView(context, view) {
 
 export function select(context, selection) {
   assertSelection(selection);
-  return { ...context, selection: { ...selection }, generation: context.generation + 1 };
+  return {
+    ...context,
+    selection: { ...selection },
+    generation: context.generation + 1,
+  };
 }
 
 export function setPlayhead(context, playheadMs) {
-  if (typeof playheadMs !== "number" || !Number.isFinite(playheadMs) || playheadMs < 0) {
+  if (
+    typeof playheadMs !== "number" ||
+    !Number.isFinite(playheadMs) ||
+    playheadMs < 0
+  ) {
     throw new RangeError("Playhead must be a non-negative finite number");
   }
   return { ...context, playheadMs, generation: context.generation + 1 };
@@ -75,12 +97,16 @@ export function switchProject(context, project) {
     view: "brief",
     selection: { kind: "none" },
     playheadMs: 0,
-    generation: context.generation + 1
+    generation: context.generation + 1,
   };
 }
 
 /** Late results are accepted only for the same request generation and project. */
-export function isCurrentResponse(context, generation, projectId = context.projectId) {
+export function isCurrentResponse(
+  context,
+  generation,
+  projectId = context.projectId,
+) {
   return context.generation === generation && context.projectId === projectId;
 }
 
@@ -93,7 +119,10 @@ export function selectionLabelKey(selection) {
     case "segment":
       return { key: "selection.segment", id: selection.segmentId };
     case "clip":
-      return { key: "selection.clip", id: selection.clipId ?? selection.trackId };
+      return {
+        key: "selection.clip",
+        id: selection.clipId ?? selection.trackId,
+      };
     default:
       return { key: "selection.none", id: "" };
   }

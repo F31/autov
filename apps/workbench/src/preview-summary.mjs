@@ -7,7 +7,8 @@ function seconds(value, digits = 2) {
 
 function transformText(transform) {
   if (!transform) return "—";
-  const n = (value) => (typeof value === "number" ? Number(value.toFixed(3)) : value);
+  const n = (value) =>
+    typeof value === "number" ? Number(value.toFixed(3)) : value;
   return `x ${n(transform.x ?? 0)} · y ${n(transform.y ?? 0)} · scale ${n(transform.scale_x ?? 1)}×${n(transform.scale_y ?? 1)} · rotation ${n(transform.rotation_deg ?? 0)}°`;
 }
 
@@ -22,7 +23,8 @@ function flagsText(value) {
 
 function placementText(placement) {
   if (!placement) return "—";
-  if (placement.mode === "sequential") return `sequential · ${(placement.ordered_refs ?? []).length} scenes`;
+  if (placement.mode === "sequential")
+    return `sequential · ${(placement.ordered_refs ?? []).length} scenes`;
   return `free · ${(placement.explicit_placements ?? []).length} scenes`;
 }
 
@@ -34,24 +36,40 @@ function clipText(item) {
 function jsonText(value) {
   if (value === undefined) return "—";
   let text;
-  try { text = JSON.stringify(value); } catch { text = String(value); }
+  try {
+    text = JSON.stringify(value);
+  } catch {
+    text = String(value);
+  }
   return text.length > 180 ? `${text.slice(0, 177)}…` : text;
 }
 
 function findScene(composition, sceneId) {
-  return (composition?.scenes ?? []).find((scene) => scene.id === sceneId) ?? null;
+  return (
+    (composition?.scenes ?? []).find((scene) => scene.id === sceneId) ?? null
+  );
 }
 
 function findLayer(composition, sceneId, layerId) {
-  return (findScene(composition, sceneId)?.layers ?? []).find((layer) => layer.id === layerId) ?? null;
+  return (
+    (findScene(composition, sceneId)?.layers ?? []).find(
+      (layer) => layer.id === layerId,
+    ) ?? null
+  );
 }
 
 function findTrack(composition, trackId) {
-  return (composition?.tracks ?? []).find((track) => track.id === trackId) ?? null;
+  return (
+    (composition?.tracks ?? []).find((track) => track.id === trackId) ?? null
+  );
 }
 
 function findTrackItem(composition, trackId, itemId) {
-  return (findTrack(composition, trackId)?.items ?? []).find((item) => item.id === itemId) ?? null;
+  return (
+    (findTrack(composition, trackId)?.items ?? []).find(
+      (item) => item.id === itemId,
+    ) ?? null
+  );
 }
 
 function animationText(animation) {
@@ -63,10 +81,13 @@ function animationText(animation) {
 }
 
 function targetText(command) {
-  if (command.track_id && command.item_id) return `${command.track_id} / ${command.item_id}`;
+  if (command.track_id && command.item_id)
+    return `${command.track_id} / ${command.item_id}`;
   if (command.track_id) return command.track_id;
-  if (command.scene_id && command.layer_id) return `${command.scene_id} / ${command.layer_id}`;
-  if (command.scene_id && command.animation_id) return `${command.scene_id} / ${command.animation_id}`;
+  if (command.scene_id && command.layer_id)
+    return `${command.scene_id} / ${command.layer_id}`;
+  if (command.scene_id && command.animation_id)
+    return `${command.scene_id} / ${command.animation_id}`;
   if (command.scene_id) return command.scene_id;
   if (command.placement) return "primary_scene_track";
   return command.layer?.id ?? command.track?.id ?? command.item?.id ?? "—";
@@ -84,7 +105,10 @@ export function buildPreviewChanges(commands = [], composition = null) {
     const scene = findScene(composition, sceneId);
     const track = findTrack(composition, command.track_id);
     const item = findTrackItem(composition, command.track_id, command.item_id);
-    const animation = (scene?.animations ?? []).find((entry) => entry.id === command.animation_id) ?? null;
+    const animation =
+      (scene?.animations ?? []).find(
+        (entry) => entry.id === command.animation_id,
+      ) ?? null;
     let before = "—";
     let after = "—";
     switch (command.command) {
@@ -93,7 +117,10 @@ export function buildPreviewChanges(commands = [], composition = null) {
         after = command.text ?? "—";
         break;
       case "set_scene_duration":
-        before = scene?.duration?.kind === "fixed" ? seconds(scene.duration.duration) : "—";
+        before =
+          scene?.duration?.kind === "fixed"
+            ? seconds(scene.duration.duration)
+            : "—";
         after = seconds(command.duration);
         break;
       case "set_layer_opacity":
@@ -105,7 +132,9 @@ export function buildPreviewChanges(commands = [], composition = null) {
         after = transformText(command.transform);
         break;
       case "remove_layer":
-        before = layer?.content?.kind ? `${layer.content.kind} · ${command.layer_id}` : command.layer_id ?? "—";
+        before = layer?.content?.kind
+          ? `${layer.content.kind} · ${command.layer_id}`
+          : (command.layer_id ?? "—");
         after = "—";
         break;
       case "remove_scene":
@@ -169,7 +198,7 @@ export function buildPreviewChanges(commands = [], composition = null) {
       commandName: command.command ?? "unknown",
       target: targetText(command),
       before: String(before),
-      after: String(after)
+      after: String(after),
     };
   });
 }

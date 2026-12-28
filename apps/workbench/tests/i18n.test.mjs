@@ -5,7 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SUPPORTED_LOCALES, messageKeys, t } from "../src/i18n.mjs";
 
-const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../src");
+const sourceRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../src",
+);
 
 function sourceFiles(dir) {
   const files = [];
@@ -21,7 +24,11 @@ test("all supported locales define the same message keys", () => {
   const reference = messageKeys("zh-CN");
   assert.ok(reference.length > 20);
   for (const locale of SUPPORTED_LOCALES) {
-    assert.deepEqual(messageKeys(locale), reference, `${locale} message keys differ`);
+    assert.deepEqual(
+      messageKeys(locale),
+      reference,
+      `${locale} message keys differ`,
+    );
   }
 });
 
@@ -38,9 +45,11 @@ test("static copy/t references exist in both locale tables", () => {
   const missing = [];
   for (const file of sourceFiles(sourceRoot)) {
     const text = fs.readFileSync(file, "utf8");
-    const pattern = /\b(?:copy|t)\(\s*(?:[A-Za-z0-9_.]+\s*,\s*)?"([a-zA-Z0-9_.]+)"/g;
+    const pattern =
+      /\b(?:copy|t)\(\s*(?:[A-Za-z0-9_.]+\s*,\s*)?"([a-zA-Z0-9_.]+)"/g;
     for (const match of text.matchAll(pattern)) {
-      if (!known.has(match[1])) missing.push(`${match[1]} (${path.relative(sourceRoot, file)})`);
+      if (!known.has(match[1]))
+        missing.push(`${match[1]} (${path.relative(sourceRoot, file)})`);
     }
   }
   assert.deepEqual(missing, []);

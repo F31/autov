@@ -20,20 +20,24 @@ export function renderSettingsPage({
   onAiEnabledChange = () => {},
   onAiBaseUrlChange = () => {},
   onAiModelChange = () => {},
-  onSaveAi = () => {}
+  onSaveAi = () => {},
 }) {
   const nodes = [];
-  nodes.push(renderPageHeader({
-    document,
-    copy,
-    titleKey: "settings.title",
-    subtitleKey: "settings.subtitle"
-  }));
+  nodes.push(
+    renderPageHeader({
+      document,
+      copy,
+      titleKey: "settings.title",
+      subtitleKey: "settings.subtitle",
+    }),
+  );
   const grid = element(document, "div");
   grid.className = "settings-grid";
   const addCard = (titleKey, extraClass = "") => {
     const card = element(document, "section");
-    card.className = extraClass ? `settings-card ${extraClass}` : "settings-card";
+    card.className = extraClass
+      ? `settings-card ${extraClass}`
+      : "settings-card";
     card.append(element(document, "h2", copy(titleKey)));
     grid.append(card);
     return card;
@@ -41,8 +45,12 @@ export function renderSettingsPage({
 
   const runtime = addCard("settings.runtime");
   runtime.append(
-    element(document, "p", copy("settings.workspace", { id: workspaceId ?? "—" })),
-    element(document, "p", copy("settings.actor", { actor: actorId }))
+    element(
+      document,
+      "p",
+      copy("settings.workspace", { id: workspaceId ?? "—" }),
+    ),
+    element(document, "p", copy("settings.actor", { actor: actorId })),
   );
 
   const languageCard = addCard("settings.language");
@@ -57,42 +65,76 @@ export function renderSettingsPage({
     language.append(option);
   }
   language.addEventListener("change", () => onLocaleChange(language.value));
-  languageCard.append(language, element(document, "p", copy("settings.privacyText")));
+  languageCard.append(
+    language,
+    element(document, "p", copy("settings.privacyText")),
+  );
 
   const storage = addCard("settings.storageTitle");
-  storage.append(element(document, "p", copy(storageAvailable
-    ? "settings.storageAvailable"
-    : "settings.storageUnavailable")));
+  storage.append(
+    element(
+      document,
+      "p",
+      copy(
+        storageAvailable
+          ? "settings.storageAvailable"
+          : "settings.storageUnavailable",
+      ),
+    ),
+  );
 
   const hostSettings = addCard("settings.workspaceSettingsTitle");
   if (workspaceSettings?.state === "ready" && workspaceSettings.settings) {
     const saved = workspaceSettings.settings;
     hostSettings.append(
-      element(document, "p", copy("settings.workspaceSettingsPrivacy", {
-        telemetry: String(saved.privacy.telemetry_enabled === true),
-        remote: String(saved.privacy.remote_providers_enabled === true),
-        background: String(saved.privacy.background_analysis_enabled === true)
-      })),
-      element(document, "p", copy("settings.workspaceSettingsModel", {
-        configured: String(saved.model_connection.enabled === true)
-      })),
-      element(document, "p", copy("settings.workspaceSettingsPacks", {
-        count: String(saved.capability_pack_dirs?.length ?? 0)
-      })),
-      element(document, "p", copy("settings.workspaceSettingsDiagnostics", {
-        paths: String(saved.diagnostics.include_local_paths === true),
-        environment: String(saved.diagnostics.include_environment === true)
-      })),
-      element(document, "p", copy("settings.workspaceSettingsReadOnly"))
+      element(
+        document,
+        "p",
+        copy("settings.workspaceSettingsPrivacy", {
+          telemetry: String(saved.privacy.telemetry_enabled === true),
+          remote: String(saved.privacy.remote_providers_enabled === true),
+          background: String(
+            saved.privacy.background_analysis_enabled === true,
+          ),
+        }),
+      ),
+      element(
+        document,
+        "p",
+        copy("settings.workspaceSettingsModel", {
+          configured: String(saved.model_connection.enabled === true),
+        }),
+      ),
+      element(
+        document,
+        "p",
+        copy("settings.workspaceSettingsPacks", {
+          count: String(saved.capability_pack_dirs?.length ?? 0),
+        }),
+      ),
+      element(
+        document,
+        "p",
+        copy("settings.workspaceSettingsDiagnostics", {
+          paths: String(saved.diagnostics.include_local_paths === true),
+          environment: String(saved.diagnostics.include_environment === true),
+        }),
+      ),
+      element(document, "p", copy("settings.workspaceSettingsReadOnly")),
     );
   } else if (workspaceSettings?.state === "loading") {
-    hostSettings.append(element(document, "p", copy("settings.workspaceSettingsLoading")));
+    hostSettings.append(
+      element(document, "p", copy("settings.workspaceSettingsLoading")),
+    );
   } else {
-    hostSettings.append(element(document, "p", copy("settings.workspaceSettingsUnavailable")));
+    hostSettings.append(
+      element(document, "p", copy("settings.workspaceSettingsUnavailable")),
+    );
   }
 
   const ai = addCard("settings.aiTitle", "settings-card-ai");
-  if (!localAi?.configured) ai.append(element(document, "p", copy("settings.aiNotConnected")));
+  if (!localAi?.configured)
+    ai.append(element(document, "p", copy("settings.aiNotConnected")));
   if (localAi) {
     ai.append(element(document, "h3", copy("settings.aiLocalTitle")));
     ai.append(element(document, "p", copy("settings.aiScope")));
@@ -101,10 +143,15 @@ export function renderSettingsPage({
     enabled.className = "setting-switch";
     enabled.checked = localAi.enabled === true;
     enabled.setAttribute("aria-label", copy("settings.aiEnable"));
-    enabled.addEventListener("change", () => onAiEnabledChange(enabled.checked));
+    enabled.addEventListener("change", () =>
+      onAiEnabledChange(enabled.checked),
+    );
     const enabledLabel = element(document, "label");
     enabledLabel.className = "settings-switch-row";
-    enabledLabel.append(enabled, element(document, "span", copy("settings.aiEnable")));
+    enabledLabel.append(
+      enabled,
+      element(document, "span", copy("settings.aiEnable")),
+    );
     const baseUrl = element(document, "input");
     baseUrl.type = "url";
     baseUrl.className = "field";
@@ -134,15 +181,40 @@ export function renderSettingsPage({
     save.addEventListener("click", () => onSaveAi());
     ai.append(enabledLabel, baseUrlField, modelField, save);
     if (localAi.configured) {
-      ai.append(element(document, "p", copy("settings.aiReady", { endpoint: localAi.baseUrl, model: localAi.model })));
+      ai.append(
+        element(
+          document,
+          "p",
+          copy("settings.aiReady", {
+            endpoint: localAi.baseUrl,
+            model: localAi.model,
+          }),
+        ),
+      );
     }
-    for (const state of ["saved", "invalid", "invalid_saved", "storage_failed"]) {
+    for (const state of [
+      "saved",
+      "invalid",
+      "invalid_saved",
+      "storage_failed",
+    ]) {
       if (localAi.state === state) {
-        ai.append(statusMessage(document, copy(`settings.ai${
-          state === "invalid_saved" ? "InvalidSaved"
-            : state === "storage_failed" ? "StorageFailed"
-              : state === "saved" ? "Saved" : "Invalid"
-        }`)));
+        ai.append(
+          statusMessage(
+            document,
+            copy(
+              `settings.ai${
+                state === "invalid_saved"
+                  ? "InvalidSaved"
+                  : state === "storage_failed"
+                    ? "StorageFailed"
+                    : state === "saved"
+                      ? "Saved"
+                      : "Invalid"
+              }`,
+            ),
+          ),
+        );
       }
     }
   }

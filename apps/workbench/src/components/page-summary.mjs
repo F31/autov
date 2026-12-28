@@ -9,7 +9,7 @@ export function renderPageSummary(document, copy, entries) {
     stat.className = "page-summary-stat";
     stat.append(
       element(document, "strong", String(count)),
-      element(document, "span", copy(key))
+      element(document, "span", copy(key)),
     );
     summary.append(stat);
   }

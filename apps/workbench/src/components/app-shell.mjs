@@ -17,7 +17,7 @@ export function renderAppShell({
   onToggleTheme = () => {},
   onToggleExpert = () => {},
   onLocaleChange,
-  onNavigate
+  onNavigate,
 }) {
   const header = element(document, "header");
   header.className = "brand";
@@ -26,7 +26,10 @@ export function renderAppShell({
   mark.setAttribute("aria-hidden", "true");
   const brandCopy = element(document, "div");
   brandCopy.className = "brand-copy";
-  brandCopy.append(element(document, "h1", copy("brand.name")), element(document, "p", copy("brand.product")));
+  brandCopy.append(
+    element(document, "h1", copy("brand.name")),
+    element(document, "p", copy("brand.product")),
+  );
   const controls = element(document, "div");
   controls.className = "header-controls";
   const badge = element(document, "span", copy("app.badge"));
@@ -44,14 +47,22 @@ export function renderAppShell({
   language.addEventListener("change", () => onLocaleChange(language.value));
   const prefs = element(document, "div");
   prefs.className = "header-prefs";
-  const themeButton = element(document, "button", copy(theme === "light" ? "theme.light" : "theme.dark"));
+  const themeButton = element(
+    document,
+    "button",
+    copy(theme === "light" ? "theme.light" : "theme.dark"),
+  );
   themeButton.type = "button";
   themeButton.className = "header-toggle theme-toggle";
   themeButton.setAttribute("aria-label", copy("theme.toggle"));
   themeButton.title = copy("theme.toggle");
   markFocusable(themeButton, "theme.toggle");
   themeButton.addEventListener("click", () => onToggleTheme());
-  const expertButton = element(document, "button", copy(expert ? "mode.expert" : "mode.ordinary"));
+  const expertButton = element(
+    document,
+    "button",
+    copy(expert ? "mode.expert" : "mode.ordinary"),
+  );
   expertButton.type = "button";
   expertButton.className = "header-toggle expert-toggle";
   expertButton.setAttribute("aria-label", copy("expert.toggle"));
@@ -66,7 +77,15 @@ export function renderAppShell({
   const rail = element(document, "nav");
   rail.className = "rail";
   rail.setAttribute("aria-label", copy("rail.label"));
-  for (const key of ["home", "projects", "workbench", "materials", "jobs", "delivery", "settings"]) {
+  for (const key of [
+    "home",
+    "projects",
+    "workbench",
+    "materials",
+    "jobs",
+    "delivery",
+    "settings",
+  ]) {
     const railButton = element(document, "button", copy(`rail.${key}`));
     railButton.className = `rail-item rail-item-${key}`;
     railButton.setAttribute("data-icon", key);

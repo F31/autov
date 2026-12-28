@@ -17,6 +17,6 @@ export function createInteractionFeedback({ render }) {
     },
     reset() {
       message = null;
-    }
+    },
   };
 }

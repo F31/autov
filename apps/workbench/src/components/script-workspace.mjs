@@ -7,7 +7,7 @@ import {
   formatTimecode,
   sceneDisplayTitle,
   sceneSummary,
-  shotNumber
+  shotNumber,
 } from "../presentation.mjs";
 
 /**
@@ -26,11 +26,16 @@ export function renderShotPreview(document, copy, scene, canvasSpec) {
     thumb.append(empty);
     return thumb;
   }
-  const canvasWidth = Number(canvasSpec?.width) > 0 ? Number(canvasSpec.width) : 1920;
-  const canvasHeight = Number(canvasSpec?.height) > 0 ? Number(canvasSpec.height) : 1080;
-  const percent = (value, total) => Math.max(0, Math.min(100, (Number(value) || 0) / total * 100));
+  const canvasWidth =
+    Number(canvasSpec?.width) > 0 ? Number(canvasSpec.width) : 1920;
+  const canvasHeight =
+    Number(canvasSpec?.height) > 0 ? Number(canvasSpec.height) : 1080;
+  const percent = (value, total) =>
+    Math.max(0, Math.min(100, ((Number(value) || 0) / total) * 100));
   for (const layer of layers) {
-    const kind = ["text", "image", "rect"].includes(layer.content?.kind) ? layer.content.kind : "rect";
+    const kind = ["text", "image", "rect"].includes(layer.content?.kind)
+      ? layer.content.kind
+      : "rect";
     const piece = element(document, "span");
     piece.className = `scene-shot-layer ${kind}`;
     const transform = layer.transform ?? {};
@@ -40,30 +45,48 @@ export function renderShotPreview(document, copy, scene, canvasSpec) {
       // clipped at the thumbnail edge.
       `left:${kind === "text" ? Math.min(leftPercent, 16) : leftPercent}%`,
       `top:${percent(transform.y, canvasHeight)}%`,
-      `opacity:${Number.isFinite(layer.opacity) ? layer.opacity : 1}`
+      `opacity:${Number.isFinite(layer.opacity) ? layer.opacity : 1}`,
     ];
-    const rotation = Number.isFinite(transform.rotation_deg) ? transform.rotation_deg : 0;
+    const rotation = Number.isFinite(transform.rotation_deg)
+      ? transform.rotation_deg
+      : 0;
     const scaleX = Number.isFinite(transform.scale_x) ? transform.scale_x : 1;
     const scaleY = Number.isFinite(transform.scale_y) ? transform.scale_y : 1;
     if (rotation !== 0 || scaleX !== 1 || scaleY !== 1) {
-      style.push(`transform:rotate(${rotation}deg) scale(${scaleX}, ${scaleY})`);
+      style.push(
+        `transform:rotate(${rotation}deg) scale(${scaleX}, ${scaleY})`,
+      );
     }
     const color = layer.content?.color;
-    const hasColor = color && [color.r, color.g, color.b, color.a].every(Number.isFinite);
+    const hasColor =
+      color && [color.r, color.g, color.b, color.a].every(Number.isFinite);
     const colorCss = hasColor
       ? `rgba(${color.r}, ${color.g}, ${color.b}, ${(color.a / 255).toFixed(3)})`
       : "";
     if (kind === "text") {
       piece.textContent = layer.content?.text ?? "";
       if (hasColor) style.push(`color:${colorCss}`);
-      const fontSize = Number.isFinite(layer.content?.font_size) ? layer.content.font_size : 32;
-      style.push(`font-size:${Math.max(10, Math.min(17, fontSize * 0.2))}px`, "width:72%");
+      const fontSize = Number.isFinite(layer.content?.font_size)
+        ? layer.content.font_size
+        : 32;
+      style.push(
+        `font-size:${Math.max(10, Math.min(17, fontSize * 0.2))}px`,
+        "width:72%",
+      );
     } else if (kind === "image") {
-      piece.textContent = copy("stage.imageLayer", { id: layer.content?.asset?.asset_id ?? "" });
+      piece.textContent = copy("stage.imageLayer", {
+        id: layer.content?.asset?.asset_id ?? "",
+      });
       style.push("background:#243a5b");
     } else {
-      const width = Math.max(8, Math.min(100, percent(layer.content?.width, canvasWidth)));
-      const height = Math.max(4, Math.min(100, percent(layer.content?.height, canvasHeight)));
+      const width = Math.max(
+        8,
+        Math.min(100, percent(layer.content?.width, canvasWidth)),
+      );
+      const height = Math.max(
+        4,
+        Math.min(100, percent(layer.content?.height, canvasHeight)),
+      );
       style.push(`width:${width}%`, `height:${height}%`);
       if (hasColor) style.push(`background:${colorCss}`);
     }
@@ -74,28 +97,45 @@ export function renderShotPreview(document, copy, scene, canvasSpec) {
 }
 
 function durationBadgeText(scene, copy) {
-  const seconds = scene?.duration?.kind === "fixed" ? durationSeconds(scene.duration.duration) : NaN;
+  const seconds =
+    scene?.duration?.kind === "fixed"
+      ? durationSeconds(scene.duration.duration)
+      : NaN;
   return Number.isFinite(seconds) ? formatDuration(seconds, copy) : "—";
 }
 
 function narrationText(scene) {
-  const textLayer = (scene?.layers ?? []).find((layer) => layer?.content?.kind === "text");
+  const textLayer = (scene?.layers ?? []).find(
+    (layer) => layer?.content?.kind === "text",
+  );
   return String(textLayer?.content?.text ?? "").trim();
 }
 
-function shotThumbFrame(document, copy, scene, index, canvasSpec, previewFrame = null, onFrameError = null, onFrameLoad = null) {
+function shotThumbFrame(
+  document,
+  copy,
+  scene,
+  index,
+  canvasSpec,
+  previewFrame = null,
+  onFrameError = null,
+  onFrameLoad = null,
+) {
   const frame = element(document, "div");
   frame.className = "scene-shot-frame";
-  const frameReady = previewFrame?.state === "ready"
-    && typeof previewFrame.url === "string"
-    && previewFrame.url !== "";
+  const frameReady =
+    previewFrame?.state === "ready" &&
+    typeof previewFrame.url === "string" &&
+    previewFrame.url !== "";
   if (frameReady) {
     const image = element(document, "img");
     image.className = "scene-shot-image";
     image.setAttribute("src", previewFrame.url);
     image.setAttribute("alt", "");
-    if (typeof onFrameError === "function") image.addEventListener("error", () => onFrameError());
-    if (typeof onFrameLoad === "function") image.addEventListener("load", () => onFrameLoad());
+    if (typeof onFrameError === "function")
+      image.addEventListener("error", () => onFrameError());
+    if (typeof onFrameLoad === "function")
+      image.addEventListener("load", () => onFrameLoad());
     frame.append(image);
   } else {
     frame.append(renderShotPreview(document, copy, scene, canvasSpec));
@@ -141,7 +181,7 @@ export function renderScriptWorkspace({
   checks = null,
   onOpenAnimation: _onOpenAnimation = () => {},
   onSelectScene,
-  onAddScene = () => {}
+  onAddScene = () => {},
 }) {
   const workspace = element(document, "section");
   workspace.className = "script-workspace";
@@ -153,16 +193,25 @@ export function renderScriptWorkspace({
   headCopy.className = "creative-head-copy";
   headCopy.append(
     element(document, "h2", copy("scriptWorkspace.title")),
-    element(document, "p", copy("scriptWorkspace.hint"))
+    element(document, "p", copy("scriptWorkspace.hint")),
   );
   const stats = element(document, "div");
   stats.className = "script-stats";
-  const shotStat = element(document, "span", copy("scriptWorkspace.statShots", { count: scenes.length }));
+  const shotStat = element(
+    document,
+    "span",
+    copy("scriptWorkspace.statShots", { count: scenes.length }),
+  );
   shotStat.className = "stat-pill";
   stats.append(shotStat);
-  const hasFixedDurations = scenes.length > 0 && scenes.every((scene) => scene?.duration?.kind === "fixed");
+  const hasFixedDurations =
+    scenes.length > 0 &&
+    scenes.every((scene) => scene?.duration?.kind === "fixed");
   if (hasFixedDurations) {
-    const totalMs = scenes.reduce((sum, scene) => sum + durationSeconds(scene.duration.duration) * 1000, 0);
+    const totalMs = scenes.reduce(
+      (sum, scene) => sum + durationSeconds(scene.duration.duration) * 1000,
+      0,
+    );
     const totalStat = element(document, "span", formatTimecode(totalMs));
     totalStat.className = "stat-pill";
     stats.append(totalStat);
@@ -178,7 +227,11 @@ export function renderScriptWorkspace({
 
   const headActions = element(document, "div");
   headActions.className = "creative-head-actions";
-  const addAction = element(document, "button", copy("scriptWorkspace.addShot"));
+  const addAction = element(
+    document,
+    "button",
+    copy("scriptWorkspace.addShot"),
+  );
   addAction.type = "button";
   addAction.className = "secondary script-add-action";
   markFocusable(addAction, "script.addShot");
@@ -192,8 +245,16 @@ export function renderScriptWorkspace({
     const empty = element(document, "div");
     empty.className = "state-panel state-panel-empty script-empty";
     empty.setAttribute("role", "status");
-    const emptyTitle = element(document, "h3", copy("scriptWorkspace.noSceneTitle"));
-    const emptyHint = element(document, "p", copy("scriptWorkspace.noSceneHint"));
+    const emptyTitle = element(
+      document,
+      "h3",
+      copy("scriptWorkspace.noSceneTitle"),
+    );
+    const emptyHint = element(
+      document,
+      "p",
+      copy("scriptWorkspace.noSceneHint"),
+    );
     empty.append(emptyTitle, emptyHint);
     grid.append(empty);
   } else {
@@ -206,34 +267,48 @@ export function renderScriptWorkspace({
       card.setAttribute("data-scene-id", scene.id);
       card.setAttribute("aria-pressed", String(isSelected));
       markFocusable(card, `script.index.${scene.id}`);
-  card.append(shotThumbFrame(
-    document,
-    copy,
-    scene,
-    displayIndex,
-    canvasSpec,
-    isSelected ? selectedFrame : null,
-    isSelected ? onSelectedFrameError : null,
-    isSelected ? onSelectedFrameLoad : null
-  ));
+      card.append(
+        shotThumbFrame(
+          document,
+          copy,
+          scene,
+          displayIndex,
+          canvasSpec,
+          isSelected ? selectedFrame : null,
+          isSelected ? onSelectedFrameError : null,
+          isSelected ? onSelectedFrameLoad : null,
+        ),
+      );
 
       const shotBody = element(document, "div");
       shotBody.className = "scene-shot-body";
       const shotHead = element(document, "div");
       shotHead.className = "scene-shot-head";
-      const title = element(document, "strong", sceneDisplayTitle(scene, displayIndex, copy));
+      const title = element(
+        document,
+        "strong",
+        sceneDisplayTitle(scene, displayIndex, copy),
+      );
       title.className = "scene-shot-title";
       shotHead.append(title);
       const issueSummary = sceneIssueSummary(scene.id, checks);
       if (issueSummary.count > 0) {
-        const badge = element(document, "span", copy("storyboard.issueBadge", { count: issueSummary.count }));
+        const badge = element(
+          document,
+          "span",
+          copy("storyboard.issueBadge", { count: issueSummary.count }),
+        );
         badge.className = `scene-issue-badge badge badge-${issueSummary.worstSeverity === "error" ? "danger" : "warn"}`;
         shotHead.append(badge);
       }
       shotBody.append(shotHead);
 
       const narration = narrationText(scene);
-      const narrationNode = element(document, "p", narration || copy("storyboard.noNarration"));
+      const narrationNode = element(
+        document,
+        "p",
+        narration || copy("storyboard.noNarration"),
+      );
       narrationNode.className = "scene-shot-narration";
       shotBody.append(narrationNode);
 
@@ -241,7 +316,11 @@ export function renderScriptWorkspace({
       foot.className = "scene-shot-foot";
       const meta = element(document, "span", sceneSummary(scene, copy));
       meta.className = "scene-shot-meta";
-      const editHint = element(document, "span", copy("scriptWorkspace.editHint"));
+      const editHint = element(
+        document,
+        "span",
+        copy("scriptWorkspace.editHint"),
+      );
       editHint.className = "scene-shot-edit";
       editHint.setAttribute("aria-hidden", "true");
       foot.append(meta, editHint);

@@ -10,13 +10,27 @@ export function createWorkspaceUiController({ render }) {
   let timelineCollapsed = false;
 
   return {
-    get activePage() { return activePage; },
-    get assistantOpen() { return assistantOpen; },
-    get assistantPinned() { return assistantPinned; },
-    get newLayerText() { return newLayerText; },
-    get toolPanel() { return toolPanel; },
-    get leftTab() { return leftTab; },
-    get timelineCollapsed() { return timelineCollapsed; },
+    get activePage() {
+      return activePage;
+    },
+    get assistantOpen() {
+      return assistantOpen;
+    },
+    get assistantPinned() {
+      return assistantPinned;
+    },
+    get newLayerText() {
+      return newLayerText;
+    },
+    get toolPanel() {
+      return toolPanel;
+    },
+    get leftTab() {
+      return leftTab;
+    },
+    get timelineCollapsed() {
+      return timelineCollapsed;
+    },
     toggleTimelineCollapsed() {
       timelineCollapsed = !timelineCollapsed;
       return timelineCollapsed;
@@ -71,6 +85,6 @@ export function createWorkspaceUiController({ render }) {
       closedLeftViews = new Set(["storyboard"]);
       leftTab = "structure";
       timelineCollapsed = false;
-    }
+    },
   };
 }

@@ -11,7 +11,9 @@ test("busy state is derived only from saving or adopting operations", () => {
 test("live status and aria-busy attributes are exposed to assistive technology", () => {
   const node = {
     attributes: new Map(),
-    setAttribute(name, value) { this.attributes.set(name, value); }
+    setAttribute(name, value) {
+      this.attributes.set(name, value);
+    },
   };
   const updated = setBusy(node, true);
   assert.equal(updated, node);
@@ -24,9 +26,11 @@ test("live status and aria-busy attributes are exposed to assistive technology",
         tagName: tag,
         attributes: new Map(),
         textContent: "",
-        setAttribute(name, value) { this.attributes.set(name, value); }
+        setAttribute(name, value) {
+          this.attributes.set(name, value);
+        },
       };
-    }
+    },
   };
   const status = statusMessage(document, "Saving…");
   assert.equal(status.tagName, "p");
