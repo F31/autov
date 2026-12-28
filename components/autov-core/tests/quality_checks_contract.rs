@@ -1,8 +1,12 @@
 use autov_contracts::checks::{CheckIssue, CheckScope, CheckSeverity, CheckTarget};
 use autov_contracts::content::ContentHash;
 use autov_contracts::ids::ProjectId;
-use autov_contracts::quality_checks::{Q0MediaCheckInput, Q1LimitedCheckInput};
-use autov_core::checks::{evaluate_q0_media_checks, evaluate_q1_limited_checks};
+use autov_contracts::quality_checks::{
+    EvaluateQualityChecksRequest, Q0MediaCheckInput, Q1LimitedCheckInput,
+};
+use autov_core::checks::{
+    evaluate_q0_media_checks, evaluate_q1_limited_checks, evaluate_quality_check_report,
+};
 use std::collections::BTreeSet;
 
 fn target() -> CheckTarget {
@@ -117,4 +121,35 @@ fn q1_limited_diagnostics_preserve_rule_target_and_severity() {
     assert!(issues
         .iter()
         .all(|issue| issue.rule_version == "v096-check-v1"));
+}
+
+#[test]
+fn quality_report_aggregates_counts_and_blocks_on_errors() {
+    let report = evaluate_quality_check_report(&EvaluateQualityChecksRequest {
+        q0: vec![q0_valid()],
+        q1: vec![Q1LimitedCheckInput {
+            target: target(),
+            evidence_refs: Vec::new(),
+            missing_fonts: vec!["Noto".to_owned()],
+            overflow_objects: Vec::new(),
+            occlusion_risks: Vec::new(),
+            missing_items: vec!["asset-1".to_owned()],
+            unresolved_parameters: Vec::new(),
+        }],
+    })
+    .expect("quality report");
+    assert_eq!(report.issues.len(), 2);
+    assert_eq!(report.counts.total, 2);
+    assert_eq!(report.counts.error, 1);
+    assert_eq!(report.counts.warning, 1);
+    assert_eq!(report.counts.blocking, 1);
+    assert!(report.blocking);
+    let valid = evaluate_quality_check_report(&EvaluateQualityChecksRequest {
+        q0: vec![q0_valid()],
+        q1: Vec::new(),
+    })
+    .expect("valid report");
+    assert!(valid.issues.is_empty());
+    assert!(!valid.blocking);
+    assert_eq!(valid.counts.total, 0);
 }

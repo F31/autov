@@ -506,6 +506,7 @@ pub enum HostRequest {
         analysis_version: String,
     },
     BuildReframePlans(crate::analysis_reframe::BuildReframePlansRequest),
+    EvaluateQualityChecks(crate::quality_checks::EvaluateQualityChecksRequest),
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -636,6 +637,7 @@ pub enum HostResponse {
     AnalysisChunkPlan(Option<crate::analysis_chunks::AnalysisChunkPlan>),
     AnalysisResume(Option<crate::analysis_chunks::AnalysisResumeReport>),
     ReframePlans(crate::analysis_reframe::ReframePlanSet),
+    QualityChecks(crate::quality_checks::QualityCheckReport),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

@@ -1,4 +1,4 @@
-use crate::checks::CheckTarget;
+use crate::checks::{CheckCounts, CheckIssue, CheckTarget};
 use crate::content::ContentHash;
 use serde::{Deserialize, Serialize};
 
@@ -41,4 +41,30 @@ pub struct Q1LimitedCheckInput {
     pub missing_items: Vec<String>,
     #[serde(default)]
     pub unresolved_parameters: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EvaluateQualityChecksRequest {
+    #[serde(default)]
+    pub q0: Vec<Q0MediaCheckInput>,
+    #[serde(default)]
+    pub q1: Vec<Q1LimitedCheckInput>,
+}
+
+impl EvaluateQualityChecksRequest {
+    pub fn validate(&self) -> crate::error::CoreResult<()> {
+        if self.q0.len() > 1000 || self.q1.len() > 1000 {
+            return Err(crate::error::CoreError::validation(
+                "quality check request exceeds 1000 inputs per family",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QualityCheckReport {
+    pub issues: Vec<CheckIssue>,
+    pub counts: CheckCounts,
+    pub blocking: bool,
 }

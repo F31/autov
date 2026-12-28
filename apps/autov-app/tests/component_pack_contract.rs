@@ -22,6 +22,7 @@ use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
     RenderSpec, RenderedFrames,
 };
+use autov_contracts::checks::CheckTarget;
 use autov_contracts::component::{
     ComponentOverrideProperty, ComponentOverrideValue, ComponentSlotValue,
 };
@@ -67,6 +68,7 @@ use autov_contracts::project::{
     AdoptPreparedArtifactsRequest, ApplyCommandsRequest, CommandResult, CompositionCommand,
     CreateProjectRequest, VideoGoalSpec,
 };
+use autov_contracts::quality_checks::{EvaluateQualityChecksRequest, Q1LimitedCheckInput};
 use autov_contracts::settings::WorkspaceSettings;
 use autov_contracts::time::{Fps, RationalTime};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
@@ -1232,6 +1234,42 @@ fn build_reframe_plans_host_api_returns_two_aspects_preserving_key_content(
             assert!(set.plans[1].crop.width < set.plans[0].crop.width);
         }
         other => panic!("reframe plan set failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn evaluate_quality_checks_host_api_reports_blocking_q1_issues(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("quality-host")?;
+    let service = service(&workspace);
+    let request = EvaluateQualityChecksRequest {
+        q0: Vec::new(),
+        q1: vec![Q1LimitedCheckInput {
+            target: CheckTarget::Project {
+                project_id: ProjectId::new("quality-host-project")?,
+            },
+            evidence_refs: Vec::new(),
+            missing_fonts: vec!["Noto".to_owned()],
+            overflow_objects: Vec::new(),
+            occlusion_risks: Vec::new(),
+            missing_items: vec!["asset-missing".to_owned()],
+            unresolved_parameters: Vec::new(),
+        }],
+    };
+    match service.handle(HostRequest::EvaluateQualityChecks(request)) {
+        HostResponse::QualityChecks(report) => {
+            assert_eq!(report.issues.len(), 2);
+            assert_eq!(report.counts.total, 2);
+            assert_eq!(report.counts.error, 1);
+            assert_eq!(report.counts.warning, 1);
+            assert!(report.blocking);
+            assert!(report
+                .issues
+                .iter()
+                .any(|issue| issue.rule_id == "q1.missing_item"));
+        }
+        other => panic!("quality checks Host API failed: {other:?}"),
     }
     Ok(())
 }

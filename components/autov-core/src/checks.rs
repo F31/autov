@@ -18,7 +18,9 @@ use autov_contracts::job::JobState;
 use autov_contracts::plan::{PlanBody, PlanEnvelope};
 use autov_contracts::ports::{Repositories, UnitOfWork};
 use autov_contracts::project::{Project, Revision};
-use autov_contracts::quality_checks::{Q0MediaCheckInput, Q1LimitedCheckInput};
+use autov_contracts::quality_checks::{
+    EvaluateQualityChecksRequest, Q0MediaCheckInput, Q1LimitedCheckInput, QualityCheckReport,
+};
 use serde::Serialize;
 
 const ALL_SCOPES: [CheckScope; 7] = [
@@ -1214,6 +1216,25 @@ pub fn evaluate_q1_limited_checks(input: &Q1LimitedCheckInput) -> Vec<CheckIssue
         );
     }
     issues
+}
+
+pub fn evaluate_quality_check_report(
+    request: &EvaluateQualityChecksRequest,
+) -> CoreResult<QualityCheckReport> {
+    request.validate()?;
+    let mut issues = Vec::new();
+    for input in &request.q0 {
+        issues.extend(evaluate_q0_media_checks(input));
+    }
+    for input in &request.q1 {
+        issues.extend(evaluate_q1_limited_checks(input));
+    }
+    let counts = count_issues(&issues);
+    Ok(QualityCheckReport {
+        issues,
+        counts,
+        blocking: counts.blocking > 0,
+    })
 }
 
 #[derive(Serialize)]
