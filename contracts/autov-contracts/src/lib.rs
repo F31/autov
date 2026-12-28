@@ -4,6 +4,7 @@
 
 pub mod analysis;
 pub mod analysis_chunks;
+pub mod analysis_reframe;
 pub mod analysis_subtitles;
 pub mod api;
 pub mod brand_pack;
