@@ -1,0 +1,171 @@
+use crate::error::{CoreError, CoreResult};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct LocalPathSettings {
+    pub cache_dir: Option<String>,
+    pub model_dir: Option<String>,
+    pub diagnostics_dir: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct ModelConnectionSettings {
+    pub enabled: bool,
+    pub endpoint: Option<String>,
+    pub model: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct PrivacySettings {
+    pub telemetry_enabled: bool,
+    pub remote_providers_enabled: bool,
+    pub background_analysis_enabled: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct DiagnosticSettings {
+    pub include_local_paths: bool,
+    pub include_environment: bool,
+}
+
+impl Default for DiagnosticSettings {
+    fn default() -> Self {
+        Self {
+            include_local_paths: false,
+            include_environment: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct WorkspaceSettings {
+    pub paths: LocalPathSettings,
+    pub model_connection: ModelConnectionSettings,
+    pub capability_pack_dirs: Vec<String>,
+    pub privacy: PrivacySettings,
+    pub diagnostics: DiagnosticSettings,
+}
+
+impl WorkspaceSettings {
+    pub fn validate(&self) -> CoreResult<()> {
+        for path in [
+            self.paths.cache_dir.as_deref(),
+            self.paths.model_dir.as_deref(),
+            self.paths.diagnostics_dir.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            validate_optional_path(path)?;
+        }
+        for path in &self.capability_pack_dirs {
+            validate_optional_path(path)?;
+        }
+        if let Some(endpoint) = &self.model_connection.endpoint {
+            if endpoint.trim().is_empty() || endpoint.len() > 2048 || endpoint.contains('\0') {
+                return Err(CoreError::validation(
+                    "model connection endpoint must be a bounded non-empty string",
+                ));
+            }
+        }
+        if self.model_connection.enabled
+            && self
+                .model_connection
+                .endpoint
+                .as_deref()
+                .map_or(true, |value| value.trim().is_empty())
+        {
+            return Err(CoreError::validation(
+                "enabled model connection requires an endpoint",
+            ));
+        }
+        if !self.privacy.remote_providers_enabled {
+            if let Some(endpoint) = &self.model_connection.endpoint {
+                if !is_loopback_endpoint(endpoint) {
+                    return Err(CoreError::validation(
+                        "remote model endpoints require remote_providers_enabled",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn effective_model_connection_enabled(&self) -> bool {
+        if !self.model_connection.enabled {
+            return false;
+        }
+        let Some(endpoint) = self.model_connection.endpoint.as_deref() else {
+            return false;
+        };
+        !endpoint.trim().is_empty()
+            && (is_loopback_endpoint(endpoint) || self.privacy.remote_providers_enabled)
+    }
+
+    pub fn effective_background_analysis_enabled(&self) -> bool {
+        self.privacy.background_analysis_enabled && self.effective_model_connection_enabled()
+    }
+}
+
+fn validate_optional_path(path: &str) -> CoreResult<()> {
+    if path.trim().is_empty() || path.len() > 4096 || path.contains('\0') || path.contains('\n') {
+        return Err(CoreError::validation(
+            "local path setting must be a bounded non-empty path",
+        ));
+    }
+    Ok(())
+}
+
+pub fn is_loopback_endpoint(endpoint: &str) -> bool {
+    let value = endpoint.trim().to_ascii_lowercase();
+    value.starts_with("http://127.0.0.1:")
+        || value.starts_with("http://localhost:")
+        || value.starts_with("http://[::1]:")
+        || value == "http://127.0.0.1"
+        || value == "http://localhost"
+        || value == "http://[::1]"
+}
+
+pub fn redact_diagnostic_text(text: &str, sensitive_values: &[&str]) -> String {
+    let mut redacted: String = text.to_owned();
+    for secret in sensitive_values {
+        if secret.len() >= 3 {
+            redacted = redacted.replace(secret, "<redacted>");
+        }
+    }
+    redacted
+        .split_inclusive(char::is_whitespace)
+        .map(|part| {
+            let (token, suffix) =
+                part.split_at(part.find(char::is_whitespace).unwrap_or(part.len()));
+            if looks_like_local_path(token) {
+                format!("<redacted-path>{suffix}")
+            } else {
+                part.to_owned()
+            }
+        })
+        .collect()
+}
+
+fn looks_like_local_path(token: &str) -> bool {
+    let token = token.trim_matches(|c: char| {
+        matches!(
+            c,
+            '"' | '\'' | '(' | ')' | '[' | ']' | '{' | '}' | ',' | ';' | ':'
+        )
+    });
+    if token.starts_with('/') || token.starts_with("\\\\") {
+        return token.len() > 1;
+    }
+    let bytes = token.as_bytes();
+    bytes.len() >= 4
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/')
+}

@@ -52,6 +52,7 @@ pub mod proposal;
 pub mod scenario_kit;
 pub mod semantic;
 pub mod semantic_source;
+pub mod settings;
 pub mod speech;
 pub mod template_pack;
 pub mod time;
