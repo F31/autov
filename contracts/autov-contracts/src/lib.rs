@@ -60,6 +60,7 @@ pub mod scenario_kit;
 pub mod semantic;
 pub mod semantic_source;
 pub mod settings;
+pub mod source_evidence;
 pub mod speech;
 pub mod template_pack;
 pub mod time;
