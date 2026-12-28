@@ -285,6 +285,47 @@ impl ClipCandidateSet {
         }
         changed
     }
+
+    pub fn prepare_adoption(&self, candidate_id: &str) -> CoreResult<ClipCandidateAdoption> {
+        self.validate()?;
+        let candidate = self
+            .candidates
+            .iter()
+            .find(|candidate| candidate.candidate_id == candidate_id)
+            .ok_or_else(|| {
+                CoreError::new(
+                    crate::error::ErrorCode::NotFound,
+                    format!("clip candidate {candidate_id:?} was not found"),
+                )
+            })?;
+        candidate.validate()?;
+        if candidate.review_state != CandidateReviewState::Pending || candidate.requires_review {
+            return Err(CoreError::validation(
+                "only pending clip candidates without a required review can be adopted",
+            ));
+        }
+        Ok(ClipCandidateAdoption {
+            candidate_id: candidate.candidate_id.clone(),
+            source: candidate.source.clone(),
+            analysis_version: candidate.analysis_version.clone(),
+            range: candidate.range.clone(),
+            cue_ids: candidate.cue_ids.clone(),
+            score: candidate.score,
+            reasons: candidate.reasons.clone(),
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipCandidateAdoption {
+    pub candidate_id: String,
+    pub source: AnalysisSourceRef,
+    pub analysis_version: String,
+    pub range: AnalysisTimeRange,
+    pub cue_ids: Vec<String>,
+    pub score: f64,
+    pub reasons: Vec<String>,
 }
 
 fn validate_cue_ids(

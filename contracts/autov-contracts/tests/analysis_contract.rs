@@ -220,3 +220,37 @@ fn analysis_artifact_envelope_round_trips_and_validates() {
     let json = serde_json::to_string(&set).expect("serialize candidate");
     assert!(json.contains("\"kind\":\"clip_candidate_set\""));
 }
+
+#[test]
+fn pending_candidate_adoption_snapshot_preserves_traceability() {
+    use autov_contracts::analysis::CandidateReviewState;
+    let set = ClipCandidateSet {
+        schema_version: ANALYSIS_SCHEMA_VERSION,
+        analysis_version: "analysis-1".to_owned(),
+        source: source(),
+        candidates: vec![
+            candidate("pending", CandidateReviewState::Pending),
+            candidate("adopted", CandidateReviewState::Adopted),
+            candidate("stale", CandidateReviewState::Stale),
+        ],
+    };
+    let adoption = set.prepare_adoption("pending").expect("pending adopts");
+    assert_eq!(adoption.candidate_id, "pending");
+    assert_eq!(adoption.source, source());
+    assert_eq!(adoption.analysis_version, "analysis-1");
+    assert_eq!(adoption.score, 0.8);
+    assert_eq!(adoption.cue_ids, vec!["cue-1", "cue-2"]);
+    assert!(!adoption.reasons.is_empty());
+    assert_eq!(
+        set.prepare_adoption("adopted")
+            .expect_err("already adopted cannot be re-adopted")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+    assert_eq!(
+        set.prepare_adoption("stale")
+            .expect_err("stale requires review")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+}
