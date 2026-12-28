@@ -107,6 +107,24 @@ export function createTauriBridge(invoke, options = {}) {
     return projectId;
   }
   return {
+    async getWorkspaceSettings() {
+      const content = await call(
+        { method: "get_workspace_settings" },
+        "workspace_settings"
+      );
+      if (
+        !content ||
+        typeof content !== "object" ||
+        !content.privacy ||
+        !content.model_connection ||
+        !content.diagnostics ||
+        !content.paths ||
+        !Array.isArray(content.capability_pack_dirs)
+      ) {
+        throw new HostContractError("Host workspace settings response is incomplete");
+      }
+      return content;
+    },
     async listProjects({ actorId, states = [], draftsOnly = false }) {
       const content = await call(
         {
