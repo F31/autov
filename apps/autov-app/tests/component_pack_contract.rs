@@ -1,8 +1,9 @@
 use autov_app::service::HostService;
 use autov_contracts::analysis::{
     AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
-    AnalysisSourceRef, AnalysisTimeRange, CandidateReviewState, ClipCandidate, ClipCandidateSet,
-    RegisterAuthorSubtitleRequest, TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
+    AnalysisSourceRef, AnalysisTimeRange, CandidateReviewState, CandidateSeed, CandidateSeedKind,
+    ClipCandidate, ClipCandidateSet, GenerateClipCandidatesRequest, RegisterAuthorSubtitleRequest,
+    TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
 };
 use autov_contracts::analysis_subtitles::SubtitleFormat;
 use autov_contracts::api::{
@@ -947,6 +948,85 @@ fn author_subtitle_registration_is_idempotent_and_conflicts_on_changed_content(
     match service.handle(HostRequest::RegisterAuthorSubtitle(changed)) {
         HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
         other => panic!("changed subtitle content must conflict: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn seeded_candidate_generation_host_api_persists_and_reports_skipped(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("seeded-candidate-host")?;
+    let service = service(&workspace);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-seed-host")?,
+        content_hash: ContentHash::from_bytes(b"source-seed-host"),
+    };
+    match service.handle(HostRequest::RegisterAuthorSubtitle(
+        RegisterAuthorSubtitleRequest {
+            analysis_version: "seed-host-1".to_owned(),
+            source: source.clone(),
+            language: "zh".to_owned(),
+            format: SubtitleFormat::Srt,
+            content: "1\n00:00:00,000 --> 00:00:01,000\n第一句\n\n2\n00:00:01,500 --> 00:00:02,500\n第二句\n".to_owned(),
+        },
+    )) {
+        HostResponse::AnalysisArtifact(Some(_)) => {}
+        other => panic!("author subtitle registration failed: {other:?}"),
+    }
+    let request = GenerateClipCandidatesRequest {
+        analysis_version: "seed-host-1".to_owned(),
+        seeds: vec![
+            CandidateSeed {
+                kind: CandidateSeedKind::UserMarker,
+                range: AnalysisTimeRange {
+                    start_ms: 0,
+                    end_ms: 1_000,
+                },
+                label: Some("opening".to_owned()),
+            },
+            CandidateSeed {
+                kind: CandidateSeedKind::TimeWindow,
+                range: AnalysisTimeRange {
+                    start_ms: 4_000,
+                    end_ms: 5_000,
+                },
+                label: None,
+            },
+        ],
+        candidate_prefix: "seed".to_owned(),
+    };
+    let first = match service.handle(HostRequest::GenerateClipCandidates(request.clone())) {
+        HostResponse::ClipCandidateGeneration(outcome) => outcome,
+        other => panic!("candidate generation failed: {other:?}"),
+    };
+    let AnalysisArtifact::ClipCandidateSet(set) = &first.record.artifact else {
+        panic!("expected clip candidate set");
+    };
+    assert_eq!(set.candidates.len(), 1);
+    assert_eq!(set.candidates[0].cue_ids, vec!["srt-1"]);
+    assert_eq!(
+        set.candidates[0].review_state,
+        CandidateReviewState::Pending
+    );
+    assert_eq!(first.skipped_seeds.len(), 1);
+    assert_eq!(first.record.source, source);
+    let replay = match service.handle(HostRequest::GenerateClipCandidates(request.clone())) {
+        HostResponse::ClipCandidateGeneration(outcome) => outcome,
+        other => panic!("candidate generation replay failed: {other:?}"),
+    };
+    assert_eq!(replay, first);
+    let mut changed = request;
+    changed.candidate_prefix = "other".to_owned();
+    match service.handle(HostRequest::GenerateClipCandidates(changed)) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
+        other => panic!("different candidate set must conflict: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAnalysisArtifact {
+        analysis_version: "seed-host-1".to_owned(),
+        kind: AnalysisArtifactKind::ClipCandidateSet,
+    }) {
+        HostResponse::AnalysisArtifact(Some(record)) => assert_eq!(record, first.record),
+        other => panic!("seeded candidate set not persisted: {other:?}"),
     }
     Ok(())
 }

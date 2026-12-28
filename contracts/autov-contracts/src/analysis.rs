@@ -399,6 +399,37 @@ pub struct ClipCandidateGenerationReport {
     pub skipped_seeds: Vec<CandidateSeed>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GenerateClipCandidatesRequest {
+    pub analysis_version: String,
+    pub seeds: Vec<CandidateSeed>,
+    pub candidate_prefix: String,
+}
+
+impl GenerateClipCandidatesRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        non_empty(&self.analysis_version, 128, "analysis version")?;
+        non_empty(&self.candidate_prefix, 64, "candidate id prefix")?;
+        if self.seeds.is_empty() || self.seeds.len() > 10_000 {
+            return Err(CoreError::validation(
+                "candidate generation requires between one and 10000 seeds",
+            ));
+        }
+        for seed in &self.seeds {
+            seed.validate()?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipCandidateGenerationOutcome {
+    pub record: AnalysisArtifactRecord,
+    pub skipped_seeds: Vec<CandidateSeed>,
+}
+
 pub fn generate_clip_candidates_from_seeds(
     transcript: &TranscriptArtifact,
     seeds: &[CandidateSeed],

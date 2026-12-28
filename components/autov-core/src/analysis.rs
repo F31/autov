@@ -1,8 +1,10 @@
 use crate::project::apply_commands_in_current_transaction;
 use crate::transaction::within_transaction;
+use autov_contracts::analysis::generate_clip_candidates_from_seeds;
 use autov_contracts::analysis::{
     AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
-    CandidateReviewState, ClipCandidateAdoption, RegisterAuthorSubtitleRequest, TranscriptArtifact,
+    CandidateReviewState, ClipCandidateAdoption, ClipCandidateGenerationOutcome,
+    GenerateClipCandidatesRequest, RegisterAuthorSubtitleRequest, TranscriptArtifact,
 };
 use autov_contracts::analysis_subtitles::parse_subtitles;
 use autov_contracts::composition::{TrackItem, TrackItemSource};
@@ -208,5 +210,66 @@ pub fn register_author_subtitle_artifact(
         }
         repositories.analysis().insert_analysis_artifact(&record)?;
         Ok(record)
+    })
+}
+
+pub fn generate_author_clip_candidates(
+    uow: &mut dyn UnitOfWork,
+    request: &GenerateClipCandidatesRequest,
+    now_ms: i64,
+) -> CoreResult<ClipCandidateGenerationOutcome> {
+    request.validate()?;
+    if now_ms <= 0 {
+        return Err(CoreError::validation(
+            "candidate generation time must be positive",
+        ));
+    }
+    within_transaction(uow, |repositories| {
+        let transcript_record = repositories
+            .analysis()
+            .get_analysis_artifact(&request.analysis_version, AnalysisArtifactKind::Transcript)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "transcript for analysis version {} was not found",
+                    request.analysis_version
+                ))
+            })?;
+        let AnalysisArtifact::Transcript(transcript) = transcript_record.artifact else {
+            return Err(CoreError::validation(
+                "analysis artifact is not a transcript",
+            ));
+        };
+        let report = generate_clip_candidates_from_seeds(
+            &transcript,
+            &request.seeds,
+            &request.candidate_prefix,
+        )?;
+        let record = AnalysisArtifactRecord {
+            analysis_version: request.analysis_version.clone(),
+            source: transcript.source,
+            artifact: AnalysisArtifact::ClipCandidateSet(report.candidate_set),
+            created_at_ms: now_ms,
+        };
+        record.validate()?;
+        if let Some(existing) = repositories.analysis().get_analysis_artifact(
+            &request.analysis_version,
+            AnalysisArtifactKind::ClipCandidateSet,
+        )? {
+            if existing.artifact == record.artifact {
+                return Ok(ClipCandidateGenerationOutcome {
+                    record: existing,
+                    skipped_seeds: report.skipped_seeds,
+                });
+            }
+            return Err(CoreError::new(
+                ErrorCode::AlreadyExists,
+                "clip candidate set already exists with different candidates",
+            ));
+        }
+        repositories.analysis().insert_analysis_artifact(&record)?;
+        Ok(ClipCandidateGenerationOutcome {
+            record,
+            skipped_seeds: report.skipped_seeds,
+        })
     })
 }

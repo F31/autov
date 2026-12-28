@@ -496,6 +496,7 @@ pub enum HostRequest {
     StoreAnalysisArtifact(crate::analysis::AnalysisArtifactRecord),
     AdoptClipCandidate(crate::analysis::AdoptClipCandidateRequest),
     RegisterAuthorSubtitle(crate::analysis::RegisterAuthorSubtitleRequest),
+    GenerateClipCandidates(crate::analysis::GenerateClipCandidatesRequest),
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -622,6 +623,7 @@ pub enum HostResponse {
     WorkspaceSettings(crate::settings::WorkspaceSettings),
     AnalysisArtifact(Option<crate::analysis::AnalysisArtifactRecord>),
     AnalysisArtifacts(Vec<crate::analysis::AnalysisArtifactRecord>),
+    ClipCandidateGeneration(crate::analysis::ClipCandidateGenerationOutcome),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

@@ -1254,6 +1254,16 @@ impl HostService {
                     )?,
                 )))
             }
+            HostRequest::GenerateClipCandidates(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ClipCandidateGeneration(
+                    autov_core::analysis::generate_author_clip_candidates(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
