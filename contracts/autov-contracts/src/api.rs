@@ -494,6 +494,7 @@ pub enum HostRequest {
     },
     ListAnalysisArtifacts,
     StoreAnalysisArtifact(crate::analysis::AnalysisArtifactRecord),
+    AdoptClipCandidate(crate::analysis::AdoptClipCandidateRequest),
     GetComponentPack {
         pack_id: PackId,
         version: String,

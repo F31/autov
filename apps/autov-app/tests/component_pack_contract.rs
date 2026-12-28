@@ -837,16 +837,17 @@ fn adopting_clip_candidate_atomically_creates_source_clip_revision(
         timeline_start_ms: 0,
         actor: "test".to_owned(),
     };
-    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
-    let error = autov_core::analysis::adopt_clip_candidate(&mut uow, &request, 5_000)
-        .expect_err("missing track must reject adoption");
-    assert_eq!(error.code, ErrorCode::NotFound);
-    let pending = autov_core::analysis::get_analysis_artifact(
-        &mut uow,
-        "analysis-adopt-1",
-        AnalysisArtifactKind::ClipCandidateSet,
-    )?
-    .expect("candidate set exists");
+    match service.handle(HostRequest::AdoptClipCandidate(request.clone())) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("missing track must reject adoption: {other:?}"),
+    }
+    let pending = match service.handle(HostRequest::GetAnalysisArtifact {
+        analysis_version: "analysis-adopt-1".to_owned(),
+        kind: AnalysisArtifactKind::ClipCandidateSet,
+    }) {
+        HostResponse::AnalysisArtifact(Some(record)) => record,
+        other => panic!("candidate set missing after rejected adoption: {other:?}"),
+    };
     let AnalysisArtifact::ClipCandidateSet(pending_set) = pending.artifact else {
         panic!("expected clip candidate set");
     };
@@ -857,25 +858,30 @@ fn adopting_clip_candidate_atomically_creates_source_clip_revision(
     let mut good = request;
     good.idempotency_key = "adopt-ok".to_owned();
     good.track_id = track_id;
-    let result = autov_core::analysis::adopt_clip_candidate(&mut uow, &good, 5_000)?;
+    let result = match service.handle(HostRequest::AdoptClipCandidate(good.clone())) {
+        HostResponse::CommandsApplied(result) => result,
+        other => panic!("trusted adoption command failed: {other:?}"),
+    };
     assert_eq!(result.parent_revision_id, added.revision_id);
     assert_ne!(result.revision_id, added.revision_id);
-    let replay = autov_core::analysis::adopt_clip_candidate(&mut uow, &good, 5_001)?;
+    let replay = match service.handle(HostRequest::AdoptClipCandidate(good.clone())) {
+        HostResponse::CommandsApplied(result) => result,
+        other => panic!("adoption replay failed: {other:?}"),
+    };
     assert_eq!(replay.revision_id, result.revision_id);
     let mut other = good.clone();
     other.idempotency_key = "adopt-other".to_owned();
-    assert_eq!(
-        autov_core::analysis::adopt_clip_candidate(&mut uow, &other, 5_002)
-            .expect_err("already adopted candidate cannot be adopted again")
-            .code,
-        ErrorCode::AlreadyExists
-    );
-    let adopted = autov_core::analysis::get_analysis_artifact(
-        &mut uow,
-        "analysis-adopt-1",
-        AnalysisArtifactKind::ClipCandidateSet,
-    )?
-    .expect("candidate set exists");
+    match service.handle(HostRequest::AdoptClipCandidate(other)) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
+        other => panic!("already adopted candidate must reject: {other:?}"),
+    }
+    let adopted = match service.handle(HostRequest::GetAnalysisArtifact {
+        analysis_version: "analysis-adopt-1".to_owned(),
+        kind: AnalysisArtifactKind::ClipCandidateSet,
+    }) {
+        HostResponse::AnalysisArtifact(Some(record)) => record,
+        other => panic!("adopted candidate set missing: {other:?}"),
+    };
     let AnalysisArtifact::ClipCandidateSet(adopted_set) = adopted.artifact else {
         panic!("expected clip candidate set");
     };
@@ -883,7 +889,6 @@ fn adopting_clip_candidate_atomically_creates_source_clip_revision(
         adopted_set.candidates[0].review_state,
         CandidateReviewState::Adopted
     );
-    drop(uow);
     match service.handle(HostRequest::RevisionGet {
         revision_id: result.revision_id,
     }) {

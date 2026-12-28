@@ -1234,6 +1234,16 @@ impl HostService {
                     autov_core::analysis::store_analysis_artifact(&mut uow, &record)?,
                 )))
             }
+            HostRequest::AdoptClipCandidate(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::CommandsApplied(
+                    autov_core::analysis::adopt_clip_candidate(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
