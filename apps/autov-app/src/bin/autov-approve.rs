@@ -606,6 +606,15 @@ fn host_skill_install(
     let record: HostSkillInstallRecord = serde_json::from_slice(&bytes)
         .map_err(|error| format!("host skill install record JSON is invalid: {error}"))?;
     record.validate()?;
+    let content_bytes = std::fs::read(std::fs::canonicalize(required(parsed, "--content-file")?)?)?;
+    if ContentHash::from_bytes(&content_bytes) != record.content_hash {
+        return Err("host skill content file hash does not match the install record".into());
+    }
+    let license_bytes = std::fs::read(std::fs::canonicalize(required(parsed, "--license-file")?)?)?;
+    let sbom_bytes = std::fs::read(std::fs::canonicalize(required(parsed, "--sbom-file")?)?)?;
+    record
+        .supply_chain
+        .verify_files(&license_bytes, &sbom_bytes)?;
     println!("Host skill install record: {}", canonical.display());
     println!(
         "Skill: {}@{} hash={} license={} sbom={}",
@@ -615,6 +624,7 @@ fn host_skill_install(
         record.supply_chain.license_identifier,
         record.supply_chain.sbom_hash.as_str()
     );
+    println!("Verified skill content hash, license, and SBOM bytes");
     confirm(
         "Type CONFIRM to install this reviewed host skill record: ",
         "CONFIRM",
@@ -1022,6 +1032,9 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--state",
                 "--record",
                 "--skill-id",
+                "--content-file",
+                "--license-file",
+                "--sbom-file",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
@@ -1068,7 +1081,9 @@ fn print_help() {
            component-pack-register --path <component-pack.json> --review-ref <reference>\n\
            component-pack-state --pack <pack-id> --version <version> \\\n\
                  --state <enabled|disabled|uninstalled>\n\
-           host-skill-install --record <skill-install-record.json>\n\
+           host-skill-install --record <skill-install-record.json> \\\n\
+                 --content-file <skill-content> --license-file <license.txt> \\\n\
+                 --sbom-file <sbom.json>\n\
            host-skill-state --skill-id <id> --version <version> \\\n\
                  --state <enabled|disabled|uninstalled>\n\
            pack-document-register --kind <template|brand|scenario-kit> \\\n\
