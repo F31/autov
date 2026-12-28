@@ -65,6 +65,44 @@ pub(crate) const MIGRATION_V23_TO_V24_SQL: &str = "
 ALTER TABLE project_revisions ADD COLUMN pack_document_pins_json TEXT NOT NULL DEFAULT '[]';
 ";
 
+pub(crate) const MIGRATION_V24_TO_V25_SQL: &str = "
+CREATE TABLE IF NOT EXISTS content_component_packs (
+    pack_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    manifest_json TEXT NOT NULL,
+    review_ref TEXT NOT NULL,
+    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+    PRIMARY KEY (pack_id, version),
+    UNIQUE (content_hash)
+);
+CREATE INDEX IF NOT EXISTS content_component_packs_registered_idx
+    ON content_component_packs (registered_at_ms, pack_id, version);
+ALTER TABLE content_component_packs ADD COLUMN lifecycle_state TEXT NOT NULL DEFAULT 'enabled'
+    CHECK (lifecycle_state IN ('enabled', 'disabled', 'uninstalled'));
+ALTER TABLE content_component_packs ADD COLUMN lifecycle_updated_at_ms INTEGER NOT NULL DEFAULT 0
+    CHECK (lifecycle_updated_at_ms >= 0);
+";
+
+pub(crate) const MIGRATION_V25_TO_V26_SQL: &str = "
+CREATE TABLE content_host_skills (
+    skill_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    license_identifier TEXT NOT NULL,
+    license_notice TEXT,
+    sbom_hash TEXT NOT NULL CHECK (length(sbom_hash) = 64),
+    lifecycle_state TEXT NOT NULL DEFAULT 'enabled'
+        CHECK (lifecycle_state IN ('enabled', 'disabled', 'uninstalled')),
+    installed_at_ms INTEGER NOT NULL CHECK (installed_at_ms > 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= installed_at_ms),
+    PRIMARY KEY (skill_id, version),
+    UNIQUE (content_hash)
+);
+CREATE INDEX content_host_skills_installed_idx
+    ON content_host_skills (installed_at_ms, skill_id, version);
+";
+
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
