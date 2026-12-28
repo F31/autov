@@ -536,6 +536,12 @@ CREATE TABLE content_host_skills (
 CREATE INDEX content_host_skills_installed_idx
     ON content_host_skills (installed_at_ms, skill_id, version);
 
+CREATE TABLE workspace_settings (
+    singleton_id INTEGER PRIMARY KEY NOT NULL CHECK (singleton_id = 1),
+    settings_json TEXT NOT NULL,
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0)
+);
+
 CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
     pack_id TEXT NOT NULL,

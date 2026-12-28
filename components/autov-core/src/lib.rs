@@ -34,5 +34,6 @@ pub mod proposal;
 pub mod render_cache;
 pub mod retention;
 pub mod semantic_targets;
+pub mod settings;
 pub mod timeline;
 pub mod transaction;

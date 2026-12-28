@@ -48,8 +48,8 @@ use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
     CapabilityRepository, ContentRepository, DeliveryRepository, ExecutionRecordRepository,
     IdempotencyRepository, JobRepository, OutboxRepository, PlanRepository, PolicyRepository,
-    ProjectRepository, Repositories, RevisionRepository, SegmentCacheRepository, StoredIdempotency,
-    StoredSegmentCacheEntry,
+    ProjectRepository, Repositories, RevisionRepository, SegmentCacheRepository,
+    SettingsRepository, StoredIdempotency, StoredSegmentCacheEntry,
 };
 use autov_contracts::project::{
     ChangedObject, CompositionCommand, NamedVersion, Project, ProjectOrigin, ProjectState,
@@ -58,6 +58,7 @@ use autov_contracts::project::{
 use autov_contracts::proposal::{
     ProposalDisposition, ProposalInputDraft, ProposalRecord, StoredProposalAdoption,
 };
+use autov_contracts::settings::WorkspaceSettings;
 use autov_contracts::time::RationalTime;
 use rusqlite::types::Value as SqlValue;
 use rusqlite::{params, OptionalExtension, Transaction};
@@ -120,6 +121,56 @@ impl Repositories for SqliteRepositories<'_, '_> {
 
     fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository {
         self
+    }
+
+    fn settings(&mut self) -> &mut dyn SettingsRepository {
+        self
+    }
+}
+
+impl SettingsRepository for SqliteRepositories<'_, '_> {
+    fn get_workspace_settings(&mut self) -> CoreResult<Option<WorkspaceSettings>> {
+        let settings = self
+            .transaction
+            .query_row(
+                "SELECT settings_json FROM workspace_settings WHERE singleton_id = 1",
+                [],
+                |row| {
+                    let text: String = row.get(0)?;
+                    parse_stored_json::<WorkspaceSettings>(text, 0)
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read workspace settings", error))?;
+        if let Some(settings) = &settings {
+            settings.validate()?;
+        }
+        Ok(settings)
+    }
+
+    fn upsert_workspace_settings(
+        &mut self,
+        settings: &WorkspaceSettings,
+        updated_at_ms: i64,
+    ) -> CoreResult<()> {
+        settings.validate()?;
+        if updated_at_ms < 0 {
+            return Err(CoreError::validation(
+                "workspace settings updated_at_ms must not be negative",
+            ));
+        }
+        let settings_json = encode_json(settings, "workspace settings")?;
+        self.transaction
+            .execute(
+                "INSERT INTO workspace_settings (singleton_id, settings_json, updated_at_ms)
+                 VALUES (1, ?1, ?2)
+                 ON CONFLICT(singleton_id) DO UPDATE SET
+                    settings_json = excluded.settings_json,
+                    updated_at_ms = excluded.updated_at_ms",
+                params![settings_json, updated_at_ms],
+            )
+            .map_err(|error| sqlite_error("upsert workspace settings", error))?;
+        Ok(())
     }
 }
 

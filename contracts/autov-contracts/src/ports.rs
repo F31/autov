@@ -36,6 +36,7 @@ use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec};
 use crate::proposal::{ProposalDisposition, ProposalRecord, StoredProposalAdoption};
+use crate::settings::WorkspaceSettings;
 use crate::speech::{SpeechSynthesizeRequest, SpeechSynthesizeResult};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -109,6 +110,7 @@ pub trait Repositories {
     fn capabilities(&mut self) -> &mut dyn CapabilityRepository;
     fn render_cache(&mut self) -> &mut dyn SegmentCacheRepository;
     fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository;
+    fn settings(&mut self) -> &mut dyn SettingsRepository;
 }
 
 pub trait UnitOfWork {
@@ -117,6 +119,15 @@ pub trait UnitOfWork {
     fn transaction(
         &mut self,
         operation: &mut dyn FnMut(&mut dyn Repositories) -> CoreResult<()>,
+    ) -> CoreResult<()>;
+}
+
+pub trait SettingsRepository {
+    fn get_workspace_settings(&mut self) -> CoreResult<Option<WorkspaceSettings>>;
+    fn upsert_workspace_settings(
+        &mut self,
+        settings: &WorkspaceSettings,
+        updated_at_ms: i64,
     ) -> CoreResult<()>;
 }
 
