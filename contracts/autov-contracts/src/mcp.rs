@@ -2,7 +2,7 @@ use crate::api::{HostRequest, StartJobRequest};
 use crate::content::ContentHash;
 use crate::error::CoreError;
 use crate::error::{CoreResult, ErrorCode};
-use crate::ids::{JobId, PlanId, RevisionId};
+use crate::ids::{JobId, PlanId, ProjectId, RevisionId, WorkspaceId};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -68,6 +68,13 @@ struct PlanIdArguments {
 #[serde(deny_unknown_fields)]
 struct RevisionIdArguments {
     revision_id: RevisionId,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProjectJobsArguments {
+    workspace_id: WorkspaceId,
+    project_id: ProjectId,
 }
 
 impl McpToolCall {
@@ -177,6 +184,13 @@ impl McpToolCall {
                 let arguments: JobIdArguments = self.arguments()?;
                 Ok(HostRequest::GetJob {
                     job_id: arguments.job_id,
+                })
+            }
+            "list_project_jobs" => {
+                let arguments: ProjectJobsArguments = self.arguments()?;
+                Ok(HostRequest::ListProjectJobs {
+                    workspace_id: arguments.workspace_id,
+                    project_id: arguments.project_id,
                 })
             }
             "get_job_result" => {
@@ -321,6 +335,7 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             true,
         ),
         tool("get_job", "Query a job by id", false, false),
+        tool("list_project_jobs", "List jobs for a project", false, false),
         tool(
             "cancel_job",
             "Request cancellation of a non-terminal job",

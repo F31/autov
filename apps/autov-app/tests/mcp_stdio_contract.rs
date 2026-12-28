@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        26
+        27
     );
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
@@ -1166,4 +1166,44 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         "acceptance_report"
     );
     assert!(get_acceptance_response["result"]["structuredContent"]["data"]["content"].is_object());
+    let mut list_jobs = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp list jobs");
+    {
+        let stdin = list_jobs.stdin.as_mut().expect("list jobs stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 35, "method": "tools/call",
+            "params": {
+                "name": "list_project_jobs",
+                "arguments": {"workspace_id": "default", "project_id": project_id}
+            }
+        });
+        writeln!(stdin, "{request}").expect("write list jobs request");
+    }
+    drop(list_jobs.stdin.take());
+    let list_jobs_output = list_jobs.wait_with_output().expect("list jobs output");
+    assert!(
+        list_jobs_output.status.success(),
+        "autov-mcp list jobs failed: {}",
+        String::from_utf8_lossy(&list_jobs_output.stderr)
+    );
+    let list_jobs_text = String::from_utf8(list_jobs_output.stdout).expect("list jobs stdout utf8");
+    let list_jobs_response: Value =
+        serde_json::from_str(list_jobs_text.trim()).expect("list jobs response json");
+    assert_eq!(list_jobs_response["id"], 35);
+    assert_eq!(list_jobs_response["result"]["isError"], false);
+    assert_eq!(
+        list_jobs_response["result"]["structuredContent"]["data"]["response"],
+        "jobs"
+    );
+    let jobs = list_jobs_response["result"]["structuredContent"]["data"]["content"]
+        .as_array()
+        .expect("jobs array");
+    assert!(jobs.iter().any(|job| job["job_id"] == production_job_id));
 }
