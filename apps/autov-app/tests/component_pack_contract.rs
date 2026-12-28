@@ -5,6 +5,9 @@ use autov_contracts::analysis::{
     ClipCandidate, ClipCandidateSet, GenerateClipCandidatesRequest, RegisterAuthorSubtitleRequest,
     TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
 };
+use autov_contracts::analysis_chunks::{
+    AnalysisCoverageStatus, ChunkCheckpoint, PlanAnalysisChunksRequest,
+};
 use autov_contracts::analysis_subtitles::SubtitleFormat;
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
@@ -1027,6 +1030,79 @@ fn seeded_candidate_generation_host_api_persists_and_reports_skipped(
     }) {
         HostResponse::AnalysisArtifact(Some(record)) => assert_eq!(record, first.record),
         other => panic!("seeded candidate set not persisted: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn chunk_plan_checkpoint_host_api_resumes_to_final_coverage(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("chunk-plan-host")?;
+    let service = service(&workspace);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-chunk-host")?,
+        content_hash: ContentHash::from_bytes(b"source-chunk-host"),
+    };
+    let plan = match service.handle(HostRequest::PlanAnalysisChunks(PlanAnalysisChunksRequest {
+        source: source.clone(),
+        analysis_version: "chunk-host-1".to_owned(),
+        total_range: AnalysisTimeRange {
+            start_ms: 0,
+            end_ms: 25_000,
+        },
+        chunk_ms: 10_000,
+        overlap_ms: 1_000,
+        candidate_prefix: "chunk".to_owned(),
+    })) {
+        HostResponse::AnalysisChunkPlan(Some(plan)) => plan,
+        other => panic!("chunk plan creation failed: {other:?}"),
+    };
+    assert_eq!(plan.chunks.len(), 3);
+    match service.handle(HostRequest::ResumeAnalysisPlan {
+        analysis_version: "chunk-host-1".to_owned(),
+    }) {
+        HostResponse::AnalysisResume(Some(report)) => {
+            assert_eq!(report.completed_chunks, Vec::<u32>::new());
+            assert_eq!(report.pending_chunks, vec![0, 1, 2]);
+            assert_eq!(report.coverage_basis_points, 0);
+            assert_eq!(report.status, AnalysisCoverageStatus::Partial);
+        }
+        other => panic!("initial resume report failed: {other:?}"),
+    }
+    let checkpoint = |index: usize| ChunkCheckpoint {
+        chunk_id: plan.chunks[index].chunk_id.clone(),
+        chunk_index: plan.chunks[index].index,
+        analysis_version: plan.analysis_version.clone(),
+        source: source.clone(),
+        processed_range: plan.chunks[index].core_range.clone(),
+        candidate_ids: vec![format!("candidate-{index}")],
+    };
+    match service.handle(HostRequest::SaveAnalysisChunkCheckpoint(checkpoint(1))) {
+        HostResponse::AnalysisResume(Some(report)) => {
+            assert_eq!(report.completed_chunks, vec![1]);
+            assert_eq!(report.pending_chunks, vec![0, 2]);
+            assert_eq!(report.coverage_basis_points, 4_000);
+            assert_eq!(report.status, AnalysisCoverageStatus::Partial);
+        }
+        other => panic!("chunk 1 checkpoint failed: {other:?}"),
+    }
+    for index in [0, 2] {
+        match service.handle(HostRequest::SaveAnalysisChunkCheckpoint(checkpoint(index))) {
+            HostResponse::AnalysisResume(Some(report)) => {
+                if index == 2 {
+                    assert_eq!(report.status, AnalysisCoverageStatus::Final);
+                    assert_eq!(report.coverage_basis_points, 10_000);
+                    assert!(report.pending_chunks.is_empty());
+                }
+            }
+            other => panic!("checkpoint {index} failed: {other:?}"),
+        }
+    }
+    match service.handle(HostRequest::GetAnalysisChunkPlan {
+        analysis_version: "chunk-host-1".to_owned(),
+    }) {
+        HostResponse::AnalysisChunkPlan(Some(found)) => assert_eq!(found, plan),
+        other => panic!("chunk plan readback failed: {other:?}"),
     }
     Ok(())
 }

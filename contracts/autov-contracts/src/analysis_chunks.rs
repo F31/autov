@@ -25,6 +25,17 @@ pub struct AnalysisChunkPlan {
     pub chunks: Vec<AnalysisChunk>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlanAnalysisChunksRequest {
+    pub source: AnalysisSourceRef,
+    pub analysis_version: String,
+    pub total_range: AnalysisTimeRange,
+    pub chunk_ms: u64,
+    pub overlap_ms: u64,
+    pub candidate_prefix: String,
+}
+
 impl AnalysisChunkPlan {
     pub fn validate(&self) -> CoreResult<()> {
         if self.schema_version != ANALYSIS_SCHEMA_VERSION {

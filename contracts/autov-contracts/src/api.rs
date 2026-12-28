@@ -497,6 +497,14 @@ pub enum HostRequest {
     AdoptClipCandidate(crate::analysis::AdoptClipCandidateRequest),
     RegisterAuthorSubtitle(crate::analysis::RegisterAuthorSubtitleRequest),
     GenerateClipCandidates(crate::analysis::GenerateClipCandidatesRequest),
+    PlanAnalysisChunks(crate::analysis_chunks::PlanAnalysisChunksRequest),
+    GetAnalysisChunkPlan {
+        analysis_version: String,
+    },
+    SaveAnalysisChunkCheckpoint(crate::analysis_chunks::ChunkCheckpoint),
+    ResumeAnalysisPlan {
+        analysis_version: String,
+    },
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -624,6 +632,8 @@ pub enum HostResponse {
     AnalysisArtifact(Option<crate::analysis::AnalysisArtifactRecord>),
     AnalysisArtifacts(Vec<crate::analysis::AnalysisArtifactRecord>),
     ClipCandidateGeneration(crate::analysis::ClipCandidateGenerationOutcome),
+    AnalysisChunkPlan(Option<crate::analysis_chunks::AnalysisChunkPlan>),
+    AnalysisResume(Option<crate::analysis_chunks::AnalysisResumeReport>),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

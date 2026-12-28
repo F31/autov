@@ -1264,6 +1264,48 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::PlanAnalysisChunks(request) => {
+                let mut uow = self.open_uow()?;
+                let plan = autov_contracts::analysis_chunks::plan_analysis_chunks(
+                    request.source,
+                    &request.analysis_version,
+                    request.total_range,
+                    request.chunk_ms,
+                    request.overlap_ms,
+                    &request.candidate_prefix,
+                )?;
+                let saved = autov_core::analysis::save_analysis_chunk_plan(
+                    &mut uow,
+                    &plan,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::AnalysisChunkPlan(Some(saved)))
+            }
+            HostRequest::GetAnalysisChunkPlan { analysis_version } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AnalysisChunkPlan(
+                    autov_core::analysis::get_analysis_chunk_plan(&mut uow, &analysis_version)?,
+                ))
+            }
+            HostRequest::SaveAnalysisChunkCheckpoint(checkpoint) => {
+                let mut uow = self.open_uow()?;
+                let now_ms = SystemClock.now_ms();
+                autov_core::analysis::save_chunk_checkpoint(&mut uow, &checkpoint, now_ms)?;
+                let report = autov_core::analysis::resume_persisted_analysis_plan(
+                    &mut uow,
+                    &checkpoint.analysis_version,
+                )?;
+                Ok(HostResponse::AnalysisResume(report))
+            }
+            HostRequest::ResumeAnalysisPlan { analysis_version } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AnalysisResume(
+                    autov_core::analysis::resume_persisted_analysis_plan(
+                        &mut uow,
+                        &analysis_version,
+                    )?,
+                ))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
