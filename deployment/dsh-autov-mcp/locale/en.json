@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "autov video MCP",
+    "description": "Connects DSH to the local autov Core Host through the thin autov-mcp stdio adapter. Business rules, authorization and job state stay in Core Host.",
+    "detail": "docs/DETAIL.md"
+  }
+}
