@@ -1312,6 +1312,73 @@ impl HostService {
             HostRequest::EvaluateQualityChecks(request) => Ok(HostResponse::QualityChecks(
                 checks::evaluate_quality_check_report(&request)?,
             )),
+            HostRequest::SaveDeliveryProfile(profile) => {
+                let mut uow = self.open_uow()?;
+                autov_core::delivery_profile::save_delivery_profile(
+                    &mut uow,
+                    &profile,
+                    SystemClock.now_ms(),
+                )?;
+                Ok(HostResponse::DeliveryProfile(Some(profile)))
+            }
+            HostRequest::GetDeliveryProfile {
+                profile_id,
+                version,
+            } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::DeliveryProfile(
+                    autov_core::delivery_profile::get_delivery_profile(
+                        &mut uow,
+                        &profile_id,
+                        &version,
+                    )?,
+                ))
+            }
+            HostRequest::CreateDeliveryRevision(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::DeliveryRevision(Some(
+                    autov_core::delivery_profile::create_delivery_revision(
+                        &mut uow,
+                        request.delivery_revision_id,
+                        request.project_id,
+                        request.revision_id,
+                        &request.profile_id,
+                        &request.profile_version,
+                        &request.variant,
+                        SystemClock.now_ms(),
+                    )?,
+                )))
+            }
+            HostRequest::GetDeliveryRevision {
+                delivery_revision_id,
+            } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::DeliveryRevision(
+                    autov_core::delivery_profile::get_delivery_revision(
+                        &mut uow,
+                        &delivery_revision_id,
+                    )?,
+                ))
+            }
+            HostRequest::UpdateDeliveryRevision(revision) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::DeliveryRevision(Some(
+                    autov_core::delivery_profile::update_delivery_revision(&mut uow, &revision)?,
+                )))
+            }
+            HostRequest::ListDeliveryRevisions {
+                project_id,
+                revision_id,
+            } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::DeliveryRevisions(
+                    autov_core::delivery_profile::list_delivery_revisions(
+                        &mut uow,
+                        &project_id,
+                        &revision_id,
+                    )?,
+                ))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(

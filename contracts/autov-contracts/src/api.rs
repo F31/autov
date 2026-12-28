@@ -507,6 +507,20 @@ pub enum HostRequest {
     },
     BuildReframePlans(crate::analysis_reframe::BuildReframePlansRequest),
     EvaluateQualityChecks(crate::quality_checks::EvaluateQualityChecksRequest),
+    SaveDeliveryProfile(crate::delivery_profile::DeliveryProfile),
+    GetDeliveryProfile {
+        profile_id: String,
+        version: String,
+    },
+    CreateDeliveryRevision(crate::delivery_profile::CreateDeliveryRevisionRequest),
+    GetDeliveryRevision {
+        delivery_revision_id: String,
+    },
+    UpdateDeliveryRevision(crate::delivery_profile::DeliveryRevision),
+    ListDeliveryRevisions {
+        project_id: ProjectId,
+        revision_id: RevisionId,
+    },
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -638,6 +652,9 @@ pub enum HostResponse {
     AnalysisResume(Option<crate::analysis_chunks::AnalysisResumeReport>),
     ReframePlans(crate::analysis_reframe::ReframePlanSet),
     QualityChecks(crate::quality_checks::QualityCheckReport),
+    DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
+    DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
+    DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

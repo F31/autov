@@ -154,6 +154,17 @@ pub struct DeliveryRevision {
     pub updated_at_ms: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreateDeliveryRevisionRequest {
+    pub delivery_revision_id: String,
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub profile_id: String,
+    pub profile_version: String,
+    pub variant: DeliveryVariantOverride,
+}
+
 impl DeliveryRevision {
     #[allow(clippy::too_many_arguments)]
     pub fn from_profile(

@@ -47,6 +47,10 @@ use autov_contracts::content::{
     DatasetValueKind, Representation, RepresentationKind, RightsRecord,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
+use autov_contracts::delivery_profile::{
+    CreateDeliveryRevisionRequest, DeliveryProfile, DeliveryRevisionStatus,
+    DeliveryVariantOverride, SubtitlePolicy,
+};
 use autov_contracts::editability::{
     ComponentEditOperation, ComponentEditability, EditabilityLevel,
 };
@@ -3420,5 +3424,85 @@ fn production_plan_expands_isometric_stack_plates() -> Result<(), Box<dyn std::e
                 && rect.height == 64.0
                 && rect.color == Color::opaque(24, 48, 72)
     )));
+    Ok(())
+}
+
+#[test]
+fn delivery_profile_and_revision_host_api_persists_and_updates_state(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("delivery-host")?;
+    let service = service(&workspace);
+    let profile = DeliveryProfile {
+        profile_id: "delivery-host-profile".to_owned(),
+        version: "1.0.0".to_owned(),
+        width: 1_920,
+        height: 1_080,
+        fps_num: 30,
+        fps_den: 1,
+        container: "mp4".to_owned(),
+        video_codec: "h264".to_owned(),
+        audio_codec: Some("aac".to_owned()),
+        subtitle_policy: SubtitlePolicy::Required,
+        subtitle_format: Some("srt".to_owned()),
+        cover_required: true,
+        cover_width: Some(1_280),
+        cover_height: Some(720),
+    };
+    match service.handle(HostRequest::SaveDeliveryProfile(profile.clone())) {
+        HostResponse::DeliveryProfile(Some(saved)) => assert_eq!(saved, profile),
+        other => panic!("save delivery profile failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetDeliveryProfile {
+        profile_id: "delivery-host-profile".to_owned(),
+        version: "1.0.0".to_owned(),
+    }) {
+        HostResponse::DeliveryProfile(Some(found)) => assert_eq!(found, profile),
+        other => panic!("get delivery profile failed: {other:?}"),
+    }
+    let project_id = ProjectId::new("project-delivery-host")?;
+    let revision_id = RevisionId::new("revision-delivery-host")?;
+    let mut revision = match service.handle(HostRequest::CreateDeliveryRevision(
+        CreateDeliveryRevisionRequest {
+            delivery_revision_id: "delivery-host-revision".to_owned(),
+            project_id: project_id.clone(),
+            revision_id: revision_id.clone(),
+            profile_id: profile.profile_id.clone(),
+            profile_version: profile.version.clone(),
+            variant: DeliveryVariantOverride {
+                variant_id: "portrait".to_owned(),
+                aspect: ReframeAspect::Portrait9x16,
+                width: Some(1_080),
+                height: Some(1_920),
+                subtitle_policy: None,
+                cover_required: None,
+            },
+        },
+    )) {
+        HostResponse::DeliveryRevision(Some(revision)) => revision,
+        other => panic!("create delivery revision failed: {other:?}"),
+    };
+    assert_eq!(revision.status, DeliveryRevisionStatus::Pending);
+    assert_eq!(revision.revision_id, revision_id);
+    assert_eq!(revision.width, 1_080);
+    revision.mark_failed("encoder unavailable")?;
+    let revision = match service.handle(HostRequest::UpdateDeliveryRevision(revision)) {
+        HostResponse::DeliveryRevision(Some(updated)) => updated,
+        other => panic!("update delivery revision failed: {other:?}"),
+    };
+    assert_eq!(revision.status, DeliveryRevisionStatus::Failed);
+    assert_eq!(revision.attempts, 1);
+    match service.handle(HostRequest::GetDeliveryRevision {
+        delivery_revision_id: "delivery-host-revision".to_owned(),
+    }) {
+        HostResponse::DeliveryRevision(Some(found)) => assert_eq!(found, revision),
+        other => panic!("get delivery revision failed: {other:?}"),
+    }
+    match service.handle(HostRequest::ListDeliveryRevisions {
+        project_id,
+        revision_id,
+    }) {
+        HostResponse::DeliveryRevisions(revisions) => assert_eq!(revisions, vec![revision]),
+        other => panic!("list delivery revisions failed: {other:?}"),
+    }
     Ok(())
 }
