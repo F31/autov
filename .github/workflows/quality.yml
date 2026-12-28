@@ -24,6 +24,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Workbench ESLint
         run: npm run lint
+      - name: Workbench source audit
+        run: npm run audit:source
       - name: Workbench Prettier check
         run: npm run format:check
       - name: Workbench node tests

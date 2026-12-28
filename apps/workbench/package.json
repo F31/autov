@@ -6,8 +6,9 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "lint": "eslint src tests",
-    "format": "prettier --write \"src/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs package.json",
-    "format:check": "prettier --check \"src/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs package.json"
+    "audit:source": "node scripts/audit-source.mjs",
+    "format": "prettier --write \"src/**/*.mjs\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" eslint.config.mjs package.json",
+    "format:check": "prettier --check \"src/**/*.mjs\" \"tests/**/*.mjs\" \"scripts/**/*.mjs\" eslint.config.mjs package.json"
   },
   "devDependencies": {
     "eslint": "^9.39.1",
