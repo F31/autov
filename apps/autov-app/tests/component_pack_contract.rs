@@ -52,6 +52,7 @@ use autov_contracts::project::{
     AdoptPreparedArtifactsRequest, ApplyCommandsRequest, CommandResult, CompositionCommand,
     CreateProjectRequest, VideoGoalSpec,
 };
+use autov_contracts::settings::WorkspaceSettings;
 use autov_contracts::time::{Fps, RationalTime};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeMap, BTreeSet};
@@ -641,6 +642,39 @@ fn host_skill_api_is_trusted_and_persists_lifecycle() -> Result<(), Box<dyn std:
             assert_eq!(disabled.state, CapabilityPackLifecycleState::Disabled)
         }
         other => panic!("trusted host skill disable failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn workspace_settings_host_api_requires_trusted_update() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("workspace-settings-api")?;
+    let service = service(&workspace);
+    let defaults = match service.handle(HostRequest::GetWorkspaceSettings) {
+        HostResponse::WorkspaceSettings(settings) => settings,
+        other => panic!("unexpected default settings response: {other:?}"),
+    };
+    assert_eq!(defaults, WorkspaceSettings::default());
+    let mut settings = defaults;
+    settings.paths.cache_dir = Some("C:/autov/cache".to_owned());
+    settings.model_connection.enabled = true;
+    settings.model_connection.endpoint = Some("http://127.0.0.1:11434".to_owned());
+    settings.privacy.background_analysis_enabled = true;
+    let request = HostRequest::UpdateWorkspaceSettings(settings.clone());
+    match service.handle_for_client(
+        request.clone(),
+        Some(Path::new("C:/untrusted/autov-approve.exe")),
+    ) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AuthorizationRequired),
+        other => panic!("untrusted settings update must be rejected: {other:?}"),
+    }
+    match service.handle_for_client(request, Some(Path::new(&std::env::current_exe()?))) {
+        HostResponse::WorkspaceSettings(saved) => assert_eq!(saved, settings),
+        other => panic!("trusted settings update failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetWorkspaceSettings) {
+        HostResponse::WorkspaceSettings(saved) => assert_eq!(saved, settings),
+        other => panic!("unexpected settings readback: {other:?}"),
     }
     Ok(())
 }

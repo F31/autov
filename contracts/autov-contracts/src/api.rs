@@ -486,6 +486,8 @@ pub enum HostRequest {
     },
     ListHostSkills,
     SetHostSkillLifecycle(SetHostSkillLifecycleRequest),
+    GetWorkspaceSettings,
+    UpdateWorkspaceSettings(crate::settings::WorkspaceSettings),
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -609,6 +611,7 @@ pub enum HostResponse {
     ComponentPacks(Vec<RegisteredComponentPack>),
     HostSkill(Option<crate::pack_lifecycle::HostSkillInstallRecord>),
     HostSkills(Vec<crate::pack_lifecycle::HostSkillInstallRecord>),
+    WorkspaceSettings(crate::settings::WorkspaceSettings),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

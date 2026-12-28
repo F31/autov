@@ -1197,6 +1197,22 @@ impl HostService {
                 )?;
                 Ok(HostResponse::HostSkill(Some(updated)))
             }
+            HostRequest::GetWorkspaceSettings => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::WorkspaceSettings(
+                    autov_core::settings::get_workspace_settings(&mut uow)?,
+                ))
+            }
+            HostRequest::UpdateWorkspaceSettings(settings) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::WorkspaceSettings(
+                    autov_core::settings::update_workspace_settings(
+                        &mut uow,
+                        &settings,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
@@ -2044,6 +2060,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::SetComponentPackLifecycle(_)
             | HostRequest::InstallHostSkill(_)
             | HostRequest::SetHostSkillLifecycle(_)
+            | HostRequest::UpdateWorkspaceSettings(_)
             | HostRequest::RegisterPackDocument(_)
             | HostRequest::RevokeKnowledgeEntry(_)
             | HostRequest::AddContentRetentionRoot(_)
