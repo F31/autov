@@ -542,6 +542,19 @@ CREATE TABLE workspace_settings (
     updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0)
 );
 
+CREATE TABLE analysis_artifacts (
+    analysis_version TEXT NOT NULL,
+    artifact_kind TEXT NOT NULL CHECK (artifact_kind IN (
+        'transcript', 'content_outline', 'clip_candidate_set',
+        'reframe_plan', 'visual_tag_set', 'publish_metadata_draft'
+    )),
+    artifact_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+    PRIMARY KEY (analysis_version, artifact_kind)
+);
+CREATE INDEX analysis_artifacts_created_idx
+    ON analysis_artifacts (created_at_ms, analysis_version, artifact_kind);
+
 CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
     pack_id TEXT NOT NULL,

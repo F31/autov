@@ -10,6 +10,7 @@ use super::codec::{
     parse_u64, row_error, to_sql_unsigned,
 };
 use crate::error::sqlite_error;
+use autov_contracts::analysis::{AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord};
 use autov_contracts::capability::CapabilityRegistrySnapshot;
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
@@ -46,10 +47,10 @@ use autov_contracts::pack_lifecycle::{
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
-    CapabilityRepository, ContentRepository, DeliveryRepository, ExecutionRecordRepository,
-    IdempotencyRepository, JobRepository, OutboxRepository, PlanRepository, PolicyRepository,
-    ProjectRepository, Repositories, RevisionRepository, SegmentCacheRepository,
-    SettingsRepository, StoredIdempotency, StoredSegmentCacheEntry,
+    AnalysisRepository, CapabilityRepository, ContentRepository, DeliveryRepository,
+    ExecutionRecordRepository, IdempotencyRepository, JobRepository, OutboxRepository,
+    PlanRepository, PolicyRepository, ProjectRepository, Repositories, RevisionRepository,
+    SegmentCacheRepository, SettingsRepository, StoredIdempotency, StoredSegmentCacheEntry,
 };
 use autov_contracts::project::{
     ChangedObject, CompositionCommand, NamedVersion, Project, ProjectOrigin, ProjectState,
@@ -126,6 +127,10 @@ impl Repositories for SqliteRepositories<'_, '_> {
     fn settings(&mut self) -> &mut dyn SettingsRepository {
         self
     }
+
+    fn analysis(&mut self) -> &mut dyn AnalysisRepository {
+        self
+    }
 }
 
 impl SettingsRepository for SqliteRepositories<'_, '_> {
@@ -170,6 +175,89 @@ impl SettingsRepository for SqliteRepositories<'_, '_> {
                 params![settings_json, updated_at_ms],
             )
             .map_err(|error| sqlite_error("upsert workspace settings", error))?;
+        Ok(())
+    }
+}
+
+fn analysis_artifact_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<AnalysisArtifactRecord> {
+    let analysis_version: String = row.get(0)?;
+    let _kind: AnalysisArtifactKind = parse_stored_token(row.get(1)?, 1)?;
+    let artifact: AnalysisArtifact = parse_stored_json(row.get(2)?, 2)?;
+    let created_at_ms: i64 = row.get(3)?;
+    Ok(AnalysisArtifactRecord {
+        analysis_version,
+        source: artifact.artifact_source().clone(),
+        artifact,
+        created_at_ms,
+    })
+}
+
+impl AnalysisRepository for SqliteRepositories<'_, '_> {
+    fn get_analysis_artifact(
+        &mut self,
+        analysis_version: &str,
+        kind: AnalysisArtifactKind,
+    ) -> CoreResult<Option<AnalysisArtifactRecord>> {
+        let record = self
+            .transaction
+            .query_row(
+                "SELECT analysis_version, artifact_kind, artifact_json, created_at_ms
+                 FROM analysis_artifacts
+                 WHERE analysis_version = ?1 AND artifact_kind = ?2",
+                params![analysis_version, kind.as_str()],
+                analysis_artifact_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read analysis artifact", error))?;
+        if let Some(record) = &record {
+            record.validate()?;
+            if record.artifact.kind() != kind || record.analysis_version != analysis_version {
+                return Err(CoreError::new(
+                    ErrorCode::Database,
+                    "analysis artifact row kind/version does not match its payload",
+                ));
+            }
+        }
+        Ok(record)
+    }
+
+    fn list_analysis_artifacts(&mut self) -> CoreResult<Vec<AnalysisArtifactRecord>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT analysis_version, artifact_kind, artifact_json, created_at_ms
+                 FROM analysis_artifacts
+                 ORDER BY created_at_ms, analysis_version, artifact_kind",
+            )
+            .map_err(|error| sqlite_error("prepare analysis artifact list", error))?;
+        let rows = statement
+            .query_map([], analysis_artifact_from_row)
+            .map_err(|error| sqlite_error("query analysis artifacts", error))?;
+        let mut records = Vec::new();
+        for row in rows {
+            let record = row.map_err(|error| sqlite_error("read analysis artifact row", error))?;
+            record.validate()?;
+            records.push(record);
+        }
+        Ok(records)
+    }
+
+    fn insert_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()> {
+        record.validate()?;
+        let artifact_json = encode_json(&record.artifact, "analysis artifact")?;
+        self.transaction
+            .execute(
+                "INSERT INTO analysis_artifacts
+                 (analysis_version, artifact_kind, artifact_json, created_at_ms)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    record.analysis_version.as_str(),
+                    record.artifact.kind().as_str(),
+                    artifact_json,
+                    record.created_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert analysis artifact", error))?;
         Ok(())
     }
 }

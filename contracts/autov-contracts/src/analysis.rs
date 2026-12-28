@@ -480,6 +480,92 @@ impl AnalysisArtifact {
             Self::PublishMetadataDraft(artifact) => artifact.validate(),
         }
     }
+
+    pub fn kind(&self) -> AnalysisArtifactKind {
+        match self {
+            Self::Transcript(_) => AnalysisArtifactKind::Transcript,
+            Self::ContentOutline(_) => AnalysisArtifactKind::ContentOutline,
+            Self::ClipCandidateSet(_) => AnalysisArtifactKind::ClipCandidateSet,
+            Self::ReframePlan(_) => AnalysisArtifactKind::ReframePlan,
+            Self::VisualTagSet(_) => AnalysisArtifactKind::VisualTagSet,
+            Self::PublishMetadataDraft(_) => AnalysisArtifactKind::PublishMetadataDraft,
+        }
+    }
+
+    pub fn artifact_source(&self) -> &AnalysisSourceRef {
+        match self {
+            Self::Transcript(artifact) => &artifact.source,
+            Self::ContentOutline(artifact) => &artifact.source,
+            Self::ClipCandidateSet(artifact) => &artifact.source,
+            Self::ReframePlan(artifact) => &artifact.source,
+            Self::VisualTagSet(artifact) => &artifact.source,
+            Self::PublishMetadataDraft(artifact) => &artifact.source,
+        }
+    }
+
+    pub fn artifact_analysis_version(&self) -> &str {
+        match self {
+            Self::Transcript(artifact) => &artifact.analysis_version,
+            Self::ContentOutline(artifact) => &artifact.analysis_version,
+            Self::ClipCandidateSet(artifact) => &artifact.analysis_version,
+            Self::ReframePlan(artifact) => &artifact.analysis_version,
+            Self::VisualTagSet(artifact) => &artifact.analysis_version,
+            Self::PublishMetadataDraft(artifact) => &artifact.analysis_version,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnalysisArtifactKind {
+    Transcript,
+    ContentOutline,
+    ClipCandidateSet,
+    ReframePlan,
+    VisualTagSet,
+    PublishMetadataDraft,
+}
+
+impl AnalysisArtifactKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Transcript => "transcript",
+            Self::ContentOutline => "content_outline",
+            Self::ClipCandidateSet => "clip_candidate_set",
+            Self::ReframePlan => "reframe_plan",
+            Self::VisualTagSet => "visual_tag_set",
+            Self::PublishMetadataDraft => "publish_metadata_draft",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnalysisArtifactRecord {
+    pub analysis_version: String,
+    pub source: AnalysisSourceRef,
+    pub artifact: AnalysisArtifact,
+    pub created_at_ms: i64,
+}
+
+impl AnalysisArtifactRecord {
+    pub fn validate(&self) -> CoreResult<()> {
+        non_empty(&self.analysis_version, 128, "analysis version")?;
+        if self.created_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "analysis artifact created_at_ms must be positive",
+            ));
+        }
+        self.artifact.validate()?;
+        if self.artifact.artifact_source() != &self.source
+            || self.artifact.artifact_analysis_version() != self.analysis_version
+        {
+            return Err(CoreError::validation(
+                "analysis artifact record source/version does not match its payload",
+            ));
+        }
+        Ok(())
+    }
 }
 
 fn non_empty(value: &str, max_len: usize, label: &str) -> CoreResult<()> {

@@ -73,6 +73,9 @@
       ],
       "SettingsRepository": [
         "workspace_settings"
+      ],
+      "AnalysisRepository": [
+        "analysis_artifacts"
       ]
     }
   },

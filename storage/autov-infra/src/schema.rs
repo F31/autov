@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 27;
+pub const SCHEMA_VERSION: u32 = 28;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -111,6 +111,21 @@ CREATE TABLE workspace_settings (
 );
 ";
 
+pub(crate) const MIGRATION_V27_TO_V28_SQL: &str = "
+CREATE TABLE analysis_artifacts (
+    analysis_version TEXT NOT NULL,
+    artifact_kind TEXT NOT NULL CHECK (artifact_kind IN (
+        'transcript', 'content_outline', 'clip_candidate_set',
+        'reframe_plan', 'visual_tag_set', 'publish_metadata_draft'
+    )),
+    artifact_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+    PRIMARY KEY (analysis_version, artifact_kind)
+);
+CREATE INDEX analysis_artifacts_created_idx
+    ON analysis_artifacts (created_at_ms, analysis_version, artifact_kind);
+";
+
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
@@ -155,7 +170,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("count schema tables");
-        assert_eq!(table_count, 44, "schema_migrations plus 43 active tables");
+        assert_eq!(table_count, 45, "schema_migrations plus 44 active tables");
 
         let asset_kind_column: i64 = connection
             .query_row(

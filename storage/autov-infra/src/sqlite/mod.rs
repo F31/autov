@@ -309,6 +309,18 @@ fn migrate(connection: &mut Connection) -> CoreResult<()> {
             .map_err(|error| sqlite_error("record schema migration", error))?;
         migrated_from = 27;
     }
+    if migrated_from == 27 && supported_version >= 28 {
+        transaction
+            .execute_batch(crate::schema::MIGRATION_V27_TO_V28_SQL)
+            .map_err(|error| sqlite_error("apply v27 to v28 analysis artifact migration", error))?;
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                params![28_i64, unix_time_ms()],
+            )
+            .map_err(|error| sqlite_error("record schema migration", error))?;
+        migrated_from = 28;
+    }
     if migrated_from != 0 && migrated_from != supported_version {
         return Err(CoreError::new(
             ErrorCode::UnsupportedSchemaVersion,

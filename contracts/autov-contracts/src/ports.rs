@@ -1,3 +1,4 @@
+use crate::analysis::{AnalysisArtifactKind, AnalysisArtifactRecord};
 use crate::capability::{
     CapabilityRegistrySnapshot, LocalImportRequest, LocalImportResult, MediaComposeRequest,
     MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames,
@@ -111,6 +112,7 @@ pub trait Repositories {
     fn render_cache(&mut self) -> &mut dyn SegmentCacheRepository;
     fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository;
     fn settings(&mut self) -> &mut dyn SettingsRepository;
+    fn analysis(&mut self) -> &mut dyn AnalysisRepository;
 }
 
 pub trait UnitOfWork {
@@ -129,6 +131,16 @@ pub trait SettingsRepository {
         settings: &WorkspaceSettings,
         updated_at_ms: i64,
     ) -> CoreResult<()>;
+}
+
+pub trait AnalysisRepository {
+    fn get_analysis_artifact(
+        &mut self,
+        analysis_version: &str,
+        kind: AnalysisArtifactKind,
+    ) -> CoreResult<Option<AnalysisArtifactRecord>>;
+    fn list_analysis_artifacts(&mut self) -> CoreResult<Vec<AnalysisArtifactRecord>>;
+    fn insert_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()>;
 }
 
 pub trait ProjectRepository {
