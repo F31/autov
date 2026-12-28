@@ -1237,6 +1237,38 @@ pub fn evaluate_quality_check_report(
     })
 }
 
+pub fn merge_quality_check_report(
+    snapshot: &mut CheckSnapshot,
+    report: &QualityCheckReport,
+) -> CoreResult<()> {
+    for issue in &report.issues {
+        if !snapshot
+            .issues
+            .iter()
+            .any(|existing| existing.issue_id == issue.issue_id)
+        {
+            snapshot.issues.push(issue.clone());
+        }
+    }
+    snapshot.issues.sort_by(|left, right| left.issue_id.cmp(&right.issue_id));
+    snapshot
+        .issues
+        .dedup_by(|left, right| left.issue_id == right.issue_id);
+    snapshot.counts = count_issues(&snapshot.issues);
+    for status in &mut snapshot.scopes {
+        status.issue_count = match status.scope {
+            CheckScope::Drafts => snapshot.draft_issues.len() as u32,
+            scope => snapshot
+                .issues
+                .iter()
+                .filter(|issue| issue.scope == scope)
+                .count() as u32,
+        };
+    }
+    snapshot.passed = snapshot.complete && snapshot.counts.blocking == 0;
+    Ok(())
+}
+
 #[derive(Serialize)]
 struct CheckDigest<'a> {
     rule_set_version: &'a str,

@@ -1,4 +1,7 @@
-use autov_contracts::checks::{CheckIssue, CheckScope, CheckSeverity, CheckTarget};
+use autov_contracts::checks::{
+    CheckCounts, CheckCoverage, CheckIssue, CheckScope, CheckScopeStatus, CheckSeverity,
+    CheckSnapshot, CheckTarget, CHECK_RULE_SET_VERSION,
+};
 use autov_contracts::content::ContentHash;
 use autov_contracts::ids::ProjectId;
 use autov_contracts::quality_checks::{
@@ -6,6 +9,7 @@ use autov_contracts::quality_checks::{
 };
 use autov_core::checks::{
     evaluate_q0_media_checks, evaluate_q1_limited_checks, evaluate_quality_check_report,
+    merge_quality_check_report,
 };
 use std::collections::BTreeSet;
 
@@ -152,4 +156,72 @@ fn quality_report_aggregates_counts_and_blocks_on_errors() {
     assert!(valid.issues.is_empty());
     assert!(!valid.blocking);
     assert_eq!(valid.counts.total, 0);
+}
+
+fn empty_snapshot() -> CheckSnapshot {
+    let project_id = ProjectId::new("project-quality").expect("project");
+    let revision_id = autov_contracts::ids::RevisionId::new("revision-quality").expect("revision");
+    CheckSnapshot {
+        snapshot_id: "snapshot-quality".to_owned(),
+        workspace_id: autov_contracts::ids::WorkspaceId::default_workspace().expect("workspace"),
+        project_id,
+        revision_id: revision_id.clone(),
+        head_revision_id: revision_id,
+        stale: false,
+        stale_reason: None,
+        rule_set_version: CHECK_RULE_SET_VERSION.to_owned(),
+        input_digest: ContentHash::from_bytes(b"quality-snapshot"),
+        generated_at_ms: 1_000,
+        scopes: vec![
+            CheckScopeStatus {
+                scope: CheckScope::Composition,
+                coverage: CheckCoverage::Executed,
+                reason: None,
+                issue_count: 0,
+            },
+            CheckScopeStatus {
+                scope: CheckScope::Delivery,
+                coverage: CheckCoverage::Executed,
+                reason: None,
+                issue_count: 0,
+            },
+        ],
+        issues: Vec::new(),
+        counts: CheckCounts::default(),
+        draft_issues: Vec::new(),
+        draft_counts: CheckCounts::default(),
+        complete: true,
+        passed: true,
+    }
+}
+
+#[test]
+fn merged_quality_issues_block_and_a_fresh_post_fix_snapshot_recovers() {
+    let report = evaluate_quality_check_report(&EvaluateQualityChecksRequest {
+        q0: Vec::new(),
+        q1: vec![Q1LimitedCheckInput {
+            target: target(),
+            evidence_refs: Vec::new(),
+            missing_fonts: Vec::new(),
+            overflow_objects: Vec::new(),
+            occlusion_risks: Vec::new(),
+            missing_items: vec!["asset-1".to_owned()],
+            unresolved_parameters: Vec::new(),
+        }],
+    })
+    .expect("report");
+    let mut snapshot = empty_snapshot();
+    merge_quality_check_report(&mut snapshot, &report).expect("merge");
+    assert!(!snapshot.passed);
+    assert_eq!(snapshot.counts.blocking, 1);
+    assert_eq!(snapshot.scopes[0].issue_count, 1);
+    let mut fixed = empty_snapshot();
+    let clean = evaluate_quality_check_report(&EvaluateQualityChecksRequest {
+        q0: Vec::new(),
+        q1: Vec::new(),
+    })
+    .expect("clean report");
+    merge_quality_check_report(&mut fixed, &clean).expect("merge clean");
+    assert!(fixed.passed);
+    assert_eq!(fixed.counts.total, 0);
 }
