@@ -5,9 +5,13 @@ use autov_contracts::analysis::{
     ClipCandidate, ClipCandidateSet, GenerateClipCandidatesRequest, RegisterAuthorSubtitleRequest,
     TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
 };
+use autov_contracts::analysis::{
+    NormalizedRect as AnalysisNormalizedRect, ReframeAspect, VisualContentKind,
+};
 use autov_contracts::analysis_chunks::{
     AnalysisCoverageStatus, ChunkCheckpoint, PlanAnalysisChunksRequest,
 };
+use autov_contracts::analysis_reframe::{BuildReframePlansRequest, KeyContentRegion};
 use autov_contracts::analysis_subtitles::SubtitleFormat;
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
@@ -1189,6 +1193,45 @@ fn chunk_plan_checkpoint_host_api_resumes_to_final_coverage(
     }) {
         HostResponse::AnalysisChunkPlan(Some(found)) => assert_eq!(found, plan),
         other => panic!("chunk plan readback failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn build_reframe_plans_host_api_returns_two_aspects_preserving_key_content(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("reframe-api")?;
+    let service = service(&workspace);
+    let request = BuildReframePlansRequest {
+        source: AnalysisSourceRef {
+            asset_id: AssetId::new("asset-reframe-api")?,
+            content_hash: ContentHash::from_bytes(b"source-reframe-api"),
+        },
+        analysis_version: "reframe-api-1".to_owned(),
+        source_width: 1_920,
+        source_height: 1_080,
+        key_content_regions: vec![KeyContentRegion {
+            kind: VisualContentKind::Person,
+            rect: AnalysisNormalizedRect {
+                x: 0.4,
+                y: 0.1,
+                width: 0.2,
+                height: 0.8,
+            },
+            label: "presenter".to_owned(),
+        }],
+    };
+    match service.handle(HostRequest::BuildReframePlans(request)) {
+        HostResponse::ReframePlans(set) => {
+            set.validate()?;
+            assert_eq!(set.plans.len(), 2);
+            assert_eq!(set.plans[0].aspect, ReframeAspect::Landscape16x9);
+            assert_eq!(set.plans[1].aspect, ReframeAspect::Portrait9x16);
+            assert_eq!(set.plans[0].analysis_version, "reframe-api-1");
+            assert_eq!(set.plans[1].analysis_version, "reframe-api-1");
+            assert!(set.plans[1].crop.width < set.plans[0].crop.width);
+        }
+        other => panic!("reframe plan set failed: {other:?}"),
     }
     Ok(())
 }

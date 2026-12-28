@@ -13,6 +13,57 @@ pub struct KeyContentRegion {
     pub label: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReframePlanSet {
+    pub source: AnalysisSourceRef,
+    pub analysis_version: String,
+    pub key_content_regions: Vec<KeyContentRegion>,
+    pub plans: Vec<ReframePlan>,
+}
+
+impl ReframePlanSet {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.analysis_version.trim().is_empty() || self.plans.is_empty() {
+            return Err(CoreError::validation(
+                "reframe plan set requires version and at least one plan",
+            ));
+        }
+        let mut aspects = std::collections::BTreeSet::new();
+        for region in &self.key_content_regions {
+            region.validate()?;
+        }
+        for plan in &self.plans {
+            plan.validate()?;
+            if plan.source != self.source || plan.analysis_version != self.analysis_version {
+                return Err(CoreError::validation(
+                    "reframe plan set source/version must match every plan",
+                ));
+            }
+            if !aspects.insert(match plan.aspect {
+                ReframeAspect::Landscape16x9 => "landscape_16x9",
+                ReframeAspect::Portrait9x16 => "portrait_9x16",
+            }) {
+                return Err(CoreError::validation(
+                    "reframe plan set aspects must be unique",
+                ));
+            }
+            plan.validate_key_content(&self.key_content_regions)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildReframePlansRequest {
+    pub source: AnalysisSourceRef,
+    pub analysis_version: String,
+    pub source_width: u32,
+    pub source_height: u32,
+    pub key_content_regions: Vec<KeyContentRegion>,
+}
+
 impl KeyContentRegion {
     pub fn validate(&self) -> CoreResult<()> {
         self.rect.validate()?;
@@ -199,4 +250,22 @@ pub fn build_multi_aspect_reframe_plans(
             regions,
         )?,
     ])
+}
+
+pub fn build_reframe_plan_set(request: &BuildReframePlansRequest) -> CoreResult<ReframePlanSet> {
+    let plans = build_multi_aspect_reframe_plans(
+        request.source.clone(),
+        &request.analysis_version,
+        request.source_width,
+        request.source_height,
+        &request.key_content_regions,
+    )?;
+    let set = ReframePlanSet {
+        source: request.source.clone(),
+        analysis_version: request.analysis_version.clone(),
+        key_content_regions: request.key_content_regions.clone(),
+        plans,
+    };
+    set.validate()?;
+    Ok(set)
 }

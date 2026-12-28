@@ -1306,6 +1306,9 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::BuildReframePlans(request) => Ok(HostResponse::ReframePlans(
+                autov_contracts::analysis_reframe::build_reframe_plan_set(&request)?,
+            )),
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
