@@ -54,6 +54,7 @@ pub mod project;
 pub mod project_backup;
 pub mod project_cards;
 pub mod proposal;
+pub mod publish_kit;
 pub mod quality_checks;
 pub mod scenario_kit;
 pub mod semantic;
