@@ -16,6 +16,7 @@ pub mod composition_dsl;
 pub mod content_library;
 pub mod content_refs;
 pub mod delivery;
+pub mod delivery_profile;
 pub mod draft;
 pub mod editor;
 pub mod events;

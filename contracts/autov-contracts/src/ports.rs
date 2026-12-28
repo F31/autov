@@ -15,6 +15,7 @@ use crate::content_library::{
     AssetAccess, AssetReferencePurpose, ProjectAssetReference, StoredAssetReferenceRequest,
 };
 use crate::delivery::{AcceptanceReport, ExportReceipt};
+use crate::delivery_profile::{DeliveryProfile, DeliveryRevision};
 use crate::document_content::{DocumentContentKind, DocumentContentReport};
 use crate::draft::{DraftKind, EditingDraft, StoredDraftRequest};
 use crate::editor::ProjectResumePosition;
@@ -485,6 +486,27 @@ pub trait DeliveryRepository {
     fn list_export_receipts(&mut self, job_id: &JobId) -> CoreResult<Vec<ExportReceipt>>;
     fn list_acceptance_reports(&mut self) -> CoreResult<Vec<AcceptanceReport>>;
     fn list_all_export_receipts(&mut self) -> CoreResult<Vec<ExportReceipt>>;
+    fn get_delivery_profile(
+        &mut self,
+        profile_id: &str,
+        version: &str,
+    ) -> CoreResult<Option<DeliveryProfile>>;
+    fn insert_delivery_profile(
+        &mut self,
+        profile: &DeliveryProfile,
+        now_ms: i64,
+    ) -> CoreResult<ContentHash>;
+    fn get_delivery_revision(
+        &mut self,
+        delivery_revision_id: &str,
+    ) -> CoreResult<Option<DeliveryRevision>>;
+    fn insert_delivery_revision(&mut self, revision: &DeliveryRevision) -> CoreResult<()>;
+    fn update_delivery_revision(&mut self, revision: &DeliveryRevision) -> CoreResult<()>;
+    fn list_delivery_revisions(
+        &mut self,
+        project_id: &ProjectId,
+        revision_id: &RevisionId,
+    ) -> CoreResult<Vec<DeliveryRevision>>;
 }
 
 pub trait CapabilityRepository {

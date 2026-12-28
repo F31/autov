@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 29;
+pub const SCHEMA_VERSION: u32 = 30;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -141,6 +141,29 @@ CREATE TABLE analysis_chunk_checkpoints (
 );
 ";
 
+pub(crate) const MIGRATION_V29_TO_V30_SQL: &str = "
+CREATE TABLE delivery_profiles (
+    profile_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    profile_hash TEXT NOT NULL UNIQUE CHECK (length(profile_hash) = 64),
+    profile_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+    PRIMARY KEY (profile_id, version)
+);
+CREATE TABLE delivery_revisions (
+    delivery_revision_id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL,
+    revision_id TEXT NOT NULL,
+    profile_id TEXT NOT NULL,
+    profile_version TEXT NOT NULL,
+    revision_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= created_at_ms)
+);
+CREATE INDEX delivery_revisions_revision_idx
+    ON delivery_revisions (project_id, revision_id, created_at_ms, delivery_revision_id);
+";
+
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
@@ -185,7 +208,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("count schema tables");
-        assert_eq!(table_count, 47, "schema_migrations plus 46 active tables");
+        assert_eq!(table_count, 49, "schema_migrations plus 48 active tables");
 
         let asset_kind_column: i64 = connection
             .query_row(

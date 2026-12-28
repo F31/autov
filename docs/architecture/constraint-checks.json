@@ -56,7 +56,9 @@
       ],
       "DeliveryRepository": [
         "delivery_acceptance_reports",
-        "delivery_export_receipts"
+        "delivery_export_receipts",
+        "delivery_profiles",
+        "delivery_revisions"
       ],
       "CapabilityRepository": [
         "capability_registry_snapshots"

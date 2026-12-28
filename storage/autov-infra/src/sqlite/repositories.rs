@@ -28,6 +28,7 @@ use autov_contracts::content_library::{
     StoredAssetReferenceRequest,
 };
 use autov_contracts::delivery::{AcceptanceReport, ExportReceipt};
+use autov_contracts::delivery_profile::{DeliveryProfile, DeliveryRevision};
 use autov_contracts::draft::{DraftKind, DraftTarget, EditingDraft, StoredDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, ProjectResumePosition};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -3909,6 +3910,174 @@ impl DeliveryRepository for SqliteRepositories<'_, '_> {
             receipts.push(receipt);
         }
         Ok(receipts)
+    }
+
+    fn get_delivery_profile(
+        &mut self,
+        profile_id: &str,
+        version: &str,
+    ) -> CoreResult<Option<DeliveryProfile>> {
+        let profile = self
+            .transaction
+            .query_row(
+                "SELECT profile_json FROM delivery_profiles
+                 WHERE profile_id = ?1 AND version = ?2",
+                params![profile_id, version],
+                |row| parse_stored_json::<DeliveryProfile>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read delivery profile", error))?;
+        if let Some(profile) = &profile {
+            profile.validate()?;
+            if profile.profile_id != profile_id || profile.version != version {
+                return Err(CoreError::new(
+                    ErrorCode::Database,
+                    "delivery profile row id/version does not match its payload",
+                ));
+            }
+        }
+        Ok(profile)
+    }
+
+    fn insert_delivery_profile(
+        &mut self,
+        profile: &DeliveryProfile,
+        now_ms: i64,
+    ) -> CoreResult<ContentHash> {
+        profile.validate()?;
+        if now_ms <= 0 {
+            return Err(CoreError::validation(
+                "delivery profile creation time must be positive",
+            ));
+        }
+        let hash = profile.content_hash()?;
+        if let Some(existing) = self.get_delivery_profile(&profile.profile_id, &profile.version)? {
+            if existing == *profile {
+                return Ok(hash);
+            }
+            return Err(CoreError::new(
+                ErrorCode::AlreadyExists,
+                "delivery profile already exists with different content",
+            ));
+        }
+        let profile_json = encode_json(profile, "delivery profile")?;
+        self.transaction
+            .execute(
+                "INSERT INTO delivery_profiles
+                    (profile_id, version, profile_hash, profile_json, created_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    profile.profile_id.as_str(),
+                    profile.version.as_str(),
+                    hash.as_str(),
+                    profile_json,
+                    now_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert delivery profile", error))?;
+        Ok(hash)
+    }
+
+    fn get_delivery_revision(
+        &mut self,
+        delivery_revision_id: &str,
+    ) -> CoreResult<Option<DeliveryRevision>> {
+        let revision = self
+            .transaction
+            .query_row(
+                "SELECT revision_json FROM delivery_revisions
+                 WHERE delivery_revision_id = ?1",
+                params![delivery_revision_id],
+                |row| parse_stored_json::<DeliveryRevision>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read delivery revision", error))?;
+        if let Some(revision) = &revision {
+            revision.validate()?;
+            if revision.delivery_revision_id != delivery_revision_id {
+                return Err(CoreError::new(
+                    ErrorCode::Database,
+                    "delivery revision row id does not match its payload",
+                ));
+            }
+        }
+        Ok(revision)
+    }
+
+    fn insert_delivery_revision(&mut self, revision: &DeliveryRevision) -> CoreResult<()> {
+        revision.validate()?;
+        let revision_json = encode_json(revision, "delivery revision")?;
+        self.transaction
+            .execute(
+                "INSERT INTO delivery_revisions
+                    (delivery_revision_id, project_id, revision_id, profile_id,
+                     profile_version, revision_json, created_at_ms, updated_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    revision.delivery_revision_id.as_str(),
+                    revision.project_id.as_str(),
+                    revision.revision_id.as_str(),
+                    revision.profile_id.as_str(),
+                    revision.profile_version.as_str(),
+                    revision_json,
+                    revision.created_at_ms,
+                    revision.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert delivery revision", error))?;
+        Ok(())
+    }
+
+    fn update_delivery_revision(&mut self, revision: &DeliveryRevision) -> CoreResult<()> {
+        revision.validate()?;
+        let revision_json = encode_json(revision, "delivery revision")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE delivery_revisions
+                 SET revision_json = ?1, updated_at_ms = ?2
+                 WHERE delivery_revision_id = ?3",
+                params![
+                    revision_json,
+                    revision.updated_at_ms,
+                    revision.delivery_revision_id.as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("update delivery revision", error))?;
+        if updated == 0 {
+            return Err(CoreError::not_found(format!(
+                "delivery revision {} does not exist",
+                revision.delivery_revision_id
+            )));
+        }
+        Ok(())
+    }
+
+    fn list_delivery_revisions(
+        &mut self,
+        project_id: &ProjectId,
+        revision_id: &RevisionId,
+    ) -> CoreResult<Vec<DeliveryRevision>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT revision_json FROM delivery_revisions
+                 WHERE project_id = ?1 AND revision_id = ?2
+                 ORDER BY created_at_ms, delivery_revision_id",
+            )
+            .map_err(|error| sqlite_error("prepare delivery revision list", error))?;
+        let rows = statement
+            .query_map(params![project_id.as_str(), revision_id.as_str()], |row| {
+                parse_stored_json::<DeliveryRevision>(row.get(0)?, 0)
+            })
+            .map_err(|error| sqlite_error("query delivery revisions", error))?;
+        let mut revisions = Vec::new();
+        for row in rows {
+            let revision = row.map_err(|error| sqlite_error("read delivery revision", error))?;
+            revision.validate()?;
+            revisions.push(revision);
+        }
+        Ok(revisions)
     }
 }
 

@@ -569,6 +569,28 @@ CREATE TABLE analysis_chunk_checkpoints (
     PRIMARY KEY (analysis_version, chunk_index)
 );
 
+CREATE TABLE delivery_profiles (
+    profile_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    profile_hash TEXT NOT NULL UNIQUE CHECK (length(profile_hash) = 64),
+    profile_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+    PRIMARY KEY (profile_id, version)
+);
+
+CREATE TABLE delivery_revisions (
+    delivery_revision_id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL,
+    revision_id TEXT NOT NULL,
+    profile_id TEXT NOT NULL,
+    profile_version TEXT NOT NULL,
+    revision_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= created_at_ms)
+);
+CREATE INDEX delivery_revisions_revision_idx
+    ON delivery_revisions (project_id, revision_id, created_at_ms, delivery_revision_id);
+
 CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
     pack_id TEXT NOT NULL,
