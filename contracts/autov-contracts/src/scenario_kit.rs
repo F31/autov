@@ -178,4 +178,34 @@ impl ScenarioKitManifest {
         self.validate()?;
         ContentHash::new(canonical_hash(self)?)
     }
+
+    pub fn validate_readiness(&self) -> CoreResult<()> {
+        self.validate()?;
+        if self.components.is_empty() {
+            return Err(CoreError::validation(
+                "scenario kit readiness requires at least one bounded component",
+            ));
+        }
+        if self.recipes.is_empty() {
+            return Err(CoreError::validation(
+                "scenario kit readiness requires at least one fixed recipe",
+            ));
+        }
+        if self.skills.is_empty() {
+            return Err(CoreError::validation(
+                "scenario kit readiness requires a reviewed skill/playbook",
+            ));
+        }
+        if self.review_rule_refs.is_empty() {
+            return Err(CoreError::validation(
+                "scenario kit readiness requires check rule references",
+            ));
+        }
+        if self.examples.is_empty() {
+            return Err(CoreError::validation(
+                "scenario kit readiness requires at least one example asset",
+            ));
+        }
+        Ok(())
+    }
 }
