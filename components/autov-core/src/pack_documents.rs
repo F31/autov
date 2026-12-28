@@ -5,13 +5,14 @@ use crate::project::{ensure_project_writable, record_content_usage};
 use crate::transaction::within_transaction;
 use autov_contracts::brand_pack::BrandPackManifest;
 use autov_contracts::canonical::canonical_hash;
-use autov_contracts::content::ContentHash;
+use autov_contracts::content::{ContentHash, KnowledgeStatus};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{PackId, ProjectId, RevisionId};
 use autov_contracts::pack_document::{
     PackDocumentKind, PackDocumentPin, RegisteredPackDocument, UpgradePackRequest,
     UpgradePackResult,
 };
+use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::ports::{StoredIdempotency, UnitOfWork};
 use autov_contracts::project::{validate_idempotency_key, Revision};
 use autov_contracts::scenario_kit::ScenarioKitManifest;
@@ -90,6 +91,83 @@ pub fn validate_scenario_kit_example_assets(
                 return Err(CoreError::validation(format!(
                     "scenario kit example asset {} rights are not granted for use",
                     example.asset_id
+                )));
+            }
+        }
+        Ok(())
+    })
+}
+
+pub fn validate_scenario_kit_references(
+    uow: &mut dyn UnitOfWork,
+    kit: &ScenarioKitManifest,
+) -> CoreResult<()> {
+    kit.validate_readiness()?;
+    within_transaction(uow, |repositories| {
+        for template in &kit.templates {
+            if repositories
+                .content()
+                .get_pack_document(
+                    PackDocumentKind::Template,
+                    &template.pack_id,
+                    &template.version,
+                )?
+                .is_none()
+            {
+                return Err(CoreError::not_found(format!(
+                    "scenario kit template pack {}@{} was not found",
+                    template.pack_id, template.version
+                )));
+            }
+        }
+        for component in &kit.components {
+            let pack = repositories
+                .content()
+                .get_component_pack(&component.pack_id, &component.version)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "scenario kit component pack {}@{} was not found",
+                        component.pack_id, component.version
+                    ))
+                })?;
+            if pack.lifecycle_state != CapabilityPackLifecycleState::Enabled {
+                return Err(CoreError::validation(format!(
+                    "scenario kit component pack {}@{} is not enabled",
+                    component.pack_id, component.version
+                )));
+            }
+        }
+        for skill in &kit.skills {
+            let record = repositories
+                .content()
+                .get_host_skill(&skill.skill_id, &skill.version)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "scenario kit host skill {}@{} was not found",
+                        skill.skill_id, skill.version
+                    ))
+                })?;
+            if record.state != CapabilityPackLifecycleState::Enabled {
+                return Err(CoreError::validation(format!(
+                    "scenario kit host skill {}@{} is not enabled",
+                    skill.skill_id, skill.version
+                )));
+            }
+        }
+        for knowledge_id in kit.knowledge_refs.iter().chain(kit.review_rule_refs.iter()) {
+            let entry = repositories
+                .content()
+                .get_knowledge_entry(knowledge_id)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "scenario kit knowledge/review entry {} was not found",
+                        knowledge_id
+                    ))
+                })?;
+            if entry.status != KnowledgeStatus::Reviewed {
+                return Err(CoreError::validation(format!(
+                    "scenario kit knowledge/review entry {} is not reviewed",
+                    knowledge_id
                 )));
             }
         }

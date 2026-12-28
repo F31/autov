@@ -9,7 +9,9 @@ use autov_contracts::scenario_kit::{
     ComponentPackPin, RecipePackRef, ScenarioKitManifest, SkillPackRef, SCENARIO_KIT_SCHEMA_VERSION,
 };
 use autov_contracts::template_pack::TemplatePackPin;
-use autov_core::pack_documents::validate_scenario_kit_example_assets;
+use autov_core::pack_documents::{
+    validate_scenario_kit_example_assets, validate_scenario_kit_references,
+};
 use autov_infra::SqliteUnitOfWork;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -108,5 +110,17 @@ fn scenario_kit_example_assets_must_exist_match_hash_and_have_granted_use(
             .code,
         ErrorCode::ValidationFailed
     );
+    Ok(())
+}
+
+#[test]
+fn scenario_kit_references_must_exist_before_a_kit_is_ready(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("scenario-references")?;
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let kit = kit(ContentHash::from_bytes(b"example asset"));
+    let error = validate_scenario_kit_references(&mut uow, &kit)
+        .expect_err("unregistered template/component/skill/knowledge refs must reject");
+    assert_eq!(error.code, ErrorCode::NotFound);
     Ok(())
 }
