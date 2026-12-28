@@ -2905,7 +2905,7 @@ test("stage canvas drags the selected overlay layer in canvas units and suppress
   const document = { createElement: (tag) => new Button(tag) };
   const drags = [];
   let selected = null;
-  const [toolbar, stage] = renderStageCanvas({
+  const [, stage] = renderStageCanvas({
     document,
     copy: (key, values = {}) => `${key}:${values.id ?? ""}`,
     view: "animation",

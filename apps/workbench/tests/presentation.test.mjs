@@ -19,7 +19,6 @@ import {
   trackDisplayLabel
 } from "../src/presentation.mjs";
 
-const zh = (key, params) => t("zh-CN", key, params);
 const en = (key, params) => t("en", key, params);
 const fixed = (ticks) => ({ kind: "fixed", duration: { ticks, timebase_num: 1, timebase_den: 1 } });
 

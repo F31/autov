@@ -13,7 +13,7 @@ const DELIVERY_TONES = Object.freeze({ accepted: "ok", ready_for_review: "warn",
 export function renderDeliveryPage({
   document,
   copy,
-  statusMessage,
+  statusMessage: _statusMessage,
   pageProject,
   scope,
   filter,

@@ -20,7 +20,7 @@ export function createDraftsController({
   storage,
   render,
   getContext,
-  isCurrentResponse,
+  isCurrentResponse: _isCurrentResponse,
   requestNonce,
   readRecoveryCopy,
   writeRecoveryCopy,

@@ -8,7 +8,7 @@ import { formatTimecode } from "./presentation.mjs";
 export function createPlaybackController({
   getPlayheadMs,
   setPlayheadMs,
-  copy,
+  copy: _copy,
   render,
   setIntervalImpl = globalThis.setInterval,
   clearIntervalImpl = globalThis.clearInterval,

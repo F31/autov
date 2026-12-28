@@ -139,7 +139,7 @@ export function renderScriptWorkspace({
   onSelectedFrameError = null,
   canvasSpec = null,
   checks = null,
-  onOpenAnimation = () => {},
+  onOpenAnimation: _onOpenAnimation = () => {},
   onSelectScene,
   onAddScene = () => {}
 }) {

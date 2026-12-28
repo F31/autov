@@ -2,7 +2,6 @@ import { element } from "../dom.mjs";
 import { aspectRatioLabel } from "../presentation.mjs";
 
 const DEFAULT_CANVAS_WIDTH = 1920;
-const DEFAULT_CANVAS_HEIGHT = 1080;
 
 function formatNumber(value) {
   return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4)));
@@ -22,7 +21,7 @@ function formatNumber(value) {
 export function renderStageCanvas({
   document,
   copy,
-  view,
+  view: _view,
   canvasSpec,
   selection,
   selectedScene,

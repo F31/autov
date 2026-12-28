@@ -231,7 +231,6 @@ export function appendCandidatePanel(parent, {
   document,
   copy,
   markFocusable,
-  statusMessage,
   commandsJson,
   preview,
   previewCommands = [],
