@@ -153,6 +153,69 @@ pub fn redact_diagnostic_text(text: &str, sensitive_values: &[&str]) -> String {
         .collect()
 }
 
+pub const DIAGNOSTIC_BUNDLE_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DiagnosticBundle {
+    pub schema_version: u32,
+    pub generated_at_ms: i64,
+    pub redacted_by_default: bool,
+    pub telemetry_enabled: bool,
+    pub remote_providers_enabled: bool,
+    pub background_analysis_enabled: bool,
+    pub model_connection_configured: bool,
+    pub capability_pack_dir_count: usize,
+    pub entries: Vec<String>,
+}
+
+impl DiagnosticBundle {
+    pub fn new(
+        settings: WorkspaceSettings,
+        generated_at_ms: i64,
+        entries: &[String],
+        sensitive_values: &[&str],
+    ) -> CoreResult<Self> {
+        if generated_at_ms <= 0 {
+            return Err(CoreError::validation(
+                "diagnostic bundle generation time must be positive",
+            ));
+        }
+        settings.validate()?;
+        let entries = entries
+            .iter()
+            .map(|entry| {
+                if settings.diagnostics.include_local_paths {
+                    redact_secrets_only(entry, sensitive_values)
+                } else {
+                    redact_diagnostic_text(entry, sensitive_values)
+                }
+            })
+            .collect();
+        Ok(Self {
+            schema_version: DIAGNOSTIC_BUNDLE_SCHEMA_VERSION,
+            generated_at_ms,
+            redacted_by_default: true,
+            telemetry_enabled: settings.privacy.telemetry_enabled,
+            remote_providers_enabled: settings.privacy.remote_providers_enabled,
+            background_analysis_enabled: settings.effective_background_analysis_enabled(),
+            model_connection_configured: settings.effective_model_connection_enabled(),
+            capability_pack_dir_count: settings.capability_pack_dirs.len(),
+            entries,
+        })
+    }
+}
+
+fn redact_secrets_only(text: &str, sensitive_values: &[&str]) -> String {
+    let mut redacted = text.to_owned();
+    for secret in sensitive_values {
+        if secret.len() >= 3 {
+            redacted = redacted.replace(secret, "<redacted>");
+        }
+    }
+    redacted
+}
+
 fn looks_like_local_path(token: &str) -> bool {
     let token = token.trim_matches(|c: char| {
         matches!(

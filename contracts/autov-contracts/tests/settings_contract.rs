@@ -1,5 +1,7 @@
 use autov_contracts::error::ErrorCode;
-use autov_contracts::settings::{redact_diagnostic_text, WorkspaceSettings};
+use autov_contracts::settings::{
+    redact_diagnostic_text, DiagnosticBundle, WorkspaceSettings, DIAGNOSTIC_BUNDLE_SCHEMA_VERSION,
+};
 
 #[test]
 fn workspace_settings_defaults_are_privacy_safe_and_valid() {
@@ -64,4 +66,23 @@ fn diagnostic_text_redacts_secrets_and_local_paths_by_default() {
     assert!(redacted.contains("<redacted-path>"));
     assert!(redacted.contains("<redacted>"));
     assert!(redacted.contains("failed"));
+}
+
+#[test]
+fn diagnostic_bundle_redacts_local_paths_and_secrets_by_default() {
+    let mut settings = WorkspaceSettings::default();
+    settings.paths.cache_dir = Some("C:\\Users\\bob\\cache".to_owned());
+    let entries = vec!["cache at C:\\Users\\bob\\autov with token super-secret".to_owned()];
+    let bundle =
+        DiagnosticBundle::new(settings, 1_000, &entries, &["super-secret"]).expect("bundle");
+    assert_eq!(bundle.schema_version, DIAGNOSTIC_BUNDLE_SCHEMA_VERSION);
+    assert!(bundle.redacted_by_default);
+    assert!(!bundle.entries[0].contains("bob"));
+    assert!(!bundle.entries[0].contains("super-secret"));
+    let json = serde_json::to_string(&bundle).expect("serialize");
+    assert!(!json.contains("bob"));
+    assert!(!json.contains("super-secret"));
+    let error = DiagnosticBundle::new(WorkspaceSettings::default(), 0, &[], &[])
+        .expect_err("non-positive generated time rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
 }

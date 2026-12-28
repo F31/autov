@@ -26,7 +26,7 @@ use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::pack_lifecycle::{CapabilityPackLifecycleState, HostSkillInstallRecord};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
-use autov_contracts::settings::WorkspaceSettings;
+use autov_contracts::settings::{DiagnosticBundle, WorkspaceSettings};
 use autov_core::plan::required_authorization_actions;
 use autov_kernel::HostClient;
 use std::collections::{BTreeMap, BTreeSet};
@@ -73,6 +73,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("host-skill-state") => host_skill_state(&mut client, &parsed),
         Some("settings-show") => settings_show(&mut client),
         Some("settings-set") => settings_set(&mut client, &parsed),
+        Some("settings-diagnostics") => settings_diagnostics(&mut client, &parsed),
         Some("pack-document-register") => pack_document_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("content-protect") => content_protect(&mut client, &parsed),
@@ -770,6 +771,49 @@ fn settings_set(
     }
 }
 
+fn settings_diagnostics(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let output = required(parsed, "--output")?.to_owned();
+    let settings = match client.request(&HostRequest::GetWorkspaceSettings)? {
+        HostResponse::WorkspaceSettings(settings) => settings,
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            return Ok(ExitCode::FAILURE);
+        }
+        other => return Err(format!("unexpected settings diagnostics response: {other:?}").into()),
+    };
+    let entries = vec![
+        "workspace settings validated".to_owned(),
+        format!(
+            "configured cache dir: {}",
+            settings.paths.cache_dir.as_deref().unwrap_or("<unset>")
+        ),
+        format!(
+            "configured model dir: {}",
+            settings.paths.model_dir.as_deref().unwrap_or("<unset>")
+        ),
+        format!(
+            "model connection configured: {}",
+            settings.effective_model_connection_enabled()
+        ),
+        format!(
+            "capability pack dirs: {}",
+            settings.capability_pack_dirs.join(", ")
+        ),
+    ];
+    let generated_at_ms = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())
+        .map_err(|_| "system clock is out of range for diagnostic bundle")?;
+    let bundle = DiagnosticBundle::new(settings, generated_at_ms, &entries, &[])?;
+    std::fs::write(&output, serde_json::to_vec_pretty(&bundle)?)?;
+    println!(
+        "Diagnostic bundle written: {output} redacted_by_default={}",
+        bundle.redacted_by_default
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
 fn content_gc(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1089,6 +1133,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--license-file",
                 "--sbom-file",
                 "--file",
+                "--output",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
@@ -1142,6 +1187,7 @@ fn print_help() {
                  --state <enabled|disabled|uninstalled>\n\
            settings-show\n\
            settings-set --file <workspace-settings.json>\n\
+           settings-diagnostics --output <diagnostic-bundle.json>\n\
            pack-document-register --kind <template|brand|scenario-kit> \\\n\
                  --path <pack-document.json> --review-ref <reference>\n\
            knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
