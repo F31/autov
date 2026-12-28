@@ -45,6 +45,31 @@ pub struct ContextCandidate {
     pub priority: u8,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildContextBundleRequest {
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub token_budget: u32,
+    pub candidates: Vec<ContextCandidate>,
+}
+
+impl BuildContextBundleRequest {
+    pub fn build(&self) -> CoreResult<ContextBundle> {
+        if self.candidates.len() > 10_000 {
+            return Err(CoreError::validation(
+                "context bundle candidate count exceeds 10000",
+            ));
+        }
+        build_context_bundle(
+            self.project_id.clone(),
+            self.revision_id.clone(),
+            self.token_budget,
+            self.candidates.clone(),
+        )
+    }
+}
+
 impl ContextCandidate {
     pub fn validate(&self) -> CoreResult<()> {
         if self.item_id.trim().is_empty()

@@ -1312,6 +1312,9 @@ impl HostService {
             HostRequest::EvaluateQualityChecks(request) => Ok(HostResponse::QualityChecks(
                 checks::evaluate_quality_check_report(&request)?,
             )),
+            HostRequest::BuildContextBundle(request) => {
+                Ok(HostResponse::ContextBundle(request.build()?))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(

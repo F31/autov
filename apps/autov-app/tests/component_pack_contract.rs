@@ -47,6 +47,9 @@ use autov_contracts::content::{
     DatasetValueKind, Representation, RepresentationKind, RightsRecord,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
+use autov_contracts::context_builder::{
+    BuildContextBundleRequest, ContextAuthority, ContextCandidate, ContextSourceRef,
+};
 use autov_contracts::delivery::{
     AcceptanceReport, DeliveryStatus, PolicyStatus, ReviewStatus, TechnicalStatus,
 };
@@ -442,6 +445,65 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
         stored.lifecycle_state,
         CapabilityPackLifecycleState::Uninstalled
     );
+    Ok(())
+}
+
+#[test]
+fn build_context_bundle_host_api_filters_other_projects_and_keeps_hard_constraints(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("context-bundle-host")?;
+    let service = service(&workspace);
+    let project_id = ProjectId::new("context-host-project")?;
+    let other_project = ProjectId::new("context-host-other")?;
+    let revision_id = RevisionId::new("context-host-revision")?;
+    let candidate = |id: &str, project: &ProjectId, tokens: u32, hard: bool, priority: u8| {
+        let content = format!("context-{id}");
+        ContextCandidate {
+            item_id: id.to_owned(),
+            source: ContextSourceRef {
+                source_kind: ContextAuthority::Policy,
+                source_id: format!("source-{id}"),
+                version: "1.0.0".to_owned(),
+                reason: "current project context".to_owned(),
+                content_hash: ContentHash::from_bytes(content.as_bytes()),
+                project_id: Some(project.clone()),
+            },
+            content,
+            token_count: tokens,
+            hard_constraint: hard,
+            authorized: true,
+            priority,
+        }
+    };
+    let request = BuildContextBundleRequest {
+        project_id: project_id.clone(),
+        revision_id,
+        token_budget: 40,
+        candidates: vec![
+            candidate("policy", &project_id, 20, true, 0),
+            candidate("private-other", &other_project, 10, false, 100),
+            candidate("high", &project_id, 20, false, 9),
+            candidate("low", &project_id, 10, false, 1),
+        ],
+    };
+    match service.handle(HostRequest::BuildContextBundle(request)) {
+        HostResponse::ContextBundle(bundle) => {
+            bundle.validate()?;
+            assert_eq!(bundle.used_tokens, 40);
+            assert_eq!(bundle.excluded_unauthorized_items, 1);
+            assert_eq!(bundle.omitted_authorized_items, 1);
+            assert!(bundle.truncated);
+            assert!(bundle.hard_constraints_preserved);
+            assert!(bundle.items.iter().any(|item| item.item_id == "policy"));
+            assert!(bundle.items.iter().any(|item| item.item_id == "high"));
+            assert!(!bundle
+                .items
+                .iter()
+                .any(|item| item.item_id == "private-other"));
+            assert!(!bundle.items.iter().any(|item| item.item_id == "low"));
+        }
+        other => panic!("build context bundle Host API failed: {other:?}"),
+    }
     Ok(())
 }
 

@@ -507,6 +507,7 @@ pub enum HostRequest {
     },
     BuildReframePlans(crate::analysis_reframe::BuildReframePlansRequest),
     EvaluateQualityChecks(crate::quality_checks::EvaluateQualityChecksRequest),
+    BuildContextBundle(crate::context_builder::BuildContextBundleRequest),
     SaveDeliveryProfile(crate::delivery_profile::DeliveryProfile),
     GetDeliveryProfile {
         profile_id: String,
@@ -652,6 +653,7 @@ pub enum HostResponse {
     AnalysisResume(Option<crate::analysis_chunks::AnalysisResumeReport>),
     ReframePlans(crate::analysis_reframe::ReframePlanSet),
     QualityChecks(crate::quality_checks::QualityCheckReport),
+    ContextBundle(crate::context_builder::ContextBundle),
     DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
     DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
     DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),
