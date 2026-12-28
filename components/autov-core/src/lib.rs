@@ -33,6 +33,7 @@ pub mod policy;
 pub mod project;
 pub mod project_cards;
 pub mod proposal;
+pub mod publish_kit;
 pub mod render_cache;
 pub mod retention;
 pub mod semantic_targets;
