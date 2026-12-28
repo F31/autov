@@ -4,6 +4,7 @@ use autov_contracts::ids::PackId;
 use autov_contracts::pack_lifecycle::{
     probe_capability_pack_compatibility, verify_capability_pack_release,
     CapabilityPackInstallRecord, CapabilityPackLifecycleState, CapabilityPackSupplyChain,
+    HostSkillInstallRecord,
 };
 use std::collections::BTreeSet;
 
@@ -13,6 +14,41 @@ fn supply_chain() -> CapabilityPackSupplyChain {
         license_notice: Some("notice".to_owned()),
         sbom_hash: ContentHash::from_bytes(b"sbom"),
     }
+}
+
+#[test]
+fn host_skill_install_record_uses_the_same_lifecycle() {
+    let mut skill = HostSkillInstallRecord::install(
+        "autov-video".to_owned(),
+        "1.0.0".to_owned(),
+        ContentHash::from_bytes(b"skill"),
+        supply_chain(),
+        2_000,
+    )
+    .expect("skill install");
+    assert_eq!(skill.state, CapabilityPackLifecycleState::Enabled);
+    skill
+        .transition(CapabilityPackLifecycleState::Disabled, 2_100)
+        .expect("disable skill");
+    skill
+        .transition(CapabilityPackLifecycleState::Enabled, 2_200)
+        .expect("enable skill");
+    let error = HostSkillInstallRecord::install(
+        " ".to_owned(),
+        "1.0.0".to_owned(),
+        ContentHash::from_bytes(b"skill"),
+        supply_chain(),
+        2_000,
+    )
+    .expect_err("skill id required");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    skill
+        .transition(CapabilityPackLifecycleState::Disabled, 2_300)
+        .expect("disable skill");
+    let error = skill
+        .transition(CapabilityPackLifecycleState::Enabled, 2_200)
+        .expect_err("time must not go backwards");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
 
 #[test]

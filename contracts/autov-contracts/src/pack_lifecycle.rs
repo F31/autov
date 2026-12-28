@@ -97,6 +97,62 @@ pub struct CapabilityPackInstallRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct HostSkillInstallRecord {
+    pub skill_id: String,
+    pub version: String,
+    pub content_hash: ContentHash,
+    pub supply_chain: CapabilityPackSupplyChain,
+    pub state: CapabilityPackLifecycleState,
+    pub installed_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+impl HostSkillInstallRecord {
+    pub fn install(
+        skill_id: String,
+        version: String,
+        content_hash: ContentHash,
+        supply_chain: CapabilityPackSupplyChain,
+        now_ms: i64,
+    ) -> CoreResult<Self> {
+        if skill_id.trim().is_empty()
+            || skill_id.len() > 128
+            || version.trim().is_empty()
+            || now_ms <= 0
+        {
+            return Err(CoreError::validation(
+                "host skill install requires skill id, version, and positive time",
+            ));
+        }
+        supply_chain.validate()?;
+        Ok(Self {
+            skill_id,
+            version,
+            content_hash,
+            supply_chain,
+            state: CapabilityPackLifecycleState::Enabled,
+            installed_at_ms: now_ms,
+            updated_at_ms: now_ms,
+        })
+    }
+
+    pub fn transition(
+        &mut self,
+        next: CapabilityPackLifecycleState,
+        now_ms: i64,
+    ) -> CoreResult<()> {
+        if now_ms < self.updated_at_ms {
+            return Err(CoreError::validation(
+                "host skill transition time must not go backwards",
+            ));
+        }
+        self.state = transition_capability_pack_lifecycle(self.state, next)?;
+        self.updated_at_ms = now_ms;
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CapabilityPackCompatibilityReport {
     pub compatible: bool,
     pub missing_features: BTreeSet<String>,
