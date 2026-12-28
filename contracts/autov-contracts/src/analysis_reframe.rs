@@ -64,6 +64,80 @@ pub struct BuildReframePlansRequest {
     pub key_content_regions: Vec<KeyContentRegion>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReframeDeliveryStatus {
+    Pending,
+    Succeeded,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReframeDeliveryVariant {
+    pub variant_id: String,
+    pub plan: ReframePlan,
+    pub status: ReframeDeliveryStatus,
+    pub attempts: u32,
+    #[serde(default)]
+    pub last_error: Option<String>,
+}
+
+impl ReframeDeliveryVariant {
+    pub fn new(variant_id: String, plan: ReframePlan) -> CoreResult<Self> {
+        plan.validate()?;
+        if variant_id.trim().is_empty() || variant_id.len() > 128 {
+            return Err(CoreError::validation(
+                "reframe delivery variant id must be bounded and non-empty",
+            ));
+        }
+        Ok(Self {
+            variant_id,
+            plan,
+            status: ReframeDeliveryStatus::Pending,
+            attempts: 0,
+            last_error: None,
+        })
+    }
+
+    pub fn mark_succeeded(&mut self) -> CoreResult<()> {
+        if self.status != ReframeDeliveryStatus::Pending {
+            return Err(CoreError::validation(
+                "only a pending reframe variant can succeed",
+            ));
+        }
+        self.status = ReframeDeliveryStatus::Succeeded;
+        self.last_error = None;
+        Ok(())
+    }
+
+    pub fn mark_failed(&mut self, error: &str) -> CoreResult<()> {
+        if self.status != ReframeDeliveryStatus::Pending || error.trim().is_empty() {
+            return Err(CoreError::validation(
+                "a pending reframe variant requires a non-empty failure reason",
+            ));
+        }
+        self.status = ReframeDeliveryStatus::Failed;
+        self.attempts = self
+            .attempts
+            .checked_add(1)
+            .ok_or_else(|| CoreError::validation("reframe variant attempt overflow"))?;
+        self.last_error = Some(error.to_owned());
+        Ok(())
+    }
+
+    pub fn retry_failed(&mut self) -> CoreResult<()> {
+        if self.status != ReframeDeliveryStatus::Failed {
+            return Err(CoreError::validation(
+                "only a failed reframe variant can be retried",
+            ));
+        }
+        self.status = ReframeDeliveryStatus::Pending;
+        self.last_error = None;
+        Ok(())
+    }
+}
+
 impl KeyContentRegion {
     pub fn validate(&self) -> CoreResult<()> {
         self.rect.validate()?;
