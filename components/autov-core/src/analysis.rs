@@ -2,8 +2,9 @@ use crate::project::apply_commands_in_current_transaction;
 use crate::transaction::within_transaction;
 use autov_contracts::analysis::{
     AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
-    CandidateReviewState, ClipCandidateAdoption,
+    CandidateReviewState, ClipCandidateAdoption, RegisterAuthorSubtitleRequest, TranscriptArtifact,
 };
+use autov_contracts::analysis_subtitles::parse_subtitles;
 use autov_contracts::composition::{TrackItem, TrackItemSource};
 use autov_contracts::content::AssetRef;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -162,5 +163,50 @@ pub fn adopt_clip_candidate(
             repositories.analysis().update_analysis_artifact(&record)?;
         }
         Ok(result)
+    })
+}
+
+pub fn register_author_subtitle_artifact(
+    uow: &mut dyn UnitOfWork,
+    request: &RegisterAuthorSubtitleRequest,
+    now_ms: i64,
+) -> CoreResult<AnalysisArtifactRecord> {
+    request.validate()?;
+    if now_ms <= 0 {
+        return Err(CoreError::validation(
+            "subtitle registration time must be positive",
+        ));
+    }
+    let cues = parse_subtitles(&request.content, request.format)?;
+    let transcript = TranscriptArtifact {
+        schema_version: autov_contracts::analysis::ANALYSIS_SCHEMA_VERSION,
+        analysis_version: request.analysis_version.clone(),
+        source: request.source.clone(),
+        language: request.language.clone(),
+        cues,
+    };
+    transcript.validate()?;
+    let record = AnalysisArtifactRecord {
+        analysis_version: request.analysis_version.clone(),
+        source: request.source.clone(),
+        artifact: AnalysisArtifact::Transcript(transcript),
+        created_at_ms: now_ms,
+    };
+    record.validate()?;
+    within_transaction(uow, |repositories| {
+        if let Some(existing) = repositories
+            .analysis()
+            .get_analysis_artifact(&request.analysis_version, AnalysisArtifactKind::Transcript)?
+        {
+            if existing.source == record.source && existing.artifact == record.artifact {
+                return Ok(existing);
+            }
+            return Err(CoreError::new(
+                ErrorCode::AlreadyExists,
+                "author transcript already exists with different source/content",
+            ));
+        }
+        repositories.analysis().insert_analysis_artifact(&record)?;
+        Ok(record)
     })
 }

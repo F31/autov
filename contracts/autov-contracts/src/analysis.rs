@@ -669,6 +669,29 @@ impl AnalysisArtifactRecord {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RegisterAuthorSubtitleRequest {
+    pub analysis_version: String,
+    pub source: AnalysisSourceRef,
+    pub language: String,
+    pub format: crate::analysis_subtitles::SubtitleFormat,
+    pub content: String,
+}
+
+impl RegisterAuthorSubtitleRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        non_empty(&self.analysis_version, 128, "analysis version")?;
+        non_empty(&self.language, 64, "transcript language")?;
+        if self.content.len() > 2_000_000 || self.content.trim().is_empty() {
+            return Err(CoreError::validation(
+                "author subtitle content must be bounded and non-empty",
+            ));
+        }
+        Ok(())
+    }
+}
+
 fn non_empty(value: &str, max_len: usize, label: &str) -> CoreResult<()> {
     if value.trim().is_empty() || value.len() > max_len || value.contains('\0') {
         return Err(CoreError::validation(format!(

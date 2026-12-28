@@ -1244,6 +1244,16 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::RegisterAuthorSubtitle(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AnalysisArtifact(Some(
+                    autov_core::analysis::register_author_subtitle_artifact(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                )))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(

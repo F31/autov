@@ -2,8 +2,9 @@ use autov_app::service::HostService;
 use autov_contracts::analysis::{
     AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
     AnalysisSourceRef, AnalysisTimeRange, CandidateReviewState, ClipCandidate, ClipCandidateSet,
-    TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
+    RegisterAuthorSubtitleRequest, TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
 };
+use autov_contracts::analysis_subtitles::SubtitleFormat;
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
     PreviewComponentDetachRequest, RegisterComponentPackRequest, SetComponentPackLifecycleRequest,
@@ -908,6 +909,44 @@ fn adopting_clip_candidate_atomically_creates_source_clip_revision(
             assert!(item.source_range.is_some());
         }
         other => panic!("unexpected adopted revision response: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn author_subtitle_registration_is_idempotent_and_conflicts_on_changed_content(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("author-subtitle-register")?;
+    let service = service(&workspace);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-subtitle")?,
+        content_hash: ContentHash::from_bytes(b"source-subtitle-v1"),
+    };
+    let request = RegisterAuthorSubtitleRequest {
+        analysis_version: "author-subtitle-1".to_owned(),
+        source: source.clone(),
+        language: "zh".to_owned(),
+        format: SubtitleFormat::Srt,
+        content: "1\n00:00:00,000 --> 00:00:01,000\n作者字幕\n".to_owned(),
+    };
+    let first = match service.handle(HostRequest::RegisterAuthorSubtitle(request.clone())) {
+        HostResponse::AnalysisArtifact(Some(record)) => record,
+        other => panic!("author subtitle registration failed: {other:?}"),
+    };
+    let AnalysisArtifact::Transcript(transcript) = &first.artifact else {
+        panic!("expected transcript artifact");
+    };
+    assert_eq!(transcript.cues.len(), 1);
+    assert_eq!(transcript.cues[0].text, "作者字幕");
+    match service.handle(HostRequest::RegisterAuthorSubtitle(request.clone())) {
+        HostResponse::AnalysisArtifact(Some(replay)) => assert_eq!(replay, first),
+        other => panic!("idempotent subtitle registration failed: {other:?}"),
+    }
+    let mut changed = request;
+    changed.content = "1\n00:00:00,000 --> 00:00:01,000\n不同字幕\n".to_owned();
+    match service.handle(HostRequest::RegisterAuthorSubtitle(changed)) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
+        other => panic!("changed subtitle content must conflict: {other:?}"),
     }
     Ok(())
 }
