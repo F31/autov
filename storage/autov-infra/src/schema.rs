@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 25;
+pub const SCHEMA_VERSION: u32 = 26;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -109,7 +109,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("count schema tables");
-        assert_eq!(table_count, 42, "schema_migrations plus 41 active tables");
+        assert_eq!(table_count, 43, "schema_migrations plus 42 active tables");
 
         let asset_kind_column: i64 = connection
             .query_row(

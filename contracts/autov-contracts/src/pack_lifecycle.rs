@@ -150,6 +150,20 @@ impl HostSkillInstallRecord {
         self.updated_at_ms = now_ms;
         Ok(())
     }
+
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.skill_id.trim().is_empty()
+            || self.skill_id.len() > 128
+            || self.version.trim().is_empty()
+            || self.installed_at_ms <= 0
+            || self.updated_at_ms < self.installed_at_ms
+        {
+            return Err(CoreError::validation(
+                "host skill install record is invalid",
+            ));
+        }
+        self.supply_chain.validate()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

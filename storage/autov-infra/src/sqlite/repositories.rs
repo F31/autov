@@ -40,7 +40,9 @@ use autov_contracts::job::{
     RemoteOperation,
 };
 use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
-use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
+use autov_contracts::pack_lifecycle::{
+    CapabilityPackLifecycleState, CapabilityPackSupplyChain, HostSkillInstallRecord,
+};
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
@@ -1628,6 +1630,93 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
             return Err(autov_contracts::error::CoreError::not_found(format!(
                 "component pack {}@{} is not registered",
                 pack.manifest.pack_id, pack.manifest.version
+            )));
+        }
+        Ok(())
+    }
+
+    fn get_host_skill(
+        &mut self,
+        skill_id: &str,
+        version: &str,
+    ) -> CoreResult<Option<HostSkillInstallRecord>> {
+        self.transaction
+            .query_row(
+                "SELECT skill_id, version, content_hash, license_identifier, license_notice,
+                    sbom_hash, lifecycle_state, installed_at_ms, updated_at_ms
+                 FROM content_host_skills
+                 WHERE skill_id = ?1 AND version = ?2",
+                params![skill_id, version],
+                host_skill_from_row,
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read host skill", error))
+    }
+
+    fn list_host_skills(&mut self) -> CoreResult<Vec<HostSkillInstallRecord>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT skill_id, version, content_hash, license_identifier, license_notice,
+                    sbom_hash, lifecycle_state, installed_at_ms, updated_at_ms
+                 FROM content_host_skills
+                 ORDER BY installed_at_ms, skill_id, version",
+            )
+            .map_err(|error| sqlite_error("prepare host skill list", error))?;
+        let rows = statement
+            .query_map([], host_skill_from_row)
+            .map_err(|error| sqlite_error("query host skill list", error))?;
+        let mut skills = Vec::new();
+        for row in rows {
+            skills.push(row.map_err(|error| sqlite_error("read host skill row", error))?);
+        }
+        Ok(skills)
+    }
+
+    fn insert_host_skill(&mut self, skill: &HostSkillInstallRecord) -> CoreResult<()> {
+        skill.validate()?;
+        self.transaction
+            .execute(
+                "INSERT INTO content_host_skills (
+                    skill_id, version, content_hash, license_identifier, license_notice,
+                    sbom_hash, lifecycle_state, installed_at_ms, updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                params![
+                    skill.skill_id.as_str(),
+                    skill.version.as_str(),
+                    skill.content_hash.as_str(),
+                    skill.supply_chain.license_identifier.as_str(),
+                    skill.supply_chain.license_notice.as_deref(),
+                    skill.supply_chain.sbom_hash.as_str(),
+                    skill.state.as_str(),
+                    skill.installed_at_ms,
+                    skill.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert host skill", error))?;
+        Ok(())
+    }
+
+    fn update_host_skill_lifecycle(&mut self, skill: &HostSkillInstallRecord) -> CoreResult<()> {
+        skill.validate()?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE content_host_skills
+                 SET lifecycle_state = ?1, updated_at_ms = ?2
+                 WHERE skill_id = ?3 AND version = ?4",
+                params![
+                    skill.state.as_str(),
+                    skill.updated_at_ms,
+                    skill.skill_id.as_str(),
+                    skill.version.as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("update host skill lifecycle", error))?;
+        if updated == 0 {
+            return Err(autov_contracts::error::CoreError::not_found(format!(
+                "host skill {}@{} is not installed",
+                skill.skill_id, skill.version
             )));
         }
         Ok(())
@@ -3955,6 +4044,33 @@ fn component_pack_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Register
     };
     pack.validate().map_err(|error| row_error(3, error))?;
     Ok(pack)
+}
+
+fn host_skill_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HostSkillInstallRecord> {
+    let skill_id: String = row.get(0)?;
+    let version: String = row.get(1)?;
+    let content_hash = parse_stored_hash(row.get(2)?, 2)?;
+    let license_identifier: String = row.get(3)?;
+    let license_notice: Option<String> = row.get(4)?;
+    let sbom_hash = parse_stored_hash(row.get(5)?, 5)?;
+    let state: CapabilityPackLifecycleState = parse_stored_token(row.get(6)?, 6)?;
+    let installed_at_ms: i64 = row.get(7)?;
+    let updated_at_ms: i64 = row.get(8)?;
+    let record = HostSkillInstallRecord {
+        skill_id,
+        version,
+        content_hash,
+        supply_chain: CapabilityPackSupplyChain {
+            license_identifier,
+            license_notice,
+            sbom_hash,
+        },
+        state,
+        installed_at_ms,
+        updated_at_ms,
+    };
+    record.validate().map_err(|error| row_error(3, error))?;
+    Ok(record)
 }
 
 fn representation_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Representation> {

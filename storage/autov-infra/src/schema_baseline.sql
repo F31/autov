@@ -519,6 +519,23 @@ CREATE TABLE content_component_packs (
 CREATE INDEX content_component_packs_registered_idx
     ON content_component_packs (registered_at_ms, pack_id, version);
 
+CREATE TABLE content_host_skills (
+    skill_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    license_identifier TEXT NOT NULL,
+    license_notice TEXT,
+    sbom_hash TEXT NOT NULL CHECK (length(sbom_hash) = 64),
+    lifecycle_state TEXT NOT NULL DEFAULT 'enabled'
+        CHECK (lifecycle_state IN ('enabled', 'disabled', 'uninstalled')),
+    installed_at_ms INTEGER NOT NULL CHECK (installed_at_ms > 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= installed_at_ms),
+    PRIMARY KEY (skill_id, version),
+    UNIQUE (content_hash)
+);
+CREATE INDEX content_host_skills_installed_idx
+    ON content_host_skills (installed_at_ms, skill_id, version);
+
 CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
     pack_id TEXT NOT NULL,

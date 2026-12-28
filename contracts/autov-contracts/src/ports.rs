@@ -31,6 +31,7 @@ use crate::media_overlay::{MediaOverlayRequest, MediaOverlayResult};
 use crate::media_subtitle::{MediaSubtitleRequest, MediaSubtitleResult};
 use crate::media_transition::{MediaTransitionRequest, MediaTransitionResult};
 use crate::pack_document::{PackDocumentKind, RegisteredPackDocument};
+use crate::pack_lifecycle::HostSkillInstallRecord;
 use crate::plan::{PlanEnvelope, PlanEstimate, ResourceLimits, RouteDecision};
 use crate::policy::{ApprovalGrant, BudgetEntry};
 use crate::project::{NamedVersion, Project, ProjectOrigin, ProjectState, Revision, VideoGoalSpec};
@@ -301,6 +302,14 @@ pub trait ContentRepository {
     fn insert_component_pack(&mut self, pack: &RegisteredComponentPack) -> CoreResult<()>;
     fn update_component_pack_lifecycle(&mut self, pack: &RegisteredComponentPack)
         -> CoreResult<()>;
+    fn get_host_skill(
+        &mut self,
+        skill_id: &str,
+        version: &str,
+    ) -> CoreResult<Option<HostSkillInstallRecord>>;
+    fn list_host_skills(&mut self) -> CoreResult<Vec<HostSkillInstallRecord>>;
+    fn insert_host_skill(&mut self, skill: &HostSkillInstallRecord) -> CoreResult<()>;
+    fn update_host_skill_lifecycle(&mut self, skill: &HostSkillInstallRecord) -> CoreResult<()>;
     fn get_pack_document(
         &mut self,
         kind: PackDocumentKind,

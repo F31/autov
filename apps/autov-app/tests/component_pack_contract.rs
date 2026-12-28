@@ -39,7 +39,9 @@ use autov_contracts::ids::{
     AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
-use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
+use autov_contracts::pack_lifecycle::{
+    CapabilityPackLifecycleState, CapabilityPackSupplyChain, HostSkillInstallRecord,
+};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::ports::{
     BlobStore, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
@@ -527,6 +529,59 @@ fn uninstalled_component_pack_keeps_history_readable_but_blocks_replan(
         }
         other => panic!("replan must report missing uninstalled pack: {other:?}"),
     }
+    Ok(())
+}
+
+#[test]
+fn host_skill_install_persists_and_conflicts_on_changed_content(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("host-skill-install")?;
+    let _service = service(&workspace);
+    let supply_chain = CapabilityPackSupplyChain {
+        license_identifier: "Apache-2.0".to_owned(),
+        license_notice: Some("skill notice".to_owned()),
+        sbom_hash: ContentHash::from_bytes(b"skill-sbom"),
+    };
+    let record = HostSkillInstallRecord::install(
+        "skill-test".to_owned(),
+        "1.0.0".to_owned(),
+        ContentHash::from_bytes(b"skill-content"),
+        supply_chain.clone(),
+        1_000,
+    )?;
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let installed = autov_core::host_skills::install_host_skill(&mut uow, record)?;
+    assert_eq!(installed.state, CapabilityPackLifecycleState::Enabled);
+    drop(uow);
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let stored = autov_core::host_skills::get_host_skill(&mut uow, "skill-test", "1.0.0")?
+        .expect("skill persisted");
+    assert_eq!(
+        stored.content_hash,
+        ContentHash::from_bytes(b"skill-content")
+    );
+    let disabled = autov_core::host_skills::transition_host_skill_lifecycle(
+        &mut uow,
+        "skill-test",
+        "1.0.0",
+        CapabilityPackLifecycleState::Disabled,
+        1_100,
+    )?;
+    assert_eq!(disabled.state, CapabilityPackLifecycleState::Disabled);
+    let conflict = HostSkillInstallRecord::install(
+        "skill-test".to_owned(),
+        "1.0.0".to_owned(),
+        ContentHash::from_bytes(b"changed-skill-content"),
+        supply_chain,
+        1_200,
+    )?;
+    let error = autov_core::host_skills::install_host_skill(&mut uow, conflict)
+        .expect_err("changed content must conflict");
+    assert_eq!(error.code, ErrorCode::AlreadyExists);
+    assert_eq!(
+        autov_core::host_skills::list_host_skills(&mut uow)?.len(),
+        1
+    );
     Ok(())
 }
 
