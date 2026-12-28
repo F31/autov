@@ -58,6 +58,27 @@ fn capability_pack_compatibility_and_release_hashes_are_checked() {
 }
 
 #[test]
+fn capability_pack_supply_chain_files_are_verified() {
+    let sbom_bytes = b"{\"bomFormat\":\"CycloneDX\"}";
+    let chain = CapabilityPackSupplyChain {
+        license_identifier: "Apache-2.0".to_owned(),
+        license_notice: None,
+        sbom_hash: ContentHash::from_bytes(sbom_bytes),
+    };
+    chain
+        .verify_files(b"Apache License 2.0", sbom_bytes)
+        .expect("matching supply chain files verify");
+    let error = chain
+        .verify_files(b"   ", sbom_bytes)
+        .expect_err("empty license rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let error = chain
+        .verify_files(b"Apache License 2.0", b"tampered sbom")
+        .expect_err("tampered SBOM rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
 fn capability_pack_lifecycle_is_reversible_until_uninstalled() {
     let mut record = CapabilityPackInstallRecord::install(
         PackId::new("pack-three-d").expect("pack id"),

@@ -21,6 +21,24 @@ impl CapabilityPackSupplyChain {
         }
         Ok(())
     }
+
+    pub fn verify_files(&self, license_bytes: &[u8], sbom_bytes: &[u8]) -> CoreResult<()> {
+        self.validate()?;
+        let license_text = std::str::from_utf8(license_bytes).map_err(|_| {
+            CoreError::validation("capability pack license file must be valid UTF-8")
+        })?;
+        if license_text.trim().is_empty() {
+            return Err(CoreError::validation(
+                "capability pack license file must not be empty",
+            ));
+        }
+        if ContentHash::from_bytes(sbom_bytes) != self.sbom_hash {
+            return Err(CoreError::validation(
+                "capability pack SBOM bytes do not match supply chain hash",
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(
