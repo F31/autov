@@ -1,5 +1,6 @@
 use crate::analysis::{AnalysisTimeRange, TranscriptCue};
 use crate::error::{CoreError, CoreResult};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -207,4 +208,60 @@ fn validate_ordered_cues(cues: &[TranscriptCue]) -> CoreResult<()> {
         previous_end = cue.range.end_ms;
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TranscriptCueSource {
+    AuthorSubtitle,
+    Asr,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TranscriptInputLimitation {
+    AsrUnavailable,
+    AsrDisabled,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranscriptInputPlan {
+    pub source: Option<TranscriptCueSource>,
+    pub cues: Vec<TranscriptCue>,
+    pub should_run_asr: bool,
+    pub limitation: Option<TranscriptInputLimitation>,
+}
+
+pub fn plan_transcript_input(
+    author_cues: Option<&[TranscriptCue]>,
+    asr_available: bool,
+    asr_enabled: bool,
+) -> CoreResult<TranscriptInputPlan> {
+    if let Some(cues) = author_cues.filter(|cues| !cues.is_empty()) {
+        validate_ordered_cues(cues)?;
+        return Ok(TranscriptInputPlan {
+            source: Some(TranscriptCueSource::AuthorSubtitle),
+            cues: cues.to_vec(),
+            should_run_asr: false,
+            limitation: None,
+        });
+    }
+    if asr_available && asr_enabled {
+        return Ok(TranscriptInputPlan {
+            source: Some(TranscriptCueSource::Asr),
+            cues: Vec::new(),
+            should_run_asr: true,
+            limitation: None,
+        });
+    }
+    Ok(TranscriptInputPlan {
+        source: None,
+        cues: Vec::new(),
+        should_run_asr: false,
+        limitation: Some(if asr_available {
+            TranscriptInputLimitation::AsrDisabled
+        } else {
+            TranscriptInputLimitation::AsrUnavailable
+        }),
+    })
 }

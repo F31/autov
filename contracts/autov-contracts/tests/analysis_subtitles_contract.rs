@@ -1,4 +1,7 @@
-use autov_contracts::analysis_subtitles::{parse_subtitles, SubtitleFormat};
+use autov_contracts::analysis_subtitles::{
+    parse_subtitles, plan_transcript_input, SubtitleFormat, TranscriptCueSource,
+    TranscriptInputLimitation,
+};
 use autov_contracts::error::ErrorCode;
 
 #[test]
@@ -49,4 +52,38 @@ fn malformed_or_unordered_subtitles_are_rejected() {
             .code,
         ErrorCode::ValidationFailed
     );
+}
+
+#[test]
+fn author_subtitles_are_preferred_and_missing_transcript_is_not_fabricated() {
+    let cues = parse_subtitles(
+        "1\n00:00:00,000 --> 00:00:01,000\n作者字幕\n",
+        SubtitleFormat::Srt,
+    )
+    .expect("author subtitle");
+    let plan = plan_transcript_input(Some(&cues), true, true).expect("author plan");
+    assert_eq!(plan.source, Some(TranscriptCueSource::AuthorSubtitle));
+    assert_eq!(plan.cues, cues);
+    assert!(!plan.should_run_asr);
+    assert_eq!(plan.limitation, None);
+
+    let missing = plan_transcript_input(None, false, true).expect("missing plan");
+    assert_eq!(missing.source, None);
+    assert!(missing.cues.is_empty());
+    assert!(!missing.should_run_asr);
+    assert_eq!(
+        missing.limitation,
+        Some(TranscriptInputLimitation::AsrUnavailable)
+    );
+
+    let disabled = plan_transcript_input(None, true, false).expect("disabled plan");
+    assert_eq!(disabled.source, None);
+    assert_eq!(
+        disabled.limitation,
+        Some(TranscriptInputLimitation::AsrDisabled)
+    );
+    let ready = plan_transcript_input(None, true, true).expect("asr-ready plan");
+    assert_eq!(ready.source, Some(TranscriptCueSource::Asr));
+    assert!(ready.should_run_asr);
+    assert!(ready.cues.is_empty());
 }
