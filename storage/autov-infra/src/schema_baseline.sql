@@ -555,6 +555,20 @@ CREATE TABLE analysis_artifacts (
 CREATE INDEX analysis_artifacts_created_idx
     ON analysis_artifacts (created_at_ms, analysis_version, artifact_kind);
 
+CREATE TABLE analysis_chunk_plans (
+    analysis_version TEXT PRIMARY KEY NOT NULL,
+    chunk_plan_json TEXT NOT NULL,
+    created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0)
+);
+
+CREATE TABLE analysis_chunk_checkpoints (
+    analysis_version TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL CHECK (chunk_index >= 0),
+    checkpoint_json TEXT NOT NULL,
+    saved_at_ms INTEGER NOT NULL CHECK (saved_at_ms >= 0),
+    PRIMARY KEY (analysis_version, chunk_index)
+);
+
 CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
     pack_id TEXT NOT NULL,

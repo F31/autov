@@ -6,6 +6,9 @@ use autov_contracts::analysis::{
     CandidateReviewState, ClipCandidateAdoption, ClipCandidateGenerationOutcome,
     GenerateClipCandidatesRequest, RegisterAuthorSubtitleRequest, TranscriptArtifact,
 };
+use autov_contracts::analysis_chunks::{
+    resume_analysis_plan, AnalysisChunkPlan, AnalysisResumeReport, ChunkCheckpoint,
+};
 use autov_contracts::analysis_subtitles::parse_subtitles;
 use autov_contracts::composition::{TrackItem, TrackItemSource};
 use autov_contracts::content::AssetRef;
@@ -271,5 +274,62 @@ pub fn generate_author_clip_candidates(
             record,
             skipped_seeds: report.skipped_seeds,
         })
+    })
+}
+
+pub fn save_analysis_chunk_plan(
+    uow: &mut dyn UnitOfWork,
+    plan: &AnalysisChunkPlan,
+    now_ms: i64,
+) -> CoreResult<AnalysisChunkPlan> {
+    plan.validate()?;
+    within_transaction(uow, |repositories| {
+        repositories
+            .analysis()
+            .save_analysis_chunk_plan(plan, now_ms)?;
+        Ok(plan.clone())
+    })
+}
+
+pub fn get_analysis_chunk_plan(
+    uow: &mut dyn UnitOfWork,
+    analysis_version: &str,
+) -> CoreResult<Option<AnalysisChunkPlan>> {
+    within_transaction(uow, |repositories| {
+        repositories
+            .analysis()
+            .get_analysis_chunk_plan(analysis_version)
+    })
+}
+
+pub fn save_chunk_checkpoint(
+    uow: &mut dyn UnitOfWork,
+    checkpoint: &ChunkCheckpoint,
+    saved_at_ms: i64,
+) -> CoreResult<ChunkCheckpoint> {
+    checkpoint.validate()?;
+    within_transaction(uow, |repositories| {
+        repositories
+            .analysis()
+            .upsert_chunk_checkpoint(checkpoint, saved_at_ms)?;
+        Ok(checkpoint.clone())
+    })
+}
+
+pub fn resume_persisted_analysis_plan(
+    uow: &mut dyn UnitOfWork,
+    analysis_version: &str,
+) -> CoreResult<Option<AnalysisResumeReport>> {
+    within_transaction(uow, |repositories| {
+        let Some(plan) = repositories
+            .analysis()
+            .get_analysis_chunk_plan(analysis_version)?
+        else {
+            return Ok(None);
+        };
+        let checkpoints = repositories
+            .analysis()
+            .list_chunk_checkpoints(analysis_version)?;
+        Ok(Some(resume_analysis_plan(&plan, &checkpoints)?))
     })
 }

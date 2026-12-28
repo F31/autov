@@ -11,6 +11,7 @@ use super::codec::{
 };
 use crate::error::sqlite_error;
 use autov_contracts::analysis::{AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord};
+use autov_contracts::analysis_chunks::{AnalysisChunkPlan, ChunkCheckpoint};
 use autov_contracts::capability::CapabilityRegistrySnapshot;
 use autov_contracts::capability::SourceFetchPurpose;
 use autov_contracts::component_pack::{ComponentPackManifest, RegisteredComponentPack};
@@ -284,6 +285,130 @@ impl AnalysisRepository for SqliteRepositories<'_, '_> {
                 record.analysis_version
             )));
         }
+        Ok(())
+    }
+
+    fn get_analysis_chunk_plan(
+        &mut self,
+        analysis_version: &str,
+    ) -> CoreResult<Option<AnalysisChunkPlan>> {
+        let plan = self
+            .transaction
+            .query_row(
+                "SELECT chunk_plan_json FROM analysis_chunk_plans WHERE analysis_version = ?1",
+                params![analysis_version],
+                |row| {
+                    let text: String = row.get(0)?;
+                    parse_stored_json::<AnalysisChunkPlan>(text, 0)
+                },
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read analysis chunk plan", error))?;
+        if let Some(plan) = &plan {
+            plan.validate()?;
+            if plan.analysis_version != analysis_version {
+                return Err(CoreError::new(
+                    ErrorCode::Database,
+                    "analysis chunk plan row version does not match its payload",
+                ));
+            }
+        }
+        Ok(plan)
+    }
+
+    fn save_analysis_chunk_plan(
+        &mut self,
+        plan: &AnalysisChunkPlan,
+        now_ms: i64,
+    ) -> CoreResult<()> {
+        plan.validate()?;
+        if now_ms <= 0 {
+            return Err(CoreError::validation(
+                "analysis chunk plan time must be positive",
+            ));
+        }
+        if let Some(existing) = self.get_analysis_chunk_plan(&plan.analysis_version)? {
+            if existing == *plan {
+                return Ok(());
+            }
+            return Err(CoreError::new(
+                ErrorCode::AlreadyExists,
+                "analysis chunk plan already exists with different content",
+            ));
+        }
+        let plan_json = encode_json(plan, "analysis chunk plan")?;
+        self.transaction
+            .execute(
+                "INSERT INTO analysis_chunk_plans (analysis_version, chunk_plan_json, created_at_ms)
+                 VALUES (?1, ?2, ?3)",
+                params![plan.analysis_version.as_str(), plan_json, now_ms],
+            )
+            .map_err(|error| sqlite_error("insert analysis chunk plan", error))?;
+        Ok(())
+    }
+
+    fn list_chunk_checkpoints(
+        &mut self,
+        analysis_version: &str,
+    ) -> CoreResult<Vec<ChunkCheckpoint>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT checkpoint_json FROM analysis_chunk_checkpoints
+                 WHERE analysis_version = ?1
+                 ORDER BY chunk_index",
+            )
+            .map_err(|error| sqlite_error("prepare chunk checkpoint list", error))?;
+        let rows = statement
+            .query_map(params![analysis_version], |row| {
+                let text: String = row.get(0)?;
+                parse_stored_json::<ChunkCheckpoint>(text, 0)
+            })
+            .map_err(|error| sqlite_error("query chunk checkpoints", error))?;
+        let mut checkpoints = Vec::new();
+        for row in rows {
+            let checkpoint =
+                row.map_err(|error| sqlite_error("read chunk checkpoint row", error))?;
+            checkpoint.validate()?;
+            if checkpoint.analysis_version != analysis_version {
+                return Err(CoreError::new(
+                    ErrorCode::Database,
+                    "chunk checkpoint row version does not match its payload",
+                ));
+            }
+            checkpoints.push(checkpoint);
+        }
+        Ok(checkpoints)
+    }
+
+    fn upsert_chunk_checkpoint(
+        &mut self,
+        checkpoint: &ChunkCheckpoint,
+        saved_at_ms: i64,
+    ) -> CoreResult<()> {
+        checkpoint.validate()?;
+        if saved_at_ms < 0 {
+            return Err(CoreError::validation(
+                "chunk checkpoint saved time must not be negative",
+            ));
+        }
+        let checkpoint_json = encode_json(checkpoint, "chunk checkpoint")?;
+        self.transaction
+            .execute(
+                "INSERT INTO analysis_chunk_checkpoints
+                    (analysis_version, chunk_index, checkpoint_json, saved_at_ms)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(analysis_version, chunk_index) DO UPDATE SET
+                    checkpoint_json = excluded.checkpoint_json,
+                    saved_at_ms = excluded.saved_at_ms",
+                params![
+                    checkpoint.analysis_version.as_str(),
+                    i64::from(checkpoint.chunk_index),
+                    checkpoint_json,
+                    saved_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("upsert chunk checkpoint", error))?;
         Ok(())
     }
 }

@@ -1,4 +1,5 @@
 use crate::analysis::{AnalysisArtifactKind, AnalysisArtifactRecord};
+use crate::analysis_chunks::{AnalysisChunkPlan, ChunkCheckpoint};
 use crate::capability::{
     CapabilityRegistrySnapshot, LocalImportRequest, LocalImportResult, MediaComposeRequest,
     MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec, RenderedFrames,
@@ -142,6 +143,21 @@ pub trait AnalysisRepository {
     fn list_analysis_artifacts(&mut self) -> CoreResult<Vec<AnalysisArtifactRecord>>;
     fn insert_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()>;
     fn update_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()>;
+    fn get_analysis_chunk_plan(
+        &mut self,
+        analysis_version: &str,
+    ) -> CoreResult<Option<AnalysisChunkPlan>>;
+    fn save_analysis_chunk_plan(&mut self, plan: &AnalysisChunkPlan, now_ms: i64)
+        -> CoreResult<()>;
+    fn list_chunk_checkpoints(
+        &mut self,
+        analysis_version: &str,
+    ) -> CoreResult<Vec<ChunkCheckpoint>>;
+    fn upsert_chunk_checkpoint(
+        &mut self,
+        checkpoint: &ChunkCheckpoint,
+        saved_at_ms: i64,
+    ) -> CoreResult<()>;
 }
 
 pub trait ProjectRepository {

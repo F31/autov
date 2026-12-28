@@ -75,7 +75,9 @@
         "workspace_settings"
       ],
       "AnalysisRepository": [
-        "analysis_artifacts"
+        "analysis_artifacts",
+        "analysis_chunk_plans",
+        "analysis_chunk_checkpoints"
       ]
     }
   },

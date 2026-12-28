@@ -146,6 +146,18 @@ pub struct ChunkCheckpoint {
     pub candidate_ids: Vec<String>,
 }
 
+impl ChunkCheckpoint {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.chunk_id.trim().is_empty() || self.analysis_version.trim().is_empty() {
+            return Err(CoreError::validation(
+                "chunk checkpoint requires chunk id and analysis version",
+            ));
+        }
+        self.processed_range.validate()?;
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AnalysisCoverageStatus {
