@@ -114,7 +114,7 @@
 ## 10. Agent、ContextBuilder 与最小知识/偏好
 
 - [ ] 10.1 集成 S0 选定的单 Agent Runtime，实现向导/辅助/自动模式、最大步骤/时间/费用/重复失败阈值、取消与会话恢复；验证：AgentRun 中断不取消已授权 Job，达到预算或需新授权时安全停止并报告待处理项。
-- [ ] 10.2 实现 ContextBuilder：当前 Goal/Revision、授权资料、Playbook/Skill/ScenarioKit、能力摘要、显式偏好、来源/版本/权威级别/理由/截断/token 计数与三级渐进工具说明（L0/L1/L2）；验证：完整工具 Schema 按需加载，越权/跨项目资料不进入，远程调用前复验数据与目的地。
+- [ ] 10.2 实现 ContextBuilder：当前 Goal/Revision、授权资料、Playbook/Skill/ScenarioKit、能力摘要、显式偏好、来源/版本/权威级别/理由/截断/token 计数与三级渐进工具说明（L0/L1/L2）；验证：完整工具 Schema 按需加载，越权/跨项目资料不进入，远程调用前复验数据与目的地。 2026-12-29 agent 10.2 context builder contract：context_builder.rs ContextAuthority/ContextSourceRef(source kind/id/version/reason/hash/project)/ContextCandidate(authorized/priority/hard_constraint/token)+ContextBundle validate+确定性build_context_bundle：仅授权且当前project item入bundle,其他项目完全排除只记count,hard先保留且超budget拒绝,optional按priority降序填充,omitted/truncated/used一致；context_builder_contract2 passed。无Host/CLI/Agent/M1/真实知识装配/tool schema；10.2不勾。
 - [ ] 10.3 实现审核 recipe 注册表与 M1 CreativePlanner：候选检索、结构化提案、Slot 填写、Compiler 校验/默认绑定、固定优先序与用户偏好、结构化缺口；按确认目标选择 recipe，优先复用已有合法资产与已声明可选分支，仅对缺口产生 Preparation。验证：至少两种审核 recipe 完成真实绑定，提案不可提交任意 DAG，缺口不伪造素材，已有旁白不触发 TTS。
 - [ ] 10.4 实现 Agent 工具循环与 ToolGateway：结构化错误、有限修订、写操作必须走命令、手工锁不可覆盖、审批请求不能由 Agent/MCP 签发；验证：循环/重复失败被限制，越权工具/资源被拒绝，提案与 Revision 审计可追溯。
 - [ ] 10.5 实现最小知识检索与偏好/工作记忆：标签关键词直接引用、来源页/段/时码、权限过滤、T0–T3 标识；UserPreference 显式增删改查与关闭，AgentRun 工作记忆恢复时重新核对当前 Revision/授权/Job（项目自动摘要属于 K01，不在 Base 实现）；验证：固定中文术语召回、偏好不授权、历史 Revision 不受影响、没有全文/向量仍可运行。
