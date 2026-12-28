@@ -2,8 +2,10 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::PackId;
 use autov_contracts::pack_lifecycle::{
+    probe_capability_pack_compatibility, verify_capability_pack_release,
     CapabilityPackInstallRecord, CapabilityPackLifecycleState, CapabilityPackSupplyChain,
 };
+use std::collections::BTreeSet;
 
 fn supply_chain() -> CapabilityPackSupplyChain {
     CapabilityPackSupplyChain {
@@ -11,6 +13,48 @@ fn supply_chain() -> CapabilityPackSupplyChain {
         license_notice: Some("notice".to_owned()),
         sbom_hash: ContentHash::from_bytes(b"sbom"),
     }
+}
+
+#[test]
+fn capability_pack_compatibility_and_release_hashes_are_checked() {
+    let required = ["3d.pack".to_owned(), "gltf".to_owned()]
+        .into_iter()
+        .collect::<BTreeSet<_>>();
+    let available = ["3d.pack".to_owned()].into_iter().collect::<BTreeSet<_>>();
+    let report = probe_capability_pack_compatibility(&required, &available);
+    assert!(!report.compatible);
+    assert!(report.missing_features.contains("gltf"));
+    let supported = probe_capability_pack_compatibility(&required, &required);
+    assert!(supported.compatible);
+
+    let manifest = ContentHash::from_bytes(b"manifest");
+    let sbom = ContentHash::from_bytes(b"sbom");
+    verify_capability_pack_release("1.0.0", "1.0.0", &manifest, &manifest, &sbom, &sbom)
+        .expect("exact release verifies");
+    let error =
+        verify_capability_pack_release("1.0.0", "1.0.1", &manifest, &manifest, &sbom, &sbom)
+            .expect_err("version mismatch rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let error = verify_capability_pack_release(
+        "1.0.0",
+        "1.0.0",
+        &manifest,
+        &ContentHash::from_bytes(b"tampered"),
+        &sbom,
+        &sbom,
+    )
+    .expect_err("content hash mismatch rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let error = verify_capability_pack_release(
+        "1.0.0",
+        "1.0.0",
+        &manifest,
+        &manifest,
+        &sbom,
+        &ContentHash::from_bytes(b"other-sbom"),
+    )
+    .expect_err("SBOM mismatch rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
 
 #[test]

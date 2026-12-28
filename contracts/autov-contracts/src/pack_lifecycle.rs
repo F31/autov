@@ -2,6 +2,7 @@ use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult};
 use crate::ids::PackId;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct CapabilityPackSupplyChain {
@@ -39,6 +40,46 @@ pub struct CapabilityPackInstallRecord {
     pub state: CapabilityPackLifecycleState,
     pub installed_at_ms: i64,
     pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct CapabilityPackCompatibilityReport {
+    pub compatible: bool,
+    pub missing_features: BTreeSet<String>,
+}
+
+pub fn probe_capability_pack_compatibility(
+    required_features: &BTreeSet<String>,
+    available_features: &BTreeSet<String>,
+) -> CapabilityPackCompatibilityReport {
+    let missing_features = required_features
+        .difference(available_features)
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    CapabilityPackCompatibilityReport {
+        compatible: missing_features.is_empty(),
+        missing_features,
+    }
+}
+
+pub fn verify_capability_pack_release(
+    expected_version: &str,
+    actual_version: &str,
+    expected_content_hash: &ContentHash,
+    actual_content_hash: &ContentHash,
+    expected_sbom_hash: &ContentHash,
+    actual_sbom_hash: &ContentHash,
+) -> CoreResult<()> {
+    if expected_version.trim().is_empty()
+        || expected_version != actual_version
+        || expected_content_hash != actual_content_hash
+        || expected_sbom_hash != actual_sbom_hash
+    {
+        return Err(CoreError::validation(
+            "capability pack release version, content hash, or SBOM hash does not match",
+        ));
+    }
+    Ok(())
 }
 
 impl CapabilityPackInstallRecord {
