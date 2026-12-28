@@ -10,7 +10,7 @@ use autov_contracts::api::{
     ExecuteContentGcRequest, ExportArtifactRequest, HostRequest, HostResponse,
     IssueApprovalGrantRequest, RecordAcceptanceReviewRequest, RegisterComponentPackRequest,
     RegisterKnowledgePackRequest, RegisterPackDocumentRequest, RemoveContentRetentionRootRequest,
-    RevokeKnowledgeEntryRequest,
+    RevokeKnowledgeEntryRequest, SetComponentPackLifecycleRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::component_pack::{ComponentPackManifest, MAX_COMPONENT_PACK_MANIFEST_BYTES};
@@ -19,9 +19,10 @@ use autov_contracts::content::{
 };
 use autov_contracts::delivery::ReviewDecision;
 use autov_contracts::ids::{
-    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PlanId, ProjectId,
+    ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PackId, PlanId, ProjectId,
 };
 use autov_contracts::pack_document::PackDocumentKind;
+use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
@@ -65,6 +66,7 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("import-file") => import_file(&mut client, &parsed),
         Some("knowledge-register") => knowledge_register(&mut client, &parsed),
         Some("component-pack-register") => component_pack_register(&mut client, &parsed),
+        Some("component-pack-state") => component_pack_state(&mut client, &parsed),
         Some("pack-document-register") => pack_document_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("content-protect") => content_protect(&mut client, &parsed),
@@ -513,6 +515,50 @@ fn pack_document_register(
     }
 }
 
+fn component_pack_state(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let pack_id = PackId::new(required(parsed, "--pack")?)?;
+    let version = required(parsed, "--version")?.to_owned();
+    let state = match required(parsed, "--state")? {
+        "enabled" => CapabilityPackLifecycleState::Enabled,
+        "disabled" => CapabilityPackLifecycleState::Disabled,
+        "uninstalled" => CapabilityPackLifecycleState::Uninstalled,
+        other => return Err(format!("unsupported component pack state {other:?}").into()),
+    };
+    println!("Component pack: {pack_id}@{version}");
+    println!("Target lifecycle state: {}", state.as_str());
+    confirm(
+        "Type CONFIRM to change this component pack lifecycle state: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::SetComponentPackLifecycle(
+        SetComponentPackLifecycleRequest {
+            pack_id,
+            version,
+            state,
+        },
+    ))?;
+    match response {
+        HostResponse::ComponentPack(Some(pack)) => {
+            println!(
+                "Component pack {}@{} lifecycle={} updated_at_ms={}",
+                pack.manifest.pack_id,
+                pack.manifest.version,
+                pack.lifecycle_state.as_str(),
+                pack.lifecycle_updated_at_ms
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected component pack lifecycle response: {other:?}").into()),
+    }
+}
+
 fn content_protect(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -923,6 +969,8 @@ fn print_help() {
            knowledge-register --path <knowledge-pack.json> [--project <project-id>] \\\n\
                  --declarant <name>\n\
            component-pack-register --path <component-pack.json> --review-ref <reference>\n\
+           component-pack-state --pack <pack-id> --version <version> \\\n\
+                 --state <enabled|disabled|uninstalled>\n\
            pack-document-register --kind <template|brand|scenario-kit> \\\n\
                  --path <pack-document.json> --review-ref <reference>\n\
            knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
