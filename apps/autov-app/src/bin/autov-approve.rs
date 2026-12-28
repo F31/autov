@@ -8,9 +8,10 @@ use autov_app::host_connect::connect_or_start;
 use autov_contracts::api::{
     AddContentRetentionRootRequest, CreateImportPlanRequest, CreateLocalImportPlanRequest,
     ExecuteContentGcRequest, ExportArtifactRequest, HostRequest, HostResponse,
-    IssueApprovalGrantRequest, RecordAcceptanceReviewRequest, RegisterComponentPackRequest,
-    RegisterKnowledgePackRequest, RegisterPackDocumentRequest, RemoveContentRetentionRootRequest,
-    RevokeKnowledgeEntryRequest, SetComponentPackLifecycleRequest,
+    InstallHostSkillRequest, IssueApprovalGrantRequest, RecordAcceptanceReviewRequest,
+    RegisterComponentPackRequest, RegisterKnowledgePackRequest, RegisterPackDocumentRequest,
+    RemoveContentRetentionRootRequest, RevokeKnowledgeEntryRequest,
+    SetComponentPackLifecycleRequest, SetHostSkillLifecycleRequest,
 };
 use autov_contracts::capability::{source_fetch_origin, SourceFetchPurpose};
 use autov_contracts::component_pack::{ComponentPackManifest, MAX_COMPONENT_PACK_MANIFEST_BYTES};
@@ -22,7 +23,7 @@ use autov_contracts::ids::{
     ArtifactId, AssetId, GrantId, JobId, KnowledgeEntryId, PackId, PlanId, ProjectId,
 };
 use autov_contracts::pack_document::PackDocumentKind;
-use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
+use autov_contracts::pack_lifecycle::{CapabilityPackLifecycleState, HostSkillInstallRecord};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
 use autov_core::plan::required_authorization_actions;
@@ -67,6 +68,8 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("knowledge-register") => knowledge_register(&mut client, &parsed),
         Some("component-pack-register") => component_pack_register(&mut client, &parsed),
         Some("component-pack-state") => component_pack_state(&mut client, &parsed),
+        Some("host-skill-install") => host_skill_install(&mut client, &parsed),
+        Some("host-skill-state") => host_skill_state(&mut client, &parsed),
         Some("pack-document-register") => pack_document_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("content-protect") => content_protect(&mut client, &parsed),
@@ -593,6 +596,95 @@ fn content_protect(
     print_retention_roots(response)
 }
 
+fn host_skill_install(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let record_path = required(parsed, "--record")?.to_owned();
+    let canonical = std::fs::canonicalize(&record_path)?;
+    let bytes = std::fs::read(&canonical)?;
+    let record: HostSkillInstallRecord = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("host skill install record JSON is invalid: {error}"))?;
+    record.validate()?;
+    println!("Host skill install record: {}", canonical.display());
+    println!(
+        "Skill: {}@{} hash={} license={} sbom={}",
+        record.skill_id,
+        record.version,
+        record.content_hash.as_str(),
+        record.supply_chain.license_identifier,
+        record.supply_chain.sbom_hash.as_str()
+    );
+    confirm(
+        "Type CONFIRM to install this reviewed host skill record: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::InstallHostSkill(InstallHostSkillRequest {
+        skill: record,
+    }))?;
+    match response {
+        HostResponse::HostSkill(Some(skill)) => {
+            println!(
+                "Host skill {}@{} lifecycle={} installed_at_ms={}",
+                skill.skill_id,
+                skill.version,
+                skill.state.as_str(),
+                skill.installed_at_ms
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected host skill install response: {other:?}").into()),
+    }
+}
+
+fn host_skill_state(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let skill_id = required(parsed, "--skill-id")?.to_owned();
+    let version = required(parsed, "--version")?.to_owned();
+    let state = match required(parsed, "--state")? {
+        "enabled" => CapabilityPackLifecycleState::Enabled,
+        "disabled" => CapabilityPackLifecycleState::Disabled,
+        "uninstalled" => CapabilityPackLifecycleState::Uninstalled,
+        other => return Err(format!("unsupported host skill state {other:?}").into()),
+    };
+    println!("Host skill: {skill_id}@{version}");
+    println!("Target lifecycle state: {}", state.as_str());
+    confirm(
+        "Type CONFIRM to change this host skill lifecycle state: ",
+        "CONFIRM",
+    )?;
+    let response = client.request(&HostRequest::SetHostSkillLifecycle(
+        SetHostSkillLifecycleRequest {
+            skill_id,
+            version,
+            state,
+        },
+    ))?;
+    match response {
+        HostResponse::HostSkill(Some(skill)) => {
+            println!(
+                "Host skill {}@{} lifecycle={} updated_at_ms={}",
+                skill.skill_id,
+                skill.version,
+                skill.state.as_str(),
+                skill.updated_at_ms
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected host skill lifecycle response: {other:?}").into()),
+    }
+}
+
 fn content_unprotect(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -928,6 +1020,8 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--pack",
                 "--version",
                 "--state",
+                "--record",
+                "--skill-id",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
@@ -973,6 +1067,9 @@ fn print_help() {
                  --declarant <name>\n\
            component-pack-register --path <component-pack.json> --review-ref <reference>\n\
            component-pack-state --pack <pack-id> --version <version> \\\n\
+                 --state <enabled|disabled|uninstalled>\n\
+           host-skill-install --record <skill-install-record.json>\n\
+           host-skill-state --skill-id <id> --version <version> \\\n\
                  --state <enabled|disabled|uninstalled>\n\
            pack-document-register --kind <template|brand|scenario-kit> \\\n\
                  --path <pack-document.json> --review-ref <reference>\n\
