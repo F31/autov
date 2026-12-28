@@ -47,6 +47,9 @@ use autov_contracts::content::{
     DatasetValueKind, Representation, RepresentationKind, RightsRecord,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
+use autov_contracts::delivery::{
+    AcceptanceReport, DeliveryStatus, PolicyStatus, ReviewStatus, TechnicalStatus,
+};
 use autov_contracts::delivery_profile::{
     CreateDeliveryRevisionRequest, DeliveryProfile, DeliveryRevisionStatus,
     DeliveryVariantOverride, SubtitlePolicy,
@@ -56,8 +59,8 @@ use autov_contracts::editability::{
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, TrackId, TrackItemId,
-    WorkspaceId,
+    AcceptanceId, AssetId, ComponentInstanceId, JobId, PackId, PlanId, ProjectId, RevisionId,
+    SceneId, TrackId, TrackItemId, WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::pack_lifecycle::{
@@ -72,9 +75,17 @@ use autov_contracts::project::{
     AdoptPreparedArtifactsRequest, ApplyCommandsRequest, CommandResult, CompositionCommand,
     CreateProjectRequest, VideoGoalSpec,
 };
+use autov_contracts::publish_kit::{
+    PublishItemRole, PublishItemState, PublishMetadata, PublishProvenance,
+    PUBLISH_KIT_SCHEMA_VERSION,
+};
 use autov_contracts::quality_checks::{EvaluateQualityChecksRequest, Q1LimitedCheckInput};
 use autov_contracts::settings::WorkspaceSettings;
 use autov_contracts::time::{Fps, RationalTime};
+use autov_core::publish_kit::{
+    verify_publish_kit_directory, write_publish_kit, write_publish_metadata_update,
+    PublishKitWriteRequest,
+};
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -474,7 +485,7 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
             source: source.clone(),
             language: "zh".to_owned(),
             format: SubtitleFormat::Srt,
-            content: srt,
+            content: srt.clone(),
         },
     )) {
         HostResponse::AnalysisArtifact(Some(record)) => {
@@ -601,6 +612,7 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         HostResponse::DeliveryProfile(Some(saved)) => assert_eq!(saved, profile),
         other => panic!("save golden B profile failed: {other:?}"),
     }
+    let mut created_revisions = Vec::new();
     for (id, variant_id, aspect, width, height) in [
         (
             "golden-b-delivery-landscape",
@@ -640,7 +652,88 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         assert_eq!(revision.revision_id, adopted.revision_id);
         assert_eq!(revision.status, DeliveryRevisionStatus::Pending);
         assert_eq!(revision.aspect, aspect);
+        created_revisions.push(revision);
     }
+    let landscape = created_revisions
+        .iter()
+        .find(|revision| revision.aspect == ReframeAspect::Landscape16x9)
+        .expect("landscape delivery revision");
+    let publish_root = workspace.path.join("golden-b-publish");
+    let metadata = PublishMetadata {
+        schema_version: PUBLISH_KIT_SCHEMA_VERSION,
+        title: "黄金 B 课程切片".to_owned(),
+        description: "作者字幕驱动的课程长视频切片".to_owned(),
+        tags: vec!["course".to_owned(), "golden-b".to_owned()],
+        locale: Some("zh".to_owned()),
+    };
+    let provenance = PublishProvenance {
+        schema_version: PUBLISH_KIT_SCHEMA_VERSION,
+        project_id: project_id.clone(),
+        revision_id: adopted.revision_id.clone(),
+        delivery_revision_id: landscape.delivery_revision_id.clone(),
+        profile_id: landscape.profile_id.clone(),
+        profile_version: landscape.profile_version.clone(),
+        profile_hash: landscape.profile_hash.clone(),
+        source_artifacts: Vec::new(),
+        generated_at_ms: 5_000,
+    };
+    let acceptance = AcceptanceReport {
+        acceptance_id: AcceptanceId::new("golden-b-acceptance")?,
+        job_id: JobId::new("golden-b-job")?,
+        plan_id: PlanId::new("golden-b-plan")?,
+        plan_hash: ContentHash::from_bytes(b"golden-b-plan"),
+        project_id: Some(project_id.clone()),
+        revision_id: Some(adopted.revision_id.clone()),
+        goal: None,
+        required_outputs: Vec::new(),
+        technical_status: TechnicalStatus::Passed,
+        policy_status: PolicyStatus::NotRequired,
+        review_status: ReviewStatus::Pending,
+        delivery_status: DeliveryStatus::ReadyForReview,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: Vec::new(),
+        review: None,
+        created_at_ms: 5_000,
+        updated_at_ms: 5_000,
+    };
+    let manifest = write_publish_kit(
+        &publish_root,
+        &PublishKitWriteRequest {
+            delivery_revision: landscape,
+            metadata: &metadata,
+            provenance: &provenance,
+            acceptance: &acceptance,
+            video: &video,
+            subtitle: Some(srt.as_bytes()),
+            cover: None,
+            kit_version: 1,
+            generated_at_ms: 5_000,
+        },
+    )?;
+    assert_eq!(manifest.kit_version, 1);
+    verify_publish_kit_directory(&publish_root.join("v0001"))?;
+    assert_eq!(
+        std::fs::read(publish_root.join("v0001").join("video.mp4"))?,
+        video
+    );
+    assert!(manifest.items.iter().any(|item| matches!(
+        item,
+        PublishItemState::Present(file) if file.role == PublishItemRole::Subtitle
+    )));
+    let updated_metadata = PublishMetadata {
+        title: "黄金 B 课程切片（修订标题）".to_owned(),
+        ..metadata
+    };
+    let update = write_publish_metadata_update(&publish_root, 1, 2, &updated_metadata, 6_000)?;
+    assert_eq!(update.changes.changed_fields, vec!["title"]);
+    assert!(publish_root.join("v0001").exists());
+    verify_publish_kit_directory(&publish_root.join("v0002"))?;
+    assert!(publish_root.join("v0002").join("changes.json").exists());
+    assert_eq!(
+        std::fs::read(publish_root.join("v0002").join("video.mp4"))?,
+        video
+    );
     Ok(())
 }
 
