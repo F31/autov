@@ -18,6 +18,7 @@ use autov_contracts::job::JobState;
 use autov_contracts::plan::{PlanBody, PlanEnvelope};
 use autov_contracts::ports::{Repositories, UnitOfWork};
 use autov_contracts::project::{Project, Revision};
+use autov_contracts::quality_checks::{Q0MediaCheckInput, Q1LimitedCheckInput};
 use serde::Serialize;
 
 const ALL_SCOPES: [CheckScope; 7] = [
@@ -992,6 +993,227 @@ fn count_issues(issues: &[CheckIssue]) -> CheckCounts {
         }
     }
     counts
+}
+
+pub fn evaluate_q0_media_checks(input: &Q0MediaCheckInput) -> Vec<CheckIssue> {
+    let mut issues = Vec::new();
+    let invalid_measurement = !input.silence_ratio.is_finite()
+        || !(0.0..=1.0).contains(&input.silence_ratio)
+        || input
+            .integrated_lufs
+            .is_some_and(|value| !value.is_finite())
+        || input.true_peak_dbfs.is_some_and(|value| !value.is_finite());
+    if invalid_measurement {
+        push_issue(
+            &mut issues,
+            "q0.measurement_invalid",
+            CheckScope::Delivery,
+            CheckPhase::PostProduction,
+            CheckSeverity::Error,
+            input.target.clone(),
+            "media measurements are non-finite or outside their valid range".to_owned(),
+            input.evidence_refs.clone(),
+            Some("re-probe the rendered output before accepting it".to_owned()),
+            true,
+        );
+        return issues;
+    }
+    let mut add = |rule: &str, severity: CheckSeverity, message: String, suggestion: &str| {
+        push_issue(
+            &mut issues,
+            rule,
+            CheckScope::Delivery,
+            CheckPhase::PostProduction,
+            severity,
+            input.target.clone(),
+            message,
+            input.evidence_refs.clone(),
+            Some(suggestion.to_owned()),
+            false,
+        );
+    };
+    if !input.decode_ok {
+        add(
+            "q0.decode",
+            CheckSeverity::Error,
+            "output could not be decoded".to_owned(),
+            "decode the output again and inspect the encoder failure",
+        );
+    }
+    if input.frame_count != input.expected_frame_count {
+        add(
+            "q0.frame_count",
+            CheckSeverity::Error,
+            format!(
+                "decoded frame count {} differs from expected {}",
+                input.frame_count, input.expected_frame_count
+            ),
+            "verify the resolved timeline duration and encoder frame count",
+        );
+    }
+    if input.duration_ms.abs_diff(input.expected_duration_ms) > 50 {
+        add(
+            "q0.duration",
+            CheckSeverity::Error,
+            format!(
+                "decoded duration {}ms differs from expected {}ms by more than 50ms",
+                input.duration_ms, input.expected_duration_ms
+            ),
+            "check timeline duration, stream selection and encoder trimming",
+        );
+    }
+    if input.stream_count != input.expected_stream_count {
+        add(
+            "q0.stream_count",
+            CheckSeverity::Error,
+            format!(
+                "stream count {} differs from expected {}",
+                input.stream_count, input.expected_stream_count
+            ),
+            "verify the container streams and remux outputs",
+        );
+    }
+    if input.subtitle_stream_count < input.expected_subtitle_stream_count {
+        add(
+            "q0.subtitle_streams",
+            CheckSeverity::Error,
+            format!(
+                "subtitle streams {} are fewer than expected {}",
+                input.subtitle_stream_count, input.expected_subtitle_stream_count
+            ),
+            "embed the required subtitles or correct the expected output contract",
+        );
+    }
+    if input.has_audio {
+        match input.integrated_lufs {
+            Some(lufs) if (-20.0..=-14.0).contains(&lufs) => {}
+            Some(lufs) => add(
+                "q0.loudness",
+                CheckSeverity::Warning,
+                format!("integrated loudness {lufs:.1} LUFS is outside -20..-14 LUFS"),
+                "review gain, normalization and the target loudness range",
+            ),
+            None => add(
+                "q0.loudness",
+                CheckSeverity::Warning,
+                "integrated loudness measurement is missing".to_owned(),
+                "measure the rendered audio loudness before accepting it",
+            ),
+        }
+        match input.true_peak_dbfs {
+            Some(peak) if peak <= -1.0 => {}
+            Some(peak) => add(
+                "q0.true_peak",
+                CheckSeverity::Error,
+                format!("true peak {peak:.2} dBFS exceeds -1.0 dBFS"),
+                "reduce output gain or apply a true-peak limiter",
+            ),
+            None => add(
+                "q0.true_peak",
+                CheckSeverity::Warning,
+                "true peak measurement is missing".to_owned(),
+                "measure the rendered audio true peak before accepting it",
+            ),
+        }
+    }
+    if input.silence_ratio > 0.35 {
+        add(
+            "q0.silence",
+            CheckSeverity::Warning,
+            format!(
+                "silence ratio {:.1}% exceeds 35%",
+                input.silence_ratio * 100.0
+            ),
+            "review silence detection, source audio and timeline gaps",
+        );
+    }
+    if input.sync_offset_ms.unsigned_abs() > 100 {
+        add(
+            "q0.sync",
+            CheckSeverity::Error,
+            format!(
+                "audio/video sync offset {}ms exceeds 100ms",
+                input.sync_offset_ms
+            ),
+            "review audio offset, speed and timeline placement",
+        );
+    }
+    if !input.color_valid {
+        add(
+            "q0.color",
+            CheckSeverity::Warning,
+            "color metadata or sampled colors failed validation".to_owned(),
+            "review color tags, transfer characteristics and sampled output frames",
+        );
+    }
+    issues
+}
+
+fn joined_or_skip(values: &[String]) -> Option<String> {
+    if values.is_empty() {
+        None
+    } else {
+        Some(values.join(", "))
+    }
+}
+
+pub fn evaluate_q1_limited_checks(input: &Q1LimitedCheckInput) -> Vec<CheckIssue> {
+    let mut issues = Vec::new();
+    let mut add = |rule: &str, severity: CheckSeverity, message: String, suggestion: &str| {
+        push_issue(
+            &mut issues,
+            rule,
+            CheckScope::Composition,
+            CheckPhase::Editing,
+            severity,
+            input.target.clone(),
+            message,
+            input.evidence_refs.clone(),
+            Some(suggestion.to_owned()),
+            false,
+        );
+    };
+    if let Some(items) = joined_or_skip(&input.missing_fonts) {
+        add(
+            "q1.missing_font",
+            CheckSeverity::Warning,
+            format!("missing fonts: {items}"),
+            "bind a bundle font or choose an available fallback",
+        );
+    }
+    if let Some(items) = joined_or_skip(&input.overflow_objects) {
+        add(
+            "q1.overflow",
+            CheckSeverity::Warning,
+            format!("text may overflow its bounds: {items}"),
+            "shorten the text or increase the text box bounds",
+        );
+    }
+    if let Some(items) = joined_or_skip(&input.occlusion_risks) {
+        add(
+            "q1.occlusion_risk",
+            CheckSeverity::Warning,
+            format!("possible key-content occlusion: {items}"),
+            "choose a safer reframe preset or adjust the crop manually",
+        );
+    }
+    if let Some(items) = joined_or_skip(&input.missing_items) {
+        add(
+            "q1.missing_item",
+            CheckSeverity::Error,
+            format!("required referenced items are missing: {items}"),
+            "restore the referenced asset, component or source item",
+        );
+    }
+    if let Some(items) = joined_or_skip(&input.unresolved_parameters) {
+        add(
+            "q1.unresolved_parameter",
+            CheckSeverity::Warning,
+            format!("unresolved component parameters: {items}"),
+            "fill the required slot or parameter before production",
+        );
+    }
+    issues
 }
 
 #[derive(Serialize)]

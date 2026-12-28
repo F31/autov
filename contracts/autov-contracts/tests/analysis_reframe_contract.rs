@@ -2,8 +2,8 @@ use autov_contracts::analysis::{
     AnalysisSourceRef, NormalizedRect, ReframeAspect, ReframePreset, VisualContentKind,
 };
 use autov_contracts::analysis_reframe::{
-    build_multi_aspect_reframe_plans, build_reframe_plan, KeyContentRegion,
-    ReframeDeliveryStatus, ReframeDeliveryVariant,
+    build_multi_aspect_reframe_plans, build_reframe_plan, KeyContentRegion, ReframeDeliveryStatus,
+    ReframeDeliveryVariant,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
@@ -90,9 +90,8 @@ fn each_aspect_rejects_key_content_it_cannot_cover() {
 #[test]
 fn reframe_delivery_variants_retry_independently() {
     let regions = vec![region(0.4, 0.2, VisualContentKind::Person)];
-    let plans =
-        build_multi_aspect_reframe_plans(source(), "reframe-retry", 1_920, 1_080, &regions)
-            .expect("plans");
+    let plans = build_multi_aspect_reframe_plans(source(), "reframe-retry", 1_920, 1_080, &regions)
+        .expect("plans");
     let mut landscape =
         ReframeDeliveryVariant::new("landscape".to_owned(), plans[0].clone()).expect("variant");
     let mut portrait =
@@ -108,7 +107,9 @@ fn reframe_delivery_variants_retry_independently() {
     portrait.retry_failed().expect("portrait retry");
     assert_eq!(portrait.status, ReframeDeliveryStatus::Pending);
     assert_eq!(portrait.last_error, None);
-    portrait.mark_succeeded().expect("portrait succeeds after retry");
+    portrait
+        .mark_succeeded()
+        .expect("portrait succeeds after retry");
     assert_eq!(portrait.status, ReframeDeliveryStatus::Succeeded);
     assert!(landscape.mark_failed("late failure").is_err());
 }
