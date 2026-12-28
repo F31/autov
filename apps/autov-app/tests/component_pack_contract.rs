@@ -956,6 +956,81 @@ fn author_subtitle_registration_is_idempotent_and_conflicts_on_changed_content(
 }
 
 #[test]
+fn subtitle_revision_marks_old_candidates_stale_and_flags_adopted_review(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("subtitle-revision-stale")?;
+    let service = service(&workspace);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-subtitle-stale")?,
+        content_hash: ContentHash::from_bytes(b"source-subtitle-stale-v1"),
+    };
+    let candidate = |id: &str, state: CandidateReviewState| ClipCandidate {
+        candidate_id: id.to_owned(),
+        source: source.clone(),
+        analysis_version: "subtitle-stale-1".to_owned(),
+        range: AnalysisTimeRange {
+            start_ms: 0,
+            end_ms: 1_000,
+        },
+        cue_ids: vec!["srt-1".to_owned()],
+        score: 0.8,
+        reasons: vec!["boundary".to_owned()],
+        review_state: state,
+        requires_review: false,
+    };
+    let record = AnalysisArtifactRecord {
+        analysis_version: "subtitle-stale-1".to_owned(),
+        source: source.clone(),
+        artifact: AnalysisArtifact::ClipCandidateSet(ClipCandidateSet {
+            schema_version: ANALYSIS_SCHEMA_VERSION,
+            analysis_version: "subtitle-stale-1".to_owned(),
+            source: source.clone(),
+            candidates: vec![
+                candidate("pending", CandidateReviewState::Pending),
+                candidate("adopted", CandidateReviewState::Adopted),
+            ],
+        }),
+        created_at_ms: 1_000,
+    };
+    match service.handle_for_client(
+        HostRequest::StoreAnalysisArtifact(record),
+        Some(Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::AnalysisArtifact(Some(_)) => {}
+        other => panic!("store old candidate set failed: {other:?}"),
+    }
+    match service.handle(HostRequest::RegisterAuthorSubtitle(
+        RegisterAuthorSubtitleRequest {
+            analysis_version: "subtitle-stale-2".to_owned(),
+            source: source.clone(),
+            language: "zh".to_owned(),
+            format: SubtitleFormat::Srt,
+            content: "1\n00:00:00,000 --> 00:00:01,000\n修订后的字幕\n".to_owned(),
+        },
+    )) {
+        HostResponse::AnalysisArtifact(Some(_)) => {}
+        other => panic!("revised subtitle registration failed: {other:?}"),
+    }
+    let old = match service.handle(HostRequest::GetAnalysisArtifact {
+        analysis_version: "subtitle-stale-1".to_owned(),
+        kind: AnalysisArtifactKind::ClipCandidateSet,
+    }) {
+        HostResponse::AnalysisArtifact(Some(record)) => record,
+        other => panic!("old candidate set missing: {other:?}"),
+    };
+    let AnalysisArtifact::ClipCandidateSet(set) = old.artifact else {
+        panic!("expected clip candidate set");
+    };
+    assert_eq!(set.candidates[0].review_state, CandidateReviewState::Stale);
+    assert_eq!(
+        set.candidates[1].review_state,
+        CandidateReviewState::Adopted
+    );
+    assert!(set.candidates[1].requires_review);
+    Ok(())
+}
+
+#[test]
 fn seeded_candidate_generation_host_api_persists_and_reports_skipped(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("seeded-candidate-host")?;

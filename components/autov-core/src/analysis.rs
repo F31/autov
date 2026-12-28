@@ -3,7 +3,7 @@ use crate::transaction::within_transaction;
 use autov_contracts::analysis::generate_clip_candidates_from_seeds;
 use autov_contracts::analysis::{
     AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
-    CandidateReviewState, ClipCandidateAdoption, ClipCandidateGenerationOutcome,
+    AnalysisSourceRef, CandidateReviewState, ClipCandidateAdoption, ClipCandidateGenerationOutcome,
     GenerateClipCandidatesRequest, RegisterAuthorSubtitleRequest, TranscriptArtifact,
 };
 use autov_contracts::analysis_chunks::{
@@ -13,7 +13,7 @@ use autov_contracts::analysis_subtitles::parse_subtitles;
 use autov_contracts::composition::{TrackItem, TrackItemSource};
 use autov_contracts::content::AssetRef;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ports::UnitOfWork;
+use autov_contracts::ports::{Repositories, UnitOfWork};
 use autov_contracts::project::{ApplyCommandsRequest, CommandResult, CompositionCommand};
 use autov_contracts::time::{RationalTime, TimeInterval};
 
@@ -199,21 +199,47 @@ pub fn register_author_subtitle_artifact(
     };
     record.validate()?;
     within_transaction(uow, |repositories| {
-        if let Some(existing) = repositories
+        let saved = if let Some(existing) = repositories
             .analysis()
             .get_analysis_artifact(&request.analysis_version, AnalysisArtifactKind::Transcript)?
         {
             if existing.source == record.source && existing.artifact == record.artifact {
-                return Ok(existing);
+                existing
+            } else {
+                return Err(CoreError::new(
+                    ErrorCode::AlreadyExists,
+                    "author transcript already exists with different source/content",
+                ));
             }
-            return Err(CoreError::new(
-                ErrorCode::AlreadyExists,
-                "author transcript already exists with different source/content",
-            ));
-        }
-        repositories.analysis().insert_analysis_artifact(&record)?;
-        Ok(record)
+        } else {
+            repositories.analysis().insert_analysis_artifact(&record)?;
+            record
+        };
+        mark_older_candidate_sets_stale(repositories, &request.source, &request.analysis_version)?;
+        Ok(saved)
     })
+}
+
+fn mark_older_candidate_sets_stale(
+    repositories: &mut dyn Repositories,
+    source: &AnalysisSourceRef,
+    current_analysis_version: &str,
+) -> CoreResult<()> {
+    for mut record in repositories.analysis().list_analysis_artifacts()? {
+        let AnalysisArtifact::ClipCandidateSet(mut set) = record.artifact.clone() else {
+            continue;
+        };
+        if set.source.asset_id != source.asset_id {
+            continue;
+        }
+        let changed = set.mark_source_changed(&source.content_hash, current_analysis_version);
+        if changed == 0 {
+            continue;
+        }
+        record.artifact = AnalysisArtifact::ClipCandidateSet(set);
+        repositories.analysis().update_analysis_artifact(&record)?;
+    }
+    Ok(())
 }
 
 pub fn generate_author_clip_candidates(
