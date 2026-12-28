@@ -499,6 +499,32 @@ fn import_file_cli_requires_an_interactive_terminal() -> Result<(), Box<dyn std:
 }
 
 #[test]
+fn component_pack_lifecycle_cli_requires_an_interactive_terminal(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_autov-approve"))
+        .args([
+            "component-pack-state",
+            "--workspace",
+            "unused-workspace",
+            "--pack",
+            "pack-test",
+            "--version",
+            "1.0.0",
+            "--state",
+            "disabled",
+        ])
+        .stdin(Stdio::null())
+        .output()?;
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("interactive terminal"),
+        "unexpected component pack lifecycle CLI error: {stderr}"
+    );
+    Ok(())
+}
+
+#[test]
 fn host_binary_denies_approval_from_an_untrusted_executable(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("approval-host-untrusted")?;

@@ -925,6 +925,9 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--declarant",
                 "--acquired-at-ms",
                 "--review-ref",
+                "--pack",
+                "--version",
+                "--state",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
