@@ -64,6 +64,39 @@ pub fn register_scenario_kit(
     )
 }
 
+pub fn validate_scenario_kit_example_assets(
+    uow: &mut dyn UnitOfWork,
+    kit: &ScenarioKitManifest,
+) -> CoreResult<()> {
+    kit.validate_readiness()?;
+    within_transaction(uow, |repositories| {
+        for example in &kit.examples {
+            let asset = repositories
+                .content()
+                .get_asset(&example.asset_id)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "scenario kit example asset {} was not found",
+                        example.asset_id
+                    ))
+                })?;
+            if asset.content_hash != example.content_hash {
+                return Err(CoreError::validation(format!(
+                    "scenario kit example asset {} hash does not match",
+                    example.asset_id
+                )));
+            }
+            if !asset.rights.status.is_granted() || !asset.rights.use_right.is_granted() {
+                return Err(CoreError::validation(format!(
+                    "scenario kit example asset {} rights are not granted for use",
+                    example.asset_id
+                )));
+            }
+        }
+        Ok(())
+    })
+}
+
 pub fn register_pack_document(
     uow: &mut dyn UnitOfWork,
     document: RegisteredPackDocument,
