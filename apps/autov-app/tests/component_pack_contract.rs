@@ -457,8 +457,14 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         .join("golden-b");
     let video = std::fs::read(fixture.join("lesson.mp4"))?;
     let srt = std::fs::read_to_string(fixture.join("lesson.zh.srt"))?;
+    let cover = std::fs::read(fixture.join("cover.png"))?;
     assert!(video.len() > 10_000);
     assert_eq!(&video[4..8], b"ftyp", "fixture must be a real MP4");
+    assert_eq!(
+        &cover[..8],
+        b"\x89PNG\r\n\x1a\n",
+        "fixture must be a real PNG"
+    );
     let source_hash = ContentHash::from_bytes(&video);
     let source = AnalysisSourceRef {
         asset_id: AssetId::new("asset-golden-b-lesson")?,
@@ -604,9 +610,9 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         audio_codec: Some("aac".to_owned()),
         subtitle_policy: SubtitlePolicy::Required,
         subtitle_format: Some("srt".to_owned()),
-        cover_required: false,
-        cover_width: None,
-        cover_height: None,
+        cover_required: true,
+        cover_width: Some(320),
+        cover_height: Some(180),
     };
     match service.handle(HostRequest::SaveDeliveryProfile(profile.clone())) {
         HostResponse::DeliveryProfile(Some(saved)) => assert_eq!(saved, profile),
@@ -706,7 +712,7 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
             acceptance: &acceptance,
             video: &video,
             subtitle: Some(srt.as_bytes()),
-            cover: None,
+            cover: Some(&cover),
             kit_version: 1,
             generated_at_ms: 5_000,
         },
@@ -721,6 +727,14 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         item,
         PublishItemState::Present(file) if file.role == PublishItemRole::Subtitle
     )));
+    assert!(manifest.items.iter().any(|item| matches!(
+        item,
+        PublishItemState::Present(file) if file.role == PublishItemRole::Cover
+    )));
+    assert_eq!(
+        std::fs::read(publish_root.join("v0001").join("cover.png"))?,
+        cover
+    );
     let updated_metadata = PublishMetadata {
         title: "黄金 B 课程切片（修订标题）".to_owned(),
         ..metadata
@@ -733,6 +747,10 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
     assert_eq!(
         std::fs::read(publish_root.join("v0002").join("video.mp4"))?,
         video
+    );
+    assert_eq!(
+        std::fs::read(publish_root.join("v0002").join("cover.png"))?,
+        cover
     );
     Ok(())
 }
