@@ -3,6 +3,7 @@
 //! `build-base-v092` tasks 2.1-2.8.
 
 pub mod analysis;
+pub mod analysis_chunks;
 pub mod analysis_subtitles;
 pub mod api;
 pub mod brand_pack;
