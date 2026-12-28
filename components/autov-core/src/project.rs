@@ -192,139 +192,171 @@ fn apply_commands_internal(
         None
     };
     within_transaction(uow, |repositories| {
-        let project = repositories
-            .projects()
-            .get_project(&request.project_id)?
-            .ok_or_else(|| {
-                CoreError::not_found(format!("project {} not found", request.project_id))
-            })?;
-        let existing_idempotency = repositories.idempotency().get(
-            &request.project_id,
-            &request.actor,
-            &request.idempotency_key,
-        )?;
-        let base_revision = repositories
-            .revisions()
-            .get_revision(&request.base_revision_id)?
-            .ok_or_else(|| {
-                CoreError::not_found(format!(
-                    "base revision {} not found",
-                    request.base_revision_id
-                ))
-            })?;
-        if base_revision.project_id != request.project_id {
-            return Err(CoreError::validation(
-                "base revision belongs to a different project",
+        apply_commands_in_repositories(repositories, blobs, request, now_ms, digest, detach_context)
+    })
+}
+
+fn apply_commands_in_repositories(
+    repositories: &mut dyn Repositories,
+    _blobs: Option<&dyn BlobStore>,
+    request: &ApplyCommandsRequest,
+    now_ms: i64,
+    digest: ContentHash,
+    detach_context: Option<DetachCommandContext>,
+) -> CoreResult<CommandResult> {
+    let project = repositories
+        .projects()
+        .get_project(&request.project_id)?
+        .ok_or_else(|| CoreError::not_found(format!("project {} not found", request.project_id)))?;
+    let existing_idempotency = repositories.idempotency().get(
+        &request.project_id,
+        &request.actor,
+        &request.idempotency_key,
+    )?;
+    let base_revision = repositories
+        .revisions()
+        .get_revision(&request.base_revision_id)?
+        .ok_or_else(|| {
+            CoreError::not_found(format!(
+                "base revision {} not found",
+                request.base_revision_id
+            ))
+        })?;
+    if base_revision.project_id != request.project_id {
+        return Err(CoreError::validation(
+            "base revision belongs to a different project",
+        ));
+    }
+    if let Some(record) = existing_idempotency {
+        if record.request_digest != digest {
+            return Err(CoreError::idempotency_conflict(
+                "idempotency key was reused with different command parameters",
             ));
         }
-        if let Some(record) = existing_idempotency {
-            if record.request_digest != digest {
-                return Err(CoreError::idempotency_conflict(
-                    "idempotency key was reused with different command parameters",
-                ));
-            }
-            let replay = apply_command_batch(
-                &base_revision.composition,
-                &request.commands,
-                detach_context.as_ref(),
-            )?;
-            let revision = repositories
-                .revisions()
-                .get_revision(&record.revision_id)?
-                .ok_or_else(|| {
-                    CoreError::new(
-                        ErrorCode::Internal,
-                        "idempotency record references a missing revision",
-                    )
-                })?;
-            return Ok(CommandResult {
-                project_id: request.project_id.clone(),
-                revision_id: record.revision_id,
-                revision_number: revision.revision_number,
-                parent_revision_id: request.base_revision_id.clone(),
-                command_digest: digest,
-                changed_objects: replay.changed_objects,
-            });
-        }
-
-        ensure_project_writable(&project)?;
-        if project.head_revision_id != request.base_revision_id {
-            return Err(CoreError::revision_conflict(format!(
-                "base revision {} is not project head {}",
-                request.base_revision_id, project.head_revision_id
-            )));
-        }
-
-        let applied = apply_command_batch(
+        let replay = apply_command_batch(
             &base_revision.composition,
             &request.commands,
             detach_context.as_ref(),
         )?;
-        component_packs::validate_composition_component_state(repositories, &applied.composition)?;
-        validate_composition_asset_usability(
-            repositories,
-            &request.project_id,
-            &applied.composition,
-        )?;
-        component_packs::validate_component_edit_changes(
-            repositories,
-            &base_revision.composition,
-            &applied.composition,
-        )?;
-        let new_revision_number = base_revision.revision_number.saturating_add(1);
-        let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
-        let new_revision = Revision {
-            revision_id: new_revision_id.clone(),
+        let revision = repositories
+            .revisions()
+            .get_revision(&record.revision_id)?
+            .ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::Internal,
+                    "idempotency record references a missing revision",
+                )
+            })?;
+        return Ok(CommandResult {
             project_id: request.project_id.clone(),
-            revision_number: new_revision_number,
-            parent_revision_id: Some(request.base_revision_id.clone()),
-            composition: applied.composition,
-            adopted_artifacts: base_revision.adopted_artifacts.clone(),
-            command_digest: Some(digest.clone()),
-            idempotency_key: Some(request.idempotency_key.clone()),
-            pack_document_pins: Vec::new(),
-            created_at_ms: now_ms,
-            actor: request.actor.clone(),
-        };
-        repositories.revisions().insert_revision(&new_revision)?;
-        record_content_usage(
-            repositories,
-            &base_revision.composition,
-            &new_revision.composition,
-            &request.project_id,
-            &new_revision_id,
-            now_ms,
-        )?;
-        let updated = repositories.projects().update_head_cas(
-            &request.project_id,
-            &request.base_revision_id,
-            project.aggregate_version,
-            &new_revision_id,
-            new_revision_number,
-            now_ms,
-        )?;
-        if !updated {
-            return Err(CoreError::revision_conflict(
-                "project head changed during command commit",
-            ));
-        }
-        repositories.idempotency().insert(&StoredIdempotency {
-            project_id: request.project_id.clone(),
-            actor: request.actor.clone(),
-            idempotency_key: request.idempotency_key.clone(),
-            request_digest: digest.clone(),
-            revision_id: new_revision_id.clone(),
-            created_at_ms: now_ms,
-        })?;
-        Ok(CommandResult {
-            project_id: request.project_id.clone(),
-            revision_id: new_revision_id,
-            revision_number: new_revision_number,
+            revision_id: record.revision_id,
+            revision_number: revision.revision_number,
             parent_revision_id: request.base_revision_id.clone(),
             command_digest: digest,
-            changed_objects: applied.changed_objects,
-        })
+            changed_objects: replay.changed_objects,
+        });
+    }
+
+    ensure_project_writable(&project)?;
+    if project.head_revision_id != request.base_revision_id {
+        return Err(CoreError::revision_conflict(format!(
+            "base revision {} is not project head {}",
+            request.base_revision_id, project.head_revision_id
+        )));
+    }
+
+    let applied = apply_command_batch(
+        &base_revision.composition,
+        &request.commands,
+        detach_context.as_ref(),
+    )?;
+    component_packs::validate_composition_component_state(repositories, &applied.composition)?;
+    validate_composition_asset_usability(repositories, &request.project_id, &applied.composition)?;
+    component_packs::validate_component_edit_changes(
+        repositories,
+        &base_revision.composition,
+        &applied.composition,
+    )?;
+    let new_revision_number = base_revision.revision_number.saturating_add(1);
+    let new_revision_id = revision_id_for(&request.project_id, new_revision_number)?;
+    let new_revision = Revision {
+        revision_id: new_revision_id.clone(),
+        project_id: request.project_id.clone(),
+        revision_number: new_revision_number,
+        parent_revision_id: Some(request.base_revision_id.clone()),
+        composition: applied.composition,
+        adopted_artifacts: base_revision.adopted_artifacts.clone(),
+        command_digest: Some(digest.clone()),
+        idempotency_key: Some(request.idempotency_key.clone()),
+        pack_document_pins: Vec::new(),
+        created_at_ms: now_ms,
+        actor: request.actor.clone(),
+    };
+    repositories.revisions().insert_revision(&new_revision)?;
+    record_content_usage(
+        repositories,
+        &base_revision.composition,
+        &new_revision.composition,
+        &request.project_id,
+        &new_revision_id,
+        now_ms,
+    )?;
+    let updated = repositories.projects().update_head_cas(
+        &request.project_id,
+        &request.base_revision_id,
+        project.aggregate_version,
+        &new_revision_id,
+        new_revision_number,
+        now_ms,
+    )?;
+    if !updated {
+        return Err(CoreError::revision_conflict(
+            "project head changed during command commit",
+        ));
+    }
+    repositories.idempotency().insert(&StoredIdempotency {
+        project_id: request.project_id.clone(),
+        actor: request.actor.clone(),
+        idempotency_key: request.idempotency_key.clone(),
+        request_digest: digest.clone(),
+        revision_id: new_revision_id.clone(),
+        created_at_ms: now_ms,
+    })?;
+    Ok(CommandResult {
+        project_id: request.project_id.clone(),
+        revision_id: new_revision_id,
+        revision_number: new_revision_number,
+        parent_revision_id: request.base_revision_id.clone(),
+        command_digest: digest,
+        changed_objects: applied.changed_objects,
     })
+}
+
+pub(crate) fn apply_commands_in_current_transaction(
+    repositories: &mut dyn Repositories,
+    request: &ApplyCommandsRequest,
+    now_ms: i64,
+) -> CoreResult<CommandResult> {
+    request.validate_envelope()?;
+    if request.actor.trim().is_empty() {
+        return Err(CoreError::validation("command actor must not be empty"));
+    }
+    if request
+        .commands
+        .iter()
+        .any(|command| matches!(command, CompositionCommand::DetachComponent { .. }))
+    {
+        return Err(CoreError::validation(
+            "detach commands are not allowed in an analysis adoption transaction",
+        ));
+    }
+    let digest = ContentHash::new(canonical_hash(&ApplyDigest {
+        project_id: &request.project_id,
+        actor: &request.actor,
+        base_revision_id: &request.base_revision_id,
+        commands: &request.commands,
+    })?)?;
+    apply_commands_in_repositories(repositories, None, request, now_ms, digest, None)
 }
 
 pub fn preview_commands(

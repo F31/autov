@@ -141,6 +141,7 @@ pub trait AnalysisRepository {
     ) -> CoreResult<Option<AnalysisArtifactRecord>>;
     fn list_analysis_artifacts(&mut self) -> CoreResult<Vec<AnalysisArtifactRecord>>;
     fn insert_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()>;
+    fn update_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()>;
 }
 
 pub trait ProjectRepository {

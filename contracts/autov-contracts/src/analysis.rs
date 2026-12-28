@@ -1,6 +1,6 @@
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult};
-use crate::ids::AssetId;
+use crate::ids::{AssetId, ProjectId, RevisionId, TrackId, TrackItemId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -314,6 +314,27 @@ impl ClipCandidateSet {
             reasons: candidate.reasons.clone(),
         })
     }
+
+    pub fn mark_adopted(&mut self, candidate_id: &str) -> CoreResult<()> {
+        self.validate()?;
+        let candidate = self
+            .candidates
+            .iter_mut()
+            .find(|candidate| candidate.candidate_id == candidate_id)
+            .ok_or_else(|| {
+                CoreError::new(
+                    crate::error::ErrorCode::NotFound,
+                    format!("clip candidate {candidate_id:?} was not found"),
+                )
+            })?;
+        if candidate.review_state != CandidateReviewState::Pending || candidate.requires_review {
+            return Err(CoreError::validation(
+                "only pending clip candidates without a required review can be adopted",
+            ));
+        }
+        candidate.review_state = CandidateReviewState::Adopted;
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -326,6 +347,45 @@ pub struct ClipCandidateAdoption {
     pub cue_ids: Vec<String>,
     pub score: f64,
     pub reasons: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdoptClipCandidateRequest {
+    pub project_id: ProjectId,
+    pub base_revision_id: RevisionId,
+    pub idempotency_key: String,
+    pub analysis_version: String,
+    pub candidate_id: String,
+    pub track_id: TrackId,
+    pub item_id: TrackItemId,
+    #[serde(default)]
+    pub timeline_start_ms: u64,
+    #[serde(default)]
+    pub actor: String,
+}
+
+impl AdoptClipCandidateRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        for value in [
+            self.idempotency_key.as_str(),
+            self.analysis_version.as_str(),
+            self.candidate_id.as_str(),
+            self.actor.as_str(),
+        ] {
+            if value.trim().is_empty() {
+                return Err(CoreError::validation(
+                    "adopt clip candidate requires idempotency key, analysis version, candidate, and actor",
+                ));
+            }
+        }
+        if self.timeline_start_ms > i64::MAX as u64 {
+            return Err(CoreError::validation(
+                "clip candidate timeline start is out of range",
+            ));
+        }
+        Ok(())
+    }
 }
 
 fn validate_cue_ids(

@@ -1,7 +1,8 @@
 use autov_app::service::HostService;
 use autov_contracts::analysis::{
-    AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord, AnalysisSourceRef,
-    AnalysisTimeRange, TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
+    AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
+    AnalysisSourceRef, AnalysisTimeRange, CandidateReviewState, ClipCandidate, ClipCandidateSet,
+    TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
 };
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
@@ -29,7 +30,7 @@ use autov_contracts::component_template::{
 };
 use autov_contracts::composition::{
     AnimationProperty, Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock,
-    PlacementMode, Scene,
+    PlacementMode, Scene, Track, TrackItemSource, TrackKind,
 };
 use autov_contracts::content::{
     Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
@@ -41,7 +42,8 @@ use autov_contracts::editability::{
 };
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
+    AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, TrackId, TrackItemId,
+    WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::pack_lifecycle::{
@@ -732,6 +734,175 @@ fn analysis_artifact_host_api_requires_trusted_store() -> Result<(), Box<dyn std
     match service.handle(HostRequest::ListAnalysisArtifacts) {
         HostResponse::AnalysisArtifacts(records) => assert_eq!(records.len(), 1),
         other => panic!("unexpected analysis artifact list: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn adopting_clip_candidate_atomically_creates_source_clip_revision(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("analysis-adoption")?;
+    let service = service(&workspace);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-adopt")?,
+        content_hash: ContentHash::from_bytes(b"source-adopt-v1"),
+    };
+    {
+        let asset = Asset {
+            asset_id: source.asset_id.clone(),
+            content_hash: source.content_hash.clone(),
+            media_type: "video/mp4".to_owned(),
+            byte_len: 123,
+            original_name: Some("source-adopt.mp4".to_owned()),
+            rights: RightsRecord::default(),
+            created_at_ms: 1_000,
+            kind: AssetKind::SourceAsset,
+        };
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| repositories.content().insert_asset(&asset))?;
+    }
+    let transcript = TranscriptArtifact {
+        schema_version: ANALYSIS_SCHEMA_VERSION,
+        analysis_version: "analysis-adopt-1".to_owned(),
+        source: source.clone(),
+        language: "zh".to_owned(),
+        cues: vec![TranscriptCue {
+            cue_id: "cue-1".to_owned(),
+            range: AnalysisTimeRange {
+                start_ms: 0,
+                end_ms: 1_000,
+            },
+            text: "采用候选".to_owned(),
+        }],
+    };
+    let set = ClipCandidateSet {
+        schema_version: ANALYSIS_SCHEMA_VERSION,
+        analysis_version: "analysis-adopt-1".to_owned(),
+        source: source.clone(),
+        candidates: vec![ClipCandidate {
+            candidate_id: "candidate-1".to_owned(),
+            source: source.clone(),
+            analysis_version: "analysis-adopt-1".to_owned(),
+            range: AnalysisTimeRange {
+                start_ms: 0,
+                end_ms: 1_000,
+            },
+            cue_ids: vec!["cue-1".to_owned()],
+            score: 0.8,
+            reasons: vec!["complete semantic boundary".to_owned()],
+            review_state: CandidateReviewState::Pending,
+            requires_review: false,
+        }],
+    };
+    set.validate_against(&transcript)?;
+    let record = AnalysisArtifactRecord {
+        analysis_version: "analysis-adopt-1".to_owned(),
+        source: source.clone(),
+        artifact: AnalysisArtifact::ClipCandidateSet(set),
+        created_at_ms: 1_000,
+    };
+    match service.handle_for_client(
+        HostRequest::StoreAnalysisArtifact(record),
+        Some(Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::AnalysisArtifact(Some(_)) => {}
+        other => panic!("store candidate set failed: {other:?}"),
+    }
+    let (project_id, initial_revision) = create_project(&service)?;
+    let track_id = TrackId::new("clip-track")?;
+    let added = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "add-clip-track",
+        vec![CompositionCommand::AddTrack {
+            track: Track {
+                id: track_id.clone(),
+                kind: TrackKind::Overlay,
+                z_order: 0,
+                muted: false,
+                locked: false,
+                items: Vec::new(),
+            },
+        }],
+    )?;
+    let request = AdoptClipCandidateRequest {
+        project_id: project_id.clone(),
+        base_revision_id: added.revision_id.clone(),
+        idempotency_key: "adopt-fail".to_owned(),
+        analysis_version: "analysis-adopt-1".to_owned(),
+        candidate_id: "candidate-1".to_owned(),
+        track_id: TrackId::new("missing-track")?,
+        item_id: TrackItemId::new("clip-1")?,
+        timeline_start_ms: 0,
+        actor: "test".to_owned(),
+    };
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let error = autov_core::analysis::adopt_clip_candidate(&mut uow, &request, 5_000)
+        .expect_err("missing track must reject adoption");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    let pending = autov_core::analysis::get_analysis_artifact(
+        &mut uow,
+        "analysis-adopt-1",
+        AnalysisArtifactKind::ClipCandidateSet,
+    )?
+    .expect("candidate set exists");
+    let AnalysisArtifact::ClipCandidateSet(pending_set) = pending.artifact else {
+        panic!("expected clip candidate set");
+    };
+    assert_eq!(
+        pending_set.candidates[0].review_state,
+        CandidateReviewState::Pending
+    );
+    let mut good = request;
+    good.idempotency_key = "adopt-ok".to_owned();
+    good.track_id = track_id;
+    let result = autov_core::analysis::adopt_clip_candidate(&mut uow, &good, 5_000)?;
+    assert_eq!(result.parent_revision_id, added.revision_id);
+    assert_ne!(result.revision_id, added.revision_id);
+    let replay = autov_core::analysis::adopt_clip_candidate(&mut uow, &good, 5_001)?;
+    assert_eq!(replay.revision_id, result.revision_id);
+    let mut other = good.clone();
+    other.idempotency_key = "adopt-other".to_owned();
+    assert_eq!(
+        autov_core::analysis::adopt_clip_candidate(&mut uow, &other, 5_002)
+            .expect_err("already adopted candidate cannot be adopted again")
+            .code,
+        ErrorCode::AlreadyExists
+    );
+    let adopted = autov_core::analysis::get_analysis_artifact(
+        &mut uow,
+        "analysis-adopt-1",
+        AnalysisArtifactKind::ClipCandidateSet,
+    )?
+    .expect("candidate set exists");
+    let AnalysisArtifact::ClipCandidateSet(adopted_set) = adopted.artifact else {
+        panic!("expected clip candidate set");
+    };
+    assert_eq!(
+        adopted_set.candidates[0].review_state,
+        CandidateReviewState::Adopted
+    );
+    drop(uow);
+    match service.handle(HostRequest::RevisionGet {
+        revision_id: result.revision_id,
+    }) {
+        HostResponse::Revision(Some(revision)) => {
+            let item = revision.composition.tracks[0]
+                .items
+                .iter()
+                .find(|item| item.id.as_str() == "clip-1")
+                .expect("adopted source clip is in new revision");
+            match &item.source {
+                TrackItemSource::Asset { asset } => {
+                    assert_eq!(asset.asset_id, source.asset_id);
+                    assert_eq!(asset.content_hash, source.content_hash);
+                }
+                other => panic!("unexpected adopted clip source: {other:?}"),
+            }
+            assert!(item.source_range.is_some());
+        }
+        other => panic!("unexpected adopted revision response: {other:?}"),
     }
     Ok(())
 }

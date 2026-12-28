@@ -260,6 +260,32 @@ impl AnalysisRepository for SqliteRepositories<'_, '_> {
             .map_err(|error| sqlite_error("insert analysis artifact", error))?;
         Ok(())
     }
+
+    fn update_analysis_artifact(&mut self, record: &AnalysisArtifactRecord) -> CoreResult<()> {
+        record.validate()?;
+        let artifact_json = encode_json(&record.artifact, "analysis artifact")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE analysis_artifacts
+                 SET artifact_json = ?1, created_at_ms = ?2
+                 WHERE analysis_version = ?3 AND artifact_kind = ?4",
+                params![
+                    artifact_json,
+                    record.created_at_ms,
+                    record.analysis_version.as_str(),
+                    record.artifact.kind().as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("update analysis artifact", error))?;
+        if updated == 0 {
+            return Err(CoreError::not_found(format!(
+                "analysis artifact {} does not exist",
+                record.analysis_version
+            )));
+        }
+        Ok(())
+    }
 }
 
 impl ProjectRepository for SqliteRepositories<'_, '_> {
