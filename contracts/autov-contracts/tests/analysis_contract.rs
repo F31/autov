@@ -1,8 +1,8 @@
 use autov_contracts::analysis::{
-    AnalysisSourceRef, AnalysisTimeRange, ClipCandidate, ClipCandidateSet, ContentOutline,
-    NormalizedRect, OutlineSection, PublishMetadataDraft, ReframeAspect, ReframePlan,
-    ReframePreset, TranscriptArtifact, TranscriptCue, VisualContentKind, VisualTag, VisualTagSet,
-    ANALYSIS_SCHEMA_VERSION,
+    AnalysisArtifact, AnalysisSourceRef, AnalysisTimeRange, ClipCandidate, ClipCandidateSet,
+    ContentOutline, NormalizedRect, OutlineSection, PublishMetadataDraft, ReframeAspect,
+    ReframePlan, ReframePreset, TranscriptArtifact, TranscriptCue, VisualContentKind, VisualTag,
+    VisualTagSet, ANALYSIS_SCHEMA_VERSION,
 };
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
@@ -197,4 +197,26 @@ fn outline_visual_tag_reframe_and_publish_metadata_validate() {
         review_state: autov_contracts::analysis::CandidateReviewState::Pending,
     };
     metadata.validate().expect("valid metadata draft");
+}
+
+#[test]
+fn analysis_artifact_envelope_round_trips_and_validates() {
+    let transcript = transcript();
+    let artifact = AnalysisArtifact::Transcript(transcript.clone());
+    artifact.validate().expect("valid transcript envelope");
+    let json = serde_json::to_vec(&artifact).expect("serialize analysis artifact");
+    let decoded: AnalysisArtifact = serde_json::from_slice(&json).expect("decode");
+    assert_eq!(decoded, artifact);
+    let set = AnalysisArtifact::ClipCandidateSet(ClipCandidateSet {
+        schema_version: ANALYSIS_SCHEMA_VERSION,
+        analysis_version: "analysis-1".to_owned(),
+        source: source(),
+        candidates: vec![candidate(
+            "candidate-1",
+            autov_contracts::analysis::CandidateReviewState::Pending,
+        )],
+    });
+    set.validate().expect("valid candidate envelope");
+    let json = serde_json::to_string(&set).expect("serialize candidate");
+    assert!(json.contains("\"kind\":\"clip_candidate_set\""));
 }

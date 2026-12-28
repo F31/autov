@@ -111,10 +111,9 @@ pub struct ContentOutline {
 }
 
 impl ContentOutline {
-    pub fn validate_against(&self, transcript: &TranscriptArtifact) -> CoreResult<()> {
+    pub fn validate(&self) -> CoreResult<()> {
         schema_version(self.schema_version)?;
-        transcript.validate()?;
-        self.source_matches(transcript)?;
+        non_empty(&self.analysis_version, 128, "analysis version")?;
         if self.sections.is_empty() {
             return Err(CoreError::validation(
                 "content outline must contain at least one section",
@@ -123,17 +122,33 @@ impl ContentOutline {
         for section in &self.sections {
             non_empty(&section.title, 200, "outline section title")?;
             section.range.validate()?;
-            validate_cue_ids(&section.cue_ids, &section.range, transcript)?;
+            if section.cue_ids.is_empty() {
+                return Err(CoreError::validation(
+                    "outline section must bind at least one transcript cue",
+                ));
+            }
+            let mut ids = BTreeSet::new();
+            for cue_id in &section.cue_ids {
+                non_empty(cue_id, 128, "outline cue id")?;
+                if !ids.insert(cue_id.as_str()) {
+                    return Err(CoreError::validation("outline cue ids must be unique"));
+                }
+            }
         }
         Ok(())
     }
 
-    fn source_matches(&self, transcript: &TranscriptArtifact) -> CoreResult<()> {
+    pub fn validate_against(&self, transcript: &TranscriptArtifact) -> CoreResult<()> {
+        self.validate()?;
+        transcript.validate()?;
         if self.source != transcript.source || self.analysis_version != transcript.analysis_version
         {
             return Err(CoreError::validation(
                 "analysis artifact source/version does not match transcript",
             ));
+        }
+        for section in &self.sections {
+            validate_cue_ids(&section.cue_ids, &section.range, transcript)?;
         }
         Ok(())
     }
@@ -209,15 +224,9 @@ pub struct ClipCandidateSet {
 }
 
 impl ClipCandidateSet {
-    pub fn validate_against(&self, transcript: &TranscriptArtifact) -> CoreResult<()> {
+    pub fn validate(&self) -> CoreResult<()> {
         schema_version(self.schema_version)?;
-        transcript.validate()?;
-        if self.source != transcript.source || self.analysis_version != transcript.analysis_version
-        {
-            return Err(CoreError::validation(
-                "clip candidate set source/version does not match transcript",
-            ));
-        }
+        non_empty(&self.analysis_version, 128, "analysis version")?;
         let mut ids = BTreeSet::new();
         for candidate in &self.candidates {
             candidate.validate()?;
@@ -233,6 +242,20 @@ impl ClipCandidateSet {
                     "clip candidate ids must be unique inside a set",
                 ));
             }
+        }
+        Ok(())
+    }
+
+    pub fn validate_against(&self, transcript: &TranscriptArtifact) -> CoreResult<()> {
+        self.validate()?;
+        transcript.validate()?;
+        if self.source != transcript.source || self.analysis_version != transcript.analysis_version
+        {
+            return Err(CoreError::validation(
+                "clip candidate set source/version does not match transcript",
+            ));
+        }
+        for candidate in &self.candidates {
             validate_cue_ids(&candidate.cue_ids, &candidate.range, transcript)?;
         }
         Ok(())
@@ -433,6 +456,30 @@ fn schema_version(value: u32) -> CoreResult<()> {
         ));
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "payload", rename_all = "snake_case")]
+pub enum AnalysisArtifact {
+    Transcript(TranscriptArtifact),
+    ContentOutline(ContentOutline),
+    ClipCandidateSet(ClipCandidateSet),
+    ReframePlan(ReframePlan),
+    VisualTagSet(VisualTagSet),
+    PublishMetadataDraft(PublishMetadataDraft),
+}
+
+impl AnalysisArtifact {
+    pub fn validate(&self) -> CoreResult<()> {
+        match self {
+            Self::Transcript(artifact) => artifact.validate(),
+            Self::ContentOutline(artifact) => artifact.validate(),
+            Self::ClipCandidateSet(artifact) => artifact.validate(),
+            Self::ReframePlan(artifact) => artifact.validate(),
+            Self::VisualTagSet(artifact) => artifact.validate(),
+            Self::PublishMetadataDraft(artifact) => artifact.validate(),
+        }
+    }
 }
 
 fn non_empty(value: &str, max_len: usize, label: &str) -> CoreResult<()> {
