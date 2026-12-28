@@ -1156,6 +1156,18 @@ impl HostService {
                 Ok(HostResponse::Assets(assets))
             }
             HostRequest::RegisterComponentPack(request) => self.register_component_pack(&request),
+            HostRequest::SetComponentPackLifecycle(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ComponentPack(Some(
+                    component_packs::transition_component_pack_lifecycle(
+                        &mut uow,
+                        &request.pack_id,
+                        &request.version,
+                        request.state,
+                        SystemClock.now_ms(),
+                    )?,
+                )))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
@@ -2000,6 +2012,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::CreateLocalImportPlan(_)
             | HostRequest::RegisterKnowledgePack(_)
             | HostRequest::RegisterComponentPack(_)
+            | HostRequest::SetComponentPackLifecycle(_)
             | HostRequest::RegisterPackDocument(_)
             | HostRequest::RevokeKnowledgeEntry(_)
             | HostRequest::AddContentRetentionRoot(_)

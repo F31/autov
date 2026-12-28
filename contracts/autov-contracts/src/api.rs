@@ -174,6 +174,14 @@ pub struct RegisterComponentPackRequest {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct SetComponentPackLifecycleRequest {
+    pub pack_id: crate::ids::PackId,
+    pub version: String,
+    pub state: crate::pack_lifecycle::CapabilityPackLifecycleState,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RegisterPackDocumentRequest {
     pub kind: PackDocumentKind,
     pub source_path: String,
@@ -456,6 +464,7 @@ pub enum HostRequest {
     },
     ListAssets,
     RegisterComponentPack(RegisterComponentPackRequest),
+    SetComponentPackLifecycle(SetComponentPackLifecycleRequest),
     GetComponentPack {
         pack_id: PackId,
         version: String,

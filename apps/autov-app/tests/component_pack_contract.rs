@@ -1,7 +1,7 @@
 use autov_app::service::HostService;
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, PreviewComponentDetachRequest,
-    RegisterComponentPackRequest,
+    RegisterComponentPackRequest, SetComponentPackLifecycleRequest,
 };
 use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
@@ -406,6 +406,43 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
         stored.lifecycle_state,
         CapabilityPackLifecycleState::Uninstalled
     );
+    Ok(())
+}
+
+#[test]
+fn component_pack_lifecycle_host_api_requires_trusted_client(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-pack-lifecycle-api")?;
+    let service = service(&workspace);
+    let manifest = manifest();
+    let pack_id = manifest.pack_id.clone();
+    let version = manifest.version.clone();
+    let manifest_path = write_manifest(&workspace, "component-pack-lifecycle-api.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-lifecycle-api@1.0.0",
+        Path::new(&std::env::current_exe()?),
+    )?;
+    let request = HostRequest::SetComponentPackLifecycle(SetComponentPackLifecycleRequest {
+        pack_id: pack_id.clone(),
+        version: version.clone(),
+        state: CapabilityPackLifecycleState::Disabled,
+    });
+    match service.handle_for_client(
+        request.clone(),
+        Some(Path::new("C:/untrusted/autov-approve.exe")),
+    ) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AuthorizationRequired),
+        other => panic!("untrusted lifecycle change must be rejected: {other:?}"),
+    }
+    match service.handle_for_client(request, Some(Path::new(&std::env::current_exe()?))) {
+        HostResponse::ComponentPack(Some(pack)) => {
+            assert_eq!(pack.manifest.pack_id, pack_id);
+            assert_eq!(pack.lifecycle_state, CapabilityPackLifecycleState::Disabled);
+        }
+        other => panic!("trusted lifecycle change failed: {other:?}"),
+    }
     Ok(())
 }
 
