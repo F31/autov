@@ -41,6 +41,7 @@ pub mod media_transition;
 pub mod observation;
 pub mod overlay;
 pub mod pack_document;
+pub mod pack_lifecycle;
 pub mod plan;
 pub mod policy;
 pub mod ports;
