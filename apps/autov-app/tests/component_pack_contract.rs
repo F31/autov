@@ -446,6 +446,90 @@ fn component_pack_lifecycle_host_api_requires_trusted_client(
     Ok(())
 }
 
+#[test]
+fn uninstalled_component_pack_keeps_history_readable_but_blocks_replan(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-pack-uninstall-history")?;
+    let service = service(&workspace);
+    let manifest = manifest();
+    let manifest_path = write_manifest(&workspace, "component-pack-uninstall.json", &manifest);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-uninstall-history@1.0.0",
+        Path::new(&std::env::current_exe()?),
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_revision = add_scene(&service, &project_id, &initial_revision, "uninstall-scene")?;
+    let instance = build_component_instance(
+        &manifest,
+        SceneId::new("scene-1")?,
+        ComponentInstanceId::new("component-history")?,
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &scene_revision,
+        "uninstall-instantiate",
+        vec![CompositionCommand::InstantiateComponent { instance }],
+    )?;
+    let revision_id = applied.revision_id.clone();
+    match service.handle_for_client(
+        HostRequest::SetComponentPackLifecycle(SetComponentPackLifecycleRequest {
+            pack_id: manifest.pack_id.clone(),
+            version: manifest.version.clone(),
+            state: CapabilityPackLifecycleState::Uninstalled,
+        }),
+        Some(Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::ComponentPack(Some(pack)) => assert_eq!(
+            pack.lifecycle_state,
+            CapabilityPackLifecycleState::Uninstalled
+        ),
+        other => panic!("uninstall failed: {other:?}"),
+    }
+    match service.handle(HostRequest::RevisionGet {
+        revision_id: revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => assert!(revision
+            .composition
+            .components
+            .iter()
+            .any(|component| component.component_id == "card")),
+        other => panic!("historical revision must remain readable: {other:?}"),
+    }
+    match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id,
+            revision_id: Some(revision_id),
+            fps: Fps::new(30, 1).expect("fps"),
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::MissingInput);
+            assert_eq!(
+                error
+                    .details
+                    .as_ref()
+                    .and_then(|details| details.get("reason"))
+                    .and_then(|reason| reason.as_str()),
+                Some("component_pack_not_enabled")
+            );
+        }
+        other => panic!("replan must report missing uninstalled pack: {other:?}"),
+    }
+    Ok(())
+}
+
 fn create_project(
     service: &HostService,
 ) -> Result<(ProjectId, RevisionId), Box<dyn std::error::Error>> {
