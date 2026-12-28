@@ -1250,7 +1250,9 @@ pub fn merge_quality_check_report(
             snapshot.issues.push(issue.clone());
         }
     }
-    snapshot.issues.sort_by(|left, right| left.issue_id.cmp(&right.issue_id));
+    snapshot
+        .issues
+        .sort_by(|left, right| left.issue_id.cmp(&right.issue_id));
     snapshot
         .issues
         .dedup_by(|left, right| left.issue_id == right.issue_id);
