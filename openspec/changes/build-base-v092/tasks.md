@@ -105,7 +105,7 @@
 
 ## 9. 分析、长转短与黄金 B
 
-- [ ] 9.1 实现 TranscriptArtifact、ContentOutline、ClipCandidateSet、ReframePlan、VisualTagSet 与 PublishMetadataDraft，候选绑定源版本/分析版本/时间范围/Cue 并带评分理由与审阅状态；验证：分析不直接改 Composition，候选可回溯，采用经命令创建新 Revision。
+- [ ] 9.1 实现 TranscriptArtifact、ContentOutline、ClipCandidateSet、ReframePlan、VisualTagSet 与 PublishMetadataDraft，候选绑定源版本/分析版本/时间范围/Cue 并带评分理由与审阅状态；验证：分析不直接改 Composition，候选可回溯，采用经命令创建新 Revision。 2026-12-28 analysis 9.1 contract first slice：analysis.rs新增TranscriptArtifact/TranscriptCue/ContentOutline/ClipCandidateSet/ClipCandidate(绑定source content hash+analysis_version+range+cue_ids+score 0..1 finite+reasons+review_state+requires_review)/ReframePlan(16:9/9:16 Person/Screen/Slides/NoPerson normalized crop)/VisualTagSet/VisualContentKind/PublishMetadataDraft；mark_source_changed pending→Stale、adopted保持且requires_review；validate_against transcript查cue存在/range包含/source版本；analysis_contract3 passed。无DB/Host/API/SRT/Job/采用命令；9.1不勾。
 - [ ] 9.2 实现作者 SRT/VTT 优先路径、用户标记/章节/静音/时间窗基础候选与“无可用字幕/语音能力”限制报告；验证：无 ASR 时仍完成作者字幕智能候选，不把手动选择冒充智能路径，不伪造转录。
 - [ ] 9.3 实现长视频分块分析、重叠语境、检查点、coverage/partial/final、跨块合并去重排序与中断恢复；验证：Worker 中断后可继续，旧候选在源/字幕修订后 stale，已采用候选不被覆盖。
 - [ ] 9.4 实现基础取景与 16:9/9:16 变体共享分析、关键内容安全区校验与独立交付重试；验证：黄金 B 横竖两版真实输出，手工/预设取景可校正，关键内容遮挡有提示。

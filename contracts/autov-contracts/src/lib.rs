@@ -2,6 +2,7 @@
 //! host, renderers, FFmpeg or UI. The S0.5 contract freeze is tracked by
 //! `build-base-v092` tasks 2.1-2.8.
 
+pub mod analysis;
 pub mod api;
 pub mod brand_pack;
 pub mod canonical;
