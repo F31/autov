@@ -26,6 +26,7 @@ use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::pack_lifecycle::{CapabilityPackLifecycleState, HostSkillInstallRecord};
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::policy::AuthorizationAction;
+use autov_contracts::settings::WorkspaceSettings;
 use autov_core::plan::required_authorization_actions;
 use autov_kernel::HostClient;
 use std::collections::{BTreeMap, BTreeSet};
@@ -70,6 +71,8 @@ fn run() -> Result<ExitCode, Box<dyn std::error::Error>> {
         Some("component-pack-state") => component_pack_state(&mut client, &parsed),
         Some("host-skill-install") => host_skill_install(&mut client, &parsed),
         Some("host-skill-state") => host_skill_state(&mut client, &parsed),
+        Some("settings-show") => settings_show(&mut client),
+        Some("settings-set") => settings_set(&mut client, &parsed),
         Some("pack-document-register") => pack_document_register(&mut client, &parsed),
         Some("knowledge-revoke") => knowledge_revoke(&mut client, &parsed),
         Some("content-protect") => content_protect(&mut client, &parsed),
@@ -717,6 +720,56 @@ fn content_unprotect(
     print_retention_roots(response)
 }
 
+fn settings_show(client: &mut HostClient) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match client.request(&HostRequest::GetWorkspaceSettings)? {
+        HostResponse::WorkspaceSettings(settings) => {
+            println!("{}", serde_json::to_string_pretty(&settings)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected settings response: {other:?}").into()),
+    }
+}
+
+fn settings_set(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let path = std::fs::canonicalize(required(parsed, "--file")?)?;
+    let bytes = std::fs::read(&path)?;
+    let settings: WorkspaceSettings = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("workspace settings JSON is invalid: {error}"))?;
+    settings.validate()?;
+    println!("Workspace settings file: {}", path.display());
+    println!(
+        "Privacy: telemetry={} remote_providers={} background_analysis={}",
+        settings.privacy.telemetry_enabled,
+        settings.privacy.remote_providers_enabled,
+        settings.privacy.background_analysis_enabled
+    );
+    println!(
+        "Model: enabled={} endpoint={} model={}",
+        settings.model_connection.enabled,
+        settings.model_connection.endpoint.as_deref().unwrap_or("-"),
+        settings.model_connection.model.as_deref().unwrap_or("-")
+    );
+    confirm("Type CONFIRM to update workspace settings: ", "CONFIRM")?;
+    match client.request(&HostRequest::UpdateWorkspaceSettings(settings))? {
+        HostResponse::WorkspaceSettings(saved) => {
+            println!("{}", serde_json::to_string_pretty(&saved)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        HostResponse::Error(error) => {
+            eprintln!("autov-approve: {error}");
+            Ok(ExitCode::FAILURE)
+        }
+        other => Err(format!("unexpected settings update response: {other:?}").into()),
+    }
+}
+
 fn content_gc(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1035,6 +1088,7 @@ fn parse(arguments: Vec<String>) -> Result<Parsed, Box<dyn std::error::Error>> {
                 "--content-file",
                 "--license-file",
                 "--sbom-file",
+                "--file",
             ];
             if !VALUE_FLAGS.contains(&argument.as_str()) {
                 return Err(format!("unknown option {argument:?}").into());
@@ -1086,6 +1140,8 @@ fn print_help() {
                  --sbom-file <sbom.json>\n\
            host-skill-state --skill-id <id> --version <version> \\\n\
                  --state <enabled|disabled|uninstalled>\n\
+           settings-show\n\
+           settings-set --file <workspace-settings.json>\n\
            pack-document-register --kind <template|brand|scenario-kit> \\\n\
                  --path <pack-document.json> --review-ref <reference>\n\
            knowledge-revoke --id <knowledge-id> [--project <project-id>]\n\
