@@ -1206,4 +1206,42 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .as_array()
         .expect("jobs array");
     assert!(jobs.iter().any(|job| job["job_id"] == production_job_id));
+    let mut job_resource = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp job resource");
+    {
+        let stdin = job_resource.stdin.as_mut().expect("job resource stdin");
+        let request = serde_json::json!({
+            "jsonrpc": "2.0", "id": 36, "method": "resources/read",
+            "params": {"uri": format!("autov://jobs/{production_job_id}")}
+        });
+        writeln!(stdin, "{request}").expect("write job resource request");
+    }
+    drop(job_resource.stdin.take());
+    let job_resource_output = job_resource
+        .wait_with_output()
+        .expect("job resource output");
+    assert!(
+        job_resource_output.status.success(),
+        "autov-mcp job resource failed: {}",
+        String::from_utf8_lossy(&job_resource_output.stderr)
+    );
+    let job_resource_text =
+        String::from_utf8(job_resource_output.stdout).expect("job resource stdout utf8");
+    let job_resource_response: Value =
+        serde_json::from_str(job_resource_text.trim()).expect("job resource response json");
+    assert_eq!(job_resource_response["id"], 36);
+    let job_resource_content = job_resource_response["result"]["contents"][0]["text"]
+        .as_str()
+        .expect("job resource text");
+    let job_resource: Value =
+        serde_json::from_str(job_resource_content).expect("job resource json");
+    assert_eq!(job_resource["job_id"], production_job_id);
+    assert_eq!(job_resource["state"], "succeeded");
 }
