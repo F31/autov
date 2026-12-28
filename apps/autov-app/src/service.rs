@@ -1213,6 +1213,27 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::GetAnalysisArtifact {
+                analysis_version,
+                kind,
+            } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AnalysisArtifact(
+                    autov_core::analysis::get_analysis_artifact(&mut uow, &analysis_version, kind)?,
+                ))
+            }
+            HostRequest::ListAnalysisArtifacts => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AnalysisArtifacts(
+                    autov_core::analysis::list_analysis_artifacts(&mut uow)?,
+                ))
+            }
+            HostRequest::StoreAnalysisArtifact(record) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AnalysisArtifact(Some(
+                    autov_core::analysis::store_analysis_artifact(&mut uow, &record)?,
+                )))
+            }
             HostRequest::GetComponentPack { pack_id, version } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::ComponentPack(
@@ -2061,6 +2082,7 @@ fn approval_mutation(request: &HostRequest) -> bool {
             | HostRequest::InstallHostSkill(_)
             | HostRequest::SetHostSkillLifecycle(_)
             | HostRequest::UpdateWorkspaceSettings(_)
+            | HostRequest::StoreAnalysisArtifact(_)
             | HostRequest::RegisterPackDocument(_)
             | HostRequest::RevokeKnowledgeEntry(_)
             | HostRequest::AddContentRetentionRoot(_)

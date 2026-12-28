@@ -488,6 +488,12 @@ pub enum HostRequest {
     SetHostSkillLifecycle(SetHostSkillLifecycleRequest),
     GetWorkspaceSettings,
     UpdateWorkspaceSettings(crate::settings::WorkspaceSettings),
+    GetAnalysisArtifact {
+        analysis_version: String,
+        kind: crate::analysis::AnalysisArtifactKind,
+    },
+    ListAnalysisArtifacts,
+    StoreAnalysisArtifact(crate::analysis::AnalysisArtifactRecord),
     GetComponentPack {
         pack_id: PackId,
         version: String,
@@ -612,6 +618,8 @@ pub enum HostResponse {
     HostSkill(Option<crate::pack_lifecycle::HostSkillInstallRecord>),
     HostSkills(Vec<crate::pack_lifecycle::HostSkillInstallRecord>),
     WorkspaceSettings(crate::settings::WorkspaceSettings),
+    AnalysisArtifact(Option<crate::analysis::AnalysisArtifactRecord>),
+    AnalysisArtifacts(Vec<crate::analysis::AnalysisArtifactRecord>),
     PackDocument(Option<RegisteredPackDocument>),
     PackDocuments(Vec<RegisteredPackDocument>),
     PackUpgraded(UpgradePackResult),

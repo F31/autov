@@ -1,4 +1,8 @@
 use autov_app::service::HostService;
+use autov_contracts::analysis::{
+    AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord, AnalysisSourceRef,
+    AnalysisTimeRange, TranscriptArtifact, TranscriptCue, ANALYSIS_SCHEMA_VERSION,
+};
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
     PreviewComponentDetachRequest, RegisterComponentPackRequest, SetComponentPackLifecycleRequest,
@@ -675,6 +679,59 @@ fn workspace_settings_host_api_requires_trusted_update() -> Result<(), Box<dyn s
     match service.handle(HostRequest::GetWorkspaceSettings) {
         HostResponse::WorkspaceSettings(saved) => assert_eq!(saved, settings),
         other => panic!("unexpected settings readback: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn analysis_artifact_host_api_requires_trusted_store() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("analysis-artifact-api")?;
+    let service = service(&workspace);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-analysis-api")?,
+        content_hash: ContentHash::from_bytes(b"source-analysis-api"),
+    };
+    let record = AnalysisArtifactRecord {
+        analysis_version: "analysis-api-1".to_owned(),
+        source: source.clone(),
+        artifact: AnalysisArtifact::Transcript(TranscriptArtifact {
+            schema_version: ANALYSIS_SCHEMA_VERSION,
+            analysis_version: "analysis-api-1".to_owned(),
+            source,
+            language: "zh".to_owned(),
+            cues: vec![TranscriptCue {
+                cue_id: "cue-1".to_owned(),
+                range: AnalysisTimeRange {
+                    start_ms: 0,
+                    end_ms: 1_000,
+                },
+                text: "第一句".to_owned(),
+            }],
+        }),
+        created_at_ms: 1_000,
+    };
+    let request = HostRequest::StoreAnalysisArtifact(record.clone());
+    match service.handle_for_client(
+        request.clone(),
+        Some(Path::new("C:/untrusted/autov-approve.exe")),
+    ) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AuthorizationRequired),
+        other => panic!("untrusted analysis artifact store must be rejected: {other:?}"),
+    }
+    match service.handle_for_client(request, Some(Path::new(&std::env::current_exe()?))) {
+        HostResponse::AnalysisArtifact(Some(saved)) => assert_eq!(saved, record),
+        other => panic!("trusted analysis artifact store failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAnalysisArtifact {
+        analysis_version: "analysis-api-1".to_owned(),
+        kind: AnalysisArtifactKind::Transcript,
+    }) {
+        HostResponse::AnalysisArtifact(Some(found)) => assert_eq!(found, record),
+        other => panic!("analysis artifact readback failed: {other:?}"),
+    }
+    match service.handle(HostRequest::ListAnalysisArtifacts) {
+        HostResponse::AnalysisArtifacts(records) => assert_eq!(records.len(), 1),
+        other => panic!("unexpected analysis artifact list: {other:?}"),
     }
     Ok(())
 }
