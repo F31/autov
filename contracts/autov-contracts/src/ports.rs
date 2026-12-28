@@ -299,6 +299,8 @@ pub trait ContentRepository {
     ) -> CoreResult<Option<RegisteredComponentPack>>;
     fn list_component_packs(&mut self) -> CoreResult<Vec<RegisteredComponentPack>>;
     fn insert_component_pack(&mut self, pack: &RegisteredComponentPack) -> CoreResult<()>;
+    fn update_component_pack_lifecycle(&mut self, pack: &RegisteredComponentPack)
+        -> CoreResult<()>;
     fn get_pack_document(
         &mut self,
         kind: PackDocumentKind,

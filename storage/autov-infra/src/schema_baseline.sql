@@ -509,6 +509,10 @@ CREATE TABLE content_component_packs (
     manifest_json TEXT NOT NULL,
     review_ref TEXT NOT NULL,
     registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+    lifecycle_state TEXT NOT NULL DEFAULT 'enabled'
+        CHECK (lifecycle_state IN ('enabled', 'disabled', 'uninstalled')),
+    lifecycle_updated_at_ms INTEGER NOT NULL DEFAULT 0
+        CHECK (lifecycle_updated_at_ms >= 0),
     PRIMARY KEY (pack_id, version),
     UNIQUE (content_hash)
 );

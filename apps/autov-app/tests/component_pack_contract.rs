@@ -39,6 +39,7 @@ use autov_contracts::ids::{
     AssetId, ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
+use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::plan::NodeParameters;
 use autov_contracts::ports::{
     BlobStore, CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
@@ -319,6 +320,93 @@ fn register_pack(
         HostResponse::Error(error) => Err(error),
         other => panic!("unexpected component pack registration response: {other:?}"),
     }
+}
+
+#[test]
+fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-pack-lifecycle")?;
+    let service = service(&workspace);
+    let manifest = manifest();
+    let pack_id = manifest.pack_id.clone();
+    let version = manifest.version.clone();
+    let manifest_path = write_manifest(&workspace, "component-pack-lifecycle.json", &manifest);
+    let registered = register_pack(
+        &service,
+        &manifest_path,
+        "review:pack-lifecycle@1.0.0",
+        Path::new(&std::env::current_exe()?),
+    )?;
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let disabled = autov_core::component_packs::transition_component_pack_lifecycle(
+        &mut uow,
+        &pack_id,
+        &version,
+        CapabilityPackLifecycleState::Disabled,
+        registered.registered_at_ms + 10,
+    )?;
+    assert_eq!(
+        disabled.lifecycle_state,
+        CapabilityPackLifecycleState::Disabled
+    );
+    drop(uow);
+
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let stored = autov_core::component_packs::get_component_pack(&mut uow, &pack_id, &version)?
+        .expect("registered record remains for history");
+    assert_eq!(
+        stored.lifecycle_state,
+        CapabilityPackLifecycleState::Disabled
+    );
+    let error = autov_core::component_packs::manifests_for_pins(
+        &mut uow,
+        &[(pack_id.clone(), version.clone())],
+    )
+    .expect_err("disabled pack must report a render gap");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+    assert_eq!(
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str()),
+        Some("component_pack_not_enabled")
+    );
+    autov_core::component_packs::transition_component_pack_lifecycle(
+        &mut uow,
+        &pack_id,
+        &version,
+        CapabilityPackLifecycleState::Enabled,
+        registered.registered_at_ms + 20,
+    )?;
+    let manifests = autov_core::component_packs::manifests_for_pins(
+        &mut uow,
+        &[(pack_id.clone(), version.clone())],
+    )?;
+    assert_eq!(manifests.len(), 1);
+    autov_core::component_packs::transition_component_pack_lifecycle(
+        &mut uow,
+        &pack_id,
+        &version,
+        CapabilityPackLifecycleState::Uninstalled,
+        registered.registered_at_ms + 30,
+    )?;
+    let error = autov_core::component_packs::transition_component_pack_lifecycle(
+        &mut uow,
+        &pack_id,
+        &version,
+        CapabilityPackLifecycleState::Enabled,
+        registered.registered_at_ms + 40,
+    )
+    .expect_err("uninstalled pack remains terminal");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    let stored = autov_core::component_packs::get_component_pack(&mut uow, &pack_id, &version)?
+        .expect("uninstalled record retained");
+    assert_eq!(
+        stored.lifecycle_state,
+        CapabilityPackLifecycleState::Uninstalled
+    );
+    Ok(())
 }
 
 fn create_project(

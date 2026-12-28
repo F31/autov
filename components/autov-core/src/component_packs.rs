@@ -14,6 +14,9 @@ use autov_contracts::content::{
 use autov_contracts::editability::ComponentEditOperation;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::PackId;
+use autov_contracts::pack_lifecycle::{
+    transition_capability_pack_lifecycle, CapabilityPackLifecycleState,
+};
 use autov_contracts::ports::{BlobStore, Repositories, UnitOfWork};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -81,6 +84,63 @@ pub fn list_component_packs(uow: &mut dyn UnitOfWork) -> CoreResult<Vec<Register
     })
 }
 
+pub fn transition_component_pack_lifecycle(
+    uow: &mut dyn UnitOfWork,
+    pack_id: &PackId,
+    version: &str,
+    next: CapabilityPackLifecycleState,
+    now_ms: i64,
+) -> CoreResult<RegisteredComponentPack> {
+    if now_ms <= 0 {
+        return Err(CoreError::validation(
+            "component pack lifecycle time must be positive",
+        ));
+    }
+    within_transaction(uow, |repositories| {
+        let mut pack = repositories
+            .content()
+            .get_component_pack(pack_id, version)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "component pack {pack_id}@{version} is not registered"
+                ))
+            })?;
+        if now_ms < pack.lifecycle_updated_at_ms {
+            return Err(CoreError::validation(
+                "component pack lifecycle time must not go backwards",
+            ));
+        }
+        pack.lifecycle_state = transition_capability_pack_lifecycle(pack.lifecycle_state, next)?;
+        pack.lifecycle_updated_at_ms = now_ms;
+        repositories
+            .content()
+            .update_component_pack_lifecycle(&pack)?;
+        Ok(pack)
+    })
+}
+
+fn ensure_component_pack_enabled(pack: &RegisteredComponentPack) -> CoreResult<()> {
+    if pack.lifecycle_state == CapabilityPackLifecycleState::Enabled {
+        return Ok(());
+    }
+    Err(CoreError::new(
+        ErrorCode::MissingInput,
+        format!(
+            "component pack {}@{} is {}; re-render requires enabling the pack",
+            pack.manifest.pack_id,
+            pack.manifest.version,
+            pack.lifecycle_state.as_str()
+        ),
+    )
+    .with_stage("component.pack")
+    .with_details(serde_json::json!({
+        "reason": "component_pack_not_enabled",
+        "pack_id": pack.manifest.pack_id.as_str(),
+        "version": pack.manifest.version,
+        "state": pack.lifecycle_state.as_str(),
+    })))
+}
+
 /// Loads registered manifests for a set of pinned pack id/version pairs.
 pub fn manifests_for_pins(
     uow: &mut dyn UnitOfWork,
@@ -111,6 +171,7 @@ pub fn manifests_for_pins(
                         "version": version,
                     }))
                 })?;
+            ensure_component_pack_enabled(&pack)?;
             manifests.insert(key, pack.manifest);
         }
         Ok(manifests.into_values().collect())
@@ -263,6 +324,7 @@ pub fn manifests_for_composition(
                         "version": instance.pack_version,
                     }))
                 })?;
+            ensure_component_pack_enabled(&pack)?;
             pack.manifest.validate_instance(instance)?;
             manifests.insert(key, pack.manifest);
         }
@@ -300,6 +362,7 @@ pub fn validate_composition_component_state(
                         "version": instance.pack_version,
                     }))
                 })?;
+            ensure_component_pack_enabled(&pack)?;
             manifests.insert(key.clone(), pack.manifest);
         }
         let manifest = manifests.get(&key).ok_or_else(|| {
@@ -348,6 +411,7 @@ pub fn validate_component_edit_changes(
                         "version": component.pack_version,
                     }))
                 })?;
+            ensure_component_pack_enabled(&pack)?;
             manifests.insert(key.clone(), pack.manifest);
         }
         let manifest = manifests.get(&key).ok_or_else(|| {

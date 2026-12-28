@@ -40,6 +40,7 @@ use autov_contracts::job::{
     RemoteOperation,
 };
 use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
+use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
@@ -1549,7 +1550,8 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
     ) -> CoreResult<Option<RegisteredComponentPack>> {
         self.transaction
             .query_row(
-                "SELECT pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms
+                "SELECT pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms,
+                    lifecycle_state, lifecycle_updated_at_ms
                  FROM content_component_packs
                  WHERE pack_id = ?1 AND version = ?2",
                 params![pack_id.as_str(), version],
@@ -1563,7 +1565,8 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
         let mut statement = self
             .transaction
             .prepare(
-                "SELECT pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms
+                "SELECT pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms,
+                    lifecycle_state, lifecycle_updated_at_ms
                  FROM content_component_packs
                  ORDER BY registered_at_ms, pack_id, version",
             )
@@ -1584,8 +1587,9 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
         self.transaction
             .execute(
                 "INSERT INTO content_component_packs (
-                    pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    pack_id, version, content_hash, manifest_json, review_ref, registered_at_ms,
+                    lifecycle_state, lifecycle_updated_at_ms
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
                 params![
                     pack.manifest.pack_id.as_str(),
                     pack.manifest.version.as_str(),
@@ -1593,9 +1597,39 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                     manifest_json.as_str(),
                     pack.review_ref.as_str(),
                     pack.registered_at_ms,
+                    pack.lifecycle_state.as_str(),
+                    pack.lifecycle_updated_at_ms,
                 ],
             )
             .map_err(|error| sqlite_error("insert component pack", error))?;
+        Ok(())
+    }
+
+    fn update_component_pack_lifecycle(
+        &mut self,
+        pack: &RegisteredComponentPack,
+    ) -> CoreResult<()> {
+        pack.validate()?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE content_component_packs
+                 SET lifecycle_state = ?1, lifecycle_updated_at_ms = ?2
+                 WHERE pack_id = ?3 AND version = ?4",
+                params![
+                    pack.lifecycle_state.as_str(),
+                    pack.lifecycle_updated_at_ms,
+                    pack.manifest.pack_id.as_str(),
+                    pack.manifest.version.as_str(),
+                ],
+            )
+            .map_err(|error| sqlite_error("update component pack lifecycle", error))?;
+        if updated == 0 {
+            return Err(autov_contracts::error::CoreError::not_found(format!(
+                "component pack {}@{} is not registered",
+                pack.manifest.pack_id, pack.manifest.version
+            )));
+        }
         Ok(())
     }
 
@@ -3900,6 +3934,11 @@ fn component_pack_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Register
     let manifest: ComponentPackManifest = parse_stored_json(row.get(3)?, 3)?;
     let review_ref: String = row.get(4)?;
     let registered_at_ms: i64 = row.get(5)?;
+    let lifecycle_state: CapabilityPackLifecycleState = parse_stored_token(row.get(6)?, 6)?;
+    let mut lifecycle_updated_at_ms: i64 = row.get(7)?;
+    if lifecycle_updated_at_ms == 0 {
+        lifecycle_updated_at_ms = registered_at_ms;
+    }
     if manifest.pack_id != pack_id || manifest.version != version {
         return Err(row_error(
             3,
@@ -3911,6 +3950,8 @@ fn component_pack_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Register
         content_hash,
         review_ref,
         registered_at_ms,
+        lifecycle_state,
+        lifecycle_updated_at_ms,
     };
     pack.validate().map_err(|error| row_error(3, error))?;
     Ok(pack)

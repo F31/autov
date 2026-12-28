@@ -23,12 +23,48 @@ impl CapabilityPackSupplyChain {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum CapabilityPackLifecycleState {
+    #[default]
     Enabled,
     Disabled,
     Uninstalled,
+}
+
+impl CapabilityPackLifecycleState {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Enabled => "enabled",
+            Self::Disabled => "disabled",
+            Self::Uninstalled => "uninstalled",
+        }
+    }
+}
+
+pub fn transition_capability_pack_lifecycle(
+    current: CapabilityPackLifecycleState,
+    next: CapabilityPackLifecycleState,
+) -> CoreResult<CapabilityPackLifecycleState> {
+    use CapabilityPackLifecycleState as State;
+    let allowed = matches!(
+        (current, next),
+        (
+            State::Enabled,
+            State::Enabled | State::Disabled | State::Uninstalled
+        ) | (
+            State::Disabled,
+            State::Disabled | State::Enabled | State::Uninstalled
+        ) | (State::Uninstalled, State::Uninstalled)
+    );
+    if !allowed {
+        return Err(CoreError::validation(
+            "capability pack lifecycle transition is not allowed",
+        ));
+    }
+    Ok(next)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -117,29 +153,7 @@ impl CapabilityPackInstallRecord {
                 "capability pack transition time must not go backwards",
             ));
         }
-        let allowed = match (self.state, next) {
-            (CapabilityPackLifecycleState::Enabled, CapabilityPackLifecycleState::Enabled)
-            | (CapabilityPackLifecycleState::Disabled, CapabilityPackLifecycleState::Disabled)
-            | (
-                CapabilityPackLifecycleState::Uninstalled,
-                CapabilityPackLifecycleState::Uninstalled,
-            ) => true,
-            (
-                CapabilityPackLifecycleState::Enabled,
-                CapabilityPackLifecycleState::Disabled | CapabilityPackLifecycleState::Uninstalled,
-            ) => true,
-            (
-                CapabilityPackLifecycleState::Disabled,
-                CapabilityPackLifecycleState::Enabled | CapabilityPackLifecycleState::Uninstalled,
-            ) => true,
-            (CapabilityPackLifecycleState::Uninstalled, _) => false,
-        };
-        if !allowed {
-            return Err(CoreError::validation(
-                "capability pack lifecycle transition is not allowed",
-            ));
-        }
-        self.state = next;
+        self.state = transition_capability_pack_lifecycle(self.state, next)?;
         self.updated_at_ms = now_ms;
         Ok(())
     }

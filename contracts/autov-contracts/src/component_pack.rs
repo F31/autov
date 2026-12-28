@@ -169,6 +169,10 @@ pub struct RegisteredComponentPack {
     pub content_hash: ContentHash,
     pub review_ref: String,
     pub registered_at_ms: i64,
+    #[serde(default)]
+    pub lifecycle_state: crate::pack_lifecycle::CapabilityPackLifecycleState,
+    #[serde(default)]
+    pub lifecycle_updated_at_ms: i64,
 }
 
 impl ComponentPackManifest {
@@ -1189,6 +1193,8 @@ impl RegisteredComponentPack {
             manifest,
             review_ref: review_ref.into(),
             registered_at_ms,
+            lifecycle_state: crate::pack_lifecycle::CapabilityPackLifecycleState::Enabled,
+            lifecycle_updated_at_ms: registered_at_ms,
         };
         record.validate()?;
         Ok(record)
@@ -1215,6 +1221,13 @@ impl RegisteredComponentPack {
             return Err(validation_error(
                 "component pack registration time must be positive",
                 "invalid_registration_time",
+            ));
+        }
+        if self.lifecycle_updated_at_ms != 0 && self.lifecycle_updated_at_ms < self.registered_at_ms
+        {
+            return Err(validation_error(
+                "component pack lifecycle time must not precede its registration",
+                "invalid_lifecycle_time",
             ));
         }
         Ok(())
