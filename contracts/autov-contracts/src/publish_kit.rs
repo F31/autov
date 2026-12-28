@@ -295,3 +295,115 @@ impl PublishProvenance {
         Ok(())
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublishMetadataUpdatePlan {
+    pub manifest: PublishKitManifest,
+    pub metadata: PublishMetadata,
+    pub changes: PublishChanges,
+}
+
+pub fn plan_metadata_update(
+    previous_manifest: &PublishKitManifest,
+    previous_metadata: &PublishMetadata,
+    next_metadata: &PublishMetadata,
+    new_kit_version: u32,
+    generated_at_ms: i64,
+) -> CoreResult<PublishMetadataUpdatePlan> {
+    previous_manifest.validate()?;
+    previous_metadata.validate()?;
+    next_metadata.validate()?;
+    if new_kit_version <= previous_manifest.kit_version || generated_at_ms <= 0 {
+        return Err(CoreError::validation(
+            "publish metadata update requires a newer kit version and positive time",
+        ));
+    }
+    let previous_metadata_file = present_item(previous_manifest, PublishItemRole::Metadata)?;
+    let previous_metadata_bytes = serde_json::to_vec(previous_metadata).map_err(|error| {
+        CoreError::validation(format!("publish metadata could not be serialized: {error}"))
+    })?;
+    if previous_metadata_file.content_hash != ContentHash::from_bytes(&previous_metadata_bytes)
+        || previous_metadata_file.byte_len != previous_metadata_bytes.len() as u64
+    {
+        return Err(CoreError::validation(
+            "previous metadata does not match the manifest metadata hash",
+        ));
+    }
+    let changed_fields = changed_metadata_fields(previous_metadata, next_metadata)?;
+    let next_metadata_bytes = serde_json::to_vec(next_metadata).map_err(|error| {
+        CoreError::validation(format!("publish metadata could not be serialized: {error}"))
+    })?;
+    let mut reused_files = Vec::new();
+    for item in &previous_manifest.items {
+        if let PublishItemState::Present(file) = item {
+            if matches!(
+                file.role,
+                PublishItemRole::Metadata | PublishItemRole::Changes
+            ) {
+                continue;
+            }
+            reused_files.push(file.clone());
+        }
+    }
+    let changes = PublishChanges {
+        schema_version: PUBLISH_KIT_SCHEMA_VERSION,
+        from_kit_version: previous_manifest.kit_version,
+        to_kit_version: new_kit_version,
+        changed_fields,
+        reused_files: reused_files.clone(),
+    };
+    changes.validate()?;
+    let changes_bytes = serde_json::to_vec(&changes).map_err(|error| {
+        CoreError::validation(format!("publish changes could not be serialized: {error}"))
+    })?;
+    let mut items: Vec<PublishItemState> = previous_manifest
+        .items
+        .iter()
+        .filter(|item| {
+            !matches!(
+                item.role(),
+                PublishItemRole::Metadata | PublishItemRole::Changes
+            )
+        })
+        .cloned()
+        .collect();
+    items.push(PublishItemState::Present(PublishFile {
+        role: PublishItemRole::Metadata,
+        file_name: previous_metadata_file.file_name.clone(),
+        content_hash: ContentHash::from_bytes(&next_metadata_bytes),
+        byte_len: next_metadata_bytes.len() as u64,
+    }));
+    items.push(PublishItemState::Present(PublishFile {
+        role: PublishItemRole::Changes,
+        file_name: "changes.json".to_owned(),
+        content_hash: ContentHash::from_bytes(&changes_bytes),
+        byte_len: changes_bytes.len() as u64,
+    }));
+    let manifest = PublishKitManifest {
+        schema_version: PUBLISH_KIT_SCHEMA_VERSION,
+        project_id: previous_manifest.project_id.clone(),
+        revision_id: previous_manifest.revision_id.clone(),
+        delivery_revision_id: previous_manifest.delivery_revision_id.clone(),
+        kit_version: new_kit_version,
+        generated_at_ms,
+        items,
+    };
+    manifest.validate()?;
+    Ok(PublishMetadataUpdatePlan {
+        manifest,
+        metadata: next_metadata.clone(),
+        changes,
+    })
+}
+
+fn present_item(manifest: &PublishKitManifest, role: PublishItemRole) -> CoreResult<PublishFile> {
+    manifest
+        .items
+        .iter()
+        .find_map(|item| match item {
+            PublishItemState::Present(file) if file.role == role => Some(file.clone()),
+            _ => None,
+        })
+        .ok_or_else(|| CoreError::validation("publish manifest required item is not present"))
+}

@@ -2,8 +2,8 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{ProjectId, RevisionId};
 use autov_contracts::publish_kit::{
-    changed_metadata_fields, PublishFile, PublishItemRole, PublishItemState, PublishKitManifest,
-    PublishMetadata, PUBLISH_KIT_SCHEMA_VERSION,
+    changed_metadata_fields, plan_metadata_update, PublishFile, PublishItemRole, PublishItemState,
+    PublishKitManifest, PublishMetadata, PUBLISH_KIT_SCHEMA_VERSION,
 };
 
 fn file(role: PublishItemRole, name: &str, bytes: u64) -> PublishItemState {
@@ -109,4 +109,68 @@ fn metadata_changes_are_explicit_and_require_an_actual_change() {
             .code,
         ErrorCode::ValidationFailed
     );
+}
+
+#[test]
+fn metadata_update_plan_reuses_video_hash_and_emits_changes() {
+    let previous = PublishMetadata {
+        schema_version: PUBLISH_KIT_SCHEMA_VERSION,
+        title: "Old".to_owned(),
+        description: "Old description".to_owned(),
+        tags: vec!["education".to_owned()],
+        locale: Some("zh".to_owned()),
+    };
+    let previous_bytes = serde_json::to_vec(&previous).expect("serialize previous metadata");
+    let mut items = complete_items();
+    items[3] = PublishItemState::Present(PublishFile {
+        role: PublishItemRole::Metadata,
+        file_name: "metadata.json".to_owned(),
+        content_hash: ContentHash::from_bytes(&previous_bytes),
+        byte_len: previous_bytes.len() as u64,
+    });
+    let previous_manifest = manifest(items);
+    let video_before = previous_manifest
+        .items
+        .iter()
+        .find_map(|item| match item {
+            PublishItemState::Present(file) if file.role == PublishItemRole::Video => {
+                Some(file.clone())
+            }
+            _ => None,
+        })
+        .expect("video file");
+    let next = PublishMetadata {
+        title: "New".to_owned(),
+        description: "New description".to_owned(),
+        ..previous.clone()
+    };
+    let plan =
+        plan_metadata_update(&previous_manifest, &previous, &next, 2, 2_000).expect("update plan");
+    plan.manifest.validate().expect("new manifest");
+    assert_eq!(plan.changes.from_kit_version, 1);
+    assert_eq!(plan.changes.to_kit_version, 2);
+    assert_eq!(plan.changes.changed_fields, vec!["title", "description"]);
+    assert!(plan
+        .changes
+        .reused_files
+        .iter()
+        .any(|file| file == &video_before));
+    let video_after = plan
+        .manifest
+        .items
+        .iter()
+        .find_map(|item| match item {
+            PublishItemState::Present(file) if file.role == PublishItemRole::Video => {
+                Some(file.clone())
+            }
+            _ => None,
+        })
+        .expect("video after");
+    assert_eq!(video_before, video_after);
+    assert!(plan.manifest.items.iter().any(|item| matches!(
+        item,
+        PublishItemState::Present(file)
+            if file.role == PublishItemRole::Changes && file.file_name == "changes.json"
+    )));
+    assert!(plan_metadata_update(&previous_manifest, &previous, &previous, 2, 2_000).is_err());
 }
