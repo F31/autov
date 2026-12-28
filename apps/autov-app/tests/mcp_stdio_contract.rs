@@ -2,7 +2,7 @@ use autov_contracts::api::{HostHandshakeRequest, HOST_PROTOCOL_VERSION};
 use autov_contracts::ids::WorkspaceId;
 use autov_kernel::{ClientConfig, HostClient};
 use serde_json::Value;
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -949,38 +949,36 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("spawn autov-mcp start production");
-    {
-        let stdin = start_production
-            .stdin
-            .as_mut()
-            .expect("start production stdin");
-        let request = serde_json::json!({
-            "jsonrpc": "2.0", "id": 30, "method": "tools/call",
-            "params": {
-                "name": "start_production",
-                "arguments": {
-                    "plan_id": production_plan_id,
-                    "actor": "external-agent",
-                    "idempotency_key": "mcp-production-1",
-                    "grant_ids": []
-                }
-            }
-        });
-        writeln!(stdin, "{request}").expect("write start production request");
-    }
-    drop(start_production.stdin.take());
-    let start_production_output = start_production
-        .wait_with_output()
-        .expect("start production output");
-    assert!(
-        start_production_output.status.success(),
-        "autov-mcp start production failed: {}",
-        String::from_utf8_lossy(&start_production_output.stderr)
+    let mut start_stdin = start_production
+        .stdin
+        .take()
+        .expect("start production stdin");
+    let mut start_stdout = BufReader::new(
+        start_production
+            .stdout
+            .take()
+            .expect("start production stdout"),
     );
-    let start_production_text =
-        String::from_utf8(start_production_output.stdout).expect("start production stdout utf8");
+    let request = serde_json::json!({
+        "jsonrpc": "2.0", "id": 30, "method": "tools/call",
+        "params": {
+            "name": "start_production",
+            "arguments": {
+                "plan_id": production_plan_id,
+                "actor": "external-agent",
+                "idempotency_key": "mcp-production-1",
+                "grant_ids": []
+            }
+        }
+    });
+    writeln!(start_stdin, "{request}").expect("write start production request");
+    start_stdin.flush().expect("flush start production request");
+    let mut start_line = String::new();
+    start_stdout
+        .read_line(&mut start_line)
+        .expect("read start production response");
     let start_production_response: Value =
-        serde_json::from_str(start_production_text.trim()).expect("start production response json");
+        serde_json::from_str(start_line.trim()).expect("start production response json");
     assert_eq!(start_production_response["id"], 30);
     assert_eq!(start_production_response["result"]["isError"], false);
     assert_eq!(
@@ -992,6 +990,16 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .as_str()
         .expect("production job id")
         .to_owned();
+    start_production
+        .kill()
+        .expect("abruptly terminate autov-mcp client");
+    let killed_status = start_production.wait().expect("wait for killed mcp client");
+    assert!(
+        !killed_status.success(),
+        "abruptly killed autov-mcp must not report success"
+    );
+    drop(start_stdin);
+    drop(start_stdout);
     let production_deadline = Instant::now() + Duration::from_secs(120);
     let production_terminal_state = loop {
         let mut production_poll = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
