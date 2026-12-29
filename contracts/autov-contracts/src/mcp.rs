@@ -178,6 +178,9 @@ impl McpToolCall {
             "get_preview_observation" => Ok(HostRequest::GetPreviewObservation(
                 self.arguments::<crate::observation::PreviewObservationRequest>()?,
             )),
+            "get_issue_observation" => Ok(HostRequest::GetIssueObservation(
+                self.arguments::<crate::observation::IssueObservationRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -344,6 +347,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "get_preview_observation",
             "Read a compact proposal change impact preview without treating it as evidence",
+            false,
+            false,
+        ),
+        tool(
+            "get_issue_observation",
+            "Read compact issue records preserving blocking errors and coverage gaps",
             false,
             false,
         ),

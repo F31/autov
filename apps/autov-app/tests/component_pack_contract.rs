@@ -4776,7 +4776,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     let preview_scope = autov_contracts::observation::ObservationScope {
         actor: "observation-host".to_owned(),
         workspace_id: WorkspaceId::default_workspace()?,
-        project_id: Some(project_id),
+        project_id: Some(project_id.clone()),
     };
     match service.handle(HostRequest::GetPreviewObservation(
         autov_contracts::observation::PreviewObservationRequest {
@@ -4814,6 +4814,38 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             assert!(observation.summary.contains("missing_requirements=1"));
         }
         other => panic!("get preview observation Host API failed: {other:?}"),
+    }
+    let issue_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id.clone()),
+    };
+    match service.handle(HostRequest::GetIssueObservation(
+        autov_contracts::observation::IssueObservationRequest {
+            scope: issue_scope,
+            revision_id: None,
+            scopes: Vec::new(),
+            max_evidence_refs: None,
+        },
+    )) {
+        HostResponse::IssueObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::IssueRecord
+            );
+            assert!(observation.summary.starts_with("checks issues="));
+            assert!(observation.summary.contains("blocking="));
+            assert!(observation.summary.contains("complete="));
+            assert!(observation
+                .full_report_ref
+                .as_deref()
+                .is_some_and(|reference| reference.starts_with("autov://check-snapshots/")));
+            assert!(observation
+                .object_refs
+                .contains(&project_id.as_str().to_owned()));
+        }
+        other => panic!("get issue observation Host API failed: {other:?}"),
     }
     Ok(())
 }

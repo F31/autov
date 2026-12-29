@@ -997,9 +997,28 @@ fn execute_observation(
                 max_evidence_refs,
             },
         ),
+        Some("issues") => {
+            let revision_id = parsed
+                .single("--revision")?
+                .map(RevisionId::new)
+                .transpose()?;
+            let scopes = parsed
+                .values("--scope")
+                .iter()
+                .map(|value| parse_check_scope(value))
+                .collect::<Result<Vec<_>, _>>()?;
+            HostRequest::GetIssueObservation(
+                autov_contracts::observation::IssueObservationRequest {
+                    scope,
+                    revision_id,
+                    scopes,
+                    max_evidence_refs,
+                },
+            )
+        }
         _ => {
             return Err(
-                "usage: autov observation <job|acceptance|import|execution> --job <job-id> | observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]".into(),
+                "usage: autov observation <job|acceptance|import|execution> --job <job-id> | observation preview --proposal <proposal-id> | observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]".into(),
             )
         }
     };
@@ -1740,6 +1759,7 @@ fn print_help() {
            semantic-resolve --file <semantic-request.json>\n\
            observation job|acceptance|import|execution --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
+           observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -1845,6 +1865,38 @@ mod tests {
         assert_eq!(
             parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
             Some(3)
+        );
+    }
+
+    #[test]
+    fn observation_issues_accepts_scope_and_revision_options() {
+        let parsed = parse(vec![
+            "observation".into(),
+            "issues".into(),
+            "--project".into(),
+            "project-1".into(),
+            "--revision".into(),
+            "revision-1".into(),
+            "--scope".into(),
+            "composition".into(),
+            "--scope".into(),
+            "assets".into(),
+            "--max-evidence-refs".into(),
+            "4".into(),
+        ])
+        .expect("issue observation args should parse");
+        assert_eq!(parsed.positional(0), Some("observation"));
+        assert_eq!(parsed.positional(1), Some("issues"));
+        assert_eq!(parsed.required("--project").unwrap(), "project-1");
+        assert_eq!(parsed.required("--revision").unwrap(), "revision-1");
+        assert_eq!(parsed.values("--scope").len(), 2);
+        assert!(matches!(
+            parse_check_scope("composition").unwrap(),
+            CheckScope::Composition
+        ));
+        assert_eq!(
+            parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
+            Some(4)
         );
     }
 }

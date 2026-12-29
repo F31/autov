@@ -325,6 +325,16 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["scope", "proposal_id"]
         }),
+        "get_issue_observation" => json!({
+            "type": "object",
+            "properties": {
+                "scope": {"type": "object"},
+                "revision_id": {"type": "string"},
+                "scopes": {"items": {"type": "string"}, "type": "array"},
+                "max_evidence_refs": {"type": "integer", "minimum": 0}
+            },
+            "required": ["scope"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},
