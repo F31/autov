@@ -1,0 +1,242 @@
+use crate::error::{CoreError, CoreResult};
+use crate::ids::{JobId, ProjectId, RevisionId};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentRunMode {
+    Manual,
+    Assisted,
+    Automatic,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentRunStatus {
+    Running,
+    Interrupted,
+    Stopped,
+    Completed,
+    Failed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentRunStopReason {
+    MaxSteps,
+    MaxElapsedMs,
+    MaxCostUnits,
+    ConsecutiveFailures,
+    Cancelled,
+    PermissionDenied,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRunLimits {
+    pub max_steps: u32,
+    pub max_elapsed_ms: u64,
+    pub max_cost_units: u64,
+    pub max_consecutive_failures: u32,
+}
+
+impl AgentRunLimits {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.max_steps == 0
+            || self.max_elapsed_ms == 0
+            || self.max_cost_units == 0
+            || self.max_consecutive_failures == 0
+        {
+            return Err(CoreError::validation(
+                "agent run limits must all be positive",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRunUsage {
+    pub steps: u32,
+    pub elapsed_ms: u64,
+    pub cost_units: u64,
+    pub consecutive_failures: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRunRecord {
+    pub run_id: String,
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub mode: AgentRunMode,
+    pub status: AgentRunStatus,
+    pub limits: AgentRunLimits,
+    pub usage: AgentRunUsage,
+    pub authorized_job_ids: Vec<JobId>,
+    #[serde(default)]
+    pub stop_reason: Option<AgentRunStopReason>,
+    pub started_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRunRecovery {
+    pub must_reload_current_revision: bool,
+    pub must_reload_authorization: bool,
+    pub must_reload_job_state: bool,
+    pub preserved_job_ids: Vec<JobId>,
+    pub cancel_job_ids: Vec<JobId>,
+}
+
+impl AgentRunRecord {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        run_id: String,
+        project_id: ProjectId,
+        revision_id: RevisionId,
+        mode: AgentRunMode,
+        limits: AgentRunLimits,
+        authorized_job_ids: Vec<JobId>,
+        now_ms: i64,
+    ) -> CoreResult<Self> {
+        if run_id.trim().is_empty() || run_id.len() > 128 || now_ms <= 0 {
+            return Err(CoreError::validation(
+                "agent run requires bounded id and positive time",
+            ));
+        }
+        limits.validate()?;
+        Ok(Self {
+            run_id,
+            project_id,
+            revision_id,
+            mode,
+            status: AgentRunStatus::Running,
+            limits,
+            usage: AgentRunUsage::default(),
+            authorized_job_ids,
+            stop_reason: None,
+            started_at_ms: now_ms,
+            updated_at_ms: now_ms,
+        })
+    }
+
+    pub fn record_step(
+        &mut self,
+        succeeded: bool,
+        elapsed_delta_ms: u64,
+        cost_delta: u64,
+        now_ms: i64,
+    ) -> CoreResult<Option<AgentRunStopReason>> {
+        self.ensure_running(now_ms)?;
+        self.usage.steps = self
+            .usage
+            .steps
+            .checked_add(1)
+            .ok_or_else(|| CoreError::validation("agent run step counter overflow"))?;
+        self.usage.elapsed_ms = self
+            .usage
+            .elapsed_ms
+            .checked_add(elapsed_delta_ms)
+            .ok_or_else(|| CoreError::validation("agent run elapsed time overflow"))?;
+        self.usage.cost_units = self
+            .usage
+            .cost_units
+            .checked_add(cost_delta)
+            .ok_or_else(|| CoreError::validation("agent run cost counter overflow"))?;
+        self.usage.consecutive_failures = if succeeded {
+            0
+        } else {
+            self.usage
+                .consecutive_failures
+                .checked_add(1)
+                .ok_or_else(|| CoreError::validation("agent run failure counter overflow"))?
+        };
+        self.updated_at_ms = now_ms;
+        let reason = if self.usage.steps >= self.limits.max_steps {
+            Some(AgentRunStopReason::MaxSteps)
+        } else if self.usage.elapsed_ms >= self.limits.max_elapsed_ms {
+            Some(AgentRunStopReason::MaxElapsedMs)
+        } else if self.usage.cost_units >= self.limits.max_cost_units {
+            Some(AgentRunStopReason::MaxCostUnits)
+        } else if self.usage.consecutive_failures >= self.limits.max_consecutive_failures {
+            Some(AgentRunStopReason::ConsecutiveFailures)
+        } else {
+            None
+        };
+        if let Some(reason) = reason {
+            self.status = AgentRunStatus::Stopped;
+            self.stop_reason = Some(reason);
+        }
+        Ok(reason)
+    }
+
+    pub fn cancel(&mut self, now_ms: i64) -> CoreResult<()> {
+        if self.status != AgentRunStatus::Running {
+            return Err(CoreError::validation(
+                "only a running agent run can be cancelled",
+            ));
+        }
+        if now_ms < self.updated_at_ms || now_ms <= 0 {
+            return Err(CoreError::validation(
+                "agent run timestamp must not go backwards",
+            ));
+        }
+        self.status = AgentRunStatus::Stopped;
+        self.stop_reason = Some(AgentRunStopReason::Cancelled);
+        self.updated_at_ms = now_ms;
+        Ok(())
+    }
+
+    pub fn interrupt(&mut self, now_ms: i64) -> CoreResult<AgentRunRecovery> {
+        if self.status != AgentRunStatus::Running {
+            return Err(CoreError::validation(
+                "only a running agent run can be interrupted",
+            ));
+        }
+        if now_ms < self.updated_at_ms || now_ms <= 0 {
+            return Err(CoreError::validation(
+                "agent run timestamp must not go backwards",
+            ));
+        }
+        self.status = AgentRunStatus::Interrupted;
+        self.updated_at_ms = now_ms;
+        Ok(AgentRunRecovery {
+            must_reload_current_revision: true,
+            must_reload_authorization: true,
+            must_reload_job_state: true,
+            preserved_job_ids: self.authorized_job_ids.clone(),
+            cancel_job_ids: Vec::new(),
+        })
+    }
+
+    pub fn resume_after_reload(&mut self, now_ms: i64) -> CoreResult<()> {
+        if self.status != AgentRunStatus::Interrupted {
+            return Err(CoreError::validation(
+                "only an interrupted agent run can resume after reload",
+            ));
+        }
+        if now_ms < self.updated_at_ms {
+            return Err(CoreError::validation(
+                "agent run timestamp must not go backwards",
+            ));
+        }
+        self.status = AgentRunStatus::Running;
+        self.updated_at_ms = now_ms;
+        Ok(())
+    }
+
+    fn ensure_running(&mut self, now_ms: i64) -> CoreResult<()> {
+        if self.status != AgentRunStatus::Running {
+            return Err(CoreError::validation("agent run is not running"));
+        }
+        if now_ms < self.updated_at_ms || now_ms <= 0 {
+            return Err(CoreError::validation(
+                "agent run timestamp must not go backwards",
+            ));
+        }
+        Ok(())
+    }
+}
