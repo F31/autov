@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        33
+        34
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -194,6 +194,15 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert!(
         execution_observation_tool["inputSchema"]["properties"]["max_evidence_refs"].is_object()
     );
+    let preview_observation_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "get_preview_observation")
+        .expect("get_preview_observation tool");
+    assert!(preview_observation_tool["inputSchema"]["properties"]["scope"].is_object());
+    assert!(preview_observation_tool["inputSchema"]["properties"]["proposal_id"].is_object());
+    assert!(preview_observation_tool["inputSchema"]["properties"]["max_evidence_refs"].is_object());
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
     assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");

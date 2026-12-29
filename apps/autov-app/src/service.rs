@@ -1413,6 +1413,12 @@ impl HostService {
                     autov_core::observation::execution_compact_observation(&mut uow, &request)?,
                 ))
             }
+            HostRequest::GetPreviewObservation(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::PreviewObservation(
+                    autov_core::observation::preview_compact_observation(&mut uow, &request)?,
+                ))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(

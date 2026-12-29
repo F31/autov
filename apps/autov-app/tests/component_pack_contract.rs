@@ -4686,7 +4686,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     let execution_scope = autov_contracts::observation::ObservationScope {
         actor: "observation-host".to_owned(),
         workspace_id: WorkspaceId::default_workspace()?,
-        project_id: Some(project_id),
+        project_id: Some(project_id.clone()),
     };
     match service.handle(HostRequest::GetExecutionObservation(
         autov_contracts::observation::ExecutionObservationRequest {
@@ -4725,6 +4725,95 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             );
         }
         other => panic!("get execution observation Host API failed: {other:?}"),
+    }
+    let project = {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        let mut project = None;
+        uow.transaction(&mut |repositories| {
+            project = repositories.projects().get_project(&project_id)?;
+            Ok(())
+        })?;
+        project
+    };
+    let head_revision_id = project
+        .ok_or("project missing for preview observation")?
+        .head_revision_id;
+    let preview_scene = autov_contracts::ids::SceneId::new("observation-preview-host-scene")?;
+    let preview_proposal = autov_contracts::proposal::ProposalRecord {
+        proposal_id: autov_contracts::ids::ProposalId::new("observation-preview-host")?,
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "observation-host".to_owned(),
+        base_revision_id: head_revision_id,
+        targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+        input_drafts: Vec::new(),
+        commands: vec![CompositionCommand::AddScene {
+            scene_id: preview_scene.clone(),
+            duration: RationalTime::new(1, 1, 1)?,
+        }],
+        command_digest: ContentHash::from_bytes(b"observation-preview-host-command"),
+        changed_objects: vec![autov_contracts::project::ChangedObject {
+            kind: "scene".to_owned(),
+            id: preview_scene.as_str().to_owned(),
+        }],
+        affected_scene_ids: vec![preview_scene],
+        warnings: vec!["preview-host-warning".to_owned()],
+        missing_requirements: vec!["preview-host-requirement".to_owned()],
+        disposition: autov_contracts::proposal::ProposalDisposition::Pending,
+        adopted_revision_id: None,
+        adopted_unchanged: false,
+        consumed_drafts: Vec::new(),
+        adopted_changed_objects: Vec::new(),
+        created_at_ms: 1_500,
+        updated_at_ms: 1_501,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.projects().insert_proposal(&preview_proposal)
+        })?;
+    }
+    let preview_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    match service.handle(HostRequest::GetPreviewObservation(
+        autov_contracts::observation::PreviewObservationRequest {
+            scope: preview_scope,
+            proposal_id: preview_proposal.proposal_id.clone(),
+            max_evidence_refs: None,
+        },
+    )) {
+        HostResponse::PreviewObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(observation.subject_id, "observation-preview-host");
+            assert_eq!(observation.domain_status, "pending");
+            assert_eq!(observation.review_state.as_deref(), Some("pending"));
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::ChangeImpactPreview
+            );
+            assert_eq!(observation.blocking_issues.len(), 1);
+            assert_eq!(observation.blocking_issues[0].code, "missing_requirement");
+            assert_eq!(
+                observation.blocking_issues[0].message,
+                "preview-host-requirement"
+            );
+            assert!(observation
+                .unchecked_gaps
+                .contains(&"preview_not_adopted".to_owned()));
+            assert!(observation
+                .evidence_refs
+                .contains(&preview_proposal.command_digest.as_str().to_owned()));
+            assert_eq!(
+                observation.full_report_ref.as_deref(),
+                Some("autov://proposals/observation-preview-host")
+            );
+            assert!(observation.summary.contains("warnings=1"));
+            assert!(observation.summary.contains("missing_requirements=1"));
+        }
+        other => panic!("get preview observation Host API failed: {other:?}"),
     }
     Ok(())
 }

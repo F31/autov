@@ -51,6 +51,7 @@ const VALUE_FLAGS: &[&str] = &[
     "--id",
     "--title",
     "--project",
+    "--proposal",
     "--base",
     "--key",
     "--actor",
@@ -946,7 +947,6 @@ fn execute_observation(
     client: &mut HostClient,
     parsed: &Parsed,
 ) -> Result<ExitCode, Box<dyn std::error::Error>> {
-    let job_id = JobId::new(parsed.required("--job")?)?;
     let max_evidence_refs = parse_optional_u32(parsed, "--max-evidence-refs")?;
     let scope = autov_contracts::observation::ObservationScope {
         actor: actor_arg(parsed)?,
@@ -956,38 +956,50 @@ fn execute_observation(
             .map(ProjectId::new)
             .transpose()?,
     };
+    let job_id = |parsed: &Parsed| -> Result<JobId, Box<dyn std::error::Error>> {
+        Ok(JobId::new(parsed.required("--job")?)?)
+    };
     let request = match parsed.positional(1) {
         Some("job") => HostRequest::GetJobObservation(
             autov_contracts::observation::JobObservationRequest {
                 scope,
-                job_id,
+                job_id: job_id(parsed)?,
                 max_evidence_refs,
             },
         ),
         Some("acceptance") => HostRequest::GetAcceptanceObservation(
             autov_contracts::observation::AcceptanceObservationRequest {
                 scope,
-                job_id,
+                job_id: job_id(parsed)?,
                 max_evidence_refs,
             },
         ),
         Some("import") => HostRequest::GetImportObservation(
             autov_contracts::observation::ImportObservationRequest {
                 scope,
-                job_id,
+                job_id: job_id(parsed)?,
                 max_evidence_refs,
             },
         ),
         Some("execution") => HostRequest::GetExecutionObservation(
             autov_contracts::observation::ExecutionObservationRequest {
                 scope,
-                job_id,
+                job_id: job_id(parsed)?,
+                max_evidence_refs,
+            },
+        ),
+        Some("preview") => HostRequest::GetPreviewObservation(
+            autov_contracts::observation::PreviewObservationRequest {
+                scope,
+                proposal_id: autov_contracts::ids::ProposalId::new(
+                    parsed.required("--proposal")?,
+                )?,
                 max_evidence_refs,
             },
         ),
         _ => {
             return Err(
-                "usage: autov observation <job|acceptance|import|execution> --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]".into(),
+                "usage: autov observation <job|acceptance|import|execution> --job <job-id> | observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]".into(),
             )
         }
     };
@@ -1727,6 +1739,7 @@ fn print_help() {
            capability-snapshots\n\
            semantic-resolve --file <semantic-request.json>\n\
            observation job|acceptance|import|execution --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
+           observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -1808,6 +1821,30 @@ mod tests {
         assert_eq!(
             parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
             None
+        );
+    }
+
+    #[test]
+    fn observation_preview_accepts_proposal_option() {
+        let parsed = parse(vec![
+            "observation".into(),
+            "preview".into(),
+            "--proposal".into(),
+            "proposal-1".into(),
+            "--actor".into(),
+            "alice".into(),
+            "--project".into(),
+            "project-1".into(),
+            "--max-evidence-refs".into(),
+            "3".into(),
+        ])
+        .expect("preview observation args should parse");
+        assert_eq!(parsed.positional(0), Some("observation"));
+        assert_eq!(parsed.positional(1), Some("preview"));
+        assert_eq!(parsed.required("--proposal").unwrap(), "proposal-1");
+        assert_eq!(
+            parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
+            Some(3)
         );
     }
 }

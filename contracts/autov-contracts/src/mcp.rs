@@ -175,6 +175,9 @@ impl McpToolCall {
             "get_execution_observation" => Ok(HostRequest::GetExecutionObservation(
                 self.arguments::<crate::observation::ExecutionObservationRequest>()?,
             )),
+            "get_preview_observation" => Ok(HostRequest::GetPreviewObservation(
+                self.arguments::<crate::observation::PreviewObservationRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -335,6 +338,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "get_execution_observation",
             "Read compact execution records with provider and cost gaps",
+            false,
+            false,
+        ),
+        tool(
+            "get_preview_observation",
+            "Read a compact proposal change impact preview without treating it as evidence",
             false,
             false,
         ),
