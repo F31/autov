@@ -267,6 +267,14 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["project_id", "revision_id", "token_budget", "candidates"]
         }),
+        "resolve_semantic_target" => json!({
+            "type": "object",
+            "properties": {
+                "query": {"type": "object"},
+                "declarations": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": ["query"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},

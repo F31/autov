@@ -160,6 +160,9 @@ impl McpToolCall {
             "build_context_bundle" => Ok(HostRequest::BuildProjectContextBundle(
                 self.arguments::<crate::context_builder::BuildContextBundleRequest>()?,
             )),
+            "resolve_semantic_target" => Ok(HostRequest::ResolveSemanticTarget(
+                self.arguments::<crate::semantic::ResolveSemanticTargetRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -290,6 +293,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "build_context_bundle",
             "Build a permission-scoped token-budgeted context bundle",
+            false,
+            false,
+        ),
+        tool(
+            "resolve_semantic_target",
+            "Resolve one finite declared semantic target in a fixed revision",
             false,
             false,
         ),
