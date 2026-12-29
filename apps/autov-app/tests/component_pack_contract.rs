@@ -479,6 +479,7 @@ fn build_context_bundle_host_api_filters_other_projects_and_keeps_hard_constrain
         project_id: project_id.clone(),
         revision_id,
         token_budget: 40,
+        query: None,
         candidates: vec![
             candidate("policy", &project_id, 20, true, 0),
             candidate("private-other", &other_project, 10, false, 100),
@@ -3901,6 +3902,7 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         project_id: project_id.clone(),
         revision_id,
         token_budget,
+        query: None,
         candidates: vec![ContextCandidate {
             item_id: "optional-note".to_owned(),
             source: ContextSourceRef {
@@ -4055,6 +4057,20 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
     )?;
     current.validate()?;
     assert_eq!(current.revision_id, next.revision_id);
+    let mut filtered_request = request(next.revision_id.clone(), 1_000_000);
+    filtered_request.query = Some("body-context-current".to_owned());
+    let filtered = autov_core::context_builder::build_context_bundle_from_revision(
+        &mut uow,
+        &filtered_request,
+    )?;
+    assert!(filtered
+        .items
+        .iter()
+        .any(|item| item.item_id == "repo-knowledge-context-current"));
+    assert!(filtered
+        .items
+        .iter()
+        .all(|item| item.item_id != "repo-knowledge-context-workspace"));
     drop(uow);
     match service.handle(HostRequest::BuildProjectContextBundle(request(
         next.revision_id.clone(),

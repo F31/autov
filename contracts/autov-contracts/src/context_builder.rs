@@ -52,10 +52,26 @@ pub struct BuildContextBundleRequest {
     pub revision_id: RevisionId,
     pub token_budget: u32,
     pub candidates: Vec<ContextCandidate>,
+    #[serde(default)]
+    pub query: Option<String>,
 }
 
 impl BuildContextBundleRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self
+            .query
+            .as_deref()
+            .is_some_and(|query| query.len() > 200 || query.contains('\0'))
+        {
+            return Err(CoreError::validation(
+                "context knowledge query must be bounded and free of NUL",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn build(&self) -> CoreResult<ContextBundle> {
+        self.validate()?;
         if self.candidates.len() > 10_000 {
             return Err(CoreError::validation(
                 "context bundle candidate count exceeds 10000",

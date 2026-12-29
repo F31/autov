@@ -11,6 +11,7 @@ pub fn build_context_bundle_from_revision(
     uow: &mut dyn UnitOfWork,
     request: &BuildContextBundleRequest,
 ) -> CoreResult<ContextBundle> {
+    request.validate()?;
     if request.candidates.iter().any(|candidate| {
         candidate.item_id == "current-goal" || candidate.item_id == "current-revision"
     }) {
@@ -75,6 +76,12 @@ pub fn build_context_bundle_from_revision(
                 &revision_content,
             ),
         ];
+        let query = request
+            .query
+            .as_deref()
+            .map(str::trim)
+            .filter(|query| !query.is_empty())
+            .map(str::to_lowercase);
         for entry in repositories.content().list_all_knowledge_entries()? {
             if entry.status != KnowledgeStatus::Reviewed {
                 continue;
@@ -85,6 +92,19 @@ pub fn build_context_bundle_from_revision(
             };
             if !authorized {
                 continue;
+            }
+            if let Some(query) = &query {
+                let haystack = format!(
+                    "{}\n{}\n{}\n{}",
+                    entry.title,
+                    entry.body,
+                    entry.tags.join(" "),
+                    entry.keywords.join(" ")
+                )
+                .to_lowercase();
+                if !haystack.contains(query) {
+                    continue;
+                }
             }
             let item_id = format!("repo-knowledge-{}", entry.knowledge_id.as_str());
             if request
