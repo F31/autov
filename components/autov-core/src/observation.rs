@@ -6,8 +6,10 @@ use autov_contracts::job::{ExecutionRecord, Job, JobState};
 use autov_contracts::observation::{
     AcceptanceObservationRequest, CompactObservation, ExecutionObservationRequest,
     ImportObservationRequest, JobObservationRequest, ObservationIssue, ObservationSubjectKind,
+    PreviewObservationRequest,
 };
 use autov_contracts::ports::UnitOfWork;
+use autov_contracts::proposal::{ProposalDisposition, ProposalRecord};
 
 pub fn job_compact_observation(
     uow: &mut dyn UnitOfWork,
@@ -367,6 +369,98 @@ fn compact_execution_observation(
             "autov://jobs/{}/execution-records",
             job_id.as_str()
         )),
+        truncated: false,
+        omitted_count: 0,
+    };
+    observation.validate()?;
+    Ok(observation)
+}
+
+pub fn preview_compact_observation(
+    uow: &mut dyn UnitOfWork,
+    request: &PreviewObservationRequest,
+) -> CoreResult<CompactObservation> {
+    request.scope.validate()?;
+    let project_id = request
+        .scope
+        .project_id
+        .as_ref()
+        .ok_or_else(|| CoreError::validation("preview observation requires a project scope"))?;
+    within_transaction(uow, |repositories| {
+        let proposal = repositories
+            .projects()
+            .get_proposal(
+                &request.scope.workspace_id,
+                project_id,
+                &request.scope.actor,
+                &request.proposal_id,
+            )?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "preview proposal {} was not found",
+                    request.proposal_id
+                ))
+            })?;
+        let mut observation = compact_preview_observation(&request.scope, &proposal)?;
+        apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+        Ok(observation)
+    })
+}
+
+fn compact_preview_observation(
+    scope: &autov_contracts::observation::ObservationScope,
+    proposal: &ProposalRecord,
+) -> CoreResult<CompactObservation> {
+    let mut object_refs = vec![
+        proposal.proposal_id.as_str().to_owned(),
+        proposal.base_revision_id.as_str().to_owned(),
+    ];
+    if let Some(revision_id) = &proposal.adopted_revision_id {
+        object_refs.push(revision_id.as_str().to_owned());
+    }
+    for object in &proposal.changed_objects {
+        object_refs.push(format!("{}:{}", object.kind, object.id));
+    }
+    for scene_id in &proposal.affected_scene_ids {
+        object_refs.push(scene_id.as_str().to_owned());
+    }
+    let mut blocking_issues = Vec::new();
+    for requirement in &proposal.missing_requirements {
+        blocking_issues.push(ObservationIssue {
+            code: "missing_requirement".to_owned(),
+            message: requirement.chars().take(2048).collect(),
+        });
+    }
+    let mut unchecked_gaps = Vec::new();
+    if proposal.disposition == ProposalDisposition::Pending {
+        unchecked_gaps.push("preview_not_adopted".to_owned());
+    }
+    let mut evidence_refs = std::collections::BTreeSet::new();
+    evidence_refs.insert(proposal.command_digest.as_str().to_owned());
+    for draft in &proposal.input_drafts {
+        evidence_refs.insert(draft.content_digest.as_str().to_owned());
+    }
+    let observation = CompactObservation {
+        scope: scope.clone(),
+        subject_kind: ObservationSubjectKind::ChangeImpactPreview,
+        subject_id: proposal.proposal_id.as_str().to_owned(),
+        domain_status: proposal.disposition.as_str().to_owned(),
+        summary: format!(
+            "preview proposal {} disposition={} changed_objects={} affected_scenes={} warnings={} missing_requirements={}",
+            proposal.proposal_id,
+            proposal.disposition.as_str(),
+            proposal.changed_objects.len(),
+            proposal.affected_scene_ids.len(),
+            proposal.warnings.len(),
+            proposal.missing_requirements.len()
+        ),
+        object_refs,
+        blocking_issues,
+        authorization_gaps: Vec::new(),
+        unchecked_gaps,
+        review_state: Some(proposal.disposition.as_str().to_owned()),
+        evidence_refs: evidence_refs.into_iter().collect(),
+        full_report_ref: Some(format!("autov://proposals/{}", proposal.proposal_id.as_str())),
         truncated: false,
         omitted_count: 0,
     };

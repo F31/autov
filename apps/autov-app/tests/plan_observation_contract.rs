@@ -575,6 +575,102 @@ fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
 }
 
 #[test]
+fn compact_preview_observation_preserves_pending_requirements_and_evidence(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("preview-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-preview-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let project = get_project(&mut uow, &project_id)?.ok_or("project missing")?;
+    let scene_id = autov_contracts::ids::SceneId::new("preview-scene")?;
+    let proposal = autov_contracts::proposal::ProposalRecord {
+        proposal_id: autov_contracts::ids::ProposalId::new("observation-preview")?,
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+        actor_id: "test".to_owned(),
+        base_revision_id: project.head_revision_id,
+        targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+        input_drafts: Vec::new(),
+        commands: vec![CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(1, 1, 1)?,
+        }],
+        command_digest: ContentHash::from_bytes(b"preview-command"),
+        changed_objects: vec![autov_contracts::project::ChangedObject {
+            kind: "scene".to_owned(),
+            id: "preview-scene".to_owned(),
+        }],
+        affected_scene_ids: vec![scene_id],
+        warnings: vec!["preview-warning".to_owned()],
+        missing_requirements: vec!["preview-missing-requirement".to_owned()],
+        disposition: autov_contracts::proposal::ProposalDisposition::Pending,
+        adopted_revision_id: None,
+        adopted_unchanged: false,
+        consumed_drafts: Vec::new(),
+        adopted_changed_objects: Vec::new(),
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+    };
+    uow.transaction(&mut |repositories| repositories.projects().insert_proposal(&proposal))?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let observation = autov_core::observation::preview_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::PreviewObservationRequest {
+            scope: scope.clone(),
+            proposal_id: proposal.proposal_id.clone(),
+            max_evidence_refs: None,
+        },
+    )?;
+    assert_eq!(
+        observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::ChangeImpactPreview
+    );
+    assert_eq!(observation.subject_id, "observation-preview");
+    assert_eq!(observation.domain_status, "pending");
+    assert_eq!(observation.review_state.as_deref(), Some("pending"));
+    assert_eq!(observation.blocking_issues.len(), 1);
+    assert_eq!(observation.blocking_issues[0].code, "missing_requirement");
+    assert_eq!(
+        observation.blocking_issues[0].message,
+        "preview-missing-requirement"
+    );
+    assert_eq!(observation.unchecked_gaps, vec!["preview_not_adopted"]);
+    assert!(observation
+        .object_refs
+        .contains(&"scene:preview-scene".to_owned()));
+    assert!(observation
+        .object_refs
+        .contains(&"preview-scene".to_owned()));
+    assert!(observation.evidence_refs.contains(
+        &ContentHash::from_bytes(b"preview-command")
+            .as_str()
+            .to_owned()
+    ));
+    assert_eq!(
+        observation.full_report_ref.as_deref(),
+        Some("autov://proposals/observation-preview")
+    );
+    assert!(observation.summary.contains("warnings=1"));
+    assert!(observation.summary.contains("missing_requirements=1"));
+    observation.validate()?;
+    let missing = autov_core::observation::preview_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::PreviewObservationRequest {
+            scope,
+            proposal_id: autov_contracts::ids::ProposalId::new("observation-preview-missing")?,
+            max_evidence_refs: None,
+        },
+    )
+    .expect_err("missing proposal must not be fabricated");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}
+
+#[test]
 fn compact_execution_observation_reports_providers_and_unknown_cost(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("execution-observation")?;
