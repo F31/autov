@@ -523,6 +523,7 @@ pub enum HostRequest {
     CancelAgentRun {
         run_id: String,
     },
+    ResolveSemanticTarget(crate::semantic::ResolveSemanticTargetRequest),
     InterruptAgentRun {
         run_id: String,
     },
@@ -675,6 +676,7 @@ pub enum HostResponse {
     AgentRun(Option<crate::agent_run::AgentRunRecord>),
     AgentRuns(Vec<crate::agent_run::AgentRunRecord>),
     AgentRunInterrupted(crate::agent_run::AgentRunInterruptOutcome),
+    SemanticTarget(crate::semantic::SemanticTargetResolution),
     DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
     DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
     DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),

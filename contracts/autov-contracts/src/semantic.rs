@@ -181,6 +181,14 @@ pub struct SemanticTargetQuery {
     pub selection: SemanticTargetSelection,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResolveSemanticTargetRequest {
+    pub query: SemanticTargetQuery,
+    #[serde(default)]
+    pub declarations: Vec<SemanticTargetDeclaration>,
+}
+
 impl SemanticTargetQuery {
     pub fn validate(&self) -> CoreResult<()> {
         self.key.validate()?;

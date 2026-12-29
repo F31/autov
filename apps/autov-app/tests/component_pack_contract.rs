@@ -4296,3 +4296,86 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
     }
     Ok(())
 }
+
+#[test]
+fn resolve_semantic_target_host_api_returns_unique_declared_scene_layer(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("semantic-host")?;
+    let service = service(&workspace);
+    let scene_id = SceneId::new("semantic-host-scene")?;
+    let layer_id = autov_contracts::ids::LayerId::new("semantic-host-layer")?;
+    let mut composition = Composition::empty(Canvas::new(640, 360, Color::opaque(0, 0, 0))?)?;
+    composition.scenes.push(Scene {
+        id: scene_id.clone(),
+        duration: DurationSpec::fixed(RationalTime::new(1, 1, 1)?)?,
+        layers: vec![autov_contracts::composition::Layer {
+            id: layer_id.clone(),
+            parent: None,
+            transform: Default::default(),
+            opacity: 1.0,
+            content: autov_contracts::composition::LayerContent::Rect(
+                autov_contracts::composition::RectLayer {
+                    width: 10.0,
+                    height: 10.0,
+                    color: Color::opaque(255, 255, 255),
+                    corner_radius: 0.0,
+                },
+            ),
+            clip_rect: None,
+            overlay_role: None,
+            overlay_target: None,
+        }],
+        animations: Vec::new(),
+    });
+    composition.validate()?;
+    let project_id = ProjectId::new("semantic-host-project")?;
+    let revision_id =
+        match service.handle(HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: Some(project_id),
+            name: "Semantic host project".to_owned(),
+            goal: VideoGoalSpec::new("Semantic host project"),
+            initial_composition: Some(composition),
+            actor: "test".to_owned(),
+        }))) {
+            HostResponse::ProjectCreated(created) => created.initial_revision.revision_id,
+            other => panic!("create semantic host project failed: {other:?}"),
+        };
+    let declaration = autov_contracts::semantic::SemanticTargetDeclaration {
+        revision_id: revision_id.clone(),
+        scope: autov_contracts::semantic::SemanticTargetScope::Scene {
+            scene_id: scene_id.clone(),
+        },
+        key: autov_contracts::semantic::SemanticTargetKey::Slot {
+            name: "title".to_owned(),
+        },
+        target: autov_contracts::semantic::StableTargetRef::Layer(layer_id.clone()),
+        contract_version: autov_contracts::semantic::SemanticContractVersion::Revision,
+        source: "pack:card@1#slot:title".to_owned(),
+        locked: false,
+    };
+    let query = autov_contracts::semantic::SemanticTargetQuery {
+        revision_id,
+        scope: autov_contracts::semantic::SemanticTargetScope::Scene { scene_id },
+        key: autov_contracts::semantic::SemanticTargetKey::Slot {
+            name: "title".to_owned(),
+        },
+        contract_version: autov_contracts::semantic::SemanticContractVersion::Revision,
+        selection: autov_contracts::semantic::SemanticTargetSelection::Single,
+    };
+    match service.handle(HostRequest::ResolveSemanticTarget(
+        autov_contracts::semantic::ResolveSemanticTargetRequest {
+            query,
+            declarations: vec![declaration],
+        },
+    )) {
+        HostResponse::SemanticTarget(
+            autov_contracts::semantic::SemanticTargetResolution::Unique(matched),
+        ) => assert_eq!(
+            matched.target,
+            autov_contracts::semantic::StableTargetRef::Layer(layer_id)
+        ),
+        other => panic!("resolve semantic target Host API failed: {other:?}"),
+    }
+    Ok(())
+}

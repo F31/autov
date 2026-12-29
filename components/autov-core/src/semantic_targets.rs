@@ -5,11 +5,14 @@
 //! target belongs to the fixed Composition and scene scope. It does not read or
 //! write a semantic tag database.
 
+use crate::transaction::within_transaction;
 use autov_contracts::composition::Composition;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ports::UnitOfWork;
 use autov_contracts::semantic::{
-    resolve_semantic_target, SemanticContractVersion, SemanticTargetDeclaration,
-    SemanticTargetQuery, SemanticTargetResolution, SemanticTargetScope, StableTargetRef,
+    resolve_semantic_target, ResolveSemanticTargetRequest, SemanticContractVersion,
+    SemanticTargetDeclaration, SemanticTargetQuery, SemanticTargetResolution, SemanticTargetScope,
+    StableTargetRef,
 };
 
 /// Resolves semantic declarations and checks every resolved target against the
@@ -43,6 +46,28 @@ pub fn resolve_semantic_target_in_composition(
         }
     }
     Ok(resolution)
+}
+
+pub fn resolve_semantic_target_in_revision(
+    uow: &mut dyn UnitOfWork,
+    request: &ResolveSemanticTargetRequest,
+) -> CoreResult<SemanticTargetResolution> {
+    within_transaction(uow, |repositories| {
+        let revision = repositories
+            .revisions()
+            .get_revision(&request.query.revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "semantic query revision {} was not found",
+                    request.query.revision_id
+                ))
+            })?;
+        resolve_semantic_target_in_composition(
+            &revision.composition,
+            &request.query,
+            &request.declarations,
+        )
+    })
 }
 
 fn validate_target(
