@@ -27,6 +27,7 @@ pub mod host_skills;
 pub mod ids;
 pub mod job;
 pub mod knowledge;
+pub mod observation;
 pub mod pack_documents;
 pub mod plan;
 pub mod plan_observation;

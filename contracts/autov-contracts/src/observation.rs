@@ -5,7 +5,7 @@
 use crate::capability::{CapabilityHealth, CapabilityId};
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult, ErrorCode};
-use crate::ids::{ProjectId, WorkspaceId};
+use crate::ids::{JobId, ProjectId, WorkspaceId};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -243,6 +243,13 @@ pub struct CompactObservation {
     pub truncated: bool,
     #[serde(default)]
     pub omitted_count: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobObservationRequest {
+    pub scope: ObservationScope,
+    pub job_id: JobId,
 }
 
 impl CompactObservation {

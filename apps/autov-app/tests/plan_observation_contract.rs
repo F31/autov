@@ -7,6 +7,7 @@ use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{GrantId, ProjectId, WorkspaceId};
 use autov_contracts::plan::EffectKind;
 use autov_contracts::policy::{ApprovalOrigin, AuthorizationAction, GrantIssueRequest};
+use autov_contracts::ports::UnitOfWork;
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
@@ -315,5 +316,85 @@ fn approval_snapshot_reports_expired_and_mismatched_grants(
     )
     .expect_err("a grant for another plan must not start this job");
     assert_eq!(mismatch.code, ErrorCode::AuthorizationRequired);
+    Ok(())
+}
+
+#[test]
+fn compact_job_observation_preserves_failure_and_unchecked_status(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("job-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-job-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let failed_job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-job-failed")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Failed,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+        terminal_reason: Some("encoder exhausted".to_owned()),
+    };
+    let running_job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-job-running")?,
+        plan_id: plan.plan_id,
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Running,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+        terminal_reason: None,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&failed_job)?;
+        repositories.jobs().insert_job(&running_job)
+    })?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let failed_observation = autov_core::observation::job_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::JobObservationRequest {
+            scope: scope.clone(),
+            job_id: failed_job.job_id.clone(),
+        },
+    )?;
+    assert_eq!(
+        failed_observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::Job
+    );
+    assert_eq!(failed_observation.domain_status, "failed");
+    assert_eq!(failed_observation.blocking_issues.len(), 1);
+    assert_eq!(failed_observation.blocking_issues[0].code, "job_failed");
+    assert!(failed_observation.blocking_issues[0]
+        .message
+        .contains("encoder exhausted"));
+    assert_eq!(
+        failed_observation.full_report_ref.as_deref(),
+        Some("autov://jobs/observation-job-failed")
+    );
+    assert!(failed_observation
+        .evidence_refs
+        .contains(&failed_job.plan_hash.as_str().to_owned()));
+    let running_observation = autov_core::observation::job_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::JobObservationRequest {
+            scope,
+            job_id: running_job.job_id,
+        },
+    )?;
+    assert_eq!(running_observation.domain_status, "running");
+    assert!(running_observation.blocking_issues.is_empty());
+    assert_eq!(running_observation.unchecked_gaps, vec!["job_not_terminal"]);
     Ok(())
 }
