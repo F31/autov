@@ -527,6 +527,7 @@ pub enum HostRequest {
     GetJobObservation(crate::observation::JobObservationRequest),
     GetAcceptanceObservation(crate::observation::AcceptanceObservationRequest),
     GetImportObservation(crate::observation::ImportObservationRequest),
+    GetExecutionObservation(crate::observation::ExecutionObservationRequest),
     InterruptAgentRun {
         run_id: String,
     },
@@ -683,6 +684,7 @@ pub enum HostResponse {
     JobObservation(crate::observation::CompactObservation),
     AcceptanceObservation(crate::observation::CompactObservation),
     ImportObservation(crate::observation::CompactObservation),
+    ExecutionObservation(crate::observation::CompactObservation),
     DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
     DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
     DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),

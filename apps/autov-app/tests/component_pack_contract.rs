@@ -4605,7 +4605,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     let import_scope = autov_contracts::observation::ObservationScope {
         actor: "observation-host".to_owned(),
         workspace_id: WorkspaceId::default_workspace()?,
-        project_id: Some(project_id),
+        project_id: Some(project_id.clone()),
     };
     match service.handle(HostRequest::GetImportObservation(
         autov_contracts::observation::ImportObservationRequest {
@@ -4635,6 +4635,96 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             assert!(observation.summary.contains("bytes=4096"));
         }
         other => panic!("get import observation Host API failed: {other:?}"),
+    }
+    let execution_one = autov_contracts::job::ExecutionRecord {
+        job_id: job_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        node_id: autov_contracts::ids::NodeId::new("host-execution-node-1")?,
+        attempt_no: 1,
+        lease_epoch: 1,
+        actual_provider: "provider-host-1".to_owned(),
+        actual_route: "local".to_owned(),
+        actual_cache_hit: false,
+        input_output_hashes: vec![ContentHash::from_bytes(b"host-execution-input")],
+        actual_duration_ms: Some(50),
+        resource_use: None,
+        billed_or_unknown_cost: 0,
+        cost_unknown: false,
+        diagnostic_refs: vec![ContentHash::from_bytes(b"host-execution-diag")],
+        observed_dependencies: Vec::new(),
+        cache_undeclared: false,
+    };
+    let execution_two = autov_contracts::job::ExecutionRecord {
+        job_id: job_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        node_id: autov_contracts::ids::NodeId::new("host-execution-node-2")?,
+        attempt_no: 1,
+        lease_epoch: 1,
+        actual_provider: "provider-host-2".to_owned(),
+        actual_route: "remote".to_owned(),
+        actual_cache_hit: true,
+        input_output_hashes: vec![ContentHash::from_bytes(b"host-execution-output")],
+        actual_duration_ms: Some(75),
+        resource_use: None,
+        billed_or_unknown_cost: -1,
+        cost_unknown: true,
+        diagnostic_refs: Vec::new(),
+        observed_dependencies: Vec::new(),
+        cache_undeclared: true,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories
+                .execution_records()
+                .insert_execution_record(&execution_one, 1_000)?;
+            repositories
+                .execution_records()
+                .insert_execution_record(&execution_two, 1_001)
+        })?;
+    }
+    let execution_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    match service.handle(HostRequest::GetExecutionObservation(
+        autov_contracts::observation::ExecutionObservationRequest {
+            scope: execution_scope,
+            job_id: job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )) {
+        HostResponse::ExecutionObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(observation.subject_id, "job-observation-host-failed");
+            assert_eq!(observation.domain_status, "executed");
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::ExecutionRecord
+            );
+            assert!(observation.summary.contains("records=2"));
+            assert!(observation.summary.contains("providers=2"));
+            assert!(observation
+                .unchecked_gaps
+                .contains(&"execution_cost_unknown".to_owned()));
+            assert!(observation
+                .unchecked_gaps
+                .contains(&"execution_cache_undeclared".to_owned()));
+            assert!(observation
+                .object_refs
+                .contains(&"host-execution-node-1".to_owned()));
+            assert!(observation.evidence_refs.contains(
+                &ContentHash::from_bytes(b"host-execution-diag")
+                    .as_str()
+                    .to_owned()
+            ));
+            assert_eq!(
+                observation.full_report_ref.as_deref(),
+                Some("autov://jobs/job-observation-host-failed/execution-records")
+            );
+        }
+        other => panic!("get execution observation Host API failed: {other:?}"),
     }
     Ok(())
 }

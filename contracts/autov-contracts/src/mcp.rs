@@ -172,6 +172,9 @@ impl McpToolCall {
             "get_import_observation" => Ok(HostRequest::GetImportObservation(
                 self.arguments::<crate::observation::ImportObservationRequest>()?,
             )),
+            "get_execution_observation" => Ok(HostRequest::GetExecutionObservation(
+                self.arguments::<crate::observation::ExecutionObservationRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -326,6 +329,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "get_import_observation",
             "Read a compact import observation with evidence and rights gaps",
+            false,
+            false,
+        ),
+        tool(
+            "get_execution_observation",
+            "Read compact execution records with provider and cost gaps",
             false,
             false,
         ),
