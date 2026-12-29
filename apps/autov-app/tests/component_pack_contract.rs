@@ -3962,6 +3962,37 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
             CapabilityPackLifecycleState::Disabled,
             1_100,
         )?;
+        let scenario_kit = autov_contracts::scenario_kit::ScenarioKitManifest {
+            schema_version: autov_contracts::scenario_kit::SCENARIO_KIT_SCHEMA_VERSION,
+            pack_id: PackId::new("context-kit")?,
+            version: "1.0.0".to_owned(),
+            license: ComponentPackLicense {
+                identifier: "Apache-2.0".to_owned(),
+                notice: None,
+            },
+            allowed_features: BTreeSet::from(["2d".to_owned()]),
+            templates: vec![autov_contracts::template_pack::TemplatePackPin {
+                pack_id: PackId::new("context-template")?,
+                version: "1.0.0".to_owned(),
+                template_id: "title-card".to_owned(),
+            }],
+            components: vec![autov_contracts::scenario_kit::ComponentPackPin {
+                pack_id: PackId::new("context-component")?,
+                version: "1.0.0".to_owned(),
+                component_id: "card".to_owned(),
+            }],
+            knowledge_refs: Vec::new(),
+            skills: Vec::new(),
+            recipes: Vec::new(),
+            review_rule_refs: Vec::new(),
+            examples: Vec::new(),
+        };
+        autov_core::pack_documents::register_scenario_kit(
+            &mut uow,
+            &scenario_kit,
+            "review:context-kit@1",
+            1_000,
+        )?;
         let entries = [
             (
                 "context-workspace",
@@ -4063,6 +4094,17 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         .items
         .iter()
         .all(|item| item.item_id != "repo-skill-context-skill-disabled@1.0.0"));
+    let scenario_kit = bundle
+        .items
+        .iter()
+        .find(|item| item.item_id == "repo-scenario-kit-context-kit@1.0.0")
+        .expect("scenario kit context item");
+    assert_eq!(
+        scenario_kit.source.source_kind,
+        ContextAuthority::ScenarioKit
+    );
+    assert_eq!(scenario_kit.source.version, "1.0.0");
+    assert!(scenario_kit.content.contains("context-kit"));
     assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
     assert_eq!(
         bundle.items[1].source.source_kind,

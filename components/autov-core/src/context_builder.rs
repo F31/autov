@@ -5,6 +5,7 @@ use autov_contracts::context_builder::{
     ContextCandidate, ContextSourceRef,
 };
 use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::ports::UnitOfWork;
 
@@ -177,6 +178,41 @@ pub fn build_context_bundle_from_revision(
                 hard_constraint: false,
                 authorized: true,
                 priority: 25,
+            });
+        }
+        for document in repositories
+            .content()
+            .list_pack_documents(PackDocumentKind::ScenarioKit)?
+        {
+            let item_id = format!(
+                "repo-scenario-kit-{}@{}",
+                document.pack_id, document.version
+            );
+            if request
+                .candidates
+                .iter()
+                .any(|candidate| candidate.item_id == item_id)
+            {
+                return Err(CoreError::validation(
+                    "context candidates must not shadow repository scenario kit items",
+                ));
+            }
+            let content = document.manifest_json;
+            candidates.push(ContextCandidate {
+                item_id,
+                source: ContextSourceRef {
+                    source_kind: ContextAuthority::ScenarioKit,
+                    source_id: document.pack_id.as_str().to_owned(),
+                    version: document.version,
+                    reason: "registered scenario kit".to_owned(),
+                    content_hash: document.content_hash,
+                    project_id: Some(request.project_id.clone()),
+                },
+                token_count: estimate_tokens(&content),
+                content,
+                hard_constraint: false,
+                authorized: true,
+                priority: 30,
             });
         }
         candidates.extend(request.candidates.clone());
