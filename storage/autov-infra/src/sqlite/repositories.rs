@@ -10,6 +10,7 @@ use super::codec::{
     parse_u64, row_error, to_sql_unsigned,
 };
 use crate::error::sqlite_error;
+use autov_contracts::agent_run::AgentRunRecord;
 use autov_contracts::analysis::{AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord};
 use autov_contracts::analysis_chunks::{AnalysisChunkPlan, ChunkCheckpoint};
 use autov_contracts::capability::CapabilityRegistrySnapshot;
@@ -49,10 +50,11 @@ use autov_contracts::pack_lifecycle::{
 use autov_contracts::plan::{PlanEnvelope, PlanEstimate, RouteDecision};
 use autov_contracts::policy::{ApprovalGrant, BudgetEntry, INITIAL_POLICY_EPOCH};
 use autov_contracts::ports::{
-    AnalysisRepository, CapabilityRepository, ContentRepository, DeliveryRepository,
-    ExecutionRecordRepository, IdempotencyRepository, JobRepository, OutboxRepository,
-    PlanRepository, PolicyRepository, ProjectRepository, Repositories, RevisionRepository,
-    SegmentCacheRepository, SettingsRepository, StoredIdempotency, StoredSegmentCacheEntry,
+    AgentRunRepository, AnalysisRepository, CapabilityRepository, ContentRepository,
+    DeliveryRepository, ExecutionRecordRepository, IdempotencyRepository, JobRepository,
+    OutboxRepository, PlanRepository, PolicyRepository, ProjectRepository, Repositories,
+    RevisionRepository, SegmentCacheRepository, SettingsRepository, StoredIdempotency,
+    StoredSegmentCacheEntry,
 };
 use autov_contracts::project::{
     ChangedObject, CompositionCommand, NamedVersion, Project, ProjectOrigin, ProjectState,
@@ -132,6 +134,101 @@ impl Repositories for SqliteRepositories<'_, '_> {
 
     fn analysis(&mut self) -> &mut dyn AnalysisRepository {
         self
+    }
+
+    fn agent_activity(&mut self) -> &mut dyn AgentRunRepository {
+        self
+    }
+}
+
+impl AgentRunRepository for SqliteRepositories<'_, '_> {
+    fn get_agent_run(&mut self, run_id: &str) -> CoreResult<Option<AgentRunRecord>> {
+        let record = self
+            .transaction
+            .query_row(
+                "SELECT run_json FROM agent_runs WHERE run_id = ?1",
+                params![run_id],
+                |row| parse_stored_json::<AgentRunRecord>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read agent run", error))?;
+        if let Some(record) = &record {
+            record.validate()?;
+            if record.run_id != run_id {
+                return Err(CoreError::validation(
+                    "agent run row id does not match its payload",
+                ));
+            }
+        }
+        Ok(record)
+    }
+
+    fn insert_agent_run(&mut self, run: &AgentRunRecord) -> CoreResult<()> {
+        run.validate()?;
+        let run_json = encode_json(run, "agent run")?;
+        self.transaction
+            .execute(
+                "INSERT INTO agent_runs
+                    (run_id, project_id, revision_id, run_json, started_at_ms, updated_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    run.run_id.as_str(),
+                    run.project_id.as_str(),
+                    run.revision_id.as_str(),
+                    run_json,
+                    run.started_at_ms,
+                    run.updated_at_ms,
+                ],
+            )
+            .map_err(|error| sqlite_error("insert agent run", error))?;
+        Ok(())
+    }
+
+    fn update_agent_run(&mut self, run: &AgentRunRecord) -> CoreResult<()> {
+        run.validate()?;
+        let run_json = encode_json(run, "agent run")?;
+        let updated = self
+            .transaction
+            .execute(
+                "UPDATE agent_runs
+                 SET run_json = ?1, updated_at_ms = ?2
+                 WHERE run_id = ?3",
+                params![run_json, run.updated_at_ms, run.run_id.as_str()],
+            )
+            .map_err(|error| sqlite_error("update agent run", error))?;
+        if updated == 0 {
+            return Err(CoreError::not_found(format!(
+                "agent run {} does not exist",
+                run.run_id
+            )));
+        }
+        Ok(())
+    }
+
+    fn list_agent_runs_for_project(
+        &mut self,
+        project_id: &ProjectId,
+    ) -> CoreResult<Vec<AgentRunRecord>> {
+        let mut statement = self
+            .transaction
+            .prepare(
+                "SELECT run_json FROM agent_runs
+                 WHERE project_id = ?1
+                 ORDER BY updated_at_ms, run_id",
+            )
+            .map_err(|error| sqlite_error("prepare agent run list", error))?;
+        let rows = statement
+            .query_map(params![project_id.as_str()], |row| {
+                parse_stored_json::<AgentRunRecord>(row.get(0)?, 0)
+            })
+            .map_err(|error| sqlite_error("query agent runs", error))?;
+        let mut records = Vec::new();
+        for row in rows {
+            let record = row.map_err(|error| sqlite_error("read agent run", error))?;
+            record.validate()?;
+            records.push(record);
+        }
+        Ok(records)
     }
 }
 

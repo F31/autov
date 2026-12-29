@@ -591,6 +591,17 @@ CREATE TABLE delivery_revisions (
 CREATE INDEX delivery_revisions_revision_idx
     ON delivery_revisions (project_id, revision_id, created_at_ms, delivery_revision_id);
 
+CREATE TABLE agent_runs (
+    run_id TEXT PRIMARY KEY NOT NULL,
+    project_id TEXT NOT NULL,
+    revision_id TEXT NOT NULL,
+    run_json TEXT NOT NULL,
+    started_at_ms INTEGER NOT NULL CHECK (started_at_ms > 0),
+    updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= started_at_ms)
+);
+CREATE INDEX agent_runs_project_idx
+    ON agent_runs (project_id, updated_at_ms, run_id);
+
 CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
     pack_id TEXT NOT NULL,

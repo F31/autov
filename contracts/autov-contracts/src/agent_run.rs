@@ -173,6 +173,30 @@ impl AgentRunRecord {
         Ok(reason)
     }
 
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.run_id.trim().is_empty()
+            || self.run_id.len() > 128
+            || self.started_at_ms <= 0
+            || self.updated_at_ms < self.started_at_ms
+        {
+            return Err(CoreError::validation(
+                "agent run record has invalid id or timestamps",
+            ));
+        }
+        self.limits.validate()?;
+        if self.status == AgentRunStatus::Stopped && self.stop_reason.is_none() {
+            return Err(CoreError::validation(
+                "stopped agent run must record a stop reason",
+            ));
+        }
+        if self.status != AgentRunStatus::Stopped && self.stop_reason.is_some() {
+            return Err(CoreError::validation(
+                "non-stopped agent run must not retain a stop reason",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn cancel(&mut self, now_ms: i64) -> CoreResult<()> {
         if self.status != AgentRunStatus::Running {
             return Err(CoreError::validation(

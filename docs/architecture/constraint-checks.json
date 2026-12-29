@@ -60,6 +60,9 @@
         "delivery_profiles",
         "delivery_revisions"
       ],
+      "AgentRunRepository": [
+        "agent_runs"
+      ],
       "CapabilityRepository": [
         "capability_registry_snapshots"
       ],

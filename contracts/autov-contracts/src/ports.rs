@@ -1,3 +1,4 @@
+use crate::agent_run::AgentRunRecord;
 use crate::analysis::{AnalysisArtifactKind, AnalysisArtifactRecord};
 use crate::analysis_chunks::{AnalysisChunkPlan, ChunkCheckpoint};
 use crate::capability::{
@@ -115,6 +116,17 @@ pub trait Repositories {
     fn execution_records(&mut self) -> &mut dyn ExecutionRecordRepository;
     fn settings(&mut self) -> &mut dyn SettingsRepository;
     fn analysis(&mut self) -> &mut dyn AnalysisRepository;
+    fn agent_activity(&mut self) -> &mut dyn AgentRunRepository;
+}
+
+pub trait AgentRunRepository {
+    fn get_agent_run(&mut self, run_id: &str) -> CoreResult<Option<AgentRunRecord>>;
+    fn insert_agent_run(&mut self, run: &AgentRunRecord) -> CoreResult<()>;
+    fn update_agent_run(&mut self, run: &AgentRunRecord) -> CoreResult<()>;
+    fn list_agent_runs_for_project(
+        &mut self,
+        project_id: &ProjectId,
+    ) -> CoreResult<Vec<AgentRunRecord>>;
 }
 
 pub trait UnitOfWork {
