@@ -693,3 +693,100 @@ fn evidence_limit_truncates_evidence_only_and_keeps_blocking_review_state(
     job_truncated.validate()?;
     Ok(())
 }
+
+#[test]
+fn compact_import_observation_reports_rights_gap_and_evidence(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("import-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-import-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-import-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Operation,
+        state: autov_contracts::job::JobState::Succeeded,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 3_000,
+        updated_at_ms: 3_001,
+        terminal_reason: Some("ok".to_owned()),
+    };
+    let report = autov_contracts::content::ImportReport {
+        import_id: autov_contracts::ids::ImportSessionId::new("observation-import")?,
+        job_id: job.job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        purpose: autov_contracts::capability::SourceFetchPurpose::ImportForEditing,
+        requested_url: "https://example.invalid/source".to_owned(),
+        final_url: "https://example.invalid/source".to_owned(),
+        redirect_count: 0,
+        asset_id: autov_contracts::ids::AssetId::new("observation-import-asset")?,
+        content_hash: ContentHash::from_bytes(b"import-observation-content"),
+        media_type: "video/mp4".to_owned(),
+        byte_len: 1_234,
+        rights: autov_contracts::content::RightsRecord {
+            status: autov_contracts::content::RightsStatus::Declared,
+            use_right: autov_contracts::content::RightsStatus::Unknown,
+            ..autov_contracts::content::RightsRecord::default()
+        },
+        warnings: vec!["warning-1".to_owned()],
+        created_at_ms: 3_000,
+        source_kind: autov_contracts::content::ImportSourceKind::DirectUrl,
+        source_name: String::new(),
+        format_report: None,
+        dataset_report: None,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&job)?;
+        repositories.content().insert_import_report(&report)
+    })?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let observation = autov_core::observation::import_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::ImportObservationRequest {
+            scope: scope.clone(),
+            job_id: job.job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )?;
+    assert_eq!(
+        observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::ImportReport
+    );
+    assert_eq!(observation.subject_id, "observation-import");
+    assert_eq!(observation.domain_status, "imported");
+    assert!(observation
+        .authorization_gaps
+        .contains(&"import_rights_not_granted".to_owned()));
+    assert!(observation
+        .evidence_refs
+        .contains(&report.content_hash.as_str().to_owned()));
+    assert!(observation
+        .object_refs
+        .contains(&report.asset_id.as_str().to_owned()));
+    assert_eq!(
+        observation.full_report_ref.as_deref(),
+        Some("autov://import-reports/observation-import-job")
+    );
+    assert!(observation.summary.contains("bytes=1234"));
+    assert!(observation.summary.contains("warnings=1"));
+    observation.validate()?;
+    let missing = autov_core::observation::import_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::ImportObservationRequest {
+            scope,
+            job_id: autov_contracts::ids::JobId::new("observation-import-missing")?,
+            max_evidence_refs: None,
+        },
+    )
+    .expect_err("missing import report must not be fabricated");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}

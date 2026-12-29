@@ -1,10 +1,11 @@
 use crate::transaction::within_transaction;
+use autov_contracts::content::ImportReport;
 use autov_contracts::delivery::{AcceptanceReport, PolicyStatus, ReviewStatus, TechnicalStatus};
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::observation::{
-    AcceptanceObservationRequest, CompactObservation, JobObservationRequest, ObservationIssue,
-    ObservationSubjectKind,
+    AcceptanceObservationRequest, CompactObservation, ImportObservationRequest,
+    JobObservationRequest, ObservationIssue, ObservationSubjectKind,
 };
 use autov_contracts::ports::UnitOfWork;
 
@@ -212,6 +213,69 @@ fn compact_acceptance_observation(
             "autov://acceptance-reports/{}",
             report.acceptance_id.as_str()
         )),
+        truncated: false,
+        omitted_count: 0,
+    };
+    observation.validate()?;
+    Ok(observation)
+}
+
+pub fn import_compact_observation(
+    uow: &mut dyn UnitOfWork,
+    request: &ImportObservationRequest,
+) -> CoreResult<CompactObservation> {
+    request.scope.validate()?;
+    within_transaction(uow, |repositories| {
+        let report = repositories
+            .content()
+            .get_import_report(&request.job_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "import report for job {} was not found",
+                    request.job_id
+                ))
+            })?;
+        let mut observation = compact_import_observation(&request.scope, &report)?;
+        apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+        Ok(observation)
+    })
+}
+
+fn compact_import_observation(
+    scope: &autov_contracts::observation::ObservationScope,
+    report: &ImportReport,
+) -> CoreResult<CompactObservation> {
+    let source_kind = status_json(&report.source_kind)?;
+    let mut authorization_gaps = Vec::new();
+    if !report.rights.status.is_granted() || !report.rights.use_right.is_granted() {
+        authorization_gaps.push("import_rights_not_granted".to_owned());
+    }
+    let observation = CompactObservation {
+        scope: scope.clone(),
+        subject_kind: ObservationSubjectKind::ImportReport,
+        subject_id: report.import_id.as_str().to_owned(),
+        domain_status: "imported".to_owned(),
+        summary: format!(
+            "import {} job={} source={} media={} bytes={} warnings={}",
+            report.import_id,
+            report.job_id,
+            source_kind,
+            report.media_type,
+            report.byte_len,
+            report.warnings.len()
+        ),
+        object_refs: vec![
+            report.import_id.as_str().to_owned(),
+            report.job_id.as_str().to_owned(),
+            report.plan_id.as_str().to_owned(),
+            report.asset_id.as_str().to_owned(),
+        ],
+        blocking_issues: Vec::new(),
+        authorization_gaps,
+        unchecked_gaps: Vec::new(),
+        review_state: None,
+        evidence_refs: vec![report.content_hash.as_str().to_owned()],
+        full_report_ref: Some(format!("autov://import-reports/{}", report.job_id.as_str())),
         truncated: false,
         omitted_count: 0,
     };
