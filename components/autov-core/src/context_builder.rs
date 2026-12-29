@@ -246,6 +246,47 @@ pub fn build_context_bundle_from_revision(
                 priority: 15,
             });
         }
+        if request
+            .candidates
+            .iter()
+            .any(|candidate| candidate.item_id == "repo-policy-summary")
+        {
+            return Err(CoreError::validation(
+                "context candidates must not shadow repository policy summary",
+            ));
+        }
+        let policy_epoch = repositories.policy().policy_epoch(&project.workspace_id)?;
+        let policy_content = serde_json::json!({
+            "policy_epoch": policy_epoch,
+            "actions": [
+                {"action": "local_compute", "requires_grant": false},
+                {"action": "local_file_write", "requires_grant": false},
+                {"action": "export", "requires_grant": true},
+                {"action": "overwrite", "requires_grant": true},
+                {"action": "network", "requires_grant": true},
+                {"action": "paid", "requires_grant": true},
+                {"action": "publish", "requires_grant": true},
+                {"action": "model_call", "requires_grant": true},
+                {"action": "irreversible", "requires_grant": true}
+            ]
+        })
+        .to_string();
+        candidates.push(ContextCandidate {
+            item_id: "repo-policy-summary".to_owned(),
+            source: ContextSourceRef {
+                source_kind: ContextAuthority::Policy,
+                source_id: "workspace-policy".to_owned(),
+                version: format!("epoch-{policy_epoch}"),
+                reason: "current workspace policy epoch and action defaults".to_owned(),
+                content_hash: ContentHash::from_bytes(policy_content.as_bytes()),
+                project_id: Some(request.project_id.clone()),
+            },
+            token_count: estimate_tokens(&policy_content),
+            content: policy_content,
+            hard_constraint: true,
+            authorized: true,
+            priority: 5,
+        });
         candidates.extend(request.candidates.clone());
         build_context_bundle(
             request.project_id.clone(),

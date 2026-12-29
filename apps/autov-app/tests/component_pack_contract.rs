@@ -4123,6 +4123,15 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         ContextAuthority::CapabilitySummary
     );
     assert!(capability_summary.content.contains("context-test-device"));
+    let policy_summary = bundle
+        .items
+        .iter()
+        .find(|item| item.item_id == "repo-policy-summary")
+        .expect("policy summary context item");
+    assert_eq!(policy_summary.source.source_kind, ContextAuthority::Policy);
+    assert_eq!(policy_summary.source.version, "epoch-1");
+    assert!(policy_summary.hard_constraint);
+    assert!(policy_summary.content.contains("\"requires_grant\":true"));
     assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
     assert_eq!(
         bundle.items[1].source.source_kind,
