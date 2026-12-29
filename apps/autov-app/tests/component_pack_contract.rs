@@ -4421,3 +4421,91 @@ fn resolve_semantic_target_host_api_returns_unique_declared_scene_layer(
     }
     Ok(())
 }
+
+#[test]
+fn get_job_observation_host_api_returns_compact_failed_job(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("job-observation-host")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("job-observation-scene")?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "job-observation-add-scene",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+        ],
+    )?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(applied.revision_id),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "unused.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("production plan for observation failed: {other:?}"),
+    };
+    let job_id = JobId::new("job-observation-host-failed")?;
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.jobs().insert_job(&autov_contracts::job::Job {
+                job_id: job_id.clone(),
+                plan_id: plan.plan_id.clone(),
+                plan_hash: plan.canonical_plan_hash.clone(),
+                kind: autov_contracts::job::JobKind::Production,
+                state: autov_contracts::job::JobState::Failed,
+                progress: autov_contracts::job::JobProgress::default(),
+                cancel_requested: false,
+                aggregate_version: 1,
+                created_at_ms: 1_000,
+                updated_at_ms: 1_100,
+                terminal_reason: Some("encoder exhausted".to_owned()),
+            })
+        })?;
+    }
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    match service.handle(HostRequest::GetJobObservation(
+        autov_contracts::observation::JobObservationRequest {
+            scope,
+            job_id: job_id.clone(),
+        },
+    )) {
+        HostResponse::JobObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(observation.subject_id, "job-observation-host-failed");
+            assert_eq!(observation.domain_status, "failed");
+            assert_eq!(observation.blocking_issues[0].code, "job_failed");
+            assert_eq!(observation.blocking_issues[0].message, "encoder exhausted");
+            assert!(observation.unchecked_gaps.is_empty());
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::Job
+            );
+        }
+        other => panic!("get job observation Host API failed: {other:?}"),
+    }
+    Ok(())
+}

@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        29
+        30
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -154,6 +154,14 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .expect("resolve_semantic_target tool");
     assert!(semantic_tool["inputSchema"]["properties"]["query"].is_object());
     assert!(semantic_tool["inputSchema"]["properties"]["declarations"].is_object());
+    let observation_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "get_job_observation")
+        .expect("get_job_observation tool");
+    assert!(observation_tool["inputSchema"]["properties"]["scope"].is_object());
+    assert!(observation_tool["inputSchema"]["properties"]["job_id"].is_object());
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
     assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");

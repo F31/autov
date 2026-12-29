@@ -163,6 +163,9 @@ impl McpToolCall {
             "resolve_semantic_target" => Ok(HostRequest::ResolveSemanticTarget(
                 self.arguments::<crate::semantic::ResolveSemanticTargetRequest>()?,
             )),
+            "get_job_observation" => Ok(HostRequest::GetJobObservation(
+                self.arguments::<crate::observation::JobObservationRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -299,6 +302,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "resolve_semantic_target",
             "Resolve one finite declared semantic target in a fixed revision",
+            false,
+            false,
+        ),
+        tool(
+            "get_job_observation",
+            "Read a compact job observation without hiding blocking or unchecked state",
             false,
             false,
         ),

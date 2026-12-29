@@ -280,6 +280,14 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["query"]
         }),
+        "get_job_observation" => json!({
+            "type": "object",
+            "properties": {
+                "scope": {"type": "object"},
+                "job_id": {"type": "string"}
+            },
+            "required": ["scope", "job_id"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},
