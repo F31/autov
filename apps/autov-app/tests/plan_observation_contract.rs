@@ -1173,3 +1173,118 @@ fn compact_import_observation_reports_rights_gap_and_evidence(
     assert_eq!(missing.code, ErrorCode::NotFound);
     Ok(())
 }
+
+#[test]
+fn compact_artifact_observation_reports_resolved_and_missing_artifacts(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("artifact-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-artifact-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-artifact-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Succeeded,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 3_000,
+        updated_at_ms: 3_001,
+        terminal_reason: Some("ok".to_owned()),
+    };
+    let node_id = plan.contract.graph.nodes[0].node_id.clone();
+    let artifact_id = autov_contracts::ids::ArtifactId::new("observation-artifact-1")?;
+    let content_hash = ContentHash::from_bytes(b"artifact-observation-content");
+    let missing_id = autov_contracts::ids::ArtifactId::new("observation-artifact-missing")?;
+    let missing_hash = ContentHash::from_bytes(b"artifact-observation-missing");
+    let artifact = autov_contracts::content::Artifact {
+        artifact_id: artifact_id.clone(),
+        content_hash: content_hash.clone(),
+        media_type: "video/mp4".to_owned(),
+        byte_len: 28,
+        kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+        created_at_ms: 3_000,
+    };
+    let attempt = autov_contracts::job::JobNodeAttempt {
+        job_id: job.job_id.clone(),
+        plan_node_id: node_id,
+        attempt_no: 1,
+        state: autov_contracts::job::AttemptState::Succeeded,
+        lease_epoch: 1,
+        lease_ref: None,
+        checkpoint_ref: None,
+        result_refs: vec![
+            autov_contracts::content::ArtifactRef::new(artifact_id.clone(), content_hash.clone()),
+            autov_contracts::content::ArtifactRef::new(missing_id.clone(), missing_hash.clone()),
+        ],
+        error: None,
+        started_at_ms: Some(3_000),
+        ended_at_ms: Some(3_001),
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&job)?;
+        repositories.content().insert_artifact(&artifact)?;
+        repositories.jobs().insert_attempt(&attempt)
+    })?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let observation = autov_core::observation::artifact_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::ArtifactObservationRequest {
+            scope: scope.clone(),
+            job_id: job.job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )?;
+    assert_eq!(
+        observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::ArtifactManifest
+    );
+    assert_eq!(observation.subject_id, "observation-artifact-job");
+    assert_eq!(observation.domain_status, "succeeded");
+    assert!(observation.summary.contains("references=2"));
+    assert!(observation.summary.contains("resolved=1"));
+    assert!(observation.summary.contains("missing=1"));
+    assert!(observation.summary.contains("total_bytes=28"));
+    assert!(observation.summary.contains("media_types=1"));
+    assert!(observation.summary.contains("job_state=succeeded"));
+    assert!(observation
+        .object_refs
+        .contains(&"observation-artifact-1".to_owned()));
+    assert!(observation
+        .object_refs
+        .contains(&"observation-artifact-missing".to_owned()));
+    assert_eq!(
+        observation.unchecked_gaps,
+        vec!["artifact_missing:observation-artifact-missing"]
+    );
+    assert!(observation
+        .evidence_refs
+        .contains(&content_hash.as_str().to_owned()));
+    assert!(observation
+        .evidence_refs
+        .contains(&missing_hash.as_str().to_owned()));
+    assert!(observation.blocking_issues.is_empty());
+    assert_eq!(
+        observation.full_report_ref.as_deref(),
+        Some("autov://jobs/observation-artifact-job/artifact-manifest")
+    );
+    observation.validate()?;
+    let missing = autov_core::observation::artifact_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::ArtifactObservationRequest {
+            scope,
+            job_id: autov_contracts::ids::JobId::new("observation-artifact-missing-job")?,
+            max_evidence_refs: None,
+        },
+    )
+    .expect_err("missing job must not fabricate an artifact manifest");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}

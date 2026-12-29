@@ -7,9 +7,9 @@ use autov_contracts::delivery::{AcceptanceReport, PolicyStatus, ReviewStatus, Te
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::job::{ExecutionRecord, Job, JobState};
 use autov_contracts::observation::{
-    AcceptanceObservationRequest, CompactObservation, ExecutionObservationRequest,
-    ImportObservationRequest, IssueObservationRequest, JobObservationRequest, ObservationIssue,
-    ObservationSubjectKind, PreviewObservationRequest,
+    AcceptanceObservationRequest, ArtifactObservationRequest, CompactObservation,
+    ExecutionObservationRequest, ImportObservationRequest, IssueObservationRequest,
+    JobObservationRequest, ObservationIssue, ObservationSubjectKind, PreviewObservationRequest,
 };
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::proposal::{ProposalDisposition, ProposalRecord};
@@ -591,4 +591,107 @@ fn issue_to_observation(issue: &CheckIssue) -> ObservationIssue {
         code: issue.rule_id.clone(),
         message: message.chars().take(2048).collect(),
     }
+}
+
+pub fn artifact_compact_observation(
+    uow: &mut dyn UnitOfWork,
+    request: &ArtifactObservationRequest,
+) -> CoreResult<CompactObservation> {
+    request.scope.validate()?;
+    let job = crate::job::load_job(uow, &request.job_id)?;
+    let references = crate::job::job_result_refs(uow, &request.job_id)?;
+    let entries = within_transaction(uow, |repositories| {
+        let mut entries = Vec::new();
+        for reference in &references {
+            let artifact = repositories
+                .content()
+                .get_artifact(&reference.artifact_id)?;
+            entries.push((reference.clone(), artifact));
+        }
+        Ok(entries)
+    })?;
+    let mut observation = compact_artifact_observation(&request.scope, &job, &entries)?;
+    apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+    Ok(observation)
+}
+
+fn compact_artifact_observation(
+    scope: &autov_contracts::observation::ObservationScope,
+    job: &Job,
+    entries: &[(
+        autov_contracts::content::ArtifactRef,
+        Option<autov_contracts::content::Artifact>,
+    )],
+) -> CoreResult<CompactObservation> {
+    let mut object_refs = vec![
+        job.job_id.as_str().to_owned(),
+        job.plan_id.as_str().to_owned(),
+    ];
+    let mut evidence = std::collections::BTreeSet::new();
+    let mut media_types = std::collections::BTreeSet::new();
+    let mut blocked = Vec::new();
+    let mut unchecked_gaps = Vec::new();
+    let mut resolved_count = 0_u64;
+    let mut missing_count = 0_u64;
+    let mut total_bytes = 0_u64;
+    for (reference, artifact) in entries {
+        object_refs.push(reference.artifact_id.as_str().to_owned());
+        evidence.insert(reference.content_hash.as_str().to_owned());
+        match artifact {
+            Some(artifact) => {
+                if artifact.content_hash != reference.content_hash {
+                    blocked.push(ObservationIssue {
+                        code: "artifact_hash_mismatch".to_owned(),
+                        message: format!(
+                            "artifact {} content hash does not match its result reference",
+                            artifact.artifact_id
+                        ),
+                    });
+                }
+                resolved_count += 1;
+                total_bytes = total_bytes.saturating_add(artifact.byte_len);
+                media_types.insert(artifact.media_type.clone());
+            }
+            None => {
+                missing_count += 1;
+                unchecked_gaps.push(format!(
+                    "artifact_missing:{}",
+                    reference.artifact_id.as_str()
+                ));
+            }
+        }
+    }
+    if entries.is_empty() {
+        unchecked_gaps.push("no_artifacts_recorded".to_owned());
+    }
+    let job_state = status_json(&job.state)?;
+    let observation = CompactObservation {
+        scope: scope.clone(),
+        subject_kind: ObservationSubjectKind::ArtifactManifest,
+        subject_id: job.job_id.as_str().to_owned(),
+        domain_status: job_state.clone(),
+        summary: format!(
+            "artifact manifest references={} resolved={} missing={} total_bytes={} media_types={} job_state={}",
+            entries.len(),
+            resolved_count,
+            missing_count,
+            total_bytes,
+            media_types.len(),
+            job_state
+        ),
+        object_refs,
+        blocking_issues: blocked,
+        authorization_gaps: Vec::new(),
+        unchecked_gaps,
+        review_state: None,
+        evidence_refs: evidence.into_iter().collect(),
+        full_report_ref: Some(format!(
+            "autov://jobs/{}/artifact-manifest",
+            job.job_id.as_str()
+        )),
+        truncated: false,
+        omitted_count: 0,
+    };
+    observation.validate()?;
+    Ok(observation)
 }
