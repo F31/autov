@@ -3993,6 +3993,14 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
             "review:context-kit@1",
             1_000,
         )?;
+        let capability_snapshot = autov_contracts::capability::CapabilityRegistrySnapshot {
+            schema_version: autov_contracts::capability::CAPABILITY_REGISTRY_SCHEMA_VERSION,
+            captured_at_ms: 1_000,
+            device_class: "context-test-device".to_owned(),
+            declared_snapshot_hash: ContentHash::from_bytes(b"context-declared"),
+            entries: Vec::new(),
+        };
+        autov_core::capability_registry::persist_registry_snapshot(&mut uow, &capability_snapshot)?;
         let entries = [
             (
                 "context-workspace",
@@ -4105,6 +4113,16 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
     );
     assert_eq!(scenario_kit.source.version, "1.0.0");
     assert!(scenario_kit.content.contains("context-kit"));
+    let capability_summary = bundle
+        .items
+        .iter()
+        .find(|item| item.item_id == "repo-capability-summary")
+        .expect("capability summary context item");
+    assert_eq!(
+        capability_summary.source.source_kind,
+        ContextAuthority::CapabilitySummary
+    );
+    assert!(capability_summary.content.contains("context-test-device"));
     assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
     assert_eq!(
         bundle.items[1].source.source_kind,

@@ -215,6 +215,37 @@ pub fn build_context_bundle_from_revision(
                 priority: 30,
             });
         }
+        if let Some(snapshot) = repositories.capabilities().latest_capability_snapshot()? {
+            if request
+                .candidates
+                .iter()
+                .any(|candidate| candidate.item_id == "repo-capability-summary")
+            {
+                return Err(CoreError::validation(
+                    "context candidates must not shadow repository capability summary",
+                ));
+            }
+            let content = serde_json::to_string(&snapshot).map_err(|error| {
+                CoreError::validation(format!("capability summary could not be encoded: {error}"))
+            })?;
+            let snapshot_hash = snapshot.snapshot_hash()?;
+            candidates.push(ContextCandidate {
+                item_id: "repo-capability-summary".to_owned(),
+                source: ContextSourceRef {
+                    source_kind: ContextAuthority::CapabilitySummary,
+                    source_id: "capability-registry".to_owned(),
+                    version: snapshot_hash.as_str().to_owned(),
+                    reason: "latest capability registry snapshot".to_owned(),
+                    content_hash: snapshot_hash,
+                    project_id: Some(request.project_id.clone()),
+                },
+                token_count: estimate_tokens(&content),
+                content,
+                hard_constraint: false,
+                authorized: true,
+                priority: 15,
+            });
+        }
         candidates.extend(request.candidates.clone());
         build_context_bundle(
             request.project_id.clone(),
