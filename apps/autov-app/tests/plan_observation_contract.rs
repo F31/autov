@@ -575,6 +575,164 @@ fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
 }
 
 #[test]
+fn issue_observation_from_snapshot_preserves_blocking_errors_and_coverage_gaps(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let project_id = ProjectId::new("observation-issue-project")?;
+    let revision_id = autov_contracts::ids::RevisionId::new("observation-issue-revision")?;
+    let error_issue = autov_contracts::checks::CheckIssue {
+        issue_id: "issue-1".to_owned(),
+        rule_id: "text.overflow".to_owned(),
+        rule_version: "v096-check-v1".to_owned(),
+        scope: autov_contracts::checks::CheckScope::Composition,
+        phase: autov_contracts::checks::CheckPhase::Editing,
+        severity: autov_contracts::checks::CheckSeverity::Error,
+        target: autov_contracts::checks::CheckTarget::Project {
+            project_id: project_id.clone(),
+        },
+        message: "text overflows".to_owned(),
+        evidence_refs: vec![ContentHash::from_bytes(b"issue-evidence")],
+        suggestion: Some("reduce text".to_owned()),
+        missing_evidence: false,
+    };
+    let warning_issue = autov_contracts::checks::CheckIssue {
+        issue_id: "issue-2".to_owned(),
+        rule_id: "text.warning".to_owned(),
+        rule_version: "v096-check-v1".to_owned(),
+        scope: autov_contracts::checks::CheckScope::Composition,
+        phase: autov_contracts::checks::CheckPhase::Editing,
+        severity: autov_contracts::checks::CheckSeverity::Warning,
+        target: autov_contracts::checks::CheckTarget::Project {
+            project_id: project_id.clone(),
+        },
+        message: "minor warning".to_owned(),
+        evidence_refs: Vec::new(),
+        suggestion: None,
+        missing_evidence: false,
+    };
+    let snapshot = autov_contracts::checks::CheckSnapshot {
+        snapshot_id: "observation-issue-snapshot".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+        revision_id: revision_id.clone(),
+        head_revision_id: revision_id,
+        stale: false,
+        stale_reason: None,
+        rule_set_version: "v096-check-v1".to_owned(),
+        input_digest: ContentHash::from_bytes(b"issue-input-digest"),
+        generated_at_ms: 1_000,
+        scopes: vec![
+            autov_contracts::checks::CheckScopeStatus {
+                scope: autov_contracts::checks::CheckScope::Composition,
+                coverage: autov_contracts::checks::CheckCoverage::Executed,
+                reason: None,
+                issue_count: 2,
+            },
+            autov_contracts::checks::CheckScopeStatus {
+                scope: autov_contracts::checks::CheckScope::Delivery,
+                coverage: autov_contracts::checks::CheckCoverage::NotGenerated,
+                reason: Some("no delivery".to_owned()),
+                issue_count: 0,
+            },
+        ],
+        issues: vec![error_issue, warning_issue],
+        counts: autov_contracts::checks::CheckCounts {
+            error: 1,
+            warning: 1,
+            info: 0,
+            total: 2,
+            blocking: 1,
+        },
+        draft_issues: Vec::new(),
+        draft_counts: autov_contracts::checks::CheckCounts::default(),
+        complete: false,
+        passed: false,
+    };
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let observation = autov_core::observation::issue_observation_from_snapshot(&scope, &snapshot)?;
+    assert_eq!(
+        observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::IssueRecord
+    );
+    assert_eq!(observation.subject_id, "observation-issue-snapshot");
+    assert_eq!(observation.domain_status, "incomplete");
+    assert!(observation.summary.contains("issues=2"));
+    assert!(observation.summary.contains("blocking=1"));
+    assert!(observation.summary.contains("errors=1"));
+    assert!(observation.summary.contains("warnings=1"));
+    assert!(observation.summary.contains("drafts=0"));
+    assert!(observation.summary.contains("stale=false"));
+    assert!(observation.summary.contains("complete=false"));
+    assert_eq!(observation.blocking_issues.len(), 1);
+    assert_eq!(observation.blocking_issues[0].code, "text.overflow");
+    assert!(observation.blocking_issues[0]
+        .message
+        .contains("text overflows"));
+    assert!(observation.blocking_issues[0]
+        .message
+        .contains("reduce text"));
+    assert!(observation
+        .unchecked_gaps
+        .contains(&"checks_incomplete".to_owned()));
+    assert!(observation
+        .unchecked_gaps
+        .contains(&"check_scope_not_generated:delivery".to_owned()));
+    assert!(observation.evidence_refs.contains(
+        &ContentHash::from_bytes(b"issue-input-digest")
+            .as_str()
+            .to_owned()
+    ));
+    assert!(observation.evidence_refs.contains(
+        &ContentHash::from_bytes(b"issue-evidence")
+            .as_str()
+            .to_owned()
+    ));
+    assert!(observation
+        .object_refs
+        .contains(&"observation-issue-project".to_owned()));
+    assert!(observation.object_refs.contains(&"issue-1".to_owned()));
+    assert_eq!(
+        observation.full_report_ref.as_deref(),
+        Some("autov://check-snapshots/observation-issue-snapshot")
+    );
+    observation.validate()?;
+    Ok(())
+}
+
+#[test]
+fn issue_compact_observation_reads_real_check_snapshot() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("issue-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-issue-live-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let observation = autov_core::observation::issue_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::IssueObservationRequest {
+            scope,
+            revision_id: None,
+            scopes: Vec::new(),
+            max_evidence_refs: None,
+        },
+        1_700_000_000_000,
+    )?;
+    assert_eq!(
+        observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::IssueRecord
+    );
+    assert!(observation.summary.starts_with("checks issues="));
+    observation.validate()?;
+    Ok(())
+}
+
+#[test]
 fn compact_preview_observation_preserves_pending_requirements_and_evidence(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("preview-observation")?;

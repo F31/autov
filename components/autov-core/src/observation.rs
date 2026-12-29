@@ -1,12 +1,15 @@
 use crate::transaction::within_transaction;
+use autov_contracts::checks::{
+    CheckCoverage, CheckIssue, CheckSeverity, CheckSnapshot, ListChecksRequest,
+};
 use autov_contracts::content::ImportReport;
 use autov_contracts::delivery::{AcceptanceReport, PolicyStatus, ReviewStatus, TechnicalStatus};
 use autov_contracts::error::{CoreError, CoreResult};
 use autov_contracts::job::{ExecutionRecord, Job, JobState};
 use autov_contracts::observation::{
     AcceptanceObservationRequest, CompactObservation, ExecutionObservationRequest,
-    ImportObservationRequest, JobObservationRequest, ObservationIssue, ObservationSubjectKind,
-    PreviewObservationRequest,
+    ImportObservationRequest, IssueObservationRequest, JobObservationRequest, ObservationIssue,
+    ObservationSubjectKind, PreviewObservationRequest,
 };
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::proposal::{ProposalDisposition, ProposalRecord};
@@ -466,4 +469,126 @@ fn compact_preview_observation(
     };
     observation.validate()?;
     Ok(observation)
+}
+
+pub fn issue_compact_observation(
+    uow: &mut dyn UnitOfWork,
+    request: &IssueObservationRequest,
+    now_ms: i64,
+) -> CoreResult<CompactObservation> {
+    request.scope.validate()?;
+    let project_id = request
+        .scope
+        .project_id
+        .as_ref()
+        .ok_or_else(|| CoreError::validation("issue observation requires a project scope"))?;
+    let snapshot = crate::checks::list_checks(
+        uow,
+        &ListChecksRequest {
+            workspace_id: request.scope.workspace_id.clone(),
+            project_id: project_id.clone(),
+            actor_id: request.scope.actor.clone(),
+            revision_id: request.revision_id.clone(),
+            scopes: request.scopes.clone(),
+        },
+        now_ms,
+    )?;
+    let mut observation = issue_observation_from_snapshot(&request.scope, &snapshot)?;
+    apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+    Ok(observation)
+}
+
+pub fn issue_observation_from_snapshot(
+    scope: &autov_contracts::observation::ObservationScope,
+    snapshot: &CheckSnapshot,
+) -> CoreResult<CompactObservation> {
+    let mut object_refs = vec![
+        snapshot.snapshot_id.clone(),
+        snapshot.project_id.as_str().to_owned(),
+        snapshot.revision_id.as_str().to_owned(),
+        snapshot.head_revision_id.as_str().to_owned(),
+    ];
+    let mut blocking_issues = Vec::new();
+    let mut evidence = std::collections::BTreeSet::new();
+    evidence.insert(snapshot.input_digest.as_str().to_owned());
+    for issue in snapshot.issues.iter().chain(snapshot.draft_issues.iter()) {
+        for hash in &issue.evidence_refs {
+            evidence.insert(hash.as_str().to_owned());
+        }
+    }
+    for issue in &snapshot.issues {
+        if issue.severity != CheckSeverity::Error {
+            continue;
+        }
+        object_refs.push(issue.issue_id.clone());
+        blocking_issues.push(issue_to_observation(issue));
+    }
+    let mut unchecked_gaps = Vec::new();
+    if !snapshot.complete {
+        unchecked_gaps.push("checks_incomplete".to_owned());
+    }
+    if snapshot.stale {
+        unchecked_gaps.push("check_snapshot_stale".to_owned());
+    }
+    for status in &snapshot.scopes {
+        if status.coverage != CheckCoverage::Executed {
+            unchecked_gaps.push(format!(
+                "check_scope_{}:{}",
+                status_json(&status.coverage)?,
+                status_json(&status.scope)?
+            ));
+        }
+    }
+    let domain_status = if snapshot.stale {
+        "stale"
+    } else if !snapshot.complete {
+        "incomplete"
+    } else if snapshot.passed {
+        "passed"
+    } else {
+        "blocked"
+    };
+    let observation = CompactObservation {
+        scope: scope.clone(),
+        subject_kind: ObservationSubjectKind::IssueRecord,
+        subject_id: snapshot.snapshot_id.clone(),
+        domain_status: domain_status.to_owned(),
+        summary: format!(
+            "checks issues={} blocking={} errors={} warnings={} info={} drafts={} stale={} complete={}",
+            snapshot.issues.len(),
+            snapshot.counts.blocking,
+            snapshot.counts.error,
+            snapshot.counts.warning,
+            snapshot.counts.info,
+            snapshot.draft_issues.len(),
+            snapshot.stale,
+            snapshot.complete
+        ),
+        object_refs,
+        blocking_issues,
+        authorization_gaps: Vec::new(),
+        unchecked_gaps,
+        review_state: None,
+        evidence_refs: evidence.into_iter().collect(),
+        full_report_ref: Some(format!(
+            "autov://check-snapshots/{}",
+            snapshot.snapshot_id
+        )),
+        truncated: false,
+        omitted_count: 0,
+    };
+    observation.validate()?;
+    Ok(observation)
+}
+
+fn issue_to_observation(issue: &CheckIssue) -> ObservationIssue {
+    let mut message = issue.message.clone();
+    if let Some(suggestion) = &issue.suggestion {
+        message.push_str(" | suggestion: ");
+        message.push_str(suggestion);
+    }
+    ObservationIssue {
+        code: issue.rule_id.clone(),
+        message: message.chars().take(2048).collect(),
+    }
 }
