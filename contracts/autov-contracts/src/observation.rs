@@ -250,6 +250,8 @@ pub struct CompactObservation {
 pub struct JobObservationRequest {
     pub scope: ObservationScope,
     pub job_id: JobId,
+    #[serde(default)]
+    pub max_evidence_refs: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -257,6 +259,8 @@ pub struct JobObservationRequest {
 pub struct AcceptanceObservationRequest {
     pub scope: ObservationScope,
     pub job_id: JobId,
+    #[serde(default)]
+    pub max_evidence_refs: Option<u32>,
 }
 
 impl CompactObservation {

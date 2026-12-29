@@ -4491,6 +4491,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
         autov_contracts::observation::JobObservationRequest {
             scope,
             job_id: job_id.clone(),
+            max_evidence_refs: None,
         },
     )) {
         HostResponse::JobObservation(observation) => {
@@ -4548,6 +4549,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
         autov_contracts::observation::AcceptanceObservationRequest {
             scope: observation_scope,
             job_id: job_id.clone(),
+            max_evidence_refs: None,
         },
     )) {
         HostResponse::AcceptanceObservation(observation) => {

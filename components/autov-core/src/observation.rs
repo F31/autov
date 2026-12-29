@@ -20,7 +20,9 @@ pub fn job_compact_observation(
             .ok_or_else(|| {
                 CoreError::not_found(format!("observation job {} was not found", request.job_id))
             })?;
-        compact_job_observation(&request.scope, &job)
+        let mut observation = compact_job_observation(&request.scope, &job)?;
+        apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+        Ok(observation)
     })
 }
 
@@ -93,7 +95,9 @@ pub fn acceptance_compact_observation(
                     request.job_id
                 ))
             })?;
-        compact_acceptance_observation(&request.scope, &report)
+        let mut observation = compact_acceptance_observation(&request.scope, &report)?;
+        apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+        Ok(observation)
     })
 }
 
@@ -102,6 +106,27 @@ fn status_json(status: &impl serde::Serialize) -> CoreResult<String> {
         CoreError::validation(format!("acceptance status encoding failed: {error}"))
     })?;
     Ok(value.as_str().unwrap_or("unknown").to_owned())
+}
+
+/// Truncates only the evidence reference list. Blocking issues, authorization
+/// gaps, unchecked gaps, review state and the full-report reference are never
+/// removed by this limit.
+fn apply_evidence_limit(
+    observation: &mut CompactObservation,
+    max_evidence_refs: Option<u32>,
+) -> CoreResult<()> {
+    let Some(max) = max_evidence_refs else {
+        return Ok(());
+    };
+    let max = max as usize;
+    if observation.evidence_refs.len() > max {
+        let omitted = (observation.evidence_refs.len() - max) as u64;
+        observation.evidence_refs.truncate(max);
+        observation.omitted_count = observation.omitted_count.saturating_add(omitted);
+        observation.truncated = true;
+        observation.validate()?;
+    }
+    Ok(())
 }
 
 fn compact_acceptance_observation(

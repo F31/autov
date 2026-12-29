@@ -367,6 +367,7 @@ fn compact_job_observation_preserves_failure_and_unchecked_status(
         &autov_contracts::observation::JobObservationRequest {
             scope: scope.clone(),
             job_id: failed_job.job_id.clone(),
+            max_evidence_refs: None,
         },
     )?;
     assert_eq!(
@@ -391,6 +392,7 @@ fn compact_job_observation_preserves_failure_and_unchecked_status(
         &autov_contracts::observation::JobObservationRequest {
             scope,
             job_id: running_job.job_id,
+            max_evidence_refs: None,
         },
     )?;
     assert_eq!(running_observation.domain_status, "running");
@@ -508,6 +510,7 @@ fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
         &autov_contracts::observation::AcceptanceObservationRequest {
             scope: scope.clone(),
             job_id: blocked_job.job_id.clone(),
+            max_evidence_refs: None,
         },
     )?;
     assert_eq!(
@@ -546,6 +549,7 @@ fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
         &autov_contracts::observation::AcceptanceObservationRequest {
             scope,
             job_id: ready_job.job_id,
+            max_evidence_refs: None,
         },
     )?;
     assert_eq!(ready.domain_status, "ready_for_review");
@@ -562,9 +566,130 @@ fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
                 project_id: None,
             },
             job_id: autov_contracts::ids::JobId::new("observation-acceptance-missing")?,
+            max_evidence_refs: None,
         },
     )
     .expect_err("missing acceptance report must not be fabricated");
     assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}
+
+#[test]
+fn evidence_limit_truncates_evidence_only_and_keeps_blocking_review_state(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("observation-truncation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-truncation-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-truncation-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Failed,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 3_000,
+        updated_at_ms: 3_001,
+        terminal_reason: Some("render failed".to_owned()),
+    };
+    let report = autov_contracts::delivery::AcceptanceReport {
+        acceptance_id: autov_contracts::ids::AcceptanceId::new(
+            "observation-truncation-acceptance",
+        )?,
+        job_id: job.job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: None,
+        goal: None,
+        required_outputs: vec![autov_contracts::delivery::RequiredOutput {
+            node_id: autov_contracts::ids::NodeId::new("observation-truncation-output")?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            satisfied: false,
+            artifacts: Vec::new(),
+        }],
+        technical_status: autov_contracts::delivery::TechnicalStatus::Failed,
+        policy_status: autov_contracts::delivery::PolicyStatus::Missing,
+        review_status: autov_contracts::delivery::ReviewStatus::Pending,
+        delivery_status: autov_contracts::delivery::DeliveryStatus::Blocked,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: vec![
+            ContentHash::from_bytes(b"truncation-evidence-1"),
+            ContentHash::from_bytes(b"truncation-evidence-2"),
+            ContentHash::from_bytes(b"truncation-evidence-3"),
+        ],
+        review: None,
+        created_at_ms: 3_000,
+        updated_at_ms: 3_001,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&job)?;
+        repositories.delivery().insert_acceptance_report(&report)
+    })?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let truncated = autov_core::observation::acceptance_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::AcceptanceObservationRequest {
+            scope: scope.clone(),
+            job_id: job.job_id.clone(),
+            max_evidence_refs: Some(1),
+        },
+    )?;
+    assert_eq!(truncated.evidence_refs.len(), 1);
+    assert!(truncated.truncated);
+    assert_eq!(truncated.omitted_count, 2);
+    assert_eq!(truncated.review_state.as_deref(), Some("pending"));
+    assert!(truncated
+        .blocking_issues
+        .iter()
+        .any(|issue| issue.code == "technical_failed"));
+    assert!(truncated
+        .blocking_issues
+        .iter()
+        .any(|issue| issue.code == "policy_missing"));
+    assert!(truncated
+        .authorization_gaps
+        .contains(&"policy_missing".to_owned()));
+    assert!(truncated
+        .unchecked_gaps
+        .contains(&"required_output_unsatisfied:video/mp4".to_owned()));
+    assert_eq!(
+        truncated.full_report_ref.as_deref(),
+        Some("autov://acceptance-reports/observation-truncation-acceptance")
+    );
+    truncated.validate()?;
+    let untruncated = autov_core::observation::acceptance_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::AcceptanceObservationRequest {
+            scope: scope.clone(),
+            job_id: job.job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )?;
+    assert_eq!(untruncated.evidence_refs.len(), 3);
+    assert!(!untruncated.truncated);
+    assert_eq!(untruncated.omitted_count, 0);
+    let job_truncated = autov_core::observation::job_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::JobObservationRequest {
+            scope,
+            job_id: job.job_id.clone(),
+            max_evidence_refs: Some(0),
+        },
+    )?;
+    assert!(job_truncated.evidence_refs.is_empty());
+    assert!(job_truncated.truncated);
+    assert_eq!(job_truncated.omitted_count, 1);
+    assert_eq!(job_truncated.blocking_issues[0].code, "job_failed");
+    job_truncated.validate()?;
     Ok(())
 }

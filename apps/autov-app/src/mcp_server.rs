@@ -284,7 +284,8 @@ fn tool_input_schema(name: &str) -> Value {
             "type": "object",
             "properties": {
                 "scope": {"type": "object"},
-                "job_id": {"type": "string"}
+                "job_id": {"type": "string"},
+                "max_evidence_refs": {"type": "integer", "minimum": 0}
             },
             "required": ["scope", "job_id"]
         }),
@@ -292,7 +293,8 @@ fn tool_input_schema(name: &str) -> Value {
             "type": "object",
             "properties": {
                 "scope": {"type": "object"},
-                "job_id": {"type": "string"}
+                "job_id": {"type": "string"},
+                "max_evidence_refs": {"type": "integer", "minimum": 0}
             },
             "required": ["scope", "job_id"]
         }),

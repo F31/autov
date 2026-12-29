@@ -956,10 +956,18 @@ fn execute_observation(
     };
     let request = match parsed.positional(1) {
         Some("job") => HostRequest::GetJobObservation(
-            autov_contracts::observation::JobObservationRequest { scope, job_id },
+            autov_contracts::observation::JobObservationRequest {
+                scope,
+                job_id,
+                max_evidence_refs: None,
+            },
         ),
         Some("acceptance") => HostRequest::GetAcceptanceObservation(
-            autov_contracts::observation::AcceptanceObservationRequest { scope, job_id },
+            autov_contracts::observation::AcceptanceObservationRequest {
+                scope,
+                job_id,
+                max_evidence_refs: None,
+            },
         ),
         _ => {
             return Err(
