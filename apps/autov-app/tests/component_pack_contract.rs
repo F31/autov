@@ -514,6 +514,30 @@ fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn
         }
         other => panic!("list AgentRuns Host API failed: {other:?}"),
     }
+    match service.handle(HostRequest::ResumeAgentRun {
+        run_id: "run-host-1".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(resumed)) => assert_eq!(
+            resumed.status,
+            autov_contracts::agent_run::AgentRunStatus::Running
+        ),
+        other => panic!("resume AgentRun Host API failed: {other:?}"),
+    }
+    match service.handle(HostRequest::CancelAgentRun {
+        run_id: "run-host-1".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(cancelled)) => {
+            assert_eq!(
+                cancelled.status,
+                autov_contracts::agent_run::AgentRunStatus::Stopped
+            );
+            assert_eq!(
+                cancelled.stop_reason,
+                Some(autov_contracts::agent_run::AgentRunStopReason::Cancelled)
+            );
+        }
+        other => panic!("cancel AgentRun Host API failed: {other:?}"),
+    }
     Ok(())
 }
 

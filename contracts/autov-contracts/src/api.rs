@@ -517,6 +517,12 @@ pub enum HostRequest {
     ListProjectAgentRuns {
         project_id: ProjectId,
     },
+    ResumeAgentRun {
+        run_id: String,
+    },
+    CancelAgentRun {
+        run_id: String,
+    },
     SaveDeliveryProfile(crate::delivery_profile::DeliveryProfile),
     GetDeliveryProfile {
         profile_id: String,
