@@ -91,6 +91,13 @@ pub struct AgentRunRecovery {
     pub cancel_job_ids: Vec<JobId>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRunInterruptOutcome {
+    pub run: AgentRunRecord,
+    pub recovery: AgentRunRecovery,
+}
+
 impl AgentRunRecord {
     #[allow(clippy::too_many_arguments)]
     pub fn new(

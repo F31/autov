@@ -488,15 +488,21 @@ fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn
         }
         other => panic!("update AgentRun Host API failed: {other:?}"),
     }
-    let recovery = loaded.interrupt(1_200)?;
-    assert!(recovery.cancel_job_ids.is_empty());
-    assert_eq!(recovery.preserved_job_ids.len(), 1);
-    match service.handle(HostRequest::UpdateAgentRun(Box::new(loaded))) {
-        HostResponse::AgentRun(Some(updated)) => assert_eq!(
-            updated.status,
-            autov_contracts::agent_run::AgentRunStatus::Interrupted
-        ),
-        other => panic!("interrupt update AgentRun Host API failed: {other:?}"),
+    match service.handle(HostRequest::InterruptAgentRun {
+        run_id: "run-host-1".to_owned(),
+    }) {
+        HostResponse::AgentRunInterrupted(outcome) => {
+            assert_eq!(
+                outcome.run.status,
+                autov_contracts::agent_run::AgentRunStatus::Interrupted
+            );
+            assert!(outcome.recovery.cancel_job_ids.is_empty());
+            assert_eq!(outcome.recovery.preserved_job_ids.len(), 1);
+            assert!(outcome.recovery.must_reload_current_revision);
+            assert!(outcome.recovery.must_reload_authorization);
+            assert!(outcome.recovery.must_reload_job_state);
+        }
+        other => panic!("interrupt AgentRun Host API failed: {other:?}"),
     }
     match service.handle(HostRequest::GetAgentRun {
         run_id: "run-host-1".to_owned(),

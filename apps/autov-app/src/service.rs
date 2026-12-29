@@ -1369,6 +1369,18 @@ impl HostService {
                     autov_core::agent_run::update_agent_run(&mut uow, &run)?,
                 )))
             }
+            HostRequest::InterruptAgentRun { run_id } => {
+                let mut uow = self.open_uow()?;
+                let mut run =
+                    autov_core::agent_run::get_agent_run(&mut uow, &run_id)?.ok_or_else(|| {
+                        CoreError::not_found(format!("agent run {run_id} was not found"))
+                    })?;
+                let recovery = run.interrupt(SystemClock.now_ms())?;
+                let run = autov_core::agent_run::update_agent_run(&mut uow, &run)?;
+                Ok(HostResponse::AgentRunInterrupted(
+                    autov_contracts::agent_run::AgentRunInterruptOutcome { run, recovery },
+                ))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(

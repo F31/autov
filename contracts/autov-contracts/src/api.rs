@@ -523,6 +523,9 @@ pub enum HostRequest {
     CancelAgentRun {
         run_id: String,
     },
+    InterruptAgentRun {
+        run_id: String,
+    },
     SaveDeliveryProfile(crate::delivery_profile::DeliveryProfile),
     GetDeliveryProfile {
         profile_id: String,
@@ -671,6 +674,7 @@ pub enum HostResponse {
     ContextBundle(crate::context_builder::ContextBundle),
     AgentRun(Option<crate::agent_run::AgentRunRecord>),
     AgentRuns(Vec<crate::agent_run::AgentRunRecord>),
+    AgentRunInterrupted(crate::agent_run::AgentRunInterruptOutcome),
     DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
     DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
     DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),
