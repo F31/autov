@@ -169,6 +169,9 @@ impl McpToolCall {
             "get_acceptance_observation" => Ok(HostRequest::GetAcceptanceObservation(
                 self.arguments::<crate::observation::AcceptanceObservationRequest>()?,
             )),
+            "get_import_observation" => Ok(HostRequest::GetImportObservation(
+                self.arguments::<crate::observation::ImportObservationRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -317,6 +320,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "get_acceptance_observation",
             "Read a compact acceptance observation preserving review and blocking state",
+            false,
+            false,
+        ),
+        tool(
+            "get_import_observation",
+            "Read a compact import observation with evidence and rights gaps",
             false,
             false,
         ),

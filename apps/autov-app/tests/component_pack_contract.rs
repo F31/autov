@@ -4543,7 +4543,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     let observation_scope = autov_contracts::observation::ObservationScope {
         actor: "observation-host".to_owned(),
         workspace_id: WorkspaceId::default_workspace()?,
-        project_id: Some(project_id),
+        project_id: Some(project_id.clone()),
     };
     match service.handle(HostRequest::GetAcceptanceObservation(
         autov_contracts::observation::AcceptanceObservationRequest {
@@ -4571,6 +4571,70 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             );
         }
         other => panic!("get acceptance observation Host API failed: {other:?}"),
+    }
+    let import_report = autov_contracts::content::ImportReport {
+        import_id: autov_contracts::ids::ImportSessionId::new("import-observation-host")?,
+        job_id: job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        purpose: autov_contracts::capability::SourceFetchPurpose::ImportForEditing,
+        requested_url: "https://example.invalid/source".to_owned(),
+        final_url: "https://example.invalid/source".to_owned(),
+        redirect_count: 0,
+        asset_id: AssetId::new("import-observation-host-asset")?,
+        content_hash: ContentHash::from_bytes(b"import-observation-host-content"),
+        media_type: "video/mp4".to_owned(),
+        byte_len: 4_096,
+        rights: RightsRecord {
+            status: autov_contracts::content::RightsStatus::Declared,
+            use_right: autov_contracts::content::RightsStatus::Unknown,
+            ..RightsRecord::default()
+        },
+        warnings: vec!["warn-import".to_owned()],
+        created_at_ms: 1_000,
+        source_kind: autov_contracts::content::ImportSourceKind::DirectUrl,
+        source_name: String::new(),
+        format_report: None,
+        dataset_report: None,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.content().insert_import_report(&import_report)
+        })?;
+    }
+    let import_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    match service.handle(HostRequest::GetImportObservation(
+        autov_contracts::observation::ImportObservationRequest {
+            scope: import_scope,
+            job_id: job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )) {
+        HostResponse::ImportObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(observation.subject_id, "import-observation-host");
+            assert_eq!(observation.domain_status, "imported");
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::ImportReport
+            );
+            assert!(observation
+                .authorization_gaps
+                .contains(&"import_rights_not_granted".to_owned()));
+            assert!(observation
+                .evidence_refs
+                .contains(&import_report.content_hash.as_str().to_owned()));
+            assert_eq!(
+                observation.full_report_ref.as_deref(),
+                Some("autov://import-reports/job-observation-host-failed")
+            );
+            assert!(observation.summary.contains("bytes=4096"));
+        }
+        other => panic!("get import observation Host API failed: {other:?}"),
     }
     Ok(())
 }

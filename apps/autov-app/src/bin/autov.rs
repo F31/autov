@@ -971,9 +971,16 @@ fn execute_observation(
                 max_evidence_refs,
             },
         ),
+        Some("import") => HostRequest::GetImportObservation(
+            autov_contracts::observation::ImportObservationRequest {
+                scope,
+                job_id,
+                max_evidence_refs,
+            },
+        ),
         _ => {
             return Err(
-                "usage: autov observation <job|acceptance> --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]".into(),
+                "usage: autov observation <job|acceptance|import> --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]".into(),
             )
         }
     };
@@ -1712,7 +1719,7 @@ fn print_help() {
            capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]\n\
            capability-snapshots\n\
            semantic-resolve --file <semantic-request.json>\n\
-           observation job|acceptance --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
+           observation job|acceptance|import --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
