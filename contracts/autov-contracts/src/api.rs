@@ -525,6 +525,7 @@ pub enum HostRequest {
     },
     ResolveSemanticTarget(crate::semantic::ResolveSemanticTargetRequest),
     GetJobObservation(crate::observation::JobObservationRequest),
+    GetAcceptanceObservation(crate::observation::AcceptanceObservationRequest),
     InterruptAgentRun {
         run_id: String,
     },
@@ -679,6 +680,7 @@ pub enum HostResponse {
     AgentRunInterrupted(crate::agent_run::AgentRunInterruptOutcome),
     SemanticTarget(crate::semantic::SemanticTargetResolution),
     JobObservation(crate::observation::CompactObservation),
+    AcceptanceObservation(crate::observation::CompactObservation),
     DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
     DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
     DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),

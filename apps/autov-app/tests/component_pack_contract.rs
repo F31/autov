@@ -4485,7 +4485,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     let scope = autov_contracts::observation::ObservationScope {
         actor: "observation-host".to_owned(),
         workspace_id: WorkspaceId::default_workspace()?,
-        project_id: Some(project_id),
+        project_id: Some(project_id.clone()),
     };
     match service.handle(HostRequest::GetJobObservation(
         autov_contracts::observation::JobObservationRequest {
@@ -4506,6 +4506,69 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             );
         }
         other => panic!("get job observation Host API failed: {other:?}"),
+    }
+    let report = autov_contracts::delivery::AcceptanceReport {
+        acceptance_id: autov_contracts::ids::AcceptanceId::new("acceptance-observation-host")?,
+        job_id: job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: None,
+        goal: None,
+        required_outputs: vec![autov_contracts::delivery::RequiredOutput {
+            node_id: autov_contracts::ids::NodeId::new("acceptance-observation-output")?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            satisfied: false,
+            artifacts: Vec::new(),
+        }],
+        technical_status: autov_contracts::delivery::TechnicalStatus::Failed,
+        policy_status: autov_contracts::delivery::PolicyStatus::Missing,
+        review_status: autov_contracts::delivery::ReviewStatus::Pending,
+        delivery_status: autov_contracts::delivery::DeliveryStatus::Blocked,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: vec![ContentHash::from_bytes(b"acceptance-observation-evidence")],
+        review: None,
+        created_at_ms: 1_000,
+        updated_at_ms: 1_100,
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.delivery().insert_acceptance_report(&report)
+        })?;
+    }
+    let observation_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    match service.handle(HostRequest::GetAcceptanceObservation(
+        autov_contracts::observation::AcceptanceObservationRequest {
+            scope: observation_scope,
+            job_id: job_id.clone(),
+        },
+    )) {
+        HostResponse::AcceptanceObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(observation.subject_id, "acceptance-observation-host");
+            assert_eq!(observation.domain_status, "blocked");
+            assert_eq!(observation.review_state.as_deref(), Some("pending"));
+            assert!(observation
+                .blocking_issues
+                .iter()
+                .any(|issue| issue.code == "technical_failed"));
+            assert!(observation
+                .blocking_issues
+                .iter()
+                .any(|issue| issue.code == "policy_missing"));
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::AcceptanceReport
+            );
+        }
+        other => panic!("get acceptance observation Host API failed: {other:?}"),
     }
     Ok(())
 }

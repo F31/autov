@@ -128,6 +128,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "build_context_bundle",
         "resolve_semantic_target",
         "get_job_observation",
+        "get_acceptance_observation",
         "create_probe_plan",
         "create_production_plan",
         "start_job",

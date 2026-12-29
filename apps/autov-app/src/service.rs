@@ -1395,6 +1395,12 @@ impl HostService {
                     autov_core::observation::job_compact_observation(&mut uow, &request)?,
                 ))
             }
+            HostRequest::GetAcceptanceObservation(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AcceptanceObservation(
+                    autov_core::observation::acceptance_compact_observation(&mut uow, &request)?,
+                ))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(

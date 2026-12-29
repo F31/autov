@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        30
+        31
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -162,6 +162,14 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .expect("get_job_observation tool");
     assert!(observation_tool["inputSchema"]["properties"]["scope"].is_object());
     assert!(observation_tool["inputSchema"]["properties"]["job_id"].is_object());
+    let acceptance_observation_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "get_acceptance_observation")
+        .expect("get_acceptance_observation tool");
+    assert!(acceptance_observation_tool["inputSchema"]["properties"]["scope"].is_object());
+    assert!(acceptance_observation_tool["inputSchema"]["properties"]["job_id"].is_object());
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
     assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");
