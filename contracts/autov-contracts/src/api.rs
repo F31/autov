@@ -508,6 +508,7 @@ pub enum HostRequest {
     BuildReframePlans(crate::analysis_reframe::BuildReframePlansRequest),
     EvaluateQualityChecks(crate::quality_checks::EvaluateQualityChecksRequest),
     BuildContextBundle(crate::context_builder::BuildContextBundleRequest),
+    BuildProjectContextBundle(crate::context_builder::BuildContextBundleRequest),
     SaveDeliveryProfile(crate::delivery_profile::DeliveryProfile),
     GetDeliveryProfile {
         profile_id: String,

@@ -1315,6 +1315,14 @@ impl HostService {
             HostRequest::BuildContextBundle(request) => {
                 Ok(HostResponse::ContextBundle(request.build()?))
             }
+            HostRequest::BuildProjectContextBundle(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ContextBundle(
+                    autov_core::context_builder::build_context_bundle_from_revision(
+                        &mut uow, &request,
+                    )?,
+                ))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(

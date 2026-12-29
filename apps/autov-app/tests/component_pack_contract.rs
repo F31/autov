@@ -3970,5 +3970,18 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
     )?;
     current.validate()?;
     assert_eq!(current.revision_id, next.revision_id);
+    drop(uow);
+    match service.handle(HostRequest::BuildProjectContextBundle(request(
+        next.revision_id.clone(),
+        1_000_000,
+    ))) {
+        HostResponse::ContextBundle(bundle) => {
+            bundle.validate()?;
+            assert_eq!(bundle.revision_id, next.revision_id);
+            assert_eq!(bundle.items[0].item_id, "current-goal");
+            assert_eq!(bundle.items[1].item_id, "current-revision");
+        }
+        other => panic!("project context bundle Host API failed: {other:?}"),
+    }
     Ok(())
 }

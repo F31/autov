@@ -157,7 +157,7 @@ impl McpToolCall {
             "recheck" => Ok(HostRequest::Recheck(
                 self.arguments::<crate::checks::RecheckRequest>()?,
             )),
-            "build_context_bundle" => Ok(HostRequest::BuildContextBundle(
+            "build_context_bundle" => Ok(HostRequest::BuildProjectContextBundle(
                 self.arguments::<crate::context_builder::BuildContextBundleRequest>()?,
             )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
