@@ -89,6 +89,7 @@ const VALUE_FLAGS: &[&str] = &[
     "--playhead",
     "--asset",
     "--job",
+    "--max-evidence-refs",
     "--hash",
     "--purpose",
     "--scope",
@@ -946,6 +947,7 @@ fn execute_observation(
     parsed: &Parsed,
 ) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let job_id = JobId::new(parsed.required("--job")?)?;
+    let max_evidence_refs = parse_optional_u32(parsed, "--max-evidence-refs")?;
     let scope = autov_contracts::observation::ObservationScope {
         actor: actor_arg(parsed)?,
         workspace_id: WorkspaceId::default_workspace()?,
@@ -959,19 +961,19 @@ fn execute_observation(
             autov_contracts::observation::JobObservationRequest {
                 scope,
                 job_id,
-                max_evidence_refs: None,
+                max_evidence_refs,
             },
         ),
         Some("acceptance") => HostRequest::GetAcceptanceObservation(
             autov_contracts::observation::AcceptanceObservationRequest {
                 scope,
                 job_id,
-                max_evidence_refs: None,
+                max_evidence_refs,
             },
         ),
         _ => {
             return Err(
-                "usage: autov observation <job|acceptance> --job <job-id> [--actor <actor>] [--project <project-id>]".into(),
+                "usage: autov observation <job|acceptance> --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]".into(),
             )
         }
     };
@@ -1546,6 +1548,20 @@ fn actor_arg(parsed: &Parsed) -> Result<String, Box<dyn std::error::Error>> {
         .to_owned())
 }
 
+fn parse_optional_u32(
+    parsed: &Parsed,
+    name: &str,
+) -> Result<Option<u32>, Box<dyn std::error::Error>> {
+    match parsed.single(name)? {
+        Some(value) => {
+            Ok(Some(value.parse::<u32>().map_err(|_| {
+                format!("{name} must be a non-negative integer: {value}")
+            })?))
+        }
+        None => Ok(None),
+    }
+}
+
 fn project_option(parsed: &Parsed) -> Result<ProjectId, Box<dyn std::error::Error>> {
     Ok(ProjectId::new(parsed.required("--project")?)?)
 }
@@ -1696,7 +1712,7 @@ fn print_help() {
            capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]\n\
            capability-snapshots\n\
            semantic-resolve --file <semantic-request.json>\n\
-           observation job|acceptance --job <job-id> [--actor <actor>] [--project <project-id>]\n\
+           observation job|acceptance --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -1741,6 +1757,8 @@ mod tests {
             "alice".into(),
             "--project".into(),
             "project-1".into(),
+            "--max-evidence-refs".into(),
+            "2".into(),
         ])
         .expect("observation args should parse");
         assert_eq!(parsed.positional(0), Some("observation"));
@@ -1748,5 +1766,34 @@ mod tests {
         assert_eq!(parsed.required("--job").unwrap(), "job-observation-1");
         assert_eq!(parsed.required("--actor").unwrap(), "alice");
         assert_eq!(parsed.required("--project").unwrap(), "project-1");
+        assert_eq!(
+            parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn observation_rejects_invalid_evidence_limit() {
+        let parsed = parse(vec![
+            "observation".into(),
+            "job".into(),
+            "--job".into(),
+            "job-observation-1".into(),
+            "--max-evidence-refs".into(),
+            "not-a-number".into(),
+        ])
+        .expect("observation args should parse");
+        assert!(parse_optional_u32(&parsed, "--max-evidence-refs").is_err());
+        let parsed = parse(vec![
+            "observation".into(),
+            "job".into(),
+            "--job".into(),
+            "job-observation-1".into(),
+        ])
+        .expect("observation args should parse");
+        assert_eq!(
+            parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
+            None
+        );
     }
 }
