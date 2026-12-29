@@ -4847,5 +4847,74 @@ fn get_job_observation_host_api_returns_compact_failed_job(
         }
         other => panic!("get issue observation Host API failed: {other:?}"),
     }
+    let host_artifact_id = autov_contracts::ids::ArtifactId::new("host-artifact-observation")?;
+    let host_artifact_hash = ContentHash::from_bytes(b"host-artifact-observation-content");
+    let host_artifact = autov_contracts::content::Artifact {
+        artifact_id: host_artifact_id.clone(),
+        content_hash: host_artifact_hash.clone(),
+        media_type: "video/mp4".to_owned(),
+        byte_len: 33,
+        kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+        created_at_ms: 1_000,
+    };
+    let host_attempt = autov_contracts::job::JobNodeAttempt {
+        job_id: job_id.clone(),
+        plan_node_id: plan.contract.graph.nodes[0].node_id.clone(),
+        attempt_no: 1,
+        state: autov_contracts::job::AttemptState::Succeeded,
+        lease_epoch: 1,
+        lease_ref: None,
+        checkpoint_ref: None,
+        result_refs: vec![autov_contracts::content::ArtifactRef::new(
+            host_artifact_id.clone(),
+            host_artifact_hash.clone(),
+        )],
+        error: None,
+        started_at_ms: Some(1_000),
+        ended_at_ms: Some(1_001),
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.content().insert_artifact(&host_artifact)?;
+            repositories.jobs().insert_attempt(&host_attempt)
+        })?;
+    }
+    let artifact_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    match service.handle(HostRequest::GetArtifactObservation(
+        autov_contracts::observation::ArtifactObservationRequest {
+            scope: artifact_scope,
+            job_id: job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )) {
+        HostResponse::ArtifactObservation(observation) => {
+            observation.validate()?;
+            assert_eq!(observation.subject_id, "job-observation-host-failed");
+            assert_eq!(observation.domain_status, "failed");
+            assert_eq!(
+                observation.subject_kind,
+                autov_contracts::observation::ObservationSubjectKind::ArtifactManifest
+            );
+            assert!(observation.summary.contains("references=1"));
+            assert!(observation.summary.contains("resolved=1"));
+            assert!(observation.summary.contains("missing=0"));
+            assert!(observation
+                .object_refs
+                .contains(&host_artifact_id.as_str().to_owned()));
+            assert!(observation
+                .evidence_refs
+                .contains(&host_artifact_hash.as_str().to_owned()));
+            assert_eq!(
+                observation.full_report_ref.as_deref(),
+                Some("autov://jobs/job-observation-host-failed/artifact-manifest")
+            );
+        }
+        other => panic!("get artifact observation Host API failed: {other:?}"),
+    }
     Ok(())
 }

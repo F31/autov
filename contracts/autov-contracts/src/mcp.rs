@@ -181,6 +181,9 @@ impl McpToolCall {
             "get_issue_observation" => Ok(HostRequest::GetIssueObservation(
                 self.arguments::<crate::observation::IssueObservationRequest>()?,
             )),
+            "get_artifact_observation" => Ok(HostRequest::GetArtifactObservation(
+                self.arguments::<crate::observation::ArtifactObservationRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -353,6 +356,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "get_issue_observation",
             "Read compact issue records preserving blocking errors and coverage gaps",
+            false,
+            false,
+        ),
+        tool(
+            "get_artifact_observation",
+            "Read a compact artifact manifest preserving missing-artifact gaps",
             false,
             false,
         ),

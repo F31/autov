@@ -1016,9 +1016,16 @@ fn execute_observation(
                 },
             )
         }
+        Some("artifacts") => HostRequest::GetArtifactObservation(
+            autov_contracts::observation::ArtifactObservationRequest {
+                scope,
+                job_id: job_id(parsed)?,
+                max_evidence_refs,
+            },
+        ),
         _ => {
             return Err(
-                "usage: autov observation <job|acceptance|import|execution> --job <job-id> | observation preview --proposal <proposal-id> | observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]".into(),
+                "usage: autov observation <job|acceptance|import|execution|artifacts> --job <job-id> | observation preview --proposal <proposal-id> | observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]".into(),
             )
         }
     };
@@ -1760,6 +1767,7 @@ fn print_help() {
            observation job|acceptance|import|execution --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]\n\
+           observation artifacts --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -1897,6 +1905,31 @@ mod tests {
         assert_eq!(
             parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
             Some(4)
+        );
+    }
+
+    #[test]
+    fn observation_artifacts_accepts_job_option() {
+        let parsed = parse(vec![
+            "observation".into(),
+            "artifacts".into(),
+            "--job".into(),
+            "job-observation-1".into(),
+            "--actor".into(),
+            "alice".into(),
+            "--project".into(),
+            "project-1".into(),
+            "--max-evidence-refs".into(),
+            "2".into(),
+        ])
+        .expect("artifact observation args should parse");
+        assert_eq!(parsed.positional(0), Some("observation"));
+        assert_eq!(parsed.positional(1), Some("artifacts"));
+        assert_eq!(parsed.required("--job").unwrap(), "job-observation-1");
+        assert_eq!(parsed.required("--actor").unwrap(), "alice");
+        assert_eq!(
+            parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
+            Some(2)
         );
     }
 }
