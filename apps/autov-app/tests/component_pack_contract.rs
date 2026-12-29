@@ -449,6 +449,75 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
 }
 
 #[test]
+fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn std::error::Error>>
+{
+    let workspace = TestDir::new("agent-run-host")?;
+    let service = service(&workspace);
+    let project_id = ProjectId::new("agent-run-host-project")?;
+    let revision_id = RevisionId::new("agent-run-host-revision")?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-host-1".to_owned(),
+        project_id.clone(),
+        revision_id,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        vec![JobId::new("run-host-job")?],
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
+        HostResponse::AgentRun(Some(saved)) => assert_eq!(saved, run),
+        other => panic!("create AgentRun Host API failed: {other:?}"),
+    }
+    let mut loaded = match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-host-1".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(record)) => record,
+        other => panic!("get AgentRun Host API failed: {other:?}"),
+    };
+    assert_eq!(loaded.usage.steps, 0);
+    assert_eq!(loaded.record_step(true, 25, 2, 1_100)?, None);
+    match service.handle(HostRequest::UpdateAgentRun(Box::new(loaded.clone()))) {
+        HostResponse::AgentRun(Some(updated)) => {
+            assert_eq!(updated.usage.steps, 1);
+            assert_eq!(updated.usage.elapsed_ms, 25);
+        }
+        other => panic!("update AgentRun Host API failed: {other:?}"),
+    }
+    let recovery = loaded.interrupt(1_200)?;
+    assert!(recovery.cancel_job_ids.is_empty());
+    assert_eq!(recovery.preserved_job_ids.len(), 1);
+    match service.handle(HostRequest::UpdateAgentRun(Box::new(loaded))) {
+        HostResponse::AgentRun(Some(updated)) => assert_eq!(
+            updated.status,
+            autov_contracts::agent_run::AgentRunStatus::Interrupted
+        ),
+        other => panic!("interrupt update AgentRun Host API failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-host-1".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(found)) => assert_eq!(
+            found.status,
+            autov_contracts::agent_run::AgentRunStatus::Interrupted
+        ),
+        other => panic!("get interrupted AgentRun Host API failed: {other:?}"),
+    }
+    match service.handle(HostRequest::ListProjectAgentRuns { project_id }) {
+        HostResponse::AgentRuns(runs) => {
+            assert_eq!(runs.len(), 1);
+            assert_eq!(runs[0].run_id, "run-host-1");
+        }
+        other => panic!("list AgentRuns Host API failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
 fn build_context_bundle_host_api_filters_other_projects_and_keeps_hard_constraints(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("context-bundle-host")?;

@@ -509,6 +509,14 @@ pub enum HostRequest {
     EvaluateQualityChecks(crate::quality_checks::EvaluateQualityChecksRequest),
     BuildContextBundle(crate::context_builder::BuildContextBundleRequest),
     BuildProjectContextBundle(crate::context_builder::BuildContextBundleRequest),
+    CreateAgentRun(Box<crate::agent_run::AgentRunRecord>),
+    GetAgentRun {
+        run_id: String,
+    },
+    UpdateAgentRun(Box<crate::agent_run::AgentRunRecord>),
+    ListProjectAgentRuns {
+        project_id: ProjectId,
+    },
     SaveDeliveryProfile(crate::delivery_profile::DeliveryProfile),
     GetDeliveryProfile {
         profile_id: String,
@@ -655,6 +663,8 @@ pub enum HostResponse {
     ReframePlans(crate::analysis_reframe::ReframePlanSet),
     QualityChecks(crate::quality_checks::QualityCheckReport),
     ContextBundle(crate::context_builder::ContextBundle),
+    AgentRun(Option<crate::agent_run::AgentRunRecord>),
+    AgentRuns(Vec<crate::agent_run::AgentRunRecord>),
     DeliveryProfile(Option<crate::delivery_profile::DeliveryProfile>),
     DeliveryRevision(Option<crate::delivery_profile::DeliveryRevision>),
     DeliveryRevisions(Vec<crate::delivery_profile::DeliveryRevision>),

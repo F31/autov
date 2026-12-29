@@ -1323,6 +1323,30 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::CreateAgentRun(run) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AgentRun(Some(
+                    autov_core::agent_run::create_agent_run(&mut uow, &run)?,
+                )))
+            }
+            HostRequest::GetAgentRun { run_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AgentRun(
+                    autov_core::agent_run::get_agent_run(&mut uow, &run_id)?,
+                ))
+            }
+            HostRequest::UpdateAgentRun(run) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AgentRun(Some(
+                    autov_core::agent_run::update_agent_run(&mut uow, &run)?,
+                )))
+            }
+            HostRequest::ListProjectAgentRuns { project_id } => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AgentRuns(
+                    autov_core::agent_run::list_agent_runs_for_project(&mut uow, &project_id)?,
+                ))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(
