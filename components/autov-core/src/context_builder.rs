@@ -1,5 +1,5 @@
 use crate::transaction::within_transaction;
-use autov_contracts::content::ContentHash;
+use autov_contracts::content::{ContentHash, KnowledgeScope, KnowledgeStatus};
 use autov_contracts::context_builder::{
     build_context_bundle, BuildContextBundleRequest, ContextAuthority, ContextBundle,
     ContextCandidate, ContextSourceRef,
@@ -75,6 +75,52 @@ pub fn build_context_bundle_from_revision(
                 &revision_content,
             ),
         ];
+        for entry in repositories.content().list_all_knowledge_entries()? {
+            if entry.status != KnowledgeStatus::Reviewed {
+                continue;
+            }
+            let authorized = match entry.scope {
+                KnowledgeScope::Workspace => true,
+                KnowledgeScope::Project => entry.project_id.as_ref() == Some(&request.project_id),
+            };
+            if !authorized {
+                continue;
+            }
+            let item_id = format!("repo-knowledge-{}", entry.knowledge_id.as_str());
+            if request
+                .candidates
+                .iter()
+                .any(|candidate| candidate.item_id == item_id)
+            {
+                return Err(CoreError::validation(
+                    "context candidates must not shadow repository knowledge items",
+                ));
+            }
+            let content = format!("{}\n{}", entry.title, entry.body);
+            let token_count = estimate_tokens(&content);
+            candidates.push(ContextCandidate {
+                item_id,
+                source: ContextSourceRef {
+                    source_kind: ContextAuthority::Knowledge,
+                    source_id: entry.knowledge_id.as_str().to_owned(),
+                    version: format!("v{}", entry.version),
+                    reason: format!(
+                        "reviewed {} knowledge",
+                        match entry.scope {
+                            KnowledgeScope::Workspace => "workspace",
+                            KnowledgeScope::Project => "project",
+                        }
+                    ),
+                    content_hash: ContentHash::from_bytes(content.as_bytes()),
+                    project_id: Some(request.project_id.clone()),
+                },
+                content,
+                token_count,
+                hard_constraint: false,
+                authorized: true,
+                priority: 20,
+            });
+        }
         candidates.extend(request.candidates.clone());
         build_context_bundle(
             request.project_id.clone(),

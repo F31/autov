@@ -3918,8 +3918,71 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
             priority: 10,
         }],
     };
+    let other_project_id = ProjectId::new("context-other-project")?;
+    match service.handle(HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(other_project_id.clone()),
+        name: "Other context project".to_owned(),
+        goal: VideoGoalSpec::new("Other context project"),
+        initial_composition: None,
+        actor: "test".to_owned(),
+    }))) {
+        HostResponse::ProjectCreated(_) => {}
+        other => panic!("create other context project failed: {other:?}"),
+    }
     let bundle = {
         let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        let entries = [
+            (
+                "context-workspace",
+                autov_contracts::content::KnowledgeScope::Workspace,
+                None,
+                autov_contracts::content::KnowledgeStatus::Reviewed,
+            ),
+            (
+                "context-current",
+                autov_contracts::content::KnowledgeScope::Project,
+                Some(project_id.clone()),
+                autov_contracts::content::KnowledgeStatus::Reviewed,
+            ),
+            (
+                "context-other",
+                autov_contracts::content::KnowledgeScope::Project,
+                Some(other_project_id.clone()),
+                autov_contracts::content::KnowledgeStatus::Reviewed,
+            ),
+            (
+                "context-candidate",
+                autov_contracts::content::KnowledgeScope::Project,
+                Some(project_id.clone()),
+                autov_contracts::content::KnowledgeStatus::Candidate,
+            ),
+        ];
+        for (id, scope, entry_project, status) in entries {
+            let entry = autov_contracts::content::KnowledgeEntry {
+                knowledge_id: autov_contracts::ids::KnowledgeEntryId::new(id)?,
+                kind: autov_contracts::content::KnowledgeKind::DomainFact,
+                scope,
+                project_id: entry_project,
+                source_ref: format!("source-{id}"),
+                source_hash: ContentHash::from_bytes(id.as_bytes()),
+                locator: "section-1".to_owned(),
+                version: 1,
+                status,
+                applicability: autov_contracts::content::KnowledgeApplicability::default(),
+                rights_ref: "internal-reviewed".to_owned(),
+                review_ref: Some("review-1".to_owned()),
+                title: format!("title-{id}"),
+                body: format!("body-{id}"),
+                tags: Vec::new(),
+                keywords: Vec::new(),
+                created_at_ms: 1_000,
+                updated_at_ms: 1_000,
+            };
+            uow.transaction(&mut |repositories| {
+                repositories.content().insert_knowledge_entry(&entry)
+            })?;
+        }
         autov_core::context_builder::build_context_bundle_from_revision(
             &mut uow,
             &request(initial_revision.clone(), 1_000_000),
@@ -3934,6 +3997,28 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         .items
         .iter()
         .any(|item| item.item_id == "optional-note"));
+    for expected in [
+        "repo-knowledge-context-workspace",
+        "repo-knowledge-context-current",
+    ] {
+        assert!(bundle.items.iter().any(|item| item.item_id == expected));
+    }
+    for excluded in [
+        "repo-knowledge-context-other",
+        "repo-knowledge-context-candidate",
+    ] {
+        assert!(bundle.items.iter().all(|item| item.item_id != excluded));
+    }
+    let workspace_knowledge = bundle
+        .items
+        .iter()
+        .find(|item| item.item_id == "repo-knowledge-context-workspace")
+        .expect("workspace knowledge");
+    assert_eq!(
+        workspace_knowledge.source.source_kind,
+        ContextAuthority::Knowledge
+    );
+    assert_eq!(workspace_knowledge.source.version, "v1");
     assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
     assert_eq!(
         bundle.items[1].source.source_kind,
