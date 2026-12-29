@@ -1,0 +1,119 @@
+use crate::transaction::within_transaction;
+use autov_contracts::content::ContentHash;
+use autov_contracts::context_builder::{
+    build_context_bundle, BuildContextBundleRequest, ContextAuthority, ContextBundle,
+    ContextCandidate, ContextSourceRef,
+};
+use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::ports::UnitOfWork;
+
+pub fn build_context_bundle_from_revision(
+    uow: &mut dyn UnitOfWork,
+    request: &BuildContextBundleRequest,
+) -> CoreResult<ContextBundle> {
+    if request.candidates.iter().any(|candidate| {
+        candidate.item_id == "current-goal" || candidate.item_id == "current-revision"
+    }) {
+        return Err(CoreError::validation(
+            "context candidates must not shadow current goal/revision items",
+        ));
+    }
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "context project {} was not found",
+                    request.project_id
+                ))
+            })?;
+        if project.head_revision_id != request.revision_id {
+            return Err(CoreError::validation(
+                "context revision must be the current project head revision",
+            ));
+        }
+        let revision = repositories
+            .revisions()
+            .get_revision(&request.revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "context revision {} was not found",
+                    request.revision_id
+                ))
+            })?;
+        if revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "context revision does not belong to the requested project",
+            ));
+        }
+        let goal_content = serde_json::to_string(&project.goal).map_err(|error| {
+            CoreError::validation(format!("current goal could not be encoded: {error}"))
+        })?;
+        let revision_content = serde_json::to_string(&revision.composition).map_err(|error| {
+            CoreError::validation(format!(
+                "current revision composition could not be encoded: {error}"
+            ))
+        })?;
+        let mut candidates = vec![
+            current_candidate(
+                "current-goal",
+                ContextAuthority::Goal,
+                &request.project_id,
+                project.project_id.as_str(),
+                format!("revision-{}", revision.revision_number),
+                "current project goal",
+                &goal_content,
+            ),
+            current_candidate(
+                "current-revision",
+                ContextAuthority::Revision,
+                &request.project_id,
+                revision.revision_id.as_str(),
+                format!("revision-{}", revision.revision_number),
+                "current head composition revision",
+                &revision_content,
+            ),
+        ];
+        candidates.extend(request.candidates.clone());
+        build_context_bundle(
+            request.project_id.clone(),
+            request.revision_id.clone(),
+            request.token_budget,
+            candidates,
+        )
+    })
+}
+
+fn current_candidate(
+    item_id: &str,
+    source_kind: ContextAuthority,
+    project_id: &autov_contracts::ids::ProjectId,
+    source_id: &str,
+    version: String,
+    reason: &str,
+    content: &str,
+) -> ContextCandidate {
+    ContextCandidate {
+        item_id: item_id.to_owned(),
+        source: ContextSourceRef {
+            source_kind,
+            source_id: source_id.to_owned(),
+            version,
+            reason: reason.to_owned(),
+            content_hash: ContentHash::from_bytes(content.as_bytes()),
+            project_id: Some(project_id.clone()),
+        },
+        content: content.to_owned(),
+        token_count: estimate_tokens(content),
+        hard_constraint: true,
+        authorized: true,
+        priority: 0,
+    }
+}
+
+fn estimate_tokens(content: &str) -> u32 {
+    u32::try_from(content.len().div_ceil(4))
+        .unwrap_or(u32::MAX)
+        .max(1)
+}

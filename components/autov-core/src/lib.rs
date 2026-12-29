@@ -15,6 +15,7 @@ pub mod component_packs;
 pub mod composition_dsl;
 pub mod content_library;
 pub mod content_refs;
+pub mod context_builder;
 pub mod delivery;
 pub mod delivery_profile;
 pub mod draft;

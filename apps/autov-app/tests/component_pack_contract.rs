@@ -3889,3 +3889,86 @@ fn delivery_profile_and_revision_host_api_persists_and_updates_state(
     }
     Ok(())
 }
+
+#[test]
+fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("context-current-project")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let content = "optional project note".to_owned();
+    let request = |revision_id: RevisionId, token_budget: u32| BuildContextBundleRequest {
+        project_id: project_id.clone(),
+        revision_id,
+        token_budget,
+        candidates: vec![ContextCandidate {
+            item_id: "optional-note".to_owned(),
+            source: ContextSourceRef {
+                source_kind: ContextAuthority::Knowledge,
+                source_id: "knowledge-1".to_owned(),
+                version: "1.0.0".to_owned(),
+                reason: "explicit project note".to_owned(),
+                content_hash: ContentHash::from_bytes(content.as_bytes()),
+                project_id: Some(project_id.clone()),
+            },
+            content: content.clone(),
+            token_count: 5,
+            hard_constraint: false,
+            authorized: true,
+            priority: 10,
+        }],
+    };
+    let bundle = {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        autov_core::context_builder::build_context_bundle_from_revision(
+            &mut uow,
+            &request(initial_revision.clone(), 1_000_000),
+        )?
+    };
+    bundle.validate()?;
+    assert_eq!(bundle.items[0].item_id, "current-goal");
+    assert_eq!(bundle.items[1].item_id, "current-revision");
+    assert!(bundle.items[0].hard_constraint);
+    assert!(bundle.items[1].hard_constraint);
+    assert!(bundle
+        .items
+        .iter()
+        .any(|item| item.item_id == "optional-note"));
+    assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
+    assert_eq!(
+        bundle.items[1].source.source_kind,
+        ContextAuthority::Revision
+    );
+    assert_eq!(bundle.items[0].source.project_id, Some(project_id.clone()));
+    let next = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "context-new-head",
+        vec![CompositionCommand::AddTrack {
+            track: Track {
+                id: TrackId::new("context-extra-track")?,
+                kind: TrackKind::Overlay,
+                z_order: 0,
+                muted: false,
+                locked: false,
+                items: Vec::new(),
+            },
+        }],
+    )?;
+    assert_ne!(next.revision_id, initial_revision);
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let stale = autov_core::context_builder::build_context_bundle_from_revision(
+        &mut uow,
+        &request(initial_revision.clone(), 1_000_000),
+    )
+    .expect_err("old revision must not be used as current context");
+    assert_eq!(stale.code, ErrorCode::ValidationFailed);
+    let current = autov_core::context_builder::build_context_bundle_from_revision(
+        &mut uow,
+        &request(next.revision_id.clone(), 1_000_000),
+    )?;
+    current.validate()?;
+    assert_eq!(current.revision_id, next.revision_id);
+    Ok(())
+}
