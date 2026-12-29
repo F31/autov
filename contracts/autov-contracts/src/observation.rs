@@ -272,6 +272,15 @@ pub struct ImportObservationRequest {
     pub max_evidence_refs: Option<u32>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExecutionObservationRequest {
+    pub scope: ObservationScope,
+    pub job_id: JobId,
+    #[serde(default)]
+    pub max_evidence_refs: Option<u32>,
+}
+
 impl CompactObservation {
     pub fn validate(&self) -> CoreResult<()> {
         self.scope.validate()?;

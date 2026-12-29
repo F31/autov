@@ -575,6 +575,135 @@ fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
 }
 
 #[test]
+fn compact_execution_observation_reports_providers_and_unknown_cost(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("execution-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-execution-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-execution-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Succeeded,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 3_000,
+        updated_at_ms: 3_001,
+        terminal_reason: Some("ok".to_owned()),
+    };
+    let record_one = autov_contracts::job::ExecutionRecord {
+        job_id: job.job_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        node_id: autov_contracts::ids::NodeId::new("observation-execution-node-1")?,
+        attempt_no: 1,
+        lease_epoch: 1,
+        actual_provider: "provider-a".to_owned(),
+        actual_route: "local".to_owned(),
+        actual_cache_hit: false,
+        input_output_hashes: vec![ContentHash::from_bytes(b"execution-input-1")],
+        actual_duration_ms: Some(100),
+        resource_use: Some("default".to_owned()),
+        billed_or_unknown_cost: 0,
+        cost_unknown: false,
+        diagnostic_refs: vec![ContentHash::from_bytes(b"execution-diagnostic-1")],
+        observed_dependencies: Vec::new(),
+        cache_undeclared: false,
+    };
+    let record_two = autov_contracts::job::ExecutionRecord {
+        job_id: job.job_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        node_id: autov_contracts::ids::NodeId::new("observation-execution-node-2")?,
+        attempt_no: 1,
+        lease_epoch: 1,
+        actual_provider: "provider-b".to_owned(),
+        actual_route: "remote".to_owned(),
+        actual_cache_hit: true,
+        input_output_hashes: vec![ContentHash::from_bytes(b"execution-output-2")],
+        actual_duration_ms: Some(200),
+        resource_use: None,
+        billed_or_unknown_cost: -1,
+        cost_unknown: true,
+        diagnostic_refs: Vec::new(),
+        observed_dependencies: Vec::new(),
+        cache_undeclared: true,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&job)?;
+        repositories
+            .execution_records()
+            .insert_execution_record(&record_one, 3_100)?;
+        repositories
+            .execution_records()
+            .insert_execution_record(&record_two, 3_101)
+    })?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let observation = autov_core::observation::execution_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::ExecutionObservationRequest {
+            scope: scope.clone(),
+            job_id: job.job_id.clone(),
+            max_evidence_refs: None,
+        },
+    )?;
+    assert_eq!(
+        observation.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::ExecutionRecord
+    );
+    assert_eq!(observation.subject_id, "observation-execution-job");
+    assert_eq!(observation.domain_status, "executed");
+    assert!(observation.summary.contains("records=2"));
+    assert!(observation.summary.contains("providers=2"));
+    assert!(observation.summary.contains("cache_hits=1"));
+    assert!(observation.summary.contains("cost_unknown=1"));
+    assert!(observation
+        .unchecked_gaps
+        .contains(&"execution_cost_unknown".to_owned()));
+    assert!(observation
+        .unchecked_gaps
+        .contains(&"execution_cache_undeclared".to_owned()));
+    assert!(observation
+        .object_refs
+        .contains(&"observation-execution-node-1".to_owned()));
+    assert!(observation
+        .object_refs
+        .contains(&"observation-execution-node-2".to_owned()));
+    assert!(observation.evidence_refs.contains(
+        &ContentHash::from_bytes(b"execution-input-1")
+            .as_str()
+            .to_owned()
+    ));
+    assert!(observation.evidence_refs.contains(
+        &ContentHash::from_bytes(b"execution-diagnostic-1")
+            .as_str()
+            .to_owned()
+    ));
+    assert_eq!(
+        observation.full_report_ref.as_deref(),
+        Some("autov://jobs/observation-execution-job/execution-records")
+    );
+    observation.validate()?;
+    let missing = autov_core::observation::execution_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::ExecutionObservationRequest {
+            scope,
+            job_id: autov_contracts::ids::JobId::new("observation-execution-missing")?,
+            max_evidence_refs: None,
+        },
+    )
+    .expect_err("missing execution records must not be fabricated");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}
+
+#[test]
 fn evidence_limit_truncates_evidence_only_and_keeps_blocking_review_state(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("observation-truncation")?;

@@ -2,10 +2,10 @@ use crate::transaction::within_transaction;
 use autov_contracts::content::ImportReport;
 use autov_contracts::delivery::{AcceptanceReport, PolicyStatus, ReviewStatus, TechnicalStatus};
 use autov_contracts::error::{CoreError, CoreResult};
-use autov_contracts::job::{Job, JobState};
+use autov_contracts::job::{ExecutionRecord, Job, JobState};
 use autov_contracts::observation::{
-    AcceptanceObservationRequest, CompactObservation, ImportObservationRequest,
-    JobObservationRequest, ObservationIssue, ObservationSubjectKind,
+    AcceptanceObservationRequest, CompactObservation, ExecutionObservationRequest,
+    ImportObservationRequest, JobObservationRequest, ObservationIssue, ObservationSubjectKind,
 };
 use autov_contracts::ports::UnitOfWork;
 
@@ -276,6 +276,97 @@ fn compact_import_observation(
         review_state: None,
         evidence_refs: vec![report.content_hash.as_str().to_owned()],
         full_report_ref: Some(format!("autov://import-reports/{}", report.job_id.as_str())),
+        truncated: false,
+        omitted_count: 0,
+    };
+    observation.validate()?;
+    Ok(observation)
+}
+
+pub fn execution_compact_observation(
+    uow: &mut dyn UnitOfWork,
+    request: &ExecutionObservationRequest,
+) -> CoreResult<CompactObservation> {
+    request.scope.validate()?;
+    within_transaction(uow, |repositories| {
+        let records = repositories
+            .execution_records()
+            .list_execution_records(&request.job_id)?;
+        if records.is_empty() {
+            return Err(CoreError::not_found(format!(
+                "execution records for job {} were not found",
+                request.job_id
+            )));
+        }
+        let mut observation =
+            compact_execution_observation(&request.scope, &request.job_id, &records)?;
+        apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
+        Ok(observation)
+    })
+}
+
+fn compact_execution_observation(
+    scope: &autov_contracts::observation::ObservationScope,
+    job_id: &autov_contracts::ids::JobId,
+    records: &[ExecutionRecord],
+) -> CoreResult<CompactObservation> {
+    let mut providers = std::collections::BTreeSet::new();
+    let mut node_ids = std::collections::BTreeSet::new();
+    let mut evidence = std::collections::BTreeSet::new();
+    let mut cache_hits = 0_u64;
+    let mut cost_unknown = 0_u64;
+    let mut cache_undeclared = 0_u64;
+    for record in records {
+        providers.insert(record.actual_provider.clone());
+        node_ids.insert(record.node_id.as_str().to_owned());
+        if record.actual_cache_hit {
+            cache_hits += 1;
+        }
+        if record.cost_unknown {
+            cost_unknown += 1;
+        }
+        if record.cache_undeclared {
+            cache_undeclared += 1;
+        }
+        for hash in record
+            .input_output_hashes
+            .iter()
+            .chain(record.diagnostic_refs.iter())
+        {
+            evidence.insert(hash.as_str().to_owned());
+        }
+    }
+    let mut unchecked_gaps = Vec::new();
+    if cost_unknown > 0 {
+        unchecked_gaps.push("execution_cost_unknown".to_owned());
+    }
+    if cache_undeclared > 0 {
+        unchecked_gaps.push("execution_cache_undeclared".to_owned());
+    }
+    let mut object_refs = vec![job_id.as_str().to_owned()];
+    object_refs.extend(node_ids);
+    let observation = CompactObservation {
+        scope: scope.clone(),
+        subject_kind: ObservationSubjectKind::ExecutionRecord,
+        subject_id: job_id.as_str().to_owned(),
+        domain_status: "executed".to_owned(),
+        summary: format!(
+            "execution records={} providers={} cache_hits={} cost_unknown={}",
+            records.len(),
+            providers.len(),
+            cache_hits,
+            cost_unknown
+        ),
+        object_refs,
+        blocking_issues: Vec::new(),
+        authorization_gaps: Vec::new(),
+        unchecked_gaps,
+        review_state: None,
+        evidence_refs: evidence.into_iter().collect(),
+        full_report_ref: Some(format!(
+            "autov://jobs/{}/execution-records",
+            job_id.as_str()
+        )),
         truncated: false,
         omitted_count: 0,
     };
