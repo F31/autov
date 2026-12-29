@@ -5,6 +5,7 @@ use autov_contracts::context_builder::{
     ContextCandidate, ContextSourceRef,
 };
 use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::ports::UnitOfWork;
 
 pub fn build_context_bundle_from_revision(
@@ -139,6 +140,43 @@ pub fn build_context_bundle_from_revision(
                 hard_constraint: false,
                 authorized: true,
                 priority: 20,
+            });
+        }
+        for skill in repositories.content().list_host_skills()? {
+            if skill.state != CapabilityPackLifecycleState::Enabled {
+                continue;
+            }
+            let item_id = format!("repo-skill-{}@{}", skill.skill_id, skill.version);
+            if request
+                .candidates
+                .iter()
+                .any(|candidate| candidate.item_id == item_id)
+            {
+                return Err(CoreError::validation(
+                    "context candidates must not shadow repository skill items",
+                ));
+            }
+            let content = format!(
+                "enabled host skill {}@{} content_hash={}",
+                skill.skill_id,
+                skill.version,
+                skill.content_hash.as_str()
+            );
+            candidates.push(ContextCandidate {
+                item_id,
+                source: ContextSourceRef {
+                    source_kind: ContextAuthority::PlaybookSkill,
+                    source_id: skill.skill_id,
+                    version: skill.version,
+                    reason: "enabled host skill".to_owned(),
+                    content_hash: skill.content_hash,
+                    project_id: Some(request.project_id.clone()),
+                },
+                token_count: estimate_tokens(&content),
+                content,
+                hard_constraint: false,
+                authorized: true,
+                priority: 25,
             });
         }
         candidates.extend(request.candidates.clone());

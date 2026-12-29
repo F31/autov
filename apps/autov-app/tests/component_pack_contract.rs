@@ -3934,6 +3934,34 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
     }
     let bundle = {
         let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        let supply_chain = CapabilityPackSupplyChain {
+            license_identifier: "Apache-2.0".to_owned(),
+            license_notice: None,
+            sbom_hash: ContentHash::from_bytes(b"context-skill-sbom"),
+        };
+        let enabled_skill = HostSkillInstallRecord::install(
+            "context-skill".to_owned(),
+            "1.0.0".to_owned(),
+            ContentHash::from_bytes(b"context-skill-content"),
+            supply_chain.clone(),
+            1_000,
+        )?;
+        autov_core::host_skills::install_host_skill(&mut uow, enabled_skill)?;
+        let disabled_skill = HostSkillInstallRecord::install(
+            "context-skill-disabled".to_owned(),
+            "1.0.0".to_owned(),
+            ContentHash::from_bytes(b"context-skill-disabled-content"),
+            supply_chain,
+            1_000,
+        )?;
+        autov_core::host_skills::install_host_skill(&mut uow, disabled_skill)?;
+        autov_core::host_skills::transition_host_skill_lifecycle(
+            &mut uow,
+            "context-skill-disabled",
+            "1.0.0",
+            CapabilityPackLifecycleState::Disabled,
+            1_100,
+        )?;
         let entries = [
             (
                 "context-workspace",
@@ -4021,6 +4049,20 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         ContextAuthority::Knowledge
     );
     assert_eq!(workspace_knowledge.source.version, "v1");
+    let enabled_skill = bundle
+        .items
+        .iter()
+        .find(|item| item.item_id == "repo-skill-context-skill@1.0.0")
+        .expect("enabled host skill context item");
+    assert_eq!(
+        enabled_skill.source.source_kind,
+        ContextAuthority::PlaybookSkill
+    );
+    assert_eq!(enabled_skill.source.version, "1.0.0");
+    assert!(bundle
+        .items
+        .iter()
+        .all(|item| item.item_id != "repo-skill-context-skill-disabled@1.0.0"));
     assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
     assert_eq!(
         bundle.items[1].source.source_kind,
