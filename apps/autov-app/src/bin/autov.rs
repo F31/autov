@@ -245,6 +245,12 @@ fn execute(
             let response = client.request(&HostRequest::ListCapabilitySnapshots)?;
             print_response(response)
         }
+        "semantic-resolve" => {
+            let request: autov_contracts::semantic::ResolveSemanticTargetRequest =
+                parse_json_file(parsed.required("--file")?)?;
+            let response = client.request(&HostRequest::ResolveSemanticTarget(request))?;
+            print_response(response)
+        }
         "acceptance" => execute_acceptance(client, parsed),
         "exports" => execute_exports(client, parsed),
         "job" => execute_job(client, parsed),
@@ -1649,6 +1655,7 @@ fn print_help() {
            capabilities\n\
            capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]\n\
            capability-snapshots\n\
+           semantic-resolve --file <semantic-request.json>\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
