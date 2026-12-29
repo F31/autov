@@ -579,6 +579,7 @@ fn build_context_bundle_host_api_filters_other_projects_and_keeps_hard_constrain
         revision_id,
         token_budget: 40,
         query: None,
+        tool_schema_candidates: Vec::new(),
         candidates: vec![
             candidate("policy", &project_id, 20, true, 0),
             candidate("private-other", &other_project, 10, false, 100),
@@ -4002,6 +4003,7 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         revision_id,
         token_budget,
         query: None,
+        tool_schema_candidates: Vec::new(),
         candidates: vec![ContextCandidate {
             item_id: "optional-note".to_owned(),
             source: ContextSourceRef {
@@ -4097,7 +4099,18 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
             captured_at_ms: 1_000,
             device_class: "context-test-device".to_owned(),
             declared_snapshot_hash: ContentHash::from_bytes(b"context-declared"),
-            entries: Vec::new(),
+            entries: vec![autov_contracts::capability::CapabilityRegistryEntry {
+                capability_id: autov_contracts::capability::CapabilityId::MediaProbe,
+                provider_id: "context-test-provider".to_owned(),
+                provider_version: "1.0.0".to_owned(),
+                build_hash: ContentHash::from_bytes(b"context-provider-build"),
+                health: autov_contracts::capability::CapabilityHealth::Available,
+                features: BTreeSet::new(),
+                video_encoders: None,
+                device_class: "context-test-device".to_owned(),
+                probe_at_ms: 1_000,
+                valid_until_ms: Some(2_000),
+            }],
         };
         autov_core::capability_registry::persist_registry_snapshot(&mut uow, &capability_snapshot)?;
         let entries = [
@@ -4222,6 +4235,10 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         ContextAuthority::CapabilitySummary
     );
     assert!(capability_summary.content.contains("context-test-device"));
+    assert!(bundle
+        .items
+        .iter()
+        .all(|item| item.source.source_kind != ContextAuthority::ToolSchema));
     let policy_summary = bundle
         .items
         .iter()
@@ -4281,6 +4298,31 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         .items
         .iter()
         .all(|item| item.item_id != "repo-knowledge-context-workspace"));
+    let mut schema_request = request(next.revision_id.clone(), 1_000_000);
+    schema_request.tool_schema_candidates =
+        vec![autov_contracts::capability::CapabilityId::MediaProbe];
+    let schema_bundle =
+        autov_core::context_builder::build_context_bundle_from_revision(&mut uow, &schema_request)?;
+    let tool_schema_item = schema_bundle
+        .items
+        .iter()
+        .find(|item| {
+            item.item_id
+                == format!(
+                    "repo-tool-schema-{}",
+                    autov_contracts::capability::CapabilityId::MediaProbe.as_str()
+                )
+        })
+        .expect("candidate tool schema item");
+    assert_eq!(
+        tool_schema_item.source.source_kind,
+        ContextAuthority::ToolSchema
+    );
+    assert_eq!(tool_schema_item.source.source_id, "media.probe");
+    assert!(tool_schema_item
+        .source
+        .version
+        .starts_with("context-test-provider@1.0.0#"));
     drop(uow);
     match service.handle(HostRequest::BuildProjectContextBundle(request(
         next.revision_id.clone(),

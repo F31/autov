@@ -1,3 +1,4 @@
+use crate::capability::CapabilityId;
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult};
 use crate::ids::{ProjectId, RevisionId};
@@ -54,6 +55,8 @@ pub struct BuildContextBundleRequest {
     pub candidates: Vec<ContextCandidate>,
     #[serde(default)]
     pub query: Option<String>,
+    #[serde(default)]
+    pub tool_schema_candidates: Vec<CapabilityId>,
 }
 
 impl BuildContextBundleRequest {
@@ -65,6 +68,11 @@ impl BuildContextBundleRequest {
         {
             return Err(CoreError::validation(
                 "context knowledge query must be bounded and free of NUL",
+            ));
+        }
+        if self.tool_schema_candidates.len() > 64 {
+            return Err(CoreError::validation(
+                "context tool schema candidates exceed 64",
             ));
         }
         Ok(())

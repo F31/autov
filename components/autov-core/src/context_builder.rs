@@ -4,7 +4,7 @@ use autov_contracts::context_builder::{
     build_context_bundle, BuildContextBundleRequest, ContextAuthority, ContextBundle,
     ContextCandidate, ContextSourceRef,
 };
-use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::ports::UnitOfWork;
@@ -244,6 +244,72 @@ pub fn build_context_bundle_from_revision(
                 hard_constraint: false,
                 authorized: true,
                 priority: 15,
+            });
+        }
+        let schema_snapshot = repositories.capabilities().latest_capability_snapshot()?;
+        for capability in &request.tool_schema_candidates {
+            let item_id = format!("repo-tool-schema-{}", capability.as_str());
+            if candidates
+                .iter()
+                .any(|candidate| candidate.item_id == item_id)
+                || request
+                    .candidates
+                    .iter()
+                    .any(|candidate| candidate.item_id == item_id)
+            {
+                return Err(CoreError::validation(
+                    "context tool schema candidates must be unique and unshadowed",
+                ));
+            }
+            let snapshot = schema_snapshot.as_ref().ok_or_else(|| {
+                CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    format!(
+                        "tool schema candidate {} has no capability registry snapshot",
+                        capability.as_str()
+                    ),
+                )
+            })?;
+            let entry = snapshot
+                .entries
+                .iter()
+                .find(|entry| {
+                    entry.capability_id == *capability
+                        && entry.health == autov_contracts::capability::CapabilityHealth::Available
+                })
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::UnsupportedCapability,
+                        format!(
+                            "tool schema candidate {} is not available in the latest registry",
+                            capability.as_str()
+                        ),
+                    )
+                })?;
+            let schema = autov_contracts::capability_schema::capability_input_schema(*capability)?;
+            let content = serde_json::to_string(&schema).map_err(|error| {
+                CoreError::validation(format!("tool input schema could not be encoded: {error}"))
+            })?;
+            candidates.push(ContextCandidate {
+                item_id,
+                source: ContextSourceRef {
+                    source_kind: ContextAuthority::ToolSchema,
+                    source_id: capability.as_str().to_owned(),
+                    version: format!(
+                        "{}@{}#{}",
+                        entry.provider_id,
+                        entry.provider_version,
+                        entry.build_hash.as_str()
+                    ),
+                    reason: "candidate tool input schema".to_owned(),
+                    content_hash: ContentHash::from_bytes(content.as_bytes()),
+                    project_id: Some(request.project_id.clone()),
+                },
+                token_count: estimate_tokens(&content),
+                content,
+                hard_constraint: false,
+                authorized: true,
+                priority: 40,
             });
         }
         if request
