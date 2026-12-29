@@ -88,6 +88,7 @@ const VALUE_FLAGS: &[&str] = &[
     "--selection",
     "--playhead",
     "--asset",
+    "--job",
     "--hash",
     "--purpose",
     "--scope",
@@ -251,6 +252,7 @@ fn execute(
             let response = client.request(&HostRequest::ResolveSemanticTarget(request))?;
             print_response(response)
         }
+        "observation" => execute_observation(client, parsed),
         "acceptance" => execute_acceptance(client, parsed),
         "exports" => execute_exports(client, parsed),
         "job" => execute_job(client, parsed),
@@ -932,6 +934,36 @@ fn execute_checks(
         _ => {
             return Err(
                 "usage: autov checks <list|recheck|detail> --project <id> [--revision <revision-id>] [--scope <...> ...] [--issue <issue-id> --target <json>] [--actor <actor>]".into(),
+            )
+        }
+    };
+    let response = client.request(&request)?;
+    print_response(response)
+}
+
+fn execute_observation(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let job_id = JobId::new(parsed.required("--job")?)?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: actor_arg(parsed)?,
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: parsed
+            .single("--project")?
+            .map(ProjectId::new)
+            .transpose()?,
+    };
+    let request = match parsed.positional(1) {
+        Some("job") => HostRequest::GetJobObservation(
+            autov_contracts::observation::JobObservationRequest { scope, job_id },
+        ),
+        Some("acceptance") => HostRequest::GetAcceptanceObservation(
+            autov_contracts::observation::AcceptanceObservationRequest { scope, job_id },
+        ),
+        _ => {
+            return Err(
+                "usage: autov observation <job|acceptance> --job <job-id> [--actor <actor>] [--project <project-id>]".into(),
             )
         }
     };
@@ -1656,6 +1688,7 @@ fn print_help() {
            capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]\n\
            capability-snapshots\n\
            semantic-resolve --file <semantic-request.json>\n\
+           observation job|acceptance --job <job-id> [--actor <actor>] [--project <project-id>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -1687,5 +1720,25 @@ mod tests {
         assert_eq!(parsed.positional(0), Some("preview"));
         assert_eq!(parsed.positional(1), Some("frame"));
         assert_eq!(parsed.required("--frame").unwrap(), "12");
+    }
+
+    #[test]
+    fn observation_accepts_job_and_actor_options() {
+        let parsed = parse(vec![
+            "observation".into(),
+            "acceptance".into(),
+            "--job".into(),
+            "job-observation-1".into(),
+            "--actor".into(),
+            "alice".into(),
+            "--project".into(),
+            "project-1".into(),
+        ])
+        .expect("observation args should parse");
+        assert_eq!(parsed.positional(0), Some("observation"));
+        assert_eq!(parsed.positional(1), Some("acceptance"));
+        assert_eq!(parsed.required("--job").unwrap(), "job-observation-1");
+        assert_eq!(parsed.required("--actor").unwrap(), "alice");
+        assert_eq!(parsed.required("--project").unwrap(), "project-1");
     }
 }
