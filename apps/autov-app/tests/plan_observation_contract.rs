@@ -398,3 +398,173 @@ fn compact_job_observation_preserves_failure_and_unchecked_status(
     assert_eq!(running_observation.unchecked_gaps, vec!["job_not_terminal"]);
     Ok(())
 }
+
+#[test]
+fn compact_acceptance_observation_preserves_pending_review_and_blocking_gaps(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("acceptance-observation")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-acceptance-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let head_revision = get_project(&mut uow, &project_id)?
+        .ok_or("project missing")?
+        .head_revision_id;
+    let blocked_job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-acceptance-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Failed,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+        terminal_reason: Some("render failed".to_owned()),
+    };
+    let ready_job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-acceptance-ready-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Succeeded,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+        terminal_reason: Some("ok".to_owned()),
+    };
+    let blocked_report = autov_contracts::delivery::AcceptanceReport {
+        acceptance_id: autov_contracts::ids::AcceptanceId::new("observation-acceptance")?,
+        job_id: blocked_job.job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: Some(head_revision.clone()),
+        goal: Some(VideoGoalSpec::new("Observation acceptance")),
+        required_outputs: vec![autov_contracts::delivery::RequiredOutput {
+            node_id: autov_contracts::ids::NodeId::new("observation-output")?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            satisfied: false,
+            artifacts: Vec::new(),
+        }],
+        technical_status: autov_contracts::delivery::TechnicalStatus::Pending,
+        policy_status: autov_contracts::delivery::PolicyStatus::Missing,
+        review_status: autov_contracts::delivery::ReviewStatus::Pending,
+        delivery_status: autov_contracts::delivery::DeliveryStatus::Blocked,
+        losses: vec!["loss-1".to_owned()],
+        warnings: vec!["warning-1".to_owned()],
+        evidence_refs: vec![ContentHash::from_bytes(b"acceptance-evidence")],
+        review: None,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+    };
+    let ready_report = autov_contracts::delivery::AcceptanceReport {
+        acceptance_id: autov_contracts::ids::AcceptanceId::new("observation-acceptance-ready")?,
+        job_id: ready_job.job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: Some(head_revision),
+        goal: Some(VideoGoalSpec::new("Observation acceptance ready")),
+        required_outputs: vec![autov_contracts::delivery::RequiredOutput {
+            node_id: autov_contracts::ids::NodeId::new("observation-ready-output")?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            satisfied: true,
+            artifacts: Vec::new(),
+        }],
+        technical_status: autov_contracts::delivery::TechnicalStatus::Passed,
+        policy_status: autov_contracts::delivery::PolicyStatus::NotRequired,
+        review_status: autov_contracts::delivery::ReviewStatus::Pending,
+        delivery_status: autov_contracts::delivery::DeliveryStatus::ReadyForReview,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: vec![ContentHash::from_bytes(b"acceptance-ready-evidence")],
+        review: None,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&blocked_job)?;
+        repositories.jobs().insert_job(&ready_job)?;
+        repositories
+            .delivery()
+            .insert_acceptance_report(&blocked_report)?;
+        repositories
+            .delivery()
+            .insert_acceptance_report(&ready_report)
+    })?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id),
+    };
+    let blocked = autov_core::observation::acceptance_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::AcceptanceObservationRequest {
+            scope: scope.clone(),
+            job_id: blocked_job.job_id.clone(),
+        },
+    )?;
+    assert_eq!(
+        blocked.subject_kind,
+        autov_contracts::observation::ObservationSubjectKind::AcceptanceReport
+    );
+    assert_eq!(blocked.subject_id, "observation-acceptance");
+    assert_eq!(blocked.domain_status, "blocked");
+    assert_eq!(blocked.review_state.as_deref(), Some("pending"));
+    assert!(blocked
+        .blocking_issues
+        .iter()
+        .any(|issue| issue.code == "policy_missing"));
+    assert!(blocked
+        .authorization_gaps
+        .contains(&"policy_missing".to_owned()));
+    assert!(blocked
+        .unchecked_gaps
+        .contains(&"technical_not_checked".to_owned()));
+    assert!(blocked
+        .unchecked_gaps
+        .contains(&"required_output_unsatisfied:video/mp4".to_owned()));
+    assert!(blocked.evidence_refs.contains(
+        &ContentHash::from_bytes(b"acceptance-evidence")
+            .as_str()
+            .to_owned()
+    ));
+    assert_eq!(
+        blocked.full_report_ref.as_deref(),
+        Some("autov://acceptance-reports/observation-acceptance")
+    );
+    assert!(blocked.summary.contains("losses=1"));
+    assert!(blocked.summary.contains("warnings=1"));
+    let ready = autov_core::observation::acceptance_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::AcceptanceObservationRequest {
+            scope,
+            job_id: ready_job.job_id,
+        },
+    )?;
+    assert_eq!(ready.domain_status, "ready_for_review");
+    assert_eq!(ready.review_state.as_deref(), Some("pending"));
+    assert!(ready.blocking_issues.is_empty());
+    assert!(ready.unchecked_gaps.is_empty());
+    assert!(ready.authorization_gaps.is_empty());
+    let missing = autov_core::observation::acceptance_compact_observation(
+        &mut uow,
+        &autov_contracts::observation::AcceptanceObservationRequest {
+            scope: autov_contracts::observation::ObservationScope {
+                actor: "observation-test".to_owned(),
+                workspace_id: workspace_id(),
+                project_id: None,
+            },
+            job_id: autov_contracts::ids::JobId::new("observation-acceptance-missing")?,
+        },
+    )
+    .expect_err("missing acceptance report must not be fabricated");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}

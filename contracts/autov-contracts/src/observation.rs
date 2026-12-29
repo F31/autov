@@ -252,6 +252,13 @@ pub struct JobObservationRequest {
     pub job_id: JobId,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AcceptanceObservationRequest {
+    pub scope: ObservationScope,
+    pub job_id: JobId,
+}
+
 impl CompactObservation {
     pub fn validate(&self) -> CoreResult<()> {
         self.scope.validate()?;
