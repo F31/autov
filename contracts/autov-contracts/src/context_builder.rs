@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 pub const CONTEXT_BUNDLE_SCHEMA_VERSION: u32 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ContextAuthority {
     Goal,
@@ -19,7 +19,7 @@ pub enum ContextAuthority {
     ToolSchema,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContextSourceRef {
     pub source_kind: ContextAuthority,
@@ -31,7 +31,7 @@ pub struct ContextSourceRef {
     pub project_id: Option<ProjectId>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContextCandidate {
     pub item_id: String,
@@ -45,7 +45,7 @@ pub struct ContextCandidate {
     pub priority: u8,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BuildContextBundleRequest {
     pub project_id: ProjectId,
@@ -93,7 +93,7 @@ impl ContextCandidate {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContextItem {
     pub item_id: String,
@@ -103,7 +103,7 @@ pub struct ContextItem {
     pub hard_constraint: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContextBundle {
     pub schema_version: u32,

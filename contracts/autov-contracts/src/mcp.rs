@@ -157,6 +157,9 @@ impl McpToolCall {
             "recheck" => Ok(HostRequest::Recheck(
                 self.arguments::<crate::checks::RecheckRequest>()?,
             )),
+            "build_context_bundle" => Ok(HostRequest::BuildContextBundle(
+                self.arguments::<crate::context_builder::BuildContextBundleRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -284,6 +287,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         ),
         tool("list_checks", "List current project checks", false, false),
         tool("recheck", "Re-run current project checks", true, false),
+        tool(
+            "build_context_bundle",
+            "Build a permission-scoped token-budgeted context bundle",
+            false,
+            false,
+        ),
         tool(
             "create_probe_plan",
             "Create a probe plan for a local media source",

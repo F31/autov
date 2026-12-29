@@ -230,6 +230,42 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["workspace_id", "project_id", "actor_id"]
         }),
+        "build_context_bundle" => json!({
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string"},
+                "revision_id": {"type": "string"},
+                "token_budget": {"type": "integer", "minimum": 1},
+                "candidates": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "item_id": {"type": "string"},
+                            "source": {
+                                "type": "object",
+                                "properties": {
+                                    "source_kind": {"type": "string"},
+                                    "source_id": {"type": "string"},
+                                    "version": {"type": "string"},
+                                    "reason": {"type": "string"},
+                                    "content_hash": {"type": "string"},
+                                    "project_id": {"type": "string"}
+                                },
+                                "required": ["source_kind", "source_id", "version", "reason", "content_hash"]
+                            },
+                            "content": {"type": "string"},
+                            "token_count": {"type": "integer", "minimum": 1},
+                            "hard_constraint": {"type": "boolean"},
+                            "authorized": {"type": "boolean"},
+                            "priority": {"type": "integer", "minimum": 0, "maximum": 255}
+                        },
+                        "required": ["item_id", "source", "content", "token_count", "hard_constraint"]
+                    }
+                }
+            },
+            "required": ["project_id", "revision_id", "token_budget", "candidates"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},

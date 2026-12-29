@@ -125,6 +125,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "apply_commands",
         "list_checks",
         "recheck",
+        "build_context_bundle",
         "create_probe_plan",
         "create_production_plan",
         "start_job",

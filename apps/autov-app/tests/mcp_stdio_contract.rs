@@ -136,8 +136,16 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        27
+        28
     );
+    let context_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "build_context_bundle")
+        .expect("build_context_bundle tool");
+    assert!(context_tool["inputSchema"]["properties"]["token_budget"].is_object());
+    assert!(context_tool["inputSchema"]["properties"]["candidates"].is_object());
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
     assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");
