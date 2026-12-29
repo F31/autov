@@ -4,7 +4,7 @@ use autov_contracts::checks::{
 };
 use autov_contracts::content::ImportReport;
 use autov_contracts::delivery::{AcceptanceReport, PolicyStatus, ReviewStatus, TechnicalStatus};
-use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::job::{ExecutionRecord, Job, JobState};
 use autov_contracts::observation::{
     AcceptanceObservationRequest, ArtifactObservationRequest, CompactObservation,
@@ -13,6 +13,39 @@ use autov_contracts::observation::{
 };
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::proposal::{ProposalDisposition, ProposalRecord};
+
+fn ensure_scope_matches_subject(
+    scope: &autov_contracts::observation::ObservationScope,
+    workspace_id: &autov_contracts::ids::WorkspaceId,
+    project_id: Option<&autov_contracts::ids::ProjectId>,
+) -> CoreResult<()> {
+    if &scope.workspace_id != workspace_id {
+        return Err(CoreError::new(
+            ErrorCode::WorkspaceMismatch,
+            "observation scope targets a different workspace",
+        ));
+    }
+    if let Some(expected_project) = &scope.project_id {
+        if project_id != Some(expected_project) {
+            return Err(CoreError::new(
+                ErrorCode::AuthorizationRequired,
+                "observation scope does not grant access to this subject project",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn ensure_plan_scope_matches(
+    scope: &autov_contracts::observation::ObservationScope,
+    plan: &autov_contracts::plan::PlanEnvelope,
+) -> CoreResult<()> {
+    ensure_scope_matches_subject(
+        scope,
+        plan.contract.scope.workspace_id(),
+        plan.contract.scope.project_id(),
+    )
+}
 
 pub fn job_compact_observation(
     uow: &mut dyn UnitOfWork,
@@ -26,6 +59,16 @@ pub fn job_compact_observation(
             .ok_or_else(|| {
                 CoreError::not_found(format!("observation job {} was not found", request.job_id))
             })?;
+        let plan = repositories
+            .plans()
+            .get_plan(&job.plan_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "plan {} for observation job {} was not found",
+                    job.plan_id, job.job_id
+                ))
+            })?;
+        ensure_plan_scope_matches(&request.scope, &plan)?;
         let mut observation = compact_job_observation(&request.scope, &job)?;
         apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
         Ok(observation)
@@ -101,6 +144,16 @@ pub fn acceptance_compact_observation(
                     request.job_id
                 ))
             })?;
+        let plan = repositories
+            .plans()
+            .get_plan(&report.plan_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "plan {} for acceptance observation was not found",
+                    report.plan_id
+                ))
+            })?;
+        ensure_plan_scope_matches(&request.scope, &plan)?;
         let mut observation = compact_acceptance_observation(&request.scope, &report)?;
         apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
         Ok(observation)
@@ -240,6 +293,16 @@ pub fn import_compact_observation(
                     request.job_id
                 ))
             })?;
+        let plan = repositories
+            .plans()
+            .get_plan(&report.plan_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "plan {} for import observation was not found",
+                    report.plan_id
+                ))
+            })?;
+        ensure_plan_scope_matches(&request.scope, &plan)?;
         let mut observation = compact_import_observation(&request.scope, &report)?;
         apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
         Ok(observation)
@@ -303,6 +366,25 @@ pub fn execution_compact_observation(
                 request.job_id
             )));
         }
+        let job = repositories
+            .jobs()
+            .get_job(&request.job_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "job {} for execution observation was not found",
+                    request.job_id
+                ))
+            })?;
+        let plan = repositories
+            .plans()
+            .get_plan(&job.plan_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "plan {} for execution observation was not found",
+                    job.plan_id
+                ))
+            })?;
+        ensure_plan_scope_matches(&request.scope, &plan)?;
         let mut observation =
             compact_execution_observation(&request.scope, &request.job_id, &records)?;
         apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
@@ -404,6 +486,11 @@ pub fn preview_compact_observation(
                     request.proposal_id
                 ))
             })?;
+        ensure_scope_matches_subject(
+            &request.scope,
+            &proposal.workspace_id,
+            Some(&proposal.project_id),
+        )?;
         let mut observation = compact_preview_observation(&request.scope, &proposal)?;
         apply_evidence_limit(&mut observation, request.max_evidence_refs)?;
         Ok(observation)
@@ -482,6 +569,16 @@ pub fn issue_compact_observation(
         .project_id
         .as_ref()
         .ok_or_else(|| CoreError::validation("issue observation requires a project scope"))?;
+    let project = within_transaction(uow, |repositories| {
+        repositories.projects().get_project(project_id)
+    })?;
+    let project = project.ok_or_else(|| {
+        CoreError::not_found(format!(
+            "project {} for issue observation was not found",
+            project_id
+        ))
+    })?;
+    ensure_scope_matches_subject(&request.scope, &project.workspace_id, Some(project_id))?;
     let snapshot = crate::checks::list_checks(
         uow,
         &ListChecksRequest {
@@ -599,6 +696,16 @@ pub fn artifact_compact_observation(
 ) -> CoreResult<CompactObservation> {
     request.scope.validate()?;
     let job = crate::job::load_job(uow, &request.job_id)?;
+    let plan = within_transaction(uow, |repositories| {
+        repositories.plans().get_plan(&job.plan_id)
+    })?;
+    let plan = plan.ok_or_else(|| {
+        CoreError::not_found(format!(
+            "plan {} for artifact observation was not found",
+            job.plan_id
+        ))
+    })?;
+    ensure_plan_scope_matches(&request.scope, &plan)?;
     let references = crate::job::job_result_refs(uow, &request.job_id)?;
     let entries = within_transaction(uow, |repositories| {
         let mut entries = Vec::new();

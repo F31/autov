@@ -1288,3 +1288,63 @@ fn compact_artifact_observation_reports_resolved_and_missing_artifacts(
     assert_eq!(missing.code, ErrorCode::NotFound);
     Ok(())
 }
+
+#[test]
+fn observation_scope_rejects_mismatched_workspace_and_project(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("observation-scope")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("observation-scope-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let job = autov_contracts::job::Job {
+        job_id: autov_contracts::ids::JobId::new("observation-scope-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        kind: autov_contracts::job::JobKind::Production,
+        state: autov_contracts::job::JobState::Succeeded,
+        progress: autov_contracts::job::JobProgress::default(),
+        cancel_requested: false,
+        aggregate_version: 1,
+        created_at_ms: 3_000,
+        updated_at_ms: 3_001,
+        terminal_reason: Some("ok".to_owned()),
+    };
+    uow.transaction(&mut |repositories| repositories.jobs().insert_job(&job))?;
+    let scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-test".to_owned(),
+        workspace_id: workspace_id(),
+        project_id: Some(project_id.clone()),
+    };
+    let request = |scope: &autov_contracts::observation::ObservationScope| {
+        autov_contracts::observation::JobObservationRequest {
+            scope: scope.clone(),
+            job_id: job.job_id.clone(),
+            max_evidence_refs: None,
+        }
+    };
+    let valid = autov_core::observation::job_compact_observation(&mut uow, &request(&scope))?;
+    valid.validate()?;
+    let wrong_workspace = autov_contracts::observation::ObservationScope {
+        workspace_id: autov_contracts::ids::WorkspaceId::new("other-workspace")?,
+        ..scope.clone()
+    };
+    let error =
+        autov_core::observation::job_compact_observation(&mut uow, &request(&wrong_workspace))
+            .expect_err("foreign workspace scope must be rejected");
+    assert_eq!(error.code, ErrorCode::WorkspaceMismatch);
+    let wrong_project = autov_contracts::observation::ObservationScope {
+        project_id: Some(ProjectId::new("other-project")?),
+        ..scope.clone()
+    };
+    let error =
+        autov_core::observation::job_compact_observation(&mut uow, &request(&wrong_project))
+            .expect_err("foreign project scope must be rejected");
+    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+    let unscoped = autov_contracts::observation::ObservationScope {
+        project_id: None,
+        ..scope
+    };
+    autov_core::observation::job_compact_observation(&mut uow, &request(&unscoped))?;
+    Ok(())
+}
