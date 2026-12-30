@@ -367,6 +367,30 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["scope", "subject_kind", "subject_id"]
         }),
+        "list_user_preferences" => json!({
+            "type": "object",
+            "properties": {
+                "actor_id": {"type": "string"}
+            }
+        }),
+        "save_user_preference" => json!({
+            "type": "object",
+            "properties": {
+                "preference_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "key": {"type": "string"},
+                "value": {"type": "string"},
+                "enabled": {"type": "boolean"}
+            },
+            "required": ["preference_id", "actor_id", "key", "value"]
+        }),
+        "delete_user_preference" => json!({
+            "type": "object",
+            "properties": {
+                "preference_id": {"type": "string"}
+            },
+            "required": ["preference_id"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},

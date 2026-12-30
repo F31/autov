@@ -187,6 +187,15 @@ impl McpToolCall {
             "get_observation_detail" => Ok(HostRequest::GetObservationDetail(
                 self.arguments::<crate::observation::ObservationDetailRequest>()?,
             )),
+            "list_user_preferences" => Ok(HostRequest::ListUserPreferences(
+                self.arguments::<crate::settings::ListUserPreferencesRequest>()?,
+            )),
+            "save_user_preference" => Ok(HostRequest::SaveUserPreference(
+                self.arguments::<crate::settings::SaveUserPreferenceRequest>()?,
+            )),
+            "delete_user_preference" => Ok(HostRequest::DeleteUserPreference(
+                self.arguments::<crate::settings::DeleteUserPreferenceRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -460,6 +469,24 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             "get_capability_disclosure",
             "Query L0/L1/L2 capability disclosure",
             false,
+            false,
+        ),
+        tool(
+            "list_user_preferences",
+            "List explicit user preferences for an actor",
+            false,
+            false,
+        ),
+        tool(
+            "save_user_preference",
+            "Save or disable an explicit user preference (not an authorization)",
+            true,
+            false,
+        ),
+        tool(
+            "delete_user_preference",
+            "Delete an explicit user preference",
+            true,
             false,
         ),
     ]

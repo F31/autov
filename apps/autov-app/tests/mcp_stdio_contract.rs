@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        37
+        40
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -235,6 +235,29 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert!(observation_detail_tool["inputSchema"]["properties"]["subject_id"].is_object());
     assert!(observation_detail_tool["inputSchema"]["properties"]["revision_id"].is_object());
     assert!(observation_detail_tool["inputSchema"]["properties"]["scopes"].is_object());
+    let list_preferences_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "list_user_preferences")
+        .expect("list_user_preferences tool");
+    assert!(list_preferences_tool["inputSchema"]["properties"]["actor_id"].is_object());
+    let save_preference_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "save_user_preference")
+        .expect("save_user_preference tool");
+    for property in ["preference_id", "actor_id", "key", "value", "enabled"] {
+        assert!(save_preference_tool["inputSchema"]["properties"][property].is_object());
+    }
+    let delete_preference_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "delete_user_preference")
+        .expect("delete_user_preference tool");
+    assert!(delete_preference_tool["inputSchema"]["properties"]["preference_id"].is_object());
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
     assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");

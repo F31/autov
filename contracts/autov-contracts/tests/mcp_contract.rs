@@ -150,6 +150,9 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "get_acceptance_report",
         "get_artifact_reference",
         "get_capability_disclosure",
+        "list_user_preferences",
+        "save_user_preference",
+        "delete_user_preference",
     ] {
         let error = McpToolCall {
             name: mapped.to_owned(),
@@ -219,4 +222,43 @@ fn mcp_default_job_polling_handle_uses_job_id_contract() {
     assert_eq!(handle.poll_after_ms, 1_000);
     assert_eq!(handle.query_tool, "get_job");
     assert_eq!(handle.result_tool, "get_job_result");
+}
+
+#[test]
+fn mcp_user_preference_tools_map_to_explicit_host_requests() {
+    let save = McpToolCall {
+        name: "save_user_preference".to_owned(),
+        arguments: serde_json::json!({
+            "preference_id": "pref-1",
+            "actor_id": "alice",
+            "key": "caption_tone",
+            "value": "concise Chinese"
+        }),
+    }
+    .to_host_request()
+    .expect("save preference maps");
+    assert!(matches!(
+        save,
+        autov_contracts::api::HostRequest::SaveUserPreference(_)
+    ));
+    let list = McpToolCall {
+        name: "list_user_preferences".to_owned(),
+        arguments: serde_json::json!({ "actor_id": "alice" }),
+    }
+    .to_host_request()
+    .expect("list preference maps");
+    assert!(matches!(
+        list,
+        autov_contracts::api::HostRequest::ListUserPreferences(_)
+    ));
+    let delete = McpToolCall {
+        name: "delete_user_preference".to_owned(),
+        arguments: serde_json::json!({ "preference_id": "pref-1" }),
+    }
+    .to_host_request()
+    .expect("delete preference maps");
+    assert!(matches!(
+        delete,
+        autov_contracts::api::HostRequest::DeleteUserPreference(_)
+    ));
 }
