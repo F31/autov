@@ -88,6 +88,7 @@ const VALUE_FLAGS: &[&str] = &[
     "--expected",
     "--expected-seq",
     "--label",
+    "--value",
     "--view",
     "--selection",
     "--playhead",
@@ -105,6 +106,7 @@ const BOOL_FLAGS: &[&str] = &[
     "--drafts-only",
     "--include-unavailable",
     "--continue-with-drafts",
+    "--disabled",
     "--help",
     "-h",
 ];
@@ -239,6 +241,7 @@ fn execute(
         "asset" => execute_asset(client, parsed),
         "component-pack" => execute_component_pack(client, parsed),
         "knowledge" => execute_knowledge(client, parsed),
+        "preference" => execute_preference(client, parsed),
         "content" => execute_content(client, parsed),
         "policy" => execute_policy(client, parsed),
         "plan" => execute_plan(client, parsed),
@@ -1085,6 +1088,40 @@ fn execute_export(
     print_response(response)
 }
 
+fn execute_preference(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let request = match parsed.positional(1) {
+        Some("list") => HostRequest::ListUserPreferences(
+            autov_contracts::settings::ListUserPreferencesRequest {
+                actor_id: parsed.single("--actor")?.map(str::to_owned),
+            },
+        ),
+        Some("save") => HostRequest::SaveUserPreference(
+            autov_contracts::settings::SaveUserPreferenceRequest {
+                preference_id: parsed.required("--id")?.to_owned(),
+                actor_id: actor_arg(parsed)?,
+                key: parsed.required("--key")?.to_owned(),
+                value: parsed.required("--value")?.to_owned(),
+                enabled: !parsed.flag("--disabled"),
+            },
+        ),
+        Some("delete") => HostRequest::DeleteUserPreference(
+            autov_contracts::settings::DeleteUserPreferenceRequest {
+                preference_id: parsed.required("--id")?.to_owned(),
+            },
+        ),
+        _ => {
+            return Err(
+                "usage: autov preference list [--actor <actor>] | preference save --id <preference-id> --key <key> --value <value> [--actor <actor>] [--disabled] | preference delete --id <preference-id>".into(),
+            )
+        }
+    };
+    let response = client.request(&request)?;
+    print_response(response)
+}
+
 fn execute_delivery(
     client: &mut HostClient,
     parsed: &Parsed,
@@ -1807,6 +1844,9 @@ fn print_help() {
            observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]\n\
            observation artifacts --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation detail --kind <job|acceptance|import|execution|preview|issues|artifacts> --subject <subject-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--project <project-id>]\n\
+           preference list [--actor <actor>]\n\
+           preference save --id <preference-id> --key <key> --value <value> [--actor <actor>] [--disabled]\n\
+           preference delete --id <preference-id>\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -2001,5 +2041,38 @@ mod tests {
         assert_eq!(parsed.required("--revision").unwrap(), "revision-1");
         assert_eq!(parsed.values("--scope").len(), 1);
         assert!(parse_observation_subject_kind("unknown").is_err());
+    }
+
+    #[test]
+    fn preference_save_accepts_id_key_value_and_disabled() {
+        let parsed = parse(vec![
+            "preference".into(),
+            "save".into(),
+            "--id".into(),
+            "pref-1".into(),
+            "--key".into(),
+            "caption_tone".into(),
+            "--value".into(),
+            "concise Chinese".into(),
+            "--actor".into(),
+            "alice".into(),
+            "--disabled".into(),
+        ])
+        .expect("preference save args should parse");
+        assert_eq!(parsed.positional(0), Some("preference"));
+        assert_eq!(parsed.positional(1), Some("save"));
+        assert_eq!(parsed.required("--id").unwrap(), "pref-1");
+        assert_eq!(parsed.required("--key").unwrap(), "caption_tone");
+        assert_eq!(parsed.required("--value").unwrap(), "concise Chinese");
+        assert_eq!(parsed.required("--actor").unwrap(), "alice");
+        assert!(parsed.flag("--disabled"));
+        let list = parse(vec![
+            "preference".into(),
+            "list".into(),
+            "--actor".into(),
+            "alice".into(),
+        ])
+        .expect("preference list args should parse");
+        assert_eq!(list.single("--actor").unwrap(), Some("alice"));
     }
 }
