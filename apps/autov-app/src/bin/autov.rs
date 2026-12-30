@@ -261,6 +261,12 @@ fn execute(
             let response = client.request(&HostRequest::ResolveSemanticTarget(request))?;
             print_response(response)
         }
+        "semantic-resolve-component" => {
+            let request: autov_contracts::semantic::ResolveComponentSemanticTargetRequest =
+                parse_json_file(parsed.required("--file")?)?;
+            let response = client.request(&HostRequest::ResolveComponentSemanticTarget(request))?;
+            print_response(response)
+        }
         "observation" => execute_observation(client, parsed),
         "acceptance" => execute_acceptance(client, parsed),
         "exports" => execute_exports(client, parsed),
@@ -1855,6 +1861,7 @@ fn print_help() {
            experience-statistics --project <project-id>\n\
            capability-snapshots\n\
            semantic-resolve --file <semantic-request.json>\n\
+           semantic-resolve-component --file <component-semantic-request.json>\n\
            observation job|acceptance|import|execution --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]\n\

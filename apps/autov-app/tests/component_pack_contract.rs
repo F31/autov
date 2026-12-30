@@ -7491,3 +7491,227 @@ fn agent_recipe_tools_audit_their_proposals_and_keep_recipe_provenance(
     }
     Ok(())
 }
+
+#[test]
+fn trusted_component_semantics_isolate_revision_versions_and_support_multiple(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("semantic-version-isolation")?;
+    let service = service(&workspace);
+    let mut pack_v1 = manifest();
+    pack_v1.components[0].semantics =
+        vec![autov_contracts::semantic_source::ComponentSemanticEntry {
+            key: autov_contracts::semantic::SemanticTargetKey::Slot {
+                name: "title".to_owned(),
+            },
+            targets: vec!["title".to_owned()],
+            locked: false,
+        }];
+    let v1_path = write_manifest(&workspace, "semantic-v1-pack.json", &pack_v1);
+    let registered_v1 = register_pack(
+        &service,
+        &v1_path,
+        "review:pack-semantic@1.0.0",
+        &std::env::current_exe()?,
+    )?;
+    let mut pack_v11 = pack_v1.clone();
+    pack_v11.version = "1.1.0".to_owned();
+    pack_v11.components[0].semantics = vec![
+        autov_contracts::semantic_source::ComponentSemanticEntry {
+            key: autov_contracts::semantic::SemanticTargetKey::Slot {
+                name: "title".to_owned(),
+            },
+            targets: vec!["subtitle".to_owned()],
+            locked: false,
+        },
+        autov_contracts::semantic_source::ComponentSemanticEntry {
+            key: autov_contracts::semantic::SemanticTargetKey::Role {
+                name: "card-parts".to_owned(),
+            },
+            targets: vec!["title".to_owned(), "subtitle".to_owned()],
+            locked: false,
+        },
+    ];
+    let v11_path = write_manifest(&workspace, "semantic-v11-pack.json", &pack_v11);
+    let registered_v11 = register_pack(
+        &service,
+        &v11_path,
+        "review:pack-semantic@1.1.0",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_v1 = SceneId::new("semantic-version-scene-v1")?;
+    let instance_v1 = ComponentInstanceId::new("semantic-version-instance-v1")?;
+    let instance = build_component_instance(
+        &pack_v1,
+        scene_v1.clone(),
+        instance_v1.clone(),
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let revision_v1 = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "semantic-version-v1",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_v1,
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    let scene_v11 = SceneId::new("semantic-version-scene-v11")?;
+    let instance_v11 = ComponentInstanceId::new("semantic-version-instance-v11")?;
+    let instance = build_component_instance(
+        &pack_v11,
+        scene_v11.clone(),
+        instance_v11.clone(),
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let revision_v11 = apply_commands(
+        &service,
+        &project_id,
+        &revision_v1.revision_id,
+        "semantic-version-v11",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_v11,
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    let make_query =
+        |revision_id: RevisionId,
+         instance_id: ComponentInstanceId,
+         pack: &RegisteredComponentPack,
+         key: autov_contracts::semantic::SemanticTargetKey,
+         selection: autov_contracts::semantic::SemanticTargetSelection| {
+            autov_contracts::semantic::SemanticTargetQuery {
+                revision_id,
+                scope: autov_contracts::semantic::SemanticTargetScope::Component { instance_id },
+                key,
+                contract_version:
+                    autov_contracts::semantic::SemanticContractVersion::ComponentPack {
+                        pack_id: pack.manifest.pack_id.clone(),
+                        version: pack.manifest.version.clone(),
+                        hash: pack.content_hash.clone(),
+                    },
+                selection,
+            }
+        };
+    let slot_title = || autov_contracts::semantic::SemanticTargetKey::Slot {
+        name: "title".to_owned(),
+    };
+    let single = || autov_contracts::semantic::SemanticTargetSelection::Single;
+    let resolve = |query| match service.handle(HostRequest::ResolveComponentSemanticTarget(
+        autov_contracts::semantic::ResolveComponentSemanticTargetRequest { query },
+    )) {
+        HostResponse::SemanticTarget(resolution) => resolution,
+        other => panic!("trusted component semantic resolution failed: {other:?}"),
+    };
+    match resolve(make_query(
+        revision_v1.revision_id.clone(),
+        instance_v1.clone(),
+        &registered_v1,
+        slot_title(),
+        single(),
+    )) {
+        autov_contracts::semantic::SemanticTargetResolution::Unique(matched) => assert_eq!(
+            matched.target,
+            autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+                instance_id: instance_v1.clone(),
+                subobject_id: "title".to_owned(),
+            }
+        ),
+        other => panic!("v1 revision query must remain unique: {other:?}"),
+    }
+    for (revision_id, instance_id, pack) in [
+        (
+            revision_v11.revision_id.clone(),
+            instance_v11.clone(),
+            &registered_v1,
+        ),
+        (
+            revision_v1.revision_id.clone(),
+            instance_v1.clone(),
+            &registered_v11,
+        ),
+    ] {
+        match service.handle(HostRequest::ResolveComponentSemanticTarget(
+            autov_contracts::semantic::ResolveComponentSemanticTargetRequest {
+                query: make_query(revision_id, instance_id, pack, slot_title(), single()),
+            },
+        )) {
+            HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+            other => panic!("cross-revision pack versions must not resolve: {other:?}"),
+        }
+    }
+    match resolve(make_query(
+        revision_v11.revision_id.clone(),
+        instance_v11.clone(),
+        &registered_v11,
+        slot_title(),
+        single(),
+    )) {
+        autov_contracts::semantic::SemanticTargetResolution::Unique(matched) => assert_eq!(
+            matched.target,
+            autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+                instance_id: instance_v11.clone(),
+                subobject_id: "subtitle".to_owned(),
+            }
+        ),
+        other => panic!("v1.1 revision query must resolve the new mapping: {other:?}"),
+    }
+    let role_key = || autov_contracts::semantic::SemanticTargetKey::Role {
+        name: "card-parts".to_owned(),
+    };
+    match service.handle(HostRequest::ResolveComponentSemanticTarget(
+        autov_contracts::semantic::ResolveComponentSemanticTargetRequest {
+            query: make_query(
+                revision_v11.revision_id.clone(),
+                instance_v11.clone(),
+                &registered_v11,
+                role_key(),
+                single(),
+            ),
+        },
+    )) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert_eq!(error.stage.as_deref(), Some("semantic.target"));
+        }
+        other => panic!("multi-target namespace must be ambiguous for Single: {other:?}"),
+    }
+    match resolve(make_query(
+        revision_v11.revision_id.clone(),
+        instance_v11.clone(),
+        &registered_v11,
+        role_key(),
+        autov_contracts::semantic::SemanticTargetSelection::Multiple { max_matches: 2 },
+    )) {
+        autov_contracts::semantic::SemanticTargetResolution::Multiple(matches) => {
+            assert_eq!(matches.len(), 2);
+            assert!(matches.iter().any(|matched| {
+                matched.target
+                    == autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+                        instance_id: instance_v11.clone(),
+                        subobject_id: "title".to_owned(),
+                    }
+            }));
+            assert!(matches.iter().any(|matched| {
+                matched.target
+                    == autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+                        instance_id: instance_v11.clone(),
+                        subobject_id: "subtitle".to_owned(),
+                    }
+            }));
+        }
+        other => panic!("explicit multiple selection must return both targets: {other:?}"),
+    }
+    Ok(())
+}

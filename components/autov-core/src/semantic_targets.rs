@@ -84,13 +84,16 @@ pub fn resolve_component_semantic_target_in_revision(
     within_transaction(uow, |repositories| {
         let query = &request.query;
         query.validate()?;
-        if !matches!(query.scope, SemanticTargetScope::Component { .. }) {
-            return Err(rejected(
-                ErrorCode::ValidationFailed,
-                "trusted component semantic resolution requires component scope",
-                "component_scope_required",
-            ));
-        }
+        let instance_id = match &query.scope {
+            SemanticTargetScope::Component { instance_id } => instance_id,
+            _ => {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "trusted component semantic resolution requires component scope",
+                    "component_scope_required",
+                ));
+            }
+        };
         let revision = repositories
             .revisions()
             .get_revision(&query.revision_id)?
@@ -100,39 +103,36 @@ pub fn resolve_component_semantic_target_in_revision(
                     query.revision_id
                 ))
             })?;
-        let mut declarations = Vec::new();
-        for instance in &revision.composition.components {
-            let pack = repositories
-                .content()
-                .get_component_pack(&instance.pack_id, &instance.pack_version)?
-                .ok_or_else(|| {
-                    CoreError::not_found(format!(
-                        "component pack {}@{} pinned by revision {} is not registered",
-                        instance.pack_id, instance.pack_version, revision.revision_id
-                    ))
-                    .with_stage("semantic.target")
-                })?;
-            if pack.content_hash != instance.pack_hash {
-                return Err(rejected(
-                    ErrorCode::ValidationFailed,
-                    "component instance pack hash does not match the registered pack",
-                    "component_pack_mismatch",
-                ));
-            }
-            let semantic_manifest = pack.manifest.semantic_manifest()?;
-            let binding = ComponentPackInstanceBinding {
-                revision_id: revision.revision_id.clone(),
-                instance_id: instance.instance_id.clone(),
-                component_id: instance.component_id.clone(),
-                pack_id: instance.pack_id.clone(),
-                version: instance.pack_version.clone(),
-                hash: instance.pack_hash.clone(),
-            };
-            declarations.extend(component_semantic_declarations(
-                &semantic_manifest,
-                &binding,
-            )?);
+        let instance = revision.composition.component(instance_id).ok_or_else(|| {
+            not_in_composition("component instance is not in the fixed Composition")
+        })?;
+        let pack = repositories
+            .content()
+            .get_component_pack(&instance.pack_id, &instance.pack_version)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "component pack {}@{} pinned by revision {} is not registered",
+                    instance.pack_id, instance.pack_version, revision.revision_id
+                ))
+                .with_stage("semantic.target")
+            })?;
+        if pack.content_hash != instance.pack_hash {
+            return Err(rejected(
+                ErrorCode::ValidationFailed,
+                "component instance pack hash does not match the registered pack",
+                "component_pack_mismatch",
+            ));
         }
+        let semantic_manifest = pack.manifest.semantic_manifest()?;
+        let binding = ComponentPackInstanceBinding {
+            revision_id: revision.revision_id.clone(),
+            instance_id: instance.instance_id.clone(),
+            component_id: instance.component_id.clone(),
+            pack_id: instance.pack_id.clone(),
+            version: instance.pack_version.clone(),
+            hash: instance.pack_hash.clone(),
+        };
+        let declarations = component_semantic_declarations(&semantic_manifest, &binding)?;
         resolve_semantic_target_in_composition(&revision.composition, query, &declarations)
     })
 }
