@@ -96,6 +96,26 @@ fn tool_gateway_requires_a_running_agent_run_for_agent_tool_calls() {
         arguments: serde_json::json!({ "job_id": "job-gateway" }),
     };
     assert!(authorize_agent_tool_call(&get_job, &run).is_ok());
+    let approval_call = McpToolCall {
+        name: "create_local_import_plan".to_owned(),
+        arguments: serde_json::json!({
+            "source_path": "C:/tmp/gateway-probe.mp4",
+            "purpose": "import_for_editing",
+            "access_right_confirmed": true,
+            "use_right_confirmed": true,
+            "declarant": "agent",
+            "max_bytes": 10000000,
+            "acquired_at_ms": 1000
+        }),
+    };
+    let error = authorize_agent_tool_call(&approval_call, &run)
+        .expect_err("a running agent must not issue approval requests");
+    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+    assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("trusted local approval channel")));
     run.interrupt(1_100).expect("interrupt run");
     let error =
         authorize_agent_tool_call(&get_job, &run).expect_err("interrupted run must not call tools");
