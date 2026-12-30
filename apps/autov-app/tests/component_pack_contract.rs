@@ -449,6 +449,112 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
 }
 
 #[test]
+fn agent_tool_gateway_cannot_override_manual_scene_duration_lock(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("gateway-manual-lock")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("gateway-locked-scene")?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "gateway-lock-add-scene",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+        ],
+    )?;
+    let lock = autov_contracts::composition::ManualLock {
+        scene_id: scene_id.clone(),
+        layer_id: None,
+        component_instance_id: None,
+        slot_name: None,
+        subobject_id: None,
+        override_property: None,
+        property: autov_contracts::composition::LockedProperty::Duration,
+    };
+    let locked = apply_commands(
+        &service,
+        &project_id,
+        &applied.revision_id,
+        "gateway-lock-duration",
+        vec![CompositionCommand::AddManualLock { lock }],
+    )?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-gateway-lock".to_owned(),
+        project_id.clone(),
+        locked.revision_id.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
+        HostResponse::AgentRun(Some(saved)) => assert_eq!(saved, run),
+        other => panic!("create AgentRun for lock gateway failed: {other:?}"),
+    }
+    let blocked_request = autov_contracts::project::ApplyCommandsRequest {
+        project_id: project_id.clone(),
+        base_revision_id: locked.revision_id.clone(),
+        idempotency_key: "gateway-blocked-duration".to_owned(),
+        commands: vec![CompositionCommand::SetSceneDuration {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(2, 1, 1)?,
+        }],
+        actor: "agent".to_owned(),
+    };
+    let call = autov_contracts::mcp::McpToolCall {
+        name: "apply_commands".to_owned(),
+        arguments: serde_json::to_value(&blocked_request)?,
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-gateway-lock".to_owned(),
+        call,
+    }) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert!(
+                error.message.contains("manually locked"),
+                "expected manual lock rejection, got {error:?}"
+            );
+        }
+        other => panic!("manual lock must reject the agent tool call: {other:?}"),
+    }
+    assert_eq!(project_head(&service, &project_id), locked.revision_id);
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-gateway-lock".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(loaded.usage.steps, 1);
+            assert_eq!(loaded.usage.consecutive_failures, 1);
+            assert_eq!(loaded.tool_calls.len(), 1);
+            assert_eq!(loaded.tool_calls[0].tool_name, "apply_commands");
+            assert!(!loaded.tool_calls[0].succeeded);
+            assert_eq!(
+                loaded.tool_calls[0].error_code.as_deref(),
+                Some("validation_failed")
+            );
+        }
+        other => panic!("get AgentRun after locked tool call failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
 fn get_experience_statistics_host_api_derives_real_evidence(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("experience-statistics-host")?;
