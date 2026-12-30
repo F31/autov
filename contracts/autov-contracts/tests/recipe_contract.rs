@@ -2,8 +2,8 @@ use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::ids::{PackId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::recipe::{
     RecipeCandidateQuery, RecipeComponentPin, RecipeManifest, RecipeOptionalBranch,
-    RecipeProposalRequest, RecipeScene, RecipeSelectionRequest, RecipeSlotAssignment,
-    RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
+    RecipePlanRequest, RecipeProposalRequest, RecipeScene, RecipeSelectionRequest,
+    RecipeSlotAssignment, RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
 };
 use autov_contracts::time::RationalTime;
 use std::collections::BTreeSet;
@@ -228,4 +228,37 @@ fn recipe_selection_request_validates_actor_and_candidate_query() {
     let mut duplicate_input = request;
     duplicate_input.available_inputs.push("script".to_owned());
     assert!(duplicate_input.validate().is_err());
+}
+
+#[test]
+fn recipe_plan_request_validates_actor_query_and_assignments() {
+    let assignment = RecipeSlotAssignment {
+        pack_id: PackId::new("pack-card").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        },
+    };
+    let request = RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+        project_id: ProjectId::new("recipe-plan-project").expect("project"),
+        actor_id: "planner".to_owned(),
+        base_revision_id: RevisionId::new("recipe-plan-base").expect("revision"),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: vec![assignment.clone()],
+    };
+    request.validate().expect("valid recipe plan request");
+    let mut no_actor = request.clone();
+    no_actor.actor_id.clear();
+    assert!(no_actor.validate().is_err());
+    let mut no_tags = request.clone();
+    no_tags.scenario_tags.clear();
+    assert!(no_tags.validate().is_err());
+    let mut duplicate = request;
+    duplicate.slot_assignments.push(assignment);
+    assert!(duplicate.validate().is_err());
 }

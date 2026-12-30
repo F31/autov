@@ -1674,6 +1674,14 @@ impl HostService {
                     recipe_planner::select_recipe(&mut uow, &request)?,
                 ))
             }
+            HostRequest::PlanRecipe(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::RecipePlan(recipe_planner::plan_recipe(
+                    &mut uow,
+                    &request,
+                    SystemClock.now_ms(),
+                )?))
+            }
             HostRequest::ResolveRecipeSlots(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::RecipeSlotResolution(

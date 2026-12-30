@@ -6508,3 +6508,276 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
     }
     Ok(())
 }
+
+#[test]
+fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("recipe-plan-chain")?;
+    let service = service(&workspace);
+    let card_path = write_manifest(&workspace, "recipe-plan-card-pack.json", &manifest());
+    let card_pack = register_pack(
+        &service,
+        &card_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let mut model_manifest = manifest();
+    model_manifest.pack_id = PackId::new("pack-plan-model")?;
+    model_manifest.allowed_features = BTreeSet::from(["3d".to_owned()]);
+    model_manifest.components[0].component_id = "model".to_owned();
+    model_manifest.components[0].required_features = BTreeSet::from(["3d".to_owned()]);
+    let model_path = write_manifest(&workspace, "recipe-plan-model-pack.json", &model_manifest);
+    let model_pack = register_pack(
+        &service,
+        &model_path,
+        "review:pack-plan-model@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let card_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-card")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    };
+    let model_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-plan-model")?,
+        version: "1.0.0".to_owned(),
+        component_id: "model".to_owned(),
+    };
+    let make_recipe = |recipe_id: &str,
+                       pin: &autov_contracts::recipe::RecipeComponentPin,
+                       allowed_features: BTreeSet<String>|
+     -> autov_contracts::recipe::RecipeManifest {
+        autov_contracts::recipe::RecipeManifest {
+            schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+            recipe_id: recipe_id.to_owned(),
+            version: "1.0.0".to_owned(),
+            title: format!("{recipe_id} title"),
+            summary: format!("{recipe_id} summary"),
+            scenario_tags: vec!["training".to_owned()],
+            required_inputs: vec!["script".to_owned()],
+            allowed_features,
+            components: vec![pin.clone()],
+            scenes: vec![autov_contracts::recipe::RecipeScene {
+                scene_key: "intro".to_owned(),
+                duration: RationalTime::from_seconds(3),
+                components: vec![pin.clone()],
+            }],
+            optional_branches: Vec::new(),
+        }
+    };
+    let card_recipe = make_recipe(
+        "recipe.plan.alpha",
+        &card_pin,
+        BTreeSet::from(["2d".to_owned()]),
+    );
+    let model_recipe = make_recipe(
+        "recipe.plan.beta",
+        &model_pin,
+        BTreeSet::from(["3d".to_owned()]),
+    );
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let card_recipe_document = autov_core::pack_documents::register_recipe(
+        &mut uow,
+        &card_recipe,
+        "review:recipe-plan-alpha@1",
+        1_000,
+    )?;
+    let model_recipe_document = autov_core::pack_documents::register_recipe(
+        &mut uow,
+        &model_recipe,
+        "review:recipe-plan-beta@1",
+        2_000,
+    )?;
+    drop(uow);
+    let card_assignment = autov_contracts::recipe::RecipeSlotAssignment {
+        pack_id: card_pin.pack_id.clone(),
+        version: card_pin.version.clone(),
+        component_id: card_pin.component_id.clone(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Card plan".to_owned(),
+        },
+    };
+    let model_assignment = autov_contracts::recipe::RecipeSlotAssignment {
+        pack_id: model_pin.pack_id.clone(),
+        version: model_pin.version.clone(),
+        component_id: model_pin.component_id.clone(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Model plan".to_owned(),
+        },
+    };
+    let make_request = |actor: &str| autov_contracts::recipe::RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+        project_id: project_id.clone(),
+        actor_id: actor.to_owned(),
+        base_revision_id: initial_revision.clone(),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned(), "3d".to_owned()]),
+        slot_assignments: vec![card_assignment.clone(), model_assignment.clone()],
+    };
+    let plan_recipe = |request: autov_contracts::recipe::RecipePlanRequest| match service
+        .handle(HostRequest::PlanRecipe(request))
+    {
+        HostResponse::RecipePlan(outcome) => outcome,
+        other => panic!("plan recipe failed: {other:?}"),
+    };
+    let alpha = plan_recipe(make_request("planner"));
+    assert_eq!(
+        alpha
+            .selection
+            .selected
+            .as_ref()
+            .map(|candidate| candidate.manifest.recipe_id.as_str()),
+        Some("recipe.plan.alpha")
+    );
+    assert_eq!(alpha.selection.preferred_recipe_id, None);
+    assert!(!alpha.selection.preference_applied);
+    assert_eq!(alpha.selection.candidates.len(), 2);
+    let alpha_slots = alpha
+        .slot_resolution
+        .as_ref()
+        .ok_or("selected alpha recipe must resolve slots")?;
+    assert!(alpha_slots.ready);
+    assert_eq!(alpha_slots.components.len(), 1);
+    assert_eq!(
+        alpha_slots.components[0].component.pack_id,
+        card_pin.pack_id
+    );
+    assert_eq!(
+        alpha_slots.components[0].slot_values.get("headline"),
+        Some(&ComponentSlotValue::Text {
+            text: "Card plan".to_owned(),
+        })
+    );
+    let alpha_proposal = alpha
+        .proposal
+        .as_ref()
+        .ok_or("ready alpha recipe must preview a proposal")?;
+    assert_eq!(alpha_proposal.recipe_id, "recipe.plan.alpha");
+    assert_eq!(
+        alpha_proposal.recipe_hash,
+        card_recipe_document.content_hash
+    );
+    assert_eq!(alpha_proposal.commands.len(), 3);
+    match &alpha_proposal.commands[2] {
+        CompositionCommand::InstantiateComponent { instance } => {
+            assert_eq!(instance.pack_id, card_pin.pack_id);
+            assert_eq!(instance.pack_hash, card_pack.content_hash);
+            assert_eq!(
+                instance.slot_values.get("headline"),
+                Some(&ComponentSlotValue::Text {
+                    text: "Card plan".to_owned(),
+                })
+            );
+        }
+        other => panic!("alpha plan must instantiate the card component: {other:?}"),
+    }
+    match service.handle(HostRequest::SaveUserPreference(
+        autov_contracts::settings::SaveUserPreferenceRequest {
+            preference_id: "pref-recipe-plan".to_owned(),
+            actor_id: "planner".to_owned(),
+            key: autov_contracts::recipe::PREFERRED_RECIPE_PREFERENCE_KEY.to_owned(),
+            value: "recipe.plan.beta".to_owned(),
+            enabled: true,
+        },
+    )) {
+        HostResponse::UserPreference(_) => {}
+        other => panic!("save plan preference failed: {other:?}"),
+    }
+    let beta = plan_recipe(make_request("planner"));
+    assert_eq!(
+        beta.selection
+            .selected
+            .as_ref()
+            .map(|candidate| candidate.manifest.recipe_id.as_str()),
+        Some("recipe.plan.beta")
+    );
+    assert_eq!(
+        beta.selection.preferred_recipe_id.as_deref(),
+        Some("recipe.plan.beta")
+    );
+    assert!(beta.selection.preference_applied);
+    let beta_slots = beta
+        .slot_resolution
+        .as_ref()
+        .ok_or("selected beta recipe must resolve slots")?;
+    assert!(beta_slots.ready);
+    assert_eq!(beta_slots.components.len(), 1);
+    assert_eq!(
+        beta_slots.components[0].component.pack_id,
+        model_pin.pack_id
+    );
+    assert_eq!(
+        beta_slots.components[0].slot_values.get("headline"),
+        Some(&ComponentSlotValue::Text {
+            text: "Model plan".to_owned(),
+        })
+    );
+    let beta_proposal = beta
+        .proposal
+        .as_ref()
+        .ok_or("ready beta recipe must preview a proposal")?;
+    assert_eq!(beta_proposal.recipe_id, "recipe.plan.beta");
+    assert_eq!(
+        beta_proposal.recipe_hash,
+        model_recipe_document.content_hash
+    );
+    assert_eq!(beta_proposal.commands.len(), 3);
+    match &beta_proposal.commands[2] {
+        CompositionCommand::InstantiateComponent { instance } => {
+            assert_eq!(instance.pack_id, model_pin.pack_id);
+            assert_eq!(instance.pack_hash, model_pack.content_hash);
+            assert_eq!(
+                instance.slot_values.get("headline"),
+                Some(&ComponentSlotValue::Text {
+                    text: "Model plan".to_owned(),
+                })
+            );
+        }
+        other => panic!("beta plan must instantiate the model component: {other:?}"),
+    }
+    let mut missing_slots = make_request("planner");
+    missing_slots.slot_assignments.clear();
+    let missing = plan_recipe(missing_slots);
+    assert_eq!(
+        missing
+            .selection
+            .selected
+            .as_ref()
+            .map(|candidate| candidate.manifest.recipe_id.as_str()),
+        Some("recipe.plan.beta")
+    );
+    let missing_resolution = missing
+        .slot_resolution
+        .as_ref()
+        .ok_or("selected beta recipe must report missing slots")?;
+    assert!(!missing_resolution.ready);
+    assert_eq!(
+        missing_resolution.components[0].missing_required_slots,
+        vec!["headline"]
+    );
+    assert!(missing.proposal.is_none());
+    let mut missing_inputs = make_request("planner");
+    missing_inputs.available_inputs.clear();
+    let no_ready = plan_recipe(missing_inputs);
+    assert!(no_ready.selection.selected.is_none());
+    assert!(no_ready.slot_resolution.is_none());
+    assert!(no_ready.proposal.is_none());
+    assert_eq!(no_ready.selection.candidates.len(), 2);
+    assert!(no_ready
+        .selection
+        .candidates
+        .iter()
+        .all(|candidate| candidate.missing_inputs == vec!["script"]));
+    let mut unknown = make_request("planner");
+    unknown.scenario_tags = vec!["unknown".to_owned()];
+    let unknown_outcome = plan_recipe(unknown);
+    assert!(unknown_outcome.selection.selected.is_none());
+    assert!(unknown_outcome.selection.candidates.is_empty());
+    assert!(unknown_outcome.slot_resolution.is_none());
+    assert!(unknown_outcome.proposal.is_none());
+    Ok(())
+}

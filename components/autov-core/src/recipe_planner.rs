@@ -24,8 +24,9 @@ use autov_contracts::project::CompositionCommand;
 use autov_contracts::proposal::PreviewChangeRequest;
 use autov_contracts::recipe::{
     RecipeCandidate, RecipeCandidateQuery, RecipeComponentSlotBinding, RecipeManifest,
-    RecipeProposalPreview, RecipeProposalRequest, RecipeSelection, RecipeSelectionRequest,
-    RecipeSlotResolution, RecipeSlotResolutionRequest, PREFERRED_RECIPE_PREFERENCE_KEY,
+    RecipePlanOutcome, RecipePlanRequest, RecipeProposalPreview, RecipeProposalRequest,
+    RecipeSelection, RecipeSelectionRequest, RecipeSlotResolution, RecipeSlotResolutionRequest,
+    PREFERRED_RECIPE_PREFERENCE_KEY,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -188,6 +189,84 @@ pub fn select_recipe(
         preferred_recipe_id,
         preference_applied,
         candidates,
+    })
+}
+
+/// Runs M1 planning for one goal query: selects a ready recipe, resolves that
+/// recipe's slots, and only when ready previews the fixed-topology proposal.
+///
+/// Slot assignments targeting component pins not used by the selected recipe
+/// are ignored so the same assignment pool can serve competing candidates.
+/// No proposal is created while a recipe candidate or required slot gap
+/// remains; the structured selection/slot result is returned instead.
+pub fn plan_recipe(
+    uow: &mut dyn UnitOfWork,
+    request: &RecipePlanRequest,
+    now_ms: i64,
+) -> CoreResult<RecipePlanOutcome> {
+    request.validate()?;
+    let selection = select_recipe(
+        uow,
+        &RecipeSelectionRequest {
+            actor_id: request.actor_id.clone(),
+            scenario_tags: request.scenario_tags.clone(),
+            available_inputs: request.available_inputs.clone(),
+            available_features: request.available_features.clone(),
+        },
+    )?;
+    let Some(selected) = selection.selected.clone() else {
+        return Ok(RecipePlanOutcome {
+            selection,
+            slot_resolution: None,
+            proposal: None,
+        });
+    };
+    let recipe_id = selected.manifest.recipe_id.clone();
+    let recipe_version = selected.manifest.version.clone();
+    let assignments = request
+        .slot_assignments
+        .iter()
+        .filter(|assignment| {
+            selected.manifest.components.iter().any(|pin| {
+                pin.pack_id == assignment.pack_id
+                    && pin.version == assignment.version
+                    && pin.component_id == assignment.component_id
+            })
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    let slot_resolution = resolve_recipe_slots(
+        uow,
+        &RecipeSlotResolutionRequest {
+            recipe_id: recipe_id.clone(),
+            version: recipe_version.clone(),
+            assignments: assignments.clone(),
+        },
+    )?;
+    if !slot_resolution.ready {
+        return Ok(RecipePlanOutcome {
+            selection,
+            slot_resolution: Some(slot_resolution),
+            proposal: None,
+        });
+    }
+    let proposal = preview_recipe_proposal(
+        uow,
+        &RecipeProposalRequest {
+            workspace_id: request.workspace_id.clone(),
+            project_id: request.project_id.clone(),
+            actor_id: request.actor_id.clone(),
+            base_revision_id: request.base_revision_id.clone(),
+            recipe_id,
+            recipe_version,
+            slot_assignments: assignments,
+        },
+        now_ms,
+    )?;
+    Ok(RecipePlanOutcome {
+        selection,
+        slot_resolution: Some(slot_resolution),
+        proposal: Some(proposal),
     })
 }
 

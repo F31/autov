@@ -523,6 +523,28 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["actor_id", "scenario_tags", "available_inputs", "available_features"]
         }),
+        "plan_recipe" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "base_revision_id": {"type": "string"},
+                "scenario_tags": {"type": "array", "items": {"type": "string"}},
+                "available_inputs": {"type": "array", "items": {"type": "string"}},
+                "available_features": {"type": "array", "items": {"type": "string"}},
+                "slot_assignments": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": [
+                "workspace_id",
+                "project_id",
+                "actor_id",
+                "base_revision_id",
+                "scenario_tags",
+                "available_inputs",
+                "available_features"
+            ]
+        }),
         "resolve_recipe_slots" => json!({
             "type": "object",
             "properties": {
@@ -723,7 +745,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 45);
+        assert_eq!(tools.len(), 46);
         assert!(tools
             .iter()
             .all(|tool| tool["inputSchema"]["type"] == "object"));

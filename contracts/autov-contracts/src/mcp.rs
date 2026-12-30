@@ -145,6 +145,9 @@ impl McpToolCall {
             "select_recipe" => Ok(HostRequest::SelectRecipe(
                 self.arguments::<crate::recipe::RecipeSelectionRequest>()?,
             )),
+            "plan_recipe" => Ok(HostRequest::PlanRecipe(
+                self.arguments::<crate::recipe::RecipePlanRequest>()?,
+            )),
             "resolve_recipe_slots" => Ok(HostRequest::ResolveRecipeSlots(
                 self.arguments::<crate::recipe::RecipeSlotResolutionRequest>()?,
             )),
@@ -520,6 +523,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             "select_recipe",
             "Select one ready reviewed recipe using fixed ordering and explicit actor preference",
             false,
+            false,
+        ),
+        tool(
+            "plan_recipe",
+            "Select a ready recipe, resolve slots and preview a fixed-topology proposal only when ready",
+            true,
             false,
         ),
         tool(

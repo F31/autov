@@ -149,6 +149,48 @@ pub struct RecipeSelection {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct RecipePlanRequest {
+    pub workspace_id: WorkspaceId,
+    pub project_id: ProjectId,
+    pub actor_id: String,
+    pub base_revision_id: RevisionId,
+    pub scenario_tags: Vec<String>,
+    pub available_inputs: Vec<String>,
+    pub available_features: BTreeSet<String>,
+    #[serde(default)]
+    pub slot_assignments: Vec<RecipeSlotAssignment>,
+}
+
+impl RecipePlanRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.actor_id.trim().is_empty() {
+            return Err(CoreError::validation("recipe plan actor must not be empty"));
+        }
+        RecipeCandidateQuery {
+            scenario_tags: self.scenario_tags.clone(),
+            available_inputs: self.available_inputs.clone(),
+            available_features: self.available_features.clone(),
+        }
+        .validate()?;
+        RecipeSlotResolutionRequest {
+            recipe_id: "pending-recipe".to_owned(),
+            version: "pending-version".to_owned(),
+            assignments: self.slot_assignments.clone(),
+        }
+        .validate()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipePlanOutcome {
+    pub selection: RecipeSelection,
+    pub slot_resolution: Option<RecipeSlotResolution>,
+    pub proposal: Option<RecipeProposalPreview>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecipeSlotAssignment {
     pub pack_id: PackId,
     pub version: String,

@@ -139,7 +139,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        45
+        46
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -182,6 +182,14 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .expect("select_recipe tool");
     assert!(recipe_selection_tool["inputSchema"]["properties"]["actor_id"].is_object());
     assert!(recipe_selection_tool["inputSchema"]["properties"]["scenario_tags"].is_object());
+    let recipe_plan_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "plan_recipe")
+        .expect("plan_recipe tool");
+    assert!(recipe_plan_tool["inputSchema"]["properties"]["base_revision_id"].is_object());
+    assert!(recipe_plan_tool["inputSchema"]["properties"]["slot_assignments"].is_object());
     let recipe_proposal_tool = responses[1]["result"]["tools"]
         .as_array()
         .expect("tools array")
