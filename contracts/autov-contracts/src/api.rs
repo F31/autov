@@ -514,6 +514,7 @@ pub enum HostRequest {
         run_id: String,
     },
     UpdateAgentRun(Box<crate::agent_run::AgentRunRecord>),
+    RecordAgentRunStep(crate::agent_run::AgentRunStepRequest),
     ListProjectAgentRuns {
         project_id: ProjectId,
     },
@@ -684,6 +685,7 @@ pub enum HostResponse {
     AgentRun(Option<crate::agent_run::AgentRunRecord>),
     AgentRuns(Vec<crate::agent_run::AgentRunRecord>),
     AgentRunInterrupted(crate::agent_run::AgentRunInterruptOutcome),
+    AgentRunStep(crate::agent_run::AgentRunRecord),
     SemanticTarget(crate::semantic::SemanticTargetResolution),
     JobObservation(crate::observation::CompactObservation),
     AcceptanceObservation(crate::observation::CompactObservation),

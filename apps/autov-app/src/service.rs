@@ -1343,6 +1343,16 @@ impl HostService {
                     autov_core::agent_run::update_agent_run(&mut uow, &run)?,
                 )))
             }
+            HostRequest::RecordAgentRunStep(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::AgentRunStep(
+                    autov_core::agent_run::record_agent_run_step(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
             HostRequest::ListProjectAgentRuns { project_id } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::AgentRuns(

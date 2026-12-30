@@ -529,6 +529,24 @@ fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn
         ),
         other => panic!("resume AgentRun Host API failed: {other:?}"),
     }
+    match service.handle(HostRequest::RecordAgentRunStep(
+        autov_contracts::agent_run::AgentRunStepRequest {
+            run_id: "run-host-1".to_owned(),
+            succeeded: false,
+            elapsed_delta_ms: 10,
+            cost_delta_units: 1,
+        },
+    )) {
+        HostResponse::AgentRunStep(stepped) => {
+            assert_eq!(stepped.usage.steps, 2);
+            assert_eq!(stepped.usage.consecutive_failures, 1);
+            assert_eq!(
+                stepped.status,
+                autov_contracts::agent_run::AgentRunStatus::Running
+            );
+        }
+        other => panic!("record AgentRunStep Host API failed: {other:?}"),
+    }
     match service.handle(HostRequest::CancelAgentRun {
         run_id: "run-host-1".to_owned(),
     }) {

@@ -83,6 +83,17 @@ pub struct AgentRunRecord {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct AgentRunStepRequest {
+    pub run_id: String,
+    pub succeeded: bool,
+    #[serde(default)]
+    pub elapsed_delta_ms: u64,
+    #[serde(default)]
+    pub cost_delta_units: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentRunRecovery {
     pub must_reload_current_revision: bool,
     pub must_reload_authorization: bool,
