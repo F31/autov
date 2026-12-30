@@ -30,6 +30,7 @@ pub mod editability;
 pub mod editor;
 pub mod error;
 pub mod events;
+pub mod experience;
 pub mod export_binding;
 pub mod ids;
 pub mod illustration;

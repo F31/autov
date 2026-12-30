@@ -22,6 +22,7 @@ pub mod delivery_profile;
 pub mod draft;
 pub mod editor;
 pub mod events;
+pub mod experience;
 pub mod export_binding;
 pub mod host_skills;
 pub mod ids;

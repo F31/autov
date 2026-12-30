@@ -1439,6 +1439,326 @@ fn agent_tool_gateway_reloads_project_revision_and_authorized_jobs(
 }
 
 #[test]
+fn experience_statistics_are_derived_from_real_jobs_records_and_acceptance(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("experience-statistics")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("experience-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let plan = production_plan(&mut uow, &project_id, &dir)?;
+    let head_revision = get_project(&mut uow, &project_id)?
+        .ok_or("project missing")?
+        .head_revision_id;
+    let other_project_id = ProjectId::new("experience-other-project")?;
+    create_project(
+        &mut uow,
+        &CreateProjectRequest {
+            workspace_id: workspace_id(),
+            project_id: Some(other_project_id.clone()),
+            name: "Other experience project".to_owned(),
+            goal: VideoGoalSpec::new("Other experience project"),
+            initial_composition: None,
+            actor: "test".to_owned(),
+        },
+        1_000,
+    )?;
+    let states = [
+        (
+            "experience-job-succeeded",
+            autov_contracts::job::JobState::Succeeded,
+        ),
+        (
+            "experience-job-failed",
+            autov_contracts::job::JobState::Failed,
+        ),
+        (
+            "experience-job-cancelled",
+            autov_contracts::job::JobState::Cancelled,
+        ),
+        (
+            "experience-job-running",
+            autov_contracts::job::JobState::Running,
+        ),
+    ];
+    let mut jobs = Vec::new();
+    for (index, (id, state)) in states.into_iter().enumerate() {
+        jobs.push(autov_contracts::job::Job {
+            job_id: autov_contracts::ids::JobId::new(id)?,
+            plan_id: plan.plan_id.clone(),
+            plan_hash: plan.canonical_plan_hash.clone(),
+            kind: autov_contracts::job::JobKind::Production,
+            state,
+            progress: autov_contracts::job::JobProgress::default(),
+            cancel_requested: false,
+            aggregate_version: 1,
+            created_at_ms: 3_000 + index as i64,
+            updated_at_ms: 3_000 + index as i64,
+            terminal_reason: state
+                .is_terminal()
+                .then(|| format!("experience-state-{state:?}")),
+        });
+    }
+    let record = |job_id: &autov_contracts::ids::JobId,
+                  node: &str,
+                  provider: &str,
+                  cache_hit: bool,
+                  cost_unknown: bool,
+                  cache_undeclared: bool|
+     -> Result<autov_contracts::job::ExecutionRecord, Box<dyn std::error::Error>> {
+        Ok(autov_contracts::job::ExecutionRecord {
+            job_id: job_id.clone(),
+            plan_hash: plan.canonical_plan_hash.clone(),
+            node_id: autov_contracts::ids::NodeId::new(node)?,
+            attempt_no: 1,
+            lease_epoch: 1,
+            actual_provider: provider.to_owned(),
+            actual_route: "local".to_owned(),
+            actual_cache_hit: cache_hit,
+            input_output_hashes: vec![ContentHash::from_bytes(node.as_bytes())],
+            actual_duration_ms: Some(100),
+            resource_use: None,
+            billed_or_unknown_cost: if cost_unknown { -1 } else { 0 },
+            cost_unknown,
+            diagnostic_refs: Vec::new(),
+            observed_dependencies: Vec::new(),
+            cache_undeclared,
+        })
+    };
+    let records = [
+        record(
+            &jobs[0].job_id,
+            "exp-node-a1",
+            "provider-a",
+            true,
+            true,
+            false,
+        )?,
+        record(
+            &jobs[0].job_id,
+            "exp-node-b1",
+            "provider-b",
+            false,
+            false,
+            false,
+        )?,
+        record(
+            &jobs[1].job_id,
+            "exp-node-a2",
+            "provider-a",
+            false,
+            false,
+            true,
+        )?,
+    ];
+    let output = |id: &str, satisfied: bool| {
+        Ok::<_, Box<dyn std::error::Error>>(autov_contracts::delivery::RequiredOutput {
+            node_id: autov_contracts::ids::NodeId::new(id)?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            satisfied,
+            artifacts: Vec::new(),
+        })
+    };
+    let accepted_id = autov_contracts::ids::AcceptanceId::new("experience-acceptance-accepted")?;
+    let accepted_report = autov_contracts::delivery::AcceptanceReport {
+        acceptance_id: accepted_id.clone(),
+        job_id: jobs[0].job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: Some(head_revision.clone()),
+        goal: Some(VideoGoalSpec::new("Experience accepted")),
+        required_outputs: vec![output("experience-output-accepted", true)?],
+        technical_status: autov_contracts::delivery::TechnicalStatus::Passed,
+        policy_status: autov_contracts::delivery::PolicyStatus::NotRequired,
+        review_status: autov_contracts::delivery::ReviewStatus::Accepted,
+        delivery_status: autov_contracts::delivery::DeliveryStatus::Accepted,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: vec![ContentHash::from_bytes(b"experience-accepted-evidence")],
+        review: Some(autov_contracts::delivery::ReviewRecord {
+            review_id: autov_contracts::ids::ReviewId::new("experience-review-1")?,
+            acceptance_id: accepted_id,
+            decision: autov_contracts::delivery::ReviewDecision::Accept,
+            actor: "reviewer".to_owned(),
+            note: None,
+            reviewed_at_ms: 2_500,
+        }),
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+    };
+    let blocked_report = autov_contracts::delivery::AcceptanceReport {
+        acceptance_id: autov_contracts::ids::AcceptanceId::new("experience-acceptance-blocked")?,
+        job_id: jobs[1].job_id.clone(),
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: Some(head_revision),
+        goal: Some(VideoGoalSpec::new("Experience blocked")),
+        required_outputs: vec![output("experience-output-blocked", false)?],
+        technical_status: autov_contracts::delivery::TechnicalStatus::Failed,
+        policy_status: autov_contracts::delivery::PolicyStatus::Missing,
+        review_status: autov_contracts::delivery::ReviewStatus::Pending,
+        delivery_status: autov_contracts::delivery::DeliveryStatus::Blocked,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs: vec![ContentHash::from_bytes(b"experience-blocked-evidence")],
+        review: None,
+        created_at_ms: 2_000,
+        updated_at_ms: 2_001,
+    };
+    let entry =
+        |id: &str,
+         kind: autov_contracts::content::KnowledgeKind,
+         scope: autov_contracts::content::KnowledgeScope,
+         project: Option<ProjectId>,
+         status: autov_contracts::content::KnowledgeStatus|
+         -> Result<autov_contracts::content::KnowledgeEntry, Box<dyn std::error::Error>> {
+            Ok(autov_contracts::content::KnowledgeEntry {
+                knowledge_id: autov_contracts::ids::KnowledgeEntryId::new(id)?,
+                kind,
+                scope,
+                project_id: project,
+                source_ref: format!("source-{id}"),
+                source_hash: ContentHash::from_bytes(id.as_bytes()),
+                locator: "section-1".to_owned(),
+                version: 1,
+                status,
+                trust_tier: if status == autov_contracts::content::KnowledgeStatus::Reviewed {
+                    autov_contracts::content::KnowledgeTrustTier::T2
+                } else {
+                    autov_contracts::content::KnowledgeTrustTier::T0
+                },
+                applicability: autov_contracts::content::KnowledgeApplicability::default(),
+                rights_ref: "internal-reviewed".to_owned(),
+                review_ref: Some("review-1".to_owned()),
+                title: format!("title-{id}"),
+                body: format!("body-{id}"),
+                tags: Vec::new(),
+                keywords: Vec::new(),
+                created_at_ms: 1_000,
+                updated_at_ms: 1_000,
+            })
+        };
+    let reviewed_playbook = entry(
+        "experience_playbook_project",
+        autov_contracts::content::KnowledgeKind::ToolPlaybook,
+        autov_contracts::content::KnowledgeScope::Project,
+        Some(project_id.clone()),
+        autov_contracts::content::KnowledgeStatus::Reviewed,
+    )?;
+    let reviewed_case = entry(
+        "experience_case_workspace",
+        autov_contracts::content::KnowledgeKind::Experience,
+        autov_contracts::content::KnowledgeScope::Workspace,
+        None,
+        autov_contracts::content::KnowledgeStatus::Reviewed,
+    )?;
+    let candidate_playbook = entry(
+        "experience_candidate_project",
+        autov_contracts::content::KnowledgeKind::ToolPlaybook,
+        autov_contracts::content::KnowledgeScope::Project,
+        Some(project_id.clone()),
+        autov_contracts::content::KnowledgeStatus::Candidate,
+    )?;
+    let domain_fact = entry(
+        "experience_domain_project",
+        autov_contracts::content::KnowledgeKind::DomainFact,
+        autov_contracts::content::KnowledgeScope::Project,
+        Some(project_id.clone()),
+        autov_contracts::content::KnowledgeStatus::Reviewed,
+    )?;
+    let other_project_case = entry(
+        "experience_case_other_project",
+        autov_contracts::content::KnowledgeKind::Experience,
+        autov_contracts::content::KnowledgeScope::Project,
+        Some(other_project_id),
+        autov_contracts::content::KnowledgeStatus::Reviewed,
+    )?;
+    uow.transaction(&mut |repositories| {
+        for job in &jobs {
+            repositories.jobs().insert_job(job)?;
+        }
+        for record in &records {
+            repositories
+                .execution_records()
+                .insert_execution_record(record, 4_000)?;
+        }
+        repositories
+            .delivery()
+            .insert_acceptance_report(&accepted_report)?;
+        repositories
+            .delivery()
+            .insert_acceptance_report(&blocked_report)?;
+        for entry in [
+            &reviewed_playbook,
+            &reviewed_case,
+            &candidate_playbook,
+            &domain_fact,
+            &other_project_case,
+        ] {
+            repositories.content().insert_knowledge_entry(entry)?;
+        }
+        Ok(())
+    })?;
+    let statistics = autov_core::experience::derive_experience_statistics(
+        &mut uow,
+        &autov_contracts::experience::ExperienceStatisticsRequest {
+            project_id: project_id.clone(),
+        },
+    )?;
+    assert_eq!(statistics.project_id, project_id);
+    assert_eq!(statistics.total_jobs, 4);
+    assert_eq!(statistics.succeeded_jobs, 1);
+    assert_eq!(statistics.failed_jobs, 1);
+    assert_eq!(statistics.cancelled_jobs, 1);
+    assert_eq!(statistics.other_jobs, 1);
+    assert_eq!(statistics.job_ids.len(), 4);
+    assert_eq!(statistics.execution_records, 3);
+    assert_eq!(statistics.providers.len(), 2);
+    let provider_a = statistics
+        .providers
+        .iter()
+        .find(|provider| provider.provider_id == "provider-a")
+        .expect("provider-a stats");
+    assert_eq!(provider_a.execution_records, 2);
+    assert_eq!(provider_a.cache_hits, 1);
+    assert_eq!(provider_a.cost_unknown_records, 1);
+    assert_eq!(provider_a.cache_undeclared_records, 1);
+    let provider_b = statistics
+        .providers
+        .iter()
+        .find(|provider| provider.provider_id == "provider-b")
+        .expect("provider-b stats");
+    assert_eq!(provider_b.execution_records, 1);
+    assert_eq!(provider_b.cache_hits, 0);
+    assert_eq!(statistics.acceptance_reports, 2);
+    assert_eq!(statistics.accepted_reports, 1);
+    assert_eq!(statistics.ready_for_review_reports, 0);
+    assert_eq!(statistics.blocked_reports, 1);
+    assert_eq!(statistics.reviewed_experience.len(), 2);
+    let reviewed_ids: Vec<&str> = statistics
+        .reviewed_experience
+        .iter()
+        .map(|entry| entry.knowledge_id.as_str())
+        .collect();
+    assert!(reviewed_ids.contains(&"experience_playbook_project"));
+    assert!(reviewed_ids.contains(&"experience_case_workspace"));
+    assert!(!reviewed_ids.contains(&"experience_candidate_project"));
+    assert!(!reviewed_ids.contains(&"experience_domain_project"));
+    assert!(!reviewed_ids.contains(&"experience_case_other_project"));
+    let missing = autov_core::experience::derive_experience_statistics(
+        &mut uow,
+        &autov_contracts::experience::ExperienceStatisticsRequest {
+            project_id: ProjectId::new("experience-missing-project")?,
+        },
+    )
+    .expect_err("missing project must not fabricate experience statistics");
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    Ok(())
+}
+
+#[test]
 fn resume_agent_run_after_reload_rechecks_revision_and_authorized_jobs(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("agent-run-resume-reload")?;
