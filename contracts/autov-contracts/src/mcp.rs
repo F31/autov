@@ -184,6 +184,9 @@ impl McpToolCall {
             "get_artifact_observation" => Ok(HostRequest::GetArtifactObservation(
                 self.arguments::<crate::observation::ArtifactObservationRequest>()?,
             )),
+            "get_observation_detail" => Ok(HostRequest::GetObservationDetail(
+                self.arguments::<crate::observation::ObservationDetailRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -362,6 +365,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "get_artifact_observation",
             "Read a compact artifact manifest preserving missing-artifact gaps",
+            false,
+            false,
+        ),
+        tool(
+            "get_observation_detail",
+            "Revalidate scope and read the raw domain report behind a compact observation",
             false,
             false,
         ),

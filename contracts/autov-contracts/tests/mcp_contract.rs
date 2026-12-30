@@ -134,6 +134,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "get_preview_observation",
         "get_issue_observation",
         "get_artifact_observation",
+        "get_observation_detail",
         "create_probe_plan",
         "create_production_plan",
         "start_job",

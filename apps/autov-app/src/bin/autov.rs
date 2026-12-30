@@ -23,7 +23,9 @@ use autov_contracts::ids::{
     ProposalId, RevisionId, WorkspaceId,
 };
 use autov_contracts::job::{Job, JobState};
-use autov_contracts::observation::{CapabilityDisclosureLevel, CapabilityDisclosureRequest};
+use autov_contracts::observation::{
+    CapabilityDisclosureLevel, CapabilityDisclosureRequest, ObservationSubjectKind,
+};
 use autov_contracts::pack_document::{PackDocumentKind, UpgradePackRequest};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
@@ -75,6 +77,7 @@ const VALUE_FLAGS: &[&str] = &[
     "--output",
     "--file",
     "--kind",
+    "--subject",
     "--target",
     "--targets",
     "--payload",
@@ -1023,9 +1026,29 @@ fn execute_observation(
                 max_evidence_refs,
             },
         ),
+        Some("detail") => {
+            let revision_id = parsed
+                .single("--revision")?
+                .map(RevisionId::new)
+                .transpose()?;
+            let scopes = parsed
+                .values("--scope")
+                .iter()
+                .map(|value| parse_check_scope(value))
+                .collect::<Result<Vec<_>, _>>()?;
+            HostRequest::GetObservationDetail(
+                autov_contracts::observation::ObservationDetailRequest {
+                    scope,
+                    subject_kind: parse_observation_subject_kind(parsed.required("--kind")?)?,
+                    subject_id: parsed.required("--subject")?.to_owned(),
+                    revision_id,
+                    scopes,
+                },
+            )
+        }
         _ => {
             return Err(
-                "usage: autov observation <job|acceptance|import|execution|artifacts> --job <job-id> | observation preview --proposal <proposal-id> | observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]".into(),
+                "usage: autov observation <job|acceptance|import|execution|artifacts> --job <job-id> | observation preview --proposal <proposal-id> | observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>] | observation detail --kind <kind> --subject <subject-id> [--revision <revision-id>] [--scope <...> ...]".into(),
             )
         }
     };
@@ -1682,6 +1705,21 @@ fn parse_check_scope(value: &str) -> Result<CheckScope, Box<dyn std::error::Erro
     }
 }
 
+fn parse_observation_subject_kind(
+    value: &str,
+) -> Result<ObservationSubjectKind, Box<dyn std::error::Error>> {
+    match value {
+        "job" => Ok(ObservationSubjectKind::Job),
+        "acceptance" => Ok(ObservationSubjectKind::AcceptanceReport),
+        "import" => Ok(ObservationSubjectKind::ImportReport),
+        "execution" => Ok(ObservationSubjectKind::ExecutionRecord),
+        "preview" => Ok(ObservationSubjectKind::ChangeImpactPreview),
+        "issues" => Ok(ObservationSubjectKind::IssueRecord),
+        "artifacts" => Ok(ObservationSubjectKind::ArtifactManifest),
+        other => Err(format!("unknown observation subject kind {other:?}").into()),
+    }
+}
+
 fn parse_editor_view(value: &str) -> Result<EditorView, Box<dyn std::error::Error>> {
     match value {
         "brief" => Ok(EditorView::Brief),
@@ -1768,6 +1806,7 @@ fn print_help() {
            observation preview --proposal <proposal-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]\n\
            observation artifacts --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
+           observation detail --kind <job|acceptance|import|execution|preview|issues|artifacts> --subject <subject-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--project <project-id>]\n\
            acceptance get|create <job-id>\n\
            exports <job-id>\n\
            job get|result|cancel|wait <job-id>\n\
@@ -1931,5 +1970,36 @@ mod tests {
             parse_optional_u32(&parsed, "--max-evidence-refs").unwrap(),
             Some(2)
         );
+    }
+
+    #[test]
+    fn observation_detail_accepts_kind_subject_and_scope() {
+        let parsed = parse(vec![
+            "observation".into(),
+            "detail".into(),
+            "--kind".into(),
+            "issues".into(),
+            "--subject".into(),
+            "issue-digest".into(),
+            "--project".into(),
+            "project-1".into(),
+            "--revision".into(),
+            "revision-1".into(),
+            "--scope".into(),
+            "assets".into(),
+            "--actor".into(),
+            "alice".into(),
+        ])
+        .expect("observation detail args should parse");
+        assert_eq!(parsed.positional(0), Some("observation"));
+        assert_eq!(parsed.positional(1), Some("detail"));
+        assert!(matches!(
+            parse_observation_subject_kind(parsed.required("--kind").unwrap()).unwrap(),
+            ObservationSubjectKind::IssueRecord
+        ));
+        assert_eq!(parsed.required("--subject").unwrap(), "issue-digest");
+        assert_eq!(parsed.required("--revision").unwrap(), "revision-1");
+        assert_eq!(parsed.values("--scope").len(), 1);
+        assert!(parse_observation_subject_kind("unknown").is_err());
     }
 }

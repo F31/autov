@@ -344,6 +344,28 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["scope", "job_id"]
         }),
+        "get_observation_detail" => json!({
+            "type": "object",
+            "properties": {
+                "scope": {"type": "object"},
+                "subject_kind": {
+                    "type": "string",
+                    "enum": [
+                        "job",
+                        "execution_record",
+                        "issue_record",
+                        "change_impact_preview",
+                        "artifact_manifest",
+                        "import_report",
+                        "acceptance_report"
+                    ]
+                },
+                "subject_id": {"type": "string"},
+                "revision_id": {"type": "string"},
+                "scopes": {"items": {"type": "string"}, "type": "array"}
+            },
+            "required": ["scope", "subject_kind", "subject_id"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},
