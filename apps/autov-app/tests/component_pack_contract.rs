@@ -555,6 +555,120 @@ fn agent_tool_gateway_cannot_override_manual_scene_duration_lock(
 }
 
 #[test]
+fn resolve_component_semantic_target_uses_trusted_pack_declarations(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("semantic-trusted-pack")?;
+    let service = service(&workspace);
+    let mut pack_manifest = manifest();
+    pack_manifest.components[0].semantics =
+        vec![autov_contracts::semantic_source::ComponentSemanticEntry {
+            key: autov_contracts::semantic::SemanticTargetKey::Slot {
+                name: "title".to_owned(),
+            },
+            targets: vec!["title".to_owned()],
+            locked: false,
+        }];
+    let pack_path = write_manifest(&workspace, "semantic-trusted-pack.json", &pack_manifest);
+    let registered_pack = register_pack(
+        &service,
+        &pack_path,
+        "review:pack-semantic@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("semantic-packed-scene")?;
+    let instance_id = ComponentInstanceId::new("semantic-packed-instance")?;
+    let instance = build_component_instance(
+        &pack_manifest,
+        scene_id.clone(),
+        instance_id.clone(),
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "semantic-packed-add",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    let query = autov_contracts::semantic::SemanticTargetQuery {
+        revision_id: applied.revision_id.clone(),
+        scope: autov_contracts::semantic::SemanticTargetScope::Component {
+            instance_id: instance_id.clone(),
+        },
+        key: autov_contracts::semantic::SemanticTargetKey::Slot {
+            name: "title".to_owned(),
+        },
+        contract_version: autov_contracts::semantic::SemanticContractVersion::ComponentPack {
+            pack_id: registered_pack.manifest.pack_id.clone(),
+            version: registered_pack.manifest.version.clone(),
+            hash: registered_pack.content_hash.clone(),
+        },
+        selection: autov_contracts::semantic::SemanticTargetSelection::Single,
+    };
+    match service.handle(HostRequest::ResolveComponentSemanticTarget(
+        autov_contracts::semantic::ResolveComponentSemanticTargetRequest {
+            query: query.clone(),
+        },
+    )) {
+        HostResponse::SemanticTarget(
+            autov_contracts::semantic::SemanticTargetResolution::Unique(matched),
+        ) => assert_eq!(
+            matched.target,
+            autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+                instance_id: instance_id.clone(),
+                subobject_id: "title".to_owned(),
+            }
+        ),
+        other => panic!("trusted component semantic target failed: {other:?}"),
+    }
+    let mut wrong_version = query.clone();
+    match &mut wrong_version.contract_version {
+        autov_contracts::semantic::SemanticContractVersion::ComponentPack { version, .. } => {
+            *version = "2.0.0".to_owned();
+        }
+        other => panic!("unexpected query contract version: {other:?}"),
+    }
+    match service.handle(HostRequest::ResolveComponentSemanticTarget(
+        autov_contracts::semantic::ResolveComponentSemanticTargetRequest {
+            query: wrong_version,
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("changed pack version must not resolve: {other:?}"),
+    }
+    let scene_query = autov_contracts::semantic::SemanticTargetQuery {
+        revision_id: applied.revision_id,
+        scope: autov_contracts::semantic::SemanticTargetScope::Scene {
+            scene_id: scene_id.clone(),
+        },
+        key: autov_contracts::semantic::SemanticTargetKey::Slot {
+            name: "title".to_owned(),
+        },
+        contract_version: autov_contracts::semantic::SemanticContractVersion::Revision,
+        selection: autov_contracts::semantic::SemanticTargetSelection::Single,
+    };
+    match service.handle(HostRequest::ResolveComponentSemanticTarget(
+        autov_contracts::semantic::ResolveComponentSemanticTargetRequest { query: scene_query },
+    )) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert_eq!(error.stage.as_deref(), Some("semantic.target"));
+        }
+        other => panic!("trusted component semantic target requires component scope: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
 fn get_experience_statistics_host_api_derives_real_evidence(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("experience-statistics-host")?;

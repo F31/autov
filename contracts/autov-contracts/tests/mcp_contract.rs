@@ -180,6 +180,29 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         recipe_proposal,
         autov_contracts::api::HostRequest::PreviewRecipeProposal(_)
     ));
+    let component_semantic = McpToolCall {
+        name: "resolve_component_semantic_target".to_owned(),
+        arguments: serde_json::json!({
+            "query": {
+                "revision_id": "semantic-revision",
+                "scope": { "kind": "component", "instance_id": "semantic-instance" },
+                "key": { "kind": "slot", "name": "title" },
+                "contract_version": {
+                    "kind": "component_pack",
+                    "pack_id": "pack-semantic",
+                    "version": "1.0.0",
+                    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "selection": { "kind": "single" }
+            }
+        }),
+    }
+    .to_host_request()
+    .expect("resolve_component_semantic_target maps");
+    assert!(matches!(
+        component_semantic,
+        autov_contracts::api::HostRequest::ResolveComponentSemanticTarget(_)
+    ));
 
     let start = McpToolCall {
         name: "start_production".to_owned(),
@@ -228,6 +251,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "recheck",
         "build_context_bundle",
         "resolve_semantic_target",
+        "resolve_component_semantic_target",
         "get_job_observation",
         "get_acceptance_observation",
         "get_import_observation",

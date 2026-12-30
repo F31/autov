@@ -181,6 +181,9 @@ impl McpToolCall {
             "resolve_semantic_target" => Ok(HostRequest::ResolveSemanticTarget(
                 self.arguments::<crate::semantic::ResolveSemanticTargetRequest>()?,
             )),
+            "resolve_component_semantic_target" => Ok(HostRequest::ResolveComponentSemanticTarget(
+                self.arguments::<crate::semantic::ResolveComponentSemanticTargetRequest>()?,
+            )),
             "get_job_observation" => Ok(HostRequest::GetJobObservation(
                 self.arguments::<crate::observation::JobObservationRequest>()?,
             )),
@@ -353,6 +356,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "resolve_semantic_target",
             "Resolve one finite declared semantic target in a fixed revision",
+            false,
+            false,
+        ),
+        tool(
+            "resolve_component_semantic_target",
+            "Resolve a component semantic target from trusted ComponentPack declarations pinned by a fixed revision",
             false,
             false,
         ),

@@ -1513,6 +1513,14 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::ResolveComponentSemanticTarget(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::SemanticTarget(
+                    autov_core::semantic_targets::resolve_component_semantic_target_in_revision(
+                        &mut uow, &request,
+                    )?,
+                ))
+            }
             HostRequest::GetJobObservation(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::JobObservation(

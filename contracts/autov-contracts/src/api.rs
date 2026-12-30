@@ -532,6 +532,7 @@ pub enum HostRequest {
         run_id: String,
     },
     ResolveSemanticTarget(crate::semantic::ResolveSemanticTargetRequest),
+    ResolveComponentSemanticTarget(crate::semantic::ResolveComponentSemanticTargetRequest),
     GetJobObservation(crate::observation::JobObservationRequest),
     GetAcceptanceObservation(crate::observation::AcceptanceObservationRequest),
     GetImportObservation(crate::observation::ImportObservationRequest),

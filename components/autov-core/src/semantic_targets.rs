@@ -10,9 +10,12 @@ use autov_contracts::composition::Composition;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::semantic::{
-    resolve_semantic_target, ResolveSemanticTargetRequest, SemanticContractVersion,
-    SemanticTargetDeclaration, SemanticTargetQuery, SemanticTargetResolution, SemanticTargetScope,
-    StableTargetRef,
+    resolve_semantic_target, ResolveComponentSemanticTargetRequest, ResolveSemanticTargetRequest,
+    SemanticContractVersion, SemanticTargetDeclaration, SemanticTargetQuery,
+    SemanticTargetResolution, SemanticTargetScope, StableTargetRef,
+};
+use autov_contracts::semantic_source::{
+    component_semantic_declarations, ComponentPackInstanceBinding,
 };
 
 /// Resolves semantic declarations and checks every resolved target against the
@@ -67,6 +70,70 @@ pub fn resolve_semantic_target_in_revision(
             &request.query,
             &request.declarations,
         )
+    })
+}
+
+/// Resolves a component-scoped semantic target using only semantic
+/// declarations projected from the reviewed ComponentPack revisions pinned by
+/// the fixed Revision. Callers cannot supply arbitrary declarations, and the
+/// query must match the exact pack id, version and content hash.
+pub fn resolve_component_semantic_target_in_revision(
+    uow: &mut dyn UnitOfWork,
+    request: &ResolveComponentSemanticTargetRequest,
+) -> CoreResult<SemanticTargetResolution> {
+    within_transaction(uow, |repositories| {
+        let query = &request.query;
+        query.validate()?;
+        if !matches!(query.scope, SemanticTargetScope::Component { .. }) {
+            return Err(rejected(
+                ErrorCode::ValidationFailed,
+                "trusted component semantic resolution requires component scope",
+                "component_scope_required",
+            ));
+        }
+        let revision = repositories
+            .revisions()
+            .get_revision(&query.revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "semantic query revision {} was not found",
+                    query.revision_id
+                ))
+            })?;
+        let mut declarations = Vec::new();
+        for instance in &revision.composition.components {
+            let pack = repositories
+                .content()
+                .get_component_pack(&instance.pack_id, &instance.pack_version)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "component pack {}@{} pinned by revision {} is not registered",
+                        instance.pack_id, instance.pack_version, revision.revision_id
+                    ))
+                    .with_stage("semantic.target")
+                })?;
+            if pack.content_hash != instance.pack_hash {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "component instance pack hash does not match the registered pack",
+                    "component_pack_mismatch",
+                ));
+            }
+            let semantic_manifest = pack.manifest.semantic_manifest()?;
+            let binding = ComponentPackInstanceBinding {
+                revision_id: revision.revision_id.clone(),
+                instance_id: instance.instance_id.clone(),
+                component_id: instance.component_id.clone(),
+                pack_id: instance.pack_id.clone(),
+                version: instance.pack_version.clone(),
+                hash: instance.pack_hash.clone(),
+            };
+            declarations.extend(component_semantic_declarations(
+                &semantic_manifest,
+                &binding,
+            )?);
+        }
+        resolve_semantic_target_in_composition(&revision.composition, query, &declarations)
     })
 }
 
