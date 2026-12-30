@@ -142,6 +142,9 @@ impl McpToolCall {
             "find_recipe_candidates" => Ok(HostRequest::FindRecipeCandidates(
                 self.arguments::<crate::recipe::RecipeCandidateQuery>()?,
             )),
+            "select_recipe" => Ok(HostRequest::SelectRecipe(
+                self.arguments::<crate::recipe::RecipeSelectionRequest>()?,
+            )),
             "resolve_recipe_slots" => Ok(HostRequest::ResolveRecipeSlots(
                 self.arguments::<crate::recipe::RecipeSlotResolutionRequest>()?,
             )),
@@ -510,6 +513,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "find_recipe_candidates",
             "Find reviewed recipe candidates with structured gaps for available inputs and features",
+            false,
+            false,
+        ),
+        tool(
+            "select_recipe",
+            "Select one ready reviewed recipe using fixed ordering and explicit actor preference",
             false,
             false,
         ),

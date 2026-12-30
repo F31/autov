@@ -17,6 +17,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub const RECIPE_SCHEMA_VERSION: u32 = 1;
 pub const MAX_RECIPE_SCENES: usize = 128;
+/// Explicit actor-scoped preference key whose value names a preferred recipe.
+/// The preference only reorders ready candidates and never grants authority.
+pub const PREFERRED_RECIPE_PREFERENCE_KEY: &str = "preferred_recipe";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -108,6 +111,40 @@ pub struct RecipeCandidate {
     pub unavailable_features: Vec<String>,
     pub missing_components: Vec<RecipeComponentPin>,
     pub ready: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeSelectionRequest {
+    pub actor_id: String,
+    pub scenario_tags: Vec<String>,
+    pub available_inputs: Vec<String>,
+    pub available_features: BTreeSet<String>,
+}
+
+impl RecipeSelectionRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.actor_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "recipe selection requires a non-empty actor",
+            ));
+        }
+        RecipeCandidateQuery {
+            scenario_tags: self.scenario_tags.clone(),
+            available_inputs: self.available_inputs.clone(),
+            available_features: self.available_features.clone(),
+        }
+        .validate()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeSelection {
+    pub selected: Option<RecipeCandidate>,
+    pub preferred_recipe_id: Option<String>,
+    pub preference_applied: bool,
+    pub candidates: Vec<RecipeCandidate>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

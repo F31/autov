@@ -2,8 +2,8 @@ use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::ids::{PackId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::recipe::{
     RecipeCandidateQuery, RecipeComponentPin, RecipeManifest, RecipeOptionalBranch,
-    RecipeProposalRequest, RecipeScene, RecipeSlotAssignment, RecipeSlotResolutionRequest,
-    RECIPE_SCHEMA_VERSION,
+    RecipeProposalRequest, RecipeScene, RecipeSelectionRequest, RecipeSlotAssignment,
+    RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
 };
 use autov_contracts::time::RationalTime;
 use std::collections::BTreeSet;
@@ -208,4 +208,24 @@ fn recipe_proposal_request_validates_actor_and_slot_assignments() {
     let mut duplicate = request;
     duplicate.slot_assignments.push(assignment);
     assert!(duplicate.validate().is_err());
+}
+
+#[test]
+fn recipe_selection_request_validates_actor_and_candidate_query() {
+    let request = RecipeSelectionRequest {
+        actor_id: "planner".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+    };
+    request.validate().expect("valid recipe selection request");
+    let mut no_actor = request.clone();
+    no_actor.actor_id.clear();
+    assert!(no_actor.validate().is_err());
+    let mut no_tags = request.clone();
+    no_tags.scenario_tags.clear();
+    assert!(no_tags.validate().is_err());
+    let mut duplicate_input = request;
+    duplicate_input.available_inputs.push("script".to_owned());
+    assert!(duplicate_input.validate().is_err());
 }

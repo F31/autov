@@ -513,6 +513,16 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["scenario_tags", "available_inputs", "available_features"]
         }),
+        "select_recipe" => json!({
+            "type": "object",
+            "properties": {
+                "actor_id": {"type": "string"},
+                "scenario_tags": {"type": "array", "items": {"type": "string"}},
+                "available_inputs": {"type": "array", "items": {"type": "string"}},
+                "available_features": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["actor_id", "scenario_tags", "available_inputs", "available_features"]
+        }),
         "resolve_recipe_slots" => json!({
             "type": "object",
             "properties": {
@@ -713,7 +723,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 44);
+        assert_eq!(tools.len(), 45);
         assert!(tools
             .iter()
             .all(|tool| tool["inputSchema"]["type"] == "object"));

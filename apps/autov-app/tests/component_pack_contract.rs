@@ -6007,6 +6007,110 @@ fn recipe_candidate_retrieval_reports_structured_gaps_and_orders_ready_first(
         other => panic!("find unknown recipe candidates failed: {other:?}"),
     };
     assert!(unknown.is_empty());
+    let select = |actor: &str| match service.handle(HostRequest::SelectRecipe(
+        autov_contracts::recipe::RecipeSelectionRequest {
+            actor_id: actor.to_owned(),
+            scenario_tags: vec!["training".to_owned(), "marketing".to_owned()],
+            available_inputs: vec!["script".to_owned(), "product-sheet".to_owned()],
+            available_features: BTreeSet::from(["2d".to_owned()]),
+        },
+    )) {
+        HostResponse::RecipeSelection(selection) => selection,
+        other => panic!("select recipe failed: {other:?}"),
+    };
+    let selection = select("planner");
+    assert_eq!(
+        selection
+            .selected
+            .as_ref()
+            .map(|candidate| candidate.manifest.recipe_id.as_str()),
+        Some("recipe.marketing.ready")
+    );
+    assert_eq!(selection.preferred_recipe_id, None);
+    assert!(!selection.preference_applied);
+    assert_eq!(selection.candidates.len(), 3);
+    for (value, enabled) in [
+        ("recipe.training.ready", true),
+        ("recipe.training.gaps", true),
+        ("recipe.training.ready", false),
+    ] {
+        match service.handle(HostRequest::SaveUserPreference(
+            autov_contracts::settings::SaveUserPreferenceRequest {
+                preference_id: "pref-recipe-planner".to_owned(),
+                actor_id: "planner".to_owned(),
+                key: autov_contracts::recipe::PREFERRED_RECIPE_PREFERENCE_KEY.to_owned(),
+                value: value.to_owned(),
+                enabled,
+            },
+        )) {
+            HostResponse::UserPreference(_) => {}
+            other => panic!("save recipe preference failed: {other:?}"),
+        }
+        let selection = select("planner");
+        match value {
+            "recipe.training.ready" if enabled => {
+                assert_eq!(
+                    selection
+                        .selected
+                        .as_ref()
+                        .map(|candidate| candidate.manifest.recipe_id.as_str()),
+                    Some("recipe.training.ready")
+                );
+                assert_eq!(
+                    selection.preferred_recipe_id.as_deref(),
+                    Some("recipe.training.ready")
+                );
+                assert!(selection.preference_applied);
+                assert_eq!(
+                    selection
+                        .candidates
+                        .iter()
+                        .map(|candidate| candidate.manifest.recipe_id.as_str())
+                        .collect::<Vec<_>>(),
+                    vec![
+                        "recipe.marketing.ready",
+                        "recipe.training.ready",
+                        "recipe.training.gaps"
+                    ]
+                );
+            }
+            "recipe.training.gaps" => {
+                assert_eq!(
+                    selection
+                        .selected
+                        .as_ref()
+                        .map(|candidate| candidate.manifest.recipe_id.as_str()),
+                    Some("recipe.marketing.ready")
+                );
+                assert_eq!(
+                    selection.preferred_recipe_id.as_deref(),
+                    Some("recipe.training.gaps")
+                );
+                assert!(!selection.preference_applied);
+            }
+            _ => {
+                assert_eq!(
+                    selection
+                        .selected
+                        .as_ref()
+                        .map(|candidate| candidate.manifest.recipe_id.as_str()),
+                    Some("recipe.marketing.ready")
+                );
+                assert_eq!(selection.preferred_recipe_id, None);
+                assert!(!selection.preference_applied);
+            }
+        }
+    }
+    let other_actor = select("other-planner");
+    assert_eq!(
+        other_actor
+            .selected
+            .as_ref()
+            .map(|candidate| candidate.manifest.recipe_id.as_str()),
+        Some("recipe.marketing.ready")
+    );
+    assert_eq!(other_actor.preferred_recipe_id, None);
+    assert!(!other_actor.preference_applied);
     let mut empty_tags = query;
     empty_tags.scenario_tags.clear();
     match service.handle(HostRequest::FindRecipeCandidates(empty_tags)) {

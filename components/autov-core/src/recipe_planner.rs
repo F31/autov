@@ -7,6 +7,7 @@
 //! service; no arbitrary DAG can be expressed.
 
 use crate::proposal;
+use crate::settings;
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
 use autov_contracts::component::ComponentSlotValue;
@@ -23,8 +24,8 @@ use autov_contracts::project::CompositionCommand;
 use autov_contracts::proposal::PreviewChangeRequest;
 use autov_contracts::recipe::{
     RecipeCandidate, RecipeCandidateQuery, RecipeComponentSlotBinding, RecipeManifest,
-    RecipeProposalPreview, RecipeProposalRequest, RecipeSlotResolution,
-    RecipeSlotResolutionRequest,
+    RecipeProposalPreview, RecipeProposalRequest, RecipeSelection, RecipeSelectionRequest,
+    RecipeSlotResolution, RecipeSlotResolutionRequest, PREFERRED_RECIPE_PREFERENCE_KEY,
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -140,6 +141,53 @@ pub fn find_recipe_candidates(
                 .then_with(|| left.manifest.version.cmp(&right.manifest.version))
         });
         Ok(candidates)
+    })
+}
+
+/// Selects one ready reviewed recipe for an explicit candidate query.
+///
+/// Fixed ordering is the candidate order produced by
+/// `find_recipe_candidates`. An enabled actor-scoped `preferred_recipe`
+/// preference may choose among ready candidates but cannot override missing
+/// inputs, unavailable features or missing components. Disabled or unmatched
+/// preferences are ignored; the full candidate list keeps its structured gaps.
+pub fn select_recipe(
+    uow: &mut dyn UnitOfWork,
+    request: &RecipeSelectionRequest,
+) -> CoreResult<RecipeSelection> {
+    request.validate()?;
+    let candidates = find_recipe_candidates(
+        uow,
+        &RecipeCandidateQuery {
+            scenario_tags: request.scenario_tags.clone(),
+            available_inputs: request.available_inputs.clone(),
+            available_features: request.available_features.clone(),
+        },
+    )?;
+    let preferences = settings::list_user_preferences(uow, Some(request.actor_id.as_str()))?;
+    let preferred_recipe_id = preferences
+        .into_iter()
+        .find(|preference| preference.enabled && preference.key == PREFERRED_RECIPE_PREFERENCE_KEY)
+        .map(|preference| preference.value.trim().to_owned());
+    let selected = preferred_recipe_id
+        .as_deref()
+        .and_then(|preferred| {
+            candidates
+                .iter()
+                .find(|candidate| candidate.ready && candidate.manifest.recipe_id == preferred)
+        })
+        .or_else(|| candidates.iter().find(|candidate| candidate.ready))
+        .cloned();
+    let preference_applied = preferred_recipe_id.as_deref().is_some_and(|preferred| {
+        selected
+            .as_ref()
+            .is_some_and(|candidate| candidate.manifest.recipe_id == preferred)
+    });
+    Ok(RecipeSelection {
+        selected,
+        preferred_recipe_id,
+        preference_applied,
+        candidates,
     })
 }
 
