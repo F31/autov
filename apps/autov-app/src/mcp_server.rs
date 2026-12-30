@@ -533,7 +533,8 @@ fn tool_input_schema(name: &str) -> Value {
                 "scenario_tags": {"type": "array", "items": {"type": "string"}},
                 "available_inputs": {"type": "array", "items": {"type": "string"}},
                 "available_features": {"type": "array", "items": {"type": "string"}},
-                "slot_assignments": {"type": "array", "items": {"type": "object"}}
+                "slot_assignments": {"type": "array", "items": {"type": "object"}},
+                "branch_selections": {"type": "array", "items": {"type": "object"}}
             },
             "required": [
                 "workspace_id",
@@ -563,7 +564,8 @@ fn tool_input_schema(name: &str) -> Value {
                 "base_revision_id": {"type": "string"},
                 "recipe_id": {"type": "string"},
                 "recipe_version": {"type": "string"},
-                "slot_assignments": {"type": "array", "items": {"type": "object"}}
+                "slot_assignments": {"type": "array", "items": {"type": "object"}},
+                "branch_selections": {"type": "array", "items": {"type": "object"}}
             },
             "required": [
                 "workspace_id",

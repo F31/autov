@@ -6,9 +6,11 @@
 
 use crate::canonical::canonical_hash;
 use crate::component::ComponentSlotValue;
-use crate::content::ContentHash;
+use crate::content::{AssetRef, ContentHash};
 use crate::error::{CoreError, CoreResult};
-use crate::ids::{ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use crate::ids::{
+    ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, TrackId, TrackItemId, WorkspaceId,
+};
 use crate::project::CompositionCommand;
 use crate::proposal::PreviewChangeResult;
 use crate::time::RationalTime;
@@ -30,10 +32,38 @@ pub struct RecipeComponentPin {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecipeBranchKind {
+    Note,
+    ExistingNarration,
+}
+
+impl Default for RecipeBranchKind {
+    fn default() -> Self {
+        Self::Note
+    }
+}
+
+impl RecipeBranchKind {
+    fn is_note(&self) -> bool {
+        matches!(self, Self::Note)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecipeOptionalBranch {
     pub branch_id: String,
     pub description: String,
+    #[serde(default, skip_serializing_if = "RecipeBranchKind::is_note")]
+    pub kind: RecipeBranchKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeBranchSelection {
+    pub branch_id: String,
+    pub asset: AssetRef,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,6 +189,8 @@ pub struct RecipePlanRequest {
     pub available_features: BTreeSet<String>,
     #[serde(default)]
     pub slot_assignments: Vec<RecipeSlotAssignment>,
+    #[serde(default)]
+    pub branch_selections: Vec<RecipeBranchSelection>,
 }
 
 impl RecipePlanRequest {
@@ -177,7 +209,8 @@ impl RecipePlanRequest {
             version: "pending-version".to_owned(),
             assignments: self.slot_assignments.clone(),
         }
-        .validate()
+        .validate()?;
+        validate_branch_selections(&self.branch_selections)
     }
 }
 
@@ -451,6 +484,8 @@ pub struct RecipeProposalRequest {
     pub recipe_version: String,
     #[serde(default)]
     pub slot_assignments: Vec<RecipeSlotAssignment>,
+    #[serde(default)]
+    pub branch_selections: Vec<RecipeBranchSelection>,
 }
 
 impl RecipeProposalRequest {
@@ -465,7 +500,8 @@ impl RecipeProposalRequest {
             version: self.recipe_version.clone(),
             assignments: self.slot_assignments.clone(),
         }
-        .validate()
+        .validate()?;
+        validate_branch_selections(&self.branch_selections)
     }
 }
 
@@ -479,4 +515,22 @@ pub struct RecipeProposalPreview {
     pub commands: Vec<CompositionCommand>,
     pub scene_ids: Vec<SceneId>,
     pub component_instance_ids: Vec<ComponentInstanceId>,
+    pub audio_track_ids: Vec<TrackId>,
+    pub audio_item_ids: Vec<TrackItemId>,
+}
+
+fn validate_branch_selections(selections: &[RecipeBranchSelection]) -> CoreResult<()> {
+    let mut branch_ids = BTreeSet::new();
+    for selection in selections {
+        if selection.branch_id.trim().is_empty()
+            || selection.branch_id.len() > 128
+            || selection.branch_id.chars().any(char::is_control)
+            || !branch_ids.insert(selection.branch_id.as_str())
+        {
+            return Err(CoreError::validation(
+                "recipe branch selections must have unique bounded branch ids",
+            ));
+        }
+    }
+    Ok(())
 }

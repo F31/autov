@@ -1,9 +1,11 @@
 use autov_contracts::component::ComponentSlotValue;
-use autov_contracts::ids::{PackId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::ids::{AssetId, PackId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::recipe::{
-    RecipeCandidateQuery, RecipeComponentPin, RecipeManifest, RecipeOptionalBranch,
-    RecipePlanRequest, RecipeProposalRequest, RecipeScene, RecipeSelectionRequest,
-    RecipeSlotAssignment, RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
+    RecipeBranchKind, RecipeBranchSelection, RecipeCandidateQuery, RecipeComponentPin,
+    RecipeManifest, RecipeOptionalBranch, RecipePlanRequest, RecipeProposalRequest, RecipeScene,
+    RecipeSelectionRequest, RecipeSlotAssignment, RecipeSlotResolutionRequest,
+    RECIPE_SCHEMA_VERSION,
 };
 use autov_contracts::time::RationalTime;
 use std::collections::BTreeSet;
@@ -27,6 +29,7 @@ fn manifest() -> RecipeManifest {
         optional_branches: vec![RecipeOptionalBranch {
             branch_id: "existing-narration".to_owned(),
             description: "Reuse adopted narration instead of synthesizing speech".to_owned(),
+            kind: RecipeBranchKind::Note,
         }],
     }
 }
@@ -200,6 +203,7 @@ fn recipe_proposal_request_validates_actor_and_slot_assignments() {
         recipe_id: "recipe.training.explainer".to_owned(),
         recipe_version: "1.0.0".to_owned(),
         slot_assignments: vec![assignment.clone()],
+        branch_selections: Vec::new(),
     };
     request.validate().expect("valid recipe proposal request");
     let mut no_actor = request.clone();
@@ -250,6 +254,7 @@ fn recipe_plan_request_validates_actor_query_and_assignments() {
         available_inputs: vec!["script".to_owned()],
         available_features: BTreeSet::from(["2d".to_owned()]),
         slot_assignments: vec![assignment.clone()],
+        branch_selections: Vec::new(),
     };
     request.validate().expect("valid recipe plan request");
     let mut no_actor = request.clone();
@@ -260,5 +265,43 @@ fn recipe_plan_request_validates_actor_query_and_assignments() {
     assert!(no_tags.validate().is_err());
     let mut duplicate = request;
     duplicate.slot_assignments.push(assignment);
+    assert!(duplicate.validate().is_err());
+}
+
+#[test]
+fn recipe_branch_kind_defaults_to_note_and_branch_selections_are_unique() {
+    let note = RecipeOptionalBranch {
+        branch_id: "note-branch".to_owned(),
+        description: "Metadata-only branch".to_owned(),
+        kind: RecipeBranchKind::Note,
+    };
+    let value = serde_json::to_value(&note).expect("note branch json");
+    assert!(value.get("kind").is_none());
+    let mut narration = note;
+    narration.kind = RecipeBranchKind::ExistingNarration;
+    let value = serde_json::to_value(&narration).expect("narration branch json");
+    assert_eq!(value["kind"], "existing_narration");
+    let asset = AssetRef {
+        asset_id: AssetId::new("asset-narration").expect("asset id"),
+        content_hash: ContentHash::from_bytes(b"existing narration"),
+    };
+    let selection = RecipeBranchSelection {
+        branch_id: "existing-narration".to_owned(),
+        asset,
+    };
+    let request = RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+        project_id: ProjectId::new("recipe-branch-project").expect("project"),
+        actor_id: "planner".to_owned(),
+        base_revision_id: RevisionId::new("recipe-branch-base").expect("revision"),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: Vec::new(),
+        branch_selections: vec![selection.clone()],
+    };
+    request.validate().expect("valid branch selections");
+    let mut duplicate = request;
+    duplicate.branch_selections.push(selection);
     assert!(duplicate.validate().is_err());
 }

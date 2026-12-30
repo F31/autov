@@ -12,22 +12,25 @@ use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
 use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::component_pack::{build_component_instance, RegisteredComponentPack};
-use autov_contracts::composition::PlacementMode;
+use autov_contracts::composition::{PlacementMode, Track, TrackItem, TrackItemSource, TrackKind};
 use autov_contracts::content::ContentHash;
 use autov_contracts::draft::DraftTarget;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{ComponentInstanceId, PackId, RevisionId, SceneId};
+use autov_contracts::ids::{
+    ComponentInstanceId, PackId, RevisionId, SceneId, TrackId, TrackItemId,
+};
 use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::ports::{Repositories, UnitOfWork};
 use autov_contracts::project::CompositionCommand;
 use autov_contracts::proposal::PreviewChangeRequest;
 use autov_contracts::recipe::{
-    RecipeCandidate, RecipeCandidateQuery, RecipeComponentSlotBinding, RecipeManifest,
-    RecipePlanOutcome, RecipePlanRequest, RecipeProposalPreview, RecipeProposalRequest,
-    RecipeSelection, RecipeSelectionRequest, RecipeSlotResolution, RecipeSlotResolutionRequest,
-    PREFERRED_RECIPE_PREFERENCE_KEY,
+    RecipeBranchKind, RecipeBranchSelection, RecipeCandidate, RecipeCandidateQuery,
+    RecipeComponentSlotBinding, RecipeManifest, RecipePlanOutcome, RecipePlanRequest,
+    RecipeProposalPreview, RecipeProposalRequest, RecipeSelection, RecipeSelectionRequest,
+    RecipeSlotResolution, RecipeSlotResolutionRequest, PREFERRED_RECIPE_PREFERENCE_KEY,
 };
+use autov_contracts::time::RationalTime;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -250,6 +253,18 @@ pub fn plan_recipe(
             proposal: None,
         });
     }
+    let branch_selections = request
+        .branch_selections
+        .iter()
+        .filter(|selection| {
+            selected
+                .manifest
+                .optional_branches
+                .iter()
+                .any(|branch| branch.branch_id == selection.branch_id)
+        })
+        .cloned()
+        .collect::<Vec<RecipeBranchSelection>>();
     let proposal = preview_recipe_proposal(
         uow,
         &RecipeProposalRequest {
@@ -260,6 +275,7 @@ pub fn plan_recipe(
             recipe_id,
             recipe_version,
             slot_assignments: assignments,
+            branch_selections,
         },
         now_ms,
     )?;
@@ -446,6 +462,29 @@ fn recipe_instance_id(
     ComponentInstanceId::new(format!("recipe-instance-{}", &digest[..32]))
 }
 
+#[derive(Serialize)]
+struct RecipeAudioIdDigest<'a> {
+    base_revision_id: &'a str,
+    recipe_hash: &'a str,
+    branch_id: &'a str,
+}
+
+fn recipe_audio_ids(
+    base_revision_id: &RevisionId,
+    recipe_hash: &ContentHash,
+    branch_id: &str,
+) -> CoreResult<(TrackId, TrackItemId)> {
+    let digest = canonical_hash(&RecipeAudioIdDigest {
+        base_revision_id: base_revision_id.as_str(),
+        recipe_hash: recipe_hash.as_str(),
+        branch_id,
+    })?;
+    Ok((
+        TrackId::new(format!("recipe-audio-track-{}", &digest[..32]))?,
+        TrackItemId::new(format!("recipe-audio-item-{}", &digest[..32]))?,
+    ))
+}
+
 /// Builds a fixed-topology Composition proposal from one reviewed recipe and
 /// submits it through the existing preview_change proposal service.
 pub fn preview_recipe_proposal(
@@ -459,31 +498,35 @@ pub fn preview_recipe_proposal(
         version: request.recipe_version.clone(),
         assignments: request.slot_assignments.clone(),
     };
-    let (resolved, enabled_packs, base_placement) = within_transaction(uow, |repositories| {
-        let (resolved, enabled_packs) =
-            resolve_recipe_slots_in_repositories(repositories, &slot_request)?;
-        let base_revision = repositories
-            .revisions()
-            .get_revision(&request.base_revision_id)?
-            .ok_or_else(|| {
-                CoreError::not_found(format!(
-                    "base revision {} not found",
-                    request.base_revision_id
-                ))
-                .with_stage("recipe.proposal")
-            })?;
-        if base_revision.project_id != request.project_id {
-            return Err(CoreError::validation(
-                "recipe proposal base revision belongs to a different project",
-            )
-            .with_stage("recipe.proposal"));
-        }
-        Ok((
-            resolved,
-            enabled_packs,
-            base_revision.composition.primary_scene_track.placement,
-        ))
-    })?;
+    let (resolved, enabled_packs, base_placement, base_timeline_duration) =
+        within_transaction(uow, |repositories| {
+            let (resolved, enabled_packs) =
+                resolve_recipe_slots_in_repositories(repositories, &slot_request)?;
+            let base_revision = repositories
+                .revisions()
+                .get_revision(&request.base_revision_id)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "base revision {} not found",
+                        request.base_revision_id
+                    ))
+                    .with_stage("recipe.proposal")
+                })?;
+            if base_revision.project_id != request.project_id {
+                return Err(CoreError::validation(
+                    "recipe proposal base revision belongs to a different project",
+                )
+                .with_stage("recipe.proposal"));
+            }
+            let base_timeline = base_revision.composition.resolve_primary_timeline()?;
+            let base_placement = base_revision.composition.primary_scene_track.placement;
+            Ok((
+                resolved,
+                enabled_packs,
+                base_placement,
+                base_timeline.total_duration,
+            ))
+        })?;
     if resolved.manifest.scenes.is_empty() {
         return Err(
             CoreError::validation("recipe does not declare a fixed scene topology")
@@ -606,6 +649,68 @@ pub fn preview_recipe_proposal(
             component_instance_ids.push(instance_id);
         }
     }
+    let mut recipe_duration = RationalTime::zero();
+    for scene in &resolved.manifest.scenes {
+        recipe_duration = recipe_duration
+            .checked_add(scene.duration)
+            .map_err(|error| {
+                CoreError::validation(format!("recipe scene duration sum: {error}"))
+                    .with_stage("recipe.proposal")
+            })?;
+    }
+    let mut audio_track_ids = Vec::new();
+    let mut audio_item_ids = Vec::new();
+    for selection in &request.branch_selections {
+        let branch = resolved
+            .manifest
+            .optional_branches
+            .iter()
+            .find(|branch| branch.branch_id == selection.branch_id)
+            .ok_or_else(|| {
+                CoreError::validation(format!(
+                    "recipe {}@{} does not declare branch {}",
+                    resolved.manifest.recipe_id, resolved.manifest.version, selection.branch_id
+                ))
+                .with_stage("recipe.proposal")
+            })?;
+        if branch.kind != RecipeBranchKind::ExistingNarration {
+            return Err(CoreError::validation(format!(
+                "recipe branch {} is not an existing-narration branch",
+                selection.branch_id
+            ))
+            .with_stage("recipe.proposal"));
+        }
+        let (track_id, item_id) = recipe_audio_ids(
+            &request.base_revision_id,
+            &resolved.recipe_hash,
+            &selection.branch_id,
+        )?;
+        commands.push(CompositionCommand::AddTrack {
+            track: Track {
+                id: track_id.clone(),
+                kind: TrackKind::Audio,
+                z_order: 0,
+                muted: false,
+                locked: false,
+                items: Vec::new(),
+            },
+        });
+        commands.push(CompositionCommand::AddTrackItem {
+            track_id: track_id.clone(),
+            item: TrackItem {
+                id: item_id.clone(),
+                source: TrackItemSource::Asset {
+                    asset: selection.asset.clone(),
+                },
+                start: base_timeline_duration,
+                duration: recipe_duration,
+                source_range: None,
+                speed: Default::default(),
+            },
+        });
+        audio_track_ids.push(track_id);
+        audio_item_ids.push(item_id);
+    }
     let proposal = proposal::preview_change(
         uow,
         &PreviewChangeRequest {
@@ -627,5 +732,7 @@ pub fn preview_recipe_proposal(
         commands,
         scene_ids,
         component_instance_ids,
+        audio_track_ids,
+        audio_item_ids,
     })
 }

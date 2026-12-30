@@ -5752,6 +5752,7 @@ fn recipe_pack_document_registers_lists_and_persists() -> Result<(), Box<dyn std
         optional_branches: vec![autov_contracts::recipe::RecipeOptionalBranch {
             branch_id: "existing-narration".to_owned(),
             description: "Reuse adopted narration".to_owned(),
+            kind: autov_contracts::recipe::RecipeBranchKind::Note,
         }],
     };
     let manifest_path = workspace.path.join("recipe-host.json");
@@ -6348,6 +6349,7 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
                 text: "Course introduction".to_owned(),
             },
         }],
+        branch_selections: Vec::new(),
     };
     let preview = match service.handle(HostRequest::PreviewRecipeProposal(request.clone())) {
         HostResponse::RecipeProposalPreview(preview) => preview,
@@ -6617,6 +6619,7 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
         available_inputs: vec!["script".to_owned()],
         available_features: BTreeSet::from(["2d".to_owned(), "3d".to_owned()]),
         slot_assignments: vec![card_assignment.clone(), model_assignment.clone()],
+        branch_selections: Vec::new(),
     };
     let plan_recipe = |request: autov_contracts::recipe::RecipePlanRequest| match service
         .handle(HostRequest::PlanRecipe(request))
@@ -6779,5 +6782,194 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
     assert!(unknown_outcome.selection.candidates.is_empty());
     assert!(unknown_outcome.slot_resolution.is_none());
     assert!(unknown_outcome.proposal.is_none());
+    Ok(())
+}
+
+#[test]
+fn recipe_plan_reuses_existing_narration_asset_without_tts(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("recipe-existing-narration")?;
+    let service = service(&workspace);
+    let pack_path = write_manifest(&workspace, "recipe-narration-pack.json", &manifest());
+    register_pack(
+        &service,
+        &pack_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let audio_bytes = b"existing narration bytes";
+    let audio_ref = AssetRef {
+        asset_id: AssetId::new("asset-existing-narration")?,
+        content_hash: ContentHash::from_bytes(audio_bytes),
+    };
+    let asset = Asset {
+        asset_id: audio_ref.asset_id.clone(),
+        content_hash: audio_ref.content_hash.clone(),
+        media_type: "audio/wav".to_owned(),
+        byte_len: audio_bytes.len() as u64,
+        original_name: Some("narration.wav".to_owned()),
+        rights: RightsRecord::default(),
+        created_at_ms: 1_000,
+        kind: AssetKind::SourceAsset,
+    };
+    let card_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-card")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    };
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.narration.host".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Existing narration recipe".to_owned(),
+        summary: "Recipe with a reusable existing-narration branch".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![card_pin.clone()],
+        scenes: vec![autov_contracts::recipe::RecipeScene {
+            scene_key: "intro".to_owned(),
+            duration: RationalTime::from_seconds(3),
+            components: vec![card_pin.clone()],
+        }],
+        optional_branches: vec![
+            autov_contracts::recipe::RecipeOptionalBranch {
+                branch_id: "existing-narration".to_owned(),
+                description: "Reuse adopted narration audio without synthesis".to_owned(),
+                kind: autov_contracts::recipe::RecipeBranchKind::ExistingNarration,
+            },
+            autov_contracts::recipe::RecipeOptionalBranch {
+                branch_id: "note-branch".to_owned(),
+                description: "Metadata-only note branch".to_owned(),
+                kind: autov_contracts::recipe::RecipeBranchKind::Note,
+            },
+        ],
+    };
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    uow.transaction(&mut |repositories| repositories.content().insert_asset(&asset))?;
+    let recipe_document = autov_core::pack_documents::register_recipe(
+        &mut uow,
+        &recipe,
+        "review:recipe-narration@1",
+        3_000,
+    )?;
+    drop(uow);
+    let headline = autov_contracts::recipe::RecipeSlotAssignment {
+        pack_id: card_pin.pack_id.clone(),
+        version: card_pin.version.clone(),
+        component_id: card_pin.component_id.clone(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        },
+    };
+    let narration_branch = autov_contracts::recipe::RecipeBranchSelection {
+        branch_id: "existing-narration".to_owned(),
+        asset: audio_ref.clone(),
+    };
+    let make_request = |branch_selections| autov_contracts::recipe::RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+        project_id: project_id.clone(),
+        actor_id: "planner".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: vec![headline.clone()],
+        branch_selections,
+    };
+    let plan_recipe = |request: autov_contracts::recipe::RecipePlanRequest| match service
+        .handle(HostRequest::PlanRecipe(request))
+    {
+        HostResponse::RecipePlan(outcome) => outcome,
+        other => panic!("plan narration recipe failed: {other:?}"),
+    };
+    let outcome = plan_recipe(make_request(vec![narration_branch.clone()]));
+    assert_eq!(
+        outcome
+            .selection
+            .selected
+            .as_ref()
+            .map(|candidate| candidate.manifest.recipe_id.as_str()),
+        Some("recipe.narration.host")
+    );
+    assert!(outcome
+        .slot_resolution
+        .as_ref()
+        .is_some_and(|resolution| resolution.ready));
+    let preview = outcome
+        .proposal
+        .as_ref()
+        .ok_or("narration recipe must preview a proposal")?;
+    assert_eq!(preview.recipe_hash, recipe_document.content_hash);
+    assert_eq!(preview.audio_track_ids.len(), 1);
+    assert_eq!(preview.audio_item_ids.len(), 1);
+    assert_eq!(preview.commands.len(), 5);
+    match &preview.commands[3] {
+        CompositionCommand::AddTrack { track } => {
+            assert_eq!(track.id, preview.audio_track_ids[0]);
+            assert_eq!(track.kind, TrackKind::Audio);
+            assert!(track.items.is_empty());
+        }
+        other => panic!("fourth narration command must add an audio track: {other:?}"),
+    }
+    match &preview.commands[4] {
+        CompositionCommand::AddTrackItem { track_id, item } => {
+            assert_eq!(track_id, &preview.audio_track_ids[0]);
+            assert_eq!(item.id, preview.audio_item_ids[0]);
+            assert_eq!(
+                item.source,
+                TrackItemSource::Asset {
+                    asset: audio_ref.clone()
+                }
+            );
+            assert_eq!(item.start, RationalTime::zero());
+            assert_eq!(item.duration, RationalTime::from_seconds(3));
+        }
+        other => panic!("fifth narration command must reuse the audio asset: {other:?}"),
+    }
+    let mut note_branch = narration_branch.clone();
+    note_branch.branch_id = "note-branch".to_owned();
+    match service.handle(HostRequest::PlanRecipe(make_request(vec![note_branch]))) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert_eq!(error.stage.as_deref(), Some("recipe.proposal"));
+        }
+        other => panic!("note branch cannot reuse narration audio: {other:?}"),
+    }
+    let mut unknown_branch = narration_branch.clone();
+    unknown_branch.branch_id = "not-declared".to_owned();
+    let filtered = plan_recipe(make_request(vec![unknown_branch]));
+    let filtered_preview = filtered
+        .proposal
+        .as_ref()
+        .ok_or("unknown branch must be filtered from the plan-level candidate pool")?;
+    assert!(filtered_preview.audio_track_ids.is_empty());
+    assert_eq!(filtered_preview.commands.len(), 3);
+    let adopted = match service.handle(HostRequest::AdoptProposal(
+        autov_contracts::proposal::AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: "planner".to_owned(),
+            proposal_id: preview.proposal.proposal_id.clone(),
+            expected_base_revision_id: initial_revision.clone(),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "recipe-narration-adopt".to_owned(),
+        },
+    )) {
+        HostResponse::ProposalAdopted(adopted) => adopted,
+        other => panic!("adopt narration recipe failed: {other:?}"),
+    };
+    let revision = adopted
+        .revision
+        .ok_or("adopted narration recipe must create a revision")?;
+    assert_eq!(revision.composition.tracks.len(), 1);
+    assert_eq!(revision.composition.tracks[0].kind, TrackKind::Audio);
+    assert_eq!(revision.composition.tracks[0].items.len(), 1);
+    assert_eq!(
+        revision.composition.tracks[0].items[0].source,
+        TrackItemSource::Asset { asset: audio_ref }
+    );
     Ok(())
 }
