@@ -393,6 +393,10 @@ pub trait ContentRepository {
     fn insert_import_session(&mut self, session: &ImportSession) -> CoreResult<()>;
     fn update_import_session(&mut self, session: &ImportSession) -> CoreResult<()>;
     fn get_import_report(&mut self, job_id: &JobId) -> CoreResult<Option<ImportReport>>;
+    fn get_import_report_by_import_id(
+        &mut self,
+        import_id: &ImportSessionId,
+    ) -> CoreResult<Option<ImportReport>>;
     fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()>;
     fn get_artifact(&mut self, artifact_id: &ArtifactId) -> CoreResult<Option<Artifact>>;
     fn insert_artifact(&mut self, artifact: &Artifact) -> CoreResult<()>;

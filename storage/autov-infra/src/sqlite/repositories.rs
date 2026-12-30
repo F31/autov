@@ -2473,6 +2473,25 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
         Ok(report)
     }
 
+    fn get_import_report_by_import_id(
+        &mut self,
+        import_id: &ImportSessionId,
+    ) -> CoreResult<Option<ImportReport>> {
+        let report = self
+            .transaction
+            .query_row(
+                "SELECT report_json FROM content_import_reports WHERE import_id = ?1",
+                params![import_id.as_str()],
+                |row| parse_stored_json::<ImportReport>(row.get(0)?, 0),
+            )
+            .optional()
+            .map_err(|error| sqlite_error("read import report by import id", error))?;
+        if let Some(report) = &report {
+            report.validate()?;
+        }
+        Ok(report)
+    }
+
     fn insert_import_report(&mut self, report: &ImportReport) -> CoreResult<()> {
         report.validate()?;
         let report_json = encode_json(report, "import report")?;

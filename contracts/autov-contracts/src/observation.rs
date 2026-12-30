@@ -311,6 +311,55 @@ pub struct ArtifactObservationRequest {
     pub max_evidence_refs: Option<u32>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationDetailRequest {
+    pub scope: ObservationScope,
+    pub subject_kind: ObservationSubjectKind,
+    pub subject_id: String,
+    #[serde(default)]
+    pub revision_id: Option<crate::ids::RevisionId>,
+    #[serde(default)]
+    pub scopes: Vec<crate::checks::CheckScope>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ObservationDetailBody {
+    Job {
+        job: crate::job::Job,
+    },
+    ExecutionRecords {
+        records: Vec<crate::job::ExecutionRecord>,
+    },
+    CheckSnapshot {
+        snapshot: crate::checks::CheckSnapshot,
+    },
+    ChangeImpactPreview {
+        proposal: crate::proposal::ProposalRecord,
+    },
+    ArtifactManifest {
+        job: crate::job::Job,
+        references: Vec<crate::content::ArtifactRef>,
+        artifacts: Vec<crate::content::Artifact>,
+    },
+    ImportReport {
+        report: crate::content::ImportReport,
+    },
+    AcceptanceReport {
+        report: crate::delivery::AcceptanceReport,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ObservationDetail {
+    pub scope: ObservationScope,
+    pub subject_kind: ObservationSubjectKind,
+    pub subject_id: String,
+    pub detail: ObservationDetailBody,
+}
+
 impl CompactObservation {
     pub fn validate(&self) -> CoreResult<()> {
         self.scope.validate()?;

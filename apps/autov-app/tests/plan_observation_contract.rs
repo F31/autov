@@ -657,7 +657,12 @@ fn issue_observation_from_snapshot_preserves_blocking_errors_and_coverage_gaps(
         observation.subject_kind,
         autov_contracts::observation::ObservationSubjectKind::IssueRecord
     );
-    assert_eq!(observation.subject_id, "observation-issue-snapshot");
+    assert_eq!(
+        observation.subject_id,
+        ContentHash::from_bytes(b"issue-input-digest")
+            .as_str()
+            .to_owned()
+    );
     assert_eq!(observation.domain_status, "incomplete");
     assert!(observation.summary.contains("issues=2"));
     assert!(observation.summary.contains("blocking=1"));

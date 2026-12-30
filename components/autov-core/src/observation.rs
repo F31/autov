@@ -9,7 +9,8 @@ use autov_contracts::job::{ExecutionRecord, Job, JobState};
 use autov_contracts::observation::{
     AcceptanceObservationRequest, ArtifactObservationRequest, CompactObservation,
     ExecutionObservationRequest, ImportObservationRequest, IssueObservationRequest,
-    JobObservationRequest, ObservationIssue, ObservationSubjectKind, PreviewObservationRequest,
+    JobObservationRequest, ObservationDetail, ObservationDetailBody, ObservationDetailRequest,
+    ObservationIssue, ObservationSubjectKind, PreviewObservationRequest,
 };
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::proposal::{ProposalDisposition, ProposalRecord};
@@ -648,7 +649,7 @@ pub fn issue_observation_from_snapshot(
     let observation = CompactObservation {
         scope: scope.clone(),
         subject_kind: ObservationSubjectKind::IssueRecord,
-        subject_id: snapshot.snapshot_id.clone(),
+        subject_id: snapshot.input_digest.as_str().to_owned(),
         domain_status: domain_status.to_owned(),
         summary: format!(
             "checks issues={} blocking={} errors={} warnings={} info={} drafts={} stale={} complete={}",
@@ -801,4 +802,203 @@ fn compact_artifact_observation(
     };
     observation.validate()?;
     Ok(observation)
+}
+
+fn load_scoped_job_detail(
+    uow: &mut dyn UnitOfWork,
+    scope: &autov_contracts::observation::ObservationScope,
+    job_id: &autov_contracts::ids::JobId,
+) -> CoreResult<Job> {
+    within_transaction(uow, |repositories| {
+        let job = repositories.jobs().get_job(job_id)?.ok_or_else(|| {
+            CoreError::not_found(format!("observation detail job {job_id} was not found"))
+        })?;
+        let plan = repositories
+            .plans()
+            .get_plan(&job.plan_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "plan {} for observation detail was not found",
+                    job.plan_id
+                ))
+            })?;
+        ensure_plan_scope_matches(scope, &plan)?;
+        Ok(job)
+    })
+}
+
+pub fn observation_detail(
+    uow: &mut dyn UnitOfWork,
+    request: &ObservationDetailRequest,
+    now_ms: i64,
+) -> CoreResult<ObservationDetail> {
+    request.scope.validate()?;
+    if request.subject_id.trim().is_empty() {
+        return Err(CoreError::validation(
+            "observation detail subject id must not be empty",
+        ));
+    }
+    let detail = match request.subject_kind {
+        ObservationSubjectKind::Job => {
+            let job_id = autov_contracts::ids::JobId::new(&request.subject_id)?;
+            let job = load_scoped_job_detail(uow, &request.scope, &job_id)?;
+            ObservationDetailBody::Job { job }
+        }
+        ObservationSubjectKind::ExecutionRecord => {
+            let job_id = autov_contracts::ids::JobId::new(&request.subject_id)?;
+            load_scoped_job_detail(uow, &request.scope, &job_id)?;
+            let records = within_transaction(uow, |repositories| {
+                repositories
+                    .execution_records()
+                    .list_execution_records(&job_id)
+            })?;
+            if records.is_empty() {
+                return Err(CoreError::not_found(format!(
+                    "execution records for job {} were not found",
+                    request.subject_id
+                )));
+            }
+            ObservationDetailBody::ExecutionRecords { records }
+        }
+        ObservationSubjectKind::IssueRecord => {
+            let project_id =
+                request.scope.project_id.as_ref().ok_or_else(|| {
+                    CoreError::validation("issue detail requires a project scope")
+                })?;
+            let snapshot = crate::checks::list_checks(
+                uow,
+                &ListChecksRequest {
+                    workspace_id: request.scope.workspace_id.clone(),
+                    project_id: project_id.clone(),
+                    actor_id: request.scope.actor.clone(),
+                    revision_id: request.revision_id.clone(),
+                    scopes: request.scopes.clone(),
+                },
+                now_ms,
+            )?;
+            if snapshot.input_digest.as_str() != request.subject_id {
+                return Err(CoreError::not_found(
+                    "check snapshot detail subject does not match the rebuilt snapshot input digest",
+                ));
+            }
+            ObservationDetailBody::CheckSnapshot { snapshot }
+        }
+        ObservationSubjectKind::ChangeImpactPreview => {
+            let project_id =
+                request.scope.project_id.as_ref().ok_or_else(|| {
+                    CoreError::validation("preview detail requires a project scope")
+                })?;
+            let proposal_id = autov_contracts::ids::ProposalId::new(&request.subject_id)?;
+            let proposal = within_transaction(uow, |repositories| {
+                let proposal = repositories
+                    .projects()
+                    .get_proposal(
+                        &request.scope.workspace_id,
+                        project_id,
+                        &request.scope.actor,
+                        &proposal_id,
+                    )?
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "preview detail proposal {} was not found",
+                            request.subject_id
+                        ))
+                    })?;
+                ensure_scope_matches_subject(
+                    &request.scope,
+                    &proposal.workspace_id,
+                    Some(&proposal.project_id),
+                )?;
+                Ok(proposal)
+            })?;
+            ObservationDetailBody::ChangeImpactPreview { proposal }
+        }
+        ObservationSubjectKind::ArtifactManifest => {
+            let job_id = autov_contracts::ids::JobId::new(&request.subject_id)?;
+            let job = load_scoped_job_detail(uow, &request.scope, &job_id)?;
+            let references = crate::job::job_result_refs(uow, &job_id)?;
+            let artifacts = within_transaction(uow, |repositories| {
+                let mut artifacts = Vec::new();
+                for reference in &references {
+                    if let Some(artifact) = repositories
+                        .content()
+                        .get_artifact(&reference.artifact_id)?
+                    {
+                        artifacts.push(artifact);
+                    }
+                }
+                Ok(artifacts)
+            })?;
+            ObservationDetailBody::ArtifactManifest {
+                job,
+                references,
+                artifacts,
+            }
+        }
+        ObservationSubjectKind::ImportReport => {
+            let import_id = autov_contracts::ids::ImportSessionId::new(&request.subject_id)?;
+            let report = within_transaction(uow, |repositories| {
+                let report = repositories
+                    .content()
+                    .get_import_report_by_import_id(&import_id)?
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "import detail report {} was not found",
+                            request.subject_id
+                        ))
+                    })?;
+                if report.import_id != import_id {
+                    return Err(CoreError::not_found(
+                        "import detail report does not belong to the requested import",
+                    ));
+                }
+                let plan = repositories
+                    .plans()
+                    .get_plan(&report.plan_id)?
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "plan {} for import detail was not found",
+                            report.plan_id
+                        ))
+                    })?;
+                ensure_plan_scope_matches(&request.scope, &plan)?;
+                Ok(report)
+            })?;
+            ObservationDetailBody::ImportReport { report }
+        }
+        ObservationSubjectKind::AcceptanceReport => {
+            let acceptance_id = autov_contracts::ids::AcceptanceId::new(&request.subject_id)?;
+            let report = within_transaction(uow, |repositories| {
+                let report = repositories
+                    .delivery()
+                    .list_acceptance_reports()?
+                    .into_iter()
+                    .find(|report| report.acceptance_id == acceptance_id)
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "acceptance detail {} was not found",
+                            request.subject_id
+                        ))
+                    })?;
+                let plan = repositories
+                    .plans()
+                    .get_plan(&report.plan_id)?
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "plan {} for acceptance detail was not found",
+                            report.plan_id
+                        ))
+                    })?;
+                ensure_plan_scope_matches(&request.scope, &plan)?;
+                Ok(report)
+            })?;
+            ObservationDetailBody::AcceptanceReport { report }
+        }
+    };
+    Ok(ObservationDetail {
+        scope: request.scope.clone(),
+        subject_kind: request.subject_kind,
+        subject_id: request.subject_id.clone(),
+        detail,
+    })
 }

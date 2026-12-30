@@ -4883,7 +4883,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     let artifact_scope = autov_contracts::observation::ObservationScope {
         actor: "observation-host".to_owned(),
         workspace_id: WorkspaceId::default_workspace()?,
-        project_id: Some(project_id),
+        project_id: Some(project_id.clone()),
     };
     match service.handle(HostRequest::GetArtifactObservation(
         autov_contracts::observation::ArtifactObservationRequest {
@@ -4915,6 +4915,141 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             );
         }
         other => panic!("get artifact observation Host API failed: {other:?}"),
+    }
+    let detail_scope = autov_contracts::observation::ObservationScope {
+        actor: "observation-host".to_owned(),
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: Some(project_id),
+    };
+    let call_detail = |kind: autov_contracts::observation::ObservationSubjectKind,
+                       subject_id: &str| {
+        service.handle(HostRequest::GetObservationDetail(
+            autov_contracts::observation::ObservationDetailRequest {
+                scope: detail_scope.clone(),
+                subject_kind: kind,
+                subject_id: subject_id.to_owned(),
+                revision_id: None,
+                scopes: Vec::new(),
+            },
+        ))
+    };
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::Job,
+        "job-observation-host-failed",
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::Job { job } => {
+                assert_eq!(job.job_id, job_id);
+            }
+            other => panic!("unexpected job detail: {other:?}"),
+        },
+        other => panic!("get job observation detail failed: {other:?}"),
+    }
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::AcceptanceReport,
+        "acceptance-observation-host",
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::AcceptanceReport { report } => {
+                assert_eq!(report.acceptance_id.as_str(), "acceptance-observation-host");
+            }
+            other => panic!("unexpected acceptance detail: {other:?}"),
+        },
+        other => panic!("get acceptance observation detail failed: {other:?}"),
+    }
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::ImportReport,
+        "import-observation-host",
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::ImportReport { report } => {
+                assert_eq!(report.import_id.as_str(), "import-observation-host");
+            }
+            other => panic!("unexpected import detail: {other:?}"),
+        },
+        other => panic!("get import observation detail failed: {other:?}"),
+    }
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::ExecutionRecord,
+        "job-observation-host-failed",
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::ExecutionRecords { records } => {
+                assert_eq!(records.len(), 2);
+            }
+            other => panic!("unexpected execution detail: {other:?}"),
+        },
+        other => panic!("get execution observation detail failed: {other:?}"),
+    }
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::ChangeImpactPreview,
+        "observation-preview-host",
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::ChangeImpactPreview {
+                proposal,
+            } => {
+                assert_eq!(proposal.proposal_id.as_str(), "observation-preview-host");
+            }
+            other => panic!("unexpected preview detail: {other:?}"),
+        },
+        other => panic!("get preview observation detail failed: {other:?}"),
+    }
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::ArtifactManifest,
+        "job-observation-host-failed",
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::ArtifactManifest {
+                references,
+                artifacts,
+                ..
+            } => {
+                assert_eq!(references.len(), 1);
+                assert_eq!(artifacts.len(), 1);
+            }
+            other => panic!("unexpected artifact detail: {other:?}"),
+        },
+        other => panic!("get artifact observation detail failed: {other:?}"),
+    }
+    let issue_subject_id = match service.handle(HostRequest::GetIssueObservation(
+        autov_contracts::observation::IssueObservationRequest {
+            scope: detail_scope.clone(),
+            revision_id: None,
+            scopes: Vec::new(),
+            max_evidence_refs: None,
+        },
+    )) {
+        HostResponse::IssueObservation(observation) => observation.subject_id,
+        other => panic!("get issue observation for detail failed: {other:?}"),
+    };
+    match call_detail(
+        autov_contracts::observation::ObservationSubjectKind::IssueRecord,
+        &issue_subject_id,
+    ) {
+        HostResponse::ObservationDetail(detail) => match &detail.detail {
+            autov_contracts::observation::ObservationDetailBody::CheckSnapshot { snapshot } => {
+                assert_eq!(snapshot.input_digest.as_str(), issue_subject_id);
+            }
+            other => panic!("unexpected issue detail: {other:?}"),
+        },
+        other => panic!("get issue observation detail failed: {other:?}"),
+    }
+    let wrong_detail_scope = autov_contracts::observation::ObservationScope {
+        project_id: Some(ProjectId::new("other-project")?),
+        ..detail_scope.clone()
+    };
+    match service.handle(HostRequest::GetObservationDetail(
+        autov_contracts::observation::ObservationDetailRequest {
+            scope: wrong_detail_scope,
+            subject_kind: autov_contracts::observation::ObservationSubjectKind::Job,
+            subject_id: "job-observation-host-failed".to_owned(),
+            revision_id: None,
+            scopes: Vec::new(),
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AuthorizationRequired),
+        other => panic!("wrong-scope detail must be rejected: {other:?}"),
     }
     Ok(())
 }
