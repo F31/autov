@@ -5748,6 +5748,7 @@ fn recipe_pack_document_registers_lists_and_persists() -> Result<(), Box<dyn std
             version: "1.0.0".to_owned(),
             component_id: "title-card".to_owned(),
         }],
+        scenes: Vec::new(),
         optional_branches: vec![autov_contracts::recipe::RecipeOptionalBranch {
             branch_id: "existing-narration".to_owned(),
             description: "Reuse adopted narration".to_owned(),
@@ -5895,6 +5896,7 @@ fn recipe_candidate_retrieval_reports_structured_gaps_and_orders_ready_first(
                 .map(|feature| (*feature).to_owned())
                 .collect(),
             components,
+            scenes: Vec::new(),
             optional_branches: Vec::new(),
         }
     };
@@ -6040,6 +6042,7 @@ fn recipe_slot_resolution_fills_defaults_and_reports_host_gaps(
             version: "1.0.0".to_owned(),
             component_id: "card".to_owned(),
         }],
+        scenes: Vec::new(),
         optional_branches: Vec::new(),
     };
     let recipe_path = workspace.path.join("recipe-slots-host.json");
@@ -6173,6 +6176,176 @@ fn recipe_slot_resolution_fills_defaults_and_reports_host_gaps(
     )) {
         HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
         other => panic!("unknown slot recipe must be rejected: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("recipe-proposal-adopt")?;
+    let service = service(&workspace);
+    let pack_path = write_manifest(&workspace, "recipe-proposal-pack.json", &manifest());
+    let component_pack = register_pack(
+        &service,
+        &pack_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let card_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-card")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    };
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.proposal.host".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Proposal recipe".to_owned(),
+        summary: "Fixed one-scene recipe used to preview and adopt a proposal".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![card_pin.clone()],
+        scenes: vec![autov_contracts::recipe::RecipeScene {
+            scene_key: "intro".to_owned(),
+            duration: RationalTime::from_seconds(3),
+            components: vec![card_pin.clone()],
+        }],
+        optional_branches: Vec::new(),
+    };
+    let recipe_path = workspace.path.join("recipe-proposal-host.json");
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    let registered = match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: "review:recipe-proposal@1".to_owned(),
+        }),
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(document)) => document,
+        other => panic!("register proposal recipe failed: {other:?}"),
+    };
+    let request = autov_contracts::recipe::RecipeProposalRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "recipe-planner".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        recipe_id: recipe.recipe_id.clone(),
+        recipe_version: recipe.version.clone(),
+        slot_assignments: vec![autov_contracts::recipe::RecipeSlotAssignment {
+            pack_id: card_pin.pack_id.clone(),
+            version: card_pin.version.clone(),
+            component_id: card_pin.component_id.clone(),
+            slot_name: "headline".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Course introduction".to_owned(),
+            },
+        }],
+    };
+    let preview = match service.handle(HostRequest::PreviewRecipeProposal(request.clone())) {
+        HostResponse::RecipeProposalPreview(preview) => preview,
+        other => panic!("preview recipe proposal failed: {other:?}"),
+    };
+    assert_eq!(preview.recipe_id, recipe.recipe_id);
+    assert_eq!(preview.recipe_version, recipe.version);
+    assert_eq!(preview.recipe_hash, registered.content_hash);
+    assert_eq!(preview.scene_ids.len(), 1);
+    assert_eq!(preview.component_instance_ids.len(), 1);
+    assert_eq!(
+        preview.proposal.disposition,
+        autov_contracts::proposal::ProposalDisposition::Pending
+    );
+    assert_eq!(preview.proposal.base_revision_id, initial_revision);
+    assert_eq!(
+        preview.proposal.targets,
+        vec![autov_contracts::draft::DraftTarget::ProjectRoot]
+    );
+    assert_eq!(preview.proposal.affected_scene_ids, preview.scene_ids);
+    assert_eq!(preview.commands.len(), 2);
+    match &preview.commands[0] {
+        CompositionCommand::AddScene { scene_id, duration } => {
+            assert_eq!(scene_id, &preview.scene_ids[0]);
+            assert_eq!(*duration, RationalTime::from_seconds(3));
+        }
+        other => panic!("first recipe command must add the fixed scene: {other:?}"),
+    }
+    match &preview.commands[1] {
+        CompositionCommand::InstantiateComponent { instance } => {
+            assert_eq!(instance.instance_id, preview.component_instance_ids[0]);
+            assert_eq!(instance.scene_id, preview.scene_ids[0]);
+            assert_eq!(instance.component_id, "card");
+            assert_eq!(instance.pack_id, card_pin.pack_id);
+            assert_eq!(instance.pack_version, "1.0.0");
+            assert_eq!(instance.pack_hash, component_pack.content_hash);
+            assert_eq!(
+                instance.slot_values.get("title"),
+                Some(&ComponentSlotValue::Text {
+                    text: "Untitled".to_owned(),
+                })
+            );
+            assert_eq!(
+                instance.slot_values.get("headline"),
+                Some(&ComponentSlotValue::Text {
+                    text: "Course introduction".to_owned(),
+                })
+            );
+        }
+        other => panic!("second recipe command must instantiate the declared component: {other:?}"),
+    }
+    let adopted = match service.handle(HostRequest::AdoptProposal(
+        autov_contracts::proposal::AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: "recipe-planner".to_owned(),
+            proposal_id: preview.proposal.proposal_id.clone(),
+            expected_base_revision_id: initial_revision.clone(),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "recipe-proposal-adopt".to_owned(),
+        },
+    )) {
+        HostResponse::ProposalAdopted(adopted) => adopted,
+        other => panic!("adopt recipe proposal failed: {other:?}"),
+    };
+    assert_eq!(
+        adopted.proposal.disposition,
+        autov_contracts::proposal::ProposalDisposition::Adopted
+    );
+    let revision = adopted
+        .revision
+        .ok_or("adopted recipe proposal must create a revision")?;
+    assert_ne!(revision.revision_id, initial_revision);
+    assert_eq!(revision.composition.scenes.len(), 1);
+    assert_eq!(revision.composition.scenes[0].id, preview.scene_ids[0]);
+    assert_eq!(
+        revision.composition.scenes[0].duration,
+        DurationSpec::Fixed {
+            duration: RationalTime::from_seconds(3)
+        }
+    );
+    assert_eq!(revision.composition.components.len(), 1);
+    assert_eq!(
+        revision.composition.components[0].instance_id,
+        preview.component_instance_ids[0]
+    );
+    assert_eq!(
+        revision.composition.components[0]
+            .slot_values
+            .get("headline"),
+        Some(&ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        })
+    );
+    let mut missing = request;
+    missing.slot_assignments.clear();
+    match service.handle(HostRequest::PreviewRecipeProposal(missing)) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert_eq!(error.stage.as_deref(), Some("recipe.proposal"));
+        }
+        other => panic!("missing required recipe slots must be rejected: {other:?}"),
     }
     Ok(())
 }

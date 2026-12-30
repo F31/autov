@@ -1,9 +1,11 @@
 use autov_contracts::component::ComponentSlotValue;
-use autov_contracts::ids::PackId;
+use autov_contracts::ids::{PackId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::recipe::{
     RecipeCandidateQuery, RecipeComponentPin, RecipeManifest, RecipeOptionalBranch,
-    RecipeSlotAssignment, RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
+    RecipeProposalRequest, RecipeScene, RecipeSlotAssignment, RecipeSlotResolutionRequest,
+    RECIPE_SCHEMA_VERSION,
 };
+use autov_contracts::time::RationalTime;
 use std::collections::BTreeSet;
 
 fn manifest() -> RecipeManifest {
@@ -21,6 +23,7 @@ fn manifest() -> RecipeManifest {
             version: "1.0.0".to_owned(),
             component_id: "title-card".to_owned(),
         }],
+        scenes: Vec::new(),
         optional_branches: vec![RecipeOptionalBranch {
             branch_id: "existing-narration".to_owned(),
             description: "Reuse adopted narration instead of synthesizing speech".to_owned(),
@@ -131,4 +134,78 @@ fn recipe_slot_resolution_request_rejects_duplicate_and_invalid_assignments() {
     let mut non_finite = request;
     non_finite.assignments[0].value = ComponentSlotValue::Number { value: f64::NAN };
     assert!(non_finite.validate().is_err());
+}
+
+#[test]
+fn recipe_scenes_require_unique_positive_keys_and_declared_components() {
+    let pin = RecipeComponentPin {
+        pack_id: PackId::new("recipe.component.training").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        component_id: "title-card".to_owned(),
+    };
+    let scene = RecipeScene {
+        scene_key: "intro".to_owned(),
+        duration: RationalTime::from_seconds(3),
+        components: vec![pin],
+    };
+    let mut recipe = manifest();
+    recipe.scenes = vec![scene.clone()];
+    recipe.validate().expect("valid fixed scene topology");
+    let metadata_json = serde_json::to_value(manifest()).expect("metadata recipe json");
+    assert!(metadata_json.get("scenes").is_none());
+    assert_ne!(
+        recipe.canonical_hash().expect("scene hash"),
+        manifest().canonical_hash().expect("metadata hash")
+    );
+    let mut duplicate_key = recipe.clone();
+    duplicate_key.scenes.push(RecipeScene {
+        scene_key: "intro".to_owned(),
+        duration: RationalTime::from_seconds(1),
+        components: Vec::new(),
+    });
+    assert!(duplicate_key.validate().is_err());
+    let mut zero_duration = recipe.clone();
+    zero_duration.scenes[0].duration = RationalTime::zero();
+    assert!(zero_duration.validate().is_err());
+    let mut undeclared_pin = recipe.clone();
+    undeclared_pin.scenes[0]
+        .components
+        .push(RecipeComponentPin {
+            pack_id: PackId::new("pack-undeclared").expect("pack id"),
+            version: "1.0.0".to_owned(),
+            component_id: "other".to_owned(),
+        });
+    assert!(undeclared_pin.validate().is_err());
+    let mut unused_pin = recipe;
+    unused_pin.scenes[0].components.clear();
+    assert!(unused_pin.validate().is_err());
+}
+
+#[test]
+fn recipe_proposal_request_validates_actor_and_slot_assignments() {
+    let assignment = RecipeSlotAssignment {
+        pack_id: PackId::new("pack-card").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        },
+    };
+    let request = RecipeProposalRequest {
+        workspace_id: WorkspaceId::default_workspace().expect("workspace"),
+        project_id: ProjectId::new("recipe-proposal-project").expect("project"),
+        actor_id: "planner".to_owned(),
+        base_revision_id: RevisionId::new("recipe-proposal-base").expect("revision"),
+        recipe_id: "recipe.training.explainer".to_owned(),
+        recipe_version: "1.0.0".to_owned(),
+        slot_assignments: vec![assignment.clone()],
+    };
+    request.validate().expect("valid recipe proposal request");
+    let mut no_actor = request.clone();
+    no_actor.actor_id.clear();
+    assert!(no_actor.validate().is_err());
+    let mut duplicate = request;
+    duplicate.slot_assignments.push(assignment);
+    assert!(duplicate.validate().is_err());
 }

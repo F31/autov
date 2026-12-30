@@ -1,21 +1,31 @@
-//! M1 reviewed-recipe candidate retrieval.
+//! M1 reviewed-recipe candidate retrieval, slot resolution and fixed
+//! topology proposal preview.
 //!
-//! Retrieval only reads registered recipe documents and capability pack
-//! metadata. It never binds components, submits a DAG, or creates material;
-//! gaps are reported structurally for the caller to decide on a proposal.
+//! Retrieval and proposal preview only read registered recipe documents and
+//! capability pack metadata. A proposal is restricted to the recipe's fixed
+//! scene/component topology and is submitted through the existing proposal
+//! service; no arbitrary DAG can be expressed.
 
+use crate::proposal;
 use crate::transaction::within_transaction;
+use autov_contracts::canonical::canonical_hash;
 use autov_contracts::component::ComponentSlotValue;
-use autov_contracts::error::CoreError;
-use autov_contracts::error::CoreResult;
-use autov_contracts::ids::PackId;
+use autov_contracts::component_pack::{build_component_instance, RegisteredComponentPack};
+use autov_contracts::content::ContentHash;
+use autov_contracts::draft::DraftTarget;
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
+use autov_contracts::ids::{ComponentInstanceId, PackId, RevisionId, SceneId};
 use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
-use autov_contracts::ports::UnitOfWork;
+use autov_contracts::ports::{Repositories, UnitOfWork};
+use autov_contracts::project::CompositionCommand;
+use autov_contracts::proposal::PreviewChangeRequest;
 use autov_contracts::recipe::{
-    RecipeCandidate, RecipeCandidateQuery, RecipeComponentSlotBinding, RecipeSlotResolution,
+    RecipeCandidate, RecipeCandidateQuery, RecipeComponentSlotBinding, RecipeManifest,
+    RecipeProposalPreview, RecipeProposalRequest, RecipeSlotResolution,
     RecipeSlotResolutionRequest,
 };
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Finds reviewed recipes matching the requested scenario tags.
@@ -132,6 +142,115 @@ pub fn find_recipe_candidates(
     })
 }
 
+struct ResolvedRecipeSlots {
+    recipe_hash: ContentHash,
+    manifest: RecipeManifest,
+    components: Vec<RecipeComponentSlotBinding>,
+    ready: bool,
+}
+
+fn resolve_recipe_slots_in_repositories(
+    repositories: &mut dyn Repositories,
+    request: &RecipeSlotResolutionRequest,
+) -> CoreResult<(ResolvedRecipeSlots, Vec<RegisteredComponentPack>)> {
+    let pack_id = PackId::new(&request.recipe_id)?;
+    let document = repositories
+        .content()
+        .get_pack_document(PackDocumentKind::Recipe, &pack_id, &request.version)?
+        .ok_or_else(|| {
+            CoreError::not_found(format!(
+                "recipe {}@{} is not registered",
+                request.recipe_id, request.version
+            ))
+            .with_stage("recipe.slot")
+        })?;
+    document.validate()?;
+    let manifest = document.recipe_manifest()?;
+    for assignment in &request.assignments {
+        if !manifest.components.iter().any(|pin| {
+            pin.pack_id == assignment.pack_id
+                && pin.version == assignment.version
+                && pin.component_id == assignment.component_id
+        }) {
+            return Err(CoreError::validation(format!(
+                "recipe slot assignment targets component {}@{}:{} which {}@{} does not pin",
+                assignment.pack_id,
+                assignment.version,
+                assignment.component_id,
+                request.recipe_id,
+                request.version
+            ))
+            .with_stage("recipe.slot"));
+        }
+    }
+    let component_packs = repositories.content().list_component_packs()?;
+    let mut enabled_packs = BTreeMap::new();
+    let mut enabled_pack_list = Vec::new();
+    for pack in &component_packs {
+        if pack.lifecycle_state != CapabilityPackLifecycleState::Enabled {
+            continue;
+        }
+        enabled_packs.insert(
+            (pack.manifest.pack_id.clone(), pack.manifest.version.clone()),
+            pack,
+        );
+        enabled_pack_list.push(pack.clone());
+    }
+    let mut supplied: BTreeMap<(String, String, String), BTreeMap<String, ComponentSlotValue>> =
+        BTreeMap::new();
+    for assignment in &request.assignments {
+        supplied
+            .entry((
+                assignment.pack_id.as_str().to_owned(),
+                assignment.version.clone(),
+                assignment.component_id.clone(),
+            ))
+            .or_default()
+            .insert(assignment.slot_name.clone(), assignment.value.clone());
+    }
+    let empty_supplied: BTreeMap<String, ComponentSlotValue> = BTreeMap::new();
+    let mut components = Vec::new();
+    for pin in &manifest.components {
+        let pack = enabled_packs
+            .get(&(pin.pack_id.clone(), pin.version.clone()))
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "component pack {}@{} pinned by recipe {}@{} is not enabled",
+                    pin.pack_id, pin.version, manifest.recipe_id, manifest.version
+                ))
+                .with_stage("recipe.slot")
+            })?;
+        let supplied_slots = supplied
+            .get(&(
+                pin.pack_id.as_str().to_owned(),
+                pin.version.clone(),
+                pin.component_id.clone(),
+            ))
+            .unwrap_or(&empty_supplied);
+        let resolved = pack
+            .manifest
+            .resolve_component_slot_values(&pin.component_id, supplied_slots)?;
+        let ready = resolved.missing_required_slots.is_empty();
+        components.push(RecipeComponentSlotBinding {
+            component: pin.clone(),
+            slot_values: resolved.slot_values,
+            defaulted_slots: resolved.defaulted_slots,
+            missing_required_slots: resolved.missing_required_slots,
+            ready,
+        });
+    }
+    let ready = components.iter().all(|component| component.ready);
+    Ok((
+        ResolvedRecipeSlots {
+            recipe_hash: document.content_hash,
+            manifest,
+            components,
+            ready,
+        },
+        enabled_pack_list,
+    ))
+}
+
 /// Resolves explicit component slot values for one registered recipe, fills
 /// reviewed defaults and reports missing required slots without inventing
 /// values. It does not write a Revision or authorize production.
@@ -140,98 +259,202 @@ pub fn resolve_recipe_slots(
     request: &RecipeSlotResolutionRequest,
 ) -> CoreResult<RecipeSlotResolution> {
     request.validate()?;
-    let pack_id = PackId::new(&request.recipe_id)?;
-    within_transaction(uow, |repositories| {
-        let document = repositories
-            .content()
-            .get_pack_document(PackDocumentKind::Recipe, &pack_id, &request.version)?
-            .ok_or_else(|| {
-                CoreError::not_found(format!(
-                    "recipe {}@{} is not registered",
-                    request.recipe_id, request.version
-                ))
-                .with_stage("recipe.slot")
-            })?;
-        document.validate()?;
-        let manifest = document.recipe_manifest()?;
-        for assignment in &request.assignments {
-            if !manifest.components.iter().any(|pin| {
-                pin.pack_id == assignment.pack_id
-                    && pin.version == assignment.version
-                    && pin.component_id == assignment.component_id
-            }) {
-                return Err(CoreError::validation(format!(
-                    "recipe slot assignment targets component {}@{}:{} which {}@{} does not pin",
-                    assignment.pack_id,
-                    assignment.version,
-                    assignment.component_id,
-                    request.recipe_id,
-                    request.version
-                ))
-                .with_stage("recipe.slot"));
-            }
-        }
-        let component_packs = repositories.content().list_component_packs()?;
-        let mut enabled_packs = BTreeMap::new();
-        for pack in &component_packs {
-            if pack.lifecycle_state != CapabilityPackLifecycleState::Enabled {
-                continue;
-            }
-            enabled_packs.insert(
-                (pack.manifest.pack_id.clone(), pack.manifest.version.clone()),
-                pack,
-            );
-        }
-        let mut supplied: BTreeMap<(String, String, String), BTreeMap<String, ComponentSlotValue>> =
-            BTreeMap::new();
-        for assignment in &request.assignments {
-            supplied
-                .entry((
-                    assignment.pack_id.as_str().to_owned(),
-                    assignment.version.clone(),
-                    assignment.component_id.clone(),
-                ))
-                .or_default()
-                .insert(assignment.slot_name.clone(), assignment.value.clone());
-        }
-        let empty_supplied: BTreeMap<String, ComponentSlotValue> = BTreeMap::new();
-        let mut components = Vec::new();
-        for pin in &manifest.components {
-            let pack = enabled_packs
-                .get(&(pin.pack_id.clone(), pin.version.clone()))
-                .ok_or_else(|| {
-                    CoreError::not_found(format!(
-                        "component pack {}@{} pinned by recipe {}@{} is not enabled",
-                        pin.pack_id, pin.version, manifest.recipe_id, manifest.version
-                    ))
-                    .with_stage("recipe.slot")
-                })?;
-            let supplied_slots = supplied
+    let (resolved, _) = within_transaction(uow, |repositories| {
+        resolve_recipe_slots_in_repositories(repositories, request)
+    })?;
+    Ok(RecipeSlotResolution {
+        recipe_id: resolved.manifest.recipe_id,
+        version: resolved.manifest.version,
+        recipe_hash: resolved.recipe_hash,
+        components: resolved.components,
+        ready: resolved.ready,
+    })
+}
+
+#[derive(Serialize)]
+struct RecipeSceneIdDigest<'a> {
+    base_revision_id: &'a str,
+    recipe_hash: &'a str,
+    scene_key: &'a str,
+}
+
+#[derive(Serialize)]
+struct RecipeInstanceIdDigest<'a> {
+    base_revision_id: &'a str,
+    recipe_hash: &'a str,
+    scene_key: &'a str,
+    pack_id: &'a str,
+    pack_version: &'a str,
+    component_id: &'a str,
+}
+
+fn recipe_scene_id(
+    base_revision_id: &RevisionId,
+    recipe_hash: &ContentHash,
+    scene_key: &str,
+) -> CoreResult<SceneId> {
+    let digest = canonical_hash(&RecipeSceneIdDigest {
+        base_revision_id: base_revision_id.as_str(),
+        recipe_hash: recipe_hash.as_str(),
+        scene_key,
+    })?;
+    SceneId::new(format!("recipe-scene-{}", &digest[..32]))
+}
+
+fn recipe_instance_id(
+    base_revision_id: &RevisionId,
+    recipe_hash: &ContentHash,
+    scene_key: &str,
+    pin: &autov_contracts::recipe::RecipeComponentPin,
+) -> CoreResult<ComponentInstanceId> {
+    let digest = canonical_hash(&RecipeInstanceIdDigest {
+        base_revision_id: base_revision_id.as_str(),
+        recipe_hash: recipe_hash.as_str(),
+        scene_key,
+        pack_id: pin.pack_id.as_str(),
+        pack_version: &pin.version,
+        component_id: &pin.component_id,
+    })?;
+    ComponentInstanceId::new(format!("recipe-instance-{}", &digest[..32]))
+}
+
+/// Builds a fixed-topology Composition proposal from one reviewed recipe and
+/// submits it through the existing preview_change proposal service.
+pub fn preview_recipe_proposal(
+    uow: &mut dyn UnitOfWork,
+    request: &RecipeProposalRequest,
+    now_ms: i64,
+) -> CoreResult<RecipeProposalPreview> {
+    request.validate()?;
+    let slot_request = RecipeSlotResolutionRequest {
+        recipe_id: request.recipe_id.clone(),
+        version: request.recipe_version.clone(),
+        assignments: request.slot_assignments.clone(),
+    };
+    let (resolved, enabled_packs) = within_transaction(uow, |repositories| {
+        resolve_recipe_slots_in_repositories(repositories, &slot_request)
+    })?;
+    if resolved.manifest.scenes.is_empty() {
+        return Err(
+            CoreError::validation("recipe does not declare a fixed scene topology")
+                .with_stage("recipe.proposal"),
+        );
+    }
+    if !resolved.ready {
+        let missing = resolved
+            .components
+            .iter()
+            .flat_map(|binding| {
+                binding.missing_required_slots.iter().map(move |slot| {
+                    format!(
+                        "{}@{}:{}:{}",
+                        binding.component.pack_id,
+                        binding.component.version,
+                        binding.component.component_id,
+                        slot
+                    )
+                })
+            })
+            .collect::<Vec<_>>();
+        return Err(CoreError::validation(format!(
+            "recipe proposal is missing required slots: {}",
+            missing.join(", ")
+        ))
+        .with_stage("recipe.proposal"));
+    }
+    let mut packs = BTreeMap::new();
+    for pack in &enabled_packs {
+        packs.insert(
+            (pack.manifest.pack_id.clone(), pack.manifest.version.clone()),
+            pack,
+        );
+    }
+    let mut bindings = BTreeMap::new();
+    for binding in &resolved.components {
+        bindings.insert(
+            (
+                binding.component.pack_id.clone(),
+                binding.component.version.clone(),
+                binding.component.component_id.clone(),
+            ),
+            binding,
+        );
+    }
+    let mut commands = Vec::new();
+    let mut scene_ids = Vec::new();
+    let mut component_instance_ids = Vec::new();
+    for scene in &resolved.manifest.scenes {
+        let scene_id = recipe_scene_id(
+            &request.base_revision_id,
+            &resolved.recipe_hash,
+            &scene.scene_key,
+        )?;
+        commands.push(CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: scene.duration,
+        });
+        scene_ids.push(scene_id.clone());
+        for pin in &scene.components {
+            let binding = bindings
                 .get(&(
-                    pin.pack_id.as_str().to_owned(),
+                    pin.pack_id.clone(),
                     pin.version.clone(),
                     pin.component_id.clone(),
                 ))
-                .unwrap_or(&empty_supplied);
-            let resolved = pack
-                .manifest
-                .resolve_component_slot_values(&pin.component_id, supplied_slots)?;
-            let ready = resolved.missing_required_slots.is_empty();
-            components.push(RecipeComponentSlotBinding {
-                component: pin.clone(),
-                slot_values: resolved.slot_values,
-                defaulted_slots: resolved.defaulted_slots,
-                missing_required_slots: resolved.missing_required_slots,
-                ready,
-            });
+                .ok_or_else(|| {
+                    CoreError::new(
+                        ErrorCode::Internal,
+                        "recipe scene references a component binding that was not resolved",
+                    )
+                    .with_stage("recipe.proposal")
+                })?;
+            let pack = packs
+                .get(&(pin.pack_id.clone(), pin.version.clone()))
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "component pack {}@{} is not enabled",
+                        pin.pack_id, pin.version
+                    ))
+                    .with_stage("recipe.proposal")
+                })?;
+            let instance_id = recipe_instance_id(
+                &request.base_revision_id,
+                &resolved.recipe_hash,
+                &scene.scene_key,
+                pin,
+            )?;
+            let instance = build_component_instance(
+                &pack.manifest,
+                scene_id.clone(),
+                instance_id.clone(),
+                &pin.component_id,
+                binding.slot_values.clone(),
+                None,
+            )?;
+            commands.push(CompositionCommand::InstantiateComponent { instance });
+            component_instance_ids.push(instance_id);
         }
-        let ready = components.iter().all(|component| component.ready);
-        Ok(RecipeSlotResolution {
-            recipe_id: manifest.recipe_id,
-            version: manifest.version,
-            recipe_hash: document.content_hash,
-            components,
-            ready,
-        })
+    }
+    let proposal = proposal::preview_change(
+        uow,
+        &PreviewChangeRequest {
+            workspace_id: request.workspace_id.clone(),
+            project_id: request.project_id.clone(),
+            actor_id: request.actor_id.clone(),
+            base_revision_id: request.base_revision_id.clone(),
+            targets: vec![DraftTarget::ProjectRoot],
+            input_drafts: Vec::new(),
+            commands: commands.clone(),
+        },
+        now_ms,
+    )?;
+    Ok(RecipeProposalPreview {
+        recipe_id: resolved.manifest.recipe_id,
+        recipe_version: resolved.manifest.version,
+        recipe_hash: resolved.recipe_hash,
+        proposal,
+        commands,
+        scene_ids,
+        component_instance_ids,
     })
 }

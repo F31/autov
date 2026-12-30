@@ -8,11 +8,15 @@ use crate::canonical::canonical_hash;
 use crate::component::ComponentSlotValue;
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult};
-use crate::ids::PackId;
+use crate::ids::{ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use crate::project::CompositionCommand;
+use crate::proposal::PreviewChangeResult;
+use crate::time::RationalTime;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const RECIPE_SCHEMA_VERSION: u32 = 1;
+pub const MAX_RECIPE_SCENES: usize = 128;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,6 +31,16 @@ pub struct RecipeComponentPin {
 pub struct RecipeOptionalBranch {
     pub branch_id: String,
     pub description: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeScene {
+    /// Stable symbolic key inside the recipe, not a project SceneId.
+    pub scene_key: String,
+    pub duration: RationalTime,
+    #[serde(default)]
+    pub components: Vec<RecipeComponentPin>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -194,6 +208,10 @@ pub struct RecipeManifest {
     pub allowed_features: BTreeSet<String>,
     #[serde(default)]
     pub components: Vec<RecipeComponentPin>,
+    /// Fixed reviewed scene topology. Empty means the recipe is declarative
+    /// metadata only and cannot yet produce a Composition proposal.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenes: Vec<RecipeScene>,
     #[serde(default)]
     pub optional_branches: Vec<RecipeOptionalBranch>,
 }
@@ -274,6 +292,53 @@ impl RecipeManifest {
                 ));
             }
         }
+        if self.scenes.len() > MAX_RECIPE_SCENES {
+            return Err(CoreError::validation(
+                "recipe manifest exceeds the bounded scene count",
+            ));
+        }
+        let mut scene_keys = BTreeSet::new();
+        let mut used_components = BTreeSet::new();
+        for scene in &self.scenes {
+            crate::ids::validate_identifier(&scene.scene_key).map_err(|_| {
+                CoreError::validation("recipe scene keys must be bounded ASCII identifiers")
+            })?;
+            if !scene_keys.insert(scene.scene_key.as_str()) {
+                return Err(CoreError::validation(
+                    "recipe manifest scene keys must be unique",
+                ));
+            }
+            scene.duration.validate().map_err(|error| {
+                CoreError::validation(format!("recipe scene duration: {error}"))
+            })?;
+            if scene.duration.ticks <= 0 {
+                return Err(CoreError::validation(
+                    "recipe scene duration must be positive",
+                ));
+            }
+            for pin in &scene.components {
+                let key = (
+                    pin.pack_id.as_str(),
+                    pin.version.as_str(),
+                    pin.component_id.as_str(),
+                );
+                if !components.contains(&key) {
+                    return Err(CoreError::validation(
+                        "recipe scene references a component pin not declared by the recipe",
+                    ));
+                }
+                if !used_components.insert(key) {
+                    return Err(CoreError::validation(
+                        "recipe component pins may be instantiated at most once across scenes",
+                    ));
+                }
+            }
+        }
+        if !self.scenes.is_empty() && used_components != components {
+            return Err(CoreError::validation(
+                "recipe scenes must instantiate every declared component pin exactly once",
+            ));
+        }
         let mut branches = BTreeSet::new();
         for branch in &self.optional_branches {
             if branch.branch_id.trim().is_empty()
@@ -294,4 +359,45 @@ impl RecipeManifest {
         self.validate()?;
         ContentHash::new(canonical_hash(self)?)
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeProposalRequest {
+    pub workspace_id: WorkspaceId,
+    pub project_id: ProjectId,
+    pub actor_id: String,
+    pub base_revision_id: RevisionId,
+    pub recipe_id: String,
+    pub recipe_version: String,
+    #[serde(default)]
+    pub slot_assignments: Vec<RecipeSlotAssignment>,
+}
+
+impl RecipeProposalRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.actor_id.trim().is_empty() {
+            return Err(CoreError::validation(
+                "recipe proposal actor must not be empty",
+            ));
+        }
+        RecipeSlotResolutionRequest {
+            recipe_id: self.recipe_id.clone(),
+            version: self.recipe_version.clone(),
+            assignments: self.slot_assignments.clone(),
+        }
+        .validate()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeProposalPreview {
+    pub recipe_id: String,
+    pub recipe_version: String,
+    pub recipe_hash: ContentHash,
+    pub proposal: PreviewChangeResult,
+    pub commands: Vec<CompositionCommand>,
+    pub scene_ids: Vec<SceneId>,
+    pub component_instance_ids: Vec<ComponentInstanceId>,
 }
