@@ -74,6 +74,8 @@ pub struct AgentRunRecord {
     pub status: AgentRunStatus,
     pub limits: AgentRunLimits,
     pub usage: AgentRunUsage,
+    #[serde(default)]
+    pub tool_calls: Vec<AgentRunToolCallAudit>,
     pub authorized_job_ids: Vec<JobId>,
     #[serde(default)]
     pub stop_reason: Option<AgentRunStopReason>,
@@ -90,6 +92,37 @@ pub struct AgentRunStepRequest {
     pub elapsed_delta_ms: u64,
     #[serde(default)]
     pub cost_delta_units: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentRunToolCallAudit {
+    pub tool_name: String,
+    pub succeeded: bool,
+    pub elapsed_ms: u64,
+    pub cost_units: u64,
+    #[serde(default)]
+    pub error_code: Option<String>,
+}
+
+impl AgentRunToolCallAudit {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.tool_name.trim().is_empty() || self.tool_name.len() > 128 {
+            return Err(CoreError::validation(
+                "agent run tool audit requires a bounded tool name",
+            ));
+        }
+        if self
+            .error_code
+            .as_deref()
+            .is_some_and(|code| code.trim().is_empty() || code.len() > 128)
+        {
+            return Err(CoreError::validation(
+                "agent run tool audit error code must be a non-empty bounded string",
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -141,6 +174,7 @@ impl AgentRunRecord {
             status: AgentRunStatus::Running,
             limits,
             usage: AgentRunUsage::default(),
+            tool_calls: Vec::new(),
             authorized_job_ids,
             stop_reason: None,
             started_at_ms: now_ms,
@@ -218,6 +252,14 @@ impl AgentRunRecord {
             return Err(CoreError::validation(
                 "non-stopped agent run must not retain a stop reason",
             ));
+        }
+        if self.tool_calls.len() > 4_096 {
+            return Err(CoreError::validation(
+                "agent run tool call audit exceeds the bounded count",
+            ));
+        }
+        for audit in &self.tool_calls {
+            audit.validate()?;
         }
         Ok(())
     }

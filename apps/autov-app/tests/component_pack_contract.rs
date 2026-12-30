@@ -637,6 +637,10 @@ fn agent_tool_invocation_host_gateway_dispatches_and_records_step(
                 outcome.run.status,
                 autov_contracts::agent_run::AgentRunStatus::Running
             );
+            assert_eq!(outcome.run.tool_calls.len(), 1);
+            assert_eq!(outcome.run.tool_calls[0].tool_name, "get_revision");
+            assert!(outcome.run.tool_calls[0].succeeded);
+            assert_eq!(outcome.run.tool_calls[0].error_code, None);
         }
         other => panic!("invoke agent tool Host API failed: {other:?}"),
     }
@@ -654,8 +658,38 @@ fn agent_tool_invocation_host_gateway_dispatches_and_records_step(
     match service.handle(HostRequest::GetAgentRun {
         run_id: "run-tool-invoke".to_owned(),
     }) {
-        HostResponse::AgentRun(Some(loaded)) => assert_eq!(loaded.usage.steps, 1),
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(loaded.usage.steps, 1);
+            assert_eq!(loaded.tool_calls.len(), 1);
+        }
         other => panic!("get AgentRun after rejected tool failed: {other:?}"),
+    }
+    let failing_call = autov_contracts::mcp::McpToolCall {
+        name: "cancel_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": "job-does-not-exist" }),
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-tool-invoke".to_owned(),
+        call: failing_call,
+    }) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("failing dispatched tool must surface its error: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-tool-invoke".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(loaded.usage.steps, 2);
+            assert_eq!(loaded.usage.consecutive_failures, 1);
+            assert_eq!(loaded.tool_calls.len(), 2);
+            assert_eq!(loaded.tool_calls[1].tool_name, "cancel_job");
+            assert!(!loaded.tool_calls[1].succeeded);
+            assert_eq!(
+                loaded.tool_calls[1].error_code.as_deref(),
+                Some("not_found")
+            );
+        }
+        other => panic!("get AgentRun after failing tool failed: {other:?}"),
     }
     Ok(())
 }

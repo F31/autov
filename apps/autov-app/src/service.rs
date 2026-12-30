@@ -1383,6 +1383,7 @@ impl HostService {
                 ))
             }
             HostRequest::InvokeAgentTool { run_id, call } => {
+                let tool_name = call.name.clone();
                 let request = {
                     let mut uow = self.open_uow()?;
                     autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
@@ -1396,9 +1397,14 @@ impl HostService {
                     &outcome,
                     Ok(response) if !matches!(response, HostResponse::Error(_))
                 );
+                let error_code = match &outcome {
+                    Err(error) => Some(error.code.as_str().to_owned()),
+                    Ok(HostResponse::Error(error)) => Some(error.code.as_str().to_owned()),
+                    _ => None,
+                };
                 let elapsed_delta_ms =
                     u64::try_from(finished.saturating_sub(started).max(0)).unwrap_or(0);
-                let run = {
+                let mut run = {
                     let mut uow = self.open_uow()?;
                     autov_core::agent_run::record_agent_run_step(
                         &mut uow,
@@ -1410,6 +1416,18 @@ impl HostService {
                         },
                         finished,
                     )?
+                };
+                run.tool_calls
+                    .push(autov_contracts::agent_run::AgentRunToolCallAudit {
+                        tool_name,
+                        succeeded,
+                        elapsed_ms: elapsed_delta_ms,
+                        cost_units: 0,
+                        error_code,
+                    });
+                let run = {
+                    let mut uow = self.open_uow()?;
+                    autov_core::agent_run::update_agent_run(&mut uow, &run)?
                 };
                 Ok(HostResponse::AgentToolCall(
                     autov_contracts::agent_run::AgentToolCallOutcome {
