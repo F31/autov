@@ -219,10 +219,37 @@ pub fn plan_recipe(
         },
     )?;
     let Some(selected) = selection.selected.clone() else {
+        let preparation = if let Some(candidate) = selection.candidates.first() {
+            let candidate_assignments = request
+                .slot_assignments
+                .iter()
+                .filter(|assignment| {
+                    candidate.manifest.components.iter().any(|pin| {
+                        pin.pack_id == assignment.pack_id
+                            && pin.version == assignment.version
+                            && pin.component_id == assignment.component_id
+                    })
+                })
+                .cloned()
+                .collect::<Vec<_>>();
+            Some(recipe_preparation_requirements(
+                uow,
+                &RecipePreparationRequest {
+                    recipe_id: candidate.manifest.recipe_id.clone(),
+                    version: candidate.manifest.version.clone(),
+                    available_inputs: request.available_inputs.clone(),
+                    available_features: request.available_features.clone(),
+                    slot_assignments: candidate_assignments,
+                },
+            )?)
+        } else {
+            None
+        };
         return Ok(RecipePlanOutcome {
             selection,
             slot_resolution: None,
             proposal: None,
+            preparation,
         });
     };
     let recipe_id = selected.manifest.recipe_id.clone();
@@ -248,10 +275,21 @@ pub fn plan_recipe(
         },
     )?;
     if !slot_resolution.ready {
+        let preparation = Some(recipe_preparation_requirements(
+            uow,
+            &RecipePreparationRequest {
+                recipe_id: recipe_id.clone(),
+                version: recipe_version.clone(),
+                available_inputs: request.available_inputs.clone(),
+                available_features: request.available_features.clone(),
+                slot_assignments: assignments.clone(),
+            },
+        )?);
         return Ok(RecipePlanOutcome {
             selection,
             slot_resolution: Some(slot_resolution),
             proposal: None,
+            preparation,
         });
     }
     let branch_selections = request
@@ -284,6 +322,7 @@ pub fn plan_recipe(
         selection,
         slot_resolution: Some(slot_resolution),
         proposal: Some(proposal),
+        preparation: None,
     })
 }
 

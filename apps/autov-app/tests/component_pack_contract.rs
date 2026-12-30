@@ -6647,6 +6647,7 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
     assert_eq!(alpha.selection.preferred_recipe_id, None);
     assert!(!alpha.selection.preference_applied);
     assert_eq!(alpha.selection.candidates.len(), 2);
+    assert!(alpha.preparation.is_none());
     let alpha_slots = alpha
         .slot_resolution
         .as_ref()
@@ -6711,6 +6712,7 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
         Some("recipe.plan.beta")
     );
     assert!(beta.selection.preference_applied);
+    assert!(beta.preparation.is_none());
     let beta_slots = beta
         .slot_resolution
         .as_ref()
@@ -6771,12 +6773,43 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
         vec!["headline"]
     );
     assert!(missing.proposal.is_none());
+    let missing_preparation = missing
+        .preparation
+        .as_ref()
+        .ok_or("selected beta recipe with slot gaps must report preparation")?;
+    assert_eq!(missing_preparation.recipe_id, "recipe.plan.beta");
+    assert!(!missing_preparation.ready);
+    assert_eq!(
+        missing_preparation.requirements,
+        vec![
+            autov_contracts::recipe::RecipePreparationRequirement::Slot {
+                pack_id: model_pin.pack_id.clone(),
+                version: model_pin.version.clone(),
+                component_id: model_pin.component_id.clone(),
+                slot_name: "headline".to_owned(),
+            }
+        ]
+    );
     let mut missing_inputs = make_request("planner");
     missing_inputs.available_inputs.clear();
     let no_ready = plan_recipe(missing_inputs);
     assert!(no_ready.selection.selected.is_none());
     assert!(no_ready.slot_resolution.is_none());
     assert!(no_ready.proposal.is_none());
+    let no_ready_preparation = no_ready
+        .preparation
+        .as_ref()
+        .ok_or("no ready candidate must report the best candidate preparation")?;
+    assert_eq!(no_ready_preparation.recipe_id, "recipe.plan.alpha");
+    assert!(!no_ready_preparation.ready);
+    assert_eq!(
+        no_ready_preparation.requirements,
+        vec![
+            autov_contracts::recipe::RecipePreparationRequirement::Input {
+                name: "script".to_owned(),
+            }
+        ]
+    );
     assert_eq!(no_ready.selection.candidates.len(), 2);
     assert!(no_ready
         .selection
@@ -6790,6 +6823,7 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
     assert!(unknown_outcome.selection.candidates.is_empty());
     assert!(unknown_outcome.slot_resolution.is_none());
     assert!(unknown_outcome.proposal.is_none());
+    assert!(unknown_outcome.preparation.is_none());
     Ok(())
 }
 

@@ -220,6 +220,7 @@ pub struct RecipePlanOutcome {
     pub selection: RecipeSelection,
     pub slot_resolution: Option<RecipeSlotResolution>,
     pub proposal: Option<RecipeProposalPreview>,
+    pub preparation: Option<RecipePreparationRequirements>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
