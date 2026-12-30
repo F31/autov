@@ -202,3 +202,56 @@ fn user_preferences_are_explicit_soft_preferences_and_removable(
     assert_eq!(settings.preferences, bob);
     Ok(())
 }
+
+#[test]
+fn preference_is_not_authorization_and_does_not_advance_policy_epoch(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("preference-not-authorization")?;
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let workspace_id = autov_contracts::ids::WorkspaceId::default_workspace()?;
+    let epoch_before = autov_core::policy::current_policy_epoch(&mut uow, &workspace_id)?;
+    let saved = autov_core::settings::save_user_preference(
+        &mut uow,
+        &SaveUserPreferenceRequest {
+            preference_id: "pref-allow-paid".to_owned(),
+            actor_id: "alice".to_owned(),
+            key: "allow_paid".to_owned(),
+            value: "true".to_owned(),
+            enabled: true,
+        },
+        1_000,
+    )?;
+    assert!(saved.enabled);
+    assert_eq!(
+        autov_core::policy::current_policy_epoch(&mut uow, &workspace_id)?,
+        epoch_before
+    );
+    let check = autov_core::policy::AuthorizationCheck {
+        workspace_id,
+        project_id: Some(autov_contracts::ids::ProjectId::new(
+            "preference-not-authorization-project",
+        )?),
+        actor: "alice".to_owned(),
+        action: autov_contracts::policy::AuthorizationAction::Paid,
+        plan_hash: autov_contracts::content::ContentHash::from_bytes(
+            b"preference-not-authorization-plan",
+        ),
+        agent_run_id: Some("preference-not-authorization-run".to_owned()),
+        cost: 0,
+        destinations: Default::default(),
+        data_classes: Default::default(),
+        now_ms: 1_000,
+        policy_epoch: epoch_before,
+    };
+    let decision = autov_core::policy::authorize_action(&check, None);
+    assert!(!decision.allowed);
+    let error = decision
+        .error
+        .expect("paid action without grant must be denied");
+    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+    assert_eq!(
+        autov_core::settings::list_user_preferences(&mut uow, Some("alice"))?.len(),
+        1
+    );
+    Ok(())
+}
