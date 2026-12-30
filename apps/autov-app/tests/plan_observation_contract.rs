@@ -1701,6 +1701,9 @@ fn experience_statistics_are_derived_from_real_jobs_records_and_acceptance(
         }
         Ok(())
     })?;
+    let settings_before = autov_core::settings::get_workspace_settings(&mut uow)?;
+    let policy_epoch_before = autov_core::policy::current_policy_epoch(&mut uow, &workspace_id())?;
+    let plan_hash_before = plan.canonical_plan_hash.clone();
     let statistics = autov_core::experience::derive_experience_statistics(
         &mut uow,
         &autov_contracts::experience::ExperienceStatisticsRequest {
@@ -1736,6 +1739,23 @@ fn experience_statistics_are_derived_from_real_jobs_records_and_acceptance(
     assert_eq!(statistics.accepted_reports, 1);
     assert_eq!(statistics.ready_for_review_reports, 0);
     assert_eq!(statistics.blocked_reports, 1);
+    assert_eq!(
+        autov_core::settings::get_workspace_settings(&mut uow)?,
+        settings_before,
+        "experience statistics must not write user preferences or settings"
+    );
+    assert_eq!(
+        autov_core::policy::current_policy_epoch(&mut uow, &workspace_id())?,
+        policy_epoch_before,
+        "experience statistics must not advance or modify policy"
+    );
+    assert_eq!(
+        autov_core::plan::get_plan(&mut uow, &plan.plan_id)?
+            .ok_or("plan missing")?
+            .canonical_plan_hash,
+        plan_hash_before,
+        "experience statistics must not change routing or plans"
+    );
     assert_eq!(statistics.reviewed_experience.len(), 2);
     let reviewed_ids: Vec<&str> = statistics
         .reviewed_experience

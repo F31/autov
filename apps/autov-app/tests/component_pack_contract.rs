@@ -526,6 +526,31 @@ fn get_experience_statistics_host_api_derives_real_evidence(
                     cache_undeclared: false,
                 },
                 1_050,
+            )?;
+            repositories.content().insert_knowledge_entry(
+                &autov_contracts::content::KnowledgeEntry {
+                    knowledge_id: autov_contracts::ids::KnowledgeEntryId::new(
+                        "experience-host-playbook",
+                    )?,
+                    kind: autov_contracts::content::KnowledgeKind::ToolPlaybook,
+                    scope: autov_contracts::content::KnowledgeScope::Workspace,
+                    project_id: None,
+                    source_ref: "experience-handbook".to_owned(),
+                    source_hash: ContentHash::from_bytes(b"experience-host-playbook-source"),
+                    locator: "section-1".to_owned(),
+                    version: 1,
+                    status: autov_contracts::content::KnowledgeStatus::Reviewed,
+                    trust_tier: autov_contracts::content::KnowledgeTrustTier::T2,
+                    applicability: autov_contracts::content::KnowledgeApplicability::default(),
+                    rights_ref: "internal-reviewed".to_owned(),
+                    review_ref: Some("review-1".to_owned()),
+                    title: "Host experience playbook".to_owned(),
+                    body: "Reviewed host playbook body".to_owned(),
+                    tags: Vec::new(),
+                    keywords: Vec::new(),
+                    created_at_ms: 1_000,
+                    updated_at_ms: 1_000,
+                },
             )
         })?;
     }
@@ -546,7 +571,19 @@ fn get_experience_statistics_host_api_derives_real_evidence(
             );
             assert_eq!(statistics.providers[0].cache_hits, 1);
             assert_eq!(statistics.acceptance_reports, 0);
-            assert!(statistics.reviewed_experience.is_empty());
+            assert_eq!(statistics.reviewed_experience.len(), 1);
+            assert_eq!(
+                statistics.reviewed_experience[0].knowledge_id.as_str(),
+                "experience-host-playbook"
+            );
+            assert_eq!(
+                statistics.reviewed_experience[0].kind,
+                autov_contracts::content::KnowledgeKind::ToolPlaybook
+            );
+            assert_eq!(
+                statistics.reviewed_experience[0].trust_tier,
+                autov_contracts::content::KnowledgeTrustTier::T2
+            );
         }
         other => panic!("get experience statistics Host API failed: {other:?}"),
     }
