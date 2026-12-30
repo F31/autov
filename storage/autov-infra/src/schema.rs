@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 31;
+pub const SCHEMA_VERSION: u32 = 32;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -175,6 +175,10 @@ CREATE TABLE agent_runs (
 );
 CREATE INDEX agent_runs_project_idx
     ON agent_runs (project_id, updated_at_ms, run_id);
+";
+
+pub(crate) const MIGRATION_V31_TO_V32_SQL: &str = "
+ALTER TABLE content_knowledge_entries ADD COLUMN trust_tier TEXT NOT NULL DEFAULT 'T2';
 ";
 
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "

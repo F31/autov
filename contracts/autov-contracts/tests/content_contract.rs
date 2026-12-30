@@ -189,6 +189,7 @@ fn knowledge_pack_requires_source_rights_and_unique_entries() {
         applicability: KnowledgeApplicability::default(),
         review_ref: Some("review-1".to_owned()),
         version: 1,
+        trust_tier: autov_contracts::content::KnowledgeTrustTier::T2,
     };
     let pack = KnowledgePack {
         source_ref: "handbook-2026".to_owned(),

@@ -68,6 +68,7 @@ pub fn register_knowledge_pack(
                 locator: pack_entry.locator.clone(),
                 version: pack_entry.version,
                 status: KnowledgeStatus::Reviewed,
+                trust_tier: pack_entry.trust_tier,
                 applicability: pack_entry.applicability.clone(),
                 rights_ref: pack.rights_ref.clone(),
                 review_ref: pack_entry.review_ref.clone(),

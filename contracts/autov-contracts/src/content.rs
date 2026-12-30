@@ -909,6 +909,28 @@ pub enum KnowledgeStatus {
     Revoked,
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
+pub enum KnowledgeTrustTier {
+    T0,
+    T1,
+    #[default]
+    T2,
+    T3,
+}
+
+impl KnowledgeTrustTier {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::T0 => "T0",
+            Self::T1 => "T1",
+            Self::T2 => "T2",
+            Self::T3 => "T3",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema)]
 pub struct KnowledgeApplicability {
     #[serde(default)]
@@ -948,6 +970,8 @@ pub struct KnowledgeEntry {
     pub locator: String,
     pub version: u32,
     pub status: KnowledgeStatus,
+    #[serde(default)]
+    pub trust_tier: KnowledgeTrustTier,
     pub applicability: KnowledgeApplicability,
     pub rights_ref: String,
     #[serde(default)]
@@ -994,6 +1018,11 @@ impl KnowledgeEntry {
         if self.version == 0 {
             return Err(CoreError::validation(
                 "knowledge entry version must be positive",
+            ));
+        }
+        if self.trust_tier == KnowledgeTrustTier::T0 && self.status == KnowledgeStatus::Reviewed {
+            return Err(CoreError::validation(
+                "T0 model inference cannot be stored as reviewed knowledge",
             ));
         }
         if self.created_at_ms <= 0 || self.updated_at_ms <= 0 {
@@ -1071,6 +1100,8 @@ pub struct KnowledgePackEntry {
     pub review_ref: Option<String>,
     #[serde(default = "default_knowledge_version")]
     pub version: u32,
+    #[serde(default)]
+    pub trust_tier: KnowledgeTrustTier,
 }
 
 impl KnowledgePackEntry {

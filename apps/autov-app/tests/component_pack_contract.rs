@@ -640,6 +640,7 @@ fn build_context_bundle_host_api_filters_other_projects_and_keeps_hard_constrain
             item_id: id.to_owned(),
             source: ContextSourceRef {
                 source_kind: ContextAuthority::Policy,
+                trust_tier: None,
                 source_id: format!("source-{id}"),
                 version: "1.0.0".to_owned(),
                 reason: "current project context".to_owned(),
@@ -4122,6 +4123,7 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
             item_id: "optional-note".to_owned(),
             source: ContextSourceRef {
                 source_kind: ContextAuthority::Knowledge,
+                trust_tier: None,
                 source_id: "knowledge-1".to_owned(),
                 version: "1.0.0".to_owned(),
                 reason: "explicit project note".to_owned(),
@@ -4264,6 +4266,11 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
                 locator: "section-1".to_owned(),
                 version: 1,
                 status,
+                trust_tier: if status == autov_contracts::content::KnowledgeStatus::Reviewed {
+                    autov_contracts::content::KnowledgeTrustTier::T2
+                } else {
+                    autov_contracts::content::KnowledgeTrustTier::T1
+                },
                 applicability: autov_contracts::content::KnowledgeApplicability::default(),
                 rights_ref: "internal-reviewed".to_owned(),
                 review_ref: Some("review-1".to_owned()),
@@ -4347,6 +4354,10 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         ContextAuthority::Knowledge
     );
     assert_eq!(workspace_knowledge.source.version, "v1");
+    assert_eq!(
+        workspace_knowledge.source.trust_tier,
+        Some(autov_contracts::content::KnowledgeTrustTier::T2)
+    );
     let enabled_skill = bundle
         .items
         .iter()

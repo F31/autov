@@ -17,6 +17,7 @@ fn candidate(
         item_id: id.to_owned(),
         source: ContextSourceRef {
             source_kind: ContextAuthority::Policy,
+            trust_tier: None,
             source_id: format!("src-{id}"),
             version: "1.0.0".to_owned(),
             reason: "current project policy".to_owned(),

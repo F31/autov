@@ -30,6 +30,8 @@ pub struct ContextSourceRef {
     pub content_hash: ContentHash,
     #[serde(default)]
     pub project_id: Option<ProjectId>,
+    #[serde(default)]
+    pub trust_tier: Option<crate::content::KnowledgeTrustTier>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]

@@ -21,8 +21,8 @@ use autov_contracts::content::{
     ensure_non_empty_media_type, Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, AssetRef,
     AssetRelation, AssetRelationKind, AssetUsage, ContentHash, ContentRetentionRoot, ImportReport,
     ImportSession, ImportSessionState, ImportSourceKind, KnowledgeApplicability, KnowledgeEntry,
-    KnowledgeKind, KnowledgeScope, KnowledgeStatus, Representation, RepresentationKind,
-    RetentionRootKind, RetentionTarget, RightsRecord,
+    KnowledgeKind, KnowledgeScope, KnowledgeStatus, KnowledgeTrustTier, Representation,
+    RepresentationKind, RetentionRootKind, RetentionTarget, RightsRecord,
 };
 use autov_contracts::content_library::{
     AssetAccess, AssetAccessScope, AssetReferencePurpose, ProjectAssetReference,
@@ -2560,7 +2560,7 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
             .query_row(
                 "SELECT knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
                         version, status, applicability_json, rights_ref, review_ref, title, body,
-                        tags_json, keywords_json, created_at_ms, updated_at_ms
+                        tags_json, keywords_json, created_at_ms, updated_at_ms, trust_tier
                  FROM content_knowledge_entries
                  WHERE knowledge_id = ?1",
                 params![knowledge_id.as_str()],
@@ -2585,7 +2585,7 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
         let mut sql = String::from(
             "SELECT knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
                     version, status, applicability_json, rights_ref, review_ref, title, body,
-                    tags_json, keywords_json, created_at_ms, updated_at_ms
+                    tags_json, keywords_json, created_at_ms, updated_at_ms, trust_tier
              FROM content_knowledge_entries
              WHERE status NOT IN (?, ?)",
         );
@@ -2632,7 +2632,7 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
             .prepare(
                 "SELECT knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
                         version, status, applicability_json, rights_ref, review_ref, title, body,
-                        tags_json, keywords_json, created_at_ms, updated_at_ms
+                        tags_json, keywords_json, created_at_ms, updated_at_ms, trust_tier
                  FROM content_knowledge_entries
                  ORDER BY knowledge_id",
             )
@@ -2660,10 +2660,10 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                 "INSERT INTO content_knowledge_entries (
                     knowledge_id, kind, scope, project_id, source_ref, source_hash, locator,
                     version, status, applicability_json, rights_ref, review_ref, title, body,
-                    tags_json, keywords_json, search_text, created_at_ms, updated_at_ms
+                    tags_json, keywords_json, search_text, created_at_ms, updated_at_ms, trust_tier
                  ) VALUES (
                     ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                    ?17, ?18, ?19
+                    ?17, ?18, ?19, ?20
                  )",
                 params![
                     entry.knowledge_id.as_str(),
@@ -2685,6 +2685,7 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                     entry.search_text(),
                     entry.created_at_ms,
                     entry.updated_at_ms,
+                    entry.trust_tier.as_str(),
                 ],
             )
             .map_err(|error| sqlite_error("insert knowledge entry", error))?;
@@ -2705,7 +2706,8 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                      source_hash = ?6, locator = ?7, version = ?8, status = ?9,
                      applicability_json = ?10, rights_ref = ?11, review_ref = ?12,
                      title = ?13, body = ?14, tags_json = ?15, keywords_json = ?16,
-                     search_text = ?17, created_at_ms = ?18, updated_at_ms = ?19
+                     search_text = ?17, created_at_ms = ?18, updated_at_ms = ?19,
+                     trust_tier = ?20
                  WHERE knowledge_id = ?1",
                 params![
                     entry.knowledge_id.as_str(),
@@ -2727,6 +2729,7 @@ impl ContentRepository for SqliteRepositories<'_, '_> {
                     entry.search_text(),
                     entry.created_at_ms,
                     entry.updated_at_ms,
+                    entry.trust_tier.as_str(),
                 ],
             )
             .map_err(|error| sqlite_error("update knowledge entry", error))?;
@@ -4792,6 +4795,7 @@ fn knowledge_entry_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Knowled
     let keywords: Vec<String> = parse_stored_json(row.get(15)?, 15)?;
     let created_at_ms: i64 = row.get(16)?;
     let updated_at_ms: i64 = row.get(17)?;
+    let trust_tier: KnowledgeTrustTier = parse_stored_token(row.get(18)?, 18)?;
     Ok(KnowledgeEntry {
         knowledge_id,
         kind,
@@ -4802,6 +4806,7 @@ fn knowledge_entry_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Knowled
         locator,
         version,
         status,
+        trust_tier,
         applicability,
         rights_ref,
         review_ref,

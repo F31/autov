@@ -124,6 +124,7 @@ pub fn build_context_bundle_from_revision(
                 item_id,
                 source: ContextSourceRef {
                     source_kind: ContextAuthority::Knowledge,
+                    trust_tier: Some(entry.trust_tier),
                     source_id: entry.knowledge_id.as_str().to_owned(),
                     version: format!("v{}", entry.version),
                     reason: format!(
@@ -167,6 +168,7 @@ pub fn build_context_bundle_from_revision(
                 item_id,
                 source: ContextSourceRef {
                     source_kind: ContextAuthority::PlaybookSkill,
+                    trust_tier: None,
                     source_id: skill.skill_id,
                     version: skill.version,
                     reason: "enabled host skill".to_owned(),
@@ -202,6 +204,7 @@ pub fn build_context_bundle_from_revision(
                 item_id,
                 source: ContextSourceRef {
                     source_kind: ContextAuthority::ScenarioKit,
+                    trust_tier: None,
                     source_id: document.pack_id.as_str().to_owned(),
                     version: document.version,
                     reason: "registered scenario kit".to_owned(),
@@ -239,6 +242,7 @@ pub fn build_context_bundle_from_revision(
                     item_id,
                     source: ContextSourceRef {
                         source_kind: ContextAuthority::ExplicitPreference,
+                        trust_tier: None,
                         source_id: preference.preference_id.clone(),
                         version: format!("updated-{}", preference.updated_at_ms),
                         reason: format!("explicit preference from actor {actor_id}"),
@@ -271,6 +275,7 @@ pub fn build_context_bundle_from_revision(
                 item_id: "repo-capability-summary".to_owned(),
                 source: ContextSourceRef {
                     source_kind: ContextAuthority::CapabilitySummary,
+                    trust_tier: None,
                     source_id: "capability-registry".to_owned(),
                     version: snapshot_hash.as_str().to_owned(),
                     reason: "latest capability registry snapshot".to_owned(),
@@ -332,6 +337,7 @@ pub fn build_context_bundle_from_revision(
                 item_id,
                 source: ContextSourceRef {
                     source_kind: ContextAuthority::ToolSchema,
+                    trust_tier: None,
                     source_id: capability.as_str().to_owned(),
                     version: format!(
                         "{}@{}#{}",
@@ -379,6 +385,7 @@ pub fn build_context_bundle_from_revision(
             item_id: "repo-policy-summary".to_owned(),
             source: ContextSourceRef {
                 source_kind: ContextAuthority::Policy,
+                trust_tier: None,
                 source_id: "workspace-policy".to_owned(),
                 version: format!("epoch-{policy_epoch}"),
                 reason: "current workspace policy epoch and action defaults".to_owned(),
@@ -414,6 +421,7 @@ fn current_candidate(
         item_id: item_id.to_owned(),
         source: ContextSourceRef {
             source_kind,
+            trust_tier: None,
             source_id: source_id.to_owned(),
             version,
             reason: reason.to_owned(),

@@ -383,6 +383,7 @@ CREATE TABLE content_knowledge_entries (
     locator TEXT NOT NULL,
     version INTEGER NOT NULL CHECK (version > 0),
     status TEXT NOT NULL,
+    trust_tier TEXT NOT NULL DEFAULT 'T2',
     applicability_json TEXT NOT NULL,
     rights_ref TEXT NOT NULL,
     review_ref TEXT,

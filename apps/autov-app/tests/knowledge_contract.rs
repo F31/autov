@@ -143,6 +143,7 @@ fn entry(
         applicability: KnowledgeApplicability::default(),
         review_ref: Some("review-test".to_owned()),
         version: 1,
+        trust_tier: autov_contracts::content::KnowledgeTrustTier::T2,
     }
 }
 
