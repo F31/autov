@@ -1668,6 +1668,12 @@ impl HostService {
                     recipe_planner::find_recipe_candidates(&mut uow, &query)?,
                 ))
             }
+            HostRequest::ResolveRecipeSlots(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::RecipeSlotResolution(
+                    recipe_planner::resolve_recipe_slots(&mut uow, &request)?,
+                ))
+            }
             HostRequest::UpgradePack(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::PackUpgraded(

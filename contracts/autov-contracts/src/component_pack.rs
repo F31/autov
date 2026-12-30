@@ -161,6 +161,15 @@ pub struct ComponentSlotDefinition {
     pub default: Option<ComponentSlotValue>,
 }
 
+/// Slot values after applying one component's reviewed defaults.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResolvedComponentSlotValues {
+    pub slot_values: BTreeMap<String, ComponentSlotValue>,
+    pub defaulted_slots: Vec<String>,
+    pub missing_required_slots: Vec<String>,
+}
+
 /// Immutable Content registration record for one reviewed pack manifest.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -342,6 +351,62 @@ impl ComponentPackManifest {
         self.components
             .iter()
             .find(|component| component.component_id == component_id)
+    }
+
+    /// Validates supplied slot values against one component declaration and
+    /// fills reviewed defaults. Missing required slots without defaults are
+    /// returned as structured gaps rather than silently fabricated values.
+    pub fn resolve_component_slot_values(
+        &self,
+        component_id: &str,
+        supplied: &BTreeMap<String, ComponentSlotValue>,
+    ) -> CoreResult<ResolvedComponentSlotValues> {
+        let component = self.component(component_id).ok_or_else(|| {
+            pack_error(
+                ErrorCode::NotFound,
+                format!(
+                    "component {component_id} is not declared by pack {}@{}",
+                    self.pack_id, self.version
+                ),
+                "unknown_component",
+            )
+        })?;
+        let slots = component
+            .slots
+            .iter()
+            .map(|slot| (slot.name.as_str(), slot))
+            .collect::<BTreeMap<_, _>>();
+        for (name, value) in supplied {
+            let slot = slots.get(name.as_str()).ok_or_else(|| {
+                slot_error(
+                    format!(
+                        "component {} does not declare slot {:?}",
+                        component.component_id, name
+                    ),
+                    "unknown_slot",
+                    name,
+                )
+            })?;
+            slot.validate_value(value)?;
+        }
+        let mut slot_values = BTreeMap::new();
+        let mut defaulted_slots = Vec::new();
+        let mut missing_required_slots = Vec::new();
+        for slot in &component.slots {
+            if let Some(value) = supplied.get(&slot.name) {
+                slot_values.insert(slot.name.clone(), value.clone());
+            } else if let Some(default) = &slot.default {
+                slot_values.insert(slot.name.clone(), default.clone());
+                defaulted_slots.push(slot.name.clone());
+            } else if slot.required {
+                missing_required_slots.push(slot.name.clone());
+            }
+        }
+        Ok(ResolvedComponentSlotValues {
+            slot_values,
+            defaulted_slots,
+            missing_required_slots,
+        })
     }
 
     /// Projects the manifest into the existing transient semantic view.

@@ -1,7 +1,8 @@
+use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::ids::PackId;
 use autov_contracts::recipe::{
     RecipeCandidateQuery, RecipeComponentPin, RecipeManifest, RecipeOptionalBranch,
-    RECIPE_SCHEMA_VERSION,
+    RecipeSlotAssignment, RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
 };
 use std::collections::BTreeSet;
 
@@ -98,4 +99,36 @@ fn recipe_candidate_query_requires_unique_bounded_tags_inputs_and_features() {
     let mut control_tag = query;
     control_tag.scenario_tags.push("bad\u{0}tag".to_owned());
     assert!(control_tag.validate().is_err());
+}
+
+#[test]
+fn recipe_slot_resolution_request_rejects_duplicate_and_invalid_assignments() {
+    let assignment = RecipeSlotAssignment {
+        pack_id: PackId::new("pack-card").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        },
+    };
+    let request = RecipeSlotResolutionRequest {
+        recipe_id: "recipe.training.explainer".to_owned(),
+        version: "1.0.0".to_owned(),
+        assignments: vec![assignment.clone()],
+    };
+    request.validate().expect("valid slot resolution request");
+    let json = serde_json::to_vec(&request).expect("serialize slot resolution request");
+    let decoded: RecipeSlotResolutionRequest =
+        serde_json::from_slice(&json).expect("deserialize slot resolution request");
+    assert_eq!(decoded, request);
+    let mut duplicate = request.clone();
+    duplicate.assignments.push(assignment);
+    assert!(duplicate.validate().is_err());
+    let mut empty_slot = request.clone();
+    empty_slot.assignments[0].slot_name.clear();
+    assert!(empty_slot.validate().is_err());
+    let mut non_finite = request;
+    non_finite.assignments[0].value = ComponentSlotValue::Number { value: f64::NAN };
+    assert!(non_finite.validate().is_err());
 }

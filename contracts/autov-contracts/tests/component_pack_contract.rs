@@ -1472,3 +1472,73 @@ fn component_for_override(
     )
     .expect("valid component instance")
 }
+
+#[test]
+fn component_slot_resolution_fills_defaults_and_reports_missing_required_slots() {
+    let manifest = manifest();
+    let resolved = manifest
+        .resolve_component_slot_values("card", &BTreeMap::new())
+        .expect("resolve defaults");
+    assert_eq!(
+        resolved.slot_values.get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Untitled".to_owned(),
+        })
+    );
+    assert_eq!(resolved.defaulted_slots, vec!["title", "active"]);
+    assert_eq!(
+        resolved.slot_values.get("active"),
+        Some(&ComponentSlotValue::Boolean { value: true })
+    );
+    assert_eq!(resolved.missing_required_slots, vec!["headline"]);
+    assert!(!resolved.slot_values.contains_key("headline"));
+
+    let supplied = BTreeMap::from([
+        (
+            "headline".to_owned(),
+            ComponentSlotValue::Text {
+                text: "Course introduction".to_owned(),
+            },
+        ),
+        (
+            "title".to_owned(),
+            ComponentSlotValue::Text {
+                text: "Override title".to_owned(),
+            },
+        ),
+        (
+            "count".to_owned(),
+            ComponentSlotValue::Number { value: 3.0 },
+        ),
+    ]);
+    let resolved = manifest
+        .resolve_component_slot_values("card", &supplied)
+        .expect("resolve supplied values");
+    assert_eq!(resolved.defaulted_slots, vec!["active"]);
+    assert!(resolved.missing_required_slots.is_empty());
+    for (name, value) in &supplied {
+        assert_eq!(resolved.slot_values.get(name), Some(value));
+    }
+    assert_eq!(
+        resolved.slot_values.get("active"),
+        Some(&ComponentSlotValue::Boolean { value: true })
+    );
+
+    let out_of_range = BTreeMap::from([(
+        "count".to_owned(),
+        ComponentSlotValue::Number { value: 11.0 },
+    )]);
+    assert!(manifest
+        .resolve_component_slot_values("card", &out_of_range)
+        .is_err());
+    let unknown = BTreeMap::from([(
+        "missing".to_owned(),
+        ComponentSlotValue::Boolean { value: true },
+    )]);
+    assert!(manifest
+        .resolve_component_slot_values("card", &unknown)
+        .is_err());
+    assert!(manifest
+        .resolve_component_slot_values("missing-component", &BTreeMap::new())
+        .is_err());
+}

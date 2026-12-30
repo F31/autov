@@ -6013,3 +6013,166 @@ fn recipe_candidate_retrieval_reports_structured_gaps_and_orders_ready_first(
     }
     Ok(())
 }
+
+#[test]
+fn recipe_slot_resolution_fills_defaults_and_reports_host_gaps(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("recipe-slot-resolution")?;
+    let service = service(&workspace);
+    let pack_path = write_manifest(&workspace, "recipe-slot-pack.json", &manifest());
+    register_pack(
+        &service,
+        &pack_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.slots.host".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Slot recipe".to_owned(),
+        summary: "Recipe used to resolve component slots".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![autov_contracts::recipe::RecipeComponentPin {
+            pack_id: PackId::new("pack-card")?,
+            version: "1.0.0".to_owned(),
+            component_id: "card".to_owned(),
+        }],
+        optional_branches: Vec::new(),
+    };
+    let recipe_path = workspace.path.join("recipe-slots-host.json");
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    let registered = match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: "review:recipe-slots@1".to_owned(),
+        }),
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(document)) => document,
+        other => panic!("register slot recipe failed: {other:?}"),
+    };
+    let assignment = |slot_name: &str, value: ComponentSlotValue| {
+        autov_contracts::recipe::RecipeSlotAssignment {
+            pack_id: PackId::new("pack-card").expect("pack id"),
+            version: "1.0.0".to_owned(),
+            component_id: "card".to_owned(),
+            slot_name: slot_name.to_owned(),
+            value,
+        }
+    };
+    let resolved = match service.handle(HostRequest::ResolveRecipeSlots(
+        autov_contracts::recipe::RecipeSlotResolutionRequest {
+            recipe_id: recipe.recipe_id.clone(),
+            version: recipe.version.clone(),
+            assignments: vec![
+                assignment(
+                    "headline",
+                    ComponentSlotValue::Text {
+                        text: "Course introduction".to_owned(),
+                    },
+                ),
+                assignment("count", ComponentSlotValue::Number { value: 3.0 }),
+            ],
+        },
+    )) {
+        HostResponse::RecipeSlotResolution(resolution) => resolution,
+        other => panic!("resolve recipe slots failed: {other:?}"),
+    };
+    assert_eq!(resolved.recipe_id, recipe.recipe_id);
+    assert_eq!(resolved.version, recipe.version);
+    assert_eq!(resolved.recipe_hash, registered.content_hash);
+    assert!(resolved.ready);
+    assert_eq!(resolved.components.len(), 1);
+    let binding = &resolved.components[0];
+    assert_eq!(binding.component.pack_id, PackId::new("pack-card")?);
+    assert_eq!(binding.component.version, "1.0.0");
+    assert_eq!(binding.component.component_id, "card");
+    assert_eq!(binding.defaulted_slots, vec!["title"]);
+    assert!(binding.missing_required_slots.is_empty());
+    assert_eq!(
+        binding.slot_values.get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Untitled".to_owned(),
+        })
+    );
+    assert_eq!(
+        binding.slot_values.get("headline"),
+        Some(&ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        })
+    );
+    assert_eq!(
+        binding.slot_values.get("count"),
+        Some(&ComponentSlotValue::Number { value: 3.0 })
+    );
+    assert!(!binding.slot_values.contains_key("dataset"));
+    let missing = match service.handle(HostRequest::ResolveRecipeSlots(
+        autov_contracts::recipe::RecipeSlotResolutionRequest {
+            recipe_id: recipe.recipe_id.clone(),
+            version: recipe.version.clone(),
+            assignments: vec![assignment(
+                "title",
+                ComponentSlotValue::Text {
+                    text: "Custom title".to_owned(),
+                },
+            )],
+        },
+    )) {
+        HostResponse::RecipeSlotResolution(resolution) => resolution,
+        other => panic!("resolve recipe slots with gap failed: {other:?}"),
+    };
+    assert!(!missing.ready);
+    let missing_binding = &missing.components[0];
+    assert!(missing_binding.defaulted_slots.is_empty());
+    assert_eq!(missing_binding.missing_required_slots, vec!["headline"]);
+    assert_eq!(
+        missing_binding.slot_values.get("title"),
+        Some(&ComponentSlotValue::Text {
+            text: "Custom title".to_owned(),
+        })
+    );
+    for (assignments, expected_code) in [
+        (
+            vec![assignment(
+                "count",
+                ComponentSlotValue::Number { value: 11.0 },
+            )],
+            ErrorCode::ValidationFailed,
+        ),
+        (
+            vec![assignment(
+                "unknown-slot",
+                ComponentSlotValue::Text {
+                    text: "not declared".to_owned(),
+                },
+            )],
+            ErrorCode::ValidationFailed,
+        ),
+    ] {
+        match service.handle(HostRequest::ResolveRecipeSlots(
+            autov_contracts::recipe::RecipeSlotResolutionRequest {
+                recipe_id: recipe.recipe_id.clone(),
+                version: recipe.version.clone(),
+                assignments,
+            },
+        )) {
+            HostResponse::Error(error) => assert_eq!(error.code, expected_code),
+            other => panic!("invalid recipe slots must be rejected: {other:?}"),
+        }
+    }
+    match service.handle(HostRequest::ResolveRecipeSlots(
+        autov_contracts::recipe::RecipeSlotResolutionRequest {
+            recipe_id: "recipe.slots.missing".to_owned(),
+            version: "1.0.0".to_owned(),
+            assignments: Vec::new(),
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("unknown slot recipe must be rejected: {other:?}"),
+    }
+    Ok(())
+}

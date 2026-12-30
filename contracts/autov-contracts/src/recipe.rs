@@ -5,11 +5,12 @@
 //! executable payload and cannot submit an arbitrary DAG.
 
 use crate::canonical::canonical_hash;
+use crate::component::ComponentSlotValue;
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult};
 use crate::ids::PackId;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const RECIPE_SCHEMA_VERSION: u32 = 1;
 
@@ -92,6 +93,88 @@ pub struct RecipeCandidate {
     pub missing_inputs: Vec<String>,
     pub unavailable_features: Vec<String>,
     pub missing_components: Vec<RecipeComponentPin>,
+    pub ready: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeSlotAssignment {
+    pub pack_id: PackId,
+    pub version: String,
+    pub component_id: String,
+    pub slot_name: String,
+    pub value: ComponentSlotValue,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeSlotResolutionRequest {
+    pub recipe_id: String,
+    pub version: String,
+    #[serde(default)]
+    pub assignments: Vec<RecipeSlotAssignment>,
+}
+
+impl RecipeSlotResolutionRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.recipe_id.trim().is_empty()
+            || self.recipe_id.len() > 4096
+            || self.version.trim().is_empty()
+            || self.version.len() > 4096
+        {
+            return Err(CoreError::validation(
+                "recipe slot resolution requires a bounded recipe id and version",
+            ));
+        }
+        let mut seen = BTreeSet::new();
+        for assignment in &self.assignments {
+            for (label, value) in [
+                ("version", assignment.version.as_str()),
+                ("component_id", assignment.component_id.as_str()),
+                ("slot_name", assignment.slot_name.as_str()),
+            ] {
+                if value.trim().is_empty()
+                    || value.len() > 128
+                    || value.chars().any(char::is_control)
+                {
+                    return Err(CoreError::validation(format!(
+                        "recipe slot assignment {label} must be a bounded non-empty string"
+                    )));
+                }
+            }
+            assignment.value.validate()?;
+            if !seen.insert((
+                assignment.pack_id.as_str(),
+                assignment.version.as_str(),
+                assignment.component_id.as_str(),
+                assignment.slot_name.as_str(),
+            )) {
+                return Err(CoreError::validation(
+                    "recipe slot assignments must target each component slot once",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeComponentSlotBinding {
+    pub component: RecipeComponentPin,
+    pub slot_values: BTreeMap<String, ComponentSlotValue>,
+    pub defaulted_slots: Vec<String>,
+    pub missing_required_slots: Vec<String>,
+    pub ready: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeSlotResolution {
+    pub recipe_id: String,
+    pub version: String,
+    pub recipe_hash: ContentHash,
+    pub components: Vec<RecipeComponentSlotBinding>,
     pub ready: bool,
 }
 
