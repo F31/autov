@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 32;
+pub const SCHEMA_VERSION: u32 = 33;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -181,6 +181,30 @@ pub(crate) const MIGRATION_V31_TO_V32_SQL: &str = "
 ALTER TABLE content_knowledge_entries ADD COLUMN trust_tier TEXT NOT NULL DEFAULT 'T2';
 ";
 
+pub(crate) const MIGRATION_V32_TO_V33_SQL: &str = "
+CREATE TABLE content_pack_documents_v33 (
+    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit', 'recipe')),
+    pack_id TEXT NOT NULL,
+    version TEXT NOT NULL,
+    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+    document_json TEXT NOT NULL,
+    review_ref TEXT NOT NULL,
+    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+    PRIMARY KEY (pack_kind, pack_id, version),
+    UNIQUE (content_hash)
+);
+INSERT INTO content_pack_documents_v33 (
+    pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+)
+SELECT
+    pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+FROM content_pack_documents;
+DROP TABLE content_pack_documents;
+ALTER TABLE content_pack_documents_v33 RENAME TO content_pack_documents;
+CREATE INDEX content_pack_documents_registered_idx
+    ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);
+";
+
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
@@ -267,5 +291,64 @@ mod tests {
                 .expect("read sqlite_master");
             assert_eq!(count, 1, "missing table {table}");
         }
+    }
+
+    #[test]
+    fn v32_to_v33_pack_document_migration_preserves_rows_and_accepts_recipe() {
+        let connection = Connection::open_in_memory().expect("open in-memory sqlite");
+        connection
+            .execute_batch(
+                "CREATE TABLE content_pack_documents (
+                    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
+                    pack_id TEXT NOT NULL,
+                    version TEXT NOT NULL,
+                    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
+                    document_json TEXT NOT NULL,
+                    review_ref TEXT NOT NULL,
+                    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
+                    PRIMARY KEY (pack_kind, pack_id, version),
+                    UNIQUE (content_hash)
+                );
+                CREATE INDEX content_pack_documents_registered_idx
+                    ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);",
+            )
+            .expect("create v32 pack documents");
+        connection
+            .execute(
+                "INSERT INTO content_pack_documents (
+                    pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+                ) VALUES ('brand', 'brand.v32', '1.0.0', ?1, '{}', 'review:v32', 1000)",
+                rusqlite::params!["a".repeat(64)],
+            )
+            .expect("insert v32 pack document");
+        connection
+            .execute_batch(MIGRATION_V32_TO_V33_SQL)
+            .expect("apply v32 to v33 migration");
+        let preserved: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM content_pack_documents
+                 WHERE pack_kind = 'brand' AND pack_id = 'brand.v32' AND version = '1.0.0'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count preserved documents");
+        assert_eq!(preserved, 1);
+        connection
+            .execute(
+                "INSERT INTO content_pack_documents (
+                    pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+                ) VALUES ('recipe', 'recipe.v33', '1.0.0', ?1, '{}', 'review:recipe', 2000)",
+                rusqlite::params!["b".repeat(64)],
+            )
+            .expect("insert recipe pack document after migration");
+        let error = connection
+            .execute(
+                "INSERT INTO content_pack_documents (
+                    pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
+                ) VALUES ('unknown', 'unknown.v33', '1.0.0', ?1, '{}', 'review:unknown', 3000)",
+                rusqlite::params!["c".repeat(64)],
+            )
+            .expect_err("unknown pack kind must remain rejected");
+        assert!(error.to_string().contains("CHECK constraint failed"));
     }
 }

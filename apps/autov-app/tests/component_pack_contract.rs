@@ -5729,3 +5729,110 @@ fn agent_tool_audit_links_preview_proposal_and_adopted_revision(
     }
     Ok(())
 }
+
+#[test]
+fn recipe_pack_document_registers_lists_and_persists() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("recipe-pack-document")?;
+    let service = service(&workspace);
+    let manifest = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.training.host".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Host recipe".to_owned(),
+        summary: "Reviewed recipe registered through Host".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: std::collections::BTreeSet::from(["2d".to_owned()]),
+        components: vec![autov_contracts::recipe::RecipeComponentPin {
+            pack_id: PackId::new("recipe.component.host")?,
+            version: "1.0.0".to_owned(),
+            component_id: "title-card".to_owned(),
+        }],
+        optional_branches: vec![autov_contracts::recipe::RecipeOptionalBranch {
+            branch_id: "existing-narration".to_owned(),
+            description: "Reuse adopted narration".to_owned(),
+        }],
+    };
+    let manifest_path = workspace.path.join("recipe-host.json");
+    std::fs::write(&manifest_path, serde_json::to_vec(&manifest)?)?;
+    let request =
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: manifest_path.to_string_lossy().into_owned(),
+            review_ref: "review:recipe-host@1".to_owned(),
+        });
+    match service.handle(request.clone()) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+            assert_eq!(error.stage.as_deref(), Some("host.approval"));
+        }
+        other => panic!("untrusted recipe registration must be rejected: {other:?}"),
+    }
+    let registered = match service.handle_for_client(
+        request.clone(),
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(registered)) => registered,
+        other => panic!("register recipe pack document failed: {other:?}"),
+    };
+    assert_eq!(
+        registered.kind,
+        autov_contracts::pack_document::PackDocumentKind::Recipe
+    );
+    assert_eq!(registered.pack_id.as_str(), "recipe.training.host");
+    assert_eq!(registered.version, "1.0.0");
+    assert_eq!(registered.content_hash, manifest.canonical_hash()?);
+    assert_eq!(registered.recipe_manifest()?, manifest);
+    match service.handle_for_client(
+        request,
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(repeated)) => assert_eq!(repeated, registered),
+        other => panic!("idempotent recipe registration failed: {other:?}"),
+    }
+    let mut changed = manifest.clone();
+    changed.title = "Changed recipe title".to_owned();
+    let changed_path = workspace.path.join("recipe-host-changed.json");
+    std::fs::write(&changed_path, serde_json::to_vec(&changed)?)?;
+    match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: changed_path.to_string_lossy().into_owned(),
+            review_ref: "review:recipe-host@1-changed".to_owned(),
+        }),
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
+        other => panic!("changed same-version recipe must be rejected: {other:?}"),
+    }
+    let list_request =
+        HostRequest::ListPackDocuments(autov_contracts::api::ListPackDocumentsRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+        });
+    match service.handle(list_request.clone()) {
+        HostResponse::PackDocuments(documents) => {
+            assert_eq!(documents, vec![registered.clone()]);
+        }
+        other => panic!("list recipe pack documents failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetPackDocument(
+        autov_contracts::api::GetPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            pack_id: PackId::new(&manifest.recipe_id)?,
+            version: manifest.version.clone(),
+        },
+    )) {
+        HostResponse::PackDocument(Some(document)) => {
+            assert_eq!(document, registered);
+            assert_eq!(document.recipe_manifest()?, manifest);
+        }
+        other => panic!("get recipe pack document failed: {other:?}"),
+    }
+    drop(service);
+    let reopened = self::service(&workspace);
+    match reopened.handle(list_request) {
+        HostResponse::PackDocuments(documents) => assert_eq!(documents, vec![registered]),
+        other => panic!("reopened recipe pack document list failed: {other:?}"),
+    }
+    Ok(())
+}

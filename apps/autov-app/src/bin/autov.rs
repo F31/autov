@@ -1187,6 +1187,7 @@ fn execute_pack_upgrade(
         "template" => PackDocumentKind::Template,
         "brand" => PackDocumentKind::Brand,
         "scenario-kit" | "scenario_kit" => PackDocumentKind::ScenarioKit,
+        "recipe" => PackDocumentKind::Recipe,
         other => return Err(format!("unsupported pack document kind {other:?}").into()),
     };
     let pack_id = PackId::new(parsed.required("--pack")?)?;

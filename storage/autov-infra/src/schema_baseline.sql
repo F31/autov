@@ -604,7 +604,7 @@ CREATE INDEX agent_runs_project_idx
     ON agent_runs (project_id, updated_at_ms, run_id);
 
 CREATE TABLE content_pack_documents (
-    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
+    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit', 'recipe')),
     pack_id TEXT NOT NULL,
     version TEXT NOT NULL,
     content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),

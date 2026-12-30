@@ -5377,6 +5377,7 @@ fn pack_document_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Registere
         "template" => PackDocumentKind::Template,
         "brand" => PackDocumentKind::Brand,
         "scenario_kit" => PackDocumentKind::ScenarioKit,
+        "recipe" => PackDocumentKind::Recipe,
         _ => return Err(rusqlite::Error::InvalidQuery),
     };
     let pack_id =

@@ -371,6 +371,20 @@ fn migrate(connection: &mut Connection) -> CoreResult<()> {
             .map_err(|error| sqlite_error("record schema migration", error))?;
         migrated_from = 32;
     }
+    if migrated_from == 32 && supported_version >= 33 {
+        transaction
+            .execute_batch(crate::schema::MIGRATION_V32_TO_V33_SQL)
+            .map_err(|error| {
+                sqlite_error("apply v32 to v33 recipe pack document migration", error)
+            })?;
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations (version, applied_at_ms) VALUES (?1, ?2)",
+                params![33_i64, unix_time_ms()],
+            )
+            .map_err(|error| sqlite_error("record schema migration", error))?;
+        migrated_from = 33;
+    }
     if migrated_from != 0 && migrated_from != supported_version {
         return Err(CoreError::new(
             ErrorCode::UnsupportedSchemaVersion,

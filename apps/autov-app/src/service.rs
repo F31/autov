@@ -2457,6 +2457,11 @@ impl HostService {
                     now_ms,
                 )?
             }
+            autov_contracts::pack_document::PackDocumentKind::Recipe => {
+                let manifest = autov_contracts::recipe::RecipeManifest::from_json_bytes(&bytes)
+                    .map_err(|error| error.with_stage("host.pack_document"))?;
+                pack_documents::register_recipe(&mut uow, &manifest, &request.review_ref, now_ms)?
+            }
         };
         Ok(HostResponse::PackDocument(Some(registered)))
     }

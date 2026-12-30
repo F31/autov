@@ -483,6 +483,7 @@ fn pack_document_register(
         "template" => PackDocumentKind::Template,
         "brand" => PackDocumentKind::Brand,
         "scenario-kit" | "scenario_kit" => PackDocumentKind::ScenarioKit,
+        "recipe" => PackDocumentKind::Recipe,
         other => return Err(format!("unsupported pack document kind {other:?}").into()),
     };
     let source_path = required(parsed, "--path")?.to_owned();

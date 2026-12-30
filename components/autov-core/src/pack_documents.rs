@@ -15,6 +15,7 @@ use autov_contracts::pack_document::{
 use autov_contracts::pack_lifecycle::CapabilityPackLifecycleState;
 use autov_contracts::ports::{StoredIdempotency, UnitOfWork};
 use autov_contracts::project::{validate_idempotency_key, Revision};
+use autov_contracts::recipe::RecipeManifest;
 use autov_contracts::scenario_kit::ScenarioKitManifest;
 use autov_contracts::template_pack::TemplatePackManifest;
 use serde::Serialize;
@@ -62,6 +63,18 @@ pub fn register_scenario_kit(
     register_pack_document(
         uow,
         RegisteredPackDocument::new_scenario_kit(manifest, review_ref, now_ms)?,
+    )
+}
+
+pub fn register_recipe(
+    uow: &mut dyn UnitOfWork,
+    manifest: &RecipeManifest,
+    review_ref: &str,
+    now_ms: i64,
+) -> CoreResult<RegisteredPackDocument> {
+    register_pack_document(
+        uow,
+        RegisteredPackDocument::new_recipe(manifest, review_ref, now_ms)?,
     )
 }
 

@@ -1438,6 +1438,27 @@ fn v21_schema_auto_migrates_to_current_manifest_tables() -> CoreResult<()> {
                 );
                 CREATE TABLE project_revisions (
                     revision_id TEXT PRIMARY KEY NOT NULL
+                );
+                CREATE TABLE content_knowledge_entries (
+                    knowledge_id TEXT PRIMARY KEY NOT NULL,
+                    kind TEXT NOT NULL,
+                    scope TEXT NOT NULL,
+                    project_id TEXT,
+                    source_ref TEXT NOT NULL,
+                    source_hash TEXT NOT NULL,
+                    locator TEXT NOT NULL,
+                    version INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    applicability_json TEXT NOT NULL,
+                    rights_ref TEXT NOT NULL,
+                    review_ref TEXT,
+                    title TEXT NOT NULL,
+                    body TEXT NOT NULL,
+                    tags_json TEXT NOT NULL,
+                    keywords_json TEXT NOT NULL,
+                    search_text TEXT NOT NULL,
+                    created_at_ms INTEGER NOT NULL,
+                    updated_at_ms INTEGER NOT NULL
                 );",
             )
             .map_err(|error| database_error("create v21 schema", error))?;
@@ -1462,6 +1483,25 @@ fn v21_schema_auto_migrates_to_current_manifest_tables() -> CoreResult<()> {
         )
         .map_err(|error| database_error("check content_pack_documents table", error))?;
     assert_eq!(exists, 1);
+    let trust_tier_column: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('content_knowledge_entries') WHERE name = 'trust_tier'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| database_error("check v32 trust_tier column", error))?;
+    assert_eq!(trust_tier_column, 1);
+    let pack_document_sql: String = connection
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'content_pack_documents'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|error| database_error("check v33 pack document kind constraint", error))?;
+    assert!(
+        pack_document_sql.contains("'recipe'"),
+        "migrated content_pack_documents must accept the recipe kind"
+    );
     let stored_version: i64 = connection
         .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
             row.get(0)

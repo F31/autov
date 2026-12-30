@@ -6,6 +6,7 @@ use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::PackId;
 use crate::ids::{ProjectId, RevisionId};
+use crate::recipe::RecipeManifest;
 use crate::scenario_kit::ScenarioKitManifest;
 use crate::template_pack::TemplatePackManifest;
 use serde::{Deserialize, Serialize};
@@ -16,6 +17,7 @@ pub enum PackDocumentKind {
     Template,
     Brand,
     ScenarioKit,
+    Recipe,
 }
 
 impl PackDocumentKind {
@@ -24,6 +26,7 @@ impl PackDocumentKind {
             Self::Template => "template",
             Self::Brand => "brand",
             Self::ScenarioKit => "scenario_kit",
+            Self::Recipe => "recipe",
         }
     }
 }
@@ -133,6 +136,23 @@ impl RegisteredPackDocument {
         )
     }
 
+    pub fn new_recipe(
+        manifest: &RecipeManifest,
+        review_ref: &str,
+        registered_at_ms: i64,
+    ) -> CoreResult<Self> {
+        let pack_id = PackId::new(&manifest.recipe_id)?;
+        Self::new(
+            PackDocumentKind::Recipe,
+            &pack_id,
+            &manifest.version,
+            manifest.canonical_hash()?,
+            serde_json::to_string(manifest).map_err(json_error)?,
+            review_ref,
+            registered_at_ms,
+        )
+    }
+
     fn new(
         kind: PackDocumentKind,
         pack_id: &PackId,
@@ -187,6 +207,9 @@ impl RegisteredPackDocument {
                     .map_err(json_error)?
                     .canonical_hash()?
             }
+            PackDocumentKind::Recipe => serde_json::from_str::<RecipeManifest>(&self.manifest_json)
+                .map_err(json_error)?
+                .canonical_hash()?,
         };
         if actual != self.content_hash {
             return Err(CoreError::validation(
@@ -224,6 +247,13 @@ impl RegisteredPackDocument {
     pub fn scenario_kit_manifest(&self) -> CoreResult<ScenarioKitManifest> {
         if self.kind != PackDocumentKind::ScenarioKit {
             return Err(CoreError::validation("pack document is not a scenario kit"));
+        }
+        serde_json::from_str(&self.manifest_json).map_err(json_error)
+    }
+
+    pub fn recipe_manifest(&self) -> CoreResult<RecipeManifest> {
+        if self.kind != PackDocumentKind::Recipe {
+            return Err(CoreError::validation("pack document is not a recipe"));
         }
         serde_json::from_str(&self.manifest_json).map_err(json_error)
     }
