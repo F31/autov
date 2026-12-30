@@ -61,7 +61,8 @@ use autov_contracts::project::{
     Revision, VideoGoalSpec,
 };
 use autov_contracts::proposal::{
-    ProposalDisposition, ProposalInputDraft, ProposalRecord, StoredProposalAdoption,
+    ProposalDisposition, ProposalInputDraft, ProposalRecord, RecipeProposalProvenance,
+    StoredProposalAdoption,
 };
 use autov_contracts::settings::WorkspaceSettings;
 use autov_contracts::time::RationalTime;
@@ -1180,6 +1181,10 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
             &proposal.adopted_changed_objects,
             "proposal adopted changes",
         )?;
+        let recipe_provenance_json = match &proposal.recipe {
+            Some(recipe) => Some(encode_json(recipe, "proposal recipe provenance")?),
+            None => None,
+        };
         self.transaction
             .execute(
                 "INSERT INTO project_proposals (
@@ -1188,10 +1193,10 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     changed_objects_json, affected_scene_ids_json, warnings_json,
                     missing_requirements_json, disposition, adopted_revision_id,
                     adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
-                    created_at_ms, updated_at_ms
+                    created_at_ms, updated_at_ms, recipe_provenance_json
                  ) VALUES (
                     ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                    ?16, ?17, ?18, ?19, ?20
+                    ?16, ?17, ?18, ?19, ?20, ?21
                  )",
                 params![
                     proposal.proposal_id.as_str(),
@@ -1217,6 +1222,7 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     adopted_changed_objects_json,
                     proposal.created_at_ms,
                     proposal.updated_at_ms,
+                    recipe_provenance_json,
                 ],
             )
             .map_err(|error| sqlite_error("insert proposal", error))?;
@@ -1237,7 +1243,8 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                         changed_objects_json, affected_scene_ids_json, warnings_json,
                         missing_requirements_json, disposition, adopted_revision_id,
                         adopted_unchanged, consumed_drafts_json,
-                        adopted_changed_objects_json, created_at_ms, updated_at_ms
+                        adopted_changed_objects_json, created_at_ms, updated_at_ms,
+                        recipe_provenance_json
                  FROM project_proposals
                  WHERE workspace_id = ?1
                    AND project_id = ?2
@@ -1269,7 +1276,7 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     changed_objects_json, affected_scene_ids_json, warnings_json,
                     missing_requirements_json, disposition, adopted_revision_id,
                     adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
-                    created_at_ms, updated_at_ms
+                    created_at_ms, updated_at_ms, recipe_provenance_json
              FROM project_proposals
              WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3
                AND disposition = ?4
@@ -1280,7 +1287,7 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     changed_objects_json, affected_scene_ids_json, warnings_json,
                     missing_requirements_json, disposition, adopted_revision_id,
                     adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
-                    created_at_ms, updated_at_ms
+                    created_at_ms, updated_at_ms, recipe_provenance_json
              FROM project_proposals
              WHERE workspace_id = ?1 AND project_id = ?2 AND actor_id = ?3
              ORDER BY created_at_ms, proposal_id"
@@ -1325,7 +1332,7 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     changed_objects_json, affected_scene_ids_json, warnings_json,
                     missing_requirements_json, disposition, adopted_revision_id,
                     adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
-                    created_at_ms, updated_at_ms
+                    created_at_ms, updated_at_ms, recipe_provenance_json
              FROM project_proposals
              WHERE disposition = ?1
              ORDER BY workspace_id, project_id, actor_id, created_at_ms, proposal_id"
@@ -1335,7 +1342,7 @@ impl ProjectRepository for SqliteRepositories<'_, '_> {
                     changed_objects_json, affected_scene_ids_json, warnings_json,
                     missing_requirements_json, disposition, adopted_revision_id,
                     adopted_unchanged, consumed_drafts_json, adopted_changed_objects_json,
-                    created_at_ms, updated_at_ms
+                    created_at_ms, updated_at_ms, recipe_provenance_json
              FROM project_proposals
              ORDER BY workspace_id, project_id, actor_id, created_at_ms, proposal_id"
         };
@@ -4468,6 +4475,10 @@ fn proposal_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProposalRecord
     let adopted_changed_objects: Vec<ChangedObject> = parse_stored_json(row.get(17)?, 17)?;
     let created_at_ms: i64 = row.get(18)?;
     let updated_at_ms: i64 = row.get(19)?;
+    let recipe: Option<RecipeProposalProvenance> = match row.get::<_, Option<String>>(20)? {
+        Some(text) => Some(parse_stored_json(text, 20)?),
+        None => None,
+    };
     let proposal = ProposalRecord {
         proposal_id,
         workspace_id,
@@ -4489,6 +4500,7 @@ fn proposal_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProposalRecord
         adopted_changed_objects,
         created_at_ms,
         updated_at_ms,
+        recipe,
     };
     proposal.validate().map_err(|error| row_error(0, error))?;
     Ok(proposal)

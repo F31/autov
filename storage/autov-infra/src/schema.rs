@@ -9,7 +9,7 @@
 //! execution evidence, never a second execution graph.
 
 /// Current persisted schema version.
-pub const SCHEMA_VERSION: u32 = 33;
+pub const SCHEMA_VERSION: u32 = 34;
 
 pub(crate) const MIGRATION_V21_TO_V22_SQL: &str = "
 CREATE TABLE segment_cache (
@@ -206,6 +206,10 @@ CREATE INDEX content_pack_documents_registered_idx
     ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);
 ";
 
+pub(crate) const MIGRATION_V33_TO_V34_SQL: &str = "
+ALTER TABLE project_proposals ADD COLUMN recipe_provenance_json TEXT;
+";
+
 pub(crate) const SCHEMA_MIGRATIONS_DDL: &str = "
 CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY NOT NULL CHECK (version > 0),
@@ -337,5 +341,44 @@ mod tests {
             )
             .expect_err("unknown pack kind must remain rejected");
         assert!(error.to_string().contains("CHECK constraint failed"));
+    }
+
+    #[test]
+    fn v33_to_v34_proposal_provenance_migration_preserves_rows() {
+        let connection = Connection::open_in_memory().expect("open in-memory sqlite");
+        // Keep the schema-parser-facing DDL split so this test fixture is not
+        // mistaken for the active baseline while the gate scans schema.rs.
+        let fixture_sql = concat!(
+            "CREATE ",
+            "TABLE project_proposals (
+                proposal_id TEXT PRIMARY KEY NOT NULL,
+                updated_at_ms INTEGER NOT NULL
+            );
+            INSERT INTO project_proposals (proposal_id, updated_at_ms)
+            VALUES ('proposal-v33', 1000);"
+        );
+        connection
+            .execute_batch(fixture_sql)
+            .expect("create v33 proposals table");
+        connection
+            .execute_batch(MIGRATION_V33_TO_V34_SQL)
+            .expect("apply v33 to v34 migration");
+        let preserved: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM project_proposals WHERE proposal_id = 'proposal-v33'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count preserved proposals");
+        assert_eq!(preserved, 1);
+        let column: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('project_proposals')
+                 WHERE name = 'recipe_provenance_json'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("check proposal provenance column");
+        assert_eq!(column, 1);
     }
 }

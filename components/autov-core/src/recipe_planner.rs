@@ -711,7 +711,12 @@ pub fn preview_recipe_proposal(
         audio_track_ids.push(track_id);
         audio_item_ids.push(item_id);
     }
-    let proposal = proposal::preview_change(
+    let provenance = autov_contracts::proposal::RecipeProposalProvenance {
+        recipe_id: resolved.manifest.recipe_id.clone(),
+        recipe_version: resolved.manifest.version.clone(),
+        recipe_hash: resolved.recipe_hash.clone(),
+    };
+    let proposal = proposal::preview_change_with_recipe(
         uow,
         &PreviewChangeRequest {
             workspace_id: request.workspace_id.clone(),
@@ -722,6 +727,7 @@ pub fn preview_recipe_proposal(
             input_drafts: Vec::new(),
             commands: commands.clone(),
         },
+        provenance,
         now_ms,
     )?;
     Ok(RecipeProposalPreview {

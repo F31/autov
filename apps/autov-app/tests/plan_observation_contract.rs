@@ -773,6 +773,7 @@ fn compact_preview_observation_preserves_pending_requirements_and_evidence(
         adopted_changed_objects: Vec::new(),
         created_at_ms: 2_000,
         updated_at_ms: 2_001,
+        recipe: None,
     };
     uow.transaction(&mut |repositories| repositories.projects().insert_proposal(&proposal))?;
     let scope = autov_contracts::observation::ObservationScope {

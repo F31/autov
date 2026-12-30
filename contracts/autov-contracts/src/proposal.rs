@@ -14,6 +14,29 @@ pub enum ProposalDisposition {
     Superseded,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeProposalProvenance {
+    pub recipe_id: String,
+    pub recipe_version: String,
+    pub recipe_hash: ContentHash,
+}
+
+impl RecipeProposalProvenance {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.recipe_id.trim().is_empty()
+            || self.recipe_id.len() > 4096
+            || self.recipe_version.trim().is_empty()
+            || self.recipe_version.len() > 4096
+        {
+            return Err(CoreError::validation(
+                "proposal recipe provenance requires a bounded recipe id and version",
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl ProposalDisposition {
     pub fn as_str(self) -> &'static str {
         match self {
@@ -77,6 +100,8 @@ pub struct PreviewChangeResult {
     pub warnings: Vec<String>,
     pub missing_requirements: Vec<String>,
     pub disposition: ProposalDisposition,
+    #[serde(default)]
+    pub recipe: Option<RecipeProposalProvenance>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -102,6 +127,8 @@ pub struct ProposalRecord {
     pub adopted_changed_objects: Vec<ChangedObject>,
     pub created_at_ms: i64,
     pub updated_at_ms: i64,
+    #[serde(default)]
+    pub recipe: Option<RecipeProposalProvenance>,
 }
 
 impl ProposalRecord {
@@ -126,6 +153,9 @@ impl ProposalRecord {
             return Err(CoreError::validation(
                 "an adopted proposal must record a revision or an unchanged result",
             ));
+        }
+        if let Some(recipe) = &self.recipe {
+            recipe.validate()?;
         }
         Ok(())
     }

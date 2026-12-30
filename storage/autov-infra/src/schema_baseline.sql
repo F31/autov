@@ -137,7 +137,8 @@ CREATE TABLE project_proposals (
     consumed_drafts_json TEXT NOT NULL,
     adopted_changed_objects_json TEXT NOT NULL,
     created_at_ms INTEGER NOT NULL,
-    updated_at_ms INTEGER NOT NULL
+    updated_at_ms INTEGER NOT NULL,
+    recipe_provenance_json TEXT
 );
 CREATE INDEX project_proposals_scope_idx
     ON project_proposals (workspace_id, project_id, actor_id, disposition, created_at_ms, proposal_id);

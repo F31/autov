@@ -19,7 +19,7 @@ use autov_contracts::project::{ChangedObject, CompositionCommand, Revision};
 use autov_contracts::proposal::{
     AdoptProposalRequest, AdoptProposalResult, DismissProposalRequest, PreviewChangeRequest,
     PreviewChangeResult, ProposalDisposition, ProposalInputDraft, ProposalRecord,
-    StoredProposalAdoption,
+    RecipeProposalProvenance, StoredProposalAdoption,
 };
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -47,7 +47,7 @@ pub fn preview_change(
     request: &PreviewChangeRequest,
     now_ms: i64,
 ) -> CoreResult<PreviewChangeResult> {
-    preview_change_internal(uow, None, request, now_ms)
+    preview_change_internal(uow, None, request, None, now_ms)
 }
 
 pub fn preview_change_with_blobs(
@@ -56,13 +56,27 @@ pub fn preview_change_with_blobs(
     request: &PreviewChangeRequest,
     now_ms: i64,
 ) -> CoreResult<PreviewChangeResult> {
-    preview_change_internal(uow, Some(blobs), request, now_ms)
+    preview_change_internal(uow, Some(blobs), request, None, now_ms)
+}
+
+/// Creates a proposal with reviewed recipe provenance recorded on the
+/// persisted CreationProposal. It uses the same validation, locking, asset
+/// and command pipeline as `preview_change`.
+pub fn preview_change_with_recipe(
+    uow: &mut dyn UnitOfWork,
+    request: &PreviewChangeRequest,
+    recipe: RecipeProposalProvenance,
+    now_ms: i64,
+) -> CoreResult<PreviewChangeResult> {
+    recipe.validate()?;
+    preview_change_internal(uow, None, request, Some(recipe), now_ms)
 }
 
 fn preview_change_internal(
     uow: &mut dyn UnitOfWork,
     blobs: Option<&dyn BlobStore>,
     request: &PreviewChangeRequest,
+    recipe: Option<RecipeProposalProvenance>,
     now_ms: i64,
 ) -> CoreResult<PreviewChangeResult> {
     request.validate()?;
@@ -172,6 +186,7 @@ fn preview_change_internal(
             adopted_changed_objects: Vec::new(),
             created_at_ms: now_ms,
             updated_at_ms: now_ms,
+            recipe: recipe.clone(),
         };
         repositories.projects().insert_proposal(&proposal)?;
         Ok(PreviewChangeResult {
@@ -185,6 +200,7 @@ fn preview_change_internal(
             warnings,
             missing_requirements,
             disposition: ProposalDisposition::Pending,
+            recipe,
         })
     })
 }

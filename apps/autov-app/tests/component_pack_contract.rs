@@ -5236,6 +5236,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
         adopted_changed_objects: Vec::new(),
         created_at_ms: 1_500,
         updated_at_ms: 1_501,
+        recipe: None,
     };
     {
         let mut uow = SqliteUnitOfWork::open(workspace.database())?;
@@ -6358,6 +6359,12 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
     assert_eq!(preview.recipe_id, recipe.recipe_id);
     assert_eq!(preview.recipe_version, recipe.version);
     assert_eq!(preview.recipe_hash, registered.content_hash);
+    let expected_provenance = autov_contracts::proposal::RecipeProposalProvenance {
+        recipe_id: recipe.recipe_id.clone(),
+        recipe_version: recipe.version.clone(),
+        recipe_hash: registered.content_hash.clone(),
+    };
+    assert_eq!(preview.proposal.recipe.as_ref(), Some(&expected_provenance));
     assert_eq!(preview.scene_ids.len(), 1);
     assert_eq!(preview.component_instance_ids.len(), 1);
     assert_eq!(
@@ -6432,6 +6439,7 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
         adopted.proposal.disposition,
         autov_contracts::proposal::ProposalDisposition::Adopted
     );
+    assert_eq!(adopted.proposal.recipe, Some(expected_provenance));
     let revision = adopted
         .revision
         .ok_or("adopted recipe proposal must create a revision")?;

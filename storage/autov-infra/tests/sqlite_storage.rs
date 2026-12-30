@@ -1439,6 +1439,10 @@ fn v21_schema_auto_migrates_to_current_manifest_tables() -> CoreResult<()> {
                 CREATE TABLE project_revisions (
                     revision_id TEXT PRIMARY KEY NOT NULL
                 );
+                CREATE TABLE project_proposals (
+                    proposal_id TEXT PRIMARY KEY NOT NULL,
+                    updated_at_ms INTEGER NOT NULL
+                );
                 CREATE TABLE content_knowledge_entries (
                     knowledge_id TEXT PRIMARY KEY NOT NULL,
                     kind TEXT NOT NULL,
