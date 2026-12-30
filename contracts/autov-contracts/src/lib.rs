@@ -59,6 +59,7 @@ pub mod project_cards;
 pub mod proposal;
 pub mod publish_kit;
 pub mod quality_checks;
+pub mod recipe;
 pub mod scenario_kit;
 pub mod semantic;
 pub mod semantic_source;
