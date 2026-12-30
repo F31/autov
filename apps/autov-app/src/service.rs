@@ -1414,6 +1414,16 @@ impl HostService {
                             .as_ref()
                             .map(|revision| revision.revision_id.clone()),
                     ),
+                    Ok(HostResponse::RecipeProposalPreview(result)) => {
+                        (Some(result.proposal.proposal_id.clone()), None)
+                    }
+                    Ok(HostResponse::RecipePlan(outcome)) => (
+                        outcome
+                            .proposal
+                            .as_ref()
+                            .map(|preview| preview.proposal.proposal_id.clone()),
+                        None,
+                    ),
                     Ok(HostResponse::CommandsApplied(result))
                     | Ok(HostResponse::CommandsUndone(result)) => {
                         (None, Some(result.revision_id.clone()))

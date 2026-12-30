@@ -7169,3 +7169,177 @@ fn recipe_preparation_lists_only_real_gaps_for_one_recipe() -> Result<(), Box<dy
     }
     Ok(())
 }
+
+#[test]
+fn agent_recipe_tools_audit_their_proposals_and_keep_recipe_provenance(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("agent-recipe-audit")?;
+    let service = service(&workspace);
+    let pack_path = write_manifest(&workspace, "agent-recipe-pack.json", &manifest());
+    register_pack(
+        &service,
+        &pack_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let card_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-card")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    };
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.agent.audit".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Agent audit recipe".to_owned(),
+        summary: "Recipe used to audit AgentRun tool proposals".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![card_pin.clone()],
+        scenes: vec![autov_contracts::recipe::RecipeScene {
+            scene_key: "intro".to_owned(),
+            duration: RationalTime::from_seconds(3),
+            components: vec![card_pin.clone()],
+        }],
+        optional_branches: Vec::new(),
+    };
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let recipe_document = autov_core::pack_documents::register_recipe(
+        &mut uow,
+        &recipe,
+        "review:recipe-agent-audit@1",
+        6_000,
+    )?;
+    drop(uow);
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-recipe-audit".to_owned(),
+        project_id.clone(),
+        initial_revision.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
+        HostResponse::AgentRun(Some(saved)) => assert_eq!(saved, run),
+        other => panic!("create AgentRun for recipe audit failed: {other:?}"),
+    }
+    let slot_assignment = autov_contracts::recipe::RecipeSlotAssignment {
+        pack_id: card_pin.pack_id.clone(),
+        version: card_pin.version.clone(),
+        component_id: card_pin.component_id.clone(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        },
+    };
+    let plan_request = autov_contracts::recipe::RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "agent-audit".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: vec![slot_assignment.clone()],
+        branch_selections: Vec::new(),
+    };
+    let first_proposal_id = match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-recipe-audit".to_owned(),
+        call: autov_contracts::mcp::McpToolCall {
+            name: "plan_recipe".to_owned(),
+            arguments: serde_json::to_value(&plan_request)?,
+        },
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            let proposal_id = match &*outcome.response {
+                HostResponse::RecipePlan(plan) => {
+                    let proposal = plan.proposal.as_ref().expect("recipe plan proposal");
+                    assert_eq!(proposal.recipe_id, recipe.recipe_id);
+                    assert_eq!(proposal.recipe_hash, recipe_document.content_hash);
+                    assert_eq!(
+                        proposal
+                            .proposal
+                            .recipe
+                            .as_ref()
+                            .map(|provenance| provenance.recipe_id.as_str()),
+                        Some("recipe.agent.audit")
+                    );
+                    proposal.proposal.proposal_id.clone()
+                }
+                other => panic!("plan_recipe tool must return RecipePlan: {other:?}"),
+            };
+            assert_eq!(outcome.run.usage.steps, 1);
+            assert_eq!(outcome.run.tool_calls.len(), 1);
+            let audit = &outcome.run.tool_calls[0];
+            assert_eq!(audit.tool_name, "plan_recipe");
+            assert!(audit.succeeded);
+            assert_eq!(audit.proposal_id, Some(proposal_id.clone()));
+            assert_eq!(audit.revision_id, None);
+            proposal_id
+        }
+        other => panic!("plan_recipe via agent tool failed: {other:?}"),
+    };
+    let preview_request = autov_contracts::recipe::RecipeProposalRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "agent-audit".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        recipe_id: recipe.recipe_id.clone(),
+        recipe_version: recipe.version.clone(),
+        slot_assignments: vec![slot_assignment],
+        branch_selections: Vec::new(),
+    };
+    let second_proposal_id = match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-recipe-audit".to_owned(),
+        call: autov_contracts::mcp::McpToolCall {
+            name: "preview_recipe_proposal".to_owned(),
+            arguments: serde_json::to_value(&preview_request)?,
+        },
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            let proposal_id = match &*outcome.response {
+                HostResponse::RecipeProposalPreview(preview) => {
+                    assert_eq!(preview.recipe_id, recipe.recipe_id);
+                    preview.proposal.proposal_id.clone()
+                }
+                other => panic!(
+                    "preview_recipe_proposal tool must return RecipeProposalPreview: {other:?}"
+                ),
+            };
+            assert_eq!(outcome.run.usage.steps, 2);
+            assert_eq!(outcome.run.tool_calls.len(), 2);
+            let audit = &outcome.run.tool_calls[1];
+            assert_eq!(audit.tool_name, "preview_recipe_proposal");
+            assert!(audit.succeeded);
+            assert_eq!(audit.proposal_id, Some(proposal_id.clone()));
+            assert_eq!(audit.revision_id, None);
+            proposal_id
+        }
+        other => panic!("preview_recipe_proposal via agent tool failed: {other:?}"),
+    };
+    assert_ne!(first_proposal_id, second_proposal_id);
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-recipe-audit".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(loaded.tool_calls.len(), 2);
+            assert_eq!(loaded.tool_calls[0].tool_name, "plan_recipe");
+            assert_eq!(loaded.tool_calls[0].proposal_id, Some(first_proposal_id));
+            assert_eq!(loaded.tool_calls[1].proposal_id, Some(second_proposal_id));
+            assert!(loaded
+                .tool_calls
+                .iter()
+                .all(|audit| audit.revision_id.is_none()));
+        }
+        other => panic!("get AgentRun recipe audit refs failed: {other:?}"),
+    }
+    Ok(())
+}
