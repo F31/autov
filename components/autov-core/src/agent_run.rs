@@ -1,6 +1,6 @@
 use crate::transaction::within_transaction;
 use autov_contracts::agent_run::{AgentRunRecord, AgentRunStepRequest};
-use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::ProjectId;
 use autov_contracts::ports::UnitOfWork;
 
@@ -60,5 +60,51 @@ pub fn record_agent_run_step(
         request.cost_delta_units,
         now_ms,
     )?;
+    update_agent_run(uow, &run)
+}
+
+pub fn resume_agent_run_after_reload(
+    uow: &mut dyn UnitOfWork,
+    run_id: &str,
+    now_ms: i64,
+) -> CoreResult<AgentRunRecord> {
+    let mut run = get_agent_run(uow, run_id)?
+        .ok_or_else(|| CoreError::not_found(format!("agent run {run_id} was not found")))?;
+    let project = within_transaction(uow, |repositories| {
+        repositories.projects().get_project(&run.project_id)
+    })?
+    .ok_or_else(|| {
+        CoreError::not_found(format!(
+            "agent run {} project {} was not found",
+            run.run_id, run.project_id
+        ))
+    })?;
+    if project.head_revision_id != run.revision_id {
+        return Err(CoreError::new(
+            ErrorCode::RevisionConflict,
+            format!(
+                "agent run {} references revision {} but project head is {}",
+                run.run_id, run.revision_id, project.head_revision_id
+            ),
+        )
+        .with_stage("agent_run.reload")
+        .with_suggestion(
+            "reload the current revision, authorization and job state before resuming the agent run",
+        ));
+    }
+    for job_id in &run.authorized_job_ids {
+        let job = within_transaction(uow, |repositories| repositories.jobs().get_job(job_id))?;
+        if job.is_none() {
+            return Err(CoreError::not_found(format!(
+                "agent run {} authorized job {} was not found",
+                run.run_id, job_id
+            ))
+            .with_stage("agent_run.reload")
+            .with_suggestion(
+                "reload the current authorization and job state before resuming the agent run",
+            ));
+        }
+    }
+    run.resume_after_reload(now_ms)?;
     update_agent_run(uow, &run)
 }

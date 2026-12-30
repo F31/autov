@@ -515,8 +515,7 @@ fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn
 {
     let workspace = TestDir::new("agent-run-host")?;
     let service = service(&workspace);
-    let project_id = ProjectId::new("agent-run-host-project")?;
-    let revision_id = RevisionId::new("agent-run-host-revision")?;
+    let (project_id, revision_id) = create_project(&service)?;
     let run = autov_contracts::agent_run::AgentRunRecord::new(
         "run-host-1".to_owned(),
         project_id.clone(),
@@ -528,7 +527,7 @@ fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn
             max_cost_units: 100,
             max_consecutive_failures: 3,
         },
-        vec![JobId::new("run-host-job")?],
+        Vec::new(),
         1_000,
     )?;
     match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
@@ -559,7 +558,7 @@ fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn
                 autov_contracts::agent_run::AgentRunStatus::Interrupted
             );
             assert!(outcome.recovery.cancel_job_ids.is_empty());
-            assert_eq!(outcome.recovery.preserved_job_ids.len(), 1);
+            assert!(outcome.recovery.preserved_job_ids.is_empty());
             assert!(outcome.recovery.must_reload_current_revision);
             assert!(outcome.recovery.must_reload_authorization);
             assert!(outcome.recovery.must_reload_job_state);

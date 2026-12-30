@@ -1437,3 +1437,88 @@ fn agent_tool_gateway_reloads_project_revision_and_authorized_jobs(
         .is_some_and(|suggestion| suggestion.contains("authorization and job state")));
     Ok(())
 }
+
+#[test]
+fn resume_agent_run_after_reload_rechecks_revision_and_authorized_jobs(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("agent-run-resume-reload")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("resume-reload-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let project = get_project(&mut uow, &project_id)?.ok_or("project missing")?;
+    let limits = autov_contracts::agent_run::AgentRunLimits {
+        max_steps: 10,
+        max_elapsed_ms: 10_000,
+        max_cost_units: 1_000,
+        max_consecutive_failures: 2,
+    };
+    let mut run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-resume-current".to_owned(),
+        project_id.clone(),
+        project.head_revision_id.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits.clone(),
+        Vec::new(),
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &run)?;
+    run.interrupt(1_100)?;
+    autov_core::agent_run::update_agent_run(&mut uow, &run)?;
+    let resumed = autov_core::agent_run::resume_agent_run_after_reload(
+        &mut uow,
+        "run-resume-current",
+        1_200,
+    )?;
+    assert_eq!(
+        resumed.status,
+        autov_contracts::agent_run::AgentRunStatus::Running
+    );
+    let mut stale = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-resume-stale".to_owned(),
+        project_id.clone(),
+        autov_contracts::ids::RevisionId::new("resume-stale-revision")?,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits.clone(),
+        Vec::new(),
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &stale)?;
+    stale.interrupt(1_100)?;
+    autov_core::agent_run::update_agent_run(&mut uow, &stale)?;
+    let error =
+        autov_core::agent_run::resume_agent_run_after_reload(&mut uow, "run-resume-stale", 1_200)
+            .expect_err("stale revision cannot resume");
+    assert_eq!(error.code, ErrorCode::RevisionConflict);
+    assert_eq!(error.stage.as_deref(), Some("agent_run.reload"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("reload the current revision")));
+    let mut missing_job = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-resume-missing-job".to_owned(),
+        project_id,
+        project.head_revision_id,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits,
+        vec![autov_contracts::ids::JobId::new(
+            "resume-missing-authorized-job",
+        )?],
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &missing_job)?;
+    missing_job.interrupt(1_100)?;
+    autov_core::agent_run::update_agent_run(&mut uow, &missing_job)?;
+    let error = autov_core::agent_run::resume_agent_run_after_reload(
+        &mut uow,
+        "run-resume-missing-job",
+        1_200,
+    )
+    .expect_err("missing authorized job cannot resume");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    assert_eq!(error.stage.as_deref(), Some("agent_run.reload"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("authorization and job state")));
+    Ok(())
+}

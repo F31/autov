@@ -1426,13 +1426,12 @@ impl HostService {
             }
             HostRequest::ResumeAgentRun { run_id } => {
                 let mut uow = self.open_uow()?;
-                let mut run =
-                    autov_core::agent_run::get_agent_run(&mut uow, &run_id)?.ok_or_else(|| {
-                        CoreError::not_found(format!("agent run {run_id} was not found"))
-                    })?;
-                run.resume_after_reload(SystemClock.now_ms())?;
                 Ok(HostResponse::AgentRun(Some(
-                    autov_core::agent_run::update_agent_run(&mut uow, &run)?,
+                    autov_core::agent_run::resume_agent_run_after_reload(
+                        &mut uow,
+                        &run_id,
+                        SystemClock.now_ms(),
+                    )?,
                 )))
             }
             HostRequest::CancelAgentRun { run_id } => {
