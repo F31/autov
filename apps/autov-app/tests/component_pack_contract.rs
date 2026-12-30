@@ -7796,3 +7796,174 @@ fn trusted_component_semantics_isolate_revision_versions_and_support_multiple(
     assert_eq!(render_v11.revision_id, revision_v11.revision_id);
     Ok(())
 }
+
+#[test]
+fn resolved_component_semantics_submit_explicit_override_through_preview_and_cas(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("semantic-explicit-override")?;
+    let service = service(&workspace);
+    let mut pack_manifest = manifest();
+    pack_manifest.components[0].semantics =
+        vec![autov_contracts::semantic_source::ComponentSemanticEntry {
+            key: autov_contracts::semantic::SemanticTargetKey::Slot {
+                name: "title".to_owned(),
+            },
+            targets: vec!["title".to_owned()],
+            locked: false,
+        }];
+    let pack_path = write_manifest(&workspace, "semantic-override-pack.json", &pack_manifest);
+    let registered_pack = register_pack(
+        &service,
+        &pack_path,
+        "review:pack-semantic-override@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("semantic-override-scene")?;
+    let instance_id = ComponentInstanceId::new("semantic-override-instance")?;
+    let instance = build_component_instance(
+        &pack_manifest,
+        scene_id.clone(),
+        instance_id.clone(),
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "semantic-override-add",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id],
+                    constraints: Vec::new(),
+                },
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    let query = autov_contracts::semantic::SemanticTargetQuery {
+        revision_id: applied.revision_id.clone(),
+        scope: autov_contracts::semantic::SemanticTargetScope::Component {
+            instance_id: instance_id.clone(),
+        },
+        key: autov_contracts::semantic::SemanticTargetKey::Slot {
+            name: "title".to_owned(),
+        },
+        contract_version: autov_contracts::semantic::SemanticContractVersion::ComponentPack {
+            pack_id: registered_pack.manifest.pack_id.clone(),
+            version: registered_pack.manifest.version.clone(),
+            hash: registered_pack.content_hash.clone(),
+        },
+        selection: autov_contracts::semantic::SemanticTargetSelection::Single,
+    };
+    let mut resolved: Option<autov_contracts::semantic::StableTargetRef> = None;
+    for _ in 0..2 {
+        match service.handle(HostRequest::ResolveComponentSemanticTarget(
+            autov_contracts::semantic::ResolveComponentSemanticTargetRequest {
+                query: query.clone(),
+            },
+        )) {
+            HostResponse::SemanticTarget(
+                autov_contracts::semantic::SemanticTargetResolution::Unique(matched),
+            ) => {
+                if let Some(previous) = &resolved {
+                    assert_eq!(previous, &matched.target);
+                } else {
+                    resolved = Some(matched.target);
+                }
+            }
+            other => panic!("semantic target resolution failed: {other:?}"),
+        }
+    }
+    let autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+        instance_id: resolved_instance,
+        subobject_id,
+    } = resolved.ok_or("semantic query returned no target")?
+    else {
+        panic!("component scope must resolve a ComponentSubobject");
+    };
+    assert_eq!(subobject_id, "title");
+    let expected_change_id = format!("{resolved_instance}:{subobject_id}:color");
+    let command = CompositionCommand::SetComponentOverride {
+        instance_id: resolved_instance,
+        subobject_id,
+        property: ComponentOverrideProperty::Color,
+        value: ComponentOverrideValue::Color {
+            color: Color::opaque(255, 0, 0),
+        },
+    };
+    let preview_for = |actor: &str| -> Result<
+        autov_contracts::proposal::PreviewChangeResult,
+        Box<dyn std::error::Error>,
+    > {
+        match service.handle(HostRequest::PreviewChange(
+            autov_contracts::proposal::PreviewChangeRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_id.clone(),
+                actor_id: actor.to_owned(),
+                base_revision_id: applied.revision_id.clone(),
+                targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+                input_drafts: Vec::new(),
+                commands: vec![command.clone()],
+            },
+        )) {
+            HostResponse::ProposalPreview(preview) => Ok(preview),
+            HostResponse::Error(error) => Err(Box::new(error)),
+            other => Err(format!("unexpected preview response: {other:?}").into()),
+        }
+    };
+    let agent_preview = preview_for("agent-color")?;
+    let user_preview = preview_for("local-user")?;
+    assert_ne!(agent_preview.proposal_id, user_preview.proposal_id);
+    assert_eq!(agent_preview.changed_objects, user_preview.changed_objects);
+    assert!(agent_preview.changed_objects.iter().any(|changed| {
+        changed.kind == "component_override" && changed.id == expected_change_id
+    }));
+    let adopted = match service.handle(HostRequest::AdoptProposal(
+        autov_contracts::proposal::AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: "agent-color".to_owned(),
+            proposal_id: agent_preview.proposal_id.clone(),
+            expected_base_revision_id: applied.revision_id.clone(),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "semantic-override-adopt".to_owned(),
+        },
+    )) {
+        HostResponse::ProposalAdopted(adopted) => adopted,
+        other => panic!("adopt semantic override proposal failed: {other:?}"),
+    };
+    let revision = adopted
+        .revision
+        .ok_or("semantic override proposal must create a revision")?;
+    assert_eq!(revision.composition.components.len(), 1);
+    assert_eq!(
+        revision.composition.components[0]
+            .manual_override
+            .get("title")
+            .and_then(|overrides| overrides.color),
+        Some(Color::opaque(255, 0, 0))
+    );
+    match service.handle(HostRequest::AdoptProposal(
+        autov_contracts::proposal::AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: "local-user".to_owned(),
+            proposal_id: user_preview.proposal_id,
+            expected_base_revision_id: applied.revision_id,
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "semantic-override-stale".to_owned(),
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::StaleProposal),
+        other => panic!("stale semantic override proposal must not adopt: {other:?}"),
+    }
+    Ok(())
+}
