@@ -1521,6 +1521,12 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::GetExperienceStatistics(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ExperienceStatistics(
+                    autov_core::experience::derive_experience_statistics(&mut uow, &request)?,
+                ))
+            }
             HostRequest::SaveDeliveryProfile(profile) => {
                 let mut uow = self.open_uow()?;
                 autov_core::delivery_profile::save_delivery_profile(

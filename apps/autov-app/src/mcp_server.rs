@@ -391,6 +391,13 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["preference_id"]
         }),
+        "get_experience_statistics" => json!({
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string"}
+            },
+            "required": ["project_id"]
+        }),
         "create_probe_plan" => json!({
             "type": "object",
             "properties": {"source_path": {"type": "string"}},

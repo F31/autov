@@ -250,6 +250,7 @@ fn execute(
             print_response(response)
         }
         "capability-disclosure" => execute_capability_disclosure(client, parsed),
+        "experience-statistics" => execute_experience_statistics(client, parsed),
         "capability-snapshots" => {
             let response = client.request(&HostRequest::ListCapabilitySnapshots)?;
             print_response(response)
@@ -296,6 +297,19 @@ fn execute_capability_disclosure(
             expected_build_hash,
         },
     ))?;
+    print_response(response)
+}
+
+fn execute_experience_statistics(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let request = HostRequest::GetExperienceStatistics(
+        autov_contracts::experience::ExperienceStatisticsRequest {
+            project_id: project_option(parsed)?,
+        },
+    );
+    let response = client.request(&request)?;
     print_response(response)
 }
 
@@ -1837,6 +1851,7 @@ fn print_help() {
            plan estimate|estimates|route|routes|approvals <plan-id>\n\
            capabilities\n\
            capability-disclosure <capability-id> --level l0|l1|l2 [--version <version>] [--build-hash <sha256>]\n\
+           experience-statistics --project <project-id>\n\
            capability-snapshots\n\
            semantic-resolve --file <semantic-request.json>\n\
            observation job|acceptance|import|execution --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
@@ -2074,5 +2089,17 @@ mod tests {
         ])
         .expect("preference list args should parse");
         assert_eq!(list.single("--actor").unwrap(), Some("alice"));
+    }
+
+    #[test]
+    fn experience_statistics_accepts_project_option() {
+        let parsed = parse(vec![
+            "experience-statistics".into(),
+            "--project".into(),
+            "project-experience".into(),
+        ])
+        .expect("experience statistics args should parse");
+        assert_eq!(parsed.positional(0), Some("experience-statistics"));
+        assert_eq!(parsed.required("--project").unwrap(), "project-experience");
     }
 }

@@ -136,7 +136,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        40
+        41
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -258,6 +258,13 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .find(|tool| tool["name"] == "delete_user_preference")
         .expect("delete_user_preference tool");
     assert!(delete_preference_tool["inputSchema"]["properties"]["preference_id"].is_object());
+    let experience_statistics_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "get_experience_statistics")
+        .expect("get_experience_statistics tool");
+    assert!(experience_statistics_tool["inputSchema"]["properties"]["project_id"].is_object());
     assert_eq!(responses[2]["id"], 3);
     assert_eq!(responses[2]["result"]["isError"], false);
     assert_eq!(responses[2]["result"]["structuredContent"]["kind"], "data");

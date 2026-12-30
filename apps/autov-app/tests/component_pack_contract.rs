@@ -449,6 +449,119 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
 }
 
 #[test]
+fn get_experience_statistics_host_api_derives_real_evidence(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("experience-statistics-host")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("experience-host-scene")?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "experience-host-add-scene",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id.clone()],
+                    constraints: Vec::new(),
+                },
+            },
+        ],
+    )?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(applied.revision_id),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "unused.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("production plan for experience statistics failed: {other:?}"),
+    };
+    let job_id = JobId::new("experience-stats-host-job")?;
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.jobs().insert_job(&autov_contracts::job::Job {
+                job_id: job_id.clone(),
+                plan_id: plan.plan_id.clone(),
+                plan_hash: plan.canonical_plan_hash.clone(),
+                kind: autov_contracts::job::JobKind::Production,
+                state: autov_contracts::job::JobState::Succeeded,
+                progress: autov_contracts::job::JobProgress::default(),
+                cancel_requested: false,
+                aggregate_version: 1,
+                created_at_ms: 1_000,
+                updated_at_ms: 1_100,
+                terminal_reason: Some("ok".to_owned()),
+            })?;
+            repositories.execution_records().insert_execution_record(
+                &autov_contracts::job::ExecutionRecord {
+                    job_id: job_id.clone(),
+                    plan_hash: plan.canonical_plan_hash.clone(),
+                    node_id: autov_contracts::ids::NodeId::new("experience-host-node")?,
+                    attempt_no: 1,
+                    lease_epoch: 1,
+                    actual_provider: "provider-host-experience".to_owned(),
+                    actual_route: "local".to_owned(),
+                    actual_cache_hit: true,
+                    input_output_hashes: vec![ContentHash::from_bytes(b"experience-host-hash")],
+                    actual_duration_ms: Some(100),
+                    resource_use: None,
+                    billed_or_unknown_cost: 0,
+                    cost_unknown: false,
+                    diagnostic_refs: Vec::new(),
+                    observed_dependencies: Vec::new(),
+                    cache_undeclared: false,
+                },
+                1_050,
+            )
+        })?;
+    }
+    match service.handle(HostRequest::GetExperienceStatistics(
+        autov_contracts::experience::ExperienceStatisticsRequest {
+            project_id: project_id.clone(),
+        },
+    )) {
+        HostResponse::ExperienceStatistics(statistics) => {
+            assert_eq!(statistics.project_id, project_id);
+            assert_eq!(statistics.total_jobs, 1);
+            assert_eq!(statistics.succeeded_jobs, 1);
+            assert_eq!(statistics.execution_records, 1);
+            assert_eq!(statistics.providers.len(), 1);
+            assert_eq!(
+                statistics.providers[0].provider_id,
+                "provider-host-experience"
+            );
+            assert_eq!(statistics.providers[0].cache_hits, 1);
+            assert_eq!(statistics.acceptance_reports, 0);
+            assert!(statistics.reviewed_experience.is_empty());
+        }
+        other => panic!("get experience statistics Host API failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetExperienceStatistics(
+        autov_contracts::experience::ExperienceStatisticsRequest {
+            project_id: ProjectId::new("experience-stats-host-missing")?,
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("missing project experience statistics must be NotFound: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
 fn agent_tool_invocation_host_gateway_dispatches_and_records_step(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("agent-tool-invoke-host")?;

@@ -196,6 +196,9 @@ impl McpToolCall {
             "delete_user_preference" => Ok(HostRequest::DeleteUserPreference(
                 self.arguments::<crate::settings::DeleteUserPreferenceRequest>()?,
             )),
+            "get_experience_statistics" => Ok(HostRequest::GetExperienceStatistics(
+                self.arguments::<crate::experience::ExperienceStatisticsRequest>()?,
+            )),
             "create_probe_plan" => Ok(HostRequest::CreateProbePlan(
                 self.arguments::<crate::api::CreateProbePlanRequest>()?,
             )),
@@ -487,6 +490,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             "delete_user_preference",
             "Delete an explicit user preference",
             true,
+            false,
+        ),
+        tool(
+            "get_experience_statistics",
+            "Read read-only experience statistics derived from real jobs, execution and acceptance evidence",
+            false,
             false,
         ),
     ]

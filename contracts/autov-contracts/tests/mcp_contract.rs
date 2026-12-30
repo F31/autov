@@ -153,6 +153,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "list_user_preferences",
         "save_user_preference",
         "delete_user_preference",
+        "get_experience_statistics",
     ] {
         let error = McpToolCall {
             name: mapped.to_owned(),
@@ -260,5 +261,19 @@ fn mcp_user_preference_tools_map_to_explicit_host_requests() {
     assert!(matches!(
         delete,
         autov_contracts::api::HostRequest::DeleteUserPreference(_)
+    ));
+}
+
+#[test]
+fn mcp_experience_statistics_tool_maps_to_read_only_host_request() {
+    let request = McpToolCall {
+        name: "get_experience_statistics".to_owned(),
+        arguments: serde_json::json!({ "project_id": "project-experience" }),
+    }
+    .to_host_request()
+    .expect("experience statistics tool maps");
+    assert!(matches!(
+        request,
+        autov_contracts::api::HostRequest::GetExperienceStatistics(_)
     ));
 }
