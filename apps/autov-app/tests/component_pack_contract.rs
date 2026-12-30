@@ -5521,3 +5521,87 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     }
     Ok(())
 }
+
+#[test]
+fn agent_tool_loop_stops_after_repeated_failures_through_gateway(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("agent-tool-loop-failures")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-loop-failures".to_owned(),
+        project_id,
+        initial_revision,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 10,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 2,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
+        HostResponse::AgentRun(Some(saved)) => assert_eq!(saved, run),
+        other => panic!("create AgentRun for loop test failed: {other:?}"),
+    }
+    let failing_call = || autov_contracts::mcp::McpToolCall {
+        name: "cancel_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": "job-loop-missing" }),
+    };
+    for attempt in 0..2 {
+        match service.handle(HostRequest::InvokeAgentTool {
+            run_id: "run-loop-failures".to_owned(),
+            call: failing_call(),
+        }) {
+            HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+            other => panic!("loop failure attempt {attempt} must return error: {other:?}"),
+        }
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-loop-failures".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(
+                loaded.status,
+                autov_contracts::agent_run::AgentRunStatus::Stopped
+            );
+            assert_eq!(
+                loaded.stop_reason,
+                Some(autov_contracts::agent_run::AgentRunStopReason::ConsecutiveFailures)
+            );
+            assert_eq!(loaded.usage.steps, 2);
+            assert_eq!(loaded.usage.consecutive_failures, 2);
+            assert_eq!(loaded.tool_calls.len(), 2);
+            assert!(loaded
+                .tool_calls
+                .iter()
+                .all(|audit| audit.tool_name == "cancel_job"
+                    && !audit.succeeded
+                    && audit.error_code.as_deref() == Some("not_found")));
+        }
+        other => panic!("get stopped AgentRun failed: {other:?}"),
+    }
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-loop-failures".to_owned(),
+        call: failing_call(),
+    }) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+            assert!(error.message.contains("agent run is not running"));
+        }
+        other => panic!("stopped AgentRun must reject further tool calls: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-loop-failures".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(loaded.usage.steps, 2);
+            assert_eq!(loaded.tool_calls.len(), 2);
+        }
+        other => panic!("get AgentRun after stopped rejection failed: {other:?}"),
+    }
+    Ok(())
+}
