@@ -515,6 +515,10 @@ pub enum HostRequest {
     },
     UpdateAgentRun(Box<crate::agent_run::AgentRunRecord>),
     RecordAgentRunStep(crate::agent_run::AgentRunStepRequest),
+    InvokeAgentTool {
+        run_id: String,
+        call: crate::mcp::McpToolCall,
+    },
     ListProjectAgentRuns {
         project_id: ProjectId,
     },
@@ -686,6 +690,7 @@ pub enum HostResponse {
     AgentRuns(Vec<crate::agent_run::AgentRunRecord>),
     AgentRunInterrupted(crate::agent_run::AgentRunInterruptOutcome),
     AgentRunStep(crate::agent_run::AgentRunRecord),
+    AgentToolCall(crate::agent_run::AgentToolCallOutcome),
     SemanticTarget(crate::semantic::SemanticTargetResolution),
     JobObservation(crate::observation::CompactObservation),
     AcceptanceObservation(crate::observation::CompactObservation),

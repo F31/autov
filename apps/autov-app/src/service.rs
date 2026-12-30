@@ -1353,6 +1353,42 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::InvokeAgentTool { run_id, call } => {
+                let request = {
+                    let mut uow = self.open_uow()?;
+                    autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+                        &mut uow, &run_id, &call,
+                    )?
+                };
+                let started = SystemClock.now_ms();
+                let outcome = self.dispatch(request);
+                let finished = SystemClock.now_ms();
+                let succeeded = matches!(
+                    &outcome,
+                    Ok(response) if !matches!(response, HostResponse::Error(_))
+                );
+                let elapsed_delta_ms =
+                    u64::try_from(finished.saturating_sub(started).max(0)).unwrap_or(0);
+                let run = {
+                    let mut uow = self.open_uow()?;
+                    autov_core::agent_run::record_agent_run_step(
+                        &mut uow,
+                        &autov_contracts::agent_run::AgentRunStepRequest {
+                            run_id,
+                            succeeded,
+                            elapsed_delta_ms,
+                            cost_delta_units: 0,
+                        },
+                        finished,
+                    )?
+                };
+                Ok(HostResponse::AgentToolCall(
+                    autov_contracts::agent_run::AgentToolCallOutcome {
+                        response: Box::new(outcome?),
+                        run,
+                    },
+                ))
+            }
             HostRequest::ListProjectAgentRuns { project_id } => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::AgentRuns(

@@ -449,6 +449,68 @@ fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
 }
 
 #[test]
+fn agent_tool_invocation_host_gateway_dispatches_and_records_step(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("agent-tool-invoke-host")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-tool-invoke".to_owned(),
+        project_id,
+        initial_revision.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
+        HostResponse::AgentRun(Some(saved)) => assert_eq!(saved, run),
+        other => panic!("create AgentRun for tool invocation failed: {other:?}"),
+    }
+    let call = autov_contracts::mcp::McpToolCall {
+        name: "get_revision".to_owned(),
+        arguments: serde_json::json!({ "revision_id": initial_revision.as_str() }),
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-tool-invoke".to_owned(),
+        call,
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            assert!(matches!(*outcome.response, HostResponse::Revision(Some(_))));
+            assert_eq!(outcome.run.usage.steps, 1);
+            assert_eq!(
+                outcome.run.status,
+                autov_contracts::agent_run::AgentRunStatus::Running
+            );
+        }
+        other => panic!("invoke agent tool Host API failed: {other:?}"),
+    }
+    let invalid_call = autov_contracts::mcp::McpToolCall {
+        name: "execute".to_owned(),
+        arguments: serde_json::json!({}),
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-tool-invoke".to_owned(),
+        call: invalid_call,
+    }) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::UnsupportedOperation),
+        other => panic!("execute tool must be rejected by the gateway: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-tool-invoke".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => assert_eq!(loaded.usage.steps, 1),
+        other => panic!("get AgentRun after rejected tool failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
 fn agent_run_host_api_persists_updates_and_lists_records() -> Result<(), Box<dyn std::error::Error>>
 {
     let workspace = TestDir::new("agent-run-host")?;

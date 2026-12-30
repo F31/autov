@@ -92,6 +92,13 @@ pub struct AgentRunStepRequest {
     pub cost_delta_units: u64,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentToolCallOutcome {
+    pub response: Box<crate::api::HostResponse>,
+    pub run: AgentRunRecord,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentRunRecovery {
