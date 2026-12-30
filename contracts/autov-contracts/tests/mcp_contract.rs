@@ -86,6 +86,53 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         autov_contracts::api::HostRequest::GetJobResult { .. }
     ));
 
+    let candidates = McpToolCall {
+        name: "find_recipe_candidates".to_owned(),
+        arguments: serde_json::json!({
+            "scenario_tags": ["training"],
+            "available_inputs": ["script"],
+            "available_features": ["2d"]
+        }),
+    }
+    .to_host_request()
+    .expect("find_recipe_candidates maps");
+    assert!(matches!(
+        candidates,
+        autov_contracts::api::HostRequest::FindRecipeCandidates(_)
+    ));
+    let slots = McpToolCall {
+        name: "resolve_recipe_slots".to_owned(),
+        arguments: serde_json::json!({
+            "recipe_id": "recipe.training.explainer",
+            "version": "1.0.0",
+            "assignments": []
+        }),
+    }
+    .to_host_request()
+    .expect("resolve_recipe_slots maps");
+    assert!(matches!(
+        slots,
+        autov_contracts::api::HostRequest::ResolveRecipeSlots(_)
+    ));
+    let recipe_proposal = McpToolCall {
+        name: "preview_recipe_proposal".to_owned(),
+        arguments: serde_json::json!({
+            "workspace_id": "default",
+            "project_id": "recipe-mcp-project",
+            "actor_id": "mcp-agent",
+            "base_revision_id": "recipe-mcp-base",
+            "recipe_id": "recipe.training.explainer",
+            "recipe_version": "1.0.0",
+            "slot_assignments": []
+        }),
+    }
+    .to_host_request()
+    .expect("preview_recipe_proposal maps");
+    assert!(matches!(
+        recipe_proposal,
+        autov_contracts::api::HostRequest::PreviewRecipeProposal(_)
+    ));
+
     let start = McpToolCall {
         name: "start_production".to_owned(),
         arguments: serde_json::json!({
@@ -121,6 +168,9 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "create_project",
         "save_draft",
         "preview_change",
+        "find_recipe_candidates",
+        "resolve_recipe_slots",
+        "preview_recipe_proposal",
         "adopt_proposal",
         "apply_commands",
         "list_checks",

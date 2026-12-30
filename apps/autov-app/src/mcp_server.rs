@@ -504,6 +504,44 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["capability_id", "level"]
         }),
+        "find_recipe_candidates" => json!({
+            "type": "object",
+            "properties": {
+                "scenario_tags": {"type": "array", "items": {"type": "string"}},
+                "available_inputs": {"type": "array", "items": {"type": "string"}},
+                "available_features": {"type": "array", "items": {"type": "string"}}
+            },
+            "required": ["scenario_tags", "available_inputs", "available_features"]
+        }),
+        "resolve_recipe_slots" => json!({
+            "type": "object",
+            "properties": {
+                "recipe_id": {"type": "string"},
+                "version": {"type": "string"},
+                "assignments": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": ["recipe_id", "version"]
+        }),
+        "preview_recipe_proposal" => json!({
+            "type": "object",
+            "properties": {
+                "workspace_id": {"type": "string"},
+                "project_id": {"type": "string"},
+                "actor_id": {"type": "string"},
+                "base_revision_id": {"type": "string"},
+                "recipe_id": {"type": "string"},
+                "recipe_version": {"type": "string"},
+                "slot_assignments": {"type": "array", "items": {"type": "object"}}
+            },
+            "required": [
+                "workspace_id",
+                "project_id",
+                "actor_id",
+                "base_revision_id",
+                "recipe_id",
+                "recipe_version"
+            ]
+        }),
         _ => json!({"type": "object"}),
     }
 }
@@ -675,7 +713,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 27);
+        assert_eq!(tools.len(), 44);
         assert!(tools
             .iter()
             .all(|tool| tool["inputSchema"]["type"] == "object"));

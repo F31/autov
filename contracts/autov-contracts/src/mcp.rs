@@ -139,6 +139,15 @@ impl McpToolCall {
             "preview_change" => Ok(HostRequest::PreviewChange(
                 self.arguments::<crate::proposal::PreviewChangeRequest>()?,
             )),
+            "find_recipe_candidates" => Ok(HostRequest::FindRecipeCandidates(
+                self.arguments::<crate::recipe::RecipeCandidateQuery>()?,
+            )),
+            "resolve_recipe_slots" => Ok(HostRequest::ResolveRecipeSlots(
+                self.arguments::<crate::recipe::RecipeSlotResolutionRequest>()?,
+            )),
+            "preview_recipe_proposal" => Ok(HostRequest::PreviewRecipeProposal(
+                self.arguments::<crate::recipe::RecipeProposalRequest>()?,
+            )),
             "adopt_proposal" => Ok(HostRequest::AdoptProposal(
                 self.arguments::<crate::proposal::AdoptProposalRequest>()?,
             )),
@@ -496,6 +505,24 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             "get_experience_statistics",
             "Read read-only experience statistics derived from real jobs, execution and acceptance evidence",
             false,
+            false,
+        ),
+        tool(
+            "find_recipe_candidates",
+            "Find reviewed recipe candidates with structured gaps for available inputs and features",
+            false,
+            false,
+        ),
+        tool(
+            "resolve_recipe_slots",
+            "Resolve recipe component slots with reviewed defaults and missing-slot gaps",
+            false,
+            false,
+        ),
+        tool(
+            "preview_recipe_proposal",
+            "Preview a fixed-topology recipe proposal through the proposal service",
+            true,
             false,
         ),
     ]

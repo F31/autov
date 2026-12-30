@@ -111,6 +111,9 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .to_string(),
         );
         lines.push(r#"{"jsonrpc":"2.0","id":9,"method":"resources/templates/list"}"#.to_owned());
+        lines.push(
+            r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"find_recipe_candidates","arguments":{"scenario_tags":["training"],"available_inputs":[],"available_features":["2d"]}}}"#.to_owned(),
+        );
         for line in lines {
             writeln!(stdin, "{line}").expect("write mcp request");
         }
@@ -127,7 +130,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
         .collect::<Vec<_>>();
-    assert_eq!(responses.len(), 9, "notification must not emit a response");
+    assert_eq!(responses.len(), 10, "notification must not emit a response");
     assert_eq!(responses[0]["id"], 1);
     assert_eq!(responses[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(responses[1]["id"], 2);
@@ -136,7 +139,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        41
+        44
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -163,6 +166,25 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     assert!(observation_tool["inputSchema"]["properties"]["scope"].is_object());
     assert!(observation_tool["inputSchema"]["properties"]["job_id"].is_object());
     assert!(observation_tool["inputSchema"]["properties"]["max_evidence_refs"].is_object());
+    let recipe_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "find_recipe_candidates")
+        .expect("find_recipe_candidates tool");
+    assert!(recipe_tool["inputSchema"]["properties"]["scenario_tags"].is_object());
+    assert!(recipe_tool["inputSchema"]["properties"]["available_features"].is_object());
+    let recipe_proposal_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "preview_recipe_proposal")
+        .expect("preview_recipe_proposal tool");
+    assert!(recipe_proposal_tool["inputSchema"]["properties"]["slot_assignments"].is_object());
+    assert_eq!(
+        recipe_proposal_tool["inputSchema"]["required"][0],
+        "workspace_id"
+    );
     let acceptance_observation_tool = responses[1]["result"]["tools"]
         .as_array()
         .expect("tools array")
@@ -301,6 +323,13 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         responses[8]["result"]["resourceTemplates"][0]["uriTemplate"],
         "autov://jobs/{job_id}"
     );
+    assert_eq!(responses[9]["id"], 10);
+    assert_eq!(responses[9]["result"]["isError"], false);
+    assert_eq!(
+        responses[9]["result"]["structuredContent"]["data"]["response"],
+        "recipe_candidates"
+    );
+    assert!(responses[9]["result"]["structuredContent"]["data"]["content"].is_array());
     let plan_id = responses[7]["result"]["structuredContent"]["data"]["content"]["plan_id"]
         .as_str()
         .expect("created plan id")

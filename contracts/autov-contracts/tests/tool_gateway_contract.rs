@@ -26,6 +26,22 @@ fn tool_gateway_allows_read_tools_and_rejects_trusted_approval_mutations() {
     let request = authorize_mcp_tool_call(&observation).expect("observation tool is allowed");
     assert!(matches!(request, HostRequest::GetJobObservation(_)));
 
+    let recipe_proposal = McpToolCall {
+        name: "preview_recipe_proposal".to_owned(),
+        arguments: serde_json::json!({
+            "workspace_id": "default",
+            "project_id": "recipe-gateway-project",
+            "actor_id": "agent",
+            "base_revision_id": "recipe-gateway-base",
+            "recipe_id": "recipe.training.explainer",
+            "recipe_version": "1.0.0",
+            "slot_assignments": []
+        }),
+    };
+    let request = authorize_mcp_tool_call(&recipe_proposal)
+        .expect("recipe proposal preview is a normal proposal tool");
+    assert!(matches!(request, HostRequest::PreviewRecipeProposal(_)));
+
     let import = McpToolCall {
         name: "create_local_import_plan".to_owned(),
         arguments: serde_json::json!({
