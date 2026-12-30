@@ -42,4 +42,5 @@ pub mod retention;
 pub mod semantic_targets;
 pub mod settings;
 pub mod timeline;
+pub mod tool_gateway;
 pub mod transaction;

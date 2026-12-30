@@ -1353,3 +1353,87 @@ fn observation_scope_rejects_mismatched_workspace_and_project(
     autov_core::observation::job_compact_observation(&mut uow, &request(&unscoped))?;
     Ok(())
 }
+
+#[test]
+fn agent_tool_gateway_reloads_project_revision_and_authorized_jobs(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("agent-tool-gateway-context")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("gateway-context-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let project = get_project(&mut uow, &project_id)?.ok_or("project missing")?;
+    let limits = autov_contracts::agent_run::AgentRunLimits {
+        max_steps: 10,
+        max_elapsed_ms: 10_000,
+        max_cost_units: 1_000,
+        max_consecutive_failures: 2,
+    };
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-gateway-context".to_owned(),
+        project_id.clone(),
+        project.head_revision_id.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits.clone(),
+        Vec::new(),
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &run)?;
+    let call = autov_contracts::mcp::McpToolCall {
+        name: "get_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": "job-gateway-context" }),
+    };
+    let request = autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+        &mut uow,
+        "run-gateway-context",
+        &call,
+    )?;
+    assert!(matches!(
+        request,
+        autov_contracts::api::HostRequest::GetJob { .. }
+    ));
+    let stale = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-gateway-stale".to_owned(),
+        project_id.clone(),
+        autov_contracts::ids::RevisionId::new("gateway-stale-revision")?,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits.clone(),
+        Vec::new(),
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &stale)?;
+    let error = autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+        &mut uow,
+        "run-gateway-stale",
+        &call,
+    )
+    .expect_err("stale run revision must be rejected");
+    assert_eq!(error.code, ErrorCode::RevisionConflict);
+    assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("reload the current revision")));
+    let missing_job_run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-gateway-missing-job".to_owned(),
+        project_id,
+        project.head_revision_id,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits,
+        vec![autov_contracts::ids::JobId::new("job-gateway-missing")?],
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &missing_job_run)?;
+    let error = autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+        &mut uow,
+        "run-gateway-missing-job",
+        &call,
+    )
+    .expect_err("missing authorized job must be rejected");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("authorization and job state")));
+    Ok(())
+}
