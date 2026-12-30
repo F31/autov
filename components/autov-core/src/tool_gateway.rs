@@ -1,4 +1,4 @@
-use crate::agent_run::get_agent_run;
+use crate::agent_run::{ensure_agent_run_authorized_jobs, get_agent_run};
 use crate::transaction::within_transaction;
 use autov_contracts::api::HostRequest;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -41,18 +41,12 @@ pub fn reload_and_authorize_agent_tool_call(
             "reload the current revision, authorization and job state before calling tools",
         ));
     }
-    for job_id in &run.authorized_job_ids {
-        let job = within_transaction(uow, |repositories| repositories.jobs().get_job(job_id))?;
-        if job.is_none() {
-            return Err(CoreError::not_found(format!(
-                "agent run {} authorized job {} was not found",
-                run.run_id, job_id
-            ))
-            .with_stage("tool_gateway")
-            .with_suggestion(
-                "reload the current authorization and job state before calling tools",
-            ));
-        }
-    }
+    ensure_agent_run_authorized_jobs(
+        uow,
+        &run,
+        &project,
+        "tool_gateway",
+        "reload the current authorization and job state before calling tools",
+    )?;
     authorize_agent_tool_call(call, &run)
 }

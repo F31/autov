@@ -1439,6 +1439,117 @@ fn agent_tool_gateway_reloads_project_revision_and_authorized_jobs(
 }
 
 #[test]
+fn agent_run_authorization_rejects_cross_project_jobs_after_reload(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("agent-run-authorization-scope")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let project_id = ProjectId::new("authorization-scope-project")?;
+    create_scene_project(&mut uow, &project_id)?;
+    let main_plan = production_plan(&mut uow, &project_id, &dir)?;
+    let main_head = get_project(&mut uow, &project_id)?
+        .ok_or("project missing")?
+        .head_revision_id;
+    let other_project = ProjectId::new("authorization-scope-other")?;
+    create_scene_project(&mut uow, &other_project)?;
+    let other_plan = production_plan(&mut uow, &other_project, &dir)?;
+    let job_for = |id: &str,
+                   plan: &autov_contracts::plan::PlanEnvelope|
+     -> Result<autov_contracts::job::Job, Box<dyn std::error::Error>> {
+        Ok(autov_contracts::job::Job {
+            job_id: autov_contracts::ids::JobId::new(id)?,
+            plan_id: plan.plan_id.clone(),
+            plan_hash: plan.canonical_plan_hash.clone(),
+            kind: autov_contracts::job::JobKind::Production,
+            state: autov_contracts::job::JobState::Succeeded,
+            progress: autov_contracts::job::JobProgress::default(),
+            cancel_requested: false,
+            aggregate_version: 1,
+            created_at_ms: 5_000,
+            updated_at_ms: 5_001,
+            terminal_reason: Some("ok".to_owned()),
+        })
+    };
+    let main_job = job_for("authorization-scope-main-job", &main_plan)?;
+    let other_job = job_for("authorization-scope-other-job", &other_plan)?;
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&main_job)?;
+        repositories.jobs().insert_job(&other_job)
+    })?;
+    let limits = autov_contracts::agent_run::AgentRunLimits {
+        max_steps: 10,
+        max_elapsed_ms: 10_000,
+        max_cost_units: 1_000,
+        max_consecutive_failures: 2,
+    };
+    let mut valid = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-scope-valid".to_owned(),
+        project_id.clone(),
+        main_head.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits.clone(),
+        vec![main_job.job_id.clone()],
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &valid)?;
+    valid.interrupt(1_100)?;
+    autov_core::agent_run::update_agent_run(&mut uow, &valid)?;
+    let resumed =
+        autov_core::agent_run::resume_agent_run_after_reload(&mut uow, "run-scope-valid", 1_200)?;
+    assert_eq!(
+        resumed.status,
+        autov_contracts::agent_run::AgentRunStatus::Running
+    );
+    let mut cross = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-scope-cross".to_owned(),
+        project_id.clone(),
+        main_head.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits.clone(),
+        vec![other_job.job_id.clone()],
+        1_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &cross)?;
+    cross.interrupt(1_100)?;
+    autov_core::agent_run::update_agent_run(&mut uow, &cross)?;
+    let error =
+        autov_core::agent_run::resume_agent_run_after_reload(&mut uow, "run-scope-cross", 1_200)
+            .expect_err("cross-project authorized job must not resume");
+    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+    assert_eq!(error.stage.as_deref(), Some("agent_run.reload"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("authorization and job state")));
+    let cross_tool = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-scope-cross-tool".to_owned(),
+        project_id,
+        main_head,
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        limits,
+        vec![other_job.job_id.clone()],
+        2_000,
+    )?;
+    autov_core::agent_run::create_agent_run(&mut uow, &cross_tool)?;
+    let call = autov_contracts::mcp::McpToolCall {
+        name: "get_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": other_job.job_id.as_str() }),
+    };
+    let error = autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+        &mut uow,
+        "run-scope-cross-tool",
+        &call,
+    )
+    .expect_err("cross-project authorized job must not pass tool gateway");
+    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+    assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("authorization and job state")));
+    Ok(())
+}
+
+#[test]
 fn experience_statistics_are_derived_from_real_jobs_records_and_acceptance(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let dir = TestDir::new("experience-statistics")?;

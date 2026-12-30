@@ -92,19 +92,70 @@ pub fn resume_agent_run_after_reload(
             "reload the current revision, authorization and job state before resuming the agent run",
         ));
     }
+    ensure_agent_run_authorized_jobs(
+        uow,
+        &run,
+        &project,
+        "agent_run.reload",
+        "reload the current authorization and job state before resuming the agent run",
+    )?;
+    run.resume_after_reload(now_ms)?;
+    update_agent_run(uow, &run)
+}
+
+pub fn ensure_agent_run_authorized_jobs(
+    uow: &mut dyn UnitOfWork,
+    run: &AgentRunRecord,
+    project: &autov_contracts::project::Project,
+    stage: &str,
+    suggestion: &str,
+) -> CoreResult<()> {
     for job_id in &run.authorized_job_ids {
         let job = within_transaction(uow, |repositories| repositories.jobs().get_job(job_id))?;
-        if job.is_none() {
+        let Some(job) = job else {
             return Err(CoreError::not_found(format!(
                 "agent run {} authorized job {} was not found",
                 run.run_id, job_id
             ))
-            .with_stage("agent_run.reload")
-            .with_suggestion(
-                "reload the current authorization and job state before resuming the agent run",
-            ));
+            .with_stage(stage)
+            .with_suggestion(suggestion));
+        };
+        let plan = within_transaction(uow, |repositories| {
+            repositories.plans().get_plan(&job.plan_id)
+        })?;
+        let Some(plan) = plan else {
+            return Err(CoreError::not_found(format!(
+                "agent run {} authorized job {} plan {} was not found",
+                run.run_id, job_id, job.plan_id
+            ))
+            .with_stage(stage)
+            .with_suggestion(suggestion));
+        };
+        plan.verify_hash()?;
+        if job.plan_hash != plan.canonical_plan_hash {
+            return Err(CoreError::new(
+                ErrorCode::PlanStructure,
+                format!(
+                    "agent run {} authorized job {} plan hash does not match the stored plan",
+                    run.run_id, job_id
+                ),
+            )
+            .with_stage(stage)
+            .with_suggestion(suggestion));
+        }
+        if plan.contract.scope.workspace_id() != &project.workspace_id
+            || plan.contract.scope.project_id() != Some(&run.project_id)
+        {
+            return Err(CoreError::new(
+                ErrorCode::AuthorizationRequired,
+                format!(
+                    "agent run {} authorized job {} is outside the run project scope",
+                    run.run_id, job_id
+                ),
+            )
+            .with_stage(stage)
+            .with_suggestion(suggestion));
         }
     }
-    run.resume_after_reload(now_ms)?;
-    update_agent_run(uow, &run)
+    Ok(())
 }
