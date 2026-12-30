@@ -222,6 +222,84 @@ pub struct RecipePlanOutcome {
     pub proposal: Option<RecipeProposalPreview>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RecipePreparationRequirement {
+    Input {
+        name: String,
+    },
+    Feature {
+        feature: String,
+    },
+    Component {
+        pack_id: PackId,
+        version: String,
+        component_id: String,
+    },
+    Slot {
+        pack_id: PackId,
+        version: String,
+        component_id: String,
+        slot_name: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipePreparationRequest {
+    pub recipe_id: String,
+    pub version: String,
+    #[serde(default)]
+    pub available_inputs: Vec<String>,
+    #[serde(default)]
+    pub available_features: BTreeSet<String>,
+    #[serde(default)]
+    pub slot_assignments: Vec<RecipeSlotAssignment>,
+}
+
+impl RecipePreparationRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        RecipeSlotResolutionRequest {
+            recipe_id: self.recipe_id.clone(),
+            version: self.version.clone(),
+            assignments: self.slot_assignments.clone(),
+        }
+        .validate()?;
+        let mut inputs = BTreeSet::new();
+        for input in &self.available_inputs {
+            if input.trim().is_empty()
+                || input.len() > 128
+                || input.chars().any(char::is_control)
+                || !inputs.insert(input.as_str())
+            {
+                return Err(CoreError::validation(
+                    "recipe preparation available inputs must be unique bounded strings",
+                ));
+            }
+        }
+        if self.available_features.iter().any(|feature| {
+            feature.trim().is_empty()
+                || feature.len() > 128
+                || feature.chars().any(char::is_control)
+        }) {
+            return Err(CoreError::validation(
+                "recipe preparation available features must be bounded non-empty strings",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipePreparationRequirements {
+    pub recipe_id: String,
+    pub version: String,
+    pub recipe_hash: ContentHash,
+    pub requirements: Vec<RecipePreparationRequirement>,
+    pub ready: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecipeSlotAssignment {

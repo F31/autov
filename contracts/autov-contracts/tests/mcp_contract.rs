@@ -133,6 +133,21 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         recipe_plan,
         autov_contracts::api::HostRequest::PlanRecipe(_)
     ));
+    let preparation = McpToolCall {
+        name: "recipe_preparation_requirements".to_owned(),
+        arguments: serde_json::json!({
+            "recipe_id": "recipe.training.explainer",
+            "version": "1.0.0",
+            "available_inputs": ["script"],
+            "available_features": ["2d"]
+        }),
+    }
+    .to_host_request()
+    .expect("recipe_preparation_requirements maps");
+    assert!(matches!(
+        preparation,
+        autov_contracts::api::HostRequest::RecipePreparation(_)
+    ));
     let slots = McpToolCall {
         name: "resolve_recipe_slots".to_owned(),
         arguments: serde_json::json!({
@@ -204,6 +219,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "find_recipe_candidates",
         "select_recipe",
         "plan_recipe",
+        "recipe_preparation_requirements",
         "resolve_recipe_slots",
         "preview_recipe_proposal",
         "adopt_proposal",

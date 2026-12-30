@@ -6981,3 +6981,191 @@ fn recipe_plan_reuses_existing_narration_asset_without_tts(
     );
     Ok(())
 }
+
+#[test]
+fn recipe_preparation_lists_only_real_gaps_for_one_recipe() -> Result<(), Box<dyn std::error::Error>>
+{
+    let workspace = TestDir::new("recipe-preparation-gaps")?;
+    let service = service(&workspace);
+    let card_path = write_manifest(&workspace, "recipe-prep-card-pack.json", &manifest());
+    register_pack(
+        &service,
+        &card_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let mut model_manifest = manifest();
+    model_manifest.pack_id = PackId::new("pack-prep-model")?;
+    model_manifest.allowed_features = BTreeSet::from(["3d".to_owned()]);
+    model_manifest.components[0].component_id = "model".to_owned();
+    model_manifest.components[0].required_features = BTreeSet::from(["3d".to_owned()]);
+    let model_path = write_manifest(&workspace, "recipe-prep-model-pack.json", &model_manifest);
+    register_pack(
+        &service,
+        &model_path,
+        "review:pack-prep-model@1",
+        &std::env::current_exe()?,
+    )?;
+    let card_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-card")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    };
+    let model_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-prep-model")?,
+        version: "1.0.0".to_owned(),
+        component_id: "model".to_owned(),
+    };
+    let missing_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-prep-missing")?,
+        version: "1.0.0".to_owned(),
+        component_id: "missing".to_owned(),
+    };
+    let make_recipe = |recipe_id: &str,
+                       inputs: Vec<String>,
+                       components: Vec<autov_contracts::recipe::RecipeComponentPin>|
+     -> autov_contracts::recipe::RecipeManifest {
+        autov_contracts::recipe::RecipeManifest {
+            schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+            recipe_id: recipe_id.to_owned(),
+            version: "1.0.0".to_owned(),
+            title: format!("{recipe_id} title"),
+            summary: format!("{recipe_id} summary"),
+            scenario_tags: vec!["training".to_owned()],
+            required_inputs: inputs,
+            allowed_features: BTreeSet::from(["2d".to_owned(), "3d".to_owned()]),
+            components,
+            scenes: Vec::new(),
+            optional_branches: Vec::new(),
+        }
+    };
+    let gaps_recipe = make_recipe(
+        "recipe.prep.gaps",
+        vec!["script".to_owned(), "broll".to_owned()],
+        vec![card_pin.clone(), model_pin.clone(), missing_pin.clone()],
+    );
+    let ready_recipe = make_recipe(
+        "recipe.prep.ready",
+        vec!["script".to_owned()],
+        vec![card_pin.clone(), model_pin.clone()],
+    );
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    autov_core::pack_documents::register_recipe(
+        &mut uow,
+        &gaps_recipe,
+        "review:recipe-prep-gaps@1",
+        4_000,
+    )?;
+    let ready_document = autov_core::pack_documents::register_recipe(
+        &mut uow,
+        &ready_recipe,
+        "review:recipe-prep-ready@1",
+        5_000,
+    )?;
+    drop(uow);
+    let assignment = |pin: &autov_contracts::recipe::RecipeComponentPin, text: &str| {
+        autov_contracts::recipe::RecipeSlotAssignment {
+            pack_id: pin.pack_id.clone(),
+            version: pin.version.clone(),
+            component_id: pin.component_id.clone(),
+            slot_name: "headline".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: text.to_owned(),
+            },
+        }
+    };
+    let card_assignment = assignment(&card_pin, "Card headline");
+    let model_assignment = assignment(&model_pin, "Model headline");
+    let make_request =
+        |recipe_id: &str,
+         available_inputs: Vec<&str>,
+         available_features: &[&str],
+         slot_assignments: Vec<autov_contracts::recipe::RecipeSlotAssignment>| {
+            autov_contracts::recipe::RecipePreparationRequest {
+                recipe_id: recipe_id.to_owned(),
+                version: "1.0.0".to_owned(),
+                available_inputs: available_inputs.into_iter().map(str::to_owned).collect(),
+                available_features: available_features
+                    .iter()
+                    .map(|feature| (*feature).to_owned())
+                    .collect(),
+                slot_assignments,
+            }
+        };
+    let gaps = match service.handle(HostRequest::RecipePreparation(make_request(
+        "recipe.prep.gaps",
+        vec!["script"],
+        &["2d"],
+        vec![card_assignment.clone()],
+    ))) {
+        HostResponse::RecipePreparationRequirements(requirements) => requirements,
+        other => panic!("recipe preparation requirements failed: {other:?}"),
+    };
+    assert_eq!(gaps.recipe_id, "recipe.prep.gaps");
+    assert_eq!(gaps.version, "1.0.0");
+    assert!(!gaps.ready);
+    assert_eq!(
+        gaps.requirements,
+        vec![
+            autov_contracts::recipe::RecipePreparationRequirement::Input {
+                name: "broll".to_owned()
+            },
+            autov_contracts::recipe::RecipePreparationRequirement::Feature {
+                feature: "3d".to_owned()
+            },
+            autov_contracts::recipe::RecipePreparationRequirement::Component {
+                pack_id: missing_pin.pack_id.clone(),
+                version: missing_pin.version.clone(),
+                component_id: missing_pin.component_id.clone(),
+            },
+            autov_contracts::recipe::RecipePreparationRequirement::Slot {
+                pack_id: model_pin.pack_id.clone(),
+                version: model_pin.version.clone(),
+                component_id: model_pin.component_id.clone(),
+                slot_name: "headline".to_owned(),
+            },
+        ]
+    );
+    let ready = match service.handle(HostRequest::RecipePreparation(make_request(
+        "recipe.prep.ready",
+        vec!["script"],
+        &["2d", "3d"],
+        vec![card_assignment.clone(), model_assignment.clone()],
+    ))) {
+        HostResponse::RecipePreparationRequirements(requirements) => requirements,
+        other => panic!("ready recipe preparation requirements failed: {other:?}"),
+    };
+    assert!(ready.ready);
+    assert!(ready.requirements.is_empty());
+    assert_eq!(ready.recipe_hash, ready_document.content_hash);
+    let component_only = match service.handle(HostRequest::RecipePreparation(make_request(
+        "recipe.prep.gaps",
+        vec!["script", "broll"],
+        &["2d", "3d"],
+        vec![card_assignment, model_assignment],
+    ))) {
+        HostResponse::RecipePreparationRequirements(requirements) => requirements,
+        other => panic!("component-only preparation requirements failed: {other:?}"),
+    };
+    assert!(!component_only.ready);
+    assert_eq!(
+        component_only.requirements,
+        vec![
+            autov_contracts::recipe::RecipePreparationRequirement::Component {
+                pack_id: missing_pin.pack_id,
+                version: missing_pin.version,
+                component_id: missing_pin.component_id,
+            }
+        ]
+    );
+    match service.handle(HostRequest::RecipePreparation(make_request(
+        "recipe.prep.unknown",
+        Vec::new(),
+        &["2d"],
+        Vec::new(),
+    ))) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("unknown preparation recipe must be rejected: {other:?}"),
+    }
+    Ok(())
+}

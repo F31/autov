@@ -27,6 +27,7 @@ use autov_contracts::proposal::PreviewChangeRequest;
 use autov_contracts::recipe::{
     RecipeBranchKind, RecipeBranchSelection, RecipeCandidate, RecipeCandidateQuery,
     RecipeComponentSlotBinding, RecipeManifest, RecipePlanOutcome, RecipePlanRequest,
+    RecipePreparationRequest, RecipePreparationRequirement, RecipePreparationRequirements,
     RecipeProposalPreview, RecipeProposalRequest, RecipeSelection, RecipeSelectionRequest,
     RecipeSlotResolution, RecipeSlotResolutionRequest, PREFERRED_RECIPE_PREFERENCE_KEY,
 };
@@ -283,6 +284,148 @@ pub fn plan_recipe(
         selection,
         slot_resolution: Some(slot_resolution),
         proposal: Some(proposal),
+    })
+}
+
+/// Lists only the real preparation requirements for one reviewed recipe:
+/// missing inputs, unavailable required features, missing/disabled component
+/// packs or components, and missing required component slots. It never creates
+/// a Preparation plan, asset, pack or TTS request.
+pub fn recipe_preparation_requirements(
+    uow: &mut dyn UnitOfWork,
+    request: &RecipePreparationRequest,
+) -> CoreResult<RecipePreparationRequirements> {
+    request.validate()?;
+    let pack_id = PackId::new(&request.recipe_id)?;
+    within_transaction(uow, |repositories| {
+        let document = repositories
+            .content()
+            .get_pack_document(PackDocumentKind::Recipe, &pack_id, &request.version)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "recipe {}@{} is not registered",
+                    request.recipe_id, request.version
+                ))
+                .with_stage("recipe.preparation")
+            })?;
+        document.validate()?;
+        let manifest = document.recipe_manifest()?;
+        for assignment in &request.slot_assignments {
+            if !manifest.components.iter().any(|pin| {
+                pin.pack_id == assignment.pack_id
+                    && pin.version == assignment.version
+                    && pin.component_id == assignment.component_id
+            }) {
+                return Err(CoreError::validation(format!(
+                    "recipe preparation assignment targets component {}@{}:{} which {}@{} does not pin",
+                    assignment.pack_id,
+                    assignment.version,
+                    assignment.component_id,
+                    request.recipe_id,
+                    request.version
+                ))
+                .with_stage("recipe.preparation"));
+            }
+        }
+        let component_packs = repositories.content().list_component_packs()?;
+        let mut enabled_packs = BTreeMap::new();
+        for pack in &component_packs {
+            if pack.lifecycle_state != CapabilityPackLifecycleState::Enabled {
+                continue;
+            }
+            enabled_packs.insert(
+                (pack.manifest.pack_id.clone(), pack.manifest.version.clone()),
+                pack,
+            );
+        }
+        let mut supplied: BTreeMap<(String, String, String), BTreeMap<String, ComponentSlotValue>> =
+            BTreeMap::new();
+        for assignment in &request.slot_assignments {
+            supplied
+                .entry((
+                    assignment.pack_id.as_str().to_owned(),
+                    assignment.version.clone(),
+                    assignment.component_id.clone(),
+                ))
+                .or_default()
+                .insert(assignment.slot_name.clone(), assignment.value.clone());
+        }
+        let empty_supplied: BTreeMap<String, ComponentSlotValue> = BTreeMap::new();
+        let available_inputs: BTreeSet<&str> = request
+            .available_inputs
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let available_features: BTreeSet<&str> = request
+            .available_features
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let mut requirements = Vec::new();
+        for input in &manifest.required_inputs {
+            if !available_inputs.contains(input.as_str()) {
+                requirements.push(RecipePreparationRequirement::Input {
+                    name: input.clone(),
+                });
+            }
+        }
+        let mut missing_features = BTreeSet::new();
+        let mut component_requirements = Vec::new();
+        let mut slot_requirements = Vec::new();
+        for pin in &manifest.components {
+            let Some(pack) = enabled_packs.get(&(pin.pack_id.clone(), pin.version.clone())) else {
+                component_requirements.push(RecipePreparationRequirement::Component {
+                    pack_id: pin.pack_id.clone(),
+                    version: pin.version.clone(),
+                    component_id: pin.component_id.clone(),
+                });
+                continue;
+            };
+            let Some(component) = pack.manifest.component(&pin.component_id) else {
+                component_requirements.push(RecipePreparationRequirement::Component {
+                    pack_id: pin.pack_id.clone(),
+                    version: pin.version.clone(),
+                    component_id: pin.component_id.clone(),
+                });
+                continue;
+            };
+            for feature in &component.required_features {
+                if !available_features.contains(feature.as_str()) {
+                    missing_features.insert(feature.clone());
+                }
+            }
+            let supplied_slots = supplied
+                .get(&(
+                    pin.pack_id.as_str().to_owned(),
+                    pin.version.clone(),
+                    pin.component_id.clone(),
+                ))
+                .unwrap_or(&empty_supplied);
+            let resolved = pack
+                .manifest
+                .resolve_component_slot_values(&pin.component_id, supplied_slots)?;
+            for slot_name in resolved.missing_required_slots {
+                slot_requirements.push(RecipePreparationRequirement::Slot {
+                    pack_id: pin.pack_id.clone(),
+                    version: pin.version.clone(),
+                    component_id: pin.component_id.clone(),
+                    slot_name,
+                });
+            }
+        }
+        for feature in missing_features {
+            requirements.push(RecipePreparationRequirement::Feature { feature });
+        }
+        requirements.extend(component_requirements);
+        requirements.extend(slot_requirements);
+        let ready = requirements.is_empty();
+        Ok(RecipePreparationRequirements {
+            recipe_id: manifest.recipe_id,
+            version: manifest.version,
+            recipe_hash: document.content_hash,
+            requirements,
+            ready,
+        })
     })
 }
 

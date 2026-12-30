@@ -148,6 +148,9 @@ impl McpToolCall {
             "plan_recipe" => Ok(HostRequest::PlanRecipe(
                 self.arguments::<crate::recipe::RecipePlanRequest>()?,
             )),
+            "recipe_preparation_requirements" => Ok(HostRequest::RecipePreparation(
+                self.arguments::<crate::recipe::RecipePreparationRequest>()?,
+            )),
             "resolve_recipe_slots" => Ok(HostRequest::ResolveRecipeSlots(
                 self.arguments::<crate::recipe::RecipeSlotResolutionRequest>()?,
             )),
@@ -529,6 +532,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
             "plan_recipe",
             "Select a ready recipe, resolve slots and preview a fixed-topology proposal only when ready",
             true,
+            false,
+        ),
+        tool(
+            "recipe_preparation_requirements",
+            "List only missing inputs, features, components and required slots for one reviewed recipe",
+            false,
             false,
         ),
         tool(

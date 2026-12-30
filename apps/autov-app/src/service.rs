@@ -1682,6 +1682,12 @@ impl HostService {
                     SystemClock.now_ms(),
                 )?))
             }
+            HostRequest::RecipePreparation(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::RecipePreparationRequirements(
+                    recipe_planner::recipe_preparation_requirements(&mut uow, &request)?,
+                ))
+            }
             HostRequest::ResolveRecipeSlots(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::RecipeSlotResolution(

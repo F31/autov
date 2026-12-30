@@ -3,9 +3,9 @@ use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::ids::{AssetId, PackId, ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::recipe::{
     RecipeBranchKind, RecipeBranchSelection, RecipeCandidateQuery, RecipeComponentPin,
-    RecipeManifest, RecipeOptionalBranch, RecipePlanRequest, RecipeProposalRequest, RecipeScene,
-    RecipeSelectionRequest, RecipeSlotAssignment, RecipeSlotResolutionRequest,
-    RECIPE_SCHEMA_VERSION,
+    RecipeManifest, RecipeOptionalBranch, RecipePlanRequest, RecipePreparationRequest,
+    RecipeProposalRequest, RecipeScene, RecipeSelectionRequest, RecipeSlotAssignment,
+    RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
 };
 use autov_contracts::time::RationalTime;
 use std::collections::BTreeSet;
@@ -304,4 +304,34 @@ fn recipe_branch_kind_defaults_to_note_and_branch_selections_are_unique() {
     let mut duplicate = request;
     duplicate.branch_selections.push(selection);
     assert!(duplicate.validate().is_err());
+}
+
+#[test]
+fn recipe_preparation_request_validates_recipe_query_and_assignments() {
+    let assignment = RecipeSlotAssignment {
+        pack_id: PackId::new("pack-card").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+        slot_name: "headline".to_owned(),
+        value: ComponentSlotValue::Text {
+            text: "Course introduction".to_owned(),
+        },
+    };
+    let request = RecipePreparationRequest {
+        recipe_id: "recipe.training.explainer".to_owned(),
+        version: "1.0.0".to_owned(),
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: vec![assignment.clone()],
+    };
+    request.validate().expect("valid preparation request");
+    let mut no_recipe = request.clone();
+    no_recipe.recipe_id.clear();
+    assert!(no_recipe.validate().is_err());
+    let mut duplicate_input = request.clone();
+    duplicate_input.available_inputs.push("script".to_owned());
+    assert!(duplicate_input.validate().is_err());
+    let mut duplicate_assignment = request;
+    duplicate_assignment.slot_assignments.push(assignment);
+    assert!(duplicate_assignment.validate().is_err());
 }
