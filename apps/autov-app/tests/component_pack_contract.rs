@@ -7556,12 +7556,41 @@ fn trusted_component_semantics_isolate_revision_versions_and_support_multiple(
         "semantic-version-v1",
         vec![
             CompositionCommand::AddScene {
-                scene_id: scene_v1,
+                scene_id: scene_v1.clone(),
                 duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_v1.clone()],
+                    constraints: Vec::new(),
+                },
             },
             CompositionCommand::InstantiateComponent { instance },
         ],
     )?;
+    let compile_plan = |revision_id: &RevisionId| -> Result<
+        autov_contracts::plan::PlanEnvelope,
+        Box<dyn std::error::Error>,
+    > {
+        match service.handle(HostRequest::CreateProductionPlan(
+            CreateProductionPlanRequest {
+                project_id: project_id.clone(),
+                revision_id: Some(revision_id.clone()),
+                fps: Fps::new(30, 1)?,
+                fonts: vec![FontResource {
+                    family: "Noto Sans SC".to_owned(),
+                    path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                    sha256: ContentHash::from_bytes(b"font"),
+                }],
+                video_codec: None,
+            },
+        )) {
+            HostResponse::Plan(plan) => Ok(plan),
+            HostResponse::Error(error) => Err(Box::new(error)),
+            other => Err(format!("unexpected production plan response: {other:?}").into()),
+        }
+    };
+    let plan_v1_before_new_revision = compile_plan(&revision_v1.revision_id)?;
     let scene_v11 = SceneId::new("semantic-version-scene-v11")?;
     let instance_v11 = ComponentInstanceId::new("semantic-version-instance-v11")?;
     let instance = build_component_instance(
@@ -7579,8 +7608,14 @@ fn trusted_component_semantics_isolate_revision_versions_and_support_multiple(
         "semantic-version-v11",
         vec![
             CompositionCommand::AddScene {
-                scene_id: scene_v11,
+                scene_id: scene_v11.clone(),
                 duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_v1, scene_v11],
+                    constraints: Vec::new(),
+                },
             },
             CompositionCommand::InstantiateComponent { instance },
         ],
@@ -7713,5 +7748,51 @@ fn trusted_component_semantics_isolate_revision_versions_and_support_multiple(
         }
         other => panic!("explicit multiple selection must return both targets: {other:?}"),
     }
+    let plan_v1_after_new_revision = compile_plan(&revision_v1.revision_id)?;
+    assert_eq!(
+        plan_v1_before_new_revision.plan_id,
+        plan_v1_after_new_revision.plan_id
+    );
+    assert_eq!(
+        plan_v1_before_new_revision.canonical_plan_hash,
+        plan_v1_after_new_revision.canonical_plan_hash
+    );
+    assert_eq!(
+        plan_v1_before_new_revision
+            .contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.0.0"),
+        Some(&registered_v1.content_hash)
+    );
+    let plan_v11 = compile_plan(&revision_v11.revision_id)?;
+    assert_eq!(
+        plan_v11
+            .contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.1.0"),
+        Some(&registered_v11.content_hash)
+    );
+    let render_v1 = plan_v1_after_new_revision
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("v1 render node");
+    assert_eq!(render_v1.revision_id, revision_v1.revision_id);
+    let render_v11 = plan_v11
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("v1.1 render node");
+    assert_eq!(render_v11.revision_id, revision_v11.revision_id);
     Ok(())
 }
