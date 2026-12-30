@@ -6264,7 +6264,7 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
         vec![autov_contracts::draft::DraftTarget::ProjectRoot]
     );
     assert_eq!(preview.proposal.affected_scene_ids, preview.scene_ids);
-    assert_eq!(preview.commands.len(), 2);
+    assert_eq!(preview.commands.len(), 3);
     match &preview.commands[0] {
         CompositionCommand::AddScene { scene_id, duration } => {
             assert_eq!(scene_id, &preview.scene_ids[0]);
@@ -6273,6 +6273,19 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
         other => panic!("first recipe command must add the fixed scene: {other:?}"),
     }
     match &preview.commands[1] {
+        CompositionCommand::SetPrimaryPlacement {
+            placement:
+                PlacementMode::Sequential {
+                    ordered_refs,
+                    constraints,
+                },
+        } => {
+            assert_eq!(ordered_refs, &preview.scene_ids);
+            assert!(constraints.is_empty());
+        }
+        other => panic!("second recipe command must place the fixed scenes: {other:?}"),
+    }
+    match &preview.commands[2] {
         CompositionCommand::InstantiateComponent { instance } => {
             assert_eq!(instance.instance_id, preview.component_instance_ids[0]);
             assert_eq!(instance.scene_id, preview.scene_ids[0]);
@@ -6293,7 +6306,7 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
                 })
             );
         }
-        other => panic!("second recipe command must instantiate the declared component: {other:?}"),
+        other => panic!("third recipe command must instantiate the declared component: {other:?}"),
     }
     let adopted = match service.handle(HostRequest::AdoptProposal(
         autov_contracts::proposal::AdoptProposalRequest {
@@ -6337,6 +6350,48 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
         Some(&ComponentSlotValue::Text {
             text: "Course introduction".to_owned(),
         })
+    );
+    assert_eq!(
+        revision.composition.primary_scene_track.placement,
+        PlacementMode::Sequential {
+            ordered_refs: preview.scene_ids.clone(),
+            constraints: Vec::new(),
+        }
+    );
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(revision.revision_id.clone()),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("recipe production plan failed: {other:?}"),
+    };
+    let render_spec = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .expect("recipe render node");
+    assert!(render_spec.composition.components.is_empty());
+    assert_eq!(render_spec.composition.scenes.len(), 1);
+    assert_eq!(render_spec.composition.scenes[0].layers.len(), 3);
+    assert_eq!(
+        plan.contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.0.0"),
+        Some(&component_pack.content_hash)
     );
     let mut missing = request;
     missing.slot_assignments.clear();

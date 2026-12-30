@@ -11,6 +11,7 @@ use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
 use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::component_pack::{build_component_instance, RegisteredComponentPack};
+use autov_contracts::composition::PlacementMode;
 use autov_contracts::content::ContentHash;
 use autov_contracts::draft::DraftTarget;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
@@ -331,8 +332,30 @@ pub fn preview_recipe_proposal(
         version: request.recipe_version.clone(),
         assignments: request.slot_assignments.clone(),
     };
-    let (resolved, enabled_packs) = within_transaction(uow, |repositories| {
-        resolve_recipe_slots_in_repositories(repositories, &slot_request)
+    let (resolved, enabled_packs, base_placement) = within_transaction(uow, |repositories| {
+        let (resolved, enabled_packs) =
+            resolve_recipe_slots_in_repositories(repositories, &slot_request)?;
+        let base_revision = repositories
+            .revisions()
+            .get_revision(&request.base_revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "base revision {} not found",
+                    request.base_revision_id
+                ))
+                .with_stage("recipe.proposal")
+            })?;
+        if base_revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "recipe proposal base revision belongs to a different project",
+            )
+            .with_stage("recipe.proposal"));
+        }
+        Ok((
+            resolved,
+            enabled_packs,
+            base_revision.composition.primary_scene_track.placement,
+        ))
     })?;
     if resolved.manifest.scenes.is_empty() {
         return Err(
@@ -394,6 +417,27 @@ pub fn preview_recipe_proposal(
             duration: scene.duration,
         });
         scene_ids.push(scene_id.clone());
+    }
+    let (mut ordered_refs, constraints) = match &base_placement {
+        PlacementMode::Sequential {
+            ordered_refs,
+            constraints,
+        } => (ordered_refs.clone(), constraints.clone()),
+        PlacementMode::Free { .. } => {
+            return Err(CoreError::validation(
+                "recipe proposal requires sequential primary scene placement",
+            )
+            .with_stage("recipe.proposal"));
+        }
+    };
+    ordered_refs.extend(scene_ids.iter().cloned());
+    commands.push(CompositionCommand::SetPrimaryPlacement {
+        placement: PlacementMode::Sequential {
+            ordered_refs,
+            constraints,
+        },
+    });
+    for (scene, scene_id) in resolved.manifest.scenes.iter().zip(scene_ids.iter()) {
         for pin in &scene.components {
             let binding = bindings
                 .get(&(
