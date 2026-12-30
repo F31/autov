@@ -182,7 +182,9 @@ ALTER TABLE content_knowledge_entries ADD COLUMN trust_tier TEXT NOT NULL DEFAUL
 ";
 
 pub(crate) const MIGRATION_V32_TO_V33_SQL: &str = "
-CREATE TABLE content_pack_documents_v33 (
+ALTER TABLE content_pack_documents RENAME TO content_pack_documents_v32;
+DROP INDEX IF EXISTS content_pack_documents_registered_idx;
+CREATE TABLE content_pack_documents (
     pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit', 'recipe')),
     pack_id TEXT NOT NULL,
     version TEXT NOT NULL,
@@ -193,14 +195,13 @@ CREATE TABLE content_pack_documents_v33 (
     PRIMARY KEY (pack_kind, pack_id, version),
     UNIQUE (content_hash)
 );
-INSERT INTO content_pack_documents_v33 (
+INSERT INTO content_pack_documents (
     pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
 )
 SELECT
     pack_kind, pack_id, version, content_hash, document_json, review_ref, registered_at_ms
-FROM content_pack_documents;
-DROP TABLE content_pack_documents;
-ALTER TABLE content_pack_documents_v33 RENAME TO content_pack_documents;
+FROM content_pack_documents_v32;
+DROP TABLE content_pack_documents_v32;
 CREATE INDEX content_pack_documents_registered_idx
     ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);
 ";
@@ -297,21 +298,7 @@ mod tests {
     fn v32_to_v33_pack_document_migration_preserves_rows_and_accepts_recipe() {
         let connection = Connection::open_in_memory().expect("open in-memory sqlite");
         connection
-            .execute_batch(
-                "CREATE TABLE content_pack_documents (
-                    pack_kind TEXT NOT NULL CHECK (pack_kind IN ('template', 'brand', 'scenario_kit')),
-                    pack_id TEXT NOT NULL,
-                    version TEXT NOT NULL,
-                    content_hash TEXT NOT NULL CHECK (length(content_hash) = 64),
-                    document_json TEXT NOT NULL,
-                    review_ref TEXT NOT NULL,
-                    registered_at_ms INTEGER NOT NULL CHECK (registered_at_ms > 0),
-                    PRIMARY KEY (pack_kind, pack_id, version),
-                    UNIQUE (content_hash)
-                );
-                CREATE INDEX content_pack_documents_registered_idx
-                    ON content_pack_documents (pack_kind, registered_at_ms, pack_id, version);",
-            )
+            .execute_batch(MIGRATION_V22_TO_V23_SQL)
             .expect("create v32 pack documents");
         connection
             .execute(
