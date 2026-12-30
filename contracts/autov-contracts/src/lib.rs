@@ -68,4 +68,5 @@ pub mod template_pack;
 pub mod time;
 pub mod time_model;
 pub mod timeline;
+pub mod tool_gateway;
 pub mod worker;

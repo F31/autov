@@ -1,0 +1,72 @@
+use autov_contracts::api::HostRequest;
+use autov_contracts::error::ErrorCode;
+use autov_contracts::ids::JobId;
+use autov_contracts::mcp::McpToolCall;
+use autov_contracts::tool_gateway::{authorize_mcp_tool_call, request_requires_trusted_approver};
+
+#[test]
+fn tool_gateway_allows_read_tools_and_rejects_trusted_approval_mutations() {
+    let get_job = McpToolCall {
+        name: "get_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": "job-gateway" }),
+    };
+    let request = authorize_mcp_tool_call(&get_job).expect("read tool is allowed");
+    assert!(matches!(request, HostRequest::GetJob { .. }));
+
+    let observation = McpToolCall {
+        name: "get_job_observation".to_owned(),
+        arguments: serde_json::json!({
+            "scope": { "actor": "agent", "workspace_id": "default" },
+            "job_id": "job-gateway"
+        }),
+    };
+    let request = authorize_mcp_tool_call(&observation).expect("observation tool is allowed");
+    assert!(matches!(request, HostRequest::GetJobObservation(_)));
+
+    let import = McpToolCall {
+        name: "create_local_import_plan".to_owned(),
+        arguments: serde_json::json!({
+            "source_path": "C:/tmp/gateway-probe.mp4",
+            "purpose": "import_for_editing",
+            "access_right_confirmed": true,
+            "use_right_confirmed": true,
+            "declarant": "agent",
+            "max_bytes": 10000000,
+            "acquired_at_ms": 1000
+        }),
+    };
+    let error = authorize_mcp_tool_call(&import)
+        .expect_err("MCP cannot issue a trusted approval/import request");
+    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+    assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+    assert!(error
+        .suggestion
+        .as_deref()
+        .is_some_and(|suggestion| suggestion.contains("trusted local approval channel")));
+
+    let job_id = JobId::new("job-gateway").expect("job id");
+    assert!(!request_requires_trusted_approver(&HostRequest::GetJob {
+        job_id
+    }));
+    assert!(request_requires_trusted_approver(
+        &HostRequest::ProbeCapabilities
+    ));
+}
+
+#[test]
+fn tool_gateway_rejects_unknown_tools_and_invalid_arguments() {
+    for escape in ["execute", "inspect", "unknown_tool"] {
+        let error = authorize_mcp_tool_call(&McpToolCall {
+            name: escape.to_owned(),
+            arguments: serde_json::json!({}),
+        })
+        .expect_err("unmapped tool must be rejected");
+        assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+    }
+    let error = authorize_mcp_tool_call(&McpToolCall {
+        name: "get_job".to_owned(),
+        arguments: serde_json::json!({ "job_id": 42 }),
+    })
+    .expect_err("invalid arguments must fail before dispatch");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}

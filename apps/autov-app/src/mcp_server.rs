@@ -550,7 +550,7 @@ fn call_tool(host: &dyn McpHostHandler, params: Option<&Value>) -> Result<Value,
     let params = params.ok_or_else(|| RpcError::invalid_params("tools/call requires params"))?;
     let call: McpToolCall = serde_json::from_value(params.clone())
         .map_err(|error| RpcError::invalid_params(format!("invalid tools/call params: {error}")))?;
-    let request = match call.to_host_request() {
+    let request = match autov_contracts::tool_gateway::authorize_mcp_tool_call(&call) {
         Ok(request) => request,
         Err(error) => return Ok(tool_result(McpToolOutcome::Error { error })),
     };

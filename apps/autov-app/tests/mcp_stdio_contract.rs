@@ -500,7 +500,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
     );
     assert_eq!(
         post_responses[2]["result"]["structuredContent"]["error"]["stage"],
-        "host.approval"
+        "tool_gateway"
     );
     assert_eq!(post_responses[3]["id"], 18);
     assert_eq!(post_responses[3]["result"]["isError"], false);

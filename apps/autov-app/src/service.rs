@@ -316,7 +316,9 @@ impl HostService {
         request: HostRequest,
         client_image_path: Option<&Path>,
     ) -> HostResponse {
-        if approval_mutation(&request) && !self.is_trusted_approver(client_image_path) {
+        if autov_contracts::tool_gateway::request_requires_trusted_approver(&request)
+            && !self.is_trusted_approver(client_image_path)
+        {
             return HostResponse::Error(
                 CoreError::authorization_required(
                     "this change requires the trusted local approval/import channel",
@@ -2345,32 +2347,6 @@ impl HostService {
 
 pub fn database_path(workspace_root: &Path) -> PathBuf {
     workspace_root.join(".autov").join("autov.db")
-}
-
-fn approval_mutation(request: &HostRequest) -> bool {
-    matches!(
-        request,
-        HostRequest::IssueApprovalGrant(_)
-            | HostRequest::RevokeApprovalGrant { .. }
-            | HostRequest::CreateImportPlan(_)
-            | HostRequest::CreateLocalImportPlan(_)
-            | HostRequest::RegisterKnowledgePack(_)
-            | HostRequest::RegisterComponentPack(_)
-            | HostRequest::SetComponentPackLifecycle(_)
-            | HostRequest::InstallHostSkill(_)
-            | HostRequest::SetHostSkillLifecycle(_)
-            | HostRequest::UpdateWorkspaceSettings(_)
-            | HostRequest::StoreAnalysisArtifact(_)
-            | HostRequest::RegisterPackDocument(_)
-            | HostRequest::RevokeKnowledgeEntry(_)
-            | HostRequest::AddContentRetentionRoot(_)
-            | HostRequest::RemoveContentRetentionRoot(_)
-            | HostRequest::ExecuteContentGc(_)
-            | HostRequest::AdvancePolicyEpoch { .. }
-            | HostRequest::RecordAcceptanceReview(_)
-            | HostRequest::ExportArtifact(_)
-            | HostRequest::ProbeCapabilities
-    )
 }
 
 fn execute_job_thread(
