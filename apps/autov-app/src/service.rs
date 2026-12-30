@@ -32,7 +32,8 @@ use autov_core::transaction::within_transaction;
 use autov_core::{
     backup, capability_disclosure, capability_registry, checks, component_detach, component_packs,
     content_library, delivery, draft, editor, events, export_binding, job, knowledge,
-    pack_documents, plan, plan_observation, policy, project_cards, proposal, retention,
+    pack_documents, plan, plan_observation, policy, project_cards, proposal, recipe_planner,
+    retention,
 };
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use std::collections::{BTreeSet, HashMap};
@@ -1659,6 +1660,12 @@ impl HostService {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::PackDocuments(
                     pack_documents::list_pack_documents(&mut uow, request.kind)?,
+                ))
+            }
+            HostRequest::FindRecipeCandidates(query) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::RecipeCandidates(
+                    recipe_planner::find_recipe_candidates(&mut uow, &query)?,
                 ))
             }
             HostRequest::UpgradePack(request) => {

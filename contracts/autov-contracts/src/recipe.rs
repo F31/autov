@@ -30,6 +30,73 @@ pub struct RecipeOptionalBranch {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct RecipeCandidateQuery {
+    /// Scenario tags the requested goal is asking for.
+    pub scenario_tags: Vec<String>,
+    /// Inputs that are already available and legally reusable.
+    pub available_inputs: Vec<String>,
+    /// Capabilities available in the fixed capability snapshot.
+    pub available_features: BTreeSet<String>,
+}
+
+impl RecipeCandidateQuery {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.scenario_tags.is_empty() {
+            return Err(CoreError::validation(
+                "recipe candidate query requires at least one scenario tag",
+            ));
+        }
+        let mut tags = BTreeSet::new();
+        for tag in &self.scenario_tags {
+            if tag.trim().is_empty()
+                || tag.len() > 128
+                || tag.chars().any(char::is_control)
+                || !tags.insert(tag.as_str())
+            {
+                return Err(CoreError::validation(
+                    "recipe candidate query scenario tags must be unique bounded strings",
+                ));
+            }
+        }
+        let mut inputs = BTreeSet::new();
+        for input in &self.available_inputs {
+            if input.trim().is_empty()
+                || input.len() > 128
+                || input.chars().any(char::is_control)
+                || !inputs.insert(input.as_str())
+            {
+                return Err(CoreError::validation(
+                    "recipe candidate query available inputs must be unique bounded strings",
+                ));
+            }
+        }
+        if self.available_features.iter().any(|feature| {
+            feature.trim().is_empty()
+                || feature.len() > 128
+                || feature.chars().any(char::is_control)
+        }) {
+            return Err(CoreError::validation(
+                "recipe candidate query available features must be bounded non-empty strings",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecipeCandidate {
+    pub manifest: RecipeManifest,
+    pub content_hash: ContentHash,
+    pub matched_scenario_tags: Vec<String>,
+    pub missing_inputs: Vec<String>,
+    pub unavailable_features: Vec<String>,
+    pub missing_components: Vec<RecipeComponentPin>,
+    pub ready: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecipeManifest {
     pub schema_version: u32,
     pub recipe_id: String,

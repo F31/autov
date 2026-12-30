@@ -5836,3 +5836,180 @@ fn recipe_pack_document_registers_lists_and_persists() -> Result<(), Box<dyn std
     }
     Ok(())
 }
+
+#[test]
+fn recipe_candidate_retrieval_reports_structured_gaps_and_orders_ready_first(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("recipe-candidates")?;
+    let service = service(&workspace);
+    let pack_path = write_manifest(&workspace, "recipe-candidate-pack.json", &manifest());
+    register_pack(
+        &service,
+        &pack_path,
+        "review:pack-card@1",
+        &std::env::current_exe()?,
+    )?;
+    let mut model_pack = manifest();
+    model_pack.pack_id = PackId::new("pack-model-3d")?;
+    model_pack.allowed_features = BTreeSet::from(["3d".to_owned()]);
+    model_pack.components[0].component_id = "model".to_owned();
+    model_pack.components[0].required_features = BTreeSet::from(["3d".to_owned()]);
+    let model_path = write_manifest(&workspace, "recipe-candidate-model-pack.json", &model_pack);
+    register_pack(
+        &service,
+        &model_path,
+        "review:pack-model-3d@1",
+        &std::env::current_exe()?,
+    )?;
+    let card_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-card")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    };
+    let model_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-model-3d")?,
+        version: "1.0.0".to_owned(),
+        component_id: "model".to_owned(),
+    };
+    let missing_pin = autov_contracts::recipe::RecipeComponentPin {
+        pack_id: PackId::new("pack-missing")?,
+        version: "1.0.0".to_owned(),
+        component_id: "missing".to_owned(),
+    };
+    let make_recipe = |id: &str,
+                       tags: &[&str],
+                       inputs: &[&str],
+                       features: &[&str],
+                       components: Vec<autov_contracts::recipe::RecipeComponentPin>|
+     -> autov_contracts::recipe::RecipeManifest {
+        autov_contracts::recipe::RecipeManifest {
+            schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+            recipe_id: id.to_owned(),
+            version: "1.0.0".to_owned(),
+            title: format!("{id} title"),
+            summary: format!("{id} summary"),
+            scenario_tags: tags.iter().map(|tag| (*tag).to_owned()).collect(),
+            required_inputs: inputs.iter().map(|input| (*input).to_owned()).collect(),
+            allowed_features: features
+                .iter()
+                .map(|feature| (*feature).to_owned())
+                .collect(),
+            components,
+            optional_branches: Vec::new(),
+        }
+    };
+    let register_recipe = |name: &str,
+                           recipe: &autov_contracts::recipe::RecipeManifest|
+     -> Result<
+        autov_contracts::pack_document::RegisteredPackDocument,
+        Box<dyn std::error::Error>,
+    > {
+        let path = workspace.path.join(name);
+        std::fs::write(&path, serde_json::to_vec(recipe)?)?;
+        match service.handle_for_client(
+            HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+                kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+                source_path: path.to_string_lossy().into_owned(),
+                review_ref: format!("review:{name}@1"),
+            }),
+            Some(std::path::Path::new(&std::env::current_exe()?)),
+        ) {
+            HostResponse::PackDocument(Some(document)) => Ok(document),
+            HostResponse::Error(error) => Err(Box::new(error)),
+            other => Err(format!("register recipe {name} failed: {other:?}").into()),
+        }
+    };
+    let training_ready = register_recipe(
+        "recipe-training-ready.json",
+        &make_recipe(
+            "recipe.training.ready",
+            &["training"],
+            &["script"],
+            &["2d"],
+            vec![card_pin.clone()],
+        ),
+    )?;
+    let training_gaps = register_recipe(
+        "recipe-training-gaps.json",
+        &make_recipe(
+            "recipe.training.gaps",
+            &["training"],
+            &["script", "broll"],
+            &["2d", "3d"],
+            vec![card_pin.clone(), model_pin, missing_pin.clone()],
+        ),
+    )?;
+    register_recipe(
+        "recipe-marketing-ready.json",
+        &make_recipe(
+            "recipe.marketing.ready",
+            &["marketing"],
+            &["product-sheet"],
+            &["2d"],
+            vec![card_pin],
+        ),
+    )?;
+    let query = autov_contracts::recipe::RecipeCandidateQuery {
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+    };
+    let candidates = match service.handle(HostRequest::FindRecipeCandidates(query.clone())) {
+        HostResponse::RecipeCandidates(candidates) => candidates,
+        other => panic!("find recipe candidates failed: {other:?}"),
+    };
+    assert_eq!(candidates.len(), 2);
+    let ready = &candidates[0];
+    assert_eq!(ready.manifest.recipe_id, "recipe.training.ready");
+    assert_eq!(ready.content_hash, training_ready.content_hash);
+    assert!(ready.ready);
+    assert_eq!(ready.matched_scenario_tags, vec!["training"]);
+    assert!(ready.missing_inputs.is_empty());
+    assert!(ready.unavailable_features.is_empty());
+    assert!(ready.missing_components.is_empty());
+    let gaps = &candidates[1];
+    assert_eq!(gaps.manifest.recipe_id, "recipe.training.gaps");
+    assert_eq!(gaps.content_hash, training_gaps.content_hash);
+    assert!(!gaps.ready);
+    assert_eq!(gaps.missing_inputs, vec!["broll"]);
+    assert_eq!(gaps.unavailable_features, vec!["3d"]);
+    assert_eq!(gaps.missing_components, vec![missing_pin.clone()]);
+    let both = match service.handle(HostRequest::FindRecipeCandidates(
+        autov_contracts::recipe::RecipeCandidateQuery {
+            scenario_tags: vec!["training".to_owned(), "marketing".to_owned()],
+            available_inputs: vec!["script".to_owned(), "product-sheet".to_owned()],
+            available_features: BTreeSet::from(["2d".to_owned()]),
+        },
+    )) {
+        HostResponse::RecipeCandidates(candidates) => candidates,
+        other => panic!("find mixed recipe candidates failed: {other:?}"),
+    };
+    assert_eq!(
+        both.iter()
+            .map(|candidate| candidate.manifest.recipe_id.as_str())
+            .collect::<Vec<_>>(),
+        vec![
+            "recipe.marketing.ready",
+            "recipe.training.ready",
+            "recipe.training.gaps"
+        ]
+    );
+    let unknown = match service.handle(HostRequest::FindRecipeCandidates(
+        autov_contracts::recipe::RecipeCandidateQuery {
+            scenario_tags: vec!["unknown".to_owned()],
+            available_inputs: Vec::new(),
+            available_features: BTreeSet::from(["2d".to_owned()]),
+        },
+    )) {
+        HostResponse::RecipeCandidates(candidates) => candidates,
+        other => panic!("find unknown recipe candidates failed: {other:?}"),
+    };
+    assert!(unknown.is_empty());
+    let mut empty_tags = query;
+    empty_tags.scenario_tags.clear();
+    match service.handle(HostRequest::FindRecipeCandidates(empty_tags)) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::ValidationFailed),
+        other => panic!("empty recipe candidate query must be rejected: {other:?}"),
+    }
+    Ok(())
+}

@@ -1,6 +1,7 @@
 use autov_contracts::ids::PackId;
 use autov_contracts::recipe::{
-    RecipeComponentPin, RecipeManifest, RecipeOptionalBranch, RECIPE_SCHEMA_VERSION,
+    RecipeCandidateQuery, RecipeComponentPin, RecipeManifest, RecipeOptionalBranch,
+    RECIPE_SCHEMA_VERSION,
 };
 use std::collections::BTreeSet;
 
@@ -68,4 +69,33 @@ fn recipe_manifest_rejects_unreviewable_or_duplicated_declarations() {
     let mut empty_id = manifest();
     empty_id.recipe_id.clear();
     assert!(empty_id.validate().is_err());
+}
+
+#[test]
+fn recipe_candidate_query_requires_unique_bounded_tags_inputs_and_features() {
+    let query = RecipeCandidateQuery {
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+    };
+    query.validate().expect("valid candidate query");
+    let json = serde_json::to_vec(&query).expect("serialize candidate query");
+    let decoded: RecipeCandidateQuery =
+        serde_json::from_slice(&json).expect("deserialize candidate query");
+    assert_eq!(decoded, query);
+    let mut empty_tags = query.clone();
+    empty_tags.scenario_tags.clear();
+    assert!(empty_tags.validate().is_err());
+    let mut duplicate_tags = query.clone();
+    duplicate_tags.scenario_tags.push("training".to_owned());
+    assert!(duplicate_tags.validate().is_err());
+    let mut duplicate_inputs = query.clone();
+    duplicate_inputs.available_inputs.push("script".to_owned());
+    assert!(duplicate_inputs.validate().is_err());
+    let mut empty_feature = query.clone();
+    empty_feature.available_features.insert(String::new());
+    assert!(empty_feature.validate().is_err());
+    let mut control_tag = query;
+    control_tag.scenario_tags.push("bad\u{0}tag".to_owned());
+    assert!(control_tag.validate().is_err());
 }

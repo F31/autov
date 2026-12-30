@@ -38,6 +38,7 @@ pub mod project;
 pub mod project_cards;
 pub mod proposal;
 pub mod publish_kit;
+pub mod recipe_planner;
 pub mod render_cache;
 pub mod retention;
 pub mod semantic_targets;
