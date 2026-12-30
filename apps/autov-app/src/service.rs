@@ -1402,6 +1402,23 @@ impl HostService {
                     Ok(HostResponse::Error(error)) => Some(error.code.as_str().to_owned()),
                     _ => None,
                 };
+                let (proposal_id, revision_id) = match &outcome {
+                    Ok(HostResponse::ProposalPreview(result)) => {
+                        (Some(result.proposal_id.clone()), None)
+                    }
+                    Ok(HostResponse::ProposalAdopted(result)) => (
+                        Some(result.proposal.proposal_id.clone()),
+                        result
+                            .revision
+                            .as_ref()
+                            .map(|revision| revision.revision_id.clone()),
+                    ),
+                    Ok(HostResponse::CommandsApplied(result))
+                    | Ok(HostResponse::CommandsUndone(result)) => {
+                        (None, Some(result.revision_id.clone()))
+                    }
+                    _ => (None, None),
+                };
                 let elapsed_delta_ms =
                     u64::try_from(finished.saturating_sub(started).max(0)).unwrap_or(0);
                 let mut run = {
@@ -1424,6 +1441,8 @@ impl HostService {
                         elapsed_ms: elapsed_delta_ms,
                         cost_units: 0,
                         error_code,
+                        proposal_id,
+                        revision_id,
                     });
                 let run = {
                     let mut uow = self.open_uow()?;

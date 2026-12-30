@@ -103,6 +103,10 @@ pub struct AgentRunToolCallAudit {
     pub cost_units: u64,
     #[serde(default)]
     pub error_code: Option<String>,
+    #[serde(default)]
+    pub proposal_id: Option<crate::ids::ProposalId>,
+    #[serde(default)]
+    pub revision_id: Option<crate::ids::RevisionId>,
 }
 
 impl AgentRunToolCallAudit {

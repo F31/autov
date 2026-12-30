@@ -747,6 +747,8 @@ fn agent_tool_invocation_host_gateway_dispatches_and_records_step(
             assert_eq!(outcome.run.tool_calls[0].tool_name, "get_revision");
             assert!(outcome.run.tool_calls[0].succeeded);
             assert_eq!(outcome.run.tool_calls[0].error_code, None);
+            assert_eq!(outcome.run.tool_calls[0].proposal_id, None);
+            assert_eq!(outcome.run.tool_calls[0].revision_id, None);
         }
         other => panic!("invoke agent tool Host API failed: {other:?}"),
     }
@@ -5602,6 +5604,128 @@ fn agent_tool_loop_stops_after_repeated_failures_through_gateway(
             assert_eq!(loaded.tool_calls.len(), 2);
         }
         other => panic!("get AgentRun after stopped rejection failed: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn agent_tool_audit_links_preview_proposal_and_adopted_revision(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("agent-tool-audit-refs")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-tool-audit-refs".to_owned(),
+        project_id.clone(),
+        initial_revision.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run.clone()))) {
+        HostResponse::AgentRun(Some(saved)) => assert_eq!(saved, run),
+        other => panic!("create AgentRun for audit refs failed: {other:?}"),
+    }
+    let preview_request = autov_contracts::proposal::PreviewChangeRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "agent-audit".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+        input_drafts: Vec::new(),
+        commands: vec![CompositionCommand::AddTrack {
+            track: Track {
+                id: TrackId::new("gateway-audit-track")?,
+                kind: TrackKind::Overlay,
+                z_order: 0,
+                muted: false,
+                locked: false,
+                items: Vec::new(),
+            },
+        }],
+    };
+    let proposal_id = match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-tool-audit-refs".to_owned(),
+        call: autov_contracts::mcp::McpToolCall {
+            name: "preview_change".to_owned(),
+            arguments: serde_json::to_value(&preview_request)?,
+        },
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            let proposal_id = match &*outcome.response {
+                HostResponse::ProposalPreview(result) => result.proposal_id.clone(),
+                other => panic!("preview_change tool must return ProposalPreview: {other:?}"),
+            };
+            assert_eq!(outcome.run.usage.steps, 1);
+            assert_eq!(outcome.run.tool_calls.len(), 1);
+            assert_eq!(outcome.run.tool_calls[0].tool_name, "preview_change");
+            assert!(outcome.run.tool_calls[0].succeeded);
+            assert_eq!(
+                outcome.run.tool_calls[0].proposal_id,
+                Some(proposal_id.clone())
+            );
+            assert_eq!(outcome.run.tool_calls[0].revision_id, None);
+            proposal_id
+        }
+        other => panic!("preview_change via agent tool failed: {other:?}"),
+    };
+    let adopt_request = autov_contracts::proposal::AdoptProposalRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "agent-audit".to_owned(),
+        proposal_id: proposal_id.clone(),
+        expected_base_revision_id: initial_revision.clone(),
+        expected_input_drafts: Vec::new(),
+        idempotency_key: "gateway-audit-adopt-1".to_owned(),
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-tool-audit-refs".to_owned(),
+        call: autov_contracts::mcp::McpToolCall {
+            name: "adopt_proposal".to_owned(),
+            arguments: serde_json::to_value(&adopt_request)?,
+        },
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            let adopted_revision_id = match &*outcome.response {
+                HostResponse::ProposalAdopted(result) => {
+                    assert_eq!(result.proposal.proposal_id, proposal_id);
+                    assert!(result.revision.is_some());
+                    result
+                        .revision
+                        .as_ref()
+                        .map(|revision| revision.revision_id.clone())
+                        .expect("adopted revision")
+                }
+                other => panic!("adopt_proposal tool must return ProposalAdopted: {other:?}"),
+            };
+            assert_ne!(adopted_revision_id, initial_revision);
+            assert_eq!(outcome.run.usage.steps, 2);
+            assert_eq!(outcome.run.tool_calls.len(), 2);
+            let audit = &outcome.run.tool_calls[1];
+            assert_eq!(audit.tool_name, "adopt_proposal");
+            assert!(audit.succeeded);
+            assert_eq!(audit.proposal_id, Some(proposal_id.clone()));
+            assert_eq!(audit.revision_id, Some(adopted_revision_id.clone()));
+            assert_eq!(audit.error_code, None);
+            assert_eq!(project_head(&service, &project_id), adopted_revision_id);
+        }
+        other => panic!("adopt_proposal via agent tool failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-tool-audit-refs".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(loaded.tool_calls.len(), 2);
+            assert_eq!(loaded.tool_calls[0].proposal_id, Some(proposal_id));
+            assert!(loaded.tool_calls[1].revision_id.is_some());
+        }
+        other => panic!("get AgentRun audit refs failed: {other:?}"),
     }
     Ok(())
 }
