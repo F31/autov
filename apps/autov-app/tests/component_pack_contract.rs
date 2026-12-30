@@ -660,6 +660,7 @@ fn build_context_bundle_host_api_filters_other_projects_and_keeps_hard_constrain
         token_budget: 40,
         query: None,
         tool_schema_candidates: Vec::new(),
+        actor_id: None,
         candidates: vec![
             candidate("policy", &project_id, 20, true, 0),
             candidate("private-other", &other_project, 10, false, 100),
@@ -4117,6 +4118,7 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
         token_budget,
         query: None,
         tool_schema_candidates: Vec::new(),
+        actor_id: Some("alice".to_owned()),
         candidates: vec![ContextCandidate {
             item_id: "optional-note".to_owned(),
             source: ContextSourceRef {
@@ -4277,6 +4279,39 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
                 repositories.content().insert_knowledge_entry(&entry)
             })?;
         }
+        autov_core::settings::save_user_preference(
+            &mut uow,
+            &autov_contracts::settings::SaveUserPreferenceRequest {
+                preference_id: "preference-enabled".to_owned(),
+                actor_id: "alice".to_owned(),
+                key: "caption_tone".to_owned(),
+                value: "concise Chinese".to_owned(),
+                enabled: true,
+            },
+            1_000,
+        )?;
+        autov_core::settings::save_user_preference(
+            &mut uow,
+            &autov_contracts::settings::SaveUserPreferenceRequest {
+                preference_id: "preference-disabled".to_owned(),
+                actor_id: "alice".to_owned(),
+                key: "caption_color".to_owned(),
+                value: "disabled preference".to_owned(),
+                enabled: false,
+            },
+            1_000,
+        )?;
+        autov_core::settings::save_user_preference(
+            &mut uow,
+            &autov_contracts::settings::SaveUserPreferenceRequest {
+                preference_id: "preference-bob".to_owned(),
+                actor_id: "bob".to_owned(),
+                key: "caption_tone".to_owned(),
+                value: "bob preference".to_owned(),
+                enabled: true,
+            },
+            1_000,
+        )?;
         autov_core::context_builder::build_context_bundle_from_revision(
             &mut uow,
             &request(initial_revision.clone(), 1_000_000),
@@ -4361,6 +4396,26 @@ fn project_context_bundle_injects_current_goal_and_revision_hard_constraints(
     assert_eq!(policy_summary.source.version, "epoch-1");
     assert!(policy_summary.hard_constraint);
     assert!(policy_summary.content.contains("\"requires_grant\":true"));
+    let preference_item = bundle
+        .items
+        .iter()
+        .find(|item| item.item_id == "repo-preference-preference-enabled")
+        .expect("enabled explicit preference item");
+    assert_eq!(
+        preference_item.source.source_kind,
+        ContextAuthority::ExplicitPreference
+    );
+    assert_eq!(preference_item.source.source_id, "preference-enabled");
+    assert!(!preference_item.hard_constraint);
+    assert!(preference_item.content.contains("caption_tone"));
+    assert!(bundle
+        .items
+        .iter()
+        .all(|item| item.item_id != "repo-preference-preference-disabled"));
+    assert!(bundle
+        .items
+        .iter()
+        .all(|item| item.item_id != "repo-preference-preference-bob"));
     assert_eq!(bundle.items[0].source.source_kind, ContextAuthority::Goal);
     assert_eq!(
         bundle.items[1].source.source_kind,

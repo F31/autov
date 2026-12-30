@@ -237,6 +237,7 @@ fn tool_input_schema(name: &str) -> Value {
                 "revision_id": {"type": "string"},
                 "token_budget": {"type": "integer", "minimum": 1},
                 "query": {"type": "string", "maxLength": 200},
+                "actor_id": {"type": "string"},
                 "tool_schema_candidates": {
                     "type": "array",
                     "maxItems": 64,

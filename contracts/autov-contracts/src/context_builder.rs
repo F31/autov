@@ -57,6 +57,8 @@ pub struct BuildContextBundleRequest {
     pub query: Option<String>,
     #[serde(default)]
     pub tool_schema_candidates: Vec<CapabilityId>,
+    #[serde(default)]
+    pub actor_id: Option<String>,
 }
 
 impl BuildContextBundleRequest {
@@ -73,6 +75,13 @@ impl BuildContextBundleRequest {
         if self.tool_schema_candidates.len() > 64 {
             return Err(CoreError::validation(
                 "context tool schema candidates exceed 64",
+            ));
+        }
+        if self.actor_id.as_deref().is_some_and(|actor| {
+            actor.trim().is_empty() || actor.len() > 128 || actor.contains('\0')
+        }) {
+            return Err(CoreError::validation(
+                "context actor id must be a non-empty bounded string",
             ));
         }
         Ok(())

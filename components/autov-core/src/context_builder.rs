@@ -215,6 +215,44 @@ pub fn build_context_bundle_from_revision(
                 priority: 30,
             });
         }
+        if let Some(actor_id) = request.actor_id.as_deref() {
+            let settings = repositories
+                .settings()
+                .get_workspace_settings()?
+                .unwrap_or_default();
+            for preference in &settings.preferences {
+                if !preference.enabled || preference.actor_id != actor_id {
+                    continue;
+                }
+                let item_id = format!("repo-preference-{}", preference.preference_id);
+                if request
+                    .candidates
+                    .iter()
+                    .any(|candidate| candidate.item_id == item_id)
+                {
+                    return Err(CoreError::validation(
+                        "context candidates must not shadow repository preference items",
+                    ));
+                }
+                let content = format!("{}: {}", preference.key, preference.value);
+                candidates.push(ContextCandidate {
+                    item_id,
+                    source: ContextSourceRef {
+                        source_kind: ContextAuthority::ExplicitPreference,
+                        source_id: preference.preference_id.clone(),
+                        version: format!("updated-{}", preference.updated_at_ms),
+                        reason: format!("explicit preference from actor {actor_id}"),
+                        content_hash: ContentHash::from_bytes(content.as_bytes()),
+                        project_id: Some(request.project_id.clone()),
+                    },
+                    token_count: estimate_tokens(&content),
+                    content,
+                    hard_constraint: false,
+                    authorized: true,
+                    priority: 22,
+                });
+            }
+        }
         if let Some(snapshot) = repositories.capabilities().latest_capability_snapshot()? {
             if request
                 .candidates
