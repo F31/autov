@@ -10,13 +10,16 @@ use autov_contracts::composition::Composition;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::semantic::{
-    resolve_semantic_target, ResolveComponentSemanticTargetRequest, ResolveSemanticTargetRequest,
-    SemanticContractVersion, SemanticTargetDeclaration, SemanticTargetQuery,
-    SemanticTargetResolution, SemanticTargetScope, StableTargetRef,
+    resolve_semantic_target, CompareComponentSemanticVersionsRequest,
+    ComponentSemanticMappingChange, ComponentSemanticVersionDiff,
+    ResolveComponentSemanticTargetRequest, ResolveSemanticTargetRequest, SemanticContractVersion,
+    SemanticTargetDeclaration, SemanticTargetKey, SemanticTargetQuery, SemanticTargetResolution,
+    SemanticTargetScope, StableTargetRef,
 };
 use autov_contracts::semantic_source::{
-    component_semantic_declarations, ComponentPackInstanceBinding,
+    component_semantic_declarations, ComponentPackInstanceBinding, ComponentPackSemanticManifest,
 };
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Resolves semantic declarations and checks every resolved target against the
 /// supplied Composition. Component targets are checked against the fixed
@@ -135,6 +138,118 @@ pub fn resolve_component_semantic_target_in_revision(
         let declarations = component_semantic_declarations(&semantic_manifest, &binding)?;
         resolve_semantic_target_in_composition(&revision.composition, query, &declarations)
     })
+}
+
+/// Compares the reviewed semantic mappings of two versions of one component
+/// pack. It reports only explicit changes and removals/additions; it never
+/// rewrites an old mapping or treats an old target as the same object across
+/// versions.
+pub fn compare_component_semantic_versions(
+    uow: &mut dyn UnitOfWork,
+    request: &CompareComponentSemanticVersionsRequest,
+) -> CoreResult<ComponentSemanticVersionDiff> {
+    request.validate()?;
+    within_transaction(uow, |repositories| {
+        let from = repositories
+            .content()
+            .get_component_pack(&request.pack_id, &request.from_version)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "component pack {}@{} is not registered",
+                    request.pack_id, request.from_version
+                ))
+                .with_stage("semantic.version")
+            })?;
+        let to = repositories
+            .content()
+            .get_component_pack(&request.pack_id, &request.to_version)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "component pack {}@{} is not registered",
+                    request.pack_id, request.to_version
+                ))
+                .with_stage("semantic.version")
+            })?;
+        let from_map = semantic_version_map(&from.manifest.semantic_manifest()?);
+        let to_map = semantic_version_map(&to.manifest.semantic_manifest()?);
+        let mut components: BTreeMap<String, BTreeSet<(u8, String)>> = BTreeMap::new();
+        for (component_id, kind, name) in from_map.keys().chain(to_map.keys()) {
+            components
+                .entry(component_id.clone())
+                .or_default()
+                .insert((*kind, name.clone()));
+        }
+        let mut changes = Vec::new();
+        let mut unchanged_count = 0;
+        for (component_id, keys) in components {
+            for (kind, name) in keys {
+                let map_key = (component_id.clone(), kind, name.clone());
+                let from_targets = from_map.get(&map_key).cloned().unwrap_or_default();
+                let to_targets = to_map.get(&map_key).cloned().unwrap_or_default();
+                if from_targets == to_targets {
+                    unchanged_count += 1;
+                    continue;
+                }
+                let key = match kind {
+                    0 => SemanticTargetKey::Slot { name },
+                    1 => SemanticTargetKey::Group { name },
+                    _ => SemanticTargetKey::Role { name },
+                };
+                if !from_targets.is_empty() && !to_targets.is_empty() {
+                    changes.push(ComponentSemanticMappingChange::Changed {
+                        component_id: component_id.clone(),
+                        key,
+                        from_targets,
+                        to_targets,
+                    });
+                } else if from_targets.is_empty() {
+                    changes.push(ComponentSemanticMappingChange::Added {
+                        component_id: component_id.clone(),
+                        key,
+                        to_targets,
+                    });
+                } else {
+                    changes.push(ComponentSemanticMappingChange::Removed {
+                        component_id: component_id.clone(),
+                        key,
+                        from_targets,
+                    });
+                }
+            }
+        }
+        Ok(ComponentSemanticVersionDiff {
+            pack_id: request.pack_id.clone(),
+            from_version: request.from_version.clone(),
+            to_version: request.to_version.clone(),
+            from_hash: from.content_hash,
+            to_hash: to.content_hash,
+            changes,
+            unchanged_count,
+        })
+    })
+}
+
+fn semantic_version_map(
+    manifest: &ComponentPackSemanticManifest,
+) -> BTreeMap<(String, u8, String), Vec<String>> {
+    let mut grouped: BTreeMap<(String, u8, String), BTreeSet<String>> = BTreeMap::new();
+    for component in &manifest.components {
+        for entry in &component.semantics {
+            let (kind, name) = match &entry.key {
+                SemanticTargetKey::Slot { name } => (0, name),
+                SemanticTargetKey::Group { name } => (1, name),
+                SemanticTargetKey::Role { name } => (2, name),
+            };
+            grouped
+                .entry((component.component_id.clone(), kind, name.clone()))
+                .or_default()
+                .extend(entry.targets.iter().cloned());
+        }
+    }
+    grouped
+        .into_iter()
+        .map(|(key, targets)| (key, targets.into_iter().collect()))
+        .collect()
 }
 
 fn validate_target(

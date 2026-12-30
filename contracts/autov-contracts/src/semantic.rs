@@ -195,6 +195,62 @@ pub struct ResolveComponentSemanticTargetRequest {
     pub query: SemanticTargetQuery,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompareComponentSemanticVersionsRequest {
+    pub pack_id: PackId,
+    pub from_version: String,
+    pub to_version: String,
+}
+
+impl CompareComponentSemanticVersionsRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        for version in [&self.from_version, &self.to_version] {
+            if version.trim().is_empty() || version.len() > 128 {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "component semantic comparison versions must be non-empty bounded strings",
+                    "invalid_semantic_version",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ComponentSemanticMappingChange {
+    Changed {
+        component_id: String,
+        key: SemanticTargetKey,
+        from_targets: Vec<String>,
+        to_targets: Vec<String>,
+    },
+    Removed {
+        component_id: String,
+        key: SemanticTargetKey,
+        from_targets: Vec<String>,
+    },
+    Added {
+        component_id: String,
+        key: SemanticTargetKey,
+        to_targets: Vec<String>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComponentSemanticVersionDiff {
+    pub pack_id: PackId,
+    pub from_version: String,
+    pub to_version: String,
+    pub from_hash: ContentHash,
+    pub to_hash: ContentHash,
+    pub changes: Vec<ComponentSemanticMappingChange>,
+    pub unchanged_count: usize,
+}
+
 impl SemanticTargetQuery {
     pub fn validate(&self) -> CoreResult<()> {
         self.key.validate()?;

@@ -555,6 +555,138 @@ fn agent_tool_gateway_cannot_override_manual_scene_duration_lock(
 }
 
 #[test]
+fn compare_component_semantic_versions_reports_mapping_changes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("semantic-version-diff")?;
+    let service = service(&workspace);
+    let entry = |key, targets: &[&str]| autov_contracts::semantic_source::ComponentSemanticEntry {
+        key,
+        targets: targets.iter().map(|target| (*target).to_owned()).collect(),
+        locked: false,
+    };
+    let make_pack =
+        |version: &str,
+         semantics: Vec<autov_contracts::semantic_source::ComponentSemanticEntry>| {
+            let mut pack = manifest();
+            pack.version = version.to_owned();
+            pack.components[0].semantics = semantics;
+            pack
+        };
+    let pack_v1 = make_pack(
+        "1.0.0",
+        vec![
+            entry(
+                autov_contracts::semantic::SemanticTargetKey::Slot {
+                    name: "title".to_owned(),
+                },
+                &["title"],
+            ),
+            entry(
+                autov_contracts::semantic::SemanticTargetKey::Slot {
+                    name: "body".to_owned(),
+                },
+                &["subtitle"],
+            ),
+            entry(
+                autov_contracts::semantic::SemanticTargetKey::Role {
+                    name: "card-parts".to_owned(),
+                },
+                &["title"],
+            ),
+        ],
+    );
+    let pack_v11 = make_pack(
+        "1.1.0",
+        vec![
+            entry(
+                autov_contracts::semantic::SemanticTargetKey::Slot {
+                    name: "title".to_owned(),
+                },
+                &["subtitle"],
+            ),
+            entry(
+                autov_contracts::semantic::SemanticTargetKey::Slot {
+                    name: "body".to_owned(),
+                },
+                &["subtitle"],
+            ),
+            entry(
+                autov_contracts::semantic::SemanticTargetKey::Group {
+                    name: "header".to_owned(),
+                },
+                &["title"],
+            ),
+        ],
+    );
+    let v1_path = write_manifest(&workspace, "semantic-diff-v1.json", &pack_v1);
+    let registered_v1 = register_pack(
+        &service,
+        &v1_path,
+        "review:semantic-diff@1.0.0",
+        &std::env::current_exe()?,
+    )?;
+    let v11_path = write_manifest(&workspace, "semantic-diff-v11.json", &pack_v11);
+    let registered_v11 = register_pack(
+        &service,
+        &v11_path,
+        "review:semantic-diff@1.1.0",
+        &std::env::current_exe()?,
+    )?;
+    match service.handle(HostRequest::CompareComponentSemanticVersions(
+        autov_contracts::semantic::CompareComponentSemanticVersionsRequest {
+            pack_id: registered_v1.manifest.pack_id.clone(),
+            from_version: "1.0.0".to_owned(),
+            to_version: "1.1.0".to_owned(),
+        },
+    )) {
+        HostResponse::ComponentSemanticVersionDiff(diff) => {
+            assert_eq!(diff.from_hash, registered_v1.content_hash);
+            assert_eq!(diff.to_hash, registered_v11.content_hash);
+            assert_eq!(diff.unchanged_count, 1);
+            assert_eq!(
+                diff.changes,
+                vec![
+                    autov_contracts::semantic::ComponentSemanticMappingChange::Changed {
+                        component_id: "card".to_owned(),
+                        key: autov_contracts::semantic::SemanticTargetKey::Slot {
+                            name: "title".to_owned(),
+                        },
+                        from_targets: vec!["title".to_owned()],
+                        to_targets: vec!["subtitle".to_owned()],
+                    },
+                    autov_contracts::semantic::ComponentSemanticMappingChange::Added {
+                        component_id: "card".to_owned(),
+                        key: autov_contracts::semantic::SemanticTargetKey::Group {
+                            name: "header".to_owned(),
+                        },
+                        to_targets: vec!["title".to_owned()],
+                    },
+                    autov_contracts::semantic::ComponentSemanticMappingChange::Removed {
+                        component_id: "card".to_owned(),
+                        key: autov_contracts::semantic::SemanticTargetKey::Role {
+                            name: "card-parts".to_owned(),
+                        },
+                        from_targets: vec!["title".to_owned()],
+                    },
+                ]
+            );
+        }
+        other => panic!("component semantic version comparison failed: {other:?}"),
+    }
+    match service.handle(HostRequest::CompareComponentSemanticVersions(
+        autov_contracts::semantic::CompareComponentSemanticVersionsRequest {
+            pack_id: registered_v1.manifest.pack_id,
+            from_version: "9.0.0".to_owned(),
+            to_version: "1.1.0".to_owned(),
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("unknown semantic pack version must be rejected: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
 fn resolve_component_semantic_target_uses_trusted_pack_declarations(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("semantic-trusted-pack")?;

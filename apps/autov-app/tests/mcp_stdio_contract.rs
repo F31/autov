@@ -139,7 +139,7 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
             .as_array()
             .expect("tools array")
             .len(),
-        48
+        49
     );
     let context_tool = responses[1]["result"]["tools"]
         .as_array()
@@ -164,6 +164,14 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         .find(|tool| tool["name"] == "resolve_component_semantic_target")
         .expect("resolve_component_semantic_target tool");
     assert!(component_semantic_tool["inputSchema"]["properties"]["query"].is_object());
+    let semantic_versions_tool = responses[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .find(|tool| tool["name"] == "compare_component_semantic_versions")
+        .expect("compare_component_semantic_versions tool");
+    assert!(semantic_versions_tool["inputSchema"]["properties"]["from_version"].is_object());
+    assert!(semantic_versions_tool["inputSchema"]["properties"]["to_version"].is_object());
     let observation_tool = responses[1]["result"]["tools"]
         .as_array()
         .expect("tools array")

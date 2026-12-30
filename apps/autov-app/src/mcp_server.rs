@@ -288,6 +288,15 @@ fn tool_input_schema(name: &str) -> Value {
             },
             "required": ["query"]
         }),
+        "compare_component_semantic_versions" => json!({
+            "type": "object",
+            "properties": {
+                "pack_id": {"type": "string"},
+                "from_version": {"type": "string"},
+                "to_version": {"type": "string"}
+            },
+            "required": ["pack_id", "from_version", "to_version"]
+        }),
         "get_job_observation" => json!({
             "type": "object",
             "properties": {
@@ -765,7 +774,7 @@ mod tests {
         assert!(initialized["result"]["capabilities"].get("tasks").is_none());
         let listed = response(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
         let tools = listed["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 48);
+        assert_eq!(tools.len(), 49);
         assert!(tools
             .iter()
             .all(|tool| tool["inputSchema"]["type"] == "object"));

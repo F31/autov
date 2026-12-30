@@ -184,6 +184,11 @@ impl McpToolCall {
             "resolve_component_semantic_target" => Ok(HostRequest::ResolveComponentSemanticTarget(
                 self.arguments::<crate::semantic::ResolveComponentSemanticTargetRequest>()?,
             )),
+            "compare_component_semantic_versions" => {
+                Ok(HostRequest::CompareComponentSemanticVersions(
+                    self.arguments::<crate::semantic::CompareComponentSemanticVersionsRequest>()?,
+                ))
+            }
             "get_job_observation" => Ok(HostRequest::GetJobObservation(
                 self.arguments::<crate::observation::JobObservationRequest>()?,
             )),
@@ -362,6 +367,12 @@ pub fn mcp_high_level_tool_catalog() -> Vec<McpToolDescriptor> {
         tool(
             "resolve_component_semantic_target",
             "Resolve a component semantic target from trusted ComponentPack declarations pinned by a fixed revision",
+            false,
+            false,
+        ),
+        tool(
+            "compare_component_semantic_versions",
+            "Compare reviewed semantic mappings between two versions of a component pack",
             false,
             false,
         ),

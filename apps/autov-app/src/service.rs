@@ -1521,6 +1521,14 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::CompareComponentSemanticVersions(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::ComponentSemanticVersionDiff(
+                    autov_core::semantic_targets::compare_component_semantic_versions(
+                        &mut uow, &request,
+                    )?,
+                ))
+            }
             HostRequest::GetJobObservation(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::JobObservation(

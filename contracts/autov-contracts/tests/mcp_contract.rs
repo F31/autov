@@ -203,6 +203,20 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         component_semantic,
         autov_contracts::api::HostRequest::ResolveComponentSemanticTarget(_)
     ));
+    let semantic_versions = McpToolCall {
+        name: "compare_component_semantic_versions".to_owned(),
+        arguments: serde_json::json!({
+            "pack_id": "pack-semantic",
+            "from_version": "1.0.0",
+            "to_version": "1.1.0"
+        }),
+    }
+    .to_host_request()
+    .expect("compare_component_semantic_versions maps");
+    assert!(matches!(
+        semantic_versions,
+        autov_contracts::api::HostRequest::CompareComponentSemanticVersions(_)
+    ));
 
     let start = McpToolCall {
         name: "start_production".to_owned(),
@@ -252,6 +266,7 @@ fn mcp_tool_calls_map_only_to_explicit_high_level_host_requests() {
         "build_context_bundle",
         "resolve_semantic_target",
         "resolve_component_semantic_target",
+        "compare_component_semantic_versions",
         "get_job_observation",
         "get_acceptance_observation",
         "get_import_observation",
