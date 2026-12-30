@@ -1261,6 +1261,39 @@ fn workspace_settings_host_api_requires_trusted_update() -> Result<(), Box<dyn s
         HostResponse::WorkspaceSettings(saved) => assert_eq!(saved, settings),
         other => panic!("unexpected settings readback: {other:?}"),
     }
+    let saved_preference = match service.handle(HostRequest::SaveUserPreference(
+        autov_contracts::settings::SaveUserPreferenceRequest {
+            preference_id: "pref-host-1".to_owned(),
+            actor_id: "alice".to_owned(),
+            key: "caption_tone".to_owned(),
+            value: "concise Chinese".to_owned(),
+            enabled: true,
+        },
+    )) {
+        HostResponse::UserPreference(preference) => preference,
+        other => panic!("save user preference Host API failed: {other:?}"),
+    };
+    assert_eq!(saved_preference.preference_id, "pref-host-1");
+    assert!(saved_preference.enabled);
+    match service.handle(HostRequest::ListUserPreferences(
+        autov_contracts::settings::ListUserPreferencesRequest {
+            actor_id: Some("alice".to_owned()),
+        },
+    )) {
+        HostResponse::UserPreferences(preferences) => {
+            assert_eq!(preferences.len(), 1);
+            assert_eq!(preferences[0].preference_id, "pref-host-1");
+        }
+        other => panic!("list user preferences Host API failed: {other:?}"),
+    }
+    match service.handle(HostRequest::DeleteUserPreference(
+        autov_contracts::settings::DeleteUserPreferenceRequest {
+            preference_id: "pref-host-1".to_owned(),
+        },
+    )) {
+        HostResponse::UserPreferenceDeleted(removed) => assert!(removed),
+        other => panic!("delete user preference Host API failed: {other:?}"),
+    }
     Ok(())
 }
 

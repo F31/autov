@@ -50,6 +50,99 @@ pub struct WorkspaceSettings {
     pub capability_pack_dirs: Vec<String>,
     pub privacy: PrivacySettings,
     pub diagnostics: DiagnosticSettings,
+    #[serde(default)]
+    pub preferences: Vec<UserPreference>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UserPreference {
+    pub preference_id: String,
+    pub actor_id: String,
+    pub key: String,
+    pub value: String,
+    pub enabled: bool,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+impl UserPreference {
+    pub fn validate(&self) -> CoreResult<()> {
+        for (label, value) in [
+            ("preference_id", self.preference_id.as_str()),
+            ("actor_id", self.actor_id.as_str()),
+            ("key", self.key.as_str()),
+        ] {
+            if value.trim().is_empty() || value.len() > 128 {
+                return Err(CoreError::validation(format!(
+                    "user preference {label} must be a non-empty bounded string"
+                )));
+            }
+        }
+        if self.value.trim().is_empty() || self.value.len() > 4096 {
+            return Err(CoreError::validation(
+                "user preference value must be a non-empty bounded string",
+            ));
+        }
+        if self.created_at_ms <= 0
+            || self.updated_at_ms <= 0
+            || self.updated_at_ms < self.created_at_ms
+        {
+            return Err(CoreError::validation(
+                "user preference timestamps must be positive and ordered",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SaveUserPreferenceRequest {
+    pub preference_id: String,
+    pub actor_id: String,
+    pub key: String,
+    pub value: String,
+    #[serde(default = "default_preference_enabled")]
+    pub enabled: bool,
+}
+
+fn default_preference_enabled() -> bool {
+    true
+}
+
+impl SaveUserPreferenceRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        for (label, value) in [
+            ("preference_id", self.preference_id.as_str()),
+            ("actor_id", self.actor_id.as_str()),
+            ("key", self.key.as_str()),
+        ] {
+            if value.trim().is_empty() || value.len() > 128 {
+                return Err(CoreError::validation(format!(
+                    "user preference {label} must be a non-empty bounded string"
+                )));
+            }
+        }
+        if self.value.trim().is_empty() || self.value.len() > 4096 {
+            return Err(CoreError::validation(
+                "user preference value must be a non-empty bounded string",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct ListUserPreferencesRequest {
+    pub actor_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DeleteUserPreferenceRequest {
+    pub preference_id: String,
 }
 
 impl WorkspaceSettings {
@@ -92,6 +185,21 @@ impl WorkspaceSettings {
                         "remote model endpoints require remote_providers_enabled",
                     ));
                 }
+            }
+        }
+        let mut preference_ids = std::collections::BTreeSet::new();
+        let mut actor_keys = std::collections::BTreeSet::new();
+        for preference in &self.preferences {
+            preference.validate()?;
+            if !preference_ids.insert(preference.preference_id.as_str()) {
+                return Err(CoreError::validation(
+                    "workspace settings preferences contain duplicate preference ids",
+                ));
+            }
+            if !actor_keys.insert((preference.actor_id.as_str(), preference.key.as_str())) {
+                return Err(CoreError::validation(
+                    "workspace settings preferences contain a duplicate actor/key pair",
+                ));
             }
         }
         Ok(())

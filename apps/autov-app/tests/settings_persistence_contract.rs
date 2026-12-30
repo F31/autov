@@ -1,5 +1,5 @@
 use autov_contracts::error::ErrorCode;
-use autov_contracts::settings::WorkspaceSettings;
+use autov_contracts::settings::{SaveUserPreferenceRequest, WorkspaceSettings};
 use autov_infra::SqliteUnitOfWork;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -103,5 +103,102 @@ fn workspace_setting_directories_fall_back_when_unavailable(
     assert_eq!(diagnostics.effective_path, existing_dir);
     let packs = autov_core::settings::usable_capability_pack_directories(&settings)?;
     assert_eq!(packs, vec![existing_pack]);
+    Ok(())
+}
+
+#[test]
+fn user_preferences_are_explicit_soft_preferences_and_removable(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("user-preferences")?;
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    assert!(autov_core::settings::list_user_preferences(&mut uow, None)?.is_empty());
+    let saved = autov_core::settings::save_user_preference(
+        &mut uow,
+        &SaveUserPreferenceRequest {
+            preference_id: "pref-1".to_owned(),
+            actor_id: "alice".to_owned(),
+            key: "caption_tone".to_owned(),
+            value: "简洁中文".to_owned(),
+            enabled: true,
+        },
+        1_000,
+    )?;
+    assert_eq!(saved.created_at_ms, 1_000);
+    assert_eq!(saved.updated_at_ms, 1_000);
+    assert!(saved.enabled);
+    autov_core::settings::save_user_preference(
+        &mut uow,
+        &SaveUserPreferenceRequest {
+            preference_id: "pref-2".to_owned(),
+            actor_id: "bob".to_owned(),
+            key: "caption_tone".to_owned(),
+            value: "friendly".to_owned(),
+            enabled: true,
+        },
+        1_100,
+    )?;
+    assert_eq!(
+        autov_core::settings::list_user_preferences(&mut uow, Some("alice"))?.len(),
+        1
+    );
+    let updated = autov_core::settings::save_user_preference(
+        &mut uow,
+        &SaveUserPreferenceRequest {
+            preference_id: "pref-1".to_owned(),
+            actor_id: "alice".to_owned(),
+            key: "caption_tone".to_owned(),
+            value: "更正式的中文".to_owned(),
+            enabled: false,
+        },
+        2_000,
+    )?;
+    assert_eq!(updated.created_at_ms, 1_000);
+    assert_eq!(updated.updated_at_ms, 2_000);
+    assert!(!updated.enabled);
+    assert_eq!(updated.value, "更正式的中文");
+    let duplicate_key = autov_core::settings::save_user_preference(
+        &mut uow,
+        &SaveUserPreferenceRequest {
+            preference_id: "pref-3".to_owned(),
+            actor_id: "alice".to_owned(),
+            key: "caption_tone".to_owned(),
+            value: "another".to_owned(),
+            enabled: true,
+        },
+        2_100,
+    )
+    .expect_err("duplicate actor/key must be rejected");
+    assert_eq!(duplicate_key.code, ErrorCode::ValidationFailed);
+    let rebound = autov_core::settings::save_user_preference(
+        &mut uow,
+        &SaveUserPreferenceRequest {
+            preference_id: "pref-1".to_owned(),
+            actor_id: "alice".to_owned(),
+            key: "other_key".to_owned(),
+            value: "x".to_owned(),
+            enabled: true,
+        },
+        2_200,
+    )
+    .expect_err("preference id cannot be rebound to another actor/key");
+    assert_eq!(rebound.code, ErrorCode::ValidationFailed);
+    assert_eq!(
+        autov_core::settings::list_user_preferences(&mut uow, None)?.len(),
+        2
+    );
+    assert!(autov_core::settings::delete_user_preference(
+        &mut uow, "pref-1", 2_300
+    )?);
+    assert!(!autov_core::settings::delete_user_preference(
+        &mut uow, "pref-1", 2_400
+    )?);
+    assert!(autov_core::settings::list_user_preferences(&mut uow, Some("alice"))?.is_empty());
+    drop(uow);
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let bob = autov_core::settings::list_user_preferences(&mut uow, Some("bob"))?;
+    assert_eq!(bob.len(), 1);
+    assert_eq!(bob[0].preference_id, "pref-2");
+    let settings = autov_core::settings::get_workspace_settings(&mut uow)?;
+    assert_eq!(settings.preferences, bob);
     Ok(())
 }

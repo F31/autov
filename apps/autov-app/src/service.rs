@@ -1215,6 +1215,35 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::SaveUserPreference(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::UserPreference(
+                    autov_core::settings::save_user_preference(
+                        &mut uow,
+                        &request,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
+            HostRequest::ListUserPreferences(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::UserPreferences(
+                    autov_core::settings::list_user_preferences(
+                        &mut uow,
+                        request.actor_id.as_deref(),
+                    )?,
+                ))
+            }
+            HostRequest::DeleteUserPreference(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::UserPreferenceDeleted(
+                    autov_core::settings::delete_user_preference(
+                        &mut uow,
+                        &request.preference_id,
+                        SystemClock.now_ms(),
+                    )?,
+                ))
+            }
             HostRequest::GetAnalysisArtifact {
                 analysis_version,
                 kind,
