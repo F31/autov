@@ -437,3 +437,39 @@ fn docx_vba_payload_does_not_change_extracted_content() {
     let debug = format!("{report:?}");
     assert!(!debug.contains("VBA-MARKER"));
 }
+
+#[test]
+fn docx_external_entity_payload_is_not_resolved() {
+    let marker = "XXE_MARKER_SECRET_7f3a";
+    let marker_path = std::env::temp_dir().join(format!(
+        "autov-xxe-marker-{}-{}.txt",
+        std::process::id(),
+        marker
+    ));
+    std::fs::write(&marker_path, marker).expect("write external entity marker");
+    let file_url = format!(
+        "file:///{}",
+        marker_path.to_string_lossy().replace('\\', "/")
+    );
+    let xml = format!(
+        r#"<!DOCTYPE w:document [<!ENTITY xxe SYSTEM "{file_url}">]><w:document xmlns:w="w"><w:body><w:p><w:r><w:t>&xxe;</w:t></w:r></w:p></w:body></w:document>"#
+    );
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    writer
+        .start_file("word/document.xml", SimpleFileOptions::default())
+        .expect("start zip file");
+    writer
+        .write_all(xml.as_bytes())
+        .expect("write zip file");
+    let bytes = writer.finish().expect("finish zip").into_inner();
+    let outcome = extract_document_content(DocumentContentKind::Docx, &bytes);
+    let rendered = match &outcome {
+        Ok(report) => format!("{report:?}"),
+        Err(error) => format!("{error:?}"),
+    };
+    assert!(
+        !rendered.contains(marker),
+        "external entity content must not be resolved into the extraction result"
+    );
+    let _ = std::fs::remove_file(&marker_path);
+}

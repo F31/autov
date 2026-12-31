@@ -463,6 +463,56 @@ fn register_pack(
 }
 
 #[test]
+fn host_rejects_component_pack_with_script_field_without_persisting(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("component-pack-script-rejected")?;
+    let service = service(&workspace);
+    let manifest = manifest();
+    let pack_id = manifest.pack_id.clone();
+    let version = manifest.version.clone();
+    let mut payload = serde_json::to_value(&manifest)?;
+    payload
+        .as_object_mut()
+        .expect("manifest object")
+        .insert(
+            "script".to_owned(),
+            serde_json::json!("process.mainModule.require('child_process').execSync('whoami')"),
+        );
+    let path = workspace.path.join("component-pack-script.json");
+    std::fs::write(&path, serde_json::to_vec(&payload)?)?;
+    let response = service.handle_for_client(
+        HostRequest::RegisterComponentPack(RegisterComponentPackRequest {
+            source_path: path.to_string_lossy().into_owned(),
+            review_ref: "review:pack-script@1.0.0".to_owned(),
+        }),
+        Some(Path::new(&std::env::current_exe()?)),
+    );
+    match response {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::ValidationFailed),
+        other => {
+            return Err(format!(
+                "script-bearing component pack must be rejected: {other:?}"
+            )
+            .into())
+        }
+    }
+    match service.handle(HostRequest::GetComponentPack {
+        pack_id: pack_id.clone(),
+        version: version.clone(),
+    }) {
+        HostResponse::ComponentPack(None) => {}
+        other => {
+            return Err(format!("rejected component pack must not persist: {other:?}").into())
+        }
+    }
+    match service.handle(HostRequest::ListComponentPacks) {
+        HostResponse::ComponentPacks(packs) => assert!(packs.is_empty()),
+        other => return Err(format!("list component packs failed: {other:?}").into()),
+    }
+    Ok(())
+}
+
+#[test]
 fn component_pack_lifecycle_persists_and_disabled_pack_reports_render_gap(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("component-pack-lifecycle")?;
