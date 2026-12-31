@@ -403,6 +403,7 @@ fn two_reviewed_recipes_render_real_mp4_through_worker_skia_and_ffmpeg(
             components: vec![pin.clone()],
         }],
         optional_branches: Vec::<RecipeOptionalBranch>::new(),
+        prerequisites: Vec::new(),
     };
     let training = recipe(
         "recipe.real.training",
@@ -502,6 +503,7 @@ fn agent_recipe_plan_user_edit_and_gap_rejection_render_real_mp4(
             components: vec![pin.clone()],
         }],
         optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
     };
     register_recipe(&service, &workspace, "real-agent.json", &recipe)?;
     let project_id = ProjectId::new("project-real-agent")?;
@@ -801,6 +803,7 @@ fn agent_run_interrupt_preserves_authorized_real_render_job(
             components: vec![pin.clone()],
         }],
         optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
     };
     register_recipe(&service, &workspace, "real-interrupt.json", &recipe)?;
     let project_id = ProjectId::new("project-real-interrupt")?;

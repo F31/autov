@@ -11,12 +11,13 @@ use autov_contracts::canonical::canonical_hash;
 use autov_contracts::capability::CapabilityId;
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult};
-use autov_contracts::ids::NodeId;
+use autov_contracts::ids::{NodeId, ProjectId, WorkspaceId};
 use autov_contracts::plan::EffectKind;
 use autov_contracts::prerequisite::{
     CompiledRecipePrerequisiteNode, CompiledRecipePrerequisites, RecipePrerequisiteDeclaration,
     RecipePrerequisiteShareRequest, RECIPE_PREREQUISITE_SCHEMA_VERSION,
 };
+use autov_contracts::recipe::RecipeManifest;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub fn compile_recipe_prerequisites(
@@ -97,6 +98,36 @@ pub fn compile_recipe_prerequisites(
     };
     result.validate()?;
     Ok(result)
+}
+
+/// Builds the sharing request from a reviewed RecipeManifest document. An
+/// empty prerequisite list returns `None`; a non-empty list is validated with
+/// the fixed permission domain, rules version and budget before compilation.
+pub fn recipe_prerequisite_share_request(
+    workspace_id: WorkspaceId,
+    project_id: ProjectId,
+    manifest: &RecipeManifest,
+    recipe_hash: ContentHash,
+    rules_version: &str,
+    budget_units: u64,
+) -> CoreResult<Option<RecipePrerequisiteShareRequest>> {
+    manifest.validate()?;
+    if manifest.prerequisites.is_empty() {
+        return Ok(None);
+    }
+    let request = RecipePrerequisiteShareRequest {
+        schema_version: RECIPE_PREREQUISITE_SCHEMA_VERSION,
+        workspace_id,
+        project_id,
+        recipe_id: manifest.recipe_id.clone(),
+        recipe_version: manifest.version.clone(),
+        recipe_hash,
+        rules_version: rules_version.to_owned(),
+        budget_units,
+        declarations: manifest.prerequisites.clone(),
+    };
+    request.validate()?;
+    Ok(Some(request))
 }
 
 fn is_pure_compute(declaration: &RecipePrerequisiteDeclaration) -> bool {

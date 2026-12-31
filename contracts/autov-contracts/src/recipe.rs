@@ -11,6 +11,7 @@ use crate::error::{CoreError, CoreResult};
 use crate::ids::{
     ComponentInstanceId, PackId, ProjectId, RevisionId, SceneId, TrackId, TrackItemId, WorkspaceId,
 };
+use crate::prerequisite::{RecipePrerequisiteDeclaration, MAX_RECIPE_PREREQUISITES};
 use crate::project::CompositionCommand;
 use crate::proposal::PreviewChangeResult;
 use crate::time::RationalTime;
@@ -405,6 +406,11 @@ pub struct RecipeManifest {
     pub scenes: Vec<RecipeScene>,
     #[serde(default)]
     pub optional_branches: Vec<RecipeOptionalBranch>,
+    /// Optional reviewed pure-compute prerequisites referenced by recipe
+    /// branches. They are compiled into shared execution nodes only when the
+    /// fixed inputs, parameters, implementation and contract are provably equal.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prerequisites: Vec<RecipePrerequisiteDeclaration>,
 }
 
 impl RecipeManifest {
@@ -541,6 +547,29 @@ impl RecipeManifest {
                 return Err(CoreError::validation(
                     "recipe manifest optional branches must be complete and unique",
                 ));
+            }
+        }
+        if self.prerequisites.len() > MAX_RECIPE_PREREQUISITES {
+            return Err(CoreError::validation(
+                "recipe manifest exceeds the bounded prerequisite count",
+            ));
+        }
+        let mut prerequisite_ids = BTreeSet::new();
+        for prerequisite in &self.prerequisites {
+            prerequisite.validate()?;
+            if !prerequisite_ids.insert(prerequisite.declaration_id.as_str()) {
+                return Err(CoreError::validation(
+                    "recipe manifest prerequisite declaration ids must be unique",
+                ));
+            }
+            for branch_id in &prerequisite.branch_ids {
+                if !scene_keys.contains(branch_id.as_str())
+                    && !branches.contains(branch_id.as_str())
+                {
+                    return Err(CoreError::validation(
+                        "recipe prerequisite references an undeclared branch",
+                    ));
+                }
             }
         }
         Ok(())

@@ -6001,6 +6001,7 @@ fn recipe_pack_document_registers_lists_and_persists() -> Result<(), Box<dyn std
             description: "Reuse adopted narration".to_owned(),
             kind: autov_contracts::recipe::RecipeBranchKind::Note,
         }],
+        prerequisites: Vec::new(),
     };
     let manifest_path = workspace.path.join("recipe-host.json");
     std::fs::write(&manifest_path, serde_json::to_vec(&manifest)?)?;
@@ -6146,6 +6147,7 @@ fn recipe_candidate_retrieval_reports_structured_gaps_and_orders_ready_first(
             components,
             scenes: Vec::new(),
             optional_branches: Vec::new(),
+            prerequisites: Vec::new(),
         }
     };
     let register_recipe = |name: &str,
@@ -6396,6 +6398,7 @@ fn recipe_slot_resolution_fills_defaults_and_reports_host_gaps(
         }],
         scenes: Vec::new(),
         optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
     };
     let recipe_path = workspace.path.join("recipe-slots-host.json");
     std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
@@ -6566,6 +6569,7 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
             components: vec![card_pin.clone()],
         }],
         optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
     };
     let recipe_path = workspace.path.join("recipe-proposal-host.json");
     std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
@@ -6820,6 +6824,7 @@ fn recipe_plan_selects_resolves_slots_and_previews_only_when_ready(
                 components: vec![pin.clone()],
             }],
             optional_branches: Vec::new(),
+            prerequisites: Vec::new(),
         }
     };
     let card_recipe = make_recipe(
@@ -7133,6 +7138,7 @@ fn recipe_plan_reuses_existing_narration_asset_without_tts(
                 kind: autov_contracts::recipe::RecipeBranchKind::Note,
             },
         ],
+        prerequisites: Vec::new(),
     };
     let mut uow = SqliteUnitOfWork::open(workspace.database())?;
     uow.transaction(&mut |repositories| repositories.content().insert_asset(&asset))?;
@@ -7317,6 +7323,7 @@ fn recipe_preparation_lists_only_real_gaps_for_one_recipe() -> Result<(), Box<dy
             components,
             scenes: Vec::new(),
             optional_branches: Vec::new(),
+            prerequisites: Vec::new(),
         }
     };
     let gaps_recipe = make_recipe(
@@ -7484,6 +7491,7 @@ fn agent_recipe_tools_audit_their_proposals_and_keep_recipe_provenance(
             components: vec![card_pin.clone()],
         }],
         optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
     };
     let mut uow = SqliteUnitOfWork::open(workspace.database())?;
     let recipe_document = autov_core::pack_documents::register_recipe(
@@ -8332,6 +8340,7 @@ fn capability_disclosure_l1_lists_reviewed_recipe_slots_and_gaps(
         }],
         scenes: Vec::new(),
         optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
     };
     let recipe_path = workspace.path.join("disclosure-recipe.json");
     std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;

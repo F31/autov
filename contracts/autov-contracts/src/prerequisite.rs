@@ -31,6 +31,11 @@ pub struct RecipePrerequisiteDeclaration {
     pub effects: BTreeSet<EffectKind>,
 }
 
+// Recipe manifest values are compared as reviewed declarations. NodeParameters
+// does not derive Eq because render specs may carry floating-point values, but
+// the structural equality used here is the reviewed declaration identity.
+impl Eq for RecipePrerequisiteDeclaration {}
+
 impl RecipePrerequisiteDeclaration {
     pub fn validate(&self) -> CoreResult<()> {
         if self.declaration_id.trim().is_empty() || self.declaration_id.len() > 128 {

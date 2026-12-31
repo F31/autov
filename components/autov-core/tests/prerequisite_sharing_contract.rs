@@ -7,7 +7,12 @@ use autov_contracts::prerequisite::{
     CompiledRecipePrerequisiteNode, CompiledRecipePrerequisites, RecipePrerequisiteDeclaration,
     RecipePrerequisiteShareRequest, RECIPE_PREREQUISITE_SCHEMA_VERSION,
 };
-use autov_core::prerequisite_compiler::compile_recipe_prerequisites;
+use autov_contracts::recipe::{
+    RecipeBranchKind, RecipeManifest, RecipeOptionalBranch, RECIPE_SCHEMA_VERSION,
+};
+use autov_core::prerequisite_compiler::{
+    compile_recipe_prerequisites, recipe_prerequisite_share_request,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn declaration(
@@ -184,4 +189,73 @@ fn mismatched_capability_and_parameters_are_rejected() {
     let error = compile_recipe_prerequisites(&request(vec![bad]))
         .expect_err("capability/parameter mismatch must be rejected");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
+}
+
+#[test]
+fn reviewed_recipe_manifest_projects_shared_branch_prerequisites() {
+    let pure = BTreeSet::from([EffectKind::LocalCompute]);
+    let recipe = RecipeManifest {
+        schema_version: RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.prerequisite.manifest".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Prerequisite recipe".to_owned(),
+        summary: "Reviewed recipe with shared branch prerequisites".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: Vec::new(),
+        scenes: Vec::new(),
+        optional_branches: vec![
+            RecipeOptionalBranch {
+                branch_id: "existing-narration".to_owned(),
+                description: "Reuse adopted narration".to_owned(),
+                kind: RecipeBranchKind::Note,
+            },
+            RecipeOptionalBranch {
+                branch_id: "note".to_owned(),
+                description: "Add a note branch".to_owned(),
+                kind: RecipeBranchKind::Note,
+            },
+        ],
+        prerequisites: vec![
+            declaration("d1", "existing-narration", b"source-a", "v1", pure.clone()),
+            declaration("d2", "note", b"source-a", "v1", pure),
+        ],
+    };
+    recipe.validate().expect("recipe prerequisite validates");
+    let recipe_hash = recipe.canonical_hash().expect("reviewed recipe hash");
+    let share_request = recipe_prerequisite_share_request(
+        autov_contracts::ids::WorkspaceId::default_workspace().expect("workspace"),
+        ProjectId::new("project-prerequisite").expect("project id"),
+        &recipe,
+        recipe_hash.clone(),
+        "rules-1",
+        100,
+    )
+    .expect("project recipe prerequisites")
+    .expect("non-empty prerequisites produce a request");
+    assert_eq!(share_request.recipe_id, recipe.recipe_id);
+    assert_eq!(share_request.recipe_hash, recipe_hash);
+    let compiled =
+        compile_recipe_prerequisites(&share_request).expect("compile recipe prerequisites");
+    assert_eq!(compiled.nodes.len(), 1);
+    assert!(compiled.nodes[0].shared);
+    assert_eq!(
+        compiled.nodes[0].required_by,
+        ["existing-narration", "note"]
+    );
+
+    let mut empty = recipe;
+    empty.prerequisites.clear();
+    let empty_hash = empty.canonical_hash().expect("empty recipe hash");
+    assert!(recipe_prerequisite_share_request(
+        autov_contracts::ids::WorkspaceId::default_workspace().expect("workspace"),
+        ProjectId::new("project-prerequisite").expect("project id"),
+        &empty,
+        empty_hash,
+        "rules-1",
+        100,
+    )
+    .expect("project empty prerequisites")
+    .is_none());
 }

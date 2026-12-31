@@ -1,6 +1,10 @@
+use autov_contracts::capability::{CapabilityId, FileSource, MediaProbeRequest, ProviderBuild};
 use autov_contracts::component::ComponentSlotValue;
-use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::content::{ArtifactKind, AssetRef, ContentHash};
+use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{AssetId, PackId, ProjectId, RevisionId, WorkspaceId};
+use autov_contracts::plan::{EffectKind, NodeParameters, OutputContract};
+use autov_contracts::prerequisite::RecipePrerequisiteDeclaration;
 use autov_contracts::recipe::{
     RecipeBranchKind, RecipeBranchSelection, RecipeCandidateQuery, RecipeComponentPin,
     RecipeManifest, RecipeOptionalBranch, RecipePlanRequest, RecipePreparationRequest,
@@ -8,7 +12,7 @@ use autov_contracts::recipe::{
     RecipeSlotResolutionRequest, RECIPE_SCHEMA_VERSION,
 };
 use autov_contracts::time::RationalTime;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn manifest() -> RecipeManifest {
     RecipeManifest {
@@ -31,6 +35,7 @@ fn manifest() -> RecipeManifest {
             description: "Reuse adopted narration instead of synthesizing speech".to_owned(),
             kind: RecipeBranchKind::Note,
         }],
+        prerequisites: Vec::new(),
     }
 }
 
@@ -334,4 +339,68 @@ fn recipe_preparation_request_validates_recipe_query_and_assignments() {
     let mut duplicate_assignment = request;
     duplicate_assignment.slot_assignments.push(assignment);
     assert!(duplicate_assignment.validate().is_err());
+}
+
+#[test]
+fn recipe_manifest_validates_branch_prerequisites() {
+    let mut recipe = manifest();
+    recipe.prerequisites = vec![RecipePrerequisiteDeclaration {
+        declaration_id: "probe-narration".to_owned(),
+        branch_ids: vec!["existing-narration".to_owned()],
+        capability: CapabilityId::MediaProbe,
+        parameters: NodeParameters::MediaProbe {
+            request: MediaProbeRequest {
+                source: FileSource {
+                    path: "lesson.mp4".to_owned(),
+                    content_hash: ContentHash::from_bytes(b"lesson-source"),
+                    byte_len: 1024,
+                },
+            },
+        },
+        provider: ProviderBuild {
+            provider_id: "ffmpeg-media".to_owned(),
+            version: "1".to_owned(),
+            build_hash: ContentHash::from_bytes(b"ffmpeg-build"),
+        },
+        output_contract: OutputContract {
+            media_type: "application/json".to_owned(),
+            artifact_kind: ArtifactKind::MediaProbe,
+            width: None,
+            height: None,
+            fps: None,
+            frame_count: None,
+        },
+        input_hashes: BTreeMap::from([(
+            "source".to_owned(),
+            ContentHash::from_bytes(b"lesson-source"),
+        )]),
+        effects: BTreeSet::from([EffectKind::LocalCompute]),
+    }];
+    recipe
+        .validate()
+        .expect("prerequisite may reference an optional recipe branch");
+    recipe
+        .canonical_hash()
+        .expect("reviewed recipe hash includes the prerequisite declaration");
+
+    let mut undeclared_branch = recipe.clone();
+    undeclared_branch.prerequisites[0].branch_ids = vec!["missing-branch".to_owned()];
+    assert_eq!(
+        undeclared_branch
+            .validate()
+            .expect_err("undeclared branch must be rejected")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+    let mut duplicate_declaration = recipe.clone();
+    duplicate_declaration
+        .prerequisites
+        .push(recipe.prerequisites[0].clone());
+    assert_eq!(
+        duplicate_declaration
+            .validate()
+            .expect_err("duplicate prerequisite declaration must be rejected")
+            .code,
+        ErrorCode::ValidationFailed
+    );
 }
