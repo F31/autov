@@ -2040,6 +2040,202 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
 }
 
 #[test]
+fn golden_b_missing_subtitles_are_limited_and_analysis_records_reuse(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("golden-b-missing-subtitles")?;
+    let service = service(&workspace);
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("examples")
+        .join("golden-b");
+    let video = std::fs::read(fixture.join("lesson.mp4"))?;
+    let srt = std::fs::read_to_string(fixture.join("lesson.zh.srt"))?;
+    assert!(video.len() > 10_000);
+    let source_hash = ContentHash::from_bytes(&video);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-golden-b-limits")?,
+        content_hash: source_hash.clone(),
+    };
+    {
+        let asset = Asset {
+            asset_id: source.asset_id.clone(),
+            content_hash: source_hash,
+            media_type: "video/mp4".to_owned(),
+            byte_len: video.len() as u64,
+            original_name: Some("lesson.mp4".to_owned()),
+            rights: RightsRecord::default(),
+            created_at_ms: 1_000,
+            kind: AssetKind::SourceAsset,
+        };
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| repositories.content().insert_asset(&asset))?;
+    }
+    let seed = CandidateSeed {
+        kind: CandidateSeedKind::TimeWindow,
+        range: AnalysisTimeRange {
+            start_ms: 1_500,
+            end_ms: 4_300,
+        },
+        label: Some("lesson core".to_owned()),
+    };
+    let missing_version = "golden-b-limits-missing";
+    match service.handle(HostRequest::GenerateClipCandidates(
+        GenerateClipCandidatesRequest {
+            analysis_version: missing_version.to_owned(),
+            seeds: vec![seed.clone()],
+            candidate_prefix: "golden-b-missing".to_owned(),
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => {
+            return Err(format!(
+                "candidate generation without author subtitles must fail with NotFound: {other:?}"
+            )
+            .into())
+        }
+    }
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        let mut records = Vec::new();
+        uow.transaction(&mut |repositories| {
+            records = repositories.analysis().list_analysis_artifacts()?;
+            Ok(())
+        })?;
+        if records
+            .iter()
+            .any(|record| record.analysis_version == missing_version)
+        {
+            return Err(
+                "missing-subtitle candidate generation must not persist an analysis record".into(),
+            );
+        }
+    }
+    let version = "golden-b-limits-1";
+    let register = |content: &str| {
+        HostRequest::RegisterAuthorSubtitle(RegisterAuthorSubtitleRequest {
+            analysis_version: version.to_owned(),
+            source: source.clone(),
+            language: "zh".to_owned(),
+            format: SubtitleFormat::Srt,
+            content: content.to_owned(),
+        })
+    };
+    let first_subtitle = match service.handle(register(&srt)) {
+        HostResponse::AnalysisArtifact(Some(record)) => record,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("register author subtitle failed: {other:?}"),
+    };
+    let reused_subtitle = match service.handle(register(&srt)) {
+        HostResponse::AnalysisArtifact(Some(record)) => record,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("re-register author subtitle failed: {other:?}"),
+    };
+    if first_subtitle != reused_subtitle {
+        return Err("identical author subtitle registration must reuse the stored record".into());
+    }
+    let changed_srt = srt.replace("第一句", "改写的字幕");
+    match service.handle(register(&changed_srt)) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
+        other => {
+            return Err(format!(
+                "changed subtitle content for one analysis version must be rejected: {other:?}"
+            )
+            .into())
+        }
+    }
+    let generate = |analysis_version: &str, prefix: &str, seeds: Vec<CandidateSeed>| {
+        HostRequest::GenerateClipCandidates(GenerateClipCandidatesRequest {
+            analysis_version: analysis_version.to_owned(),
+            seeds,
+            candidate_prefix: prefix.to_owned(),
+        })
+    };
+    let first_candidates =
+        match service.handle(generate(version, "golden-b-limits", vec![seed.clone()])) {
+            HostResponse::ClipCandidateGeneration(outcome) => outcome,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("generate candidates failed: {other:?}"),
+        };
+    let reused_candidates =
+        match service.handle(generate(version, "golden-b-limits", vec![seed.clone()])) {
+            HostResponse::ClipCandidateGeneration(outcome) => outcome,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("re-generate candidates failed: {other:?}"),
+        };
+    if first_candidates.record != reused_candidates.record {
+        return Err("identical candidate generation must reuse the stored record".into());
+    }
+    let AnalysisArtifact::ClipCandidateSet(set) = &first_candidates.record.artifact else {
+        return Err("expected clip candidate set".into());
+    };
+    if set.candidates.len() != 1 || set.candidates[0].cue_ids.is_empty() {
+        return Err("author subtitle candidates must bind transcript cues".into());
+    }
+    if set.source != source {
+        return Err("candidate set must bind the real source hash".into());
+    }
+    let different_seed = CandidateSeed {
+        kind: CandidateSeedKind::TimeWindow,
+        range: AnalysisTimeRange {
+            start_ms: 3_000,
+            end_ms: 4_200,
+        },
+        label: Some("different window".to_owned()),
+    };
+    match service.handle(generate(version, "golden-b-limits", vec![different_seed])) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::AlreadyExists),
+        other => {
+            return Err(format!(
+                "different candidates for one analysis version must be rejected: {other:?}"
+            )
+            .into())
+        }
+    }
+    let gap_version = "golden-b-limits-gap";
+    match service.handle(HostRequest::RegisterAuthorSubtitle(
+        RegisterAuthorSubtitleRequest {
+            analysis_version: gap_version.to_owned(),
+            source: source.clone(),
+            language: "zh".to_owned(),
+            format: SubtitleFormat::Srt,
+            content: srt.clone(),
+        },
+    )) {
+        HostResponse::AnalysisArtifact(Some(_)) => {}
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("register gap subtitle failed: {other:?}"),
+    }
+    let gap_seed = CandidateSeed {
+        kind: CandidateSeedKind::TimeWindow,
+        range: AnalysisTimeRange {
+            start_ms: 4_300,
+            end_ms: 4_500,
+        },
+        label: Some("between author cues".to_owned()),
+    };
+    let gap_outcome = match service.handle(generate(
+        gap_version,
+        "golden-b-gap",
+        vec![gap_seed.clone()],
+    )) {
+        HostResponse::ClipCandidateGeneration(outcome) => outcome,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("generate gap candidates failed: {other:?}"),
+    };
+    if !gap_outcome.skipped_seeds.contains(&gap_seed) {
+        return Err("seed without contained subtitle cues must be reported as skipped".into());
+    }
+    let AnalysisArtifact::ClipCandidateSet(gap_set) = &gap_outcome.record.artifact else {
+        return Err("expected gap clip candidate set".into());
+    };
+    if !gap_set.candidates.is_empty() {
+        return Err("a seed without contained subtitle cues must not fabricate candidates".into());
+    }
+    Ok(())
+}
+
+#[test]
 fn component_pack_lifecycle_host_api_requires_trusted_client(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("component-pack-lifecycle-api")?;
