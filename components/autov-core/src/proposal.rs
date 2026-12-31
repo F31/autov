@@ -13,7 +13,10 @@ use autov_contracts::composition::{Composition, TrackItemSource};
 use autov_contracts::content::ContentHash;
 use autov_contracts::draft::DraftTarget;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{DraftId, ProjectId, ProposalId, RevisionId, SceneId, WorkspaceId};
+use autov_contracts::ids::{
+    DraftId, PackId, ProjectId, ProposalId, RevisionId, SceneId, WorkspaceId,
+};
+use autov_contracts::pack_document::{PackDocumentKind, PackDocumentPin};
 use autov_contracts::ports::{BlobStore, Repositories, UnitOfWork};
 use autov_contracts::project::{ChangedObject, CompositionCommand, Revision};
 use autov_contracts::proposal::{
@@ -382,6 +385,10 @@ fn adopt_proposal_internal(
             &base_revision.composition,
             &composition,
         )?;
+        let pack_document_pins = adopted_pack_document_pins(
+            &base_revision.pack_document_pins,
+            proposal.recipe.as_ref(),
+        )?;
         let unchanged = base_revision.composition == composition;
         let mut adopted_revision = None;
         if !unchanged {
@@ -396,7 +403,7 @@ fn adopt_proposal_internal(
                 adopted_artifacts: base_revision.adopted_artifacts.clone(),
                 command_digest: Some(proposal.command_digest.clone()),
                 idempotency_key: Some(request.idempotency_key.clone()),
-                pack_document_pins: Vec::new(),
+                pack_document_pins,
                 created_at_ms: now_ms,
                 actor: request.actor_id.clone(),
             };
@@ -1006,4 +1013,128 @@ fn target_missing(message: String) -> CoreError {
 
 fn stale_proposal(message: impl Into<String>) -> CoreError {
     CoreError::new(ErrorCode::StaleProposal, message).with_stage("proposal.adopt")
+}
+
+fn adopted_pack_document_pins(
+    base: &[PackDocumentPin],
+    recipe: Option<&RecipeProposalProvenance>,
+) -> CoreResult<Vec<PackDocumentPin>> {
+    let mut pins = base.to_vec();
+    let Some(recipe) = recipe else {
+        return Ok(pins);
+    };
+    recipe.validate()?;
+    let pack_id = PackId::new(recipe.recipe_id.clone())?;
+    pins.retain(|pin| !(pin.kind == PackDocumentKind::Recipe && pin.pack_id == pack_id));
+    pins.push(PackDocumentPin {
+        kind: PackDocumentKind::Recipe,
+        pack_id,
+        version: recipe.recipe_version.clone(),
+        content_hash: recipe.recipe_hash.clone(),
+    });
+    Ok(pins)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::adopted_pack_document_pins;
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ids::PackId;
+    use autov_contracts::pack_document::{PackDocumentKind, PackDocumentPin};
+    use autov_contracts::proposal::RecipeProposalProvenance;
+
+    fn pin(kind: PackDocumentKind, pack_id: &str, version: &str, hash: &[u8]) -> PackDocumentPin {
+        PackDocumentPin {
+            kind,
+            pack_id: PackId::new(pack_id).expect("pack id"),
+            version: version.to_owned(),
+            content_hash: ContentHash::from_bytes(hash),
+        }
+    }
+
+    fn recipe() -> RecipeProposalProvenance {
+        RecipeProposalProvenance {
+            recipe_id: "recipe.training.explainer".to_owned(),
+            recipe_version: "1.2.0".to_owned(),
+            recipe_hash: ContentHash::from_bytes(b"reviewed recipe"),
+        }
+    }
+
+    #[test]
+    fn adopted_pins_preserve_existing_and_add_recipe_pin() {
+        let base = vec![pin(
+            PackDocumentKind::Template,
+            "pack-template",
+            "1.0.0",
+            b"template",
+        )];
+        let recipe = recipe();
+        let pins = adopted_pack_document_pins(&base, Some(&recipe)).expect("adopted pins");
+        assert_eq!(pins.len(), 2);
+        assert_eq!(pins[0], base[0]);
+        let recipe_pin = &pins[1];
+        assert_eq!(recipe_pin.kind, PackDocumentKind::Recipe);
+        assert_eq!(recipe_pin.pack_id.as_str(), "recipe.training.explainer");
+        assert_eq!(recipe_pin.version, "1.2.0");
+        assert_eq!(recipe_pin.content_hash, recipe.recipe_hash);
+    }
+
+    #[test]
+    fn adopted_pins_replace_same_recipe_and_keep_other_pins() {
+        let base = vec![
+            pin(
+                PackDocumentKind::Template,
+                "pack-template",
+                "1.0.0",
+                b"template",
+            ),
+            pin(
+                PackDocumentKind::Recipe,
+                "recipe.training.explainer",
+                "1.0.0",
+                b"old recipe",
+            ),
+            pin(
+                PackDocumentKind::Recipe,
+                "recipe.other",
+                "1.0.0",
+                b"other recipe",
+            ),
+        ];
+        let recipe = recipe();
+        let pins = adopted_pack_document_pins(&base, Some(&recipe)).expect("adopted pins");
+        assert_eq!(pins.len(), 3);
+        assert_eq!(
+            pins.iter()
+                .filter(|pin| pin.kind == PackDocumentKind::Recipe
+                    && pin.pack_id.as_str() == "recipe.training.explainer")
+                .count(),
+            1
+        );
+        assert!(pins
+            .iter()
+            .any(|pin| pin.pack_id.as_str() == "recipe.training.explainer"
+                && pin.version == "1.2.0"
+                && pin.content_hash == recipe.recipe_hash));
+        assert!(pins
+            .iter()
+            .any(|pin| pin.pack_id.as_str() == "recipe.other"));
+        assert!(pins
+            .iter()
+            .any(|pin| pin.kind == PackDocumentKind::Template));
+    }
+
+    #[test]
+    fn adopted_pins_keep_base_pins_without_recipe() {
+        let base = vec![pin(
+            PackDocumentKind::ScenarioKit,
+            "pack-kit",
+            "1.0.0",
+            b"kit",
+        )];
+        assert_eq!(
+            adopted_pack_document_pins(&base, None).expect("adopted pins"),
+            base
+        );
+    }
 }

@@ -6694,6 +6694,15 @@ fn recipe_proposal_previews_fixed_commands_and_adopts_a_revision(
         .revision
         .ok_or("adopted recipe proposal must create a revision")?;
     assert_ne!(revision.revision_id, initial_revision);
+    assert_eq!(revision.pack_document_pins.len(), 1);
+    let recipe_pin = &revision.pack_document_pins[0];
+    assert_eq!(
+        recipe_pin.kind,
+        autov_contracts::pack_document::PackDocumentKind::Recipe
+    );
+    assert_eq!(recipe_pin.pack_id.as_str(), recipe.recipe_id);
+    assert_eq!(recipe_pin.version, recipe.version);
+    assert_eq!(recipe_pin.content_hash, registered.content_hash);
     assert_eq!(revision.composition.scenes.len(), 1);
     assert_eq!(revision.composition.scenes[0].id, preview.scene_ids[0]);
     assert_eq!(
