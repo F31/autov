@@ -940,3 +940,199 @@ fn agent_run_interrupt_preserves_authorized_real_render_job(
     }
     Ok(())
 }
+
+#[test]
+fn direct_and_agent_recipe_planning_yield_same_ir_and_real_mp4(
+) -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return Ok(());
+    }
+    let font_path = std::env::var_os("AUTOV_FONT_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:/Windows/Fonts/NotoSansSC-VF.ttf"));
+    if !font_path.is_file() {
+        eprintln!("not_run: Noto Sans SC font is not available");
+        return Ok(());
+    }
+    std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    let workspace = TestDir::new("direct-agent-same-ir")?;
+    let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker =
+        Arc::new(WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)));
+    let providers = Arc::new(worker_providers(worker));
+    let service = HostService::new_with_worker_heartbeats(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace()?,
+        1,
+        providers,
+        heartbeats,
+    )
+    .with_trusted_approver(Some(trusted_client()?));
+    service.recover_on_start()?;
+    let pack = real_pack_manifest()?;
+    register_pack(&service, &workspace, &pack)?;
+    let pin = RecipeComponentPin {
+        pack_id: pack.pack_id.clone(),
+        version: pack.version.clone(),
+        component_id: "title-card".to_owned(),
+    };
+    let recipe = RecipeManifest {
+        schema_version: RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.real.compare".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Same IR recipe".to_owned(),
+        summary: "Reviewed recipe used to compare direct and agent planning".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![pin.clone()],
+        scenes: vec![RecipeScene {
+            scene_key: "intro".to_owned(),
+            duration: RationalTime::from_seconds(1),
+            components: vec![pin.clone()],
+        }],
+        optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
+    };
+    register_recipe(&service, &workspace, "real-compare.json", &recipe)?;
+    let project_id = ProjectId::new("project-real-compare")?;
+    let initial_revision = create_project(&service, &project_id, "Compare direct and agent IR")?;
+    let request = RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "compare".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: vec![RecipeSlotAssignment {
+            pack_id: pin.pack_id.clone(),
+            version: pin.version.clone(),
+            component_id: pin.component_id.clone(),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Same IR title".to_owned(),
+            },
+        }],
+        branch_selections: Vec::new(),
+    };
+    let direct_preview = match service.handle(HostRequest::PlanRecipe(request.clone())) {
+        HostResponse::RecipePlan(plan) => plan
+            .proposal
+            .ok_or("direct plan_recipe must produce a proposal")?,
+        other => return Err(format!("direct PlanRecipe failed: {other:?}").into()),
+    };
+    let run = AgentRunRecord::new(
+        "run-real-compare".to_owned(),
+        project_id.clone(),
+        initial_revision.clone(),
+        AgentRunMode::Assisted,
+        AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 60_000,
+            max_cost_units: 1_000,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run))) {
+        HostResponse::AgentRun(Some(_)) => {}
+        other => return Err(format!("create compare AgentRun failed: {other:?}").into()),
+    }
+    let agent_preview = match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-real-compare".to_owned(),
+        call: autov_contracts::mcp::McpToolCall {
+            name: "plan_recipe".to_owned(),
+            arguments: serde_json::to_value(&request)?,
+        },
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            let preview = match &*outcome.response {
+                HostResponse::RecipePlan(plan) => plan
+                    .proposal
+                    .clone()
+                    .ok_or("agent plan_recipe must produce a proposal")?,
+                other => panic!("agent plan_recipe must return RecipePlan: {other:?}"),
+            };
+            assert_eq!(outcome.run.usage.steps, 1);
+            assert_eq!(outcome.run.tool_calls.len(), 1);
+            assert_eq!(outcome.run.tool_calls[0].tool_name, "plan_recipe");
+            assert_eq!(
+                outcome.run.tool_calls[0].proposal_id,
+                Some(preview.proposal.proposal_id.clone())
+            );
+            preview
+        }
+        other => return Err(format!("agent plan_recipe failed: {other:?}").into()),
+    };
+    assert_ne!(
+        direct_preview.proposal.proposal_id,
+        agent_preview.proposal.proposal_id
+    );
+    assert_eq!(direct_preview.recipe_id, agent_preview.recipe_id);
+    assert_eq!(direct_preview.recipe_version, agent_preview.recipe_version);
+    assert_eq!(direct_preview.recipe_hash, agent_preview.recipe_hash);
+    assert_eq!(direct_preview.commands, agent_preview.commands);
+    assert_eq!(
+        direct_preview.proposal.command_digest,
+        agent_preview.proposal.command_digest
+    );
+    assert_eq!(direct_preview.proposal.base_revision_id, initial_revision);
+    assert_eq!(agent_preview.proposal.base_revision_id, initial_revision);
+    assert_eq!(
+        direct_preview.proposal.changed_objects,
+        agent_preview.proposal.changed_objects
+    );
+    assert_eq!(
+        direct_preview.proposal.targets,
+        agent_preview.proposal.targets
+    );
+    assert_eq!(
+        direct_preview.proposal.missing_requirements,
+        agent_preview.proposal.missing_requirements
+    );
+    assert_eq!(
+        direct_preview.proposal.disposition,
+        agent_preview.proposal.disposition
+    );
+    assert_eq!(
+        direct_preview.proposal.recipe,
+        agent_preview.proposal.recipe
+    );
+    assert_eq!(direct_preview.scene_ids, agent_preview.scene_ids);
+    assert_eq!(
+        direct_preview.component_instance_ids,
+        agent_preview.component_instance_ids
+    );
+    assert_eq!(
+        direct_preview.audio_track_ids,
+        agent_preview.audio_track_ids
+    );
+    assert_eq!(direct_preview.audio_item_ids, agent_preview.audio_item_ids);
+    let adopted = match service.handle(HostRequest::AdoptProposal(AdoptProposalRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "compare".to_owned(),
+        proposal_id: direct_preview.proposal.proposal_id,
+        expected_base_revision_id: initial_revision,
+        expected_input_drafts: Vec::new(),
+        idempotency_key: "real-compare-adopt".to_owned(),
+    })) {
+        HostResponse::ProposalAdopted(adopted) => adopted,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("adopt same-IR proposal failed: {other:?}").into()),
+    };
+    let revision = adopted
+        .revision
+        .ok_or("same-IR proposal adoption must create a revision")?;
+    render_revision(
+        &service,
+        &project_id,
+        &revision.revision_id,
+        &font_path,
+        "real-compare",
+    )?;
+    Ok(())
+}
