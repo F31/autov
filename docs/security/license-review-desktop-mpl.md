@@ -57,3 +57,30 @@
 - 桌面供应链检查：440 packages、许可允许、SBOM current；`cargo audit --file apps/desktop/src-tauri/Cargo.lock` 为 0 漏洞。
 - 仍需在桌面发布物中附 MPL 许可文本、NOTICE/版权声明与上游源码获取说明；`autov-desktop.exe` 尚未加入 `dist/` 发布包或 release workflow 发布物，因为桌面打包/安装器步骤尚未完成。
 - 审批负责人、日期与结论：**项目所有者；2026-12-19；按要求加入全局 allowed_licenses**。
+
+---
+
+## 2026-12-31 复核更新
+
+- 当前 SBOM：根工作区 **169** 个组件、桌面 **469** 个组件
+  （`reports/sbom.cdx.json` / `reports/sbom-desktop.cdx.json`），
+  组件名称/版本集合分别与 `Cargo.lock` / `apps/desktop/src-tauri/Cargo.lock` 一致；
+- 自 2026-12-19 以来的依赖图变更：
+  - `zip 2.2.2 → 9.0.5`（修复 7 条 RUSTSEC 漏洞）；
+  - `lopdf` 关闭默认特性（移除 `chrono`、`rayon` 及其传递依赖）；
+  - `field-offset 0.3.7 → 0.3.8`；
+- MPL-2.0 组件集合未变，仍为 5 个：`cssparser 0.38.0`、
+  `cssparser-macros 0.7.1`、`dtoa-short 0.3.5`、`option-ext 0.2.0`、
+  `selectors 0.41.0`。五者均列于 `deployment/THIRD_PARTY_NOTICES.md`，
+  `licenses/MPL-2.0.txt` 随验证包提供（16,726 字节）；
+- 上文 “440 packages” 与 “`autov-desktop.exe` 尚未加入 dist” 为
+  2026-12-19 历史状态；当前验证包已包含 `autov-desktop.exe`，
+  并随包提供桌面 SBOM 与 `desktop-cargo.lock`；
+- 复核时供应链检查：根 169 / 桌面 469 packages，许可允许且 SBOM current；
+  `cargo audit 0.23.0` 对两把锁加 `--deny warnings` 均通过
+  （RustSec advisory-db commit `6aaad571`，2026-12-31，0 vulnerabilities/0 warnings）；
+- **仍未关闭**：`THIRD_PARTY_NOTICES.md` 目前只覆盖 MPL-2.0 组件，
+  未随包提供 MIT、Apache-2.0、BSD-3-Clause、ISC、Unicode-3.0、Zlib、
+  Unlicense、0BSD、CC0-1.0、MIT-0 等许可所要求的第三方版权/许可文本
+  （SBOM 仅记录许可表达式与包元数据）。需所有者/法务完成逐项评审，
+  并决定发布物附带的完整第三方声明后，才可关闭 12.4 的许可评审项。
