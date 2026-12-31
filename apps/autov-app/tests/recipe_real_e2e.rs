@@ -1136,3 +1136,219 @@ fn direct_and_agent_recipe_planning_yield_same_ir_and_real_mp4(
     )?;
     Ok(())
 }
+
+#[test]
+fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
+) -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return Ok(());
+    }
+    std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    let workspace = TestDir::new("shared-prerequisite-preparation")?;
+    let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker =
+        Arc::new(WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)));
+    let providers = Arc::new(worker_providers(worker));
+    let service = HostService::new_with_worker_heartbeats(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace()?,
+        1,
+        providers,
+        heartbeats,
+    )
+    .with_trusted_approver(Some(trusted_client()?));
+    service.recover_on_start()?;
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("examples")
+        .join("golden-b")
+        .join("lesson.mp4");
+    let fixture = fixture.canonicalize()?;
+    let video = std::fs::read(&fixture)?;
+    let source = autov_contracts::capability::FileSource {
+        path: fixture.to_string_lossy().into_owned(),
+        content_hash: ContentHash::from_bytes(&video),
+        byte_len: video.len() as u64,
+    };
+    let ffmpeg_provider = autov_core::plan_support::default_provider_builds()
+        .get(autov_core::plan_support::FFMPEG_PROVIDER_ID)
+        .cloned()
+        .ok_or("ffmpeg provider build must exist")?;
+    let declaration =
+        |id: &str, branch: &str| -> autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
+            autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
+                declaration_id: id.to_owned(),
+                branch_ids: vec![branch.to_owned()],
+                capability: autov_contracts::capability::CapabilityId::MediaProbe,
+                parameters: autov_contracts::plan::NodeParameters::MediaProbe {
+                    request: autov_contracts::capability::MediaProbeRequest {
+                        source: source.clone(),
+                    },
+                },
+                provider: ffmpeg_provider.clone(),
+                output_contract: autov_contracts::plan::OutputContract {
+                    media_type: "application/json".to_owned(),
+                    artifact_kind: autov_contracts::content::ArtifactKind::MediaProbe,
+                    width: None,
+                    height: None,
+                    fps: None,
+                    frame_count: None,
+                },
+                input_hashes: std::collections::BTreeMap::from([(
+                    "source".to_owned(),
+                    source.content_hash.clone(),
+                )]),
+                effects: BTreeSet::from([autov_contracts::plan::EffectKind::LocalCompute]),
+            }
+        };
+    let recipe = RecipeManifest {
+        schema_version: RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.prerequisite.prepare".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Prerequisite preparation recipe".to_owned(),
+        summary: "Two branches share one real media probe prerequisite".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["lesson".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: Vec::new(),
+        scenes: Vec::new(),
+        optional_branches: vec![
+            RecipeOptionalBranch {
+                branch_id: "existing-narration".to_owned(),
+                description: "Reuse existing narration".to_owned(),
+                kind: autov_contracts::recipe::RecipeBranchKind::Note,
+            },
+            RecipeOptionalBranch {
+                branch_id: "note".to_owned(),
+                description: "Add a reviewed note".to_owned(),
+                kind: autov_contracts::recipe::RecipeBranchKind::Note,
+            },
+        ],
+        prerequisites: vec![
+            declaration("probe-narration", "existing-narration"),
+            declaration("probe-note", "note"),
+        ],
+    };
+    register_recipe(&service, &workspace, "real-prepare-recipe.json", &recipe)?;
+    let project_id = ProjectId::new("project-real-preparation")?;
+    let initial_revision = create_project(&service, &project_id, "Real prerequisite preparation")?;
+    let upgraded = {
+        let mut uow =
+            autov_infra::SqliteUnitOfWork::open(workspace.path.join(".autov").join("autov.db"))?;
+        autov_core::pack_documents::upgrade_pack_document(
+            &mut uow,
+            &autov_contracts::pack_document::UpgradePackRequest {
+                project_id: project_id.clone(),
+                base_revision_id: initial_revision,
+                idempotency_key: "real-prepare-pin-recipe".to_owned(),
+                kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+                pack_id: PackId::new(&recipe.recipe_id)?,
+                to_version: recipe.version.clone(),
+                actor: "e2e".to_owned(),
+            },
+            2_000,
+        )?
+    };
+    let compiled = match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            revision_id: upgraded.revision_id.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::RevisionPrerequisites(compiled) => compiled,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("compile real prerequisites failed: {other:?}").into()),
+    };
+    let recipe_prerequisites = compiled
+        .recipes
+        .iter()
+        .find(|entry| entry.recipe_id == recipe.recipe_id)
+        .ok_or("compiled real recipe prerequisites missing")?;
+    let shared = recipe_prerequisites
+        .nodes
+        .first()
+        .ok_or("shared real prerequisite node missing")?;
+    if recipe_prerequisites.nodes.len() != 1 || !shared.shared {
+        return Err("real prerequisite branches must share exactly one node".into());
+    }
+    assert_eq!(shared.required_by, ["existing-narration", "note"]);
+    let plan = match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            revision_id: upgraded.revision_id.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+            recipe_id: recipe.recipe_id.clone(),
+            recipe_version: recipe.version.clone(),
+            node_id: shared.node_id.clone(),
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("create real prerequisite plan failed: {other:?}").into()),
+    };
+    if plan.contract.graph.nodes.len() != 1
+        || plan.contract.graph.nodes[0].node_id != shared.node_id
+    {
+        return Err("real preparation plan must contain the single shared node".into());
+    }
+    let started = match service.handle(HostRequest::StartPreparation(StartJobRequest {
+        plan_id: plan.plan_id.clone(),
+        actor: "e2e".to_owned(),
+        idempotency_key: "real-prerequisite-start".to_owned(),
+        grant_ids: Vec::new(),
+    })) {
+        HostResponse::JobStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("start real prerequisite job failed: {other:?}").into()),
+    };
+    let job = wait_for_job(&service, &started.job.job_id)?;
+    if job.state != JobState::Succeeded {
+        return Err(format!(
+            "shared prerequisite preparation job failed: state={:?} reason={:?}",
+            job.state, job.terminal_reason
+        )
+        .into());
+    }
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("get real prerequisite job result failed: {other:?}").into()),
+    };
+    let probe = result
+        .artifacts
+        .iter()
+        .find(|artifact| {
+            artifact.artifact.kind == autov_contracts::content::ArtifactKind::MediaProbe
+        })
+        .ok_or("real shared prerequisite job must produce a media probe artifact")?;
+    if probe.artifact.byte_len == 0 || !Path::new(&probe.path).is_file() {
+        return Err("real shared prerequisite job produced no probe file".into());
+    }
+    let probe_json: serde_json::Value = serde_json::from_slice(&std::fs::read(&probe.path)?)?;
+    if probe_json.get("has_video") != Some(&serde_json::Value::Bool(true)) {
+        return Err(format!("real media probe did not report video: {probe_json}").into());
+    }
+    let replay = match service.handle(HostRequest::StartPreparation(StartJobRequest {
+        plan_id: plan.plan_id,
+        actor: "e2e".to_owned(),
+        idempotency_key: "real-prerequisite-start".to_owned(),
+        grant_ids: Vec::new(),
+    })) {
+        HostResponse::JobStarted(replayed) => replayed,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("replay real prerequisite start failed: {other:?}").into()),
+    };
+    if replay.job.job_id != job.job_id {
+        return Err("replayed prerequisite start must return the same job".into());
+    }
+    Ok(())
+}
