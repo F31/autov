@@ -471,13 +471,10 @@ fn host_rejects_component_pack_with_script_field_without_persisting(
     let pack_id = manifest.pack_id.clone();
     let version = manifest.version.clone();
     let mut payload = serde_json::to_value(&manifest)?;
-    payload
-        .as_object_mut()
-        .expect("manifest object")
-        .insert(
-            "script".to_owned(),
-            serde_json::json!("process.mainModule.require('child_process').execSync('whoami')"),
-        );
+    payload.as_object_mut().expect("manifest object").insert(
+        "script".to_owned(),
+        serde_json::json!("process.mainModule.require('child_process').execSync('whoami')"),
+    );
     let path = workspace.path.join("component-pack-script.json");
     std::fs::write(&path, serde_json::to_vec(&payload)?)?;
     let response = service.handle_for_client(
@@ -490,10 +487,7 @@ fn host_rejects_component_pack_with_script_field_without_persisting(
     match response {
         HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::ValidationFailed),
         other => {
-            return Err(format!(
-                "script-bearing component pack must be rejected: {other:?}"
-            )
-            .into())
+            return Err(format!("script-bearing component pack must be rejected: {other:?}").into())
         }
     }
     match service.handle(HostRequest::GetComponentPack {
@@ -501,9 +495,7 @@ fn host_rejects_component_pack_with_script_field_without_persisting(
         version: version.clone(),
     }) {
         HostResponse::ComponentPack(None) => {}
-        other => {
-            return Err(format!("rejected component pack must not persist: {other:?}").into())
-        }
+        other => return Err(format!("rejected component pack must not persist: {other:?}").into()),
     }
     match service.handle(HostRequest::ListComponentPacks) {
         HostResponse::ComponentPacks(packs) => assert!(packs.is_empty()),
@@ -9185,6 +9177,93 @@ fn capability_disclosure_l1_lists_reviewed_recipe_slots_and_gaps(
         .expect("recipe with missing pin disclosed as gap");
     assert!(!missing.available);
     assert!(missing.slots.is_empty());
+    Ok(())
+}
+
+#[test]
+fn capability_disclosure_l1_truncates_reviewed_recipes_deterministically(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("capability-l1-recipe-truncation")?;
+    let service = service(&workspace);
+    let trusted = std::env::current_exe()?;
+    let total = autov_contracts::observation::MAX_DISCLOSED_REVIEWED_RECIPES + 1;
+    for index in 0..total {
+        let recipe = autov_contracts::recipe::RecipeManifest {
+            schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+            recipe_id: format!("recipe.truncate.{index:03}"),
+            version: "1.0.0".to_owned(),
+            title: format!("Truncation recipe {index:03}"),
+            summary: "Reviewed route exercise for L1 truncation".to_owned(),
+            scenario_tags: vec!["training".to_owned()],
+            required_inputs: vec!["script".to_owned()],
+            allowed_features: BTreeSet::from(["2d".to_owned()]),
+            components: vec![autov_contracts::recipe::RecipeComponentPin {
+                pack_id: PackId::new("pack.truncate.missing")?,
+                version: "1.0.0".to_owned(),
+                component_id: "card".to_owned(),
+            }],
+            scenes: Vec::new(),
+            optional_branches: Vec::new(),
+            prerequisites: Vec::new(),
+        };
+        let path = workspace.path.join(format!("truncate-{index:03}.json"));
+        std::fs::write(&path, serde_json::to_vec(&recipe)?)?;
+        match service.handle_for_client(
+            HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+                kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+                source_path: path.to_string_lossy().into_owned(),
+                review_ref: format!("review:truncation-{index:03}@1"),
+            }),
+            Some(trusted.as_path()),
+        ) {
+            HostResponse::PackDocument(Some(_)) => {}
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("register truncation recipe failed: {other:?}"),
+        }
+    }
+    let disclosure = match service.handle(HostRequest::GetCapabilityDisclosure(
+        autov_contracts::observation::CapabilityDisclosureRequest {
+            capability_id: autov_contracts::capability::CapabilityId::Scene2DRender,
+            level: autov_contracts::observation::CapabilityDisclosureLevel::L1,
+            expected_version: None,
+            expected_build_hash: None,
+        },
+    )) {
+        HostResponse::CapabilityDisclosure(disclosure) => disclosure,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("get L1 disclosure failed: {other:?}"),
+    };
+    let autov_contracts::observation::CapabilityDisclosureBody::L1 {
+        reviewed_recipes,
+        reviewed_recipes_truncated,
+        ..
+    } = &disclosure.body
+    else {
+        panic!("expected L1 body");
+    };
+    assert_eq!(
+        reviewed_recipes.len(),
+        autov_contracts::observation::MAX_DISCLOSED_REVIEWED_RECIPES
+    );
+    assert!(reviewed_recipes_truncated);
+    assert_eq!(
+        reviewed_recipes
+            .first()
+            .map(|recipe| recipe.recipe_id.as_str()),
+        Some("recipe.truncate.000")
+    );
+    assert_eq!(
+        reviewed_recipes
+            .last()
+            .map(|recipe| recipe.recipe_id.as_str()),
+        Some("recipe.truncate.063")
+    );
+    assert!(reviewed_recipes
+        .iter()
+        .all(|recipe| recipe.recipe_id != "recipe.truncate.064"));
+    assert!(reviewed_recipes
+        .iter()
+        .all(|recipe| !recipe.available && recipe.slots.is_empty()));
     Ok(())
 }
 

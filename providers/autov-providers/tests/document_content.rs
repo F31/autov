@@ -458,9 +458,7 @@ fn docx_external_entity_payload_is_not_resolved() {
     writer
         .start_file("word/document.xml", SimpleFileOptions::default())
         .expect("start zip file");
-    writer
-        .write_all(xml.as_bytes())
-        .expect("write zip file");
+    writer.write_all(xml.as_bytes()).expect("write zip file");
     let bytes = writer.finish().expect("finish zip").into_inner();
     let outcome = extract_document_content(DocumentContentKind::Docx, &bytes);
     let rendered = match &outcome {
