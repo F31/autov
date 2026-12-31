@@ -8302,3 +8302,122 @@ fn agent_run_budget_stop_records_pending_proposal() -> Result<(), Box<dyn std::e
     }
     Ok(())
 }
+
+#[test]
+fn capability_disclosure_l1_lists_reviewed_recipe_slots_and_gaps(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("capability-l1-recipe-slots")?;
+    let service = service(&workspace);
+    let pack = manifest();
+    let manifest_path = write_manifest(&workspace, "disclosure-pack.json", &pack);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:disclosure-pack@1.0.0",
+        &std::env::current_exe()?,
+    )?;
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.disclosure.training".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Disclosure recipe".to_owned(),
+        summary: "Reviewed route disclosed at L1".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![autov_contracts::recipe::RecipeComponentPin {
+            pack_id: pack.pack_id.clone(),
+            version: pack.version.clone(),
+            component_id: "card".to_owned(),
+        }],
+        scenes: Vec::new(),
+        optional_branches: Vec::new(),
+    };
+    let recipe_path = workspace.path.join("disclosure-recipe.json");
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    let registered = match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: "review:disclosure-recipe@1".to_owned(),
+        }),
+        Some(&std::env::current_exe()?),
+    ) {
+        HostResponse::PackDocument(Some(registered)) => registered,
+        other => panic!("register disclosure recipe failed: {other:?}"),
+    };
+    let mut missing_recipe = recipe.clone();
+    missing_recipe.recipe_id = "recipe.disclosure.missing".to_owned();
+    missing_recipe.components[0].pack_id = PackId::new("pack-disclosure-missing")?;
+    let missing_path = workspace.path.join("disclosure-missing-recipe.json");
+    std::fs::write(&missing_path, serde_json::to_vec(&missing_recipe)?)?;
+    match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: missing_path.to_string_lossy().into_owned(),
+            review_ref: "review:disclosure-recipe-missing@1".to_owned(),
+        }),
+        Some(&std::env::current_exe()?),
+    ) {
+        HostResponse::PackDocument(Some(_)) => {}
+        other => panic!("register missing-pin recipe failed: {other:?}"),
+    }
+    let disclosure = match service.handle(HostRequest::GetCapabilityDisclosure(
+        autov_contracts::observation::CapabilityDisclosureRequest {
+            capability_id: autov_contracts::capability::CapabilityId::Scene2DRender,
+            level: autov_contracts::observation::CapabilityDisclosureLevel::L1,
+            expected_version: None,
+            expected_build_hash: None,
+        },
+    )) {
+        HostResponse::CapabilityDisclosure(disclosure) => disclosure,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("get L1 disclosure failed: {other:?}"),
+    };
+    let autov_contracts::observation::CapabilityDisclosureBody::L1 {
+        reviewed_recipes,
+        reviewed_recipes_truncated,
+        ..
+    } = &disclosure.body
+    else {
+        panic!("expected L1 body");
+    };
+    assert!(!reviewed_recipes_truncated);
+    let available = reviewed_recipes
+        .iter()
+        .find(|recipe| recipe.recipe_id == "recipe.disclosure.training")
+        .expect("available reviewed recipe disclosed");
+    assert!(available.available);
+    assert_eq!(available.content_hash, registered.content_hash);
+    assert_eq!(available.required_inputs, ["script"]);
+    assert_eq!(available.allowed_features, ["2d"]);
+    assert_eq!(available.slots.len(), 4);
+    let title = available
+        .slots
+        .iter()
+        .find(|slot| slot.slot_name == "title")
+        .expect("title slot");
+    assert_eq!(title.component_id, "card");
+    assert_eq!(
+        title.kind,
+        autov_contracts::component_pack::ComponentSlotKind::Text
+    );
+    assert!(title.required);
+    assert!(title.has_default);
+    assert_eq!(title.max_text_bytes, Some(32));
+    let count = available
+        .slots
+        .iter()
+        .find(|slot| slot.slot_name == "count")
+        .expect("count slot");
+    assert_eq!(count.minimum, Some(0.0));
+    assert_eq!(count.maximum, Some(10.0));
+    assert_eq!(count.unit.as_deref(), Some("items"));
+    let missing = reviewed_recipes
+        .iter()
+        .find(|recipe| recipe.recipe_id == "recipe.disclosure.missing")
+        .expect("recipe with missing pin disclosed as gap");
+    assert!(!missing.available);
+    assert!(missing.slots.is_empty());
+    Ok(())
+}

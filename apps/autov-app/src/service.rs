@@ -2089,6 +2089,21 @@ impl HostService {
             HostRequest::GetCapabilityDisclosure(request) => {
                 let declared = all_capability_snapshot()?;
                 let registry = self.current_capability_registry()?;
+                if request.level == autov_contracts::observation::CapabilityDisclosureLevel::L1 {
+                    let (reviewed_recipes, reviewed_recipes_truncated) = {
+                        let mut uow = self.open_uow()?;
+                        capability_disclosure::reviewed_recipe_disclosures(&mut uow)?
+                    };
+                    return Ok(HostResponse::CapabilityDisclosure(
+                        capability_disclosure::capability_disclosure_with_reviewed_recipes(
+                            &declared,
+                            &registry,
+                            &reviewed_recipes,
+                            reviewed_recipes_truncated,
+                            &request,
+                        )?,
+                    ));
+                }
                 Ok(HostResponse::CapabilityDisclosure(
                     capability_disclosure::capability_disclosure(&declared, &registry, &request)?,
                 ))

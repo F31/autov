@@ -3,6 +3,7 @@
 //! do not define a new observation service, log copy or second state machine.
 
 use crate::capability::{CapabilityHealth, CapabilityId};
+use crate::component_pack::ComponentSlotKind;
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult, ErrorCode};
 use crate::ids::{JobId, ProjectId, WorkspaceId};
@@ -39,8 +40,155 @@ impl CapabilityContractRef {
     }
 }
 
+pub const MAX_DISCLOSED_REVIEWED_RECIPES: usize = 64;
+pub const MAX_DISCLOSED_RECIPE_SLOTS: usize = 128;
+
+/// One reviewed component Slot disclosed at L1. It is read-only metadata derived
+/// from the pinned ComponentPack and never authorizes an edit by itself.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CapabilitySlotSummary {
+    pub component_id: String,
+    pub version: String,
+    pub slot_name: String,
+    pub kind: ComponentSlotKind,
+    pub required: bool,
+    pub has_default: bool,
+    #[serde(default)]
+    pub max_text_bytes: Option<u32>,
+    #[serde(default)]
+    pub minimum: Option<f64>,
+    #[serde(default)]
+    pub maximum: Option<f64>,
+    #[serde(default)]
+    pub unit: Option<String>,
+}
+
+impl CapabilitySlotSummary {
+    pub fn validate(&self) -> CoreResult<()> {
+        for (field, value) in [
+            ("component_id", self.component_id.as_str()),
+            ("version", self.version.as_str()),
+            ("slot_name", self.slot_name.as_str()),
+        ] {
+            if value.trim().is_empty() || value.len() > 128 {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    &format!("capability recipe slot {field} must be a non-empty bounded string"),
+                    "invalid_recipe_slot",
+                ));
+            }
+        }
+        if self
+            .unit
+            .as_deref()
+            .is_some_and(|unit| unit.trim().is_empty() || unit.len() > 64)
+        {
+            return Err(rejected(
+                ErrorCode::ValidationFailed,
+                "capability recipe slot unit must be a bounded non-empty string",
+                "invalid_recipe_slot_unit",
+            ));
+        }
+        for value in [self.minimum, self.maximum].into_iter().flatten() {
+            if !value.is_finite() {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "capability recipe slot bounds must be finite",
+                    "invalid_recipe_slot_bounds",
+                ));
+            }
+        }
+        if let (Some(minimum), Some(maximum)) = (self.minimum, self.maximum) {
+            if minimum > maximum {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "capability recipe slot minimum must not exceed maximum",
+                    "invalid_recipe_slot_bounds",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Reviewed recipe route disclosed at L1 for a capability. The full provider
+/// call schema remains at L2 and is never replaced by this summary.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CapabilityReviewedRecipe {
+    pub recipe_id: String,
+    pub version: String,
+    pub content_hash: ContentHash,
+    pub title: String,
+    pub summary: String,
+    #[serde(default)]
+    pub scenario_tags: Vec<String>,
+    #[serde(default)]
+    pub required_inputs: Vec<String>,
+    #[serde(default)]
+    pub allowed_features: Vec<String>,
+    pub available: bool,
+    #[serde(default)]
+    pub slots: Vec<CapabilitySlotSummary>,
+}
+
+impl CapabilityReviewedRecipe {
+    pub fn validate(&self) -> CoreResult<()> {
+        for (field, value, max) in [
+            ("recipe_id", self.recipe_id.as_str(), 256),
+            ("version", self.version.as_str(), 256),
+            ("title", self.title.as_str(), 4096),
+            ("summary", self.summary.as_str(), 4096),
+        ] {
+            if value.trim().is_empty() || value.len() > max {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    &format!(
+                        "capability reviewed recipe {field} must be a non-empty bounded string"
+                    ),
+                    "invalid_reviewed_recipe",
+                ));
+            }
+        }
+        for values in [
+            &self.scenario_tags,
+            &self.required_inputs,
+            &self.allowed_features,
+        ] {
+            if values.len() > 128 {
+                return Err(rejected(
+                    ErrorCode::ValidationFailed,
+                    "capability reviewed recipe list exceeds the bounded count",
+                    "invalid_reviewed_recipe",
+                ));
+            }
+            for value in values {
+                if value.trim().is_empty() || value.len() > 256 {
+                    return Err(rejected(
+                        ErrorCode::ValidationFailed,
+                        "capability reviewed recipe list entry must be a non-empty bounded string",
+                        "invalid_reviewed_recipe",
+                    ));
+                }
+            }
+        }
+        if self.slots.len() > MAX_DISCLOSED_RECIPE_SLOTS {
+            return Err(rejected(
+                ErrorCode::ValidationFailed,
+                "capability reviewed recipe slot list exceeds the bounded count",
+                "invalid_reviewed_recipe",
+            ));
+        }
+        for slot in &self.slots {
+            slot.validate()?;
+        }
+        Ok(())
+    }
+}
+
 /// Level-specific data, never a substitute for the full ToolGateway contract.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "level", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CapabilityDisclosureBody {
     L0 {
@@ -51,13 +199,17 @@ pub enum CapabilityDisclosureBody {
         input_type: String,
         output_type: String,
         supports_cancel: bool,
+        #[serde(default)]
+        reviewed_recipes: Vec<CapabilityReviewedRecipe>,
+        #[serde(default)]
+        reviewed_recipes_truncated: bool,
     },
     L2 {
         full_schema: serde_json::Value,
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapabilityDisclosure {
     pub contract: CapabilityContractRef,
@@ -83,11 +235,22 @@ impl CapabilityDisclosure {
                 summary,
                 input_type,
                 output_type,
+                reviewed_recipes,
                 ..
             } => {
                 validate_text(summary, "L1 summary", "invalid_summary")?;
                 validate_text(input_type, "L1 input type", "invalid_input_type")?;
                 validate_text(output_type, "L1 output type", "invalid_output_type")?;
+                if reviewed_recipes.len() > MAX_DISCLOSED_REVIEWED_RECIPES {
+                    return Err(rejected(
+                        ErrorCode::ValidationFailed,
+                        "L1 reviewed recipe list exceeds the bounded count",
+                        "invalid_reviewed_recipes",
+                    ));
+                }
+                for recipe in reviewed_recipes {
+                    recipe.validate()?;
+                }
             }
             CapabilityDisclosureBody::L2 { full_schema } => {
                 if !full_schema.is_object() {

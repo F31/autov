@@ -27,6 +27,8 @@ fn disclosure(level: CapabilityDisclosureLevel) -> CapabilityDisclosure {
             input_type: "RenderSpec".to_owned(),
             output_type: "RenderedFrames".to_owned(),
             supports_cancel: true,
+            reviewed_recipes: Vec::new(),
+            reviewed_recipes_truncated: false,
         },
         CapabilityDisclosureLevel::L2 => CapabilityDisclosureBody::L2 {
             full_schema: serde_json::json!({
@@ -119,6 +121,58 @@ fn capability_disclosure_levels_have_distinct_minimal_shapes() {
         non_object_schema
             .validate()
             .expect_err("non-object L2 schema must fail")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+}
+
+#[test]
+fn capability_disclosure_l1_validates_reviewed_recipe_slots() {
+    let mut disclosure = disclosure(CapabilityDisclosureLevel::L1);
+    let CapabilityDisclosureBody::L1 {
+        reviewed_recipes, ..
+    } = &mut disclosure.body
+    else {
+        panic!("expected L1 body");
+    };
+    reviewed_recipes.push(autov_contracts::observation::CapabilityReviewedRecipe {
+        recipe_id: "recipe.reviewed".to_owned(),
+        version: "1.0.0".to_owned(),
+        content_hash: ContentHash::from_bytes(b"reviewed-recipe"),
+        title: "Reviewed recipe".to_owned(),
+        summary: "Reviewed slots for a capability".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: vec!["2d".to_owned()],
+        available: true,
+        slots: vec![autov_contracts::observation::CapabilitySlotSummary {
+            component_id: "card".to_owned(),
+            version: "1.0.0".to_owned(),
+            slot_name: "title".to_owned(),
+            kind: autov_contracts::component_pack::ComponentSlotKind::Text,
+            required: true,
+            has_default: true,
+            max_text_bytes: Some(32),
+            minimum: None,
+            maximum: None,
+            unit: None,
+        }],
+    });
+    disclosure
+        .validate()
+        .expect("valid reviewed recipe summary");
+
+    if let CapabilityDisclosureBody::L1 {
+        reviewed_recipes, ..
+    } = &mut disclosure.body
+    {
+        reviewed_recipes[0].slots[0].minimum = Some(5.0);
+        reviewed_recipes[0].slots[0].maximum = Some(1.0);
+    }
+    assert_eq!(
+        disclosure
+            .validate()
+            .expect_err("reversed slot bounds must fail")
             .code,
         ErrorCode::ValidationFailed
     );
