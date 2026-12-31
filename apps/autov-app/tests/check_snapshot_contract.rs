@@ -12,8 +12,8 @@ use autov_contracts::checks::{
 };
 use autov_contracts::composition::{ImageLayer, Layer, LayerContent, PlacementMode, Transform};
 use autov_contracts::content::{
-    Asset, AssetKind, AssetRef, ContentHash, Representation, RepresentationKind, RightsRecord,
-    RightsStatus,
+    ArtifactRef, Asset, AssetKind, AssetRef, ContentHash, Representation, RepresentationKind,
+    RightsRecord, RightsStatus,
 };
 use autov_contracts::delivery::{
     AcceptanceReport, DeliveryStatus, PolicyStatus, RequiredOutput, ReviewStatus, TechnicalStatus,
@@ -21,7 +21,7 @@ use autov_contracts::delivery::{
 use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{
-    AcceptanceId, AssetId, JobId, LayerId, NodeId, ProjectId, SceneId, WorkspaceId,
+    AcceptanceId, ArtifactId, AssetId, JobId, LayerId, NodeId, ProjectId, SceneId, WorkspaceId,
 };
 use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
 use autov_contracts::ports::{
@@ -278,6 +278,90 @@ fn list_checks(
     }))
 }
 
+fn seed_acceptance_fixture(
+    service: &HostService,
+    uow: &mut SqliteUnitOfWork,
+    label: &str,
+    with_evidence: bool,
+) -> Result<(ProjectId, AcceptanceReport), Box<dyn std::error::Error>> {
+    let project = create_project(service, label)?;
+    let project_id = project.project.project_id.clone();
+    let scene_id = SceneId::new("scene-1")?;
+    let applied = apply_commands(service, &project, add_scene(&scene_id), "add-scene")?;
+    let plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(applied.revision_id.clone()),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![FontResource {
+                family: "Noto Sans SC".to_owned(),
+                path: "unused.ttf".to_owned(),
+                sha256: ContentHash::from_bytes(b"font"),
+            }],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        other => panic!("production plan failed: {other:?}"),
+    };
+    let artifacts = if with_evidence {
+        vec![ArtifactRef::new(
+            ArtifactId::new("check-artifact")?,
+            ContentHash::from_bytes(b"check-artifact"),
+        )]
+    } else {
+        Vec::new()
+    };
+    let evidence_refs = if with_evidence {
+        vec![plan.canonical_plan_hash.clone()]
+    } else {
+        Vec::new()
+    };
+    let report = AcceptanceReport {
+        acceptance_id: AcceptanceId::new("check-acceptance")?,
+        job_id: JobId::new("check-job")?,
+        plan_id: plan.plan_id.clone(),
+        plan_hash: plan.canonical_plan_hash.clone(),
+        project_id: Some(project_id.clone()),
+        revision_id: Some(applied.revision_id.clone()),
+        goal: None,
+        required_outputs: vec![RequiredOutput {
+            node_id: NodeId::new("check-output")?,
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            satisfied: true,
+            artifacts,
+        }],
+        technical_status: TechnicalStatus::Passed,
+        policy_status: PolicyStatus::NotRequired,
+        review_status: ReviewStatus::Pending,
+        delivery_status: DeliveryStatus::ReadyForReview,
+        losses: Vec::new(),
+        warnings: Vec::new(),
+        evidence_refs,
+        review: None,
+        created_at_ms: 10,
+        updated_at_ms: 10,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.jobs().insert_job(&Job {
+            job_id: report.job_id.clone(),
+            plan_id: plan.plan_id.clone(),
+            plan_hash: plan.canonical_plan_hash.clone(),
+            kind: JobKind::Production,
+            state: JobState::Succeeded,
+            progress: JobProgress::default(),
+            cancel_requested: false,
+            aggregate_version: 1,
+            created_at_ms: 10,
+            updated_at_ms: 10,
+            terminal_reason: Some("succeeded".to_owned()),
+        })?;
+        repositories.delivery().insert_acceptance_report(&report)
+    })?;
+    Ok((project_id, report))
+}
+
 fn save_draft(
     service: &HostService,
     project: &ProjectCreateResult,
@@ -462,68 +546,8 @@ fn missing_delivery_evidence_blocks_check_pass() -> Result<(), Box<dyn std::erro
     let directory = TestDir::new("check-delivery-evidence")?;
     let service = service(&directory);
     let mut uow = SqliteUnitOfWork::open(directory.database())?;
-    let project = create_project(&service, "check-delivery")?;
-    let project_id = project.project.project_id.clone();
-    let scene_id = SceneId::new("scene-1")?;
-    let applied = apply_commands(&service, &project, add_scene(&scene_id), "add-scene")?;
-    let plan = match service.handle(HostRequest::CreateProductionPlan(
-        CreateProductionPlanRequest {
-            project_id: project_id.clone(),
-            revision_id: Some(applied.revision_id.clone()),
-            fps: Fps::new(30, 1)?,
-            fonts: vec![FontResource {
-                family: "Noto Sans SC".to_owned(),
-                path: "unused.ttf".to_owned(),
-                sha256: ContentHash::from_bytes(b"font"),
-            }],
-            video_codec: None,
-        },
-    )) {
-        HostResponse::Plan(plan) => plan,
-        other => panic!("production plan failed: {other:?}"),
-    };
-    let report = AcceptanceReport {
-        acceptance_id: AcceptanceId::new("check-acceptance")?,
-        job_id: JobId::new("check-job")?,
-        plan_id: plan.plan_id.clone(),
-        plan_hash: plan.canonical_plan_hash.clone(),
-        project_id: Some(project_id.clone()),
-        revision_id: Some(applied.revision_id.clone()),
-        goal: None,
-        required_outputs: vec![RequiredOutput {
-            node_id: NodeId::new("check-output")?,
-            media_type: "video/mp4".to_owned(),
-            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
-            satisfied: true,
-            artifacts: Vec::new(),
-        }],
-        technical_status: TechnicalStatus::Passed,
-        policy_status: PolicyStatus::NotRequired,
-        review_status: ReviewStatus::Pending,
-        delivery_status: DeliveryStatus::ReadyForReview,
-        losses: Vec::new(),
-        warnings: Vec::new(),
-        evidence_refs: Vec::new(),
-        review: None,
-        created_at_ms: 10,
-        updated_at_ms: 10,
-    };
-    uow.transaction(&mut |repositories| {
-        repositories.jobs().insert_job(&Job {
-            job_id: report.job_id.clone(),
-            plan_id: plan.plan_id.clone(),
-            plan_hash: plan.canonical_plan_hash.clone(),
-            kind: JobKind::Production,
-            state: JobState::Succeeded,
-            progress: JobProgress::default(),
-            cancel_requested: false,
-            aggregate_version: 1,
-            created_at_ms: 10,
-            updated_at_ms: 10,
-            terminal_reason: Some("succeeded".to_owned()),
-        })?;
-        repositories.delivery().insert_acceptance_report(&report)
-    })?;
+    let (project_id, _report) =
+        seed_acceptance_fixture(&service, &mut uow, "check-delivery", false)?;
     let deliveries = match service.handle(HostRequest::ListProjectAcceptanceReports {
         workspace_id: workspace_id(),
         project_id: project_id.clone(),
@@ -793,5 +817,50 @@ fn revalidate_check_issue_uses_stable_target_and_actor_scope(
     assert!(historical.stale);
     assert_eq!(historical.disposition, CheckIssueDisposition::Stale);
     assert!(historical.issue.is_some());
+    Ok(())
+}
+
+#[test]
+fn check_pass_does_not_auto_accept_and_keeps_review_pending(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("check-pass-review")?;
+    let service = service(&directory);
+    let mut uow = SqliteUnitOfWork::open(directory.database())?;
+    let (project_id, report) = seed_acceptance_fixture(&service, &mut uow, "check-pass", true)?;
+    let snapshot = match list_checks(&service, &project_id, "alice", None) {
+        HostResponse::Checks(snapshot) => snapshot,
+        other => panic!("list checks failed: {other:?}"),
+    };
+    assert!(
+        snapshot.complete,
+        "all scopes should be Executed or NotApplicable; scopes={:?}",
+        snapshot.scopes
+    );
+    assert_eq!(
+        snapshot.counts.blocking, 0,
+        "unexpected blocking issues: {:?}",
+        snapshot.issues
+    );
+    assert!(snapshot.passed, "complete checks with evidence should pass");
+    assert!(!snapshot.issues.iter().any(|issue| {
+        issue.rule_id == "delivery.missing_evidence" || issue.rule_id == "delivery.output_missing"
+    }));
+    assert!(snapshot.issues.iter().any(|issue| {
+        issue.rule_id == "delivery.review_pending"
+            && issue.severity == CheckSeverity::Info
+            && !issue.missing_evidence
+    }));
+    let reports = match service.handle(HostRequest::ListProjectAcceptanceReports {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+    }) {
+        HostResponse::AcceptanceReports(reports) => reports,
+        other => panic!("acceptance list failed: {other:?}"),
+    };
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0].acceptance_id, report.acceptance_id);
+    assert_eq!(reports[0].review_status, ReviewStatus::Pending);
+    assert!(reports[0].review.is_none());
+    assert_eq!(reports[0].delivery_status, DeliveryStatus::ReadyForReview);
     Ok(())
 }
