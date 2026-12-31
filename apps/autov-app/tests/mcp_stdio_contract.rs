@@ -1,4 +1,5 @@
 use autov_contracts::api::{HostHandshakeRequest, HOST_PROTOCOL_VERSION};
+use autov_contracts::capability::FontResource;
 use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::component_pack::{
     ComponentDefinition, ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition,
@@ -8,13 +9,26 @@ use autov_contracts::component_template::{
     ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
     TemplateNumber,
 };
-use autov_contracts::composition::Color;
+use autov_contracts::composition::{Color, PlacementMode};
+use autov_contracts::content::{ArtifactKind, ContentHash};
+use autov_contracts::delivery::{
+    AcceptanceReport, DeliveryStatus, PolicyStatus, RequiredOutput, ReviewStatus, TechnicalStatus,
+};
 use autov_contracts::editability::{
     ComponentEditOperation, ComponentEditability, EditabilityLevel,
 };
-use autov_contracts::ids::{PackId, WorkspaceId};
+use autov_contracts::ids::{AcceptanceId, JobId, NodeId, PackId, ProjectId, SceneId, WorkspaceId};
+use autov_contracts::job::{Job, JobKind, JobProgress, JobState};
+use autov_contracts::project::{
+    ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
+};
 use autov_contracts::recipe::{RecipeComponentPin, RecipeManifest, RECIPE_SCHEMA_VERSION};
-use autov_infra::SqliteUnitOfWork;
+use autov_contracts::time::{Fps, RationalTime};
+use autov_core::compiler::ProductionCompileInput;
+use autov_core::plan::create_production_plan;
+use autov_core::project::{apply_commands, create_project};
+use autov_core::transaction::within_transaction;
+use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use autov_kernel::{ClientConfig, HostClient};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -1759,4 +1773,229 @@ fn autov_mcp_l1_discloses_registered_recipe_slots() {
     assert_eq!(title["required"], true);
     assert_eq!(title["has_default"], true);
     assert_eq!(title["max_text_bytes"], 32);
+}
+
+#[test]
+fn autov_mcp_acceptance_observation_truncates_evidence_without_hiding_blocking_review(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("mcp-observation-truncate")?;
+    {
+        let host = Command::new(env!("CARGO_BIN_EXE_autov-core-host"))
+            .arg("--workspace")
+            .arg(&directory.path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn autov-core-host for workspace init");
+        let _host = HostProcess(host);
+        let connected = wait_for_host(&directory.path).expect("host ready");
+        drop(connected);
+    }
+
+    let workspace_id = WorkspaceId::default_workspace()?;
+    let project_id = ProjectId::new("mcp-observation-project")?;
+    let scene_id = SceneId::new("mcp-observation-scene")?;
+    let job_id = JobId::new("mcp-observation-job")?;
+    let database = directory.path.join(".autov").join("autov.db");
+    assert!(
+        database.is_file(),
+        "host must initialize workspace database"
+    );
+    {
+        let mut uow = SqliteUnitOfWork::open(&database)?;
+        let created = create_project(
+            &mut uow,
+            &CreateProjectRequest {
+                workspace_id: workspace_id.clone(),
+                project_id: Some(project_id.clone()),
+                name: "MCP observation project".to_owned(),
+                goal: VideoGoalSpec::new("MCP observation project"),
+                initial_composition: None,
+                actor: "mcp-observation".to_owned(),
+            },
+            1_000,
+        )?;
+        let applied = apply_commands(
+            &mut uow,
+            &ApplyCommandsRequest {
+                project_id: project_id.clone(),
+                base_revision_id: created.initial_revision.revision_id.clone(),
+                idempotency_key: "mcp-observation-scene".to_owned(),
+                commands: vec![
+                    CompositionCommand::AddScene {
+                        scene_id: scene_id.clone(),
+                        duration: RationalTime::new(1, 1, 1)?,
+                    },
+                    CompositionCommand::SetPrimaryPlacement {
+                        placement: PlacementMode::Sequential {
+                            ordered_refs: vec![scene_id],
+                            constraints: Vec::new(),
+                        },
+                    },
+                ],
+                actor: "mcp-observation".to_owned(),
+            },
+            1_100,
+        )?;
+        let blobs = FileBlobStore::open(directory.path.join(".autov"))?;
+        let plan = create_production_plan(
+            &mut uow,
+            &blobs,
+            &project_id,
+            Some(&applied.revision_id),
+            &ProductionCompileInput {
+                fps: Fps::new(30, 1)?,
+                fonts: vec![FontResource {
+                    family: "Noto Sans SC".to_owned(),
+                    path: "unused.ttf".to_owned(),
+                    sha256: ContentHash::from_bytes(b"font"),
+                }],
+                video_codec: None,
+                audio_sample_rate: None,
+            },
+        )?;
+        let report = AcceptanceReport {
+            acceptance_id: AcceptanceId::new("mcp-observation-acceptance")?,
+            job_id: job_id.clone(),
+            plan_id: plan.plan_id.clone(),
+            plan_hash: plan.canonical_plan_hash.clone(),
+            project_id: Some(project_id.clone()),
+            revision_id: Some(applied.revision_id),
+            goal: None,
+            required_outputs: vec![RequiredOutput {
+                node_id: NodeId::new("mcp-observation-output")?,
+                media_type: "video/mp4".to_owned(),
+                artifact_kind: ArtifactKind::RenderedVideo,
+                satisfied: false,
+                artifacts: Vec::new(),
+            }],
+            technical_status: TechnicalStatus::Failed,
+            policy_status: PolicyStatus::Missing,
+            review_status: ReviewStatus::Pending,
+            delivery_status: DeliveryStatus::Blocked,
+            losses: Vec::new(),
+            warnings: Vec::new(),
+            evidence_refs: vec![ContentHash::from_bytes(b"mcp-observation-evidence")],
+            review: None,
+            created_at_ms: 1_000,
+            updated_at_ms: 1_100,
+        };
+        within_transaction(&mut uow, |repositories| {
+            repositories.jobs().insert_job(&Job {
+                job_id: job_id.clone(),
+                plan_id: plan.plan_id.clone(),
+                plan_hash: plan.canonical_plan_hash.clone(),
+                kind: JobKind::Production,
+                state: JobState::Failed,
+                progress: JobProgress::default(),
+                cancel_requested: false,
+                aggregate_version: 1,
+                created_at_ms: 1_000,
+                updated_at_ms: 1_100,
+                terminal_reason: Some("failed".to_owned()),
+            })?;
+            repositories.delivery().insert_acceptance_report(&report)
+        })?;
+    }
+
+    let host = Command::new(env!("CARGO_BIN_EXE_autov-core-host"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn autov-core-host after seeding");
+    let _host = HostProcess(host);
+    let connected = wait_for_host(&directory.path).expect("host ready after seeding");
+    drop(connected);
+
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp");
+    {
+        let stdin = mcp.stdin.as_mut().expect("mcp stdin");
+        for message in [
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"protocolVersion": "2025-06-18"}
+            }),
+            serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": {
+                    "name": "get_acceptance_observation",
+                    "arguments": {
+                        "scope": {
+                            "actor": "mcp-observation",
+                            "workspace_id": workspace_id.as_str(),
+                            "project_id": project_id.as_str()
+                        },
+                        "job_id": job_id.as_str(),
+                        "max_evidence_refs": 0
+                    }
+                }
+            }),
+        ] {
+            writeln!(stdin, "{message}").expect("write mcp request");
+        }
+    }
+    drop(mcp.stdin.take());
+    let output = mcp.wait_with_output().expect("mcp output");
+    assert!(
+        output.status.success(),
+        "autov-mcp failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let responses = String::from_utf8(output.stdout)
+        .expect("mcp stdout utf8")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
+        .collect::<Vec<_>>();
+    assert_eq!(responses.len(), 2);
+    let result = &responses[1]["result"];
+    assert_eq!(result["isError"], false);
+    let data = &result["structuredContent"]["data"];
+    assert_eq!(data["response"], "acceptance_observation");
+    let observation = &data["content"];
+    assert_eq!(observation["subject_id"], "mcp-observation-acceptance");
+    assert_eq!(observation["truncated"], true);
+    assert_eq!(observation["omitted_count"], 1);
+    assert!(observation["evidence_refs"]
+        .as_array()
+        .expect("evidence refs")
+        .is_empty());
+    assert_eq!(
+        observation["full_report_ref"],
+        "autov://acceptance-reports/mcp-observation-acceptance"
+    );
+    assert_eq!(observation["domain_status"], "blocked");
+    assert_eq!(observation["review_state"], "pending");
+    let blocking = observation["blocking_issues"]
+        .as_array()
+        .expect("blocking issues");
+    assert!(blocking
+        .iter()
+        .any(|issue| issue["code"] == "technical_failed"));
+    assert!(blocking
+        .iter()
+        .any(|issue| issue["code"] == "policy_missing"));
+    assert!(observation["authorization_gaps"]
+        .as_array()
+        .expect("authorization gaps")
+        .contains(&Value::String("policy_missing".to_owned())));
+    assert!(observation["unchecked_gaps"]
+        .as_array()
+        .expect("unchecked gaps")
+        .contains(&Value::String(
+            "required_output_unsatisfied:video/mp4".to_owned()
+        )));
+    Ok(())
 }
