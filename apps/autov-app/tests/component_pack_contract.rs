@@ -9268,6 +9268,121 @@ fn capability_disclosure_l1_truncates_reviewed_recipes_deterministically(
 }
 
 #[test]
+fn capability_disclosure_l1_slots_align_with_l2_render_schema(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("capability-l1-l2-link")?;
+    let service = service(&workspace);
+    let pack = manifest();
+    let manifest_path = write_manifest(&workspace, "l2-link-pack.json", &pack);
+    register_pack(
+        &service,
+        &manifest_path,
+        "review:l2-link-pack@1.0.0",
+        Path::new(&std::env::current_exe()?),
+    )?;
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.l2.link".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "L1/L2 linkage recipe".to_owned(),
+        summary: "Reviewed recipe whose Slots are summarized at L1 and typed by L2".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![autov_contracts::recipe::RecipeComponentPin {
+            pack_id: pack.pack_id.clone(),
+            version: pack.version.clone(),
+            component_id: "card".to_owned(),
+        }],
+        scenes: Vec::new(),
+        optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
+    };
+    let recipe_path = workspace.path.join("l2-link-recipe.json");
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: "review:l2-link-recipe@1".to_owned(),
+        }),
+        Some(Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(_)) => {}
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("register L1/L2 recipe failed: {other:?}"),
+    }
+    let disclosure = |level| match service.handle(HostRequest::GetCapabilityDisclosure(
+        autov_contracts::observation::CapabilityDisclosureRequest {
+            capability_id: autov_contracts::capability::CapabilityId::Scene2DRender,
+            level,
+            expected_version: None,
+            expected_build_hash: None,
+        },
+    )) {
+        HostResponse::CapabilityDisclosure(disclosure) => Ok(disclosure),
+        HostResponse::Error(error) => Err(Box::new(error) as Box<dyn std::error::Error>),
+        other => panic!("get capability disclosure failed: {other:?}"),
+    };
+    let l1 = disclosure(autov_contracts::observation::CapabilityDisclosureLevel::L1)?;
+    let autov_contracts::observation::CapabilityDisclosureBody::L1 {
+        reviewed_recipes, ..
+    } = &l1.body
+    else {
+        panic!("expected L1 body");
+    };
+    let recipe = reviewed_recipes
+        .iter()
+        .find(|recipe| recipe.recipe_id == "recipe.l2.link")
+        .ok_or("L1 must disclose the registered recipe")?;
+    assert!(recipe.available);
+    let registered_slot_kinds = recipe
+        .slots
+        .iter()
+        .map(|slot| slot.kind)
+        .collect::<Vec<_>>();
+    assert!(
+        registered_slot_kinds.contains(&autov_contracts::component_pack::ComponentSlotKind::Text)
+    );
+    assert!(
+        registered_slot_kinds.contains(&autov_contracts::component_pack::ComponentSlotKind::Number)
+    );
+    assert!(
+        registered_slot_kinds.contains(&autov_contracts::component_pack::ComponentSlotKind::Asset)
+    );
+    assert!(recipe
+        .slots
+        .iter()
+        .any(|slot| slot.slot_name == "title" && slot.required && slot.has_default));
+
+    let l2 = disclosure(autov_contracts::observation::CapabilityDisclosureLevel::L2)?;
+    let autov_contracts::observation::CapabilityDisclosureBody::L2 { full_schema } = &l2.body
+    else {
+        panic!("expected L2 body");
+    };
+    let definitions = full_schema
+        .get("$defs")
+        .or_else(|| full_schema.get("definitions"))
+        .ok_or("L2 RenderSpec schema must contain definitions")?;
+    let slot_value = definitions
+        .get("ComponentSlotValue")
+        .ok_or("L2 schema must define ComponentSlotValue")?;
+    let slot_value_text = serde_json::to_string(slot_value)?;
+    for kind in ["text", "number", "boolean", "asset"] {
+        assert!(
+            slot_value_text.contains(&format!("\"{kind}\"")),
+            "L2 ComponentSlotValue must declare kind {kind}"
+        );
+    }
+    let instance = definitions
+        .get("ComponentInstance")
+        .ok_or("L2 schema must define ComponentInstance")?;
+    let instance_text = serde_json::to_string(instance)?;
+    assert!(instance_text.contains("slot_values"));
+    Ok(())
+}
+
+#[test]
 fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("revision-prerequisite-pin")?;
