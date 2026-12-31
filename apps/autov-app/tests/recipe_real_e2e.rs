@@ -1337,6 +1337,51 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
     if probe_json.get("has_video") != Some(&serde_json::Value::Bool(true)) {
         return Err(format!("real media probe did not report video: {probe_json}").into());
     }
+    let second_started = match service.handle(HostRequest::StartPreparation(StartJobRequest {
+        plan_id: plan.plan_id.clone(),
+        actor: "e2e".to_owned(),
+        idempotency_key: "real-prerequisite-start-second".to_owned(),
+        grant_ids: Vec::new(),
+    })) {
+        HostResponse::JobStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("start second prerequisite job failed: {other:?}").into()),
+    };
+    if second_started.job.job_id == job.job_id {
+        return Err("a new idempotency key must start an independent prerequisite job".into());
+    }
+    let second_job = wait_for_job(&service, &second_started.job.job_id)?;
+    if second_job.state != JobState::Succeeded {
+        return Err(format!(
+            "second shared prerequisite preparation job failed: state={:?} reason={:?}",
+            second_job.state, second_job.terminal_reason
+        )
+        .into());
+    }
+    let second_result = match service.handle(HostRequest::GetJobResult {
+        job_id: second_job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => {
+            return Err(format!("get second prerequisite job result failed: {other:?}").into())
+        }
+    };
+    let second_probe = second_result
+        .artifacts
+        .iter()
+        .find(|artifact| {
+            artifact.artifact.kind == autov_contracts::content::ArtifactKind::MediaProbe
+        })
+        .ok_or("second shared prerequisite job must produce a media probe artifact")?;
+    let second_probe_json: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&second_probe.path)?)?;
+    if second_probe_json != probe_json {
+        return Err(format!(
+            "independent executions of the shared prerequisite must produce the same probe output: first={probe_json} second={second_probe_json}"
+        )
+        .into());
+    }
     let replay = match service.handle(HostRequest::StartPreparation(StartJobRequest {
         plan_id: plan.plan_id.clone(),
         actor: "e2e".to_owned(),
