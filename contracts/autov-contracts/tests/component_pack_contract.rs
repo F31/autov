@@ -5,7 +5,7 @@ use autov_contracts::component_pack::{
     build_component_instance, ComponentAnimationIntentDefinition, ComponentDefinition,
     ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition, ComponentSlotKind,
     ComponentStyleDefinition, ComponentStyleOverride, RegisteredComponentPack,
-    COMPONENT_PACK_SCHEMA_VERSION,
+    COMPONENT_PACK_SCHEMA_VERSION, MAX_COMPONENT_PACK_MANIFEST_BYTES,
 };
 use autov_contracts::component_template::{
     ComponentAnimationTemplate, ComponentDatasetBarChartTemplate, ComponentDatasetLabelTemplate,
@@ -1541,4 +1541,50 @@ fn component_slot_resolution_fills_defaults_and_reports_missing_required_slots()
     assert!(manifest
         .resolve_component_slot_values("missing-component", &BTreeMap::new())
         .is_err());
+}
+
+#[test]
+fn component_pack_rejects_embedded_script_macro_fields_and_bad_inputs() {
+    let valid = manifest();
+    let valid_bytes = serde_json::to_vec(&valid).expect("serialize valid manifest");
+    ComponentPackManifest::from_json_bytes(&valid_bytes).expect("valid manifest must parse");
+
+    let mut top_level_script = serde_json::to_value(&valid).expect("manifest value");
+    top_level_script
+        .as_object_mut()
+        .expect("manifest object")
+        .insert(
+            "script".to_owned(),
+            serde_json::json!("process.mainModule.require('child_process').execSync('whoami')"),
+        );
+    let err = ComponentPackManifest::from_json_bytes(
+        &serde_json::to_vec(&top_level_script).expect("serialize tampered manifest"),
+    )
+    .expect_err("top-level script field must be rejected");
+    assert_eq!(err.code, ErrorCode::ValidationFailed);
+
+    let mut component_macro = serde_json::to_value(&valid).expect("manifest value");
+    component_macro["components"][0]
+        .as_object_mut()
+        .expect("component object")
+        .insert("macros".to_owned(), serde_json::json!(["exec:calc"]));
+    let err = ComponentPackManifest::from_json_bytes(
+        &serde_json::to_vec(&component_macro).expect("serialize tampered manifest"),
+    )
+    .expect_err("component macro field must be rejected");
+    assert_eq!(err.code, ErrorCode::ValidationFailed);
+
+    let mut path_like_pack_id = serde_json::to_value(&valid).expect("manifest value");
+    path_like_pack_id["pack_id"] = serde_json::json!("../escape");
+    let err = ComponentPackManifest::from_json_bytes(
+        &serde_json::to_vec(&path_like_pack_id).expect("serialize tampered manifest"),
+    )
+    .expect_err("path-like pack id must be rejected");
+    assert_eq!(err.code, ErrorCode::ValidationFailed);
+
+    let oversized =
+        vec![b' '; usize::try_from(MAX_COMPONENT_PACK_MANIFEST_BYTES).expect("limit") + 1];
+    let err = ComponentPackManifest::from_json_bytes(&oversized)
+        .expect_err("oversized manifest must be rejected");
+    assert_eq!(err.code, ErrorCode::InvalidInput);
 }

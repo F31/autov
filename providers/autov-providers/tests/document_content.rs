@@ -404,3 +404,36 @@ fn oversized_document_is_rejected_before_parsing() {
         extract_document_content(DocumentContentKind::Pdf, &bytes).expect_err("oversized source");
     assert!(error.message.contains("exceed the content import limit"));
 }
+
+#[test]
+fn docx_vba_payload_does_not_change_extracted_content() {
+    fn build_zip(parts: &[(&str, &str)]) -> Vec<u8> {
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, content) in parts {
+            writer
+                .start_file(*name, SimpleFileOptions::default())
+                .expect("start zip file");
+            writer
+                .write_all(content.as_bytes())
+                .expect("write zip file");
+        }
+        writer.finish().expect("finish zip").into_inner()
+    }
+    let base_parts = [(
+        "word/document.xml",
+        r#"<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>Macro-safe body</w:t></w:r></w:p></w:body></w:document>"#,
+    )];
+    let baseline = extract_document_content(DocumentContentKind::Docx, &build_zip(&base_parts))
+        .expect("extract baseline docx");
+    let mut with_vba = base_parts.to_vec();
+    with_vba.push((
+        "word/_rels/document.xml.rels",
+        r#"<Relationships xmlns="r"><Relationship Id="rId1" Type="http://schemas.microsoft.com/office/2006/relationships/vbaProject" Target="vbaProject.bin"/></Relationships>"#,
+    ));
+    with_vba.push(("word/vbaProject.bin", "VBA-MARKER-EXEC-CALC"));
+    let report = extract_document_content(DocumentContentKind::Docx, &build_zip(&with_vba))
+        .expect("extract docx with vba payload");
+    assert_eq!(report, baseline);
+    let debug = format!("{report:?}");
+    assert!(!debug.contains("VBA-MARKER"));
+}
