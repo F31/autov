@@ -8733,3 +8733,233 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
     }
     Ok(())
 }
+
+#[test]
+fn revision_prerequisite_plan_rejects_unavailable_provider_and_unsupported_nodes(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("revision-prerequisite-reject")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let source_hash = ContentHash::from_bytes(b"reject-source");
+    let probe = autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
+        declaration_id: "probe".to_owned(),
+        branch_ids: vec!["note".to_owned()],
+        capability: autov_contracts::capability::CapabilityId::MediaProbe,
+        parameters: autov_contracts::plan::NodeParameters::MediaProbe {
+            request: autov_contracts::capability::MediaProbeRequest {
+                source: autov_contracts::capability::FileSource {
+                    path: "reject-source.mp4".to_owned(),
+                    content_hash: source_hash.clone(),
+                    byte_len: 1024,
+                },
+            },
+        },
+        provider: autov_contracts::capability::ProviderBuild {
+            provider_id: "uninstalled-provider".to_owned(),
+            version: "1".to_owned(),
+            build_hash: ContentHash::from_bytes(b"uninstalled-provider-build"),
+        },
+        output_contract: autov_contracts::plan::OutputContract {
+            media_type: "application/json".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::MediaProbe,
+            width: None,
+            height: None,
+            fps: None,
+            frame_count: None,
+        },
+        input_hashes: BTreeMap::from([("source".to_owned(), source_hash)]),
+        effects: BTreeSet::from([autov_contracts::plan::EffectKind::LocalCompute]),
+    };
+    let (probe_recipe, revision_with_probe) = register_pinned_prerequisite_recipe(
+        &service,
+        &workspace,
+        &project_id,
+        &initial_revision,
+        "recipe.prerequisite.uninstalled",
+        probe,
+        "pin-uninstalled-prerequisite",
+        2_000,
+    )?;
+    let compiled = match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            revision_id: revision_with_probe.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::RevisionPrerequisites(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("compile uninstalled-provider prerequisites failed: {other:?}"),
+    };
+    let probe_compiled = compiled
+        .recipes
+        .iter()
+        .find(|recipe| recipe.recipe_id == probe_recipe.recipe_id)
+        .ok_or("uninstalled-provider recipe must compile its declarations")?;
+    let probe_node = probe_compiled
+        .nodes
+        .first()
+        .ok_or("uninstalled-provider node missing")?;
+    assert!(probe_node.pure_compute);
+    let probe_plan_request = autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        revision_id: revision_with_probe.clone(),
+        rules_version: "rules-1".to_owned(),
+        budget_units: 100,
+        recipe_id: probe_recipe.recipe_id.clone(),
+        recipe_version: probe_recipe.version.clone(),
+        node_id: probe_node.node_id.clone(),
+    };
+    match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        probe_plan_request,
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::UnsupportedCapability),
+        other => panic!("uninstalled provider must not create a preparation plan: {other:?}"),
+    }
+    let compose = autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
+        declaration_id: "compose".to_owned(),
+        branch_ids: vec!["note".to_owned()],
+        capability: autov_contracts::capability::CapabilityId::MediaCompose,
+        parameters: autov_contracts::plan::NodeParameters::MediaCompose {
+            spec: autov_contracts::capability::MediaEncodeSpec {
+                first_frame: 0,
+                frame_count: 1,
+                fps: Fps::new(30, 1)?,
+                width: 320,
+                height: 180,
+                video_codec: "libopenh264".to_owned(),
+                output_media_type: "video/mp4".to_owned(),
+                mux_timing: None,
+                video_encoder_selection: None,
+            },
+        },
+        provider: autov_core::plan_support::default_provider_builds()
+            .get(autov_core::plan_support::FFMPEG_PROVIDER_ID)
+            .cloned()
+            .ok_or("ffmpeg provider build must exist")?,
+        output_contract: autov_contracts::plan::OutputContract {
+            media_type: "video/mp4".to_owned(),
+            artifact_kind: autov_contracts::content::ArtifactKind::RenderedVideo,
+            width: Some(320),
+            height: Some(180),
+            fps: Some(Fps::new(30, 1)?),
+            frame_count: Some(1),
+        },
+        input_hashes: BTreeMap::new(),
+        effects: BTreeSet::from([autov_contracts::plan::EffectKind::LocalCompute]),
+    };
+    let (compose_recipe, revision_with_compose) = register_pinned_prerequisite_recipe(
+        &service,
+        &workspace,
+        &project_id,
+        &revision_with_probe,
+        "recipe.prerequisite.compose",
+        compose,
+        "pin-compose-prerequisite",
+        3_000,
+    )?;
+    let compiled = match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            revision_id: revision_with_compose.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::RevisionPrerequisites(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("compile non-MediaProbe prerequisites failed: {other:?}"),
+    };
+    let compose_compiled = compiled
+        .recipes
+        .iter()
+        .find(|recipe| recipe.recipe_id == compose_recipe.recipe_id)
+        .ok_or("non-MediaProbe recipe must compile its declarations")?;
+    let compose_node = compose_compiled
+        .nodes
+        .first()
+        .ok_or("non-MediaProbe node missing")?;
+    assert!(!compose_node.pure_compute);
+    let compose_plan_request = autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id,
+        revision_id: revision_with_compose,
+        rules_version: "rules-1".to_owned(),
+        budget_units: 100,
+        recipe_id: compose_recipe.recipe_id.clone(),
+        recipe_version: compose_recipe.version.clone(),
+        node_id: compose_node.node_id.clone(),
+    };
+    match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        compose_plan_request,
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::UnsupportedCapability),
+        other => panic!("non-MediaProbe node must not create a preparation plan: {other:?}"),
+    }
+    Ok(())
+}
+
+fn register_pinned_prerequisite_recipe(
+    service: &HostService,
+    workspace: &TestDir,
+    project_id: &ProjectId,
+    base_revision: &RevisionId,
+    recipe_id: &str,
+    declaration: autov_contracts::prerequisite::RecipePrerequisiteDeclaration,
+    pin_key: &str,
+    now_ms: i64,
+) -> Result<(autov_contracts::recipe::RecipeManifest, RevisionId), Box<dyn std::error::Error>> {
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: recipe_id.to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Prerequisite rejection recipe".to_owned(),
+        summary: "Recipe used to test prerequisite plan rejection".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: Vec::new(),
+        scenes: Vec::new(),
+        optional_branches: vec![autov_contracts::recipe::RecipeOptionalBranch {
+            branch_id: "note".to_owned(),
+            description: "Reviewed note branch".to_owned(),
+            kind: autov_contracts::recipe::RecipeBranchKind::Note,
+        }],
+        prerequisites: vec![declaration],
+    };
+    let recipe_path = workspace.path.join(format!("{recipe_id}.json"));
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: format!("review:{recipe_id}@1"),
+        }),
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(_)) => {}
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("register prerequisite rejection recipe failed: {other:?}"),
+    }
+    let upgraded = {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        autov_core::pack_documents::upgrade_pack_document(
+            &mut uow,
+            &autov_contracts::pack_document::UpgradePackRequest {
+                project_id: project_id.clone(),
+                base_revision_id: base_revision.clone(),
+                idempotency_key: pin_key.to_owned(),
+                kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+                pack_id: PackId::new(recipe_id)?,
+                to_version: recipe.version.clone(),
+                actor: "test".to_owned(),
+            },
+            now_ms,
+        )?
+    };
+    Ok((recipe, upgraded.revision_id))
+}
