@@ -7,15 +7,19 @@
 //! and effects. Side-effecting or indistinguishable declarations are executed
 //! separately. No cache state participates in the decision or the hash.
 
+use crate::transaction::within_transaction;
 use autov_contracts::canonical::canonical_hash;
 use autov_contracts::capability::CapabilityId;
 use autov_contracts::content::ContentHash;
-use autov_contracts::error::{CoreError, CoreResult};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, ProjectId, WorkspaceId};
+use autov_contracts::pack_document::PackDocumentKind;
 use autov_contracts::plan::EffectKind;
+use autov_contracts::ports::UnitOfWork;
 use autov_contracts::prerequisite::{
     CompiledRecipePrerequisiteNode, CompiledRecipePrerequisites, RecipePrerequisiteDeclaration,
-    RecipePrerequisiteShareRequest, RECIPE_PREREQUISITE_SCHEMA_VERSION,
+    RecipePrerequisiteShareRequest, RevisionPrerequisiteRequest, RevisionPrerequisites,
+    RECIPE_PREREQUISITE_SCHEMA_VERSION,
 };
 use autov_contracts::recipe::RecipeManifest;
 use std::collections::{BTreeMap, BTreeSet};
@@ -128,6 +132,91 @@ pub fn recipe_prerequisite_share_request(
     };
     request.validate()?;
     Ok(Some(request))
+}
+
+/// Compiles the prerequisite declarations of every Recipe document pinned by a
+/// fixed Revision. The pin must still match the registered trusted document;
+/// a dangling or tampered pin is rejected. Revisions without Recipe pins yield
+/// an empty list.
+pub fn compile_revision_prerequisites(
+    uow: &mut dyn UnitOfWork,
+    request: &RevisionPrerequisiteRequest,
+) -> CoreResult<RevisionPrerequisites> {
+    request.validate()?;
+    within_transaction(uow, |repositories| {
+        let project = repositories
+            .projects()
+            .get_project(&request.project_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "project {} was not found",
+                    request.project_id.as_str()
+                ))
+            })?;
+        if project.workspace_id != request.workspace_id {
+            return Err(CoreError::new(
+                ErrorCode::WorkspaceMismatch,
+                "revision prerequisite request targets a different workspace",
+            ));
+        }
+        let revision = repositories
+            .revisions()
+            .get_revision(&request.revision_id)?
+            .ok_or_else(|| {
+                CoreError::not_found(format!(
+                    "revision {} was not found",
+                    request.revision_id.as_str()
+                ))
+            })?;
+        if revision.project_id != request.project_id {
+            return Err(CoreError::validation(
+                "revision prerequisite request revision belongs to a different project",
+            ));
+        }
+        let mut recipes = Vec::new();
+        for pin in revision
+            .pack_document_pins
+            .iter()
+            .filter(|pin| pin.kind == PackDocumentKind::Recipe)
+        {
+            let document = repositories
+                .content()
+                .get_pack_document(PackDocumentKind::Recipe, &pin.pack_id, &pin.version)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!(
+                        "pinned recipe {} {} was not found",
+                        pin.pack_id.as_str(),
+                        pin.version
+                    ))
+                })?;
+            if !pin.matches(&document) {
+                return Err(CoreError::validation(format!(
+                    "pinned recipe {} {} does not match the registered document",
+                    pin.pack_id.as_str(),
+                    pin.version
+                )));
+            }
+            let manifest = document.recipe_manifest()?;
+            let Some(share_request) = recipe_prerequisite_share_request(
+                request.workspace_id.clone(),
+                request.project_id.clone(),
+                &manifest,
+                document.content_hash.clone(),
+                &request.rules_version,
+                request.budget_units,
+            )?
+            else {
+                continue;
+            };
+            recipes.push(compile_recipe_prerequisites(&share_request)?);
+        }
+        let result = RevisionPrerequisites {
+            revision_id: revision.revision_id,
+            recipes,
+        };
+        result.validate()?;
+        Ok(result)
+    })
 }
 
 fn is_pure_compute(declaration: &RecipePrerequisiteDeclaration) -> bool {

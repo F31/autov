@@ -8439,3 +8439,130 @@ fn capability_disclosure_l1_lists_reviewed_recipe_slots_and_gaps(
     assert!(missing.slots.is_empty());
     Ok(())
 }
+
+#[test]
+fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("revision-prerequisite-pin")?;
+    let service = service(&workspace);
+    let declaration =
+        |id: &str, branch: &str| -> autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
+            autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
+                declaration_id: id.to_owned(),
+                branch_ids: vec![branch.to_owned()],
+                capability: autov_contracts::capability::CapabilityId::MediaProbe,
+                parameters: autov_contracts::plan::NodeParameters::MediaProbe {
+                    request: autov_contracts::capability::MediaProbeRequest {
+                        source: autov_contracts::capability::FileSource {
+                            path: "lesson.mp4".to_owned(),
+                            content_hash: ContentHash::from_bytes(b"lesson-source"),
+                            byte_len: 1024,
+                        },
+                    },
+                },
+                provider: autov_contracts::capability::ProviderBuild {
+                    provider_id: "ffmpeg-media".to_owned(),
+                    version: "1".to_owned(),
+                    build_hash: ContentHash::from_bytes(b"ffmpeg-build"),
+                },
+                output_contract: autov_contracts::plan::OutputContract {
+                    media_type: "application/json".to_owned(),
+                    artifact_kind: autov_contracts::content::ArtifactKind::MediaProbe,
+                    width: None,
+                    height: None,
+                    fps: None,
+                    frame_count: None,
+                },
+                input_hashes: BTreeMap::from([(
+                    "source".to_owned(),
+                    ContentHash::from_bytes(b"lesson-source"),
+                )]),
+                effects: BTreeSet::from([autov_contracts::plan::EffectKind::LocalCompute]),
+            }
+        };
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.prerequisite.pinned".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Pinned prerequisite recipe".to_owned(),
+        summary: "Recipe pins shared reviewed prerequisites".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: Vec::new(),
+        scenes: Vec::new(),
+        optional_branches: vec![
+            autov_contracts::recipe::RecipeOptionalBranch {
+                branch_id: "existing-narration".to_owned(),
+                description: "Reuse adopted narration".to_owned(),
+                kind: autov_contracts::recipe::RecipeBranchKind::Note,
+            },
+            autov_contracts::recipe::RecipeOptionalBranch {
+                branch_id: "note".to_owned(),
+                description: "Add a note branch".to_owned(),
+                kind: autov_contracts::recipe::RecipeBranchKind::Note,
+            },
+        ],
+        prerequisites: vec![
+            declaration("d1", "existing-narration"),
+            declaration("d2", "note"),
+        ],
+    };
+    let recipe_path = workspace.path.join("pinned-recipe.json");
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    let registered = match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: "review:pinned-recipe@1".to_owned(),
+        }),
+        Some(std::path::Path::new(&std::env::current_exe()?)),
+    ) {
+        HostResponse::PackDocument(Some(document)) => document,
+        other => panic!("register pinned recipe failed: {other:?}"),
+    };
+    let (project_id, initial_revision) = create_project(&service)?;
+    let upgraded = {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        autov_core::pack_documents::upgrade_pack_document(
+            &mut uow,
+            &autov_contracts::pack_document::UpgradePackRequest {
+                project_id: project_id.clone(),
+                base_revision_id: initial_revision,
+                idempotency_key: "pin-recipe-prerequisite".to_owned(),
+                kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+                pack_id: PackId::new("recipe.prerequisite.pinned")?,
+                to_version: "1.0.0".to_owned(),
+                actor: "test".to_owned(),
+            },
+            2_000,
+        )?
+    };
+    let result = match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id,
+            revision_id: upgraded.revision_id.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::RevisionPrerequisites(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("compile revision prerequisites failed: {other:?}"),
+    };
+    assert_eq!(result.revision_id, upgraded.revision_id);
+    assert_eq!(result.recipes.len(), 1);
+    let compiled = &result.recipes[0];
+    assert_eq!(compiled.recipe_id, recipe.recipe_id);
+    assert_eq!(compiled.recipe_version, recipe.version);
+    assert_eq!(compiled.recipe_hash, registered.content_hash);
+    assert_eq!(compiled.nodes.len(), 1);
+    let node = &compiled.nodes[0];
+    assert!(node.shared);
+    assert!(node.pure_compute);
+    assert_eq!(node.required_by, ["existing-narration", "note"]);
+    assert_eq!(node.source_declaration_ids, ["d1", "d2"]);
+    assert_eq!(compiled.merged_declaration_count, 1);
+    Ok(())
+}

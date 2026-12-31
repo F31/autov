@@ -1600,6 +1600,14 @@ impl HostService {
                     )?,
                 ))
             }
+            HostRequest::CompileRevisionPrerequisites(request) => {
+                let mut uow = self.open_uow()?;
+                Ok(HostResponse::RevisionPrerequisites(
+                    autov_core::prerequisite_compiler::compile_revision_prerequisites(
+                        &mut uow, &request,
+                    )?,
+                ))
+            }
             HostRequest::GetJobObservation(request) => {
                 let mut uow = self.open_uow()?;
                 Ok(HostResponse::JobObservation(

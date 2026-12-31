@@ -9,7 +9,7 @@
 use crate::capability::{CapabilityId, ProviderBuild};
 use crate::content::ContentHash;
 use crate::error::{CoreError, CoreResult};
-use crate::ids::{NodeId, ProjectId, WorkspaceId};
+use crate::ids::{NodeId, ProjectId, RevisionId, WorkspaceId};
 use crate::plan::{EffectKind, NodeParameters, OutputContract};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -203,6 +203,51 @@ impl CompiledRecipePrerequisites {
                     "compiled prerequisite capability must match its node parameters",
                 ));
             }
+        }
+        Ok(())
+    }
+}
+
+/// Read-only request to compile the reviewed prerequisite declarations pinned
+/// by one fixed Revision. The permission domain and fixed rules/budget come
+/// from the caller and are not inferred from cached or observed state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevisionPrerequisiteRequest {
+    pub workspace_id: WorkspaceId,
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub rules_version: String,
+    pub budget_units: u64,
+}
+
+impl RevisionPrerequisiteRequest {
+    pub fn validate(&self) -> CoreResult<()> {
+        if self.rules_version.trim().is_empty() || self.rules_version.len() > 256 {
+            return Err(CoreError::validation(
+                "revision prerequisite rules version must be a non-empty bounded string",
+            ));
+        }
+        if self.budget_units == 0 {
+            return Err(CoreError::validation(
+                "revision prerequisite compilation requires a positive budget",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevisionPrerequisites {
+    pub revision_id: RevisionId,
+    pub recipes: Vec<CompiledRecipePrerequisites>,
+}
+
+impl RevisionPrerequisites {
+    pub fn validate(&self) -> CoreResult<()> {
+        for recipe in &self.recipes {
+            recipe.validate()?;
         }
         Ok(())
     }
