@@ -1,0 +1,200 @@
+param(
+    [string]$PackageDir = "dist\autov-0.1.0-x86_64-pc-windows-msvc",
+    [string]$SourcePath = "examples\golden-b\lesson.mp4"
+)
+
+$ErrorActionPreference = "Stop"
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repoRoot = Split-Path -Parent $scriptDir
+$stage = (Resolve-Path -LiteralPath (Join-Path $repoRoot $PackageDir)).Path
+$source = (Resolve-Path -LiteralPath (Join-Path $repoRoot $SourcePath)).Path
+$zipPath = "$stage.zip"
+$root = Join-Path $env:TEMP ("autov-resource-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+$installDir = Join-Path $root "install"
+$workspace = Join-Path $root "workspace"
+$logs = Join-Path $root "logs"
+New-Item -ItemType Directory -Path $workspace -Force | Out-Null
+New-Item -ItemType Directory -Path $logs -Force | Out-Null
+
+$stageFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
+$stageBytes = [long](($stageFiles | Measure-Object Length -Sum).Sum)
+
+& (Join-Path $stage "install.ps1") -InstallDir $installDir 2>&1 | Out-Null
+$installedFiles = @(Get-ChildItem -LiteralPath $installDir -Recurse -File)
+$installedBytes = [long](($installedFiles | Measure-Object Length -Sum).Sum)
+
+$cli = Join-Path $installDir "autov.exe"
+$env:AUTOV_WORKER = Join-Path $installDir "autov-worker.exe"
+$env:AUTOV_FFMPEG = (Get-Command ffmpeg).Source
+$env:AUTOV_FFPROBE = (Get-Command ffprobe).Source
+$env:AUTOV_WORKSPACE = $workspace
+
+function Get-StageProcs {
+    Get-Process -Name "autov", "autov-core-host", "autov-worker" -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Path -and $_.Path.StartsWith($installDir, [System.StringComparison]::OrdinalIgnoreCase)
+        }
+}
+
+function Invoke-Measured {
+    param([string]$Name, [string[]]$Arguments)
+    $outFile = Join-Path $logs "$Name.out.txt"
+    $errFile = Join-Path $logs "$Name.err.txt"
+    $peak = @{ cli = 0.0; cliPrivate = 0.0; host = 0.0; hostPrivate = 0.0; worker = 0.0; workerPrivate = 0.0 }
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $process = Start-Process -FilePath $cli -ArgumentList $Arguments -PassThru `
+        -RedirectStandardOutput $outFile -RedirectStandardError $errFile -WindowStyle Hidden
+    $null = $process.Handle
+    while (-not $process.HasExited) {
+        try {
+            foreach ($candidate in @(Get-StageProcs)) {
+                $wsBytes = [double]$candidate.WorkingSet64
+                $privateBytes = [double]$candidate.PrivateMemorySize64
+                if ($candidate.Id -eq $process.Id) {
+                    if ($wsBytes -gt $peak.cli) { $peak.cli = $wsBytes }
+                    if ($privateBytes -gt $peak.cliPrivate) { $peak.cliPrivate = $privateBytes }
+                } elseif ($candidate.ProcessName -eq "autov-worker") {
+                    if ($wsBytes -gt $peak.worker) { $peak.worker = $wsBytes }
+                    if ($privateBytes -gt $peak.workerPrivate) { $peak.workerPrivate = $privateBytes }
+                } else {
+                    if ($wsBytes -gt $peak.host) { $peak.host = $wsBytes }
+                    if ($privateBytes -gt $peak.hostPrivate) { $peak.hostPrivate = $privateBytes }
+                }
+            }
+        } catch {
+        }
+        Start-Sleep -Milliseconds 15
+    }
+    $watch.Stop()
+    $process.WaitForExit()
+    [pscustomobject]@{
+        name = $Name
+        exit_code = $process.ExitCode
+        elapsed_ms = $watch.ElapsedMilliseconds
+        cli_peak_ws_mb = [math]::Round($peak.cli / 1MB, 2)
+        cli_peak_private_mb = [math]::Round($peak.cliPrivate / 1MB, 2)
+        host_peak_ws_mb = [math]::Round($peak.host / 1MB, 2)
+        host_peak_private_mb = [math]::Round($peak.hostPrivate / 1MB, 2)
+        worker_peak_ws_mb = [math]::Round($peak.worker / 1MB, 2)
+        worker_peak_private_mb = [math]::Round($peak.workerPrivate / 1MB, 2)
+        out_file = $outFile
+    }
+}
+
+function Get-IdleHostSample {
+    param([string]$Label)
+    $hostProc = Get-StageProcs | Where-Object { $_.ProcessName -eq "autov-core-host" } | Select-Object -First 1
+    if ($null -eq $hostProc) {
+        return [pscustomobject]@{ label = $Label; host_id = $null; host_ws_mb = $null; host_private_mb = $null }
+    }
+    [pscustomobject]@{
+        label = $Label
+        host_id = $hostProc.Id
+        host_ws_mb = [math]::Round($hostProc.WorkingSet64 / 1MB, 2)
+        host_private_mb = [math]::Round($hostProc.PrivateMemorySize64 / 1MB, 2)
+    }
+}
+
+$fresh = Invoke-Measured -Name "fresh-info" -Arguments @("--workspace", $workspace, "info")
+$wsAfterFresh = @(Get-ChildItem -LiteralPath $workspace -Recurse -File)
+$freshWorkspaceBytes = [long](($wsAfterFresh | Measure-Object Length -Sum).Sum)
+$idleAfterFresh = Get-IdleHostSample -Label "idle-after-fresh"
+
+$warmOne = Invoke-Measured -Name "warm-info-1" -Arguments @("--workspace", $workspace, "info")
+$warmTwo = Invoke-Measured -Name "warm-info-2" -Arguments @("--workspace", $workspace, "info")
+$warmThree = Invoke-Measured -Name "warm-info-3" -Arguments @("--workspace", $workspace, "info")
+
+$idleSamples = @()
+for ($index = 0; $index -lt 3; $index += 1) {
+    Start-Sleep -Seconds 1
+    $idleSamples += Get-IdleHostSample -Label "idle-$index"
+}
+
+$hostProcs = @(Get-StageProcs | Where-Object { $_.ProcessName -eq "autov-core-host" })
+foreach ($hostProc in $hostProcs) {
+    Stop-Process -Id $hostProc.Id -Force -ErrorAction SilentlyContinue
+}
+Start-Sleep -Milliseconds 800
+$restart = Invoke-Measured -Name "restart-info" -Arguments @("--workspace", $workspace, "info")
+$idleAfterRestart = Get-IdleHostSample -Label "idle-after-restart"
+
+$probe = Invoke-Measured -Name "probe" -Arguments @("--workspace", $workspace, "probe", "--source", $source)
+$wsAfterProbe = @(Get-ChildItem -LiteralPath $workspace -Recurse -File)
+$probeWorkspaceBytes = [long](($wsAfterProbe | Measure-Object Length -Sum).Sum)
+
+Start-Sleep -Seconds 2
+$idleAfterProbe = Get-IdleHostSample -Label "idle-after-probe"
+
+$hostProcsToStop = @(Get-StageProcs | Where-Object { $_.ProcessName -eq "autov-core-host" })
+foreach ($hostProc in $hostProcsToStop) {
+    Stop-Process -Id $hostProc.Id -Force -ErrorAction SilentlyContinue
+}
+Start-Sleep -Milliseconds 500
+
+$probeStdout = Get-Content -LiteralPath $probe.out_file -Raw -ErrorAction SilentlyContinue
+$probeStderr = Get-Content -LiteralPath (Join-Path $logs "probe.err.txt") -Raw -ErrorAction SilentlyContinue
+$freshStdout = Get-Content -LiteralPath $fresh.out_file -Raw -ErrorAction SilentlyContinue
+
+$manifest = Get-Content -LiteralPath (Join-Path $stage "manifest.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+$zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$ffmpegPath = (Get-Command ffmpeg).Source
+$ffprobePath = (Get-Command ffprobe).Source
+$ffmpegVersion = (& ffmpeg -version 2>&1 | Select-Object -First 1)
+$ffmpegDir = Split-Path -Parent $ffmpegPath
+$ffmpegDirBytes = [long](@(Get-ChildItem -LiteralPath $ffmpegDir -File) | Measure-Object Length -Sum).Sum
+$webview2Version = $null
+try {
+    $webview2Version = (Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction Stop).pv
+} catch {
+}
+
+$result = [pscustomobject]@{
+    generated_at = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
+    package = [pscustomobject]@{
+        zip_bytes = (Get-Item -LiteralPath $zipPath).Length
+        zip_sha256 = $zipHash
+        extracted_files = $stageFiles.Count
+        extracted_bytes = $stageBytes
+        manifest_git_commit = $manifest.git_commit
+        manifest_git_tracked_dirty = $manifest.git_tracked_dirty
+        binary_files = @($stageFiles | Where-Object { $_.Directory.Name -eq "bin" -and $_.Extension -eq ".exe" }).Count
+    }
+    installed = [pscustomobject]@{
+        files = $installedFiles.Count
+        bytes = $installedBytes
+        include = @($installedFiles | ForEach-Object {
+            [pscustomobject]@{ relative = $_.FullName.Substring($installDir.Length + 1); bytes = $_.Length }
+        })
+    }
+    executable_sizes = @($installedFiles | Where-Object { $_.Extension -eq ".exe" } | Sort-Object Name | ForEach-Object {
+        [pscustomobject]@{ name = $_.Name; bytes = $_.Length }
+    })
+    external_runtime = [pscustomobject]@{
+        ffmpeg_path = $ffmpegPath
+        ffmpeg_bytes = (Get-Item -LiteralPath $ffmpegPath).Length
+        ffprobe_path = $ffprobePath
+        ffprobe_bytes = (Get-Item -LiteralPath $ffprobePath).Length
+        ffmpeg_version = $ffmpegVersion
+        ffmpeg_directory_bytes = $ffmpegDirBytes
+        webview2_installed_version = $webview2Version
+        bundled = $false
+    }
+    workspace_after_fresh = [pscustomobject]@{ files = $wsAfterFresh.Count; bytes = $freshWorkspaceBytes }
+    workspace_after_probe = [pscustomobject]@{ files = $wsAfterProbe.Count; bytes = $probeWorkspaceBytes }
+    fresh_info = $fresh
+    warm_info_1 = $warmOne
+    warm_info_2 = $warmTwo
+    warm_info_3 = $warmThree
+    restart_info = $restart
+    probe = $probe
+    idle_after_fresh = $idleAfterFresh
+    idle_samples = $idleSamples
+    idle_after_restart = $idleAfterRestart
+    idle_after_probe = $idleAfterProbe
+    probe_stdout_head = ($probeStdout -split "`n" | Select-Object -First 12) -join "`n"
+    probe_stderr = $probeStderr
+    fresh_stdout_head = ($freshStdout -split "`n" | Select-Object -First 12) -join "`n"
+}
+
+$result | ConvertTo-Json -Depth 8
+Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
