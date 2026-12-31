@@ -237,6 +237,46 @@ impl RevisionPrerequisiteRequest {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevisionPrerequisitePlanRequest {
+    pub workspace_id: WorkspaceId,
+    pub project_id: ProjectId,
+    pub revision_id: RevisionId,
+    pub rules_version: String,
+    pub budget_units: u64,
+    pub recipe_id: String,
+    pub recipe_version: String,
+    pub node_id: NodeId,
+}
+
+impl RevisionPrerequisitePlanRequest {
+    pub fn revision_request(&self) -> RevisionPrerequisiteRequest {
+        RevisionPrerequisiteRequest {
+            workspace_id: self.workspace_id.clone(),
+            project_id: self.project_id.clone(),
+            revision_id: self.revision_id.clone(),
+            rules_version: self.rules_version.clone(),
+            budget_units: self.budget_units,
+        }
+    }
+
+    pub fn validate(&self) -> CoreResult<()> {
+        self.revision_request().validate()?;
+        for (label, value) in [
+            ("recipe_id", self.recipe_id.as_str()),
+            ("recipe_version", self.recipe_version.as_str()),
+        ] {
+            if value.trim().is_empty() || value.len() > 256 {
+                return Err(CoreError::validation(format!(
+                    "revision prerequisite plan {label} must be a non-empty bounded string"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RevisionPrerequisites {

@@ -14,15 +14,23 @@ use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, ProjectId, WorkspaceId};
 use autov_contracts::pack_document::PackDocumentKind;
-use autov_contracts::plan::EffectKind;
+use autov_contracts::plan::{
+    EffectKind, GraphNode, InputRef, MediaGraph, NodeParameters, PlanBody, PlanContract,
+    PlanEnvelope, PlanPurpose, PlanScope, PreparationKind, PreparationSpec, ResourceLimits,
+    PLAN_SCHEMA_VERSION,
+};
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::prerequisite::{
     CompiledRecipePrerequisiteNode, CompiledRecipePrerequisites, RecipePrerequisiteDeclaration,
-    RecipePrerequisiteShareRequest, RevisionPrerequisiteRequest, RevisionPrerequisites,
-    RECIPE_PREREQUISITE_SCHEMA_VERSION,
+    RecipePrerequisiteShareRequest, RevisionPrerequisitePlanRequest, RevisionPrerequisiteRequest,
+    RevisionPrerequisites, RECIPE_PREREQUISITE_SCHEMA_VERSION,
 };
 use autov_contracts::recipe::RecipeManifest;
 use std::collections::{BTreeMap, BTreeSet};
+
+use crate::plan_support::{
+    capability_snapshot, default_provider_builds, provider_binding, M0_RULE_VERSION,
+};
 
 pub fn compile_recipe_prerequisites(
     request: &RecipePrerequisiteShareRequest,
@@ -217,6 +225,139 @@ pub fn compile_revision_prerequisites(
         result.validate()?;
         Ok(result)
     })
+}
+
+/// Compiles one pinned shared prerequisite node into a real Preparation
+/// PlanContract and stores it through the normal plan repository. Only pure
+/// media.probe nodes can be the single final node of this M0 preparation plan.
+pub fn create_revision_prerequisite_plan(
+    uow: &mut dyn UnitOfWork,
+    request: &RevisionPrerequisitePlanRequest,
+) -> CoreResult<PlanEnvelope> {
+    request.validate()?;
+    let prerequisites = compile_revision_prerequisites(uow, &request.revision_request())?;
+    let recipe = prerequisites
+        .recipes
+        .iter()
+        .find(|recipe| {
+            recipe.recipe_id == request.recipe_id && recipe.recipe_version == request.recipe_version
+        })
+        .ok_or_else(|| {
+            CoreError::not_found(format!(
+                "pinned recipe {} {} has no compiled prerequisites",
+                request.recipe_id, request.recipe_version
+            ))
+        })?;
+    let node = recipe
+        .nodes
+        .iter()
+        .find(|node| node.node_id == request.node_id)
+        .ok_or_else(|| {
+            CoreError::not_found(format!(
+                "recipe prerequisite node {} was not found",
+                request.node_id.as_str()
+            ))
+        })?;
+    let contract = compile_prerequisite_preparation_contract(request, node)?;
+    crate::plan::create_plan(uow, contract)
+}
+
+fn compile_prerequisite_preparation_contract(
+    request: &RevisionPrerequisitePlanRequest,
+    node: &CompiledRecipePrerequisiteNode,
+) -> CoreResult<PlanContract> {
+    if !node.pure_compute || node.capability != CapabilityId::MediaProbe {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "shared prerequisite preparation currently supports pure media.probe nodes only",
+        ));
+    }
+    let NodeParameters::MediaProbe { request: probe } = &node.parameters else {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedOperation,
+            "pure media.probe prerequisite requires media probe parameters",
+        ));
+    };
+    if !node
+        .input_hashes
+        .values()
+        .any(|hash| hash == &probe.source.content_hash)
+    {
+        return Err(CoreError::validation(
+            "media.probe prerequisite input hashes must include the declared source hash",
+        ));
+    }
+    let provider_builds = default_provider_builds();
+    let installed = provider_builds
+        .get(&node.provider.provider_id)
+        .ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::UnsupportedCapability,
+                format!(
+                    "prerequisite provider {} is not installed",
+                    node.provider.provider_id
+                ),
+            )
+        })?;
+    if installed != &node.provider {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "prerequisite provider implementation does not match the installed build",
+        ));
+    }
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node.node_id.clone(),
+        provider_binding(
+            node.capability,
+            &node.provider.provider_id,
+            &provider_builds,
+        )?,
+    );
+    let snapshot = capability_snapshot(&provider_builds)?;
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Project {
+            workspace_id: request.workspace_id.clone(),
+            project_id: request.project_id.clone(),
+        },
+        purpose: PlanPurpose::Prepare,
+        body: PlanBody::Preparation(PreparationSpec {
+            preparation_kind: PreparationKind::Generic,
+            input_refs: vec![InputRef::File(probe.source.clone())],
+            candidate_output_contract: node.output_contract.clone(),
+            adoption_target_base_revision: Some(request.revision_id.clone()),
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph: MediaGraph {
+            nodes: vec![GraphNode {
+                node_id: node.node_id.clone(),
+                capability: node.capability,
+                parameters: node.parameters.clone(),
+                output_contract: node.output_contract.clone(),
+            }],
+            edges: Vec::new(),
+        },
+        node_bindings,
+        fallback_allowlist: Vec::new(),
+        input_asset_hashes: node.input_hashes.clone(),
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([EffectKind::LocalCompute]),
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 1024,
+            disk_mb: 4096,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
 }
 
 fn is_pure_compute(declaration: &RecipePrerequisiteDeclaration) -> bool {

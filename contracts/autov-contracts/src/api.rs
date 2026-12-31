@@ -535,6 +535,7 @@ pub enum HostRequest {
     ResolveComponentSemanticTarget(crate::semantic::ResolveComponentSemanticTargetRequest),
     CompareComponentSemanticVersions(crate::semantic::CompareComponentSemanticVersionsRequest),
     CompileRevisionPrerequisites(crate::prerequisite::RevisionPrerequisiteRequest),
+    CreateRevisionPrerequisitePlan(crate::prerequisite::RevisionPrerequisitePlanRequest),
     GetJobObservation(crate::observation::JobObservationRequest),
     GetAcceptanceObservation(crate::observation::AcceptanceObservationRequest),
     GetImportObservation(crate::observation::ImportObservationRequest),

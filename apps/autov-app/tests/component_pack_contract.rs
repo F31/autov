@@ -8445,6 +8445,10 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let workspace = TestDir::new("revision-prerequisite-pin")?;
     let service = service(&workspace);
+    let ffmpeg_provider = autov_core::plan_support::default_provider_builds()
+        .get(autov_core::plan_support::FFMPEG_PROVIDER_ID)
+        .cloned()
+        .ok_or("ffmpeg provider build must exist")?;
     let declaration =
         |id: &str, branch: &str| -> autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
             autov_contracts::prerequisite::RecipePrerequisiteDeclaration {
@@ -8460,11 +8464,7 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
                         },
                     },
                 },
-                provider: autov_contracts::capability::ProviderBuild {
-                    provider_id: "ffmpeg-media".to_owned(),
-                    version: "1".to_owned(),
-                    build_hash: ContentHash::from_bytes(b"ffmpeg-build"),
-                },
+                provider: ffmpeg_provider.clone(),
                 output_contract: autov_contracts::plan::OutputContract {
                     media_type: "application/json".to_owned(),
                     artifact_kind: autov_contracts::content::ArtifactKind::MediaProbe,
@@ -8541,7 +8541,7 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
     let result = match service.handle(HostRequest::CompileRevisionPrerequisites(
         autov_contracts::prerequisite::RevisionPrerequisiteRequest {
             workspace_id: WorkspaceId::default_workspace()?,
-            project_id,
+            project_id: project_id.clone(),
             revision_id: upgraded.revision_id.clone(),
             rules_version: "rules-1".to_owned(),
             budget_units: 100,
@@ -8564,5 +8564,78 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
     assert_eq!(node.required_by, ["existing-narration", "note"]);
     assert_eq!(node.source_declaration_ids, ["d1", "d2"]);
     assert_eq!(compiled.merged_declaration_count, 1);
+    let plan_request = autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        revision_id: upgraded.revision_id.clone(),
+        rules_version: "rules-1".to_owned(),
+        budget_units: 100,
+        recipe_id: recipe.recipe_id.clone(),
+        recipe_version: recipe.version.clone(),
+        node_id: node.node_id.clone(),
+    };
+    let plan = match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        plan_request.clone(),
+    )) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("create revision prerequisite plan failed: {other:?}"),
+    };
+    assert_eq!(
+        plan.contract.purpose,
+        autov_contracts::plan::PlanPurpose::Prepare
+    );
+    assert_eq!(
+        plan.contract.scope,
+        autov_contracts::plan::PlanScope::Project {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+        }
+    );
+    match &plan.contract.body {
+        autov_contracts::plan::PlanBody::Preparation(spec) => {
+            assert_eq!(
+                spec.preparation_kind,
+                autov_contracts::plan::PreparationKind::Generic
+            );
+            assert_eq!(
+                spec.adoption_target_base_revision,
+                Some(upgraded.revision_id.clone())
+            );
+            assert_eq!(
+                spec.input_refs,
+                vec![autov_contracts::plan::InputRef::File(
+                    autov_contracts::capability::FileSource {
+                        path: "lesson.mp4".to_owned(),
+                        content_hash: ContentHash::from_bytes(b"lesson-source"),
+                        byte_len: 1024,
+                    }
+                )]
+            );
+            assert_eq!(spec.candidate_output_contract, node.output_contract);
+        }
+        other => panic!("prerequisite plan must have a Preparation body: {other:?}"),
+    }
+    assert_eq!(plan.contract.graph.nodes.len(), 1);
+    assert_eq!(plan.contract.graph.nodes[0].node_id, node.node_id);
+    assert_eq!(plan.contract.graph.nodes[0].capability, node.capability);
+    assert_eq!(plan.contract.graph.nodes[0].parameters, node.parameters);
+    assert_eq!(
+        plan.contract.graph.nodes[0].output_contract,
+        node.output_contract
+    );
+    assert!(plan
+        .contract
+        .effects
+        .contains(&autov_contracts::plan::EffectKind::LocalCompute));
+    assert_eq!(plan.contract.input_asset_hashes, node.input_hashes);
+    let replay = match service.handle(HostRequest::CreateRevisionPrerequisitePlan(plan_request)) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("replay revision prerequisite plan failed: {other:?}"),
+    };
+    assert_eq!(replay.plan_id, plan.plan_id);
+    assert_eq!(replay.canonical_plan_hash, plan.canonical_plan_hash);
+    assert_eq!(replay.contract, plan.contract);
     Ok(())
 }
