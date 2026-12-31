@@ -2,7 +2,7 @@ use autov_app::files::font_resource;
 use autov_app::service::HostService;
 use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
-use autov_contracts::agent_run::{AgentRunLimits, AgentRunMode, AgentRunRecord};
+use autov_contracts::agent_run::{AgentRunLimits, AgentRunMode, AgentRunRecord, AgentRunStatus};
 use autov_contracts::api::{
     CreateProductionPlanRequest, HostRequest, HostResponse, StartJobRequest,
 };
@@ -746,5 +746,194 @@ fn agent_recipe_plan_user_edit_and_gap_rejection_render_real_mp4(
                     if feature == "2d"
             ))
         ));
+    Ok(())
+}
+
+#[test]
+fn agent_run_interrupt_preserves_authorized_real_render_job(
+) -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return Ok(());
+    }
+    let font_path = std::env::var_os("AUTOV_FONT_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:/Windows/Fonts/NotoSansSC-VF.ttf"));
+    if !font_path.is_file() {
+        eprintln!("not_run: Noto Sans SC font is not available");
+        return Ok(());
+    }
+    std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    let workspace = TestDir::new("agent-interrupt-real-job")?;
+    let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker =
+        Arc::new(WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)));
+    let providers = Arc::new(worker_providers(worker));
+    let service = HostService::new_with_worker_heartbeats(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace()?,
+        1,
+        providers,
+        heartbeats,
+    )
+    .with_trusted_approver(Some(trusted_client()?));
+    service.recover_on_start()?;
+    let pack = real_pack_manifest()?;
+    register_pack(&service, &workspace, &pack)?;
+    let pin = RecipeComponentPin {
+        pack_id: pack.pack_id.clone(),
+        version: pack.version.clone(),
+        component_id: "title-card".to_owned(),
+    };
+    let recipe = RecipeManifest {
+        schema_version: RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.real.interrupt".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Interrupt recipe".to_owned(),
+        summary: "Reviewed recipe used for agent interrupt evidence".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![pin.clone()],
+        scenes: vec![RecipeScene {
+            scene_key: "intro".to_owned(),
+            duration: RationalTime::from_seconds(1),
+            components: vec![pin.clone()],
+        }],
+        optional_branches: Vec::new(),
+    };
+    register_recipe(&service, &workspace, "real-interrupt.json", &recipe)?;
+    let project_id = ProjectId::new("project-real-interrupt")?;
+    let initial_revision = create_project(&service, &project_id, "Interrupt real job")?;
+    let plan = match service.handle(HostRequest::PlanRecipe(RecipePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "e2e".to_owned(),
+        base_revision_id: initial_revision.clone(),
+        scenario_tags: vec!["training".to_owned()],
+        available_inputs: vec!["script".to_owned()],
+        available_features: BTreeSet::from(["2d".to_owned()]),
+        slot_assignments: vec![RecipeSlotAssignment {
+            pack_id: pin.pack_id.clone(),
+            version: pin.version.clone(),
+            component_id: pin.component_id.clone(),
+            slot_name: "title".to_owned(),
+            value: ComponentSlotValue::Text {
+                text: "Interrupt title".to_owned(),
+            },
+        }],
+        branch_selections: Vec::new(),
+    })) {
+        HostResponse::RecipePlan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected plan recipe response: {other:?}").into()),
+    };
+    let proposal = plan
+        .proposal
+        .as_ref()
+        .ok_or("ready interrupt recipe must produce a proposal")?;
+    let adopted = match service.handle(HostRequest::AdoptProposal(AdoptProposalRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "e2e".to_owned(),
+        proposal_id: proposal.proposal.proposal_id.clone(),
+        expected_base_revision_id: initial_revision,
+        expected_input_drafts: Vec::new(),
+        idempotency_key: "real-interrupt-adopt".to_owned(),
+    })) {
+        HostResponse::ProposalAdopted(adopted) => adopted,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected adopt response: {other:?}").into()),
+    };
+    let revision = adopted
+        .revision
+        .ok_or("adopted interrupt proposal must create a revision")?;
+    let production_plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(revision.revision_id.clone()),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![font_resource("Noto Sans SC", &font_path.to_string_lossy())?],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected production plan response: {other:?}").into()),
+    };
+    let started = match service.handle(HostRequest::StartProduction(StartJobRequest {
+        plan_id: production_plan.plan_id,
+        actor: "e2e".to_owned(),
+        idempotency_key: "real-interrupt-start".to_owned(),
+        grant_ids: Vec::new(),
+    })) {
+        HostResponse::JobStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected start response: {other:?}").into()),
+    };
+    let job_id = started.job.job_id.clone();
+    let run = AgentRunRecord::new(
+        "run-real-interrupt".to_owned(),
+        project_id.clone(),
+        revision.revision_id.clone(),
+        AgentRunMode::Automatic,
+        AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 60_000,
+            max_cost_units: 1_000,
+            max_consecutive_failures: 3,
+        },
+        vec![job_id.clone()],
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run))) {
+        HostResponse::AgentRun(Some(_)) => {}
+        other => return Err(format!("create interrupt AgentRun failed: {other:?}").into()),
+    }
+    match service.handle(HostRequest::InterruptAgentRun {
+        run_id: "run-real-interrupt".to_owned(),
+    }) {
+        HostResponse::AgentRunInterrupted(outcome) => {
+            assert_eq!(outcome.run.status, AgentRunStatus::Interrupted);
+            assert_eq!(outcome.recovery.preserved_job_ids, vec![job_id.clone()]);
+            assert!(outcome.recovery.cancel_job_ids.is_empty());
+            assert!(outcome.recovery.must_reload_current_revision);
+            assert!(outcome.recovery.must_reload_authorization);
+            assert!(outcome.recovery.must_reload_job_state);
+        }
+        other => return Err(format!("interrupt real AgentRun failed: {other:?}").into()),
+    }
+    let job = wait_for_job(&service, &job_id)?;
+    if job.state != JobState::Succeeded {
+        return Err(format!(
+            "interrupted agent run must not cancel an authorized job: state={:?} reason={:?}",
+            job.state, job.terminal_reason
+        )
+        .into());
+    }
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected job result response: {other:?}").into()),
+    };
+    let video = result
+        .artifacts
+        .iter()
+        .find(|artifact| artifact.artifact.media_type == "video/mp4")
+        .ok_or("authorized render job must produce an MP4 artifact")?;
+    if video.artifact.byte_len <= 1_000 || !Path::new(&video.path).is_file() {
+        return Err("authorized render job produced no real MP4 file".into());
+    }
+    match service.handle(HostRequest::ResumeAgentRun {
+        run_id: "run-real-interrupt".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(resumed)) => {
+            assert_eq!(resumed.status, AgentRunStatus::Running);
+            assert_eq!(resumed.revision_id, revision.revision_id);
+        }
+        other => return Err(format!("resume real AgentRun failed: {other:?}").into()),
+    }
     Ok(())
 }
