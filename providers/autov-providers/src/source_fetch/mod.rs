@@ -666,6 +666,35 @@ mod tests {
     }
 
     #[test]
+    fn url_path_traversal_attempt_stays_in_content_addressed_ready_dir() {
+        let directory = TestDir::new();
+        let server = TestServer::start(png_response());
+        let provider = test_provider(
+            DestinationPolicy::fixture_loopback(&["source.test"]),
+            vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
+        );
+        let result = provider
+            .fetch(
+                &request(
+                    format!("http://source.test:{}/../../escape.png", server.port),
+                    directory.path(),
+                    1024,
+                ),
+                &CancelToken::new(),
+            )
+            .expect("URL path traversal attempt must not affect controlled output naming");
+        let output = Path::new(&result.output_path);
+        let ready_dir = directory.path().join("ready");
+        assert_eq!(output.parent(), Some(ready_dir.as_path()));
+        assert_eq!(
+            output.file_name().and_then(|name| name.to_str()),
+            Some(result.content_hash.as_str())
+        );
+        assert!(!directory.path().join("escape.png").exists());
+        assert!(!ready_dir.join("escape.png").exists());
+    }
+
+    #[test]
     fn unconfirmed_rights_are_rejected_before_network_access() {
         let directory = TestDir::new();
         let provider = test_provider(

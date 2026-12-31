@@ -191,6 +191,43 @@ fn local_image_import_registers_checked_thumbnail() {
 }
 
 #[test]
+fn local_import_output_names_are_fixed_inside_destination() {
+    let dir = TempDir::new("fixed-output-names");
+    let source_path = dir.path().join("escape.png");
+    write_png(&source_path, 32, 32);
+    let source = file_source(&source_path);
+    let destination = dir.path().join("staging");
+    let provider = LocalFileImportProvider::new(None, None);
+    let result = provider
+        .import_local(&request(source, &destination), &CancelToken::new())
+        .expect("valid image import");
+    assert_eq!(
+        Path::new(&result.output_path),
+        destination.join("original").as_path()
+    );
+    assert_eq!(
+        Path::new(&result.derivatives[0].output_path),
+        destination.join("thumbnail.png").as_path()
+    );
+    let mut names = fs::read_dir(&destination)
+        .expect("read staging")
+        .map(|entry| {
+            entry
+                .expect("staging entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect::<Vec<_>>();
+    names.sort();
+    assert_eq!(
+        names,
+        vec!["original".to_owned(), "thumbnail.png".to_owned()]
+    );
+    assert!(!dir.path().join("thumbnail.png").exists());
+}
+
+#[test]
 fn local_csv_import_registers_typed_dataset_snapshot() {
     let dir = TempDir::new("dataset-csv");
     let source_path = dir.path().join("inventory.csv");
