@@ -8528,7 +8528,7 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
             &mut uow,
             &autov_contracts::pack_document::UpgradePackRequest {
                 project_id: project_id.clone(),
-                base_revision_id: initial_revision,
+                base_revision_id: initial_revision.clone(),
                 idempotency_key: "pin-recipe-prerequisite".to_owned(),
                 kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
                 pack_id: PackId::new("recipe.prerequisite.pinned")?,
@@ -8637,5 +8637,99 @@ fn compile_revision_prerequisites_reads_pinned_reviewed_recipe(
     assert_eq!(replay.plan_id, plan.plan_id);
     assert_eq!(replay.canonical_plan_hash, plan.canonical_plan_hash);
     assert_eq!(replay.contract, plan.contract);
+    let no_pins = match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            revision_id: initial_revision,
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::RevisionPrerequisites(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("compile revision with no Recipe pins failed: {other:?}"),
+    };
+    assert!(no_pins.recipes.is_empty());
+    match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::new("foreign-workspace")?,
+            project_id: project_id.clone(),
+            revision_id: upgraded.revision_id.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::WorkspaceMismatch),
+        other => panic!("foreign workspace prerequisite request must fail: {other:?}"),
+    }
+    let missing_recipe_plan = autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        revision_id: upgraded.revision_id.clone(),
+        rules_version: "rules-1".to_owned(),
+        budget_units: 100,
+        recipe_id: "recipe.missing".to_owned(),
+        recipe_version: recipe.version.clone(),
+        node_id: node.node_id.clone(),
+    };
+    match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        missing_recipe_plan,
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("unknown pinned recipe plan must be NotFound: {other:?}"),
+    }
+    let missing_node_plan = autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        revision_id: upgraded.revision_id.clone(),
+        rules_version: "rules-1".to_owned(),
+        budget_units: 100,
+        recipe_id: recipe.recipe_id.clone(),
+        recipe_version: recipe.version.clone(),
+        node_id: autov_contracts::ids::NodeId::new("missing-prerequisite-node")?,
+    };
+    match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        missing_node_plan,
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::NotFound),
+        other => panic!("unknown prerequisite node plan must be NotFound: {other:?}"),
+    }
+    let mut tampered_revision = match service.handle(HostRequest::RevisionGet {
+        revision_id: upgraded.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("read pinned revision failed: {other:?}"),
+    };
+    tampered_revision.revision_id = RevisionId::new("rev-tampered-recipe-pin")?;
+    tampered_revision.revision_number = tampered_revision.revision_number.saturating_add(100);
+    tampered_revision.parent_revision_id = Some(upgraded.revision_id.clone());
+    tampered_revision.idempotency_key = Some("tampered-recipe-pin".to_owned());
+    let tampered_pin = tampered_revision
+        .pack_document_pins
+        .iter_mut()
+        .find(|pin| pin.kind == autov_contracts::pack_document::PackDocumentKind::Recipe)
+        .ok_or("tampered revision must retain its Recipe pin")?;
+    tampered_pin.content_hash = ContentHash::from_bytes(b"tampered-recipe-hash");
+    let tampered_revision_id = tampered_revision.revision_id.clone();
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.revisions().insert_revision(&tampered_revision)
+        })?;
+    }
+    match service.handle(HostRequest::CompileRevisionPrerequisites(
+        autov_contracts::prerequisite::RevisionPrerequisiteRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id,
+            revision_id: tampered_revision_id,
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+        },
+    )) {
+        HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::ValidationFailed),
+        other => panic!("tampered Recipe pin must be rejected: {other:?}"),
+    }
     Ok(())
 }
