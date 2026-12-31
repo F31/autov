@@ -22,6 +22,14 @@
     {
       "file": "apps/autov-app/src/service.rs",
       "reason": "The Host logs a structured job execution failure to stderr while still returning the typed error through IPC."
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/main.rs",
+      "reason": "The desktop shell reports fatal start-up and workbench initialization errors to stderr before exiting; there is no other diagnostic channel at that point."
+    },
+    {
+      "file": "apps/desktop/src-tauri/src/host_proxy.rs",
+      "reason": "The desktop shell reports an invalid preview font registry file to stderr and continues with the validated entries."
     }
   ]
 }

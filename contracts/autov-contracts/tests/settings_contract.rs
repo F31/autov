@@ -1,6 +1,7 @@
 use autov_contracts::error::ErrorCode;
 use autov_contracts::settings::{
-    redact_diagnostic_text, DiagnosticBundle, WorkspaceSettings, DIAGNOSTIC_BUNDLE_SCHEMA_VERSION,
+    is_loopback_endpoint, redact_diagnostic_text, DiagnosticBundle, WorkspaceSettings,
+    DIAGNOSTIC_BUNDLE_SCHEMA_VERSION,
 };
 
 #[test]
@@ -52,6 +53,56 @@ fn workspace_settings_loopback_model_and_background_analysis_are_gated() {
     settings.model_connection.enabled = false;
     assert!(!settings.effective_model_connection_enabled());
     assert!(!settings.effective_background_analysis_enabled());
+}
+
+#[test]
+fn loopback_endpoint_classification_accepts_only_local_forms() {
+    for endpoint in [
+        "http://127.0.0.1",
+        "http://127.0.0.1:11434",
+        "http://localhost",
+        "http://localhost:8080",
+        "http://[::1]",
+        "http://[::1]:11434",
+        "HTTP://LOCALHOST:11434",
+        "  http://127.0.0.1:11434  ",
+    ] {
+        assert!(
+            is_loopback_endpoint(endpoint),
+            "{endpoint} must be classified as loopback"
+        );
+    }
+    for endpoint in [
+        "https://127.0.0.1:11434",
+        "http://127.0.0.1.evil.example:11434",
+        "http://localhost.evil.example:11434",
+        "http://10.0.0.1:11434",
+        "http://192.168.1.5:11434",
+        "http://example.com:11434",
+        "http://user@127.0.0.1:11434",
+        "http://[::ffff:127.0.0.1]:11434",
+        "http://[::1",
+    ] {
+        assert!(
+            !is_loopback_endpoint(endpoint),
+            "{endpoint} must not be classified as loopback"
+        );
+    }
+    let mut settings = WorkspaceSettings::default();
+    settings.model_connection.enabled = true;
+    settings.model_connection.endpoint = Some("http://localhost:11434".to_owned());
+    settings
+        .validate()
+        .expect("localhost endpoint is allowed without remote opt-in");
+    settings.model_connection.endpoint = Some("http://[::1]:11434".to_owned());
+    settings
+        .validate()
+        .expect("IPv6 loopback endpoint is allowed without remote opt-in");
+    settings.model_connection.endpoint = Some("http://127.0.0.1.evil.example:11434".to_owned());
+    assert!(
+        settings.validate().is_err(),
+        "loopback lookalike endpoint must still require remote opt-in"
+    );
 }
 
 #[test]

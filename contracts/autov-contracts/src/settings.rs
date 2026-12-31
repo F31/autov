@@ -232,12 +232,29 @@ fn validate_optional_path(path: &str) -> CoreResult<()> {
 
 pub fn is_loopback_endpoint(endpoint: &str) -> bool {
     let value = endpoint.trim().to_ascii_lowercase();
-    value.starts_with("http://127.0.0.1:")
-        || value.starts_with("http://localhost:")
-        || value.starts_with("http://[::1]:")
-        || value == "http://127.0.0.1"
-        || value == "http://localhost"
-        || value == "http://[::1]"
+    let Some(rest) = value.strip_prefix("http://") else {
+        return false;
+    };
+    let authority = rest
+        .split(|character| matches!(character, '/' | '?' | '#'))
+        .next()
+        .unwrap_or_default();
+    let host = if let Some(bracketed) = authority.strip_prefix('[') {
+        let Some(end) = bracketed.find(']') else {
+            return false;
+        };
+        &bracketed[..end]
+    } else {
+        authority.split(':').next().unwrap_or_default()
+    };
+    if host == "localhost" {
+        return true;
+    }
+    match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(address)) => address == std::net::Ipv4Addr::LOCALHOST,
+        Ok(std::net::IpAddr::V6(address)) => address == std::net::Ipv6Addr::LOCALHOST,
+        Err(_) => false,
+    }
 }
 
 pub fn redact_diagnostic_text(text: &str, sensitive_values: &[&str]) -> String {
