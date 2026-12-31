@@ -44,7 +44,9 @@ foreach ($name in @("DEPLOYMENT.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "manif
 }
 $licenses = Join-Path $packageRoot "licenses"
 if (Test-Path -LiteralPath $licenses -PathType Container) {
-    Copy-Item -LiteralPath $licenses -Destination (Join-Path $resolvedInstallDir "licenses") -Recurse -Force
+    $targetLicenses = Join-Path $resolvedInstallDir "licenses"
+    New-Item -ItemType Directory -Force -Path $targetLicenses | Out-Null
+    Copy-Item -Path (Join-Path $licenses "*") -Destination $targetLicenses -Recurse -Force
 }
 
 if ($AddToUserPath) {
