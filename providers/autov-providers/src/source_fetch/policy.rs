@@ -230,3 +230,56 @@ pub enum ResolveFailure {
 pub trait HostResolver: Send + Sync {
     fn resolve(&self, host: &str, port: u16) -> Result<Vec<IpAddr>, ResolveFailure>;
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn address_classification_covers_private_reserved_and_transition_ranges() {
+        let cases = [
+            ("8.8.8.8", IpClass::Public),
+            ("127.0.0.1", IpClass::Loopback),
+            ("10.1.2.3", IpClass::Private),
+            ("172.16.0.1", IpClass::Private),
+            ("172.31.255.255", IpClass::Private),
+            ("172.32.0.1", IpClass::Public),
+            ("192.168.1.1", IpClass::Private),
+            ("169.254.169.254", IpClass::Metadata),
+            ("169.254.170.2", IpClass::Metadata),
+            ("169.254.1.1", IpClass::LinkLocal),
+            ("100.64.0.1", IpClass::Cgnat),
+            ("192.0.2.1", IpClass::Documentation),
+            ("198.51.100.1", IpClass::Documentation),
+            ("203.0.113.1", IpClass::Documentation),
+            ("198.18.0.1", IpClass::Benchmarking),
+            ("198.19.255.255", IpClass::Benchmarking),
+            ("224.0.0.1", IpClass::Multicast),
+            ("255.255.255.255", IpClass::Broadcast),
+            ("0.0.0.0", IpClass::Unspecified),
+            ("240.0.0.1", IpClass::Reserved),
+            ("::", IpClass::Unspecified),
+            ("::1", IpClass::Loopback),
+            ("fc00::1", IpClass::Private),
+            ("fd00::1", IpClass::Private),
+            ("fec0::1", IpClass::Private),
+            ("fe80::1", IpClass::LinkLocal),
+            ("ff02::1", IpClass::Multicast),
+            ("2001:4860:4860::8888", IpClass::Public),
+            ("2001:db8::1", IpClass::Documentation),
+            ("2001:10::1", IpClass::Reserved),
+            ("2001:20::1", IpClass::Reserved),
+            ("2001:2::1", IpClass::Benchmarking),
+            ("100::1", IpClass::Reserved),
+            ("64:ff9b::7f00:1", IpClass::NonGlobalTransition),
+            ("64:ff9b:1::7f00:1", IpClass::NonGlobalTransition),
+            ("2002:7f00:1::", IpClass::NonGlobalTransition),
+            ("2001::1", IpClass::NonGlobalTransition),
+            ("::ffff:127.0.0.1", IpClass::Loopback),
+        ];
+        for (text, expected) in cases {
+            let address = text.parse::<IpAddr>().expect("test address must parse");
+            assert_eq!(classify_ip(address), expected, "{text}");
+        }
+    }
+}

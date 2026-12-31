@@ -289,7 +289,8 @@ mod tests {
     use std::net::{Ipv4Addr, TcpListener};
     use std::path::{Path, PathBuf};
     use std::process;
-    use std::sync::atomic::AtomicU64;
+    use std::sync::atomic::{AtomicU64, AtomicUsize};
+    use std::sync::Mutex;
     use std::time::Instant;
 
     static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -326,6 +327,23 @@ mod tests {
     impl HostResolver for FakeResolver {
         fn resolve(&self, _host: &str, _port: u16) -> Result<Vec<IpAddr>, ResolveFailure> {
             Ok(self.addresses.clone())
+        }
+    }
+
+    struct SequenceResolver {
+        answers: Mutex<Vec<Vec<IpAddr>>>,
+        calls: AtomicUsize,
+    }
+
+    impl HostResolver for SequenceResolver {
+        fn resolve(&self, _host: &str, _port: u16) -> Result<Vec<IpAddr>, ResolveFailure> {
+            let index = self.calls.fetch_add(1, Ordering::SeqCst);
+            let answers = self.answers.lock().expect("resolver answers");
+            Ok(answers
+                .get(index)
+                .or_else(|| answers.last())
+                .cloned()
+                .unwrap_or_default())
         }
     }
 
@@ -573,6 +591,78 @@ mod tests {
             .expect_err("a mixed public/private resolution must be rejected");
         assert_eq!(error.code, CoreErrorCode::AuthorizationRequired);
         assert_eq!(provider_code(&error), Some("address_not_allowed"));
+    }
+
+    #[test]
+    fn public_only_rejects_reserved_and_transition_address_literals() {
+        let directory = TestDir::new();
+        let provider = test_provider(
+            DestinationPolicy::PublicOnly,
+            vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
+        );
+        for url in [
+            "http://100.64.0.1:9/file",
+            "http://192.0.2.1:9/file",
+            "http://198.18.0.1:9/file",
+            "http://0.0.0.0:9/file",
+            "http://224.0.0.1:9/file",
+            "http://240.0.0.1:9/file",
+            "http://[64:ff9b::7f00:1]:9/file",
+            "http://[64:ff9b:1::7f00:1]:9/file",
+            "http://[2002:7f00:1::]:9/file",
+            "http://[2001::1]:9/file",
+            "http://[fe80::1]:9/file",
+            "http://[fd00::1]:9/file",
+            "http://[ff02::1]:9/file",
+            "http://[::]:9/file",
+            "http://[2001:db8::1]:9/file",
+        ] {
+            let error = provider
+                .fetch(
+                    &request(url.to_owned(), directory.path(), 1024),
+                    &CancelToken::new(),
+                )
+                .expect_err("reserved or transition destination must be rejected");
+            assert_eq!(error.code, CoreErrorCode::AuthorizationRequired, "{url}");
+            assert_eq!(provider_code(&error), Some("address_not_allowed"), "{url}");
+        }
+    }
+
+    #[test]
+    fn same_origin_redirect_revalidates_private_dns_rebinding() {
+        let directory = TestDir::new();
+        let server = TestServer::start(
+            b"HTTP/1.1 302 Found\r\nLocation: /second\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                .to_vec(),
+        );
+        let resolver = Arc::new(SequenceResolver {
+            answers: Mutex::new(vec![
+                vec![IpAddr::V4(Ipv4Addr::LOCALHOST)],
+                vec![IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1))],
+            ]),
+            calls: AtomicUsize::new(0),
+        });
+        let observed = Arc::clone(&resolver);
+        let provider = SafeSourceFetchProvider {
+            resolver,
+            roots_der: Vec::new(),
+            policy: DestinationPolicy::fixture_loopback(&["source.test"]),
+        };
+        let error = provider
+            .fetch(
+                &request(
+                    format!("http://source.test:{}/file", server.port),
+                    directory.path(),
+                    1024,
+                ),
+                &CancelToken::new(),
+            )
+            .expect_err("a rebound private resolution after redirect must be rejected");
+        assert_eq!(error.code, CoreErrorCode::AuthorizationRequired);
+        assert_eq!(provider_code(&error), Some("address_not_allowed"));
+        assert_eq!(observed.calls.load(Ordering::SeqCst), 2);
+        assert!(staging_is_empty(directory.path()));
+        assert!(ready_is_empty(directory.path()));
     }
 
     #[test]
