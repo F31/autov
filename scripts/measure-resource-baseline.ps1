@@ -125,6 +125,45 @@ $probeWorkspaceBytes = [long](($wsAfterProbe | Measure-Object Length -Sum).Sum)
 Start-Sleep -Seconds 2
 $idleAfterProbe = Get-IdleHostSample -Label "idle-after-probe"
 
+$renderProjectId = "resource-render"
+$renderProjectCreate = Invoke-Measured -Name "render-project-create" -Arguments @("--workspace", $workspace, "project", "create", "--name", "resource-render", "--id", $renderProjectId, "--title", "ResourceRender", "--actor", "measure")
+$renderProjectCreateJson = Get-Content -LiteralPath $renderProjectCreate.out_file -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+$renderInitialRevision = $renderProjectCreateJson.content.initial_revision.revision_id
+$renderCommandsPath = Join-Path $logs "render-commands.json"
+$renderCommandsJson = @'
+[
+  {"command":"add_scene","scene_id":"scene-1","duration":{"ticks":1,"timebase_num":1,"timebase_den":1}},
+  {"command":"set_primary_placement","placement":{"mode":"sequential","ordered_refs":["scene-1"],"constraints":[]}}
+]
+'@
+[System.IO.File]::WriteAllText($renderCommandsPath, $renderCommandsJson, (New-Object System.Text.UTF8Encoding($false)))
+$renderApply = Invoke-Measured -Name "render-apply-scene" -Arguments @("--workspace", $workspace, "apply", "--project", $renderProjectId, "--commands", $renderCommandsPath, "--base", $renderInitialRevision, "--key", "measure-scene", "--actor", "measure")
+$render = Invoke-Measured -Name "render" -Arguments @("--workspace", $workspace, "render", "--project", $renderProjectId, "--fps", "30", "--font", "Noto=C:/Windows/Fonts/NotoSansSC-VF.ttf")
+$renderStdout = Get-Content -LiteralPath $render.out_file -Raw -ErrorAction SilentlyContinue
+$renderJson = $null
+try {
+    $renderJson = $renderStdout | ConvertFrom-Json
+} catch {
+}
+$renderJob = $null
+if ($null -ne $renderJson) {
+    $renderArtifact = @($renderJson.content.artifacts) | Select-Object -First 1
+    $renderJob = [pscustomobject]@{
+        response = $renderJson.response
+        state = $renderJson.content.job.state
+        kind = $renderJson.content.job.kind
+        completed_nodes = $renderJson.content.job.progress.completed_nodes
+        total_nodes = $renderJson.content.job.progress.total_nodes
+        artifact_kind = $renderArtifact.artifact.kind
+        artifact_media_type = $renderArtifact.artifact.media_type
+        artifact_byte_len = $renderArtifact.artifact.byte_len
+    }
+}
+$wsAfterRender = @(Get-ChildItem -LiteralPath $workspace -Recurse -File)
+$renderWorkspaceBytes = [long](($wsAfterRender | Measure-Object Length -Sum).Sum)
+Start-Sleep -Seconds 2
+$idleAfterRender = Get-IdleHostSample -Label "idle-after-render"
+
 $hostProcsToStop = @(Get-StageProcs | Where-Object { $_.ProcessName -eq "autov-core-host" })
 foreach ($hostProc in $hostProcsToStop) {
     Stop-Process -Id $hostProc.Id -Force -ErrorAction SilentlyContinue
@@ -181,6 +220,7 @@ $result = [pscustomobject]@{
     }
     workspace_after_fresh = [pscustomobject]@{ files = $wsAfterFresh.Count; bytes = $freshWorkspaceBytes }
     workspace_after_probe = [pscustomobject]@{ files = $wsAfterProbe.Count; bytes = $probeWorkspaceBytes }
+    workspace_after_render = [pscustomobject]@{ files = $wsAfterRender.Count; bytes = $renderWorkspaceBytes }
     fresh_info = $fresh
     warm_info_1 = $warmOne
     warm_info_2 = $warmTwo
@@ -191,6 +231,12 @@ $result = [pscustomobject]@{
     idle_samples = $idleSamples
     idle_after_restart = $idleAfterRestart
     idle_after_probe = $idleAfterProbe
+    idle_after_render = $idleAfterRender
+    render_project_create = $renderProjectCreate
+    render_apply = $renderApply
+    render = $render
+    render_job = $renderJob
+    render_stdout_head = ($renderStdout -split "`n" | Select-Object -First 24) -join "`n"
     probe_stdout_head = ($probeStdout -split "`n" | Select-Object -First 12) -join "`n"
     probe_stderr = $probeStderr
     fresh_stdout_head = ($freshStdout -split "`n" | Select-Object -First 12) -join "`n"
