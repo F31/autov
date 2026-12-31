@@ -441,3 +441,89 @@ fn production_plan_identity_uses_fixed_revision_not_draft_content(
     assert_eq!(bound.head_revision_id, revision_r3);
     Ok(())
 }
+
+#[test]
+fn v096_t08_v4_export_stays_bound_while_v5_head_and_draft_remain(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let directory = TestDir::new("v096-t08-export-binding")?;
+    let service = service(&directory);
+    let project = create_project(&service, "v096-t08")?;
+    let project_id = project.project.project_id.clone();
+    let revision_r2 = add_scene(
+        &service,
+        &project,
+        &project.initial_revision.revision_id,
+        &SceneId::new("v096-t08-scene-1")?,
+        "v096-t08-r2",
+    )?;
+    let revision_r3 = add_scene(
+        &service,
+        &project,
+        &revision_r2,
+        &SceneId::new("v096-t08-scene-2")?,
+        "v096-t08-r3",
+    )?;
+    let revision_r4 = add_scene(
+        &service,
+        &project,
+        &revision_r3,
+        &SceneId::new("v096-t08-scene-3")?,
+        "v096-t08-r4",
+    )?;
+    let revision_r5 = add_scene(
+        &service,
+        &project,
+        &revision_r4,
+        &SceneId::new("v096-t08-scene-4")?,
+        "v096-t08-r5",
+    )?;
+    let draft = match save_draft(&service, &project_id, &revision_r5, 0, "v096-t08-draft") {
+        HostResponse::DraftSaved(receipt) => receipt,
+        other => panic!("save V096-T08 draft failed: {other:?}"),
+    };
+    let prepared = match prepare(&service, &project_id) {
+        HostResponse::ExportPrepared(prepared) => prepared,
+        other => panic!("prepare V096-T08 export failed: {other:?}"),
+    };
+    assert_eq!(prepared.head_revision_id, revision_r5);
+    assert_eq!(prepared.head_revision_number, 5);
+    assert_eq!(prepared.draft_count, 1);
+    assert!(prepared.requires_draft_confirmation);
+    let bound = match confirm(&service, &project_id, &revision_r4, &revision_r5, true) {
+        HostResponse::ExportBound(bound) => bound,
+        other => panic!("confirm V096-T08 historical export failed: {other:?}"),
+    };
+    assert_eq!(bound.revision_id, revision_r4);
+    assert_eq!(bound.revision_number, 4);
+    assert_eq!(bound.head_revision_id, revision_r5);
+    assert!(bound.drafts_acknowledged);
+    let after = match prepare(&service, &project_id) {
+        HostResponse::ExportPrepared(prepared) => prepared,
+        other => panic!("prepare after V096-T08 export failed: {other:?}"),
+    };
+    assert_eq!(after.head_revision_id, revision_r5);
+    assert_eq!(after.head_revision_number, 5);
+    assert_eq!(after.draft_count, 1);
+    match service.handle(HostRequest::ListEditingDrafts {
+        workspace_id: workspace_id(),
+        project_id: project_id.clone(),
+        actor_id: "alice".to_owned(),
+    }) {
+        HostResponse::EditingDrafts(drafts) => {
+            assert_eq!(drafts.len(), 1);
+            assert_eq!(drafts[0].draft_id, draft.draft_id);
+        }
+        other => return Err(format!("list V096-T08 drafts failed: {other:?}").into()),
+    }
+    match service.handle(HostRequest::ListProjectAcceptanceReports {
+        workspace_id: workspace_id(),
+        project_id,
+    }) {
+        HostResponse::AcceptanceReports(reports) => assert!(
+            reports.is_empty(),
+            "export binding must not create or inherit acceptance reports"
+        ),
+        other => return Err(format!("list V096-T08 acceptance reports failed: {other:?}").into()),
+    }
+    Ok(())
+}
