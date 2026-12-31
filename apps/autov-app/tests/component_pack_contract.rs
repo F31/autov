@@ -6003,7 +6003,7 @@ fn get_job_observation_host_api_returns_compact_failed_job(
     };
     match service.handle(HostRequest::GetAcceptanceObservation(
         autov_contracts::observation::AcceptanceObservationRequest {
-            scope: observation_scope,
+            scope: observation_scope.clone(),
             job_id: job_id.clone(),
             max_evidence_refs: None,
         },
@@ -6027,6 +6027,41 @@ fn get_job_observation_host_api_returns_compact_failed_job(
             );
         }
         other => panic!("get acceptance observation Host API failed: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAcceptanceObservation(
+        autov_contracts::observation::AcceptanceObservationRequest {
+            scope: observation_scope,
+            job_id: job_id.clone(),
+            max_evidence_refs: Some(0),
+        },
+    )) {
+        HostResponse::AcceptanceObservation(observation) => {
+            observation.validate()?;
+            assert!(observation.truncated);
+            assert_eq!(observation.omitted_count, 1);
+            assert!(observation.evidence_refs.is_empty());
+            assert_eq!(
+                observation.full_report_ref.as_deref(),
+                Some("autov://acceptance-reports/acceptance-observation-host")
+            );
+            assert_eq!(observation.domain_status, "blocked");
+            assert_eq!(observation.review_state.as_deref(), Some("pending"));
+            assert!(observation
+                .blocking_issues
+                .iter()
+                .any(|issue| issue.code == "technical_failed"));
+            assert!(observation
+                .blocking_issues
+                .iter()
+                .any(|issue| issue.code == "policy_missing"));
+            assert!(observation
+                .authorization_gaps
+                .contains(&"policy_missing".to_owned()));
+            assert!(observation
+                .unchecked_gaps
+                .contains(&"required_output_unsatisfied:video/mp4".to_owned()));
+        }
+        other => panic!("get truncated acceptance observation failed: {other:?}"),
     }
     let import_report = autov_contracts::content::ImportReport {
         import_id: autov_contracts::ids::ImportSessionId::new("import-observation-host")?,
