@@ -1,7 +1,23 @@
 use autov_contracts::api::{HostHandshakeRequest, HOST_PROTOCOL_VERSION};
-use autov_contracts::ids::WorkspaceId;
+use autov_contracts::component::ComponentSlotValue;
+use autov_contracts::component_pack::{
+    ComponentDefinition, ComponentPackLicense, ComponentPackManifest, ComponentSlotDefinition,
+    ComponentSlotKind, COMPONENT_PACK_SCHEMA_VERSION,
+};
+use autov_contracts::component_template::{
+    ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
+    TemplateNumber,
+};
+use autov_contracts::composition::Color;
+use autov_contracts::editability::{
+    ComponentEditOperation, ComponentEditability, EditabilityLevel,
+};
+use autov_contracts::ids::{PackId, WorkspaceId};
+use autov_contracts::recipe::{RecipeComponentPin, RecipeManifest, RECIPE_SCHEMA_VERSION};
+use autov_infra::SqliteUnitOfWork;
 use autov_kernel::{ClientConfig, HostClient};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -1557,4 +1573,190 @@ fn autov_mcp_stdio_serves_progressive_capability_disclosure() {
 
     let stale = &responses[4];
     assert_eq!(stale["result"]["isError"], true);
+}
+
+#[test]
+fn autov_mcp_l1_discloses_registered_recipe_slots() {
+    let directory = TestDir::new("mcp-l1-recipes").expect("temp dir");
+    {
+        let host = Command::new(env!("CARGO_BIN_EXE_autov-core-host"))
+            .arg("--workspace")
+            .arg(&directory.path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn autov-core-host for workspace init");
+        let _host = HostProcess(host);
+        let connected = wait_for_host(&directory.path).expect("host ready");
+        drop(connected);
+    }
+
+    let pack = ComponentPackManifest {
+        schema_version: COMPONENT_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack.mcp.slots").expect("pack id"),
+        version: "1.0.0".to_owned(),
+        license: ComponentPackLicense {
+            identifier: "Apache-2.0".to_owned(),
+            notice: Some("MCP disclosure test pack".to_owned()),
+        },
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![ComponentDefinition {
+            component_id: "card".to_owned(),
+            stable_subobjects: vec!["card".to_owned()],
+            semantics: Vec::new(),
+            slots: vec![ComponentSlotDefinition {
+                name: "title".to_owned(),
+                kind: ComponentSlotKind::Text,
+                required: true,
+                max_text_bytes: Some(32),
+                minimum: None,
+                maximum: None,
+                unit: None,
+                default: Some(ComponentSlotValue::Text {
+                    text: "Untitled".to_owned(),
+                }),
+            }],
+            template: ComponentTemplate {
+                layers: vec![ComponentLayerTemplate {
+                    subobject_id: "card".to_owned(),
+                    parent: None,
+                    transform: Default::default(),
+                    opacity: TemplateNumber::Literal { value: 1.0 },
+                    content: ComponentLayerContent::Rect(ComponentRectTemplate {
+                        width: TemplateNumber::Literal { value: 320.0 },
+                        height: TemplateNumber::Literal { value: 180.0 },
+                        color: Color::opaque(12, 20, 32),
+                        corner_radius: 8.0,
+                    }),
+                }],
+                animations: Vec::new(),
+                dataset: None,
+            },
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E2]),
+                operations: BTreeSet::from([ComponentEditOperation::SetSlot]),
+            }),
+            illustration: None,
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
+            required_features: BTreeSet::new(),
+        }],
+    };
+    let recipe = RecipeManifest {
+        schema_version: RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe.mcp.slots".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "MCP slot recipe".to_owned(),
+        summary: "Recipe disclosed through real MCP stdio".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: vec!["script".to_owned()],
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![RecipeComponentPin {
+            pack_id: pack.pack_id.clone(),
+            version: pack.version.clone(),
+            component_id: "card".to_owned(),
+        }],
+        scenes: Vec::new(),
+        optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
+    };
+    let database = directory.path.join(".autov").join("autov.db");
+    assert!(
+        database.is_file(),
+        "host must initialize workspace database"
+    );
+    {
+        let mut uow = SqliteUnitOfWork::open(&database).expect("open workspace db");
+        autov_core::component_packs::register_component_pack(
+            &mut uow,
+            pack,
+            "review:mcp-pack@1",
+            1_000_000,
+        )
+        .expect("register component pack");
+        autov_core::pack_documents::register_recipe(
+            &mut uow,
+            &recipe,
+            "review:mcp-recipe@1",
+            1_000_000,
+        )
+        .expect("register recipe");
+    }
+
+    let host = Command::new(env!("CARGO_BIN_EXE_autov-core-host"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn autov-core-host");
+    let _host = HostProcess(host);
+    let connected = wait_for_host(&directory.path).expect("host ready after seeding");
+    drop(connected);
+
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp");
+    {
+        let stdin = mcp.stdin.as_mut().expect("mcp stdin");
+        for message in [
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"protocolVersion": "2025-06-18"}
+            }),
+            serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": {
+                    "name": "get_capability_disclosure",
+                    "arguments": {"capability_id": "media_probe", "level": "l1"}
+                }
+            }),
+        ] {
+            writeln!(stdin, "{message}").expect("write mcp request");
+        }
+    }
+    drop(mcp.stdin.take());
+    let output = mcp.wait_with_output().expect("mcp output");
+    assert!(
+        output.status.success(),
+        "autov-mcp failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let responses = String::from_utf8(output.stdout)
+        .expect("mcp stdout utf8")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
+        .collect::<Vec<_>>();
+    assert_eq!(responses.len(), 2);
+    assert_eq!(responses[1]["result"]["isError"], false);
+    let content = &responses[1]["result"]["structuredContent"]["data"]["content"];
+    assert_eq!(content["body"]["level"], "l1");
+    assert_eq!(content["body"]["reviewed_recipes_truncated"], false);
+    let recipes = content["body"]["reviewed_recipes"]
+        .as_array()
+        .expect("reviewed recipes array");
+    let disclosed = recipes
+        .iter()
+        .find(|recipe| recipe["recipe_id"] == "recipe.mcp.slots")
+        .expect("registered recipe must be disclosed through MCP");
+    assert_eq!(disclosed["available"], true);
+    let slots = disclosed["slots"].as_array().expect("slot array");
+    let title = slots
+        .iter()
+        .find(|slot| slot["slot_name"] == "title")
+        .expect("title slot must be disclosed");
+    assert_eq!(title["component_id"], "card");
+    assert_eq!(title["kind"], "text");
+    assert_eq!(title["required"], true);
+    assert_eq!(title["has_default"], true);
+    assert_eq!(title["max_text_bytes"], 32);
 }
