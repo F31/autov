@@ -53,6 +53,7 @@ pub mod pack_lifecycle;
 pub mod plan;
 pub mod policy;
 pub mod ports;
+pub mod prerequisite;
 pub mod project;
 pub mod project_backup;
 pub mod project_cards;
