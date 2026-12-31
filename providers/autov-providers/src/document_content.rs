@@ -141,7 +141,13 @@ fn extract_pptx(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
             "PPTX package has no entries or exceeds the entry limit",
         ));
     }
-    let names: BTreeSet<String> = archive.file_names().map(str::to_owned).collect();
+    let names: BTreeSet<String> = archive
+        .file_names()
+        .map(|name| {
+            name.map(|name| name.into_owned())
+                .map_err(|error| content_error(format!("could not enumerate ZIP entries: {error}")))
+        })
+        .collect::<CoreResult<_>>()?;
     let presentation = read_required_zip_text(&mut archive, &names, "ppt/presentation.xml")?;
     let presentation_rels =
         read_required_zip_text(&mut archive, &names, "ppt/_rels/presentation.xml.rels")?;
@@ -302,7 +308,13 @@ fn extract_docx(bytes: &[u8]) -> CoreResult<DocumentContentReport> {
             "DOCX package has no entries or exceeds the entry limit",
         ));
     }
-    let names: BTreeSet<String> = archive.file_names().map(str::to_owned).collect();
+    let names: BTreeSet<String> = archive
+        .file_names()
+        .map(|name| {
+            name.map(|name| name.into_owned())
+                .map_err(|error| content_error(format!("could not enumerate ZIP entries: {error}")))
+        })
+        .collect::<CoreResult<_>>()?;
     let document_xml = read_required_zip_text(&mut archive, &names, "word/document.xml")?;
     let paragraphs = parse_docx_paragraphs(&document_xml)?;
     let mut title = None;
@@ -922,7 +934,14 @@ pub fn detect_document_content_kind(bytes: &[u8]) -> Option<DocumentContentKind>
         return None;
     }
     let archive = ZipArchive::new(Cursor::new(bytes)).ok()?;
-    let names: BTreeSet<String> = archive.file_names().map(str::to_owned).collect();
+    let names: BTreeSet<String> = archive
+        .file_names()
+        .map(|name| {
+            name.map(|name| name.into_owned())
+                .map_err(|error| content_error(format!("could not enumerate ZIP entries: {error}")))
+        })
+        .collect::<CoreResult<_>>()
+        .ok()?;
     if names.contains("word/document.xml") {
         Some(DocumentContentKind::Docx)
     } else if names.contains("ppt/presentation.xml") {
