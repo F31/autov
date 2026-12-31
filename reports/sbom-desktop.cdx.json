@@ -103,18 +103,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/android_system_properties@0.1.6",
-      "name": "android_system_properties",
-      "version": "0.1.6",
-      "purl": "pkg:cargo/android_system_properties@0.1.6",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/anyhow@1.0.105",
       "name": "anyhow",
       "version": "1.0.105",
@@ -631,18 +619,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/chrono@0.4.46",
-      "name": "chrono",
-      "version": "0.4.46",
-      "purl": "pkg:cargo/chrono@0.4.46",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/cipher@0.5.3",
       "name": "cipher",
       "version": "0.5.3",
@@ -827,30 +803,6 @@
       "name": "crossbeam-channel",
       "version": "0.5.17",
       "purl": "pkg:cargo/crossbeam-channel@0.5.17",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/crossbeam-deque@0.8.8",
-      "name": "crossbeam-deque",
-      "version": "0.8.8",
-      "purl": "pkg:cargo/crossbeam-deque@0.8.8",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/crossbeam-epoch@0.9.21",
-      "name": "crossbeam-epoch",
-      "version": "0.9.21",
-      "purl": "pkg:cargo/crossbeam-epoch@0.9.21",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -1187,18 +1139,6 @@
       "name": "ecb",
       "version": "0.2.1",
       "purl": "pkg:cargo/ecb@0.2.1",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/either@1.19.0",
-      "name": "either",
-      "version": "1.19.0",
-      "purl": "pkg:cargo/either@1.19.0",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -1951,30 +1891,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/iana-time-zone@0.1.65",
-      "name": "iana-time-zone",
-      "version": "0.1.65",
-      "purl": "pkg:cargo/iana-time-zone@0.1.65",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/iana-time-zone-haiku@0.1.2",
-      "name": "iana-time-zone-haiku",
-      "version": "0.1.2",
-      "purl": "pkg:cargo/iana-time-zone-haiku@0.1.2",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/ico@0.6.0",
       "name": "ico",
       "version": "0.6.0",
@@ -2707,18 +2623,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/num-traits@0.2.19",
-      "name": "num-traits",
-      "version": "0.2.19",
-      "purl": "pkg:cargo/num-traits@0.2.19",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/objc2@0.6.5",
       "name": "objc2",
       "version": "0.6.5",
@@ -3266,30 +3170,6 @@
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0 OR Zlib"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/rayon@1.12.0",
-      "name": "rayon",
-      "version": "1.12.0",
-      "purl": "pkg:cargo/rayon@1.12.0",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/rayon-core@1.13.0",
-      "name": "rayon-core",
-      "version": "1.13.0",
-      "purl": "pkg:cargo/rayon-core@1.13.0",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
         }
       ]
     },
