@@ -489,6 +489,9 @@ export function createWorkbench({
 
   function render() {
     assistant.checkStale();
+    if (!aiSettings.configured && workspaceUi.assistantOpen) {
+      workspaceUi.setAssistantOpen(false);
+    }
     if (!root) return;
     if (context.projectId && context.revisionId) {
       candidate.hydrateHistory(context.projectId, context.revisionId);
@@ -847,6 +850,7 @@ export function createWorkbench({
       views: VIEWS,
       checks: checksController.checks,
       leftPaneOpen: workspaceUi.isLeftPaneOpen(context.view),
+      aiAvailable: aiSettings.configured,
       canUndo: candidate.canUndo,
       canRedo: candidate.canRedo,
       onUndo: undoWithFeedback,
@@ -882,6 +886,7 @@ export function createWorkbench({
         render();
       },
       onToggleAssistant: () => {
+        if (!aiSettings.configured) return;
         if (!workspaceUi.assistantOpen) workspaceUi.closeToolPanel();
         const open = workspaceUi.toggleAssistant();
         if (!open) restoreFocus(root, "assistant.open");
@@ -1820,7 +1825,7 @@ export function createWorkbench({
         leftPaneOpen || projectMenu.menuOpen
           ? [left, center, right]
           : [center, right];
-      if (workspaceUi.assistantOpen) {
+      if (workspaceUi.assistantOpen && aiSettings.configured) {
         const assistantSelectionText = (() => {
           if (context.selection.kind === "scene" && selectedScene) {
             const sceneIndex = scenes.findIndex(

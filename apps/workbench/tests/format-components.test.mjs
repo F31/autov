@@ -2744,6 +2744,7 @@ test("workbench project bar renders project/revision state and forwards navigati
     onChangeView: (view) => calls.push(`view:${view}`),
     onChecks: () => calls.push("checks"),
     onToggleAssistant: () => calls.push("assistant"),
+    aiAvailable: true,
   });
   assert.equal(revisionText, "editor.revision");
   assert.equal(
@@ -2809,6 +2810,41 @@ test("workbench project bar renders project/revision state and forwards navigati
     "checks",
     "assistant",
   ]);
+  const withoutAssistant = renderWorkbenchProjectBar({
+    document,
+    copy: (key) => key,
+    markFocusable: () => {},
+    projects: [{ projectId: "p1", name: "One" }],
+    currentProjectId: "p1",
+    statusReady: true,
+    projectMenuOpen: false,
+    revisionNumber: 7,
+    saveState: "saving",
+    draftText: "",
+    view: "storyboard",
+    views: ["storyboard"],
+    checks: { stale: true, counts: { total: 2 } },
+    onToggleAssistant: () => calls.push("assistant"),
+  }).projectbar;
+  const unavailableActions = withoutAssistant.children.find(
+    (node) => node.className === "projectbar-actions",
+  );
+  assert.equal(
+    unavailableActions.children.some(
+      (node) => node.textContent === "assistant.open",
+    ),
+    false,
+  );
+  for (const label of [
+    "checks.topButtonStale",
+    "candidates.open",
+    "export.label",
+  ]) {
+    assert.equal(
+      unavailableActions.children.some((node) => node.textContent === label),
+      true,
+    );
+  }
 });
 
 test("app shell renders locale and rail state and forwards navigation intents", () => {

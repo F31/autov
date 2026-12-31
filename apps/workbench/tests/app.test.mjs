@@ -8,6 +8,24 @@ import {
   rememberProjectPosition,
 } from "../src/workspace-session.mjs";
 
+function configuredAiStorage() {
+  const memory = new Map([
+    [
+      "autov.local-ai.v1",
+      JSON.stringify({
+        enabled: true,
+        baseUrl: "http://127.0.0.1:11434/v1",
+        model: "local-test-model",
+      }),
+    ],
+  ]);
+  return {
+    getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+    setItem: (key, value) => memory.set(key, value),
+    removeItem: (key) => memory.delete(key),
+  };
+}
+
 class FakeElement {
   constructor(tag, document) {
     this.tagName = tag;
@@ -1784,7 +1802,7 @@ test("brief and animation views show view-specific real project and layer proper
   );
 });
 
-test("assistant drawer shows real selection and an honest unavailable-model boundary", async () => {
+test("unconfigured model hides the AI assistant while manual tools stay available", async () => {
   const document = new FakeDocument();
   const bridge = {
     async listProjects() {
@@ -1813,32 +1831,31 @@ test("assistant drawer shows real selection and an honest unavailable-model boun
   await controller.load();
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
-  const open = descendants(document.root).find(
-    (node) => node.tagName === "button" && node.textContent === "AI assistant",
-  );
-  assert.ok(open);
-  open.dispatch("click");
-  let text = textOf(document.root);
-  assert.equal(text.includes("Model inference is not wired yet"), true);
-  assert.equal(text.includes("Open selected-text preview"), true);
-  document.dispatch("keydown", { key: "Escape" });
-  text = textOf(document.root);
-  assert.equal(text.includes("Model inference is not wired yet"), false);
+  const nodes = descendants(document.root);
   assert.equal(
-    document.activeElement.getAttribute("data-focus-key"),
-    "assistant.open",
+    nodes.some(
+      (node) => node.tagName === "button" && node.textContent === "AI assistant",
+    ),
+    false,
   );
-  const reopened = descendants(document.root).find(
-    (node) => node.tagName === "button" && node.textContent === "AI assistant",
+  assert.equal(
+    nodes.some(
+      (node) => node.getAttribute?.("data-focus-key") === "assistant.open",
+    ),
+    false,
   );
-  reopened.dispatch("click");
-  const close = descendants(document.root).find(
-    (node) =>
-      node.tagName === "button" && node.textContent === "Close assistant",
+  assert.equal(
+    nodes.some((node) =>
+      String(node.className ?? "").startsWith("assistant-drawer"),
+    ),
+    false,
   );
-  close.dispatch("click");
-  text = textOf(document.root);
-  assert.equal(text.includes("Model inference is not wired yet"), false);
+  for (const key of ["tool.candidate", "tool.checks", "tool.export"]) {
+    assert.equal(
+      nodes.some((node) => node.getAttribute?.("data-focus-key") === key),
+      true,
+    );
+  }
 });
 
 test("projects page filters by real lifecycle state and draft presence", async () => {
@@ -2279,7 +2296,12 @@ test("overlays take focus on open, trap Tab in tool drawers, and restore trigger
       };
     },
   };
-  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  const controller = createWorkbench({
+    bridge,
+    document,
+    actorId: "alice",
+    storage: configuredAiStorage(),
+  });
   await controller.load();
   controller.setLocale("en");
   controller.switchProject(controller.getState().projects[0]);
@@ -3561,7 +3583,12 @@ test("assistant can be pinned into the right column and closing resets the pin",
       return { revision_id: "r7", composition: { scenes: [] } };
     },
   };
-  const controller = createWorkbench({ bridge, document, actorId: "alice" });
+  const controller = createWorkbench({
+    bridge,
+    document,
+    actorId: "alice",
+    storage: configuredAiStorage(),
+  });
   await controller.load();
   controller.setLocale("en");
   await controller.switchProject(controller.getState().projects[0]);

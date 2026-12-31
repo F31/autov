@@ -31,6 +31,7 @@ export function renderWorkbenchProjectBar({
   onExport = () => {},
   onCandidate = () => {},
   onToggleAssistant,
+  aiAvailable = false,
 }) {
   const projectbar = element(document, "div");
   projectbar.className = "projectbar";
@@ -140,14 +141,17 @@ export function renderWorkbenchProjectBar({
   markFocusable(redoButton, "history.redo");
   redoButton.addEventListener("click", () => onRedo());
 
-  const assistantButton = element(document, "button", copy("assistant.open"));
-  assistantButton.className = "top-action quiet-action assistant-action";
-  assistantButton.setAttribute("data-icon", "assistant");
-  assistantButton.setAttribute("aria-label", copy("assistant.open"));
-  assistantButton.title = copy("assistant.open");
-  assistantButton.type = "button";
-  markFocusable(assistantButton, "assistant.open");
-  assistantButton.addEventListener("click", () => onToggleAssistant());
+  let assistantButton = null;
+  if (aiAvailable === true) {
+    assistantButton = element(document, "button", copy("assistant.open"));
+    assistantButton.className = "top-action quiet-action assistant-action";
+    assistantButton.setAttribute("data-icon", "assistant");
+    assistantButton.setAttribute("aria-label", copy("assistant.open"));
+    assistantButton.title = copy("assistant.open");
+    assistantButton.type = "button";
+    markFocusable(assistantButton, "assistant.open");
+    assistantButton.addEventListener("click", () => onToggleAssistant());
+  }
 
   const candidateButton = element(document, "button", copy("candidates.open"));
   candidateButton.className = "top-action quiet-action";
@@ -187,7 +191,7 @@ export function renderWorkbenchProjectBar({
   actions.append(
     undoButton,
     redoButton,
-    assistantButton,
+    ...(assistantButton ? [assistantButton] : []),
     candidateButton,
     checkTop,
     exportButton,
