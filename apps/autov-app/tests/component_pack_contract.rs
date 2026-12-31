@@ -8099,3 +8099,206 @@ fn resolved_component_semantics_submit_explicit_override_through_preview_and_cas
     }
     Ok(())
 }
+
+#[test]
+fn agent_tool_authorization_requirement_stops_run_with_pending_item(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("agent-pending-auth")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-pending-auth".to_owned(),
+        project_id.clone(),
+        initial_revision.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 5,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run))) {
+        HostResponse::AgentRun(Some(_)) => {}
+        other => panic!("create pending-auth AgentRun failed: {other:?}"),
+    }
+    let call = autov_contracts::mcp::McpToolCall {
+        name: "create_import_plan".to_owned(),
+        arguments: serde_json::to_value(autov_contracts::api::CreateImportPlanRequest {
+            url: "https://example.invalid/source.mp4".to_owned(),
+            purpose: autov_contracts::capability::SourceFetchPurpose::ImportForEditing,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant: "agent".to_owned(),
+            max_bytes: 1_000_000,
+            acquired_at_ms: 1_000,
+        })?,
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-pending-auth".to_owned(),
+        call,
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            match &*outcome.response {
+                HostResponse::Error(error) => {
+                    assert_eq!(error.code, ErrorCode::AuthorizationRequired);
+                    assert_eq!(error.stage.as_deref(), Some("tool_gateway"));
+                }
+                other => panic!("protected agent tool must return an error: {other:?}"),
+            }
+            assert_eq!(
+                outcome.run.status,
+                autov_contracts::agent_run::AgentRunStatus::Stopped
+            );
+            assert_eq!(
+                outcome.run.stop_reason,
+                Some(autov_contracts::agent_run::AgentRunStopReason::PermissionDenied)
+            );
+            assert_eq!(outcome.run.usage.steps, 0);
+            assert!(outcome.run.tool_calls.is_empty());
+            assert_eq!(
+                outcome.run.pending_items,
+                vec![
+                    autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                        tool_name: "create_import_plan".to_owned(),
+                    }
+                ]
+            );
+        }
+        other => panic!("authorization-required agent tool must stop the run: {other:?}"),
+    }
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-pending-auth".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(
+                loaded.status,
+                autov_contracts::agent_run::AgentRunStatus::Stopped
+            );
+            assert_eq!(
+                loaded.pending_items,
+                vec![
+                    autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                        tool_name: "create_import_plan".to_owned(),
+                    }
+                ]
+            );
+            assert_eq!(loaded.usage.steps, 0);
+        }
+        other => panic!("get pending-auth AgentRun failed: {other:?}"),
+    }
+    let after_stop = autov_contracts::mcp::McpToolCall {
+        name: "get_revision".to_owned(),
+        arguments: serde_json::json!({ "revision_id": initial_revision.as_str() }),
+    };
+    match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-pending-auth".to_owned(),
+        call: after_stop,
+    }) {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::ValidationFailed);
+            assert!(error.message.contains("agent run is not running"));
+        }
+        other => panic!("stopped pending-auth run must reject tools: {other:?}"),
+    }
+    Ok(())
+}
+
+#[test]
+fn agent_run_budget_stop_records_pending_proposal() -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("agent-pending-budget")?;
+    let service = service(&workspace);
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("pending-budget-scene")?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "pending-budget-add-scene",
+        vec![CompositionCommand::AddScene {
+            scene_id: scene_id.clone(),
+            duration: RationalTime::new(1, 1, 1)?,
+        }],
+    )?;
+    let run = autov_contracts::agent_run::AgentRunRecord::new(
+        "run-pending-budget".to_owned(),
+        project_id.clone(),
+        applied.revision_id.clone(),
+        autov_contracts::agent_run::AgentRunMode::Assisted,
+        autov_contracts::agent_run::AgentRunLimits {
+            max_steps: 1,
+            max_elapsed_ms: 10_000,
+            max_cost_units: 100,
+            max_consecutive_failures: 3,
+        },
+        Vec::new(),
+        1_000,
+    )?;
+    match service.handle(HostRequest::CreateAgentRun(Box::new(run))) {
+        HostResponse::AgentRun(Some(_)) => {}
+        other => panic!("create pending-budget AgentRun failed: {other:?}"),
+    }
+    let preview = autov_contracts::proposal::PreviewChangeRequest {
+        workspace_id: WorkspaceId::default_workspace()?,
+        project_id: project_id.clone(),
+        actor_id: "agent".to_owned(),
+        base_revision_id: applied.revision_id.clone(),
+        targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+        input_drafts: Vec::new(),
+        commands: vec![CompositionCommand::SetSceneDuration {
+            scene_id,
+            duration: RationalTime::new(2, 1, 1)?,
+        }],
+    };
+    let pending_proposal = match service.handle(HostRequest::InvokeAgentTool {
+        run_id: "run-pending-budget".to_owned(),
+        call: autov_contracts::mcp::McpToolCall {
+            name: "preview_change".to_owned(),
+            arguments: serde_json::to_value(&preview)?,
+        },
+    }) {
+        HostResponse::AgentToolCall(outcome) => {
+            let proposal_id = match &*outcome.response {
+                HostResponse::ProposalPreview(result) => result.proposal_id.clone(),
+                other => panic!("preview_change must return a proposal: {other:?}"),
+            };
+            assert_eq!(
+                outcome.run.status,
+                autov_contracts::agent_run::AgentRunStatus::Stopped
+            );
+            assert_eq!(
+                outcome.run.stop_reason,
+                Some(autov_contracts::agent_run::AgentRunStopReason::MaxSteps)
+            );
+            assert_eq!(outcome.run.usage.steps, 1);
+            assert_eq!(
+                outcome.run.pending_items,
+                vec![
+                    autov_contracts::agent_run::AgentRunPendingItem::ProposalAdoption {
+                        proposal_id: proposal_id.clone(),
+                    }
+                ]
+            );
+            proposal_id
+        }
+        other => panic!("budget-exhausting preview_change failed: {other:?}"),
+    };
+    match service.handle(HostRequest::GetAgentRun {
+        run_id: "run-pending-budget".to_owned(),
+    }) {
+        HostResponse::AgentRun(Some(loaded)) => {
+            assert_eq!(
+                loaded.pending_items,
+                vec![
+                    autov_contracts::agent_run::AgentRunPendingItem::ProposalAdoption {
+                        proposal_id: pending_proposal,
+                    }
+                ]
+            );
+        }
+        other => panic!("get pending-budget AgentRun failed: {other:?}"),
+    }
+    Ok(())
+}

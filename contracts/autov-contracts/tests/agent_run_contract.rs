@@ -1,8 +1,9 @@
 use autov_contracts::agent_run::{
-    AgentRunLimits, AgentRunMode, AgentRunRecord, AgentRunStatus, AgentRunStopReason,
+    AgentRunLimits, AgentRunMode, AgentRunPendingItem, AgentRunRecord, AgentRunStatus,
+    AgentRunStopReason,
 };
 use autov_contracts::error::ErrorCode;
-use autov_contracts::ids::{JobId, ProjectId, RevisionId};
+use autov_contracts::ids::{JobId, ProjectId, ProposalId, RevisionId};
 
 fn run(limits: AgentRunLimits, jobs: Vec<&str>) -> AgentRunRecord {
     AgentRunRecord::new(
@@ -101,4 +102,65 @@ fn agent_run_interruption_preserves_authorized_jobs_and_requires_reload() {
     record.cancel(1_003).expect("cancel");
     assert_eq!(record.status, AgentRunStatus::Stopped);
     assert_eq!(record.stop_reason, Some(AgentRunStopReason::Cancelled));
+}
+
+#[test]
+fn agent_run_safe_stop_records_bounded_pending_items() {
+    let mut record = run(limits(), vec!["job-authorized-1"]);
+    record
+        .stop_for_pending(
+            AgentRunStopReason::PermissionDenied,
+            vec![AgentRunPendingItem::AuthorizationRequired {
+                tool_name: "create_import_plan".to_owned(),
+            }],
+            1_001,
+        )
+        .expect("stop with pending authorization");
+    assert_eq!(record.status, AgentRunStatus::Stopped);
+    assert_eq!(
+        record.stop_reason,
+        Some(AgentRunStopReason::PermissionDenied)
+    );
+    assert_eq!(record.pending_items.len(), 1);
+    record
+        .attach_pending_items(
+            vec![
+                AgentRunPendingItem::ProposalAdoption {
+                    proposal_id: ProposalId::new("proposal-pending").unwrap(),
+                },
+                AgentRunPendingItem::AuthorizationRequired {
+                    tool_name: "create_import_plan".to_owned(),
+                },
+            ],
+            1_002,
+        )
+        .expect("attach pending proposal");
+    assert_eq!(
+        record.pending_items.len(),
+        2,
+        "duplicate pending items are not repeated"
+    );
+    assert_eq!(
+        record.authorized_job_ids.len(),
+        1,
+        "stopping does not cancel authorized jobs"
+    );
+    record.validate().expect("pending stop record validates");
+
+    let mut running = run(limits(), Vec::new());
+    assert_eq!(
+        running
+            .attach_pending_items(Vec::new(), 1_001)
+            .unwrap_err()
+            .code,
+        ErrorCode::ValidationFailed
+    );
+
+    let mut legacy = serde_json::to_value(run(limits(), Vec::new())).unwrap();
+    legacy.as_object_mut().unwrap().remove("pending_items");
+    let decoded: AgentRunRecord = serde_json::from_value(legacy).unwrap();
+    assert!(
+        decoded.pending_items.is_empty(),
+        "older persisted runs decode without pending items"
+    );
 }

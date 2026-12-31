@@ -79,6 +79,8 @@ pub struct AgentRunRecord {
     pub authorized_job_ids: Vec<JobId>,
     #[serde(default)]
     pub stop_reason: Option<AgentRunStopReason>,
+    #[serde(default)]
+    pub pending_items: Vec<AgentRunPendingItem>,
     pub started_at_ms: i64,
     pub updated_at_ms: i64,
 }
@@ -107,6 +109,40 @@ pub struct AgentRunToolCallAudit {
     pub proposal_id: Option<crate::ids::ProposalId>,
     #[serde(default)]
     pub revision_id: Option<crate::ids::RevisionId>,
+}
+
+/// A structured work item the user or operator still has to resolve after the
+/// agent run stopped safely. Pending items never authorize anything and never
+/// replace the Job/Proposal records they reference.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum AgentRunPendingItem {
+    AuthorizationRequired { tool_name: String },
+    ProposalAdoption { proposal_id: crate::ids::ProposalId },
+}
+
+pub const MAX_AGENT_RUN_PENDING_ITEMS: usize = 256;
+
+impl AgentRunPendingItem {
+    fn validate(&self) -> CoreResult<()> {
+        match self {
+            Self::AuthorizationRequired { tool_name } => {
+                if tool_name.trim().is_empty() || tool_name.len() > 128 {
+                    return Err(CoreError::validation(
+                        "pending authorization item requires a bounded tool name",
+                    ));
+                }
+            }
+            Self::ProposalAdoption { proposal_id } => {
+                if proposal_id.as_str().trim().is_empty() {
+                    return Err(CoreError::validation(
+                        "pending proposal item requires a proposal id",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 impl AgentRunToolCallAudit {
@@ -181,6 +217,7 @@ impl AgentRunRecord {
             tool_calls: Vec::new(),
             authorized_job_ids,
             stop_reason: None,
+            pending_items: Vec::new(),
             started_at_ms: now_ms,
             updated_at_ms: now_ms,
         })
@@ -236,6 +273,67 @@ impl AgentRunRecord {
         Ok(reason)
     }
 
+    /// Stops a running agent run without cancelling any authorized Job and
+    /// records the structured work items that remain for the user/operator.
+    pub fn stop_for_pending(
+        &mut self,
+        reason: AgentRunStopReason,
+        pending: Vec<AgentRunPendingItem>,
+        now_ms: i64,
+    ) -> CoreResult<()> {
+        self.ensure_running(now_ms)?;
+        Self::validate_pending(&pending)?;
+        self.status = AgentRunStatus::Stopped;
+        self.stop_reason = Some(reason);
+        self.pending_items = pending;
+        self.updated_at_ms = now_ms;
+        Ok(())
+    }
+
+    /// Attaches additional pending items to an already stopped run (for
+    /// example a proposal created by the step that exhausted the budget).
+    pub fn attach_pending_items(
+        &mut self,
+        pending: Vec<AgentRunPendingItem>,
+        now_ms: i64,
+    ) -> CoreResult<()> {
+        if self.status != AgentRunStatus::Stopped {
+            return Err(CoreError::validation(
+                "pending agent run items are only valid after a safe stop",
+            ));
+        }
+        if now_ms < self.updated_at_ms || now_ms <= 0 {
+            return Err(CoreError::validation(
+                "agent run timestamp must not go backwards",
+            ));
+        }
+        Self::validate_pending(&pending)?;
+        if self.pending_items.len().saturating_add(pending.len()) > MAX_AGENT_RUN_PENDING_ITEMS {
+            return Err(CoreError::validation(
+                "agent run pending items exceed the bounded count",
+            ));
+        }
+        for item in pending {
+            if !self.pending_items.contains(&item) {
+                self.pending_items.push(item);
+            }
+        }
+        self.updated_at_ms = now_ms;
+        Ok(())
+    }
+
+    fn validate_pending(pending: &[AgentRunPendingItem]) -> CoreResult<()> {
+        if pending.len() > MAX_AGENT_RUN_PENDING_ITEMS {
+            return Err(CoreError::validation(
+                "agent run pending items exceed the bounded count",
+            ));
+        }
+        for item in pending {
+            item.validate()?;
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> CoreResult<()> {
         if self.run_id.trim().is_empty()
             || self.run_id.len() > 128
@@ -256,6 +354,19 @@ impl AgentRunRecord {
             return Err(CoreError::validation(
                 "non-stopped agent run must not retain a stop reason",
             ));
+        }
+        if !self.pending_items.is_empty() && self.status != AgentRunStatus::Stopped {
+            return Err(CoreError::validation(
+                "pending agent run items are only valid after a safe stop",
+            ));
+        }
+        if self.pending_items.len() > MAX_AGENT_RUN_PENDING_ITEMS {
+            return Err(CoreError::validation(
+                "agent run pending items exceed the bounded count",
+            ));
+        }
+        for item in &self.pending_items {
+            item.validate()?;
         }
         if self.tool_calls.len() > 4_096 {
             return Err(CoreError::validation(

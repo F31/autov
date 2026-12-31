@@ -1387,9 +1387,40 @@ impl HostService {
                 let tool_name = call.name.clone();
                 let request = {
                     let mut uow = self.open_uow()?;
-                    autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+                    match autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
                         &mut uow, &run_id, &call,
-                    )?
+                    ) {
+                        Ok(request) => request,
+                        Err(error) if error.code == ErrorCode::AuthorizationRequired => {
+                            let now = SystemClock.now_ms();
+                            let mut run = autov_core::agent_run::get_agent_run(&mut uow, &run_id)?
+                                .ok_or_else(|| {
+                                    CoreError::not_found(format!(
+                                        "agent run {run_id} was not found"
+                                    ))
+                                })?;
+                            if run.status == autov_contracts::agent_run::AgentRunStatus::Running {
+                                run.stop_for_pending(
+                                    autov_contracts::agent_run::AgentRunStopReason::PermissionDenied,
+                                    vec![
+                                        autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                                            tool_name: tool_name.clone(),
+                                        },
+                                    ],
+                                    now,
+                                )?;
+                                let run = autov_core::agent_run::update_agent_run(&mut uow, &run)?;
+                                return Ok(HostResponse::AgentToolCall(
+                                    autov_contracts::agent_run::AgentToolCallOutcome {
+                                        response: Box::new(HostResponse::Error(error)),
+                                        run,
+                                    },
+                                ));
+                            }
+                            return Err(error);
+                        }
+                        Err(error) => return Err(error),
+                    }
                 };
                 let started = SystemClock.now_ms();
                 let outcome = self.dispatch(request);
@@ -1432,6 +1463,8 @@ impl HostService {
                 };
                 let elapsed_delta_ms =
                     u64::try_from(finished.saturating_sub(started).max(0)).unwrap_or(0);
+                let authorization_required =
+                    error_code.as_deref() == Some(ErrorCode::AuthorizationRequired.as_str());
                 let mut run = {
                     let mut uow = self.open_uow()?;
                     autov_core::agent_run::record_agent_run_step(
@@ -1445,6 +1478,39 @@ impl HostService {
                         finished,
                     )?
                 };
+                if authorization_required
+                    && run.status == autov_contracts::agent_run::AgentRunStatus::Running
+                {
+                    run.stop_for_pending(
+                        autov_contracts::agent_run::AgentRunStopReason::PermissionDenied,
+                        vec![
+                            autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                                tool_name: tool_name.clone(),
+                            },
+                        ],
+                        finished,
+                    )?;
+                }
+                if run.status == autov_contracts::agent_run::AgentRunStatus::Stopped {
+                    let mut pending = Vec::new();
+                    if authorization_required {
+                        pending.push(
+                            autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                                tool_name: tool_name.clone(),
+                            },
+                        );
+                    }
+                    if let Some(proposal_id) = &proposal_id {
+                        pending.push(
+                            autov_contracts::agent_run::AgentRunPendingItem::ProposalAdoption {
+                                proposal_id: proposal_id.clone(),
+                            },
+                        );
+                    }
+                    if !pending.is_empty() {
+                        run.attach_pending_items(pending, finished)?;
+                    }
+                }
                 run.tool_calls
                     .push(autov_contracts::agent_run::AgentRunToolCallAudit {
                         tool_name,
@@ -1459,9 +1525,14 @@ impl HostService {
                     let mut uow = self.open_uow()?;
                     autov_core::agent_run::update_agent_run(&mut uow, &run)?
                 };
+                let response = match outcome {
+                    Ok(response) => response,
+                    Err(error) if authorization_required => HostResponse::Error(error),
+                    Err(error) => return Err(error),
+                };
                 Ok(HostResponse::AgentToolCall(
                     autov_contracts::agent_run::AgentToolCallOutcome {
-                        response: Box::new(outcome?),
+                        response: Box::new(response),
                         run,
                     },
                 ))
