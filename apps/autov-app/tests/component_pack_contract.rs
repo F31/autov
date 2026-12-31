@@ -45,8 +45,8 @@ use autov_contracts::composition::{
     PlacementMode, Scene, Track, TrackItemSource, TrackKind,
 };
 use autov_contracts::content::{
-    Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
-    DatasetValueKind, Representation, RepresentationKind, RightsRecord,
+    ArtifactRef, Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport,
+    DatasetSnapshot, DatasetValueKind, Representation, RepresentationKind, RightsRecord,
     DATASET_SNAPSHOT_SCHEMA_VERSION,
 };
 use autov_contracts::context_builder::{
@@ -86,7 +86,7 @@ use autov_contracts::publish_kit::{
 };
 use autov_contracts::quality_checks::{EvaluateQualityChecksRequest, Q1LimitedCheckInput};
 use autov_contracts::settings::WorkspaceSettings;
-use autov_contracts::time::{Fps, RationalTime};
+use autov_contracts::time::{Fps, RationalTime, TimeInterval};
 use autov_core::publish_kit::{
     verify_publish_kit_directory, write_publish_kit, write_publish_metadata_update,
     PublishKitWriteRequest,
@@ -119,6 +119,66 @@ impl Drop for TestDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.path);
     }
+}
+
+fn golden_b_cut_aligned_srt(
+    srt: &str,
+    interval: &TimeInterval,
+) -> Result<String, Box<dyn std::error::Error>> {
+    fn parse_time_ms(value: &str) -> Result<i64, Box<dyn std::error::Error>> {
+        let (clock, millis) = value
+            .trim()
+            .split_once(',')
+            .ok_or("srt time lacks milliseconds")?;
+        let parts = clock.split(':').collect::<Vec<_>>();
+        if parts.len() != 3 {
+            return Err("srt clock must be HH:MM:SS".into());
+        }
+        let hours: i64 = parts[0].parse()?;
+        let minutes: i64 = parts[1].parse()?;
+        let seconds: i64 = parts[2].parse()?;
+        let millis: i64 = millis.parse()?;
+        Ok(((hours * 60 + minutes) * 60 + seconds) * 1_000 + millis)
+    }
+    fn render_time_ms(ms: i64) -> String {
+        format!(
+            "{:02}:{:02}:{:02},{:03}",
+            ms / 3_600_000,
+            (ms / 60_000) % 60,
+            (ms / 1_000) % 60,
+            ms % 1_000
+        )
+    }
+    let base_ms = (interval.start.seconds_f64() * 1_000.0).round() as i64;
+    let limit_ms = (interval.end.seconds_f64() * 1_000.0).round() as i64;
+    let normalized = srt.replace("\r\n", "\n").replace('\r', "\n");
+    let mut output = String::new();
+    let mut sequence = 0;
+    for block in normalized.split("\n\n") {
+        let block = block.trim();
+        if block.is_empty() {
+            continue;
+        }
+        let mut lines = block.lines();
+        let _index = lines.next().ok_or("srt block lacks index")?;
+        let timing = lines.next().ok_or("srt block lacks timing")?;
+        let (start, end) = timing.split_once(" --> ").ok_or("srt timing lacks arrow")?;
+        let start_ms = parse_time_ms(start)?;
+        let end_ms = parse_time_ms(end)?;
+        let overlap_start = start_ms.max(base_ms);
+        let overlap_end = end_ms.min(limit_ms);
+        if overlap_start >= overlap_end {
+            continue;
+        }
+        sequence += 1;
+        output.push_str(&format!(
+            "{sequence}\n{} --> {}\n{}\n\n",
+            render_time_ms(overlap_start - base_ms),
+            render_time_ms(overlap_end - base_ms),
+            lines.collect::<Vec<_>>().join("\n")
+        ));
+    }
+    Ok(output)
 }
 
 struct UnusedRenderer;
@@ -1658,6 +1718,72 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
                 probed.duration_ms
             )
             .into());
+        }
+        let aligned_subtitle = golden_b_cut_aligned_srt(&srt, &adopted_source_range)?;
+        let aligned_cue_count = aligned_subtitle.matches(" --> ").count();
+        if aligned_cue_count != 2 {
+            return Err(format!(
+                "cut-aligned subtitle must keep exactly 2 cues, got {aligned_cue_count}"
+            )
+            .into());
+        }
+        if aligned_subtitle.contains("第一句") || aligned_subtitle.contains("第四句") {
+            return Err("cut-aligned subtitle must drop cues outside the adopted range".into());
+        }
+        if !aligned_subtitle.contains("00:00:00,100 --> 00:00:01,300")
+            || !aligned_subtitle.contains("00:00:01,500 --> 00:00:02,700")
+        {
+            return Err("cut-aligned subtitle cues were not rebased to the cut".into());
+        }
+        let mut cut_provenance = provenance.clone();
+        cut_provenance.generated_at_ms = 7_000;
+        cut_provenance.source_artifacts = vec![ArtifactRef::new(
+            clip.artifact.artifact_id.clone(),
+            clip.artifact.content_hash.clone(),
+        )];
+        let cut_manifest = write_publish_kit(
+            &publish_root,
+            &PublishKitWriteRequest {
+                delivery_revision: landscape,
+                metadata: &updated_metadata,
+                provenance: &cut_provenance,
+                acceptance: &acceptance,
+                video: &clip_bytes,
+                subtitle: Some(aligned_subtitle.as_bytes()),
+                cover: Some(&cover),
+                kit_version: 3,
+                generated_at_ms: 7_000,
+            },
+        )?;
+        if cut_manifest.kit_version != 3 {
+            return Err("cut-bound publish kit must be version 3".into());
+        }
+        verify_publish_kit_directory(&publish_root.join("v0003"))?;
+        let delivered_video = std::fs::read(publish_root.join("v0003").join("video.mp4"))?;
+        if delivered_video != clip_bytes || delivered_video == video {
+            return Err(
+                "publish kit v3 video must be the real cut artifact, not fixture video".into(),
+            );
+        }
+        if std::fs::read(publish_root.join("v0003").join("subtitles.srt"))?
+            != aligned_subtitle.as_bytes()
+        {
+            return Err("publish kit v3 subtitle must be cut-aligned".into());
+        }
+        if std::fs::read(publish_root.join("v0003").join("cover.png"))? != cover {
+            return Err("publish kit v3 must retain the verified cover".into());
+        }
+        let provenance_json =
+            std::fs::read_to_string(publish_root.join("v0003").join("provenance.json"))?;
+        if !provenance_json.contains(clip.artifact.artifact_id.as_str())
+            || !provenance_json.contains(clip.artifact.content_hash.as_str())
+        {
+            return Err("publish kit v3 provenance must reference the real cut artifact".into());
+        }
+        if std::fs::read(publish_root.join("v0001").join("video.mp4"))? != video
+            || std::fs::read(publish_root.join("v0002").join("video.mp4"))? != video
+        {
+            return Err("cut delivery must not rewrite earlier publish kit versions".into());
         }
     } else {
         eprintln!("not_run: real golden B cut requires AUTOV_FFMPEG/AUTOV_FFPROBE");
