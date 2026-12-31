@@ -936,3 +936,92 @@ fn proposal_boundaries_and_archived_project_are_rechecked() -> CoreResult<()> {
     .is_some());
     Ok(())
 }
+
+#[test]
+fn v096_t02_adoption_receipt_loss_after_restart_replays_once_and_keeps_unconsumed_draft(
+) -> CoreResult<()> {
+    let dir = TestDir::new("proposal-receipt-loss").expect("temp dir");
+    let database = dir.database();
+    let mut uow = SqliteUnitOfWork::open(&database)?;
+    let base = setup_project(&mut uow, 1_000)?;
+    let consumed = save_draft_receipt(
+        &mut uow,
+        &base,
+        DraftKind::Script,
+        DraftTarget::Scene {
+            scene_id: scene_id(),
+        },
+        json!({"script": "consumed"}),
+        "test",
+        "v096-t02-draft-a",
+        1_100,
+    )?;
+    let kept = save_draft_receipt(
+        &mut uow,
+        &base,
+        DraftKind::Storyboard,
+        DraftTarget::ProjectRoot,
+        json!({"cards": []}),
+        "test",
+        "v096-t02-draft-b",
+        1_200,
+    )?;
+    let preview = preview_change(
+        &mut uow,
+        &preview_request(
+            &base,
+            vec![DraftTarget::Scene {
+                scene_id: scene_id(),
+            }],
+            vec![consumed.draft_id.clone()],
+            text_command("adopted once"),
+            "test",
+        ),
+        2_000,
+    )?;
+    let request = adoption_request(
+        preview.proposal_id.clone(),
+        &base,
+        preview.input_drafts.clone(),
+        "v096-t02-adopt",
+    );
+
+    adopt_proposal(&mut uow, &request, 3_000)?;
+    drop(uow);
+
+    let mut uow = SqliteUnitOfWork::open(&database)?;
+    let committed = get_project(&mut uow, &project_id())?.expect("project after commit");
+    assert_eq!(committed.head_revision_number, 3);
+    assert_eq!(committed.aggregate_version, 3);
+    assert!(!draft_exists(&mut uow, &consumed.draft_id)?);
+    assert!(draft_exists(&mut uow, &kept.draft_id)?);
+
+    let retried = adopt_proposal(&mut uow, &request, 3_100)?;
+    assert!(!retried.unchanged);
+    let revision = retried.revision.clone().expect("replayed revision");
+    assert_eq!(revision.revision_number, 3);
+    assert_eq!(
+        revision.revision_id, committed.head_revision_id,
+        "receipt replay must return the already committed revision"
+    );
+    assert_eq!(retried.proposal.disposition, ProposalDisposition::Adopted);
+    assert_eq!(retried.consumed_drafts, preview.input_drafts);
+
+    let after = get_project(&mut uow, &project_id())?.expect("project after replay");
+    assert_eq!(after.head_revision_id, committed.head_revision_id);
+    assert_eq!(after.head_revision_number, 3);
+    assert_eq!(after.aggregate_version, 3);
+    assert!(!draft_exists(&mut uow, &consumed.draft_id)?);
+    let kept_draft = get_editing_draft(
+        &mut uow,
+        &workspace_id(),
+        &project_id(),
+        "test",
+        DraftKind::Storyboard,
+        &DraftTarget::ProjectRoot,
+    )?
+    .expect("unconsumed draft remains retrievable");
+    assert_eq!(kept_draft.draft_id, kept.draft_id);
+    assert_eq!(kept_draft.payload, json!({"cards": []}));
+    Ok(())
+}
