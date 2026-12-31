@@ -21,8 +21,8 @@ use autov_contracts::api::{
     SetComponentPackLifecycleRequest, SetHostSkillLifecycleRequest, StartJobRequest,
 };
 use autov_contracts::capability::{
-    FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
-    RenderSpec, RenderedFrames,
+    FileSource, FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest,
+    MediaProbeResult, RenderSpec, RenderedFrames,
 };
 use autov_contracts::checks::CheckTarget;
 use autov_contracts::component::{
@@ -68,6 +68,9 @@ use autov_contracts::ids::{
     SceneId, TrackId, TrackItemId, WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
+use autov_contracts::media_decode::MediaDecodeRequest;
+use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
+use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
 use autov_contracts::pack_lifecycle::{
     CapabilityPackLifecycleState, CapabilityPackSupplyChain, HostSkillInstallRecord,
 };
@@ -179,6 +182,42 @@ fn golden_b_cut_aligned_srt(
         ));
     }
     Ok(output)
+}
+
+fn golden_b_srt_cues(srt: &str) -> Result<Vec<MediaSubtitleCue>, Box<dyn std::error::Error>> {
+    fn parse_time_ms(value: &str) -> Result<u64, Box<dyn std::error::Error>> {
+        let (clock, millis) = value
+            .trim()
+            .split_once(',')
+            .ok_or("srt time lacks milliseconds")?;
+        let parts = clock.split(':').collect::<Vec<_>>();
+        if parts.len() != 3 {
+            return Err("srt clock must be HH:MM:SS".into());
+        }
+        let hours: u64 = parts[0].parse()?;
+        let minutes: u64 = parts[1].parse()?;
+        let seconds: u64 = parts[2].parse()?;
+        let millis: u64 = millis.parse()?;
+        Ok(((hours * 60 + minutes) * 60 + seconds) * 1_000 + millis)
+    }
+    let normalized = srt.replace("\r\n", "\n").replace('\r', "\n");
+    let mut cues = Vec::new();
+    for block in normalized.split("\n\n") {
+        let block = block.trim();
+        if block.is_empty() {
+            continue;
+        }
+        let mut lines = block.lines();
+        let _index = lines.next().ok_or("srt block lacks index")?;
+        let timing = lines.next().ok_or("srt block lacks timing")?;
+        let (start, end) = timing.split_once(" --> ").ok_or("srt timing lacks arrow")?;
+        cues.push(MediaSubtitleCue {
+            start_ms: parse_time_ms(start)?,
+            end_ms: parse_time_ms(end)?,
+            text: lines.collect::<Vec<_>>().join("\n"),
+        });
+    }
+    Ok(cues)
 }
 
 struct UnusedRenderer;
@@ -1784,6 +1823,215 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
             || std::fs::read(publish_root.join("v0002").join("video.mp4"))? != video
         {
             return Err("cut delivery must not rewrite earlier publish kit versions".into());
+        }
+        let font_path = "C:/Windows/Fonts/NotoSansSC-VF.ttf";
+        if Path::new(font_path).is_file() {
+            let subtitle_cues = golden_b_srt_cues(&aligned_subtitle)?;
+            if subtitle_cues.len() != 2
+                || subtitle_cues[0].start_ms != 100
+                || subtitle_cues[0].end_ms != 1_300
+                || subtitle_cues[1].start_ms != 1_500
+                || subtitle_cues[1].end_ms != 2_700
+            {
+                return Err("cut-aligned subtitle cues were not parsed as expected".into());
+            }
+            let burned_output = workspace.path.join("golden-b-subtitled.mp4");
+            let subtitle_request = MediaSubtitleRequest {
+                source: FileSource {
+                    path: clip.path.clone(),
+                    content_hash: ContentHash::from_bytes(&clip_bytes),
+                    byte_len: clip_bytes.len() as u64,
+                },
+                output_path: burned_output.to_string_lossy().into_owned(),
+                fps: Fps::new(30, 1)?,
+                video_codec: "libopenh264".to_owned(),
+                font_path: font_path.to_owned(),
+                font_size_px: 16,
+                safe_bottom_margin_px: 4,
+                cues: subtitle_cues,
+                preserve_audio: true,
+            };
+            let subtitle_plan = match real_service.handle(HostRequest::CreateMediaOpPlan(
+                CreateMediaOpPlanRequest {
+                    request: MediaOpRequest::Subtitle {
+                        request: subtitle_request,
+                    },
+                },
+            )) {
+                HostResponse::Plan(plan) => plan,
+                HostResponse::Error(error) => return Err(Box::new(error)),
+                other => panic!("create real golden B subtitle plan failed: {other:?}"),
+            };
+            let subtitle_started =
+                match real_service.handle(HostRequest::StartJob(StartJobRequest {
+                    plan_id: subtitle_plan.plan_id,
+                    actor: "golden-b-real".to_owned(),
+                    idempotency_key: "golden-b-real-subtitle".to_owned(),
+                    grant_ids: Vec::new(),
+                })) {
+                    HostResponse::JobStarted(started) => started,
+                    HostResponse::Error(error) => return Err(Box::new(error)),
+                    other => panic!("start real golden B subtitle job failed: {other:?}"),
+                };
+            let subtitle_job = loop {
+                match real_service.handle(HostRequest::GetJob {
+                    job_id: subtitle_started.job.job_id.clone(),
+                }) {
+                    HostResponse::Job(Some(job)) if job.state.is_terminal() => break job,
+                    HostResponse::Job(Some(_)) => {}
+                    HostResponse::Error(error) => return Err(Box::new(error)),
+                    other => panic!("get real golden B subtitle job failed: {other:?}"),
+                }
+                if std::time::Instant::now() >= deadline {
+                    return Err("timed out waiting for real golden B subtitle job".into());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            };
+            if subtitle_job.state != autov_contracts::job::JobState::Succeeded {
+                return Err(format!(
+                    "real golden B subtitle job failed: state={:?} reason={:?}",
+                    subtitle_job.state, subtitle_job.terminal_reason
+                )
+                .into());
+            }
+            let subtitle_result = match real_service.handle(HostRequest::GetJobResult {
+                job_id: subtitle_job.job_id.clone(),
+            }) {
+                HostResponse::JobResult(result) => result,
+                HostResponse::Error(error) => return Err(Box::new(error)),
+                other => panic!("get real golden B subtitle result failed: {other:?}"),
+            };
+            let subtitled = subtitle_result
+                .artifacts
+                .iter()
+                .find(|artifact| {
+                    artifact.artifact.kind == autov_contracts::content::ArtifactKind::RenderedVideo
+                })
+                .ok_or("real golden B subtitle job must produce a rendered video artifact")?;
+            let burned_bytes = std::fs::read(&subtitled.path)?;
+            if burned_bytes.len() <= 8 || &burned_bytes[4..8] != b"ftyp" {
+                return Err("real golden B subtitle artifact is not an MP4".into());
+            }
+            if burned_bytes == clip_bytes {
+                return Err("real golden B subtitle burn-in must produce new bytes".into());
+            }
+            let burned_probe = probe_providers.media_probe.probe(
+                &MediaProbeRequest {
+                    source: FileSource {
+                        path: subtitled.path.clone(),
+                        content_hash: ContentHash::from_bytes(&burned_bytes),
+                        byte_len: burned_bytes.len() as u64,
+                    },
+                },
+                &CancelToken::new(),
+            )?;
+            if !burned_probe.has_video
+                || !burned_probe.has_audio
+                || burned_probe.width != Some(320)
+                || burned_probe.height != Some(180)
+            {
+                return Err(
+                    format!("real golden B subtitle probe mismatch: {burned_probe:?}").into(),
+                );
+            }
+            if burned_probe.duration_ms < 2_000 || burned_probe.duration_ms > 4_000 {
+                return Err(format!(
+                    "real golden B subtitle duration out of range: {}ms",
+                    burned_probe.duration_ms
+                )
+                .into());
+            }
+            let cover_dir = workspace.path.join("golden-b-cover-frames");
+            let media_ops = probe_providers
+                .media_ops
+                .as_ref()
+                .ok_or("worker media.ops must be wired")?;
+            let decoded = media_ops.execute(
+                &MediaOpRequest::Decode {
+                    request: MediaDecodeRequest {
+                        source: FileSource {
+                            path: subtitled.path.clone(),
+                            content_hash: ContentHash::from_bytes(&burned_bytes),
+                            byte_len: burned_bytes.len() as u64,
+                        },
+                        output_dir: cover_dir.to_string_lossy().into_owned(),
+                        fps: Fps::new(1, 1)?,
+                        width: Some(320),
+                        height: Some(180),
+                        start_ms: Some(0),
+                        end_ms: Some(1_000),
+                    },
+                },
+                &CancelToken::new(),
+            )?;
+            let decoded_frames = match decoded {
+                MediaOpResult::Decode { result } => result.frame_count,
+                other => return Err(format!("unexpected decode result: {other:?}").into()),
+            };
+            if decoded_frames == 0 {
+                return Err("real golden B cover decode produced no frames".into());
+            }
+            let cover_frame_path = cover_dir.join("frame_000000.png");
+            let cover_frame = std::fs::read(&cover_frame_path)?;
+            if cover_frame.len() <= 1_000 || &cover_frame[..8] != b"\x89PNG\r\n\x1a\n" {
+                return Err("real golden B decoded cover is not a real PNG".into());
+            }
+            if cover_frame == cover {
+                return Err("decoded cover must come from the real cut, not fixture cover".into());
+            }
+            let mut final_provenance = provenance.clone();
+            final_provenance.generated_at_ms = 8_000;
+            final_provenance.source_artifacts = vec![
+                ArtifactRef::new(
+                    clip.artifact.artifact_id.clone(),
+                    clip.artifact.content_hash.clone(),
+                ),
+                ArtifactRef::new(
+                    subtitled.artifact.artifact_id.clone(),
+                    subtitled.artifact.content_hash.clone(),
+                ),
+            ];
+            let final_manifest = write_publish_kit(
+                &publish_root,
+                &PublishKitWriteRequest {
+                    delivery_revision: landscape,
+                    metadata: &updated_metadata,
+                    provenance: &final_provenance,
+                    acceptance: &acceptance,
+                    video: &burned_bytes,
+                    subtitle: Some(aligned_subtitle.as_bytes()),
+                    cover: Some(&cover_frame),
+                    kit_version: 4,
+                    generated_at_ms: 8_000,
+                },
+            )?;
+            if final_manifest.kit_version != 4 {
+                return Err("subtitled publish kit must be version 4".into());
+            }
+            verify_publish_kit_directory(&publish_root.join("v0004"))?;
+            if std::fs::read(publish_root.join("v0004").join("video.mp4"))? != burned_bytes
+                || std::fs::read(publish_root.join("v0004").join("cover.png"))? != cover_frame
+                || std::fs::read(publish_root.join("v0004").join("subtitles.srt"))?
+                    != aligned_subtitle.as_bytes()
+            {
+                return Err(
+                    "publish kit v4 must bind the real subtitled video and decoded cover".into(),
+                );
+            }
+            let final_provenance_json =
+                std::fs::read_to_string(publish_root.join("v0004").join("provenance.json"))?;
+            if !final_provenance_json.contains(subtitled.artifact.artifact_id.as_str())
+                || !final_provenance_json.contains(subtitled.artifact.content_hash.as_str())
+            {
+                return Err(
+                    "publish kit v4 provenance must reference the real subtitled video".into(),
+                );
+            }
+            if std::fs::read(publish_root.join("v0003").join("video.mp4"))? != clip_bytes {
+                return Err("v4 delivery must not rewrite v3 cut delivery".into());
+            }
+        } else {
+            eprintln!("not_run: real golden B subtitle burn-in requires the CJK font");
         }
     } else {
         eprintln!("not_run: real golden B cut requires AUTOV_FFMPEG/AUTOV_FFPROBE");
