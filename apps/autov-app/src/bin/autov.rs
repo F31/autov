@@ -1,5 +1,6 @@
 use autov_app::files::font_resource;
 use autov_app::host_connect::connect_or_start;
+use autov_contracts::agent_run::{AgentRunLimits, AgentRunMode, AgentRunRecord};
 use autov_contracts::api::{
     CreateProbePlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse,
     PreviewFrameRequest, SearchKnowledgeRequest, StartJobRequest,
@@ -45,7 +46,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const VALUE_FLAGS: &[&str] = &[
     "--workspace",
@@ -100,6 +101,13 @@ const VALUE_FLAGS: &[&str] = &[
     "--scope",
     "--query",
     "--expected-head",
+    "--run",
+    "--mode",
+    "--max-steps",
+    "--max-elapsed-ms",
+    "--max-cost-units",
+    "--max-consecutive-failures",
+    "--authorized-job",
 ];
 const BOOL_FLAGS: &[&str] = &[
     "--no-wait",
@@ -268,6 +276,7 @@ fn execute(
             print_response(response)
         }
         "observation" => execute_observation(client, parsed),
+        "agent-run" => execute_agent_run(client, parsed),
         "acceptance" => execute_acceptance(client, parsed),
         "exports" => execute_exports(client, parsed),
         "job" => execute_job(client, parsed),
@@ -317,6 +326,100 @@ fn execute_experience_statistics(
     );
     let response = client.request(&request)?;
     print_response(response)
+}
+
+fn execute_agent_run(
+    client: &mut HostClient,
+    parsed: &Parsed,
+) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    match parsed.positional(1) {
+        Some("create") => {
+            let now_ms = current_time_ms()?;
+            let run_id = parsed
+                .single("--run")?
+                .map(str::to_owned)
+                .unwrap_or_else(|| format!("run-{now_ms}"));
+            let mut authorized_job_ids = Vec::new();
+            for job_id in parsed.values("--authorized-job") {
+                authorized_job_ids.push(JobId::new(job_id)?);
+            }
+            let run = AgentRunRecord::new(
+                run_id,
+                project_option(parsed)?,
+                RevisionId::new(parsed.required("--revision")?)?,
+                parse_agent_run_mode(parsed)?,
+                AgentRunLimits {
+                    max_steps: required_u32(parsed, "--max-steps")?,
+                    max_elapsed_ms: required_u64(parsed, "--max-elapsed-ms")?,
+                    max_cost_units: required_u64(parsed, "--max-cost-units")?,
+                    max_consecutive_failures: required_u32(parsed, "--max-consecutive-failures")?,
+                },
+                authorized_job_ids,
+                now_ms,
+            )?;
+            let response = client.request(&HostRequest::CreateAgentRun(Box::new(run)))?;
+            print_response(response)
+        }
+        Some("get") => {
+            let response = client.request(&HostRequest::GetAgentRun {
+                run_id: parsed.required("--run")?.to_owned(),
+            })?;
+            print_response(response)
+        }
+        Some("list") => {
+            let response = client.request(&HostRequest::ListProjectAgentRuns {
+                project_id: project_option(parsed)?,
+            })?;
+            print_response(response)
+        }
+        Some("interrupt") => {
+            let response = client.request(&HostRequest::InterruptAgentRun {
+                run_id: parsed.required("--run")?.to_owned(),
+            })?;
+            print_response(response)
+        }
+        Some("resume") => {
+            let response = client.request(&HostRequest::ResumeAgentRun {
+                run_id: parsed.required("--run")?.to_owned(),
+            })?;
+            print_response(response)
+        }
+        Some("cancel") => {
+            let response = client.request(&HostRequest::CancelAgentRun {
+                run_id: parsed.required("--run")?.to_owned(),
+            })?;
+            print_response(response)
+        }
+        _ => Err("usage: autov agent-run create|get|list|interrupt|resume|cancel <options>".into()),
+    }
+}
+
+fn parse_agent_run_mode(parsed: &Parsed) -> Result<AgentRunMode, Box<dyn std::error::Error>> {
+    match parsed.required("--mode")?.to_ascii_lowercase().as_str() {
+        "manual" => Ok(AgentRunMode::Manual),
+        "assisted" => Ok(AgentRunMode::Assisted),
+        "automatic" => Ok(AgentRunMode::Automatic),
+        other => Err(format!("unknown agent run mode {other:?}").into()),
+    }
+}
+
+fn required_u32(parsed: &Parsed, name: &str) -> Result<u32, Box<dyn std::error::Error>> {
+    parse_optional_u32(parsed, name)?
+        .ok_or_else(|| format!("missing required option {name}").into())
+}
+
+fn required_u64(parsed: &Parsed, name: &str) -> Result<u64, Box<dyn std::error::Error>> {
+    match parsed.single(name)? {
+        Some(value) => value
+            .parse::<u64>()
+            .map_err(|_| format!("{name} must be a non-negative integer: {value}").into()),
+        None => Err(format!("missing required option {name}").into()),
+    }
+}
+
+fn current_time_ms() -> Result<i64, Box<dyn std::error::Error>> {
+    let millis = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis();
+    i64::try_from(millis).map_err(|_| "current time exceeds i64 milliseconds".into())
 }
 
 fn execute_asset(
@@ -1867,6 +1970,9 @@ fn print_help() {
            observation issues --project <project-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--max-evidence-refs <n>]\n\
            observation artifacts --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation detail --kind <job|acceptance|import|execution|preview|issues|artifacts> --subject <subject-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--project <project-id>]\n\
+           agent-run create --project <id> --revision <revision-id> --mode manual|assisted|automatic --max-steps <n> --max-elapsed-ms <n> --max-cost-units <n> --max-consecutive-failures <n> [--run <run-id>] [--authorized-job <job-id> ...]\n\
+           agent-run get|interrupt|resume|cancel --run <run-id>\n\
+           agent-run list --project <id>\n\
            preference list [--actor <actor>]\n\
            preference save --id <preference-id> --key <key> --value <value> [--actor <actor>] [--disabled]\n\
            preference delete --id <preference-id>\n\
@@ -2109,5 +2215,82 @@ mod tests {
         .expect("experience statistics args should parse");
         assert_eq!(parsed.positional(0), Some("experience-statistics"));
         assert_eq!(parsed.required("--project").unwrap(), "project-experience");
+    }
+
+    #[test]
+    fn agent_run_cli_parses_limits_jobs_and_mode() {
+        let parsed = parse(vec![
+            "agent-run".into(),
+            "create".into(),
+            "--project".into(),
+            "project-agent".into(),
+            "--revision".into(),
+            "revision-agent".into(),
+            "--mode".into(),
+            "automatic".into(),
+            "--run".into(),
+            "run-cli-1".into(),
+            "--max-steps".into(),
+            "5".into(),
+            "--max-elapsed-ms".into(),
+            "10000".into(),
+            "--max-cost-units".into(),
+            "100".into(),
+            "--max-consecutive-failures".into(),
+            "3".into(),
+            "--authorized-job".into(),
+            "job-cli-1".into(),
+            "--authorized-job".into(),
+            "job-cli-2".into(),
+        ])
+        .expect("agent run create args should parse");
+        assert_eq!(parsed.positional(0), Some("agent-run"));
+        assert_eq!(parsed.positional(1), Some("create"));
+        assert_eq!(parsed.required("--run").unwrap(), "run-cli-1");
+        assert_eq!(
+            parse_agent_run_mode(&parsed).unwrap(),
+            AgentRunMode::Automatic
+        );
+        assert_eq!(required_u32(&parsed, "--max-steps").unwrap(), 5);
+        assert_eq!(required_u64(&parsed, "--max-elapsed-ms").unwrap(), 10_000);
+        assert_eq!(required_u64(&parsed, "--max-cost-units").unwrap(), 100);
+        assert_eq!(
+            required_u32(&parsed, "--max-consecutive-failures").unwrap(),
+            3
+        );
+        assert_eq!(
+            parsed.values("--authorized-job"),
+            ["job-cli-1", "job-cli-2"]
+        );
+    }
+
+    #[test]
+    fn agent_run_cli_parses_transitions_and_rejects_bad_mode() {
+        let parsed = parse(vec![
+            "agent-run".into(),
+            "interrupt".into(),
+            "--run".into(),
+            "run-cli-2".into(),
+        ])
+        .expect("agent run interrupt args should parse");
+        assert_eq!(parsed.positional(1), Some("interrupt"));
+        assert_eq!(parsed.required("--run").unwrap(), "run-cli-2");
+        let invalid = parse(vec![
+            "agent-run".into(),
+            "create".into(),
+            "--mode".into(),
+            "autonomous".into(),
+        ])
+        .expect("unknown mode still parses as text");
+        assert!(parse_agent_run_mode(&invalid).is_err());
+        let list = parse(vec![
+            "agent-run".into(),
+            "list".into(),
+            "--project".into(),
+            "project-agent".into(),
+        ])
+        .expect("agent run list args should parse");
+        assert_eq!(list.positional(1), Some("list"));
+        assert_eq!(list.required("--project").unwrap(), "project-agent");
     }
 }
