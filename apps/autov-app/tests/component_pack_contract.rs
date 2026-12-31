@@ -1,4 +1,6 @@
 use autov_app::service::HostService;
+use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
+use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::analysis::{
     AdoptClipCandidateRequest, AnalysisArtifact, AnalysisArtifactKind, AnalysisArtifactRecord,
     AnalysisSourceRef, AnalysisTimeRange, CandidateReviewState, CandidateSeed, CandidateSeedKind,
@@ -14,9 +16,9 @@ use autov_contracts::analysis_chunks::{
 use autov_contracts::analysis_reframe::{BuildReframePlansRequest, KeyContentRegion};
 use autov_contracts::analysis_subtitles::SubtitleFormat;
 use autov_contracts::api::{
-    CreateProductionPlanRequest, HostRequest, HostResponse, InstallHostSkillRequest,
-    PreviewComponentDetachRequest, RegisterComponentPackRequest, SetComponentPackLifecycleRequest,
-    SetHostSkillLifecycleRequest,
+    CreateMediaOpPlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse,
+    InstallHostSkillRequest, PreviewComponentDetachRequest, RegisterComponentPackRequest,
+    SetComponentPackLifecycleRequest, SetHostSkillLifecycleRequest, StartJobRequest,
 };
 use autov_contracts::capability::{
     FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
@@ -1344,7 +1346,7 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         other => panic!("adopt golden B candidate failed: {other:?}"),
     };
     assert_eq!(adopted.parent_revision_id, added.revision_id);
-    match service.handle(HostRequest::RevisionGet {
+    let adopted_source_range = match service.handle(HostRequest::RevisionGet {
         revision_id: adopted.revision_id.clone(),
     }) {
         HostResponse::Revision(Some(revision)) => {
@@ -1353,10 +1355,12 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
                 .iter()
                 .find(|item| item.id.as_str() == "golden-b-clip-1")
                 .expect("adopted source clip");
-            assert!(item.source_range.is_some());
+            item.source_range
+                .clone()
+                .ok_or("adopted source clip must have a source range")?
         }
         other => panic!("get adopted revision failed: {other:?}"),
-    }
+    };
     match service.handle(HostRequest::BuildReframePlans(BuildReframePlansRequest {
         source: source.clone(),
         analysis_version: analysis_version.to_owned(),
@@ -1534,6 +1538,130 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
         std::fs::read(publish_root.join("v0002").join("cover.png"))?,
         cover
     );
+    if std::env::var_os("AUTOV_FFMPEG").is_some() && std::env::var_os("AUTOV_FFPROBE").is_some() {
+        std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+        let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+        let worker = Arc::new(
+            WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)),
+        );
+        let real_providers = Arc::new(worker_providers(worker));
+        let probe_providers = Arc::clone(&real_providers);
+        let real_service = HostService::new_with_worker_heartbeats(
+            workspace.path.clone(),
+            WorkspaceId::default_workspace()?,
+            1,
+            real_providers,
+            heartbeats,
+        );
+        real_service.recover_on_start()?;
+        let video_path = fixture.join("lesson.mp4");
+        let cut_request = autov_contracts::media_cut::MediaCutRequest {
+            source: autov_contracts::capability::FileSource {
+                path: video_path.to_string_lossy().into_owned(),
+                content_hash: ContentHash::from_bytes(&video),
+                byte_len: video.len() as u64,
+            },
+            output_path: workspace
+                .path
+                .join("golden-b-real-cut.mp4")
+                .to_string_lossy()
+                .into_owned(),
+            interval: adopted_source_range.clone(),
+            fps: Fps::new(30, 1)?,
+            video_codec: "libopenh264".to_owned(),
+            mode: autov_contracts::media_cut::MediaCutMode::ReencodeExact,
+            preserve_audio: true,
+        };
+        let plan =
+            match real_service.handle(HostRequest::CreateMediaOpPlan(CreateMediaOpPlanRequest {
+                request: autov_contracts::media_ops::MediaOpRequest::Cut {
+                    request: cut_request,
+                },
+            })) {
+                HostResponse::Plan(plan) => plan,
+                HostResponse::Error(error) => return Err(Box::new(error)),
+                other => panic!("create real golden B cut plan failed: {other:?}"),
+            };
+        let started = match real_service.handle(HostRequest::StartJob(StartJobRequest {
+            plan_id: plan.plan_id,
+            actor: "golden-b-real".to_owned(),
+            idempotency_key: "golden-b-real-cut".to_owned(),
+            grant_ids: Vec::new(),
+        })) {
+            HostResponse::JobStarted(started) => started,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("start real golden B cut job failed: {other:?}"),
+        };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        let job = loop {
+            match real_service.handle(HostRequest::GetJob {
+                job_id: started.job.job_id.clone(),
+            }) {
+                HostResponse::Job(Some(job)) if job.state.is_terminal() => break job,
+                HostResponse::Job(Some(_)) => {}
+                HostResponse::Error(error) => return Err(Box::new(error)),
+                other => panic!("get real golden B cut job failed: {other:?}"),
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err("timed out waiting for real golden B cut job".into());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        };
+        if job.state != autov_contracts::job::JobState::Succeeded {
+            return Err(format!(
+                "real golden B cut job failed: state={:?} reason={:?}",
+                job.state, job.terminal_reason
+            )
+            .into());
+        }
+        let result = match real_service.handle(HostRequest::GetJobResult {
+            job_id: job.job_id.clone(),
+        }) {
+            HostResponse::JobResult(result) => result,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("get real golden B cut result failed: {other:?}"),
+        };
+        let clip = result
+            .artifacts
+            .iter()
+            .find(|artifact| {
+                artifact.artifact.kind == autov_contracts::content::ArtifactKind::RenderedVideo
+            })
+            .ok_or("real golden B cut must produce a rendered video artifact")?;
+        if clip.artifact.byte_len <= 1_000 || !Path::new(&clip.path).is_file() {
+            return Err("real golden B cut produced no real MP4 file".into());
+        }
+        let clip_bytes = std::fs::read(&clip.path)?;
+        if clip_bytes.len() <= 8 || &clip_bytes[4..8] != b"ftyp" {
+            return Err("real golden B cut artifact is not an MP4".into());
+        }
+        let probed = probe_providers.media_probe.probe(
+            &MediaProbeRequest {
+                source: autov_contracts::capability::FileSource {
+                    path: clip.path.clone(),
+                    content_hash: ContentHash::from_bytes(&clip_bytes),
+                    byte_len: clip_bytes.len() as u64,
+                },
+            },
+            &CancelToken::new(),
+        )?;
+        if !probed.has_video
+            || !probed.has_audio
+            || probed.width != Some(320)
+            || probed.height != Some(180)
+        {
+            return Err(format!("real golden B cut probe mismatch: {probed:?}").into());
+        }
+        if probed.duration_ms < 2_000 || probed.duration_ms > 4_000 {
+            return Err(format!(
+                "real golden B cut duration out of range: {}ms",
+                probed.duration_ms
+            )
+            .into());
+        }
+    } else {
+        eprintln!("not_run: real golden B cut requires AUTOV_FFMPEG/AUTOV_FFPROBE");
+    }
     Ok(())
 }
 
