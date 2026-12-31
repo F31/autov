@@ -1338,7 +1338,7 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
         return Err(format!("real media probe did not report video: {probe_json}").into());
     }
     let replay = match service.handle(HostRequest::StartPreparation(StartJobRequest {
-        plan_id: plan.plan_id,
+        plan_id: plan.plan_id.clone(),
         actor: "e2e".to_owned(),
         idempotency_key: "real-prerequisite-start".to_owned(),
         grant_ids: Vec::new(),
@@ -1349,6 +1349,28 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
     };
     if replay.job.job_id != job.job_id {
         return Err("replayed prerequisite start must return the same job".into());
+    }
+    let warm_plan = match service.handle(HostRequest::CreateRevisionPrerequisitePlan(
+        autov_contracts::prerequisite::RevisionPrerequisitePlanRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            revision_id: upgraded.revision_id.clone(),
+            rules_version: "rules-1".to_owned(),
+            budget_units: 100,
+            recipe_id: recipe.recipe_id.clone(),
+            recipe_version: recipe.version.clone(),
+            node_id: shared.node_id.clone(),
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("recompile warm prerequisite plan failed: {other:?}").into()),
+    };
+    if warm_plan.plan_id != plan.plan_id
+        || warm_plan.canonical_plan_hash != plan.canonical_plan_hash
+        || warm_plan.contract != plan.contract
+    {
+        return Err("preparation plan identity changed after a real job completed".into());
     }
     Ok(())
 }
