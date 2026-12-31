@@ -586,6 +586,11 @@ fn missing_delivery_evidence_blocks_check_pass() -> Result<(), Box<dyn std::erro
         .any(|issue| issue.rule_id == "delivery.output_missing"));
     assert!(!snapshot.passed);
     assert!(snapshot.counts.blocking >= 2);
+    assert!(snapshot.issues.iter().any(|issue| {
+        issue.rule_id == "delivery.review_pending"
+            && issue.severity == CheckSeverity::Info
+            && !issue.missing_evidence
+    }));
     let policy = snapshot
         .scopes
         .iter()
