@@ -3,11 +3,13 @@ use autov_contracts::composition::{
     Color, Composition, Layer, LayerContent, PlacementMode, RectLayer, Transform,
 };
 use autov_contracts::content::ContentHash;
+use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
-use autov_contracts::ids::{LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
+use autov_contracts::ids::{GrantId, LayerId, ProjectId, RevisionId, SceneId, WorkspaceId};
 use autov_contracts::job::{
     AttemptState, JobNodeAttempt, JobState, RemoteOperation, RemoteOperationState,
 };
+use autov_contracts::policy::{ApprovalGrant, AuthorizationAction, GrantIssuer};
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, ForkProjectRequest,
     NameRevisionRequest, ProjectOriginKind, ProjectState, RenameProjectRequest,
@@ -15,6 +17,7 @@ use autov_contracts::project::{
 };
 use autov_contracts::time::{Fps, RationalTime};
 use autov_core::compiler::ProductionCompileInput;
+use autov_core::draft::{list_editing_drafts, save_draft};
 use autov_core::job::{cancel_job, get_job};
 use autov_core::plan::{create_production_plan, start_production};
 use autov_core::project::{
@@ -24,6 +27,7 @@ use autov_core::project::{
 use autov_core::transaction::within_transaction;
 use autov_infra::{FileBlobStore, SqliteUnitOfWork};
 use rusqlite::Connection;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -514,6 +518,45 @@ fn named_version_restore_creates_a_copy_and_keeps_the_source_unchanged() -> Core
     )?;
     let second_snapshot = get_snapshot(&mut uow, &revision_two)?;
     assert_ne!(first_snapshot, second_snapshot);
+    let draft = save_draft(
+        &mut uow,
+        &SaveDraftRequest {
+            workspace_id: workspace_id(),
+            project_id: project_id.clone(),
+            actor_id: "test".to_owned(),
+            kind: DraftKind::Script,
+            target: DraftTarget::ProjectRoot,
+            base_revision_id: revision_two.clone(),
+            expected_seq: 0,
+            payload: serde_json::json!({"script": "source draft"}),
+            asset_refs: Vec::new(),
+            request_key: "v096-t03-source-draft".to_owned(),
+        },
+        3_250,
+    )?;
+    within_transaction(&mut uow, |repositories| {
+        repositories.policy().insert_grant(&ApprovalGrant {
+            grant_id: GrantId::new("v096-t03-source-grant")?,
+            workspace_id: workspace_id(),
+            project_id: Some(project_id.clone()),
+            actor: "test".to_owned(),
+            action: AuthorizationAction::Export,
+            issuer: GrantIssuer::TrustedLocalUser,
+            plan_id: None,
+            plan_hash: None,
+            agent_run_id: None,
+            data_classes: BTreeSet::new(),
+            destinations: BTreeSet::new(),
+            cost_upper_bound: 0,
+            resource_limits: None,
+            issued_at_ms: 3_260,
+            expires_at_ms: None,
+            policy_epoch: 1,
+            remaining_uses: 1,
+            revoked: false,
+            revoked_at_ms: None,
+        })
+    })?;
 
     let source_before = get_project(&mut uow, &project_id)?.expect("source project");
     let restored = restore_named_version(
@@ -543,6 +586,45 @@ fn named_version_restore_creates_a_copy_and_keeps_the_source_unchanged() -> Core
     assert_eq!(source_after.name, source_before.name);
     assert_eq!(list_named_versions(&mut uow, &project_id)?.len(), 1);
     assert!(list_named_versions(&mut uow, &restored.project.project_id)?.is_empty());
+    let source_drafts = list_editing_drafts(&mut uow, &workspace_id(), &project_id, "test")?;
+    assert!(source_drafts
+        .iter()
+        .any(|item| item.draft_id == draft.draft_id));
+    assert!(
+        list_editing_drafts(
+            &mut uow,
+            &workspace_id(),
+            &restored.project.project_id,
+            "test"
+        )?
+        .is_empty(),
+        "the restored copy must not inherit source drafts"
+    );
+    let connection = Connection::open(dir.database()).map_err(|error| {
+        CoreError::new(
+            ErrorCode::Database,
+            format!("open lifecycle database: {error}"),
+        )
+    })?;
+    let source_grant = within_transaction(&mut uow, |repositories| {
+        repositories
+            .policy()
+            .get_grant(&GrantId::new("v096-t03-source-grant")?)
+    })?
+    .expect("source grant remains");
+    assert_eq!(source_grant.project_id, Some(project_id.clone()));
+    let total_grants: i64 = connection
+        .query_row("SELECT COUNT(*) FROM policy_grants", [], |row| row.get(0))
+        .map_err(|error| {
+            CoreError::new(
+                ErrorCode::Database,
+                format!("count lifecycle grants: {error}"),
+            )
+        })?;
+    assert_eq!(
+        total_grants, 1,
+        "the source grant must remain and the restored copy must not inherit usable authorization"
+    );
 
     let forked = fork_project(
         &mut uow,
