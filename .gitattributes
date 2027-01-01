@@ -22,6 +22,7 @@
 *.rgba binary
 *.pdf binary
 *.docx binary
+*.docm binary
 *.pptx binary
 *.pptm binary
 *.xlsx binary

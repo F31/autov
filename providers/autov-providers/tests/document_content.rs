@@ -10,6 +10,15 @@ use std::io::{Cursor, Write};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
+const OFFICE_SECURITY_MACRO_MARKER: &str = "AUTOV_SECURITY_FIXTURE_MACRO_SHOULD_NOT_RUN";
+
+fn office_security_fixture(name: &str) -> Vec<u8> {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../experiments/g03_docs/fixtures/office_security")
+        .join(name);
+    std::fs::read(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
+}
+
 fn build_pptx() -> Vec<u8> {
     let parts = [
         (
@@ -484,6 +493,41 @@ fn pptx_external_entity_payload_is_not_resolved() {
         "external entity content must not be resolved into the PPTX extraction result"
     );
     let _ = std::fs::remove_file(&marker_path);
+}
+
+#[test]
+fn executable_macro_office_fixtures_ignore_vba_payload() {
+    for (kind, name) in [
+        (DocumentContentKind::Docx, "docm_executable_macro.docm"),
+        (DocumentContentKind::Pptx, "pptm_executable_macro.pptm"),
+    ] {
+        let report = extract_document_content(kind, &office_security_fixture(name))
+            .unwrap_or_else(|error| panic!("extract {name}: {error:?}"));
+        assert_content_report(&report);
+        assert_eq!(report.source_kind, kind);
+        assert!(
+            report
+                .text_blocks
+                .iter()
+                .any(|block| block.text.contains("AUTOV security fixture")),
+            "{name} must still yield its ordinary document text"
+        );
+        let serialized = serde_json::to_string(&report).expect("serialize macro fixture report");
+        assert!(
+            !serialized.contains(OFFICE_SECURITY_MACRO_MARKER),
+            "{name} VBA macro code must not leak into the extracted report"
+        );
+    }
+}
+
+#[test]
+fn encrypted_office_pptx_fixture_is_rejected_without_decryption() {
+    let error = extract_document_content(
+        DocumentContentKind::Pptx,
+        &office_security_fixture("pptx_encrypted_password.pptx"),
+    )
+    .expect_err("encrypted PowerPoint container must be rejected");
+    assert!(!error.message.trim().is_empty());
 }
 
 #[test]

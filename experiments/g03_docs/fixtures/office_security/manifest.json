@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "origin": "Generated locally with Microsoft Office 16.0 COM automation for security regression tests.",
+  "generation_note": "The PPTM and encrypted PPTX were generated with PowerPoint COM. The checked-in DOCM was generated with Word COM from a base DOCX and contains a real vbaProject.bin with the benign macro marker.",
+  "test_password": "autov-test-password",
+  "macro_code_marker": "AUTOV_SECURITY_FIXTURE_MACRO_SHOULD_NOT_RUN",
+  "macro_safety": "The PPTM and DOCM contain a real VBA project with a harmless MsgBox-only test macro; it never writes files, accesses the network, or changes system settings.",
+  "verification": {
+    "pptm_vbproject_macro_found": true,
+    "docm_vba_project_present": true,
+    "docm_macro_marker_found": true,
+    "encrypted_pptx_is_cfb": true
+  },
+  "expected": {
+    "pptm_executable_macro_pptm": "Document import must never execute the VBA project; extracted report must not contain the macro code marker.",
+    "docm_executable_macro_docm": "DOCM content import must ignore the real VBA project and not return its code.",
+    "pptx_encrypted_password_pptx": "The content-only importer must reject the encrypted Office container without attempting to decrypt it."
+  },
+  "files": [
+    {
+      "file": "pptm_executable_macro.pptm",
+      "bytes": 36946,
+      "sha256": "b975a704232c88e539cc3ca602186eb725009d243180af885e1a8ba7a4f3f9de"
+    },
+    {
+      "file": "docm_executable_macro.docm",
+      "bytes": 32237,
+      "sha256": "b534ac41b1e983c785c97b030d5f3b2ad298e654f713ff8e9f7e55ec8b5ed571"
+    },
+    {
+      "file": "pptx_encrypted_password.pptx",
+      "bytes": 57344,
+      "sha256": "b2fda28018d42e342b36adf4eabbfadca733a2553f572a74cbda215f61848828"
+    }
+  ]
+}
