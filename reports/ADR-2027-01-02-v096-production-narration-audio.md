@@ -22,7 +22,8 @@
 5. **Job 从受管 Blob 解析音频**：Job 以内容哈希校验 Blob、读取路径、探测音频流（存在、采样率与计划一致、长度覆盖时间轴）后只把路径交给 MediaCompose。Worker 的 Compose 任务把音频作为 `input-audio` 文件句柄传递，Worker 校验哈希后才允许 FFmpeg 读取。
 6. **视觉 Renderer 与音频合成分离**：编译器传给 `Scene2D Renderer` 的 RenderSpec Composition 移除 Audio Track；音频由 `MediaCompose` 节点消费。Overlay/Caption 仍不静默忽略。预览与生产继续共享同一渲染基础（同样移除音频轨），预览不出音频。
 7. **Worker 图片输入受控**：Worker 协议 v5 的 Render 任务新增默认空的 `images: Vec<WorkerRenderImage { content_hash, path }>`。Host 通过 `BlobImageResolver` 在受管 Blob 中校验并解析图片，再转换为哈希文件句柄；Worker 校验句柄哈希，用内容哈希到路径的映射构造 Renderer 图片解析器。Worker 不打开 SQLite，也不接受请求之外的图片路径。
-8. **Production 视频 SourceClip**：非静音 Overlay 轨上的 Asset item 编译为 `MediaEncodeSpec.video_clips`（内容哈希、相对成片帧的 start_frame/frame_count、source_start_frame）；item 的起点/时长/源起点必须精确对齐输出帧，重叠片段拒绝，避免隐式 z-order。Job 从受管 Blob 校验/探测视频（Original/Mezzanine、宽高/帧率/长度匹配）后经 MediaCompose 的 `video_inputs` 与 Worker 哈希文件句柄交给 FFmpeg；FFmpeg 以 `trim`/`setpts`/`overlay` 按帧叠加到场景帧。Worker 协议升到 v6。**合成预览尚未实现**：含视频 SourceClip 的 Revision 的单帧 Preview 明确返回 UnsupportedCapability，不静默忽略视频。
+8. **Production 视频 SourceClip**：非静音 Overlay 轨上的 Asset item 编译为 `MediaEncodeSpec.video_clips`（内容哈希、相对成片帧的 start_frame/frame_count、source_start_frame）；item 的起点/时长/源起点必须精确对齐输出帧，重叠片段拒绝，避免隐式 z-order。Job 从受管 Blob 校验/探测视频（Original/Mezzanine、宽高/帧率/长度匹配）后经 MediaCompose 的 `video_inputs` 与 Worker 哈希文件句柄交给 FFmpeg；FFmpeg 以 `trim`/`setpts`/`overlay` 按帧叠加到场景帧。Worker 协议升到 v6。
+9. **视频 SourceClip 预览**：请求帧被全画幅视频 SourceClip 覆盖时，Host 编译一个 Preview purpose 的 MediaOp Decode 计划（输入只带视频内容哈希）；Job 从受管 Blob 解析路径、Decode 对应源帧并登记为 PreviewFrame PNG，不创建 Revision/交付。未被视频覆盖的帧继续由 Scene2D Renderer 渲染，可包含场景交叉淡化。预览与最终合成对该全画幅不透明源片段语义一致；不支持视频 inset/缩放/透明叠加等更复杂预览合成。
 
 ## 备选与取舍
 
@@ -35,7 +36,7 @@
 ## 后果与限制
 
 - 12.1 的旁白导入、音频进入真实 Production、预览、字幕、验收与 PublishKit 溯源已可真实运行。
-- **12.1 尚未完成**：Production 视频 SourceClip 与 2D 交叉淡化已实现，但视频 SourceClip 覆盖帧的合成预览尚未实现（当前单帧 Preview 明确拒绝），因此不宣称视频时间轴预览闭环。
+- **12.1 已通过**：真实统一 E2E 覆盖 PPTX/PDF/PNG/MP4、作者 Cue、Production 旁白音频、视频 SourceClip、场景交叉淡化、视频帧预览、字幕、技术验收与 PublishKit 来源。范围限制：视频 SourceClip 仅支持不透明全画幅且尺寸/帧率匹配；预览视频采用源帧解码语义；未实现可选转场类型与三路以上重叠；文档损失以 ImportReport 为权威，不绑定 Production `conversion_losses`。
 - 本轮没有自动把文档导入损失写入 Production `conversion_losses`；ImportReport 的真实损失已进入证据，Production 自身未发生有损变换时保持空列表。后续若要求“导入损失→生产损失”绑定，需要另立字段/追溯关系。
 - 没有真实客户素材、真实用户测试、H0 设备、真实 TTS 或发布评审结论。
 

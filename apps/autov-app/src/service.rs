@@ -913,17 +913,103 @@ impl HostService {
                     fps: request.fps,
                     fonts: request.fonts,
                     video_codec: None,
-
                     audio_sample_rate: None,
                 };
-                let plan = plan::create_preview_frame_plan(
-                    &mut uow,
-                    &blobs,
-                    &request.project_id,
-                    &request.revision_id,
-                    &input,
-                    request.frame_index,
-                )?;
+                let preview_video = {
+                    let project =
+                        project::get_project(&mut uow, &request.project_id)?.ok_or_else(|| {
+                            CoreError::not_found(format!(
+                                "project {} not found",
+                                request.project_id
+                            ))
+                        })?;
+                    let revision = project::get_revision(&mut uow, &request.revision_id)?
+                        .ok_or_else(|| {
+                            CoreError::not_found(format!(
+                                "revision {} not found",
+                                request.revision_id
+                            ))
+                        })?;
+                    if revision.project_id != project.project_id {
+                        return Err(CoreError::validation(
+                            "preview revision belongs to a different project",
+                        ));
+                    }
+                    autov_core::compiler::preview_video_source_frame(
+                        &revision.composition,
+                        &input,
+                        request.frame_index,
+                    )?
+                    .map(|(content_hash, _)| {
+                        (
+                            content_hash,
+                            revision.composition.canvas.width,
+                            revision.composition.canvas.height,
+                        )
+                    })
+                };
+                let plan = if let Some((content_hash, width, height)) = preview_video {
+                    if !blobs.validate(&content_hash)? {
+                        return Err(CoreError::new(
+                            ErrorCode::MissingInput,
+                            "preview video source blob is missing or failed content-address validation",
+                        )
+                        .with_stage("host.preview.video"));
+                    }
+                    let path = blobs.path_for(&content_hash)?;
+                    let byte_len = std::fs::metadata(&path)
+                        .map_err(|error| {
+                            CoreError::new(
+                                ErrorCode::MissingInput,
+                                format!(
+                                    "preview video source blob {:?} is not readable: {error}",
+                                    path
+                                ),
+                            )
+                        })?
+                        .len();
+                    let probe = self.providers.media_probe.probe(
+                        &MediaProbeRequest {
+                            source: FileSource {
+                                path: path.to_string_lossy().into_owned(),
+                                content_hash: content_hash.clone(),
+                                byte_len,
+                            },
+                        },
+                        &CancelToken::new(),
+                    )?;
+                    if !probe.has_video
+                        || probe.width != Some(width)
+                        || probe.height != Some(height)
+                        || probe.frame_rate != Some(request.fps)
+                    {
+                        return Err(CoreError::validation(format!(
+                            "preview video source must match the composed canvas and frame rate: {probe:?}"
+                        ))
+                        .with_stage("host.preview.video"));
+                    }
+                    plan::create_preview_video_frame_plan(
+                        &mut uow,
+                        &request.project_id,
+                        &request.revision_id,
+                        &input,
+                        &FileSource {
+                            path: "preview-video-source".to_owned(),
+                            content_hash,
+                            byte_len,
+                        },
+                        request.frame_index,
+                    )?
+                } else {
+                    plan::create_preview_frame_plan(
+                        &mut uow,
+                        &blobs,
+                        &request.project_id,
+                        &request.revision_id,
+                        &input,
+                        request.frame_index,
+                    )?
+                };
                 if let Some(manifest) = autov_core::render_cache::manifest_from_plan(&plan)? {
                     let cache_key = manifest.cache_key()?;
                     let cached = within_transaction(&mut uow, |repositories| {

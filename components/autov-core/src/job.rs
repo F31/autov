@@ -19,7 +19,7 @@ use autov_contracts::job::{
     AttemptState, CancelOutcome, Job, JobNodeAttempt, JobState, Lease, RemoteOperation,
     RemoteOperationResolution, RemoteOperationState,
 };
-use autov_contracts::media_ops::MediaOpResult;
+use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::plan::{
     GraphNode, MediaGraph, NodeParameters, PlanEnvelope, PlanPurpose, PlanScope, ResourceLimits,
 };
@@ -1064,6 +1064,78 @@ fn execute_node(
                     ErrorCode::UnsupportedOperation,
                     "a media op node must be final",
                 ));
+            }
+            if task.purpose == PlanPurpose::Preview {
+                if let MediaOpRequest::Decode { .. } = request {
+                    let provider = providers.media_ops.as_ref().ok_or_else(|| {
+                        CoreError::new(
+                            ErrorCode::UnsupportedCapability,
+                            "media.ops provider is not configured",
+                        )
+                        .with_stage("job.media_ops")
+                    })?;
+                    let mut execution_request = request.clone();
+                    let MediaOpRequest::Decode { request: decode } = &mut execution_request else {
+                        return Err(CoreError::new(
+                            ErrorCode::UnsupportedOperation,
+                            "preview video decode request is not a decode operation",
+                        )
+                        .with_stage("job.media_ops"));
+                    };
+                    if !blobs.validate(&decode.source.content_hash)? {
+                        return Err(CoreError::new(
+                            ErrorCode::MissingInput,
+                            "preview video source blob is missing or failed content-address validation",
+                        )
+                        .with_stage("job.media_ops.preview"));
+                    }
+                    let source_path = blobs.path_for(&decode.source.content_hash)?;
+                    decode.source.byte_len = fs::metadata(&source_path).map_err(io_error)?.len();
+                    decode.source.path = source_path.to_string_lossy().into_owned();
+                    decode.output_dir = stage_dir
+                        .join("preview-video-source")
+                        .to_string_lossy()
+                        .into_owned();
+                    let result = provider.execute(&execution_request, cancel)?;
+                    let MediaOpResult::Decode { result } = result else {
+                        return Err(CoreError::new(
+                            ErrorCode::WorkerFailed,
+                            "preview video decode returned an unexpected result",
+                        )
+                        .with_stage("job.media_ops.preview"));
+                    };
+                    let frame_path = Path::new(&result.output_dir).join("frame_000000.png");
+                    if !frame_path.is_file() {
+                        return Err(CoreError::validation(
+                            "preview video decode produced no frame",
+                        )
+                        .with_stage("job.media_ops.preview"));
+                    }
+                    let canonical_stage = fs::canonicalize(stage_dir).map_err(io_error)?;
+                    let canonical_frame = fs::canonicalize(&frame_path).map_err(io_error)?;
+                    if !canonical_frame.starts_with(&canonical_stage) {
+                        return Err(CoreError::validation(
+                            "preview video frame escaped the attempt staging directory",
+                        )
+                        .with_stage("job.media_ops.preview"));
+                    }
+                    let committed = blobs.put_file(&canonical_frame)?;
+                    let artifact_id = artifact_id_for(
+                        &claim.job_id,
+                        &claim.node_id,
+                        claim.attempt_no,
+                        "preview",
+                    )?;
+                    let artifact = Artifact {
+                        artifact_id,
+                        content_hash: committed.content_hash,
+                        media_type: node.output_contract.media_type.clone(),
+                        byte_len: committed.byte_len,
+                        kind: node.output_contract.artifact_kind,
+                        created_at_ms: clock.now_ms(),
+                    };
+                    return Ok(NodeExecution::Final { artifact });
+                }
             }
             let Some(_) = request.output_path() else {
                 return Err(CoreError::new(

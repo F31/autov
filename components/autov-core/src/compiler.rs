@@ -18,6 +18,7 @@ use autov_contracts::composition::{
 use autov_contracts::content::{ArtifactKind, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
+use autov_contracts::media_decode::MediaDecodeRequest;
 use autov_contracts::media_encoder::{VideoEncoderSelection, VideoEncoderSelectionReason};
 use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::plan::{
@@ -673,6 +674,165 @@ pub fn compile_preview_frame_with_packs(
         body: PlanBody::Operation(OperationSpec {
             operation_kind: OperationKind::Preview,
             input_refs: input.fonts.iter().cloned().map(InputRef::Font).collect(),
+            output_contract,
+        }),
+        compiler_version: "autov-core-0.1.0".to_owned(),
+        rule_version: M0_RULE_VERSION.to_owned(),
+        graph,
+        node_bindings,
+        fallback_allowlist: Vec::<FallbackRule>::new(),
+        input_asset_hashes,
+        provider_builds,
+        adapter_hashes: BTreeMap::new(),
+        relevant_capability_snapshot_hash: snapshot.snapshot_hash()?,
+        effects: BTreeSet::from([EffectKind::LocalCompute, EffectKind::LocalFileWrite]),
+        approved_data_destinations: BTreeSet::new(),
+        cost_upper_bound: 0,
+        resource_limits: ResourceLimits {
+            cpu_cores: 1,
+            memory_mb: 2048,
+            disk_mb: 1024,
+            max_workers: 1,
+        },
+        expiry_ms: None,
+    };
+    contract.validate()?;
+    Ok(contract)
+}
+
+/// Returns the imported video asset and source frame that covers the requested
+/// preview frame, if any.
+pub fn preview_video_source_frame(
+    composition: &Composition,
+    input: &ProductionCompileInput,
+    frame_index: u64,
+) -> CoreResult<Option<(ContentHash, u64)>> {
+    input.fps.validate()?;
+    composition.validate()?;
+    let timeline = composition.resolve_primary_timeline()?;
+    let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
+    let output_frames = frame_range(interval, input.fps)?;
+    if frame_index >= output_frames.frame_count {
+        return Err(CoreError::invalid_input(format!(
+            "preview frame index {frame_index} is outside the {}-frame primary timeline",
+            output_frames.frame_count
+        ))
+        .with_stage("compiler.preview"));
+    }
+    let clips = production_video_clips(composition, input, output_frames)?;
+    Ok(clips.into_iter().find_map(|clip| {
+        if frame_index >= clip.start_frame && frame_index < clip.start_frame + clip.frame_count {
+            Some((
+                clip.content_hash,
+                clip.source_start_frame + (frame_index - clip.start_frame),
+            ))
+        } else {
+            None
+        }
+    }))
+}
+
+/// Compiles a one-frame Preview plan for a frame covered by an opaque video
+/// SourceClip. The full-frame video replaces the scene at that instant, so the
+/// preview is the decoded source frame; no scene renderer or compositor is
+/// involved. The host resolves the content-addressed source before execution.
+pub fn compile_preview_video_frame_plan(
+    project: &Project,
+    revision: &Revision,
+    input: &ProductionCompileInput,
+    source: &FileSource,
+    frame_index: u64,
+) -> CoreResult<PlanContract> {
+    if project.goal.validate().is_err() {
+        return Err(CoreError::validation("project goal is invalid"));
+    }
+    if revision.project_id != project.project_id {
+        return Err(CoreError::validation(
+            "revision does not belong to the preview project",
+        ));
+    }
+    input.fps.validate()?;
+    revision.composition.validate()?;
+    if source.path.trim().is_empty() {
+        return Err(CoreError::validation(
+            "preview video source path must not be empty",
+        ));
+    }
+    let Some((content_hash, source_frame)) =
+        preview_video_source_frame(&revision.composition, input, frame_index)?
+    else {
+        return Err(CoreError::validation(
+            "preview frame is not covered by a video SourceClip",
+        ));
+    };
+    if source.content_hash != content_hash {
+        return Err(CoreError::validation(
+            "preview video source hash does not match the covering SourceClip",
+        ));
+    }
+    let width = revision.composition.canvas.width;
+    let height = revision.composition.canvas.height;
+    let start_ms = source_frame
+        .saturating_mul(1_000)
+        .saturating_mul(input.fps.den)
+        / input.fps.num;
+    let next_ms = source_frame
+        .saturating_add(1)
+        .saturating_mul(1_000)
+        .saturating_mul(input.fps.den)
+        / input.fps.num;
+    let end_ms = next_ms.max(start_ms.saturating_add(1));
+    let request = MediaOpRequest::Decode {
+        request: MediaDecodeRequest {
+            source: source.clone(),
+            output_dir: "preview-video-source".to_owned(),
+            fps: input.fps,
+            width: Some(width),
+            height: Some(height),
+            start_ms: Some(start_ms),
+            end_ms: Some(end_ms),
+        },
+    };
+    let node_id = NodeId::new("np1-preview-video-frame")?;
+    let output_contract = OutputContract {
+        media_type: "image/png".to_owned(),
+        artifact_kind: ArtifactKind::PreviewFrame,
+        width: Some(width),
+        height: Some(height),
+        fps: Some(input.fps),
+        frame_count: Some(1),
+    };
+    let graph = MediaGraph {
+        nodes: vec![GraphNode {
+            node_id: node_id.clone(),
+            capability: CapabilityId::MediaOps,
+            parameters: NodeParameters::MediaOp { request },
+            output_contract: output_contract.clone(),
+        }],
+        edges: Vec::new(),
+    };
+    let provider_builds = default_provider_builds();
+    let mut node_bindings = BTreeMap::new();
+    node_bindings.insert(
+        node_id,
+        provider_binding(CapabilityId::MediaOps, FFMPEG_PROVIDER_ID, &provider_builds)?,
+    );
+    let snapshot = capability_snapshot(&provider_builds)?;
+    let mut input_asset_hashes = BTreeMap::new();
+    input_asset_hashes.insert(
+        "video:preview-source".to_owned(),
+        source.content_hash.clone(),
+    );
+    let contract = PlanContract {
+        schema_version: PLAN_SCHEMA_VERSION,
+        scope: PlanScope::Project {
+            workspace_id: project.workspace_id.clone(),
+            project_id: project.project_id.clone(),
+        },
+        purpose: PlanPurpose::Preview,
+        body: PlanBody::Operation(OperationSpec {
+            operation_kind: OperationKind::Preview,
+            input_refs: vec![InputRef::File(source.clone())],
             output_contract,
         }),
         compiler_version: "autov-core-0.1.0".to_owned(),

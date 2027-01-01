@@ -1,6 +1,7 @@
 use crate::compiler::{
     compile_import, compile_local_import, compile_media_op, compile_preview_frame_with_packs,
-    compile_probe, compile_production_with_packs, ProductionCompileInput,
+    compile_preview_video_frame_plan, compile_probe, compile_production_with_packs,
+    ProductionCompileInput,
 };
 use crate::component_packs;
 use crate::content_library::ensure_asset_reference_usable;
@@ -162,6 +163,38 @@ pub fn create_preview_frame_plan(
             .with_stage("plan.preview")
         })?;
     validate_production_asset_representations(uow, project_id, render_composition, None)?;
+    create_plan(uow, contract)
+}
+
+/// Compiles and stores a one-frame Preview plan backed by a decoded video
+/// SourceClip frame. The host resolves the content hash to a managed Blob path
+/// at execution; no database or arbitrary path is trusted by the worker.
+pub fn create_preview_video_frame_plan(
+    uow: &mut dyn UnitOfWork,
+    project_id: &ProjectId,
+    revision_id: &RevisionId,
+    input: &ProductionCompileInput,
+    source: &FileSource,
+    frame_index: u64,
+) -> CoreResult<PlanEnvelope> {
+    let project = crate::project::get_project(uow, project_id)?
+        .ok_or_else(|| CoreError::not_found(format!("project {project_id} not found")))?;
+    crate::project::ensure_project_writable(&project)?;
+    let revision = crate::project::get_revision(uow, revision_id)?
+        .ok_or_else(|| CoreError::not_found(format!("revision {revision_id} not found")))?;
+    if revision.project_id != project.project_id {
+        return Err(CoreError::validation(
+            "preview revision belongs to a different project",
+        ));
+    }
+    validate_production_asset_representations(
+        uow,
+        project_id,
+        &revision.composition,
+        Some(&revision.composition),
+    )?;
+    let contract =
+        compile_preview_video_frame_plan(&project, &revision, input, source, frame_index)?;
     create_plan(uow, contract)
 }
 

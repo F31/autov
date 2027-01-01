@@ -31,7 +31,7 @@ use autov_contracts::ids::{
 use autov_contracts::job::{Job, JobState};
 use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::media_subtitle::{MediaSubtitleCue, MediaSubtitleRequest};
-use autov_contracts::plan::{NodeParameters, PlanBody};
+use autov_contracts::plan::{NodeParameters, PlanBody, PlanPurpose};
 use autov_contracts::ports::UnitOfWork;
 use autov_contracts::project::{CreateProjectRequest, VideoGoalSpec};
 use autov_contracts::publish_kit::{
@@ -494,11 +494,13 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
     let pdf = repo.join("experiments/g03_docs/fixtures/pdf_text.pdf");
     let image = repo.join("apps/autov-app/tests/fixtures/frame_720p.png");
     let narration = repo.join("experiments/reports/evidence/G05-2027-01-01-harness-narration.wav");
+    let video = repo.join("examples/golden-a/insert-720p.mp4");
 
     let pptx_report = import_file(&service, &trusted, &pptx, "pptx")?;
     let pdf_report = import_file(&service, &trusted, &pdf, "pdf")?;
     let image_report = import_file(&service, &trusted, &image, "image")?;
     let narration_report = import_file(&service, &trusted, &narration, "narration")?;
+    let video_report = import_file(&service, &trusted, &video, "main-video")?;
 
     let pptx_document = pptx_report
         .format_report
@@ -579,6 +581,10 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
         asset_id: narration_report.asset_id.clone(),
         content_hash: narration_report.content_hash.clone(),
     };
+    let video_asset = AssetRef {
+        asset_id: video_report.asset_id.clone(),
+        content_hash: video_report.content_hash.clone(),
+    };
     if pptx_asset.content_hash == pdf_asset.content_hash
         || image_asset.content_hash == narration_asset.content_hash
     {
@@ -629,7 +635,7 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
         );
     }
 
-    let composition = golden_a_composition(
+    let mut composition = golden_a_composition(
         &image_asset,
         &narration_asset,
         cue_starts_ms,
@@ -638,6 +644,25 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
         &pptx_body,
         &pdf_body,
     )?;
+    composition.tracks.push(Track {
+        id: TrackId::new("golden-a-video-track")?,
+        kind: TrackKind::Overlay,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: TrackItemId::new("golden-a-video-clip")?,
+            source: TrackItemSource::Asset { asset: video_asset },
+            start: RationalTime::new(60, 1, 30)?,
+            duration: RationalTime::new(60, 1, 30)?,
+            source_range: Some(TimeInterval::new(
+                RationalTime::zero(),
+                RationalTime::new(60, 1, 30)?,
+            )?),
+            speed: Default::default(),
+        }],
+    });
+    composition.validate()?;
     let project_id = ProjectId::new("project-golden-a")?;
     let (project_id, revision_id) =
         match service.handle(HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
@@ -707,6 +732,17 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
         return Err(format!(
             "cue-driven timeline must resolve to 172 frames, got {}",
             narration_spec.frame_count
+        )
+        .into());
+    }
+    if narration_spec.video_clips.len() != 1
+        || narration_spec.video_clips[0].content_hash != video_report.content_hash
+        || narration_spec.video_clips[0].start_frame != 60
+        || narration_spec.video_clips[0].frame_count != 60
+    {
+        return Err(format!(
+            "golden A plan must include the imported video SourceClip: {:?}",
+            narration_spec.video_clips
         )
         .into());
     }
@@ -1340,7 +1376,7 @@ fn golden_a_video_source_clip_compiles_and_composites_with_narration(
     if &std::fs::read(&outside_view.path)?[..8] != b"\x89PNG\r\n\x1a\n" {
         return Err("outside-clip preview must be a real PNG".into());
     }
-    match service.handle(HostRequest::PreviewFrame(PreviewFrameRequest {
+    let covered_preview = match service.handle(HostRequest::PreviewFrame(PreviewFrameRequest {
         project_id,
         revision_id,
         frame_index: 70,
@@ -1349,15 +1385,74 @@ fn golden_a_video_source_clip_compiles_and_composites_with_narration(
         actor_id: "golden-a".to_owned(),
         request_key: "golden-a-video-preview".to_owned(),
     })) {
-        HostResponse::Error(error)
-            if error.code == autov_contracts::error::ErrorCode::UnsupportedCapability
-                && error.message.contains("video SourceClips") => {}
-        other => {
-            return Err(format!(
-                "single-frame preview of a video SourceClip must fail clearly until composited preview is implemented, got {other:?}"
-            )
-            .into())
+        HostResponse::PreviewFrameStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected covered preview response: {other:?}").into()),
+    };
+    let covered_job = wait_for_job(&service, &covered_preview.job.job_id)?;
+    if covered_job.state != JobState::Succeeded {
+        return Err(format!(
+            "preview of a video SourceClip frame must succeed: state={:?} reason={:?}",
+            covered_job.state, covered_job.terminal_reason
+        )
+        .into());
+    }
+    let covered_result = job_result(&service, &covered_job.job_id)?;
+    let covered_view = covered_result
+        .artifacts
+        .first()
+        .ok_or("covered preview produced no frame")?;
+    let covered_bytes = std::fs::read(&covered_view.path)?;
+    if &covered_bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err("covered preview must be a real PNG".into());
+    }
+    let covered_width = u32::from_be_bytes([
+        covered_bytes[16],
+        covered_bytes[17],
+        covered_bytes[18],
+        covered_bytes[19],
+    ]);
+    let covered_height = u32::from_be_bytes([
+        covered_bytes[20],
+        covered_bytes[21],
+        covered_bytes[22],
+        covered_bytes[23],
+    ]);
+    if (covered_width, covered_height) != (1280, 720) {
+        return Err(format!(
+            "covered preview must be 1280x720, got {covered_width}x{covered_height}"
+        )
+        .into());
+    }
+    if covered_bytes == std::fs::read(&outside_view.path)? {
+        return Err("covered video preview must not equal a scene-only preview".into());
+    }
+    match service.handle(HostRequest::GetPlan {
+        plan_id: covered_preview.plan_id.clone(),
+    }) {
+        HostResponse::Plan(plan) => {
+            if plan.contract.purpose != PlanPurpose::Preview
+                || !matches!(
+                    plan.contract.graph.nodes.as_slice(),
+                    [node] if matches!(
+                        &node.parameters,
+                        NodeParameters::MediaOp {
+                            request: MediaOpRequest::Decode { .. }
+                        }
+                    )
+                )
+                || plan.contract.input_asset_hashes.get("video:preview-source")
+                    != Some(&video_report.content_hash)
+            {
+                return Err(format!(
+                    "covered video preview plan must be a Preview decode of the SourceClip: {}",
+                    plan.plan_id
+                )
+                .into());
+            }
         }
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected preview plan response: {other:?}").into()),
     }
     Ok(())
 }

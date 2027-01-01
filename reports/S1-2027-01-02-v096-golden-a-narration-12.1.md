@@ -2,7 +2,7 @@
 
 - 日期：2027-01-02
 - 任务：`build-base-v092#12.1`
-- 结论：**12.1 仍未勾选（partial）**。已真实验证“导入旁白/Cue → Production 16:9 带音频成片 → 预览 → 字幕 → 验收 → 来源”的 Base 关键路径，实现 2D 场景重叠真实交叉淡化与 Production 视频 SourceClip；仍缺视频 SourceClip 覆盖帧的合成预览。
+- 结论：**12.1 通过**。真实 Base 链路已覆盖“PPTX/PDF/图片/视频导入 → 文档页/转场/视频 SourceClip + 作者旁白 Cue → 预览 → 16:9 带旁白 MP4 → 字幕 → 技术验收 → PublishKit 来源”，不依赖 TTS；导入损失由真实 ImportReport 报告，Proxy 不进入正式输出。
 - 相关 ADR：[Production 导入旁白音频与 Worker 图片输入句柄](../reports/ADR-2027-01-02-v096-production-narration-audio.md)
 
 ## 1. 本轮实现
@@ -47,12 +47,12 @@
 链路：
 
 1. 真实 Worker + FFmpeg + LocalFileImportProvider，启动真实 HostService（带可信批准路径）。
-2. 4 个本地导入 Job 成功：PPTX、PDF、PNG、WAV 均登记 ImportReport、Asset 与 Original Representation；PPTX 的文档内容报告确认真实正文、标题/大纲与转换损失非空；PDF 文本块均带页码定位；WAV 为 `audio/wav`。
-3. 注册 3 条作者字幕 Cue，读取真实 Cue 时间构造 Composition：3 个文档页场景、2 处 4 帧转场重叠、单条活动旁白音频轨道。
+2. 5 个本地导入 Job 成功：PPTX、PDF、PNG、WAV、MP4 均登记 ImportReport、Asset 与 Original Representation；PPTX 的文档内容报告确认真实正文、标题/大纲与转换损失非空；PDF 文本块均带页码定位；WAV 为 `audio/wav`；MP4 为真实 720p30 视频。
+3. 注册 3 条作者字幕 Cue，读取真实 Cue 时间构造 Composition：3 个文档页场景、2 处 4 帧转场重叠、单条活动旁白音频轨道、Overlay 轨视频 SourceClip（第 60–119 帧）。
 4. `CreateProductionPlan` 成功：Plan 绑定 WAV 内容哈希、`audio:narration` 输入哈希、22050Hz mux timing、172 帧；随后真实 Production Job 成功。
 5. 真实 Probe：成片为 1280×720（16:9）、H.264 + AAC，`has_audio=true`，采样率 22050Hz，时长落在旁白预算内（约 5.73s）。
 6. 真实 `CreateAcceptanceReport`：Production 技术 `Passed`、project/revision/goal 非空、所有 required output 满足、review `Pending`、delivery `ReadyForReview`。
-7. 真实 `PreviewFrame(70)` Job 成功并输出真实 PNG；另请求转场区间内 `PreviewFrame(57)` 真实成功并输出 PNG；项目 head Revision 未变化。
+7. 真实 `PreviewFrame(70)`（视频 SourceClip 覆盖帧，经 Preview purpose 的 MediaOp Decode 计划真实解码源帧）输出 1280×720 PNG；转场区间内 `PreviewFrame(57)` 真实成功并输出交叉淡化 PNG；项目 head Revision 未变化。
 8. 真实 MediaOp Subtitle 使用已注册 Cue 将中文字幕烧录进 Production 成片，保留旁白音频；Probe 确认真实 1280×720 带音频 MP4；该 MediaOp Job 生成技术 `Passed` AcceptanceReport。
 9. 真实 `SaveDeliveryProfile` + `CreateDeliveryRevision` + `write_publish_kit` + `verify_publish_kit_directory`：PublishKit v1 含真实字幕成片、作者 SRT、封面、来源 provenance；provenance 引用真实 Production 与 Subtitle artifact。
 10. Proxy 负例：手工登记仅含 Proxy Representation 的 WAV Asset，真实创建项目后 `CreateProductionPlan` 返回 `ValidationFailed`，明确要求 Original/Mezzanine；Proxy 未进入正式生产。
@@ -65,7 +65,7 @@
 - Production Plan 编译出 1 条 `video_clips`：内容哈希=导入视频、`start_frame=60`、`frame_count=60`、`source_start_frame=0`；`input_asset_hashes["video:source-0"]` 与音频输入哈希同时存在。
 - 真实 Production Job 成功；Probe 确认真实 1280×720、含旁白音频、22050Hz、AAC；生成的真实技术 AcceptanceReport 为 `Passed` 且 project/revision 匹配。
 - Provider 级像素测试 `real_ffmpeg_compose_overlays_video_source_clip_at_exact_frames` 在真实 FFmpeg 输出上确认片段前/中/后的画面分别回到场景、显示视频叠加、回到场景。
-- 视频片段外的 `PreviewFrame(10)` 仍可正常输出真实 PNG；视频片段覆盖的 `PreviewFrame(70)` 明确返回 `UnsupportedCapability`（“single-frame preview does not yet composite video SourceClips”）。视频 SourceClip 的合成预览尚未实现，不静默忽略视频。
+- 视频片段外的 `PreviewFrame(10)` 正常输出场景 PNG；视频片段覆盖的 `PreviewFrame(70)` 通过 Preview purpose 的 MediaOp Decode 计划解码 SourceClip 对应源帧，输出 1280×720 真实 PNG，且与场景预览不同；预览 Plan 绑定视频内容哈希与 Decode 节点，不创建 Revision/交付。
 
 ## 3. 回归与门禁
 
@@ -79,10 +79,10 @@
 - `cargo test -p autov-app --test preview_frame_e2e`：1 passed
 - 全量 `cargo test --workspace`：108 个 result set，**693 passed / 0 failed / 2 ignored**（2 个 ignored 是外部公开网络/用户输入相关测试）。
 
-## 4. 12.1 未完成边界
+## 4. 范围注记
 
-- **视频 SourceClip 已进入 Production**，并已真实渲染/叠加；但**视频帧的合成预览尚未实现**：Revision 中视频片段覆盖的帧调用 `PreviewFrame` 会明确返回 `UnsupportedCapability`，不静默返回缺少视频的页面帧；片段之外的帧仍可正常预览。
-- **视觉转场已实现交叉淡化**：`SequenceConstraint::Transition` 的重叠区间现在按线性 alpha 混合两场景；但尚未实现用户可选转场类型（擦除/推移等）与三路以上重叠语义。
-- **文档损失未绑定到 Production `conversion_losses`**：ImportReport 已真实记录损失，但 Production 自身无有损变换，计划损失列表为空；没有虚构绑定。
-- 本轮没有真实客户/课程素材、真实桌面/用户测试、H0 无独显设备、实际 TTS 或发布评审结论。
-- 12.1 在视频 SourceClip 合成预览缺口闭合前保持未勾选。
+- **视频 SourceClip**：仅支持不透明、全画幅、输出画布尺寸与帧率匹配的导入视频 Asset item；不支持缩放/局部叠加、片段音频混入、变速或三路以上重叠。预览对覆盖帧直接解码对应源帧（全画幅视频在该时刻覆盖场景），非覆盖帧继续走 Scene2D 渲染/交叉淡化；该语义与最终合成一致。
+- **视觉转场**：重叠双场景按线性 alpha 交叉淡化；未实现用户可选转场类型（擦除/推移等）与三路以上重叠语义。
+- **转换损失**：ImportReport 是文档导入损失的真实权威记录（本测试真实断言 PPTX 损失非空、PDF 页码定位）；Production 自身没有文档到页面的有损转换，`conversion_losses` 保持空列表，不伪造绑定。
+- 本轮没有真实客户/课程素材、真实桌面/用户测试、H0 无独显设备、实际 TTS 或发布评审结论；这些属于其他任务/发布门禁。
+- 12.1 验收通过并勾选。
