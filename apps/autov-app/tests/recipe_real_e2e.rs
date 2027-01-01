@@ -1,10 +1,11 @@
+use autov_app::agent_runtime::{run_agent_loop, AgentRuntimeConfig};
 use autov_app::files::font_resource;
 use autov_app::service::HostService;
 use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
 use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
 use autov_contracts::agent_run::{AgentRunLimits, AgentRunMode, AgentRunRecord, AgentRunStatus};
 use autov_contracts::api::{
-    CreateProductionPlanRequest, HostRequest, HostResponse, StartJobRequest,
+    CreateProductionPlanRequest, HostRequest, HostResponse, PreviewFrameRequest, StartJobRequest,
 };
 use autov_contracts::component::ComponentSlotValue;
 use autov_contracts::component_pack::{
@@ -29,8 +30,13 @@ use autov_contracts::recipe::{
     RecipeSlotAssignment, RECIPE_SCHEMA_VERSION,
 };
 use autov_contracts::time::{Fps, RationalTime};
+use autov_core::proposal::get_proposal;
+use autov_infra::SqliteUnitOfWork;
 use std::collections::BTreeSet;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -74,7 +80,7 @@ fn real_pack_manifest() -> Result<ComponentPackManifest, Box<dyn std::error::Err
                 name: "title".to_owned(),
                 kind: ComponentSlotKind::Text,
                 required: true,
-                max_text_bytes: Some(64),
+                max_text_bytes: Some(200),
                 minimum: None,
                 maximum: None,
                 unit: None,
@@ -224,13 +230,13 @@ fn wait_for_job(service: &HostService, job_id: &JobId) -> Result<Job, Box<dyn st
     }
 }
 
-fn render_revision(
+fn render_revision_artifact(
     service: &HostService,
     project_id: &ProjectId,
     revision_id: &RevisionId,
     font_path: &Path,
     key_prefix: &str,
-) -> Result<ContentHash, Box<dyn std::error::Error>> {
+) -> Result<(ContentHash, PathBuf, JobId), Box<dyn std::error::Error>> {
     let production_plan = match service.handle(HostRequest::CreateProductionPlan(
         CreateProductionPlanRequest {
             project_id: project_id.clone(),
@@ -277,7 +283,70 @@ fn render_revision(
     if video.artifact.byte_len <= 1_000 || !Path::new(&video.path).is_file() {
         return Err("recipe render produced no real MP4 file".into());
     }
-    Ok(video.artifact.content_hash.clone())
+    Ok((
+        video.artifact.content_hash.clone(),
+        PathBuf::from(&video.path),
+        job.job_id.clone(),
+    ))
+}
+
+fn render_revision(
+    service: &HostService,
+    project_id: &ProjectId,
+    revision_id: &RevisionId,
+    font_path: &Path,
+    key_prefix: &str,
+) -> Result<ContentHash, Box<dyn std::error::Error>> {
+    render_revision_artifact(service, project_id, revision_id, font_path, key_prefix)
+        .map(|(hash, _, _)| hash)
+}
+
+fn preview_agent_frame(
+    service: &HostService,
+    project_id: &ProjectId,
+    revision_id: &RevisionId,
+    font_path: &Path,
+    actor: &str,
+    key: &str,
+    frame_index: u64,
+) -> Result<(PathBuf, JobId), Box<dyn std::error::Error>> {
+    let started = match service.handle(HostRequest::PreviewFrame(PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: revision_id.clone(),
+        frame_index,
+        fps: Fps::new(30, 1)?,
+        fonts: vec![font_resource("Noto Sans SC", &font_path.to_string_lossy())?],
+        actor_id: actor.to_owned(),
+        request_key: key.to_owned(),
+    })) {
+        HostResponse::PreviewFrameStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected preview frame response: {other:?}").into()),
+    };
+    let job = wait_for_job(service, &started.job.job_id)?;
+    if job.state != JobState::Succeeded {
+        return Err(format!(
+            "preview frame job failed: state={:?} reason={:?}",
+            job.state, job.terminal_reason
+        )
+        .into());
+    }
+    let result = match service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected preview result response: {other:?}").into()),
+    };
+    let frame = result
+        .artifacts
+        .first()
+        .ok_or("preview frame job produced no PNG artifact")?;
+    let bytes = std::fs::read(&frame.path)?;
+    if bytes.len() < 8 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err("preview frame artifact must be a real PNG".into());
+    }
+    Ok((PathBuf::from(&frame.path), job.job_id.clone()))
 }
 
 fn render_recipe(
@@ -1138,6 +1207,398 @@ fn direct_and_agent_recipe_planning_yield_same_ir_and_real_mp4(
 }
 
 #[test]
+fn real_agent_runtime_plans_two_goals_for_same_material_and_renders_mp4(
+) -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return Ok(());
+    }
+    let font_path = std::env::var_os("AUTOV_FONT_PATH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:/Windows/Fonts/NotoSansSC-VF.ttf"));
+    if !font_path.is_file() {
+        eprintln!("not_run: Noto Sans SC font is not available");
+        return Ok(());
+    }
+    let (Some(server_path), Some(model_path)) = (
+        std::env::var_os("AUTOV_LLAMA_SERVER").map(PathBuf::from),
+        std::env::var_os("AUTOV_LLM_MODEL").map(PathBuf::from),
+    ) else {
+        eprintln!("not_run: AUTOV_LLAMA_SERVER/AUTOV_LLM_MODEL are not set");
+        return Ok(());
+    };
+    if !server_path.is_file() || !model_path.is_file() {
+        eprintln!("not_run: configured llama-server or model file is missing");
+        return Ok(());
+    }
+    let port = free_port()?;
+    let mut llama_server = LlamaServerGuard {
+        child: Command::new(&server_path)
+            .arg("-m")
+            .arg(&model_path)
+            .args([
+                "--host",
+                "127.0.0.1",
+                "--port",
+                &port.to_string(),
+                "--ctx-size",
+                "4096",
+                "--threads",
+                "4",
+                "--no-webui",
+                "--jinja",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?,
+    };
+    wait_for_llama_health(port, &mut llama_server.child)?;
+
+    std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    let workspace = TestDir::new("agent-goal-real-recipe")?;
+    let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker =
+        Arc::new(WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)));
+    let providers = Arc::new(worker_providers(worker));
+    let service = HostService::new_with_worker_heartbeats(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace()?,
+        1,
+        providers,
+        heartbeats,
+    )
+    .with_trusted_approver(Some(trusted_client()?));
+    service.recover_on_start()?;
+    let pack = real_pack_manifest()?;
+    register_pack(&service, &workspace, &pack)?;
+    let pin = RecipeComponentPin {
+        pack_id: pack.pack_id.clone(),
+        version: pack.version.clone(),
+        component_id: "title-card".to_owned(),
+    };
+    let register_goal_recipe =
+        |recipe_id: &str, tag: &str, title: &str| -> Result<(), Box<dyn std::error::Error>> {
+            let recipe = RecipeManifest {
+                schema_version: RECIPE_SCHEMA_VERSION,
+                recipe_id: recipe_id.to_owned(),
+                version: "1.0.0".to_owned(),
+                title: title.to_owned(),
+                summary: format!("Reviewed fixed-topology recipe for {tag} planning"),
+                scenario_tags: vec![tag.to_owned()],
+                required_inputs: vec!["product-brief".to_owned()],
+                allowed_features: BTreeSet::from(["2d".to_owned()]),
+                components: vec![pin.clone()],
+                scenes: vec![RecipeScene {
+                    scene_key: "goal".to_owned(),
+                    duration: RationalTime::from_seconds(1),
+                    components: vec![pin.clone()],
+                }],
+                optional_branches: Vec::new(),
+                prerequisites: Vec::new(),
+            };
+            register_recipe(&service, &workspace, &format!("{tag}-goal.json"), &recipe)
+        };
+    register_goal_recipe(
+        "recipe.real.goal.training",
+        "training",
+        "Training goal recipe",
+    )?;
+    register_goal_recipe(
+        "recipe.real.goal.marketing",
+        "marketing",
+        "Marketing goal recipe",
+    )?;
+
+    let endpoint = format!("http://127.0.0.1:{port}/v1");
+    let model_name = "qwen2.5-1.5b-instruct";
+    let evidence_path = std::env::var_os("AUTOV_AGENT_GOAL_EVIDENCE").map(PathBuf::from);
+    let evidence_dir = evidence_path
+        .as_ref()
+        .and_then(|path| path.parent())
+        .map(PathBuf::from);
+    let mut evidence_entries = Vec::new();
+    let mut hashes = Vec::new();
+    let mut titles = Vec::new();
+    for (project_id_text, project_title, tag, recipe_id, goal) in [
+        (
+            "project-agent-goal-training",
+            "Agent training goal",
+            "training",
+            "recipe.real.goal.training",
+            "a short internal training explainer that teaches engineers why every Agent tool call must stay inside Host ownership and approval boundaries",
+        ),
+        (
+            "project-agent-goal-marketing",
+            "Agent marketing goal",
+            "marketing",
+            "recipe.real.goal.marketing",
+            "a short customer-facing marketing video for a local-first video workspace that keeps creative control and evidence in the user's hands",
+        ),
+    ] {
+        let project_id = ProjectId::new(project_id_text)?;
+        let base_revision_id = create_project(&service, &project_id, project_title)?;
+        let run_id = format!("run-agent-goal-{tag}");
+        let run = AgentRunRecord::new(
+            run_id.clone(),
+            project_id.clone(),
+            base_revision_id.clone(),
+            AgentRunMode::Assisted,
+            AgentRunLimits {
+                max_steps: 8,
+                max_elapsed_ms: 120_000,
+                max_cost_units: 20_000,
+                max_consecutive_failures: 3,
+            },
+            Vec::new(),
+            1_000,
+        )?;
+        match service.handle(HostRequest::CreateAgentRun(Box::new(run))) {
+            HostResponse::AgentRun(Some(_)) => {}
+            other => return Err(format!("create goal AgentRun failed: {other:?}").into()),
+        }
+        let prompt = format!(
+            "Create {goal}. Use the reviewed recipe \"{recipe_id}\" version \"1.0.0\" and the same available material product-brief; only the 2d feature is available. Call plan_recipe now with workspace_id \"default\", project_id \"{project_id_text}\", actor_id \"agent-goal\", base_revision_id \"{}\", scenario_tags [\"{tag}\"], available_inputs [\"product-brief\"], available_features [\"2d\"], branch_selections [], and the required slot_assignments that set pack-real-recipe@1.0.0 component title-card slot title to a concise title under 120 bytes that you write for this goal (value kind \"text\"). Replace YOUR_TITLE in this example and do not omit the slot_assignments: [{{\"pack_id\":\"pack-real-recipe\",\"version\":\"1.0.0\",\"component_id\":\"title-card\",\"slot_name\":\"title\",\"value\":{{\"kind\":\"text\",\"text\":\"YOUR_TITLE\"}}}}]. Do not adopt the proposal. After plan_recipe returns a proposal id, report it and stop.",
+            base_revision_id.as_str(),
+        );
+        let session_path = workspace.path.join(format!("agent-goal-{tag}.json"));
+        let mut config = AgentRuntimeConfig::new(endpoint.clone(), model_name, session_path.clone());
+        config.allowed_tools = Some(vec!["plan_recipe".to_owned()]);
+        config.force_initial_tool_call = true;
+        config.max_response_tokens = Some(512);
+        config.temperature = Some(0.0);
+        config.context_token_budget = 1_024;
+        config.actor_id = Some("agent-goal".to_owned());
+        config.timeout_ms = 120_000;
+        let mut host =
+            |request: HostRequest| -> autov_contracts::error::CoreResult<HostResponse> {
+                Ok(service.handle(request))
+            };
+        let outcome = run_agent_loop(&mut host, &run_id, Some(&prompt), &config)?;
+        if let Some(dir) = &evidence_dir {
+            std::fs::create_dir_all(dir)?;
+            std::fs::copy(
+                &session_path,
+                dir.join(format!("agent-goal-{tag}-session.json")),
+            )?;
+        }
+        if outcome.run.status != AgentRunStatus::Completed {
+            return Err(format!(
+                "real Agent goal run did not complete: status={:?} stop={:?} usage={:?} final={:?}",
+                outcome.run.status, outcome.run.stop_reason, outcome.run.usage, outcome.final_text
+            )
+            .into());
+        }
+        let proposal_id = outcome
+            .run
+            .tool_calls
+            .iter()
+            .rev()
+            .find(|call| call.tool_name == "plan_recipe" && call.succeeded)
+            .and_then(|call| call.proposal_id.clone())
+            .ok_or("real Agent goal run did not produce a plan_recipe proposal")?;
+        let proposal_id_text = proposal_id.as_str().to_owned();
+        let request = last_plan_recipe_request(&session_path)?;
+        if request.project_id != project_id || request.scenario_tags != vec![tag.to_owned()] {
+            return Err("real Agent plan_recipe arguments did not bind the goal query".into());
+        }
+        let title = recipe_title_text(&request)
+            .ok_or("real Agent plan_recipe arguments did not fill the title slot")?;
+        if title.trim().is_empty() {
+            return Err("real Agent wrote an empty title slot".into());
+        }
+        titles.push(title.clone());
+        let direct_preview = match service.handle(HostRequest::PlanRecipe(request.clone())) {
+            HostResponse::RecipePlan(plan) => plan
+                .proposal
+                .ok_or("direct no-LLM plan_recipe must produce a proposal")?,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => return Err(format!("direct no-LLM plan_recipe failed: {other:?}").into()),
+        };
+        let proposal = {
+            let mut uow =
+                SqliteUnitOfWork::open(workspace.path.join(".autov").join("autov.db"))?;
+            get_proposal(
+                &mut uow,
+                &WorkspaceId::default_workspace()?,
+                &project_id,
+                &request.actor_id,
+                &proposal_id,
+            )?
+            .ok_or("real Agent recipe proposal was not persisted")?
+        };
+        if proposal
+            .recipe
+            .as_ref()
+            .map(|provenance| provenance.recipe_id.as_str())
+            != Some(recipe_id)
+        {
+            return Err(format!(
+                "real Agent selected an unexpected recipe: {:?}",
+                proposal.recipe
+            )
+            .into());
+        }
+        if direct_preview.commands != proposal.commands
+            || direct_preview.proposal.command_digest != proposal.command_digest
+            || direct_preview.proposal.changed_objects != proposal.changed_objects
+            || direct_preview.proposal.recipe != proposal.recipe
+        {
+            return Err(
+                "direct no-LLM and real Agent goal planning must produce the same recipe IR".into(),
+            );
+        }
+        let adopted = match service.handle(HostRequest::AdoptProposal(AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: request.actor_id.clone(),
+            proposal_id,
+            expected_base_revision_id: base_revision_id.clone(),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: format!("{run_id}-adopt"),
+        })) {
+            HostResponse::ProposalAdopted(adopted) => adopted,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => return Err(format!("adopt real Agent goal proposal failed: {other:?}").into()),
+        };
+        let revision = adopted
+            .revision
+            .ok_or("real Agent goal proposal adoption must create a revision")?;
+        let (first_hash, first_path, first_job_id) = render_revision_artifact(
+            &service,
+            &project_id,
+            &revision.revision_id,
+            &font_path,
+            &format!("{run_id}-v1"),
+        )?;
+        let (preview_path, preview_job_id) = preview_agent_frame(
+            &service,
+            &project_id,
+            &revision.revision_id,
+            &font_path,
+            "agent-goal",
+            &format!("{run_id}-preview"),
+            0,
+        )?;
+        if let Some(dir) = &evidence_dir {
+            std::fs::copy(
+                &first_path,
+                dir.join(format!("agent-goal-{tag}.mp4")),
+            )?;
+            std::fs::copy(
+                &preview_path,
+                dir.join(format!("agent-goal-{tag}-preview.png")),
+            )?;
+        }
+        hashes.push(first_hash.clone());
+        let mut edited_mp4_hash = None;
+        let mut edited_job_id_text = None;
+        if tag == "training" {
+            let instance_id = revision.composition.components[0].instance_id.clone();
+            let user_preview =
+                match service.handle(HostRequest::PreviewChange(PreviewChangeRequest {
+                    workspace_id: WorkspaceId::default_workspace()?,
+                    project_id: project_id.clone(),
+                    actor_id: "local-user".to_owned(),
+                    base_revision_id: revision.revision_id.clone(),
+                    targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+                    input_drafts: Vec::new(),
+                    commands: vec![CompositionCommand::SetComponentSlot {
+                        instance_id,
+                        slot_name: "title".to_owned(),
+                        value: ComponentSlotValue::Text {
+                            text: "User revised Agent title".to_owned(),
+                        },
+                    }],
+                })) {
+                    HostResponse::ProposalPreview(preview) => preview,
+                    HostResponse::Error(error) => return Err(Box::new(error)),
+                    other => return Err(format!("preview Agent user edit failed: {other:?}").into()),
+                };
+            let user_revision = match service.handle(HostRequest::AdoptProposal(AdoptProposalRequest {
+                workspace_id: WorkspaceId::default_workspace()?,
+                project_id: project_id.clone(),
+                actor_id: "local-user".to_owned(),
+                proposal_id: user_preview.proposal_id,
+                expected_base_revision_id: revision.revision_id.clone(),
+                expected_input_drafts: Vec::new(),
+                idempotency_key: format!("{run_id}-user-edit"),
+            })) {
+                HostResponse::ProposalAdopted(adopted) => adopted
+                    .revision
+                    .ok_or("Agent user edit must create a revision")?,
+                HostResponse::Error(error) => return Err(Box::new(error)),
+                other => return Err(format!("adopt Agent user edit failed: {other:?}").into()),
+            };
+            let (edited_hash, edited_path, edited_job_id) = render_revision_artifact(
+                &service,
+                &project_id,
+                &user_revision.revision_id,
+                &font_path,
+                &format!("{run_id}-v2"),
+            )?;
+            if edited_hash == first_hash {
+                return Err("user edit to the Agent-produced revision did not change the MP4".into());
+            }
+            if let Some(dir) = &evidence_dir {
+                std::fs::copy(
+                    &edited_path,
+                    dir.join("agent-goal-training-edited.mp4"),
+                )?;
+            }
+            edited_mp4_hash = Some(edited_hash.as_str().to_owned());
+            edited_job_id_text = Some(edited_job_id.as_str().to_owned());
+        }
+        eprintln!(
+            "AGENT_GOAL_EVIDENCE tag={tag} status={:?} steps={} cost_units={} elapsed_ms={} recipe={} title={:?}",
+            outcome.run.status,
+            outcome.run.usage.steps,
+            outcome.run.usage.cost_units,
+            outcome.run.usage.elapsed_ms,
+            recipe_id,
+            title
+        );
+        evidence_entries.push(serde_json::json!({
+            "tag": tag,
+            "project_id": project_id.as_str(),
+            "recipe_id": recipe_id,
+            "title": title,
+            "proposal_id": proposal_id_text,
+            "command_digest": proposal.command_digest.as_str(),
+            "mp4_hash": first_hash.as_str(),
+            "production_job_id": first_job_id.as_str(),
+            "preview_job_id": preview_job_id.as_str(),
+            "user_edit_mp4_hash": edited_mp4_hash,
+            "user_edit_job_id": edited_job_id_text,
+            "tool_names": outcome.run.tool_calls.iter().map(|call| call.tool_name.clone()).collect::<Vec<_>>(),
+            "usage": outcome.run.usage.clone(),
+        }));
+    }
+    if hashes.len() != 2 || hashes[0] == hashes[1] {
+        return Err("two goals on the same material must produce different real MP4s".into());
+    }
+    if titles.len() != 2 || titles[0] == titles[1] {
+        return Err("the LLM should fill distinct title slots for the two goals".into());
+    }
+    if let Some(path) = evidence_path {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let evidence = serde_json::json!({
+            "schema_version": 1,
+            "date": "2027-01-02",
+            "runtime": "Rust-native agent_runtime",
+            "model": model_name,
+            "same_material_input": "product-brief",
+            "direct_and_agent_same_ir": true,
+            "goals": evidence_entries,
+        });
+        std::fs::write(&path, serde_json::to_vec_pretty(&evidence)?)?;
+    }
+    Ok(())
+}
+
+#[test]
 fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
 ) -> Result<(), Box<dyn std::error::Error>> {
     if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
@@ -1477,4 +1938,88 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
         );
     }
     Ok(())
+}
+
+fn recipe_title_text(request: &RecipePlanRequest) -> Option<String> {
+    request.slot_assignments.iter().find_map(|assignment| {
+        if assignment.slot_name != "title" {
+            return None;
+        }
+        match &assignment.value {
+            ComponentSlotValue::Text { text } => Some(text.clone()),
+            _ => None,
+        }
+    })
+}
+
+fn last_plan_recipe_request(path: &Path) -> Result<RecipePlanRequest, Box<dyn std::error::Error>> {
+    let session: serde_json::Value = serde_json::from_slice(&std::fs::read(path)?)?;
+    let messages = session["messages"]
+        .as_array()
+        .ok_or("Agent session must contain messages")?;
+    for message in messages.iter().rev() {
+        if message["role"] != "assistant" {
+            continue;
+        }
+        let Some(calls) = message["tool_calls"].as_array() else {
+            continue;
+        };
+        for call in calls.iter().rev() {
+            if call["function"]["name"] != "plan_recipe" {
+                continue;
+            }
+            let arguments = &call["function"]["arguments"];
+            let value = match arguments {
+                serde_json::Value::String(text) => serde_json::from_str(text)?,
+                other => other.clone(),
+            };
+            return Ok(serde_json::from_value(value)?);
+        }
+    }
+    Err("Agent session contains no plan_recipe call".into())
+}
+
+fn free_port() -> Result<u16, Box<dyn std::error::Error>> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    Ok(listener.local_addr()?.port())
+}
+
+struct LlamaServerGuard {
+    child: Child,
+}
+
+impl Drop for LlamaServerGuard {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn wait_for_llama_health(port: u16, child: &mut Child) -> Result<(), Box<dyn std::error::Error>> {
+    let deadline = Instant::now() + Duration::from_secs(180);
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Err(format!("llama-server exited before health check: {status}").into());
+        }
+        let address: std::net::SocketAddr = format!("127.0.0.1:{port}")
+            .parse()
+            .expect("loopback address");
+        if let Ok(mut stream) = TcpStream::connect_timeout(&address, Duration::from_millis(500)) {
+            let _ = stream.write_all(
+                format!(
+                    "GET /health HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n"
+                )
+                .as_bytes(),
+            );
+            let mut response = String::new();
+            let _ = stream.read_to_string(&mut response);
+            if response.contains(" 200 ") || response.contains("200 OK") {
+                return Ok(());
+            }
+        }
+        if Instant::now() >= deadline {
+            return Err("llama-server did not become healthy".into());
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
 }

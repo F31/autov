@@ -137,7 +137,80 @@ pub fn mcp_tool_input_schema(name: &str) -> Value {
     tool_input_schema(name)
 }
 
+fn recipe_asset_ref_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "asset_id": {"type": "string"},
+            "content_hash": {"type": "string"}
+        },
+        "required": ["asset_id", "content_hash"]
+    })
+}
+
+fn slot_assignment_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "pack_id": {"type": "string"},
+            "version": {"type": "string"},
+            "component_id": {"type": "string"},
+            "slot_name": {"type": "string"},
+            "value": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"const": "text"},
+                            "text": {"type": "string"}
+                        },
+                        "required": ["kind", "text"]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"const": "number"},
+                            "value": {"type": "number"}
+                        },
+                        "required": ["kind", "value"]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"const": "boolean"},
+                            "value": {"type": "boolean"}
+                        },
+                        "required": ["kind", "value"]
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "kind": {"const": "asset"},
+                            "asset": recipe_asset_ref_schema()
+                        },
+                        "required": ["kind", "asset"]
+                    }
+                ]
+            }
+        },
+        "required": ["pack_id", "version", "component_id", "slot_name", "value"]
+    })
+}
+
+fn branch_selection_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "branch_id": {"type": "string"},
+            "asset": recipe_asset_ref_schema()
+        },
+        "required": ["branch_id", "asset"]
+    })
+}
+
 fn tool_input_schema(name: &str) -> Value {
+    let slot_assignment = slot_assignment_schema();
+    let branch_selection = branch_selection_schema();
     match name {
         "list_projects" => json!({
             "type": "object",
@@ -553,8 +626,8 @@ fn tool_input_schema(name: &str) -> Value {
                 "scenario_tags": {"type": "array", "items": {"type": "string"}},
                 "available_inputs": {"type": "array", "items": {"type": "string"}},
                 "available_features": {"type": "array", "items": {"type": "string"}},
-                "slot_assignments": {"type": "array", "items": {"type": "object"}},
-                "branch_selections": {"type": "array", "items": {"type": "object"}}
+                "slot_assignments": {"type": "array", "items": slot_assignment},
+                "branch_selections": {"type": "array", "items": branch_selection}
             },
             "required": [
                 "workspace_id",
@@ -563,7 +636,8 @@ fn tool_input_schema(name: &str) -> Value {
                 "base_revision_id",
                 "scenario_tags",
                 "available_inputs",
-                "available_features"
+                "available_features",
+                "slot_assignments"
             ]
         }),
         "recipe_preparation_requirements" => json!({
@@ -573,7 +647,7 @@ fn tool_input_schema(name: &str) -> Value {
                 "version": {"type": "string"},
                 "available_inputs": {"type": "array", "items": {"type": "string"}},
                 "available_features": {"type": "array", "items": {"type": "string"}},
-                "slot_assignments": {"type": "array", "items": {"type": "object"}}
+                "slot_assignments": {"type": "array", "items": slot_assignment}
             },
             "required": ["recipe_id", "version"]
         }),
@@ -582,7 +656,7 @@ fn tool_input_schema(name: &str) -> Value {
             "properties": {
                 "recipe_id": {"type": "string"},
                 "version": {"type": "string"},
-                "assignments": {"type": "array", "items": {"type": "object"}}
+                "assignments": {"type": "array", "items": slot_assignment}
             },
             "required": ["recipe_id", "version"]
         }),
@@ -595,8 +669,8 @@ fn tool_input_schema(name: &str) -> Value {
                 "base_revision_id": {"type": "string"},
                 "recipe_id": {"type": "string"},
                 "recipe_version": {"type": "string"},
-                "slot_assignments": {"type": "array", "items": {"type": "object"}},
-                "branch_selections": {"type": "array", "items": {"type": "object"}}
+                "slot_assignments": {"type": "array", "items": slot_assignment},
+                "branch_selections": {"type": "array", "items": branch_selection}
             },
             "required": [
                 "workspace_id",

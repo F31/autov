@@ -1,0 +1,54 @@
+{
+  "date": "2027-01-02",
+  "direct_and_agent_same_ir": true,
+  "goals": [
+    {
+      "command_digest": "57b6d0e3ca9a6f1956f83a22d33b44d529d317f1bbd0aaa5cce806f7784a6534",
+      "mp4_hash": "65280f2ba0d14219f8ee000c63246060c30bc8832c694700fd3d21b3079e836b",
+      "preview_job_id": "job-28ad8bce3d922313a5565b88",
+      "production_job_id": "job-bb3c1fbb362829b37aaef1f4",
+      "project_id": "project-agent-goal-training",
+      "proposal_id": "proposal-ec3417216b1a00ca01691b65",
+      "recipe_id": "recipe.real.goal.training",
+      "tag": "training",
+      "title": "Why Every Agent Tool Call Must Stay Inside Host Ownership and Approval Boundaries",
+      "tool_names": [
+        "plan_recipe"
+      ],
+      "usage": {
+        "consecutive_failures": 0,
+        "cost_units": 4780,
+        "elapsed_ms": 36713,
+        "steps": 3
+      },
+      "user_edit_job_id": "job-eabbd4c4b6d0289f12c2c0ce",
+      "user_edit_mp4_hash": "654bf7501756d8533d5a3726905a06ccaf2d1db99ccd94b600cdaa920840698c"
+    },
+    {
+      "command_digest": "4a1eea40ed37e60794e50482769c8d5eb4be745fda809f7c9c510856b490af5c",
+      "mp4_hash": "7bcb69ad0edfba1b51aa1be2385b86a7e7b1d461ccbd0a62ad903dd61b568059",
+      "preview_job_id": "job-01cbaf620e28e06f29506a13",
+      "production_job_id": "job-7c88a6ea5351b9d3349f5aa5",
+      "project_id": "project-agent-goal-marketing",
+      "proposal_id": "proposal-ecd31d805d55644f7d86e4fd",
+      "recipe_id": "recipe.real.goal.marketing",
+      "tag": "marketing",
+      "title": "Local-first Marketing Video",
+      "tool_names": [
+        "plan_recipe"
+      ],
+      "usage": {
+        "consecutive_failures": 0,
+        "cost_units": 4729,
+        "elapsed_ms": 36440,
+        "steps": 3
+      },
+      "user_edit_job_id": null,
+      "user_edit_mp4_hash": null
+    }
+  ],
+  "model": "qwen2.5-1.5b-instruct",
+  "runtime": "Rust-native agent_runtime",
+  "same_material_input": "product-brief",
+  "schema_version": 1
+}
