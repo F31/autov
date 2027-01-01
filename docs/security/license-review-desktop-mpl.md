@@ -91,11 +91,13 @@
   169/469 为历史快照；
 - 当前第三方组件清单 **453** 项（根 155、桌面 451、仅根 2），
   MPL-2.0 仍为 5 项（根 SBOM 不含这些 MPL-2.0 组件），
-  非 MPL 缺完整声明 448 项；
+  最终通知覆盖 Windows normal 候选 248 项（含这 5 个 MPL-2.0）；
+  完整 SBOM 中 205 项不在当前 Windows 通知范围；
 - 桌面壳已关闭 Tauri `compression` 特性，移除 Tauri 侧 brotli 链；
   `option-ext` 仍在运行期 `dirs` 链上，其余 4 个 MPL-2.0 组件仍在
   构建/codegen 链上，5 项声明范围未变化；
 - Windows normal 第三方预算：根 89、桌面 248；重复版本白名单见
   `docs/security/dependency-budget.json`；
 - 组件清单生成器：`scripts/security/component-inventory.mjs`；本轮依赖治理
-  未修改 `deployment/THIRD_PARTY_NOTICES.md`。
+  已在法务确认（2027-01-01：本项目作为开放、开源项目推进）后生成最终
+  `deployment/THIRD_PARTY_NOTICES.md`；

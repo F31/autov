@@ -216,6 +216,9 @@ function buildInventory() {
       component.notice_status.startsWith('listed ') &&
       component.license_expressions.includes('MPL-2.0'),
   ).length;
+  const listedCount = components.filter((component) =>
+    component.notice_status.startsWith('listed '),
+  ).length;
   const missingNotices = components.filter(
     (component) => !listed.has(identity(component)),
   ).length;
@@ -229,6 +232,7 @@ function buildInventory() {
       root_sbom_third_party_components: components.filter((c) => c.in_root_sbom).length,
       desktop_sbom_third_party_components: components.filter((c) => c.in_desktop_sbom).length,
       root_only_third_party_components: components.filter((c) => c.root_only).length,
+      components_listed_in_notices: listedCount,
       mpl_listed_components: listedMpl,
       components_without_full_third_party_notice_text: missingNotices,
     },
@@ -265,6 +269,9 @@ function validateInventory(inventory, listed) {
   if (listedCount + missing !== components.length) {
     throw new Error('inventory listed/missing partition is incomplete');
   }
+  if (summary.components_listed_in_notices !== listedCount) {
+    throw new Error('inventory listed-notice count does not match components');
+  }
 }
 
 function codeList(items) {
@@ -286,7 +293,7 @@ function buildMarkdown(inventory) {
   const nonMplCount = nonMpl.reduce((total, group) => total + group.component_count, 0);
   const lines = [];
 
-  lines.push('# 12.4 第三方组件版权/许可清单（缺失声明范围）');
+  lines.push('# 12.4 第三方组件版权/许可清单（完整 SBOM 与通知覆盖）');
   lines.push('');
   lines.push('## 口径');
   lines.push('');
@@ -296,7 +303,7 @@ function buildMarkdown(inventory) {
   );
   lines.push('- 许可证表达式原样取自 SBOM；`OR` 是备选路径，不等于已选定其中任一项；');
   lines.push(
-    '- 本清单只盘点缺失声明的第三方范围，不替代所有者/法务评审，也不修改 `deployment/THIRD_PARTY_NOTICES.md`。',
+    '- 本清单盘点完整 SBOM 第三方组件，并按 `deployment/THIRD_PARTY_NOTICES.md` 的组件表核对当前 Windows 分发通知覆盖；不替代所有者/法务评审。',
   );
   lines.push('');
   lines.push('## 汇总');
@@ -307,6 +314,9 @@ function buildMarkdown(inventory) {
   lines.push(`| 根 SBOM 第三方组件 | ${summary.root_sbom_third_party_components} |`);
   lines.push(`| 桌面 SBOM 第三方组件 | ${summary.desktop_sbom_third_party_components} |`);
   lines.push(`| 仅根 SBOM 出现的第三方组件 | ${summary.root_only_third_party_components} |`);
+  lines.push(
+    `| 已在 THIRD_PARTY_NOTICES.md 列出的第三方组件 | ${summary.components_listed_in_notices} |`,
+  );
   lines.push(
     `| 已在 THIRD_PARTY_NOTICES.md 列出的 MPL-2.0 组件 | ${summary.mpl_listed_components} |`,
   );
@@ -355,7 +365,14 @@ function buildMarkdown(inventory) {
   lines.push(
     `- **MPL-2.0 已覆盖的 ${summary.mpl_listed_components} 项**：${codeList(items('MPL-2.0'))}；`,
   );
-  lines.push(`  它们不应算作非 MPL 缺口，但最终声明仍需与其余 ${nonMplCount} 项合并评审。`);
+  const listedNonMpl = inventory.components.filter(
+    (component) =>
+      component.notice_status.startsWith('listed ') &&
+      !component.license_expressions.includes('MPL-2.0'),
+  ).length;
+  lines.push(
+    `  它们不应算作非 MPL 缺口；非 MPL 组件共 ${nonMplCount} 项，其中 ${listedNonMpl} 项已列于 THIRD_PARTY_NOTICES.md，${summary.components_without_full_third_party_notice_text} 项尚未列于该文件。`,
+  );
   lines.push('');
   lines.push(`## 非 MPL 组件完整清单（${nonMplCount} 项）`);
   lines.push('');

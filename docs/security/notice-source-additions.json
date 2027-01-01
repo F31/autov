@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "retrieved_at": "2027-01-01",
+  "additions": [
+    {
+      "packages": ["alloc-stdlib@0.2.4"],
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/alloc-stdlib-BSD-3-Clause.txt",
+          "license": "BSD-3-Clause",
+          "source_url": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/master/LICENSE"
+        }
+      ]
+    },
+    {
+      "packages": ["skia-bindings@0.159.0"],
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/rust-skia-MIT.txt",
+          "license": "MIT",
+          "source_url": "https://raw.githubusercontent.com/rust-skia/rust-skia/master/LICENSE"
+        },
+        {
+          "path": "deployment/licenses/upstream/skia-BSD-3-Clause.txt",
+          "license": "BSD-3-Clause",
+          "source_url": "https://raw.githubusercontent.com/google/skia/main/LICENSE"
+        }
+      ]
+    },
+    {
+      "packages": ["skia-safe@0.159.0"],
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/rust-skia-MIT.txt",
+          "license": "MIT",
+          "source_url": "https://raw.githubusercontent.com/rust-skia/rust-skia/master/LICENSE"
+        }
+      ]
+    },
+    {
+      "packages": [
+        "webview2-com@0.39.1",
+        "webview2-com-macros@0.8.1",
+        "webview2-com-sys@0.39.1"
+      ],
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/webview2-rs-MIT.txt",
+          "license": "MIT",
+          "source_url": "https://raw.githubusercontent.com/wravery/webview2-rs/master/LICENSE"
+        }
+      ]
+    }
+  ]
+}

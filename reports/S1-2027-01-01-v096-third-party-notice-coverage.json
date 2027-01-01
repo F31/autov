@@ -2,27 +2,29 @@
   "schema_version": 1,
   "generated_by": "scripts/security/third-party-notices.mjs",
   "date": "2027-01-01",
-  "sources": {
-    "candidates": "reports/S1-2027-01-01-v096-windows-normal-distribution-candidates.json",
-    "source_exceptions": "docs/security/notice-source-exceptions.json",
-    "existing_notices": "deployment/THIRD_PARTY_NOTICES.md"
-  },
-  "scope": "Windows normal distribution-candidate components (248 candidates; engineering draft)",
-  "disclaimer": "Engineering license-text draft for review, not legal advice or an approved notice. Legal must decide the final scope and resolve source exceptions.",
   "summary": {
     "candidates": 248,
     "root_license_files": 241,
+    "upstream_added_files": 6,
     "mpl_license_fallback": 1,
-    "exception_pending": 6,
-    "license_file_entries": 454,
-    "unique_text_blobs": 178,
-    "unique_text_bytes": 581658,
-    "existing_notices_listed_candidates": 5
+    "exception_pending": 0,
+    "license_file_entries": 461,
+    "unique_text_blobs": 181,
+    "unique_text_bytes": 585355
   },
+  "legal_confirmation": "Owner/legal confirmation recorded 2027-01-01: the project proceeds as an open-source project; this notice covers the Windows normal distribution candidate set.",
+  "sources": {
+    "candidates": "reports/S1-2027-01-01-v096-windows-normal-distribution-candidates.json",
+    "source_exceptions": "docs/security/notice-source-exceptions.json",
+    "source_additions": "docs/security/notice-source-additions.json",
+    "notice": "deployment/THIRD_PARTY_NOTICES.md",
+    "separate_mpl_license": "deployment/licenses/MPL-2.0.txt"
+  },
+  "scope": "Windows normal distribution-candidate components (248 candidates; current Windows release notice set)",
   "artifacts": {
-    "draft": "reports/S1-2027-01-01-v096-third-party-notices-draft.md",
-    "draft_sha256": "2e87725f04d351e2390c201dc455288d3c3693cdaafa8f9732f76e107b16904e",
-    "draft_bytes": 642003
+    "notice": "deployment/THIRD_PARTY_NOTICES.md",
+    "notice_sha256": "bf66379ca5cd0af7aae52fc40b920a7c4161cd2a40c2fa261374a5584b8183ef",
+    "notice_bytes": 635170
   },
   "texts": [
     {
@@ -397,10 +399,12 @@
       "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
       "bytes": 1483,
       "basenames": [
-        "LICENSE"
+        "LICENSE",
+        "alloc-stdlib-BSD-3-Clause.txt"
       ],
       "used_by": [
         "alloc-no-stdlib@2.0.4",
+        "alloc-stdlib@0.2.4",
         "brotli-decompressor@5.0.3"
       ]
     },
@@ -2085,6 +2089,39 @@
         "windows-version@0.1.7",
         "windows@0.62.2"
       ]
+    },
+    {
+      "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a",
+      "bytes": 1123,
+      "basenames": [
+        "rust-skia-MIT.txt"
+      ],
+      "used_by": [
+        "skia-bindings@0.159.0",
+        "skia-safe@0.159.0"
+      ]
+    },
+    {
+      "sha256": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd",
+      "bytes": 1507,
+      "basenames": [
+        "skia-BSD-3-Clause.txt"
+      ],
+      "used_by": [
+        "skia-bindings@0.159.0"
+      ]
+    },
+    {
+      "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+      "bytes": 1067,
+      "basenames": [
+        "webview2-rs-MIT.txt"
+      ],
+      "used_by": [
+        "webview2-com-macros@0.8.1",
+        "webview2-com-sys@0.39.1",
+        "webview2-com@0.39.1"
+      ]
     }
   ],
   "components": [
@@ -2096,7 +2133,6 @@
         "0BSD OR MIT OR Apache-2.0"
       ],
       "expression_text": "0BSD OR MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2128,7 +2164,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2154,7 +2189,6 @@
         "Unlicense OR MIT"
       ],
       "expression_text": "Unlicense OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2186,7 +2220,6 @@
         "BSD-3-Clause"
       ],
       "expression_text": "BSD-3-Clause",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2206,14 +2239,18 @@
         "BSD-3-Clause"
       ],
       "expression_text": "BSD-3-Clause",
-      "listed_in_existing_notices": false,
-      "coverage": "exception_pending",
-      "files": [],
-      "exception": {
-        "reason": "The crates.io package has no license-like file; BSD-3-Clause text and copyright notice must be obtained from the upstream repository for legal review.",
-        "owner": "project-owner",
-        "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
-      }
+      "coverage": "upstream_added_files",
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/alloc-stdlib-BSD-3-Clause.txt",
+          "scope": "upstream",
+          "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+          "bytes": 1483,
+          "source_url": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/master/LICENSE",
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "exception": null
     },
     {
       "name": "anyhow",
@@ -2223,7 +2260,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2249,7 +2285,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2275,7 +2310,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2301,7 +2335,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2327,7 +2360,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2353,7 +2385,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2379,7 +2410,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2405,7 +2435,6 @@
         "BSD-3-Clause OR MIT"
       ],
       "expression_text": "BSD-3-Clause OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2425,7 +2454,6 @@
         "Unlicense OR MIT"
       ],
       "expression_text": "Unlicense OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2457,7 +2485,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2477,7 +2504,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2503,7 +2529,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2529,7 +2554,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2549,7 +2573,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2575,7 +2598,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2595,7 +2617,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2621,7 +2642,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2647,7 +2667,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2673,7 +2692,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2699,7 +2717,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2725,7 +2742,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2751,7 +2767,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2777,7 +2792,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2803,7 +2817,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2835,7 +2848,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2861,7 +2873,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2887,7 +2898,6 @@
         "MPL-2.0"
       ],
       "expression_text": "MPL-2.0",
-      "listed_in_existing_notices": true,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2907,7 +2917,6 @@
         "MPL-2.0"
       ],
       "expression_text": "MPL-2.0",
-      "listed_in_existing_notices": true,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2927,7 +2936,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2953,7 +2961,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2973,7 +2980,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -2993,7 +2999,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3013,7 +3018,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3039,7 +3043,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3059,7 +3062,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3079,7 +3081,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3105,7 +3106,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3131,7 +3131,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3157,7 +3156,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3183,7 +3181,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3203,7 +3200,6 @@
         "Apache-2.0 AND MIT"
       ],
       "expression_text": "Apache-2.0 AND MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3229,7 +3225,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3255,7 +3250,6 @@
         "MPL-2.0"
       ],
       "expression_text": "MPL-2.0",
-      "listed_in_existing_notices": true,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3275,7 +3269,6 @@
         "CC0-1.0 OR MIT-0 OR Apache-2.0"
       ],
       "expression_text": "CC0-1.0 OR MIT-0 OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3295,7 +3288,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3321,7 +3313,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3347,7 +3338,6 @@
         "(Apache-2.0 OR MIT) AND BSD-3-Clause"
       ],
       "expression_text": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3385,7 +3375,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3411,7 +3400,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3437,7 +3425,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3463,7 +3450,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3489,7 +3475,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3515,7 +3500,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3541,7 +3525,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3567,7 +3550,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3593,7 +3575,6 @@
         "Zlib"
       ],
       "expression_text": "Zlib",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3613,7 +3594,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3639,7 +3619,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3665,7 +3644,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3691,7 +3669,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3717,7 +3694,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3743,7 +3719,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3769,7 +3744,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3795,7 +3769,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3821,7 +3794,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3847,7 +3819,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3873,7 +3844,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3899,7 +3869,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3919,7 +3888,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3939,7 +3907,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3959,7 +3926,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3979,7 +3945,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -3999,7 +3964,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4019,7 +3983,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4039,7 +4002,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4059,7 +4021,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4079,7 +4040,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4105,7 +4065,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4131,7 +4090,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4157,7 +4115,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4177,7 +4134,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4203,7 +4159,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4229,7 +4184,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4255,7 +4209,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4281,7 +4234,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4307,7 +4259,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4333,7 +4284,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4353,7 +4303,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4373,7 +4322,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4399,7 +4347,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4425,7 +4372,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4445,7 +4391,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4471,7 +4416,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4497,7 +4441,6 @@
         "Unlicense OR MIT"
       ],
       "expression_text": "Unlicense OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4529,7 +4472,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4555,7 +4497,6 @@
         "MIT OR Zlib OR Apache-2.0"
       ],
       "expression_text": "MIT OR Zlib OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4593,7 +4534,6 @@
         "MIT OR Zlib OR Apache-2.0"
       ],
       "expression_text": "MIT OR Zlib OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4631,7 +4571,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4663,7 +4602,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4695,7 +4633,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4715,7 +4652,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4735,7 +4671,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4761,7 +4696,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4787,7 +4721,6 @@
         "MPL-2.0"
       ],
       "expression_text": "MPL-2.0",
-      "listed_in_existing_notices": true,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4807,7 +4740,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4833,7 +4765,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4859,7 +4790,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4885,7 +4815,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4905,7 +4834,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4925,7 +4853,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4945,7 +4872,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4965,7 +4891,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -4991,7 +4916,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5011,7 +4935,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5037,7 +4960,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5057,7 +4979,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5083,7 +5004,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5103,7 +5023,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5129,7 +5048,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5149,7 +5067,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5175,7 +5092,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5201,7 +5117,6 @@
         "MIT OR Apache-2.0 OR Zlib"
       ],
       "expression_text": "MIT OR Apache-2.0 OR Zlib",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5233,7 +5148,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5259,7 +5173,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5285,7 +5198,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5311,7 +5223,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5337,7 +5248,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5363,7 +5273,6 @@
         "Apache-2.0 AND ISC"
       ],
       "expression_text": "Apache-2.0 AND ISC",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5395,7 +5304,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5415,7 +5323,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5441,7 +5348,6 @@
         "Apache-2.0 OR ISC OR MIT"
       ],
       "expression_text": "Apache-2.0 OR ISC OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5473,7 +5379,6 @@
         "Apache-2.0 OR ISC OR MIT"
       ],
       "expression_text": "Apache-2.0 OR ISC OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5511,7 +5416,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5537,7 +5441,6 @@
         "ISC"
       ],
       "expression_text": "ISC",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5557,7 +5460,6 @@
         "Unlicense OR MIT"
       ],
       "expression_text": "Unlicense OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5589,7 +5491,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5609,7 +5510,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5629,7 +5529,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5649,7 +5548,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5669,7 +5567,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5689,7 +5586,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5715,7 +5611,6 @@
         "MPL-2.0"
       ],
       "expression_text": "MPL-2.0",
-      "listed_in_existing_notices": true,
       "coverage": "mpl_license_fallback",
       "files": [
         {
@@ -5735,7 +5630,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5761,7 +5655,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5787,7 +5680,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5813,7 +5705,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5839,7 +5730,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5865,7 +5755,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5891,7 +5780,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5917,7 +5805,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5943,7 +5830,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5969,7 +5855,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -5995,7 +5880,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6021,7 +5905,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6047,7 +5930,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6073,7 +5955,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6099,7 +5980,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6125,7 +6005,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6151,7 +6030,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6171,7 +6049,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6197,7 +6074,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6229,21 +6105,32 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
-      "coverage": "exception_pending",
+      "coverage": "upstream_added_files",
       "files": [
         {
           "path": "dawn/LICENSE",
           "scope": "nested",
           "sha256": "1c43dfd13b306e5bac47839ea90cd1882249a75c92963ade400d4c1165e42228",
           "bytes": 12023
+        },
+        {
+          "path": "deployment/licenses/upstream/rust-skia-MIT.txt",
+          "scope": "upstream",
+          "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a",
+          "bytes": 1123,
+          "source_url": "https://raw.githubusercontent.com/rust-skia/rust-skia/master/LICENSE",
+          "license": "MIT"
+        },
+        {
+          "path": "deployment/licenses/upstream/skia-BSD-3-Clause.txt",
+          "scope": "upstream",
+          "sha256": "5f787c1dee3c56547f09ccc2906ab5f5293c4d8dd6c8654e573216c38e908dbd",
+          "bytes": 1507,
+          "source_url": "https://raw.githubusercontent.com/google/skia/main/LICENSE",
+          "license": "BSD-3-Clause"
         }
       ],
-      "exception": {
-        "reason": "The crates.io package has no top-level rust-skia/Skia license file; only a nested dawn/LICENSE is present. Upstream license and third-party notices must be obtained separately.",
-        "owner": "project-owner",
-        "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
-      }
+      "exception": null
     },
     {
       "name": "skia-safe",
@@ -6253,14 +6140,18 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
-      "coverage": "exception_pending",
-      "files": [],
-      "exception": {
-        "reason": "The crates.io package has no license-like file; the rust-skia/Skia license and third-party notices must be obtained from upstream for legal review.",
-        "owner": "project-owner",
-        "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
-      }
+      "coverage": "upstream_added_files",
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/rust-skia-MIT.txt",
+          "scope": "upstream",
+          "sha256": "4b33ed5b329a3a79eb1243fd91373c68b0ae0b9df7503bfc50d0c5253adf1b9a",
+          "bytes": 1123,
+          "source_url": "https://raw.githubusercontent.com/rust-skia/rust-skia/master/LICENSE",
+          "license": "MIT"
+        }
+      ],
+      "exception": null
     },
     {
       "name": "smallvec",
@@ -6270,7 +6161,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6296,7 +6186,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6322,7 +6211,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6348,7 +6236,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6374,7 +6261,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6394,7 +6280,6 @@
         "BSD-3-Clause"
       ],
       "expression_text": "BSD-3-Clause",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6414,7 +6299,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6440,7 +6324,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6466,7 +6349,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6486,7 +6368,6 @@
         "Apache-2.0"
       ],
       "expression_text": "Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6512,7 +6393,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6538,7 +6418,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6564,7 +6443,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6590,7 +6468,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6616,7 +6493,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6642,7 +6518,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6668,7 +6543,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6694,7 +6568,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6720,7 +6593,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6746,7 +6618,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6772,7 +6643,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6798,7 +6668,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6824,7 +6693,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6844,7 +6712,6 @@
         "Zlib OR Apache-2.0 OR MIT"
       ],
       "expression_text": "Zlib OR Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6876,7 +6743,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6896,7 +6762,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6922,7 +6787,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6948,7 +6812,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -6974,7 +6837,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7000,7 +6862,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7026,7 +6887,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7052,7 +6912,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7084,7 +6943,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7116,7 +6974,6 @@
         "(MIT OR Apache-2.0) AND Unicode-3.0"
       ],
       "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7148,7 +7005,6 @@
         "(MIT OR Apache-2.0) AND Unicode-3.0"
       ],
       "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7186,7 +7042,6 @@
         "(MIT OR Apache-2.0) AND Unicode-3.0"
       ],
       "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7224,7 +7079,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7256,7 +7110,6 @@
         "ISC"
       ],
       "expression_text": "ISC",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7276,7 +7129,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7302,7 +7154,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7322,7 +7173,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7354,7 +7204,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7386,7 +7235,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7412,7 +7260,6 @@
         "Unlicense OR MIT"
       ],
       "expression_text": "Unlicense OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7444,7 +7291,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7470,7 +7316,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7496,14 +7341,18 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
-      "coverage": "exception_pending",
-      "files": [],
-      "exception": {
-        "reason": "The crates.io package has no license-like file; the MIT license text must be obtained from the upstream repository. The WebView2 Runtime is a separately licensed system component.",
-        "owner": "project-owner",
-        "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
-      }
+      "coverage": "upstream_added_files",
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/webview2-rs-MIT.txt",
+          "scope": "upstream",
+          "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+          "bytes": 1067,
+          "source_url": "https://raw.githubusercontent.com/wravery/webview2-rs/master/LICENSE",
+          "license": "MIT"
+        }
+      ],
+      "exception": null
     },
     {
       "name": "webview2-com-macros",
@@ -7513,14 +7362,18 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
-      "coverage": "exception_pending",
-      "files": [],
-      "exception": {
-        "reason": "The crates.io package has no license-like file; the MIT license text must be obtained from the upstream repository for legal review.",
-        "owner": "project-owner",
-        "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
-      }
+      "coverage": "upstream_added_files",
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/webview2-rs-MIT.txt",
+          "scope": "upstream",
+          "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+          "bytes": 1067,
+          "source_url": "https://raw.githubusercontent.com/wravery/webview2-rs/master/LICENSE",
+          "license": "MIT"
+        }
+      ],
+      "exception": null
     },
     {
       "name": "webview2-com-sys",
@@ -7530,14 +7383,18 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
-      "coverage": "exception_pending",
-      "files": [],
-      "exception": {
-        "reason": "The crates.io package has no license-like file; the MIT license text must be obtained from the upstream repository for legal review.",
-        "owner": "project-owner",
-        "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
-      }
+      "coverage": "upstream_added_files",
+      "files": [
+        {
+          "path": "deployment/licenses/upstream/webview2-rs-MIT.txt",
+          "scope": "upstream",
+          "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+          "bytes": 1067,
+          "source_url": "https://raw.githubusercontent.com/wravery/webview2-rs/master/LICENSE",
+          "license": "MIT"
+        }
+      ],
+      "exception": null
     },
     {
       "name": "weezl",
@@ -7547,7 +7404,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7573,7 +7429,6 @@
         "Unlicense OR MIT"
       ],
       "expression_text": "Unlicense OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7605,7 +7460,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7637,7 +7491,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7663,7 +7516,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7689,7 +7541,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7715,7 +7566,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7741,7 +7591,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7767,7 +7616,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7793,7 +7641,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7819,7 +7666,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7845,7 +7691,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7871,7 +7716,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7897,7 +7741,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7923,7 +7766,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7949,7 +7791,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -7975,7 +7816,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8001,7 +7841,6 @@
         "MIT OR Apache-2.0"
       ],
       "expression_text": "MIT OR Apache-2.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8027,7 +7866,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8047,7 +7885,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8067,7 +7904,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8105,7 +7941,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8125,7 +7960,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8145,7 +7979,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8165,7 +7998,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8185,7 +8017,6 @@
         "Apache-2.0 OR MIT"
       ],
       "expression_text": "Apache-2.0 OR MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8211,7 +8042,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8231,7 +8061,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8251,7 +8080,6 @@
         "Unicode-3.0"
       ],
       "expression_text": "Unicode-3.0",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8271,7 +8099,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {
@@ -8291,7 +8118,6 @@
         "MIT"
       ],
       "expression_text": "MIT",
-      "listed_in_existing_notices": false,
       "coverage": "root_license_files",
       "files": [
         {

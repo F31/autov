@@ -18,8 +18,9 @@
     "root_sbom_third_party_components": 155,
     "desktop_sbom_third_party_components": 451,
     "root_only_third_party_components": 2,
+    "components_listed_in_notices": 248,
     "mpl_listed_components": 5,
-    "components_without_full_third_party_notice_text": 448
+    "components_without_full_third_party_notice_text": 205
   },
   "license_groups": [
     {
@@ -639,7 +640,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed 0BSD OR MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "aes",
@@ -653,7 +654,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "aho-corasick",
@@ -667,7 +668,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "alloc-no-stdlib",
@@ -681,7 +682,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "alloc-stdlib",
@@ -695,7 +696,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "anyhow",
@@ -709,7 +710,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "async-channel",
@@ -807,7 +808,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bindgen",
@@ -835,7 +836,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bit-vec",
@@ -849,7 +850,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bitflags",
@@ -863,7 +864,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "block-buffer",
@@ -877,7 +878,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "block-padding",
@@ -891,7 +892,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "block2",
@@ -919,7 +920,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed BSD-3-Clause OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bumpalo",
@@ -947,7 +948,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bytes",
@@ -961,7 +962,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cairo-rs",
@@ -1003,7 +1004,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cargo-platform",
@@ -1017,7 +1018,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cargo_metadata",
@@ -1031,7 +1032,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cargo_toml",
@@ -1059,7 +1060,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cc",
@@ -1129,7 +1130,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cfg-expr",
@@ -1157,7 +1158,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cfg_aliases",
@@ -1185,7 +1186,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "clang-sys",
@@ -1241,7 +1242,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cookie",
@@ -1255,7 +1256,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "core-foundation",
@@ -1325,7 +1326,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cpubits",
@@ -1339,7 +1340,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cpufeatures",
@@ -1353,7 +1354,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crc32fast",
@@ -1367,7 +1368,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crossbeam-channel",
@@ -1381,7 +1382,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crossbeam-utils",
@@ -1395,7 +1396,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crypto-common",
@@ -1409,7 +1410,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cssparser",
@@ -1451,7 +1452,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "darling",
@@ -1465,7 +1466,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "darling_core",
@@ -1479,7 +1480,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "darling_macro",
@@ -1493,7 +1494,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dbus",
@@ -1521,7 +1522,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "derive_more",
@@ -1535,7 +1536,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "derive_more-impl",
@@ -1549,7 +1550,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "digest",
@@ -1563,7 +1564,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dirs",
@@ -1577,7 +1578,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dirs-sys",
@@ -1591,7 +1592,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dispatch2",
@@ -1619,7 +1620,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dlopen2",
@@ -1661,7 +1662,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dpi",
@@ -1675,7 +1676,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 AND MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dtoa",
@@ -1689,7 +1690,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dtoa-short",
@@ -1717,7 +1718,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed CC0-1.0 OR MIT-0 OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dyn-clone",
@@ -1731,7 +1732,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ecb",
@@ -1745,7 +1746,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "embed-resource",
@@ -1787,7 +1788,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed (Apache-2.0 OR MIT) AND BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "equivalent",
@@ -1801,7 +1802,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "erased-serde",
@@ -1815,7 +1816,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "errno",
@@ -1871,7 +1872,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fallible-streaming-iterator",
@@ -1885,7 +1886,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fastrand",
@@ -1899,7 +1900,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fdeflate",
@@ -1913,7 +1914,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "field-offset",
@@ -1969,7 +1970,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fnv",
@@ -1983,7 +1984,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "foldhash",
@@ -1997,7 +1998,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Zlib component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "foreign-types",
@@ -2053,7 +2054,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "futures-channel",
@@ -2277,7 +2278,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "getrandom",
@@ -2291,7 +2292,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "getrandom",
@@ -2305,7 +2306,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "gio",
@@ -2389,7 +2390,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "gobject-sys",
@@ -2459,7 +2460,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "hashlink",
@@ -2473,7 +2474,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "heck",
@@ -2487,7 +2488,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "html5ever",
@@ -2501,7 +2502,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "http",
@@ -2515,7 +2516,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "http-body",
@@ -2571,7 +2572,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "hyper",
@@ -2613,7 +2614,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_collections",
@@ -2627,7 +2628,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_locale_core",
@@ -2641,7 +2642,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_normalizer",
@@ -2655,7 +2656,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_normalizer_data",
@@ -2669,7 +2670,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_properties",
@@ -2683,7 +2684,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_properties_data",
@@ -2697,7 +2698,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_provider",
@@ -2711,7 +2712,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ident_case",
@@ -2725,7 +2726,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "idna",
@@ -2739,7 +2740,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "idna_adapter",
@@ -2753,7 +2754,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "indexmap",
@@ -2767,7 +2768,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "infer",
@@ -2781,7 +2782,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "inout",
@@ -2795,7 +2796,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ipnet",
@@ -2823,7 +2824,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "javascriptcore-rs",
@@ -2935,7 +2936,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "jsonptr",
@@ -2949,7 +2950,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "keyboard-types",
@@ -2963,7 +2964,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "libappindicator",
@@ -3005,7 +3006,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "libdbus-sys",
@@ -3075,7 +3076,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "link-section",
@@ -3117,7 +3118,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "lock_api",
@@ -3131,7 +3132,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "log",
@@ -3145,7 +3146,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "lopdf",
@@ -3159,7 +3160,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "markup5ever",
@@ -3173,7 +3174,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "md-5",
@@ -3187,7 +3188,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "memchr",
@@ -3201,7 +3202,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "memoffset",
@@ -3229,7 +3230,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "minimal-lexical",
@@ -3257,7 +3258,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Zlib OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "miniz_oxide",
@@ -3271,7 +3272,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Zlib OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "mio",
@@ -3299,7 +3300,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "multiversion_no_op",
@@ -3313,7 +3314,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ndk",
@@ -3369,7 +3370,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "nix",
@@ -3411,7 +3412,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "num-conv",
@@ -3425,7 +3426,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "num_enum",
@@ -3705,7 +3706,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "openssl-probe",
@@ -3789,7 +3790,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "parking_lot_core",
@@ -3803,7 +3804,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "percent-encoding",
@@ -3817,7 +3818,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf",
@@ -3831,7 +3832,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf_codegen",
@@ -3859,7 +3860,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf_macros",
@@ -3873,7 +3874,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf_shared",
@@ -3887,7 +3888,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "pin-project-lite",
@@ -3901,7 +3902,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "pkg-config",
@@ -3929,7 +3930,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "png",
@@ -3943,7 +3944,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "potential_utf",
@@ -3957,7 +3958,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "powerfmt",
@@ -3971,7 +3972,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "precomputed-hash",
@@ -3985,7 +3986,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "proc-macro-crate",
@@ -4013,7 +4014,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "quick-xml",
@@ -4027,7 +4028,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "quote",
@@ -4041,7 +4042,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "r-efi",
@@ -4083,7 +4084,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "raw-window-handle",
@@ -4097,7 +4098,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 OR Zlib component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "redox_syscall",
@@ -4139,7 +4140,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ref-cast-impl",
@@ -4153,7 +4154,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "regex",
@@ -4167,7 +4168,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "regex-automata",
@@ -4181,7 +4182,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "regex-syntax",
@@ -4195,7 +4196,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "reqwest",
@@ -4223,7 +4224,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 AND ISC component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rsqlite-vfs",
@@ -4251,7 +4252,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustc-hash",
@@ -4265,7 +4266,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustc_version",
@@ -4307,7 +4308,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR ISC OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls-native-certs",
@@ -4321,7 +4322,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR ISC OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls-pki-types",
@@ -4335,7 +4336,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls-webpki",
@@ -4349,7 +4350,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed ISC component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustversion",
@@ -4377,7 +4378,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schannel",
@@ -4391,7 +4392,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars",
@@ -4405,7 +4406,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars",
@@ -4419,7 +4420,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars_derive",
@@ -4433,7 +4434,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars_derive",
@@ -4447,7 +4448,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "scopeguard",
@@ -4461,7 +4462,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "security-framework",
@@ -4517,7 +4518,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde",
@@ -4531,7 +4532,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde-untagged",
@@ -4545,7 +4546,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_core",
@@ -4559,7 +4560,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_derive",
@@ -4573,7 +4574,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_derive_internals",
@@ -4587,7 +4588,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_derive_internals",
@@ -4601,7 +4602,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_json",
@@ -4615,7 +4616,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_repr",
@@ -4629,7 +4630,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_spanned",
@@ -4643,7 +4644,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_with",
@@ -4657,7 +4658,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_with_macros",
@@ -4671,7 +4672,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serialize-to-javascript",
@@ -4685,7 +4686,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serialize-to-javascript-impl",
@@ -4699,7 +4700,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "servo_arc",
@@ -4713,7 +4714,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "sha2",
@@ -4727,7 +4728,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "shlex",
@@ -4755,7 +4756,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "simdutf8",
@@ -4769,7 +4770,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "siphasher",
@@ -4783,7 +4784,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "skia-bindings",
@@ -4797,7 +4798,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "skia-safe",
@@ -4811,7 +4812,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "slab",
@@ -4839,7 +4840,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "socket2",
@@ -4923,7 +4924,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "static_vcruntime",
@@ -4951,7 +4952,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "string_cache_codegen",
@@ -4979,7 +4980,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "strsim",
@@ -4993,7 +4994,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "subtle",
@@ -5007,7 +5008,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "swift-rs",
@@ -5035,7 +5036,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "syn",
@@ -5049,7 +5050,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "sync_wrapper",
@@ -5077,7 +5078,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "system-deps",
@@ -5119,7 +5120,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tao-macros",
@@ -5175,7 +5176,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-build",
@@ -5203,7 +5204,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-macros",
@@ -5217,7 +5218,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-runtime",
@@ -5231,7 +5232,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-runtime-wry",
@@ -5245,7 +5246,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-utils",
@@ -5259,7 +5260,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-winres",
@@ -5287,7 +5288,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "thiserror",
@@ -5315,7 +5316,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "thiserror-impl",
@@ -5343,7 +5344,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "time",
@@ -5357,7 +5358,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "time-core",
@@ -5371,7 +5372,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "time-macros",
@@ -5385,7 +5386,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tinystr",
@@ -5399,7 +5400,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tinyvec",
@@ -5413,7 +5414,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Zlib OR Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tokio",
@@ -5427,7 +5428,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tokio-util",
@@ -5455,7 +5456,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml_datetime",
@@ -5469,7 +5470,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml_edit",
@@ -5497,7 +5498,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml_writer",
@@ -5511,7 +5512,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tower",
@@ -5637,7 +5638,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "typeid",
@@ -5651,7 +5652,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "typenum",
@@ -5665,7 +5666,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-bidi",
@@ -5679,7 +5680,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-ident",
@@ -5693,7 +5694,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed (MIT OR Apache-2.0) AND Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-normalization",
@@ -5707,7 +5708,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed (MIT OR Apache-2.0) AND Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-properties",
@@ -5721,7 +5722,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed (MIT OR Apache-2.0) AND Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-segmentation",
@@ -5735,7 +5736,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "untrusted",
@@ -5749,7 +5750,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed ISC component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "url",
@@ -5763,7 +5764,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "urlpattern",
@@ -5777,7 +5778,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "utf8_iter",
@@ -5791,7 +5792,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "utf_types",
@@ -5805,7 +5806,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "uuid",
@@ -5819,7 +5820,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "vcpkg",
@@ -5903,7 +5904,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "want",
@@ -6057,7 +6058,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "web_atoms",
@@ -6071,7 +6072,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "webkit2gtk",
@@ -6113,7 +6114,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "webview2-com-macros",
@@ -6127,7 +6128,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "webview2-com-sys",
@@ -6141,7 +6142,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "weezl",
@@ -6155,7 +6156,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "winapi",
@@ -6197,7 +6198,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "winapi-x86_64-pc-windows-gnu",
@@ -6225,7 +6226,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows",
@@ -6239,7 +6240,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-collections",
@@ -6253,7 +6254,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-core",
@@ -6267,7 +6268,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-future",
@@ -6281,7 +6282,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-implement",
@@ -6295,7 +6296,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-interface",
@@ -6309,7 +6310,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-link",
@@ -6323,7 +6324,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-link",
@@ -6337,7 +6338,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-numerics",
@@ -6351,7 +6352,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-result",
@@ -6365,7 +6366,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-strings",
@@ -6379,7 +6380,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-sys",
@@ -6393,7 +6394,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-sys",
@@ -6435,7 +6436,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-targets",
@@ -6477,7 +6478,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-version",
@@ -6491,7 +6492,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows_aarch64_gnullvm",
@@ -6715,7 +6716,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "winreg",
@@ -6757,7 +6758,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "wry",
@@ -6771,7 +6772,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "x11",
@@ -6827,7 +6828,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "yoke-derive",
@@ -6841,7 +6842,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerofrom",
@@ -6855,7 +6856,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerofrom-derive",
@@ -6869,7 +6870,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zeroize",
@@ -6883,7 +6884,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerotrie",
@@ -6897,7 +6898,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerovec",
@@ -6911,7 +6912,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerovec-derive",
@@ -6925,7 +6926,7 @@
       "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zip",
@@ -6939,7 +6940,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zlib-rs",
@@ -6967,7 +6968,7 @@
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
-      "notice_status": "missing full third-party notice text"
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     }
   ]
 }

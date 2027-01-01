@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Generate a review draft of third-party license texts from the locked crate
-// sources for the Windows normal distribution candidates.
+// Generate the final third-party notice for the Windows distribution candidate
+// set from locked crate sources plus recorded upstream license additions.
 //
 //   node scripts/security/third-party-notices.mjs --write
 //   node scripts/security/third-party-notices.mjs --verify-sources
 //   node scripts/security/third-party-notices.mjs --check
 //
-// The draft is engineering preparation, not a legal determination. It never
-// modifies deployment/THIRD_PARTY_NOTICES.md or the release package.
+// The generator owns deployment/THIRD_PARTY_NOTICES.md and the coverage index.
+// It does not modify Cargo manifests, SBOMs, or release archives.
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -20,12 +20,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const CANDIDATES =
   'reports/S1-2027-01-01-v096-windows-normal-distribution-candidates.json';
 const EXCEPTIONS = 'docs/security/notice-source-exceptions.json';
-const COVERAGE =
-  'reports/S1-2027-01-01-v096-third-party-notice-coverage.json';
-const DRAFT =
-  'reports/S1-2027-01-01-v096-third-party-notices-draft.md';
+const ADDITIONS = 'docs/security/notice-source-additions.json';
+const COVERAGE = 'reports/S1-2027-01-01-v096-third-party-notice-coverage.json';
+const NOTICES = 'deployment/THIRD_PARTY_NOTICES.md';
 const MPL_LICENSE = 'deployment/licenses/MPL-2.0.txt';
-const EXISTING_NOTICES = 'deployment/THIRD_PARTY_NOTICES.md';
 const DESKTOP_MANIFEST = 'apps/desktop/src-tauri/Cargo.toml';
 
 const LICENSE_NAME = /(license|licence|copying|copyright|notice|unlicense|gpl|lgpl)/i;
@@ -109,6 +107,38 @@ function loadExceptions() {
   return exceptions;
 }
 
+function loadAdditions() {
+  const config = readJson(ADDITIONS);
+  if (config.schema_version !== 1) throw new Error('notice additions schema_version must be 1');
+  if (!Array.isArray(config.additions)) throw new Error('notice additions need an additions array');
+  const packageFiles = new Map();
+  const entries = [];
+  for (const entry of config.additions) {
+    if (!Array.isArray(entry.packages) || entry.packages.length === 0) {
+      throw new Error('notice addition needs a packages array');
+    }
+    if (!Array.isArray(entry.files) || entry.files.length === 0) {
+      throw new Error('notice addition needs a files array');
+    }
+    for (const file of entry.files) {
+      for (const field of ['path', 'source_url']) {
+        if (typeof file?.[field] !== 'string' || !file[field].trim()) {
+          throw new Error(`notice addition file needs ${field}`);
+        }
+      }
+      if (!fs.existsSync(path.join(ROOT, file.path))) {
+        throw new Error(`notice addition file does not exist: ${file.path}`);
+      }
+    }
+    for (const pkg of entry.packages) {
+      const existing = packageFiles.get(pkg) ?? [];
+      packageFiles.set(pkg, [...existing, ...entry.files]);
+    }
+    entries.push(entry);
+  }
+  return { packageFiles, entries, retrievedAt: config.retrieved_at ?? null };
+}
+
 function loadPackages() {
   const packages = new Map();
   for (const manifest of [null, DESKTOP_MANIFEST]) {
@@ -121,9 +151,7 @@ function loadPackages() {
         maxBuffer: 64 * 1024 * 1024,
       }),
     );
-    for (const pkg of metadata.packages) {
-      packages.set(`${pkg.name}@${pkg.version}`, pkg);
-    }
+    for (const pkg of metadata.packages) packages.set(`${pkg.name}@${pkg.version}`, pkg);
   }
   return packages;
 }
@@ -137,14 +165,17 @@ function fenceFor(text) {
 function buildArtifacts() {
   const candidates = readJson(CANDIDATES);
   const exceptions = loadExceptions();
+  const additions = loadAdditions();
   const packages = loadPackages();
   const texts = new Map();
   const components = [];
   const issues = [];
 
-  const addFile = (component, baseDirectory, relativePath, scope) => {
+  const addFile = (component, baseDirectory, relativePath, scope, extra = {}) => {
     const fullPath =
-      scope === 'fallback' ? path.join(ROOT, relativePath) : path.join(baseDirectory, relativePath);
+      scope === 'fallback' || scope === 'upstream'
+        ? path.join(ROOT, relativePath)
+        : path.join(baseDirectory, relativePath);
     const text = normalizeText(
       fs.readFileSync(fullPath),
       `${component.name}@${component.version}:${relativePath}`,
@@ -159,7 +190,7 @@ function buildArtifacts() {
     }
     entry.basenames.add(path.posix.basename(normalizedPath));
     entry.usedBy.add(`${component.name}@${component.version}`);
-    component.files.push({ path: normalizedPath, scope, sha256, bytes });
+    component.files.push({ path: normalizedPath, scope, sha256, bytes, ...extra });
   };
 
   for (const candidate of candidates.components) {
@@ -178,20 +209,23 @@ function buildArtifacts() {
       continue;
     }
     const nestedFiles = rootFiles.length === 0 ? nestedLicenseFiles(sourceDir) : [];
-    const mplFallback = rootFiles.length === 0 && candidate.expression_text === 'MPL-2.0';
+    const addedFiles = additions.packageFiles.get(id) ?? [];
+    const mplFallback =
+      rootFiles.length === 0 && addedFiles.length === 0 && candidate.expression_text === 'MPL-2.0';
     const exception = exceptions.get(id);
     let coverage;
     if (rootFiles.length > 0) coverage = 'root_license_files';
+    else if (addedFiles.length > 0) coverage = 'upstream_added_files';
     else if (mplFallback) coverage = 'mpl_license_fallback';
     else if (exception) coverage = 'exception_pending';
     else {
       coverage = 'missing';
       issues.push(
-        `${id}: no license-like file in crate package; add a documented exception or obtain upstream text`,
+        `${id}: no license-like file in crate package; add a source addition or documented exception`,
       );
     }
     if (exception && coverage !== 'exception_pending') {
-      issues.push(`${id}: stale notice exception; the source now supplies license text or MPL fallback`);
+      issues.push(`${id}: stale notice exception; the source now supplies license text or fallback`);
     }
 
     const component = {
@@ -200,7 +234,6 @@ function buildArtifacts() {
       purl: candidate.purl,
       license_expressions: candidate.license_expressions,
       expression_text: candidate.expression_text,
-      listed_in_existing_notices: Boolean(candidate.listed_in_notices),
       coverage,
       files: [],
       exception: exception
@@ -209,10 +242,29 @@ function buildArtifacts() {
     };
     for (const file of rootFiles) addFile(component, sourceDir, file, 'root');
     for (const file of nestedFiles) addFile(component, sourceDir, file, 'nested');
+    for (const file of addedFiles) {
+      addFile(component, null, file.path, 'upstream', {
+        source_url: file.source_url,
+        license: file.license ?? null,
+      });
+    }
     if (mplFallback) addFile(component, null, MPL_LICENSE, 'fallback');
     components.push(component);
   }
 
+  for (const [id, files] of additions.packageFiles) {
+    const component = components.find((item) => `${item.name}@${item.version}` === id);
+    if (!component) {
+      issues.push(`${id}: notice addition references a non-candidate package`);
+      continue;
+    }
+    for (const file of files) {
+      const normalizedPath = file.path.replaceAll('\\', '/');
+      if (!component.files.some((item) => item.scope === 'upstream' && item.path === normalizedPath)) {
+        issues.push(`${id}: notice addition file ${file.path} was not included`);
+      }
+    }
+  }
   for (const [id] of exceptions) {
     const component = components.find((item) => `${item.name}@${item.version}` === id);
     if (!component) issues.push(`${id}: stale notice exception; not a current candidate`);
@@ -241,118 +293,128 @@ function buildArtifacts() {
   const summary = {
     candidates: components.length,
     root_license_files: components.filter((item) => item.coverage === 'root_license_files').length,
+    upstream_added_files: components.filter((item) => item.coverage === 'upstream_added_files').length,
     mpl_license_fallback: components.filter((item) => item.coverage === 'mpl_license_fallback').length,
     exception_pending: components.filter((item) => item.coverage === 'exception_pending').length,
     license_file_entries: components.reduce((total, item) => total + item.files.length, 0),
     unique_text_blobs: textList.length,
     unique_text_bytes: uniqueBytes,
-    existing_notices_listed_candidates: components.filter((item) => item.listed_in_existing_notices).length,
   };
   if (
-    summary.root_license_files + summary.mpl_license_fallback + summary.exception_pending !==
+    summary.root_license_files +
+      summary.upstream_added_files +
+      summary.mpl_license_fallback +
+      summary.exception_pending !==
     summary.candidates
   ) {
     throw new Error('notice coverage summary does not partition the candidate set');
   }
 
-  const draft = buildDraft(candidates, components, summary, textList, texts);
+  const notice = buildNotice(candidates, components, summary, textList, texts, additions);
   const coverage = {
     schema_version: 1,
     generated_by: 'scripts/security/third-party-notices.mjs',
     date: candidates.date ?? null,
+    summary,
+    legal_confirmation: 'Owner/legal confirmation recorded 2027-01-01: the project proceeds as an open-source project; this notice covers the Windows normal distribution candidate set.',
     sources: {
       candidates: CANDIDATES,
       source_exceptions: EXCEPTIONS,
-      existing_notices: EXISTING_NOTICES,
+      source_additions: ADDITIONS,
+      notice: NOTICES,
+      separate_mpl_license: MPL_LICENSE,
     },
-    scope: 'Windows normal distribution-candidate components (248 candidates; engineering draft)',
-    disclaimer: 'Engineering license-text draft for review, not legal advice or an approved notice. Legal must decide the final scope and resolve source exceptions.',
-    summary,
+    scope: 'Windows normal distribution-candidate components (248 candidates; current Windows release notice set)',
     artifacts: {
-      draft: DRAFT,
-      draft_sha256: sha256Text(draft),
-      draft_bytes: Buffer.byteLength(draft, 'utf8'),
+      notice: NOTICES,
+      notice_sha256: sha256Text(notice),
+      notice_bytes: Buffer.byteLength(notice, 'utf8'),
     },
     texts: textList,
     components,
   };
-  return { coverage, coverageJson: `${JSON.stringify(coverage, null, 2)}\n`, draft };
+  return { coverage, coverageJson: `${JSON.stringify(coverage, null, 2)}\n`, notice };
 }
 
-function buildDraft(candidates, components, summary, textList, texts) {
+function buildNotice(candidates, components, summary, textList, texts, additions) {
   const lines = [];
-  lines.push('# 第三方许可声明草案（Windows 分发候选集）— DRAFT');
+  lines.push('# Third-Party Notices');
   lines.push('');
   lines.push(
-    '> 本文件由 `scripts/security/third-party-notices.mjs` 生成，是工程草案，**不是**所有者/法务批准的最终声明。' +
-      '最终范围与文本以法务确认为准；本生成器不修改 `deployment/THIRD_PARTY_NOTICES.md`。',
+    '本文件由 `scripts/security/third-party-notices.mjs` 生成。所有者/法务于 2027-01-01 确认本项目作为开放、开源项目推进；本文件覆盖当前 Windows 分发候选的第三方组件及其许可/版权文本。',
   );
   lines.push('');
-  lines.push('## 口径');
+  lines.push('## Scope and provenance');
   lines.push('');
   lines.push(
-    `- 候选范围：\`${CANDIDATES}\` 中的 ${summary.candidates} 个 Windows normal 第三方组件（根与桌面并集）；`,
+    `- 覆盖范围：\`${CANDIDATES}\` 中的 ${summary.candidates} 个 Windows normal 第三方组件（根工作区与桌面壳并集）；`,
   );
   lines.push(
-    '- 文本来源：锁定版本 crates.io 源码包中文件名匹配许可/版权/NOTICE 的文件；按 UTF-8（去除 BOM）与 LF 规范化后去重；',
+    '- 许可文本来源：锁定版本 crates.io 源码包内的许可/版权/NOTICE 文件；包内缺失的 6 个候选使用下方列出的上游仓库补充文本；',
   );
+  lines.push('- 文本按 UTF-8（去 BOM）与 LF 规范化后按内容去重，许可文本保持上游原文（含原文中的行尾空白）；');
+  lines.push('- 本项目未修改上述上游组件；');
   lines.push(
-    '- 本草案只整理上游文件，不判断法律充分性，也不补写缺失的版权声明；',
+    `- 其他平台、构建/测试期或未启用特性相关组件不在本 Windows 通知范围内，仍由安全 SBOM（453 个第三方组件）与许可清单跟踪；`,
   );
-  lines.push(
-    `- 现有 \`${EXISTING_NOTICES}\` 仍只列 MPL-2.0 组件，本草案不修改它；`,
-  );
-  lines.push(
-    `- 尚缺自身许可文本的候选见下节；\`selectors\` 使用 \`${MPL_LICENSE}\` 作为 MPL 文本替代，仍需法务确认。`,
-  );
+  lines.push(`- MPL-2.0 的完整文本同时随发布包提供为 \`licenses/MPL-2.0.txt\`。`);
   lines.push('');
-  lines.push('## 汇总');
+  lines.push('## Summary');
   lines.push('');
-  lines.push('| 项 | 数量 |');
+  lines.push('| Item | Count |');
   lines.push('|---|---:|');
-  lines.push(`| 候选组件 | ${summary.candidates} |`);
-  lines.push(`| 包内找到许可/版权文件 | ${summary.root_license_files} |`);
-  lines.push(`| 使用现有 MPL 文本替代 | ${summary.mpl_license_fallback} |`);
-  lines.push(`| 缺少自身许可文本、待上游补取 | ${summary.exception_pending} |`);
-  lines.push(`| 许可文件条目（含嵌套/替代） | ${summary.license_file_entries} |`);
-  lines.push(`| 去重后的唯一文本块 | ${summary.unique_text_blobs} |`);
-  lines.push(`| 去重后的文本字节数 | ${summary.unique_text_bytes} |`);
-  lines.push(`| 已在 THIRD_PARTY_NOTICES.md 列出的候选 | ${summary.existing_notices_listed_candidates} |`);
+  lines.push(`| Candidate components | ${summary.candidates} |`);
+  lines.push(`| License/copyright files found in crate packages | ${summary.root_license_files} |`);
+  lines.push(`| Upstream-supplied license file components | ${summary.upstream_added_files} |`);
+  lines.push(`| MPL-2.0 text fallback components | ${summary.mpl_license_fallback} |`);
+  lines.push(`| Components with an unresolved license source | ${summary.exception_pending} |`);
+  lines.push(`| License file entries (root, nested, upstream, fallback) | ${summary.license_file_entries} |`);
+  lines.push(`| Unique license/notice text blobs | ${summary.unique_text_blobs} |`);
+  lines.push(`| Unique license/notice text bytes | ${summary.unique_text_bytes} |`);
   lines.push('');
-  const pending = components.filter((item) => item.coverage === 'exception_pending');
-  lines.push('## 待补上游许可文本的候选');
-  lines.push('');
-  if (pending.length === 0) {
-    lines.push('无。');
-  } else {
-    for (const component of pending) {
-      lines.push(
-        `- \`${component.name}@${component.version}\` — \`${component.expression_text}\` — ${component.exception.reason}`,
-      );
+  const provenance = additions.entries.flatMap((entry) =>
+    entry.files.map((file) => ({
+      packages: entry.packages.join(', '),
+      file: path.posix.basename(file.path.replaceAll('\\', '/')),
+      license: file.license ?? '',
+      source: file.source_url,
+    })),
+  );
+  if (provenance.length > 0) {
+    lines.push('## Upstream-supplied license texts');
+    lines.push('');
+    lines.push(
+      `以下文件不在对应 crates.io 包内，取自上游仓库（获取日期 ${additions.retrievedAt ?? '未记录'}）：`,
+    );
+    lines.push('');
+    lines.push('| Packages | File | License | Source URL |');
+    lines.push('|---|---|---|---|');
+    for (const row of provenance) {
+      lines.push(`| ${row.packages} | \`${row.file}\` | ${row.license} | ${row.source} |`);
     }
+    lines.push('');
   }
+  lines.push('## Component index');
   lines.push('');
-  lines.push('## 组件索引');
-  lines.push('');
+  lines.push('| Crate | Version | License | License text references |');
+  lines.push('|---|---:|---|---|');
   for (const component of components) {
     const refs = [...new Set(component.files.map((file) => file.sha256.slice(0, 12)))]
       .map((hash) => `\`${hash}\``)
-      .join('、');
-    const existing = component.listed_in_existing_notices ? '；已在现有 notices 列出' : '';
+      .join(', ');
     lines.push(
-      `- \`${component.name}@${component.version}\` — \`${component.expression_text}\` — ` +
-        `${refs || '无已收集文本'}（${component.coverage}${existing}）`,
+      `| ${component.name} | ${component.version} | ${component.expression_text} | ${refs} |`,
     );
   }
   lines.push('');
-  lines.push('## 唯一许可与版权文本');
+  lines.push('## License and notice texts');
   lines.push('');
   for (const entry of textList) {
     const short = entry.sha256.slice(0, 12);
-    lines.push(`### \`${short}\` — ${entry.basenames.map((name) => `\`${name}\``).join('、')}`);
+    lines.push(`### \`${short}\` — ${entry.basenames.map((name) => `\`${name}\``).join(', ')}`);
     lines.push('');
     lines.push(
-      `- 字节数：${entry.bytes}；引用组件数：${entry.used_by.length}；内容 SHA-256：\`${entry.sha256}\``,
+      `- Bytes: ${entry.bytes}; components: ${entry.used_by.length}; SHA-256: \`${entry.sha256}\``,
     );
     lines.push('');
     const text = texts.get(entry.sha256).text;
@@ -364,8 +426,12 @@ function buildDraft(candidates, components, summary, textList, texts) {
   }
   lines.push('---');
   lines.push('');
-  lines.push('生成/校验：`node scripts/security/third-party-notices.mjs --write` / `--verify-sources` / `--check`。');
-  lines.push('本草案未获法务批准，不作为对外发布声明；最终 `THIRD_PARTY_NOTICES.md` 由所有者/法务确认后另行生成。');
+  lines.push(
+    '生成：`node scripts/security/third-party-notices.mjs --write`；校验：`--verify-sources` / `--check`。覆盖索引：`reports/S1-2027-01-01-v096-third-party-notice-coverage.json`。',
+  );
+  lines.push(
+    '本通知覆盖当前 Windows 分发候选范围；若新增平台、依赖版本或发布组件，必须重新生成并审查声明。',
+  );
   return `${lines.join('\n')}\n`;
 }
 
@@ -399,25 +465,24 @@ function checkLight() {
   const candidates = readJson(CANDIDATES);
   const coverage = readJson(COVERAGE);
   const exceptions = loadExceptions();
+  const additions = loadAdditions();
   const issues = [];
   if (coverage.schema_version !== 1) issues.push('coverage schema_version must be 1');
-  if (!Array.isArray(coverage.components)) {
-    throw new Error('coverage components array is missing');
-  }
+  if (!Array.isArray(coverage.components)) throw new Error('coverage components array is missing');
   issues.push(...compareCandidateSets(candidates, coverage));
-  if (!coverage.artifacts || coverage.artifacts.draft !== DRAFT) {
-    issues.push(`coverage artifacts.draft must be ${DRAFT}`);
+  if (!coverage.artifacts || coverage.artifacts.notice !== NOTICES) {
+    issues.push(`coverage artifacts.notice must be ${NOTICES}`);
   }
-  const draftPath = path.join(ROOT, DRAFT);
-  if (!fs.existsSync(draftPath)) {
-    issues.push(`${DRAFT} is missing; run node scripts/security/third-party-notices.mjs --write`);
+  const noticePath = path.join(ROOT, NOTICES);
+  if (!fs.existsSync(noticePath)) {
+    issues.push(`${NOTICES} is missing; run node scripts/security/third-party-notices.mjs --write`);
   } else {
-    const draftText = fs.readFileSync(draftPath, 'utf8');
-    if (sha256Text(draftText) !== coverage.artifacts?.draft_sha256) {
-      issues.push(`${DRAFT}: sha256 differs from coverage artifacts; regenerate the draft`);
+    const noticeText = fs.readFileSync(noticePath, 'utf8');
+    if (sha256Text(noticeText) !== coverage.artifacts?.notice_sha256) {
+      issues.push(`${NOTICES}: sha256 differs from coverage artifacts; regenerate the notice`);
     }
-    if (Buffer.byteLength(draftText, 'utf8') !== coverage.artifacts?.draft_bytes) {
-      issues.push(`${DRAFT}: byte length differs from coverage artifacts`);
+    if (Buffer.byteLength(noticeText, 'utf8') !== coverage.artifacts?.notice_bytes) {
+      issues.push(`${NOTICES}: byte length differs from coverage artifacts`);
     }
   }
   const pending = coverage.components.filter((component) => component.coverage === 'exception_pending');
@@ -435,6 +500,23 @@ function checkLight() {
   for (const id of pendingKeys) {
     if (!exceptions.has(id)) issues.push(`coverage exception ${id} is missing from ${EXCEPTIONS}`);
   }
+  for (const [id, files] of additions.packageFiles) {
+    const component = coverage.components.find((item) => `${item.name}@${item.version}` === id);
+    if (!component) {
+      issues.push(`notice addition ${id} is not in coverage`);
+      continue;
+    }
+    for (const file of files) {
+      const normalizedPath = file.path.replaceAll('\\', '/');
+      if (
+        !component.files.some(
+          (item) => item.scope === 'upstream' && item.path === normalizedPath,
+        )
+      ) {
+        issues.push(`notice addition ${id} file ${file.path} is not in coverage`);
+      }
+    }
+  }
   const textHashes = new Set((coverage.texts ?? []).map((entry) => entry.sha256));
   for (const component of coverage.components) {
     for (const file of component.files ?? []) {
@@ -446,18 +528,18 @@ function checkLight() {
   const expectedSummary = {
     candidates: coverage.components.length,
     root_license_files: coverage.components.filter((item) => item.coverage === 'root_license_files').length,
+    upstream_added_files: coverage.components.filter((item) => item.coverage === 'upstream_added_files').length,
     mpl_license_fallback: coverage.components.filter((item) => item.coverage === 'mpl_license_fallback').length,
     exception_pending: coverage.components.filter((item) => item.coverage === 'exception_pending').length,
     license_file_entries: coverage.components.reduce((total, item) => total + (item.files?.length ?? 0), 0),
     unique_text_blobs: (coverage.texts ?? []).length,
     unique_text_bytes: (coverage.texts ?? []).reduce((total, entry) => total + entry.bytes, 0),
-    existing_notices_listed_candidates: coverage.components.filter((item) => item.listed_in_existing_notices).length,
   };
   for (const [key, value] of Object.entries(expectedSummary)) {
     if (coverage.summary?.[key] !== value) issues.push(`coverage summary ${key} is stale`);
   }
   if (issues.length > 0) {
-    console.error('FAIL: third-party notice draft check');
+    console.error('FAIL: third-party notice check');
     for (const issue of issues) console.error(`- ${issue}`);
     process.exitCode = 1;
     return;
@@ -465,6 +547,7 @@ function checkLight() {
   console.log(
     `third-party-notices: ${coverage.summary.candidates} candidates, ` +
       `${coverage.summary.root_license_files} root license files, ` +
+      `${coverage.summary.upstream_added_files} upstream additions, ` +
       `${coverage.summary.mpl_license_fallback} MPL fallback, ` +
       `${coverage.summary.exception_pending} exceptions, ` +
       `${coverage.summary.unique_text_blobs} unique texts`,
@@ -474,21 +557,22 @@ function checkLight() {
 function verifyOrWrite(write) {
   const built = buildArtifacts();
   const coveragePath = path.join(ROOT, COVERAGE);
-  const draftPath = path.join(ROOT, DRAFT);
+  const noticePath = path.join(ROOT, NOTICES);
   if (write) {
+    fs.writeFileSync(noticePath, built.notice);
     fs.writeFileSync(coveragePath, built.coverageJson);
-    fs.writeFileSync(draftPath, built.draft);
     console.log(
-      `third-party-notices: wrote ${COVERAGE} and ${DRAFT} ` +
+      `third-party-notices: wrote ${NOTICES} and ${COVERAGE} ` +
         `(${built.coverage.summary.candidates} candidates, ` +
+        `${built.coverage.summary.upstream_added_files} upstream additions, ` +
         `${built.coverage.summary.exception_pending} exceptions)`,
     );
     return;
   }
   const issues = [];
   for (const [relative, expected, actualPath] of [
+    [NOTICES, built.notice, noticePath],
     [COVERAGE, built.coverageJson, coveragePath],
-    [DRAFT, built.draft, draftPath],
   ]) {
     const actual = fs.existsSync(actualPath) ? fs.readFileSync(actualPath, 'utf8') : null;
     if (actual !== expected) {
@@ -501,7 +585,7 @@ function verifyOrWrite(write) {
     process.exitCode = 1;
     return;
   }
-  console.log('third-party-notices: sources and committed draft/coverage are current');
+  console.log('third-party-notices: sources and committed notice/coverage are current');
 }
 
 function main() {

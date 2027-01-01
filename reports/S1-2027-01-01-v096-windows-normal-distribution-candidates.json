@@ -15,8 +15,8 @@
     "root_windows_normal_third_party_packages": 89,
     "desktop_windows_normal_third_party_packages": 248,
     "union_candidate_components": 248,
-    "candidates_listed_in_notices": 5,
-    "candidates_missing_full_notices": 243,
+    "candidates_listed_in_notices": 248,
+    "candidates_missing_full_notices": 0,
     "inventory_third_party_components": 453,
     "inventory_not_in_windows_normal_candidates": 205
   },
@@ -31,8 +31,8 @@
       "expression_text": "0BSD OR MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed 0BSD OR MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "aes",
@@ -44,8 +44,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "aho-corasick",
@@ -57,8 +57,8 @@
       "expression_text": "Unlicense OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "alloc-no-stdlib",
@@ -70,8 +70,8 @@
       "expression_text": "BSD-3-Clause",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "alloc-stdlib",
@@ -83,8 +83,8 @@
       "expression_text": "BSD-3-Clause",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "anyhow",
@@ -96,8 +96,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "base64",
@@ -109,8 +109,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bit-set",
@@ -122,8 +122,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bit-vec",
@@ -135,8 +135,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bitflags",
@@ -148,8 +148,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "block-buffer",
@@ -161,8 +161,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "block-padding",
@@ -174,8 +174,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "brotli-decompressor",
@@ -187,8 +187,8 @@
       "expression_text": "BSD-3-Clause OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed BSD-3-Clause OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "byteorder",
@@ -200,8 +200,8 @@
       "expression_text": "Unlicense OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "bytes",
@@ -213,8 +213,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "camino",
@@ -226,8 +226,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cargo-platform",
@@ -239,8 +239,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cargo_metadata",
@@ -252,8 +252,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cbc",
@@ -265,8 +265,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cfb",
@@ -278,8 +278,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cfg-if",
@@ -291,8 +291,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cipher",
@@ -304,8 +304,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "const-oid",
@@ -317,8 +317,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cookie",
@@ -330,8 +330,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "core_detect",
@@ -343,8 +343,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cpubits",
@@ -356,8 +356,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cpufeatures",
@@ -369,8 +369,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crc32fast",
@@ -382,8 +382,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crossbeam-channel",
@@ -395,8 +395,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crossbeam-utils",
@@ -408,8 +408,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "crypto-common",
@@ -421,8 +421,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "cssparser",
@@ -460,8 +460,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "darling",
@@ -473,8 +473,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "darling_core",
@@ -486,8 +486,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "darling_macro",
@@ -499,8 +499,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "deranged",
@@ -512,8 +512,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "derive_more",
@@ -525,8 +525,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "derive_more-impl",
@@ -538,8 +538,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "digest",
@@ -551,8 +551,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dirs",
@@ -564,8 +564,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dirs-sys",
@@ -577,8 +577,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "displaydoc",
@@ -590,8 +590,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dom_query",
@@ -603,8 +603,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dpi",
@@ -616,8 +616,8 @@
       "expression_text": "Apache-2.0 AND MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 AND MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dtoa",
@@ -629,8 +629,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dtoa-short",
@@ -655,8 +655,8 @@
       "expression_text": "CC0-1.0 OR MIT-0 OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed CC0-1.0 OR MIT-0 OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "dyn-clone",
@@ -668,8 +668,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ecb",
@@ -681,8 +681,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "encoding_rs",
@@ -694,8 +694,8 @@
       "expression_text": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed (Apache-2.0 OR MIT) AND BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "equivalent",
@@ -707,8 +707,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "erased-serde",
@@ -720,8 +720,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fallible-iterator",
@@ -733,8 +733,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fallible-streaming-iterator",
@@ -746,8 +746,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fastrand",
@@ -759,8 +759,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fdeflate",
@@ -772,8 +772,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "flate2",
@@ -785,8 +785,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "fnv",
@@ -798,8 +798,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "foldhash",
@@ -811,8 +811,8 @@
       "expression_text": "Zlib",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Zlib component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "form_urlencoded",
@@ -824,8 +824,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "getrandom",
@@ -837,8 +837,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "getrandom",
@@ -850,8 +850,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "getrandom",
@@ -863,8 +863,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "glob",
@@ -876,8 +876,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "hashbrown",
@@ -889,8 +889,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "hashlink",
@@ -902,8 +902,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "heck",
@@ -915,8 +915,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "html5ever",
@@ -928,8 +928,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "http",
@@ -941,8 +941,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "hybrid-array",
@@ -954,8 +954,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ico",
@@ -967,8 +967,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_collections",
@@ -980,8 +980,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_locale_core",
@@ -993,8 +993,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_normalizer",
@@ -1006,8 +1006,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_normalizer_data",
@@ -1019,8 +1019,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_properties",
@@ -1032,8 +1032,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_properties_data",
@@ -1045,8 +1045,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "icu_provider",
@@ -1058,8 +1058,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ident_case",
@@ -1071,8 +1071,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "idna",
@@ -1084,8 +1084,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "idna_adapter",
@@ -1097,8 +1097,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "indexmap",
@@ -1110,8 +1110,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "infer",
@@ -1123,8 +1123,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "inout",
@@ -1136,8 +1136,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "itoa",
@@ -1149,8 +1149,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "json-patch",
@@ -1162,8 +1162,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "jsonptr",
@@ -1175,8 +1175,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "keyboard-types",
@@ -1188,8 +1188,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "libc",
@@ -1201,8 +1201,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "libsqlite3-sys",
@@ -1214,8 +1214,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "litemap",
@@ -1227,8 +1227,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "lock_api",
@@ -1240,8 +1240,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "log",
@@ -1253,8 +1253,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "lopdf",
@@ -1266,8 +1266,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "markup5ever",
@@ -1279,8 +1279,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "md-5",
@@ -1292,8 +1292,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "memchr",
@@ -1305,8 +1305,8 @@
       "expression_text": "Unlicense OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "mime",
@@ -1318,8 +1318,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "miniz_oxide",
@@ -1331,8 +1331,8 @@
       "expression_text": "MIT OR Zlib OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Zlib OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "miniz_oxide",
@@ -1344,8 +1344,8 @@
       "expression_text": "MIT OR Zlib OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Zlib OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "muda",
@@ -1357,8 +1357,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "multiversion_no_op",
@@ -1370,8 +1370,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "new_debug_unreachable",
@@ -1383,8 +1383,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "nom",
@@ -1396,8 +1396,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "num-conv",
@@ -1409,8 +1409,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "once_cell",
@@ -1422,8 +1422,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "option-ext",
@@ -1448,8 +1448,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "parking_lot_core",
@@ -1461,8 +1461,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "percent-encoding",
@@ -1474,8 +1474,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf",
@@ -1487,8 +1487,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf_generator",
@@ -1500,8 +1500,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf_macros",
@@ -1513,8 +1513,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "phf_shared",
@@ -1526,8 +1526,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "pin-project-lite",
@@ -1539,8 +1539,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "plist",
@@ -1552,8 +1552,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "png",
@@ -1565,8 +1565,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "potential_utf",
@@ -1578,8 +1578,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "powerfmt",
@@ -1591,8 +1591,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "precomputed-hash",
@@ -1604,8 +1604,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "proc-macro2",
@@ -1617,8 +1617,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "quick-xml",
@@ -1630,8 +1630,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "quote",
@@ -1643,8 +1643,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rangemap",
@@ -1656,8 +1656,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "raw-window-handle",
@@ -1669,8 +1669,8 @@
       "expression_text": "MIT OR Apache-2.0 OR Zlib",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 OR Zlib component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ref-cast",
@@ -1682,8 +1682,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ref-cast-impl",
@@ -1695,8 +1695,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "regex",
@@ -1708,8 +1708,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "regex-automata",
@@ -1721,8 +1721,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "regex-syntax",
@@ -1734,8 +1734,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "ring",
@@ -1747,8 +1747,8 @@
       "expression_text": "Apache-2.0 AND ISC",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 AND ISC component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rusqlite",
@@ -1760,8 +1760,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustc-hash",
@@ -1773,8 +1773,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls",
@@ -1786,8 +1786,8 @@
       "expression_text": "Apache-2.0 OR ISC OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR ISC OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls-native-certs",
@@ -1799,8 +1799,8 @@
       "expression_text": "Apache-2.0 OR ISC OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR ISC OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls-pki-types",
@@ -1812,8 +1812,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "rustls-webpki",
@@ -1825,8 +1825,8 @@
       "expression_text": "ISC",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed ISC component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "same-file",
@@ -1838,8 +1838,8 @@
       "expression_text": "Unlicense OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schannel",
@@ -1851,8 +1851,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars",
@@ -1864,8 +1864,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars",
@@ -1877,8 +1877,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars_derive",
@@ -1890,8 +1890,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "schemars_derive",
@@ -1903,8 +1903,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "scopeguard",
@@ -1916,8 +1916,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "selectors",
@@ -1942,8 +1942,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde",
@@ -1955,8 +1955,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde-untagged",
@@ -1968,8 +1968,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_core",
@@ -1981,8 +1981,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_derive",
@@ -1994,8 +1994,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_derive_internals",
@@ -2007,8 +2007,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_derive_internals",
@@ -2020,8 +2020,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_json",
@@ -2033,8 +2033,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_repr",
@@ -2046,8 +2046,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_spanned",
@@ -2059,8 +2059,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_with",
@@ -2072,8 +2072,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serde_with_macros",
@@ -2085,8 +2085,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serialize-to-javascript",
@@ -2098,8 +2098,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "serialize-to-javascript-impl",
@@ -2111,8 +2111,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "servo_arc",
@@ -2124,8 +2124,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "sha2",
@@ -2137,8 +2137,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "simd-adler32",
@@ -2150,8 +2150,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "simdutf8",
@@ -2163,8 +2163,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "siphasher",
@@ -2176,8 +2176,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "skia-bindings",
@@ -2189,8 +2189,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "skia-safe",
@@ -2202,8 +2202,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "smallvec",
@@ -2215,8 +2215,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "stable_deref_trait",
@@ -2228,8 +2228,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "string_cache",
@@ -2241,8 +2241,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "stringprep",
@@ -2254,8 +2254,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "strsim",
@@ -2267,8 +2267,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "subtle",
@@ -2280,8 +2280,8 @@
       "expression_text": "BSD-3-Clause",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed BSD-3-Clause component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "syn",
@@ -2293,8 +2293,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "syn",
@@ -2306,8 +2306,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "synstructure",
@@ -2319,8 +2319,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tao",
@@ -2332,8 +2332,8 @@
       "expression_text": "Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri",
@@ -2345,8 +2345,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-codegen",
@@ -2358,8 +2358,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-macros",
@@ -2371,8 +2371,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-runtime",
@@ -2384,8 +2384,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-runtime-wry",
@@ -2397,8 +2397,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tauri-utils",
@@ -2410,8 +2410,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tendril",
@@ -2423,8 +2423,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "thiserror",
@@ -2436,8 +2436,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "thiserror-impl",
@@ -2449,8 +2449,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "time",
@@ -2462,8 +2462,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "time-core",
@@ -2475,8 +2475,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "time-macros",
@@ -2488,8 +2488,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tinystr",
@@ -2501,8 +2501,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tinyvec",
@@ -2514,8 +2514,8 @@
       "expression_text": "Zlib OR Apache-2.0 OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Zlib OR Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "tokio",
@@ -2527,8 +2527,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml",
@@ -2540,8 +2540,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml_datetime",
@@ -2553,8 +2553,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml_parser",
@@ -2566,8 +2566,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "toml_writer",
@@ -2579,8 +2579,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "typed-path",
@@ -2592,8 +2592,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "typeid",
@@ -2605,8 +2605,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "typenum",
@@ -2618,8 +2618,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-bidi",
@@ -2631,8 +2631,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-ident",
@@ -2644,8 +2644,8 @@
       "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed (MIT OR Apache-2.0) AND Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-normalization",
@@ -2657,8 +2657,8 @@
       "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed (MIT OR Apache-2.0) AND Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-properties",
@@ -2670,8 +2670,8 @@
       "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed (MIT OR Apache-2.0) AND Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "unicode-segmentation",
@@ -2683,8 +2683,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "untrusted",
@@ -2696,8 +2696,8 @@
       "expression_text": "ISC",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed ISC component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "url",
@@ -2709,8 +2709,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "urlpattern",
@@ -2722,8 +2722,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "utf8_iter",
@@ -2735,8 +2735,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "utf_types",
@@ -2748,8 +2748,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "uuid",
@@ -2761,8 +2761,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "walkdir",
@@ -2774,8 +2774,8 @@
       "expression_text": "Unlicense OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "web-time",
@@ -2787,8 +2787,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "web_atoms",
@@ -2800,8 +2800,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "webview2-com",
@@ -2813,8 +2813,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "webview2-com-macros",
@@ -2826,8 +2826,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "webview2-com-sys",
@@ -2839,8 +2839,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "weezl",
@@ -2852,8 +2852,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "winapi-util",
@@ -2865,8 +2865,8 @@
       "expression_text": "Unlicense OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unlicense OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "window-vibrancy",
@@ -2878,8 +2878,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows",
@@ -2891,8 +2891,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-collections",
@@ -2904,8 +2904,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-core",
@@ -2917,8 +2917,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-future",
@@ -2930,8 +2930,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-implement",
@@ -2943,8 +2943,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-interface",
@@ -2956,8 +2956,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-link",
@@ -2969,8 +2969,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-link",
@@ -2982,8 +2982,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-numerics",
@@ -2995,8 +2995,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-result",
@@ -3008,8 +3008,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-strings",
@@ -3021,8 +3021,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-sys",
@@ -3034,8 +3034,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-sys",
@@ -3047,8 +3047,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-threading",
@@ -3060,8 +3060,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "windows-version",
@@ -3073,8 +3073,8 @@
       "expression_text": "MIT OR Apache-2.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT OR Apache-2.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "winnow",
@@ -3086,8 +3086,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "writeable",
@@ -3099,8 +3099,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "wry",
@@ -3112,8 +3112,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "yoke",
@@ -3125,8 +3125,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "yoke-derive",
@@ -3138,8 +3138,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerofrom",
@@ -3151,8 +3151,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerofrom-derive",
@@ -3164,8 +3164,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zeroize",
@@ -3177,8 +3177,8 @@
       "expression_text": "Apache-2.0 OR MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Apache-2.0 OR MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerotrie",
@@ -3190,8 +3190,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerovec",
@@ -3203,8 +3203,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zerovec-derive",
@@ -3216,8 +3216,8 @@
       "expression_text": "Unicode-3.0",
       "in_windows_normal_root": false,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed Unicode-3.0 component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zip",
@@ -3229,8 +3229,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     },
     {
       "name": "zmij",
@@ -3242,8 +3242,8 @@
       "expression_text": "MIT",
       "in_windows_normal_root": true,
       "in_windows_normal_desktop": true,
-      "listed_in_notices": false,
-      "notice_status": "missing full third-party notice text"
+      "listed_in_notices": true,
+      "notice_status": "listed MIT component in THIRD_PARTY_NOTICES.md"
     }
   ]
 }
