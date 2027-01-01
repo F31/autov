@@ -111,6 +111,48 @@ test("assistant isolates late results and maps timeout errors", async () => {
   assert.equal(assistant.errorKey, "assistant.error.timeout");
 });
 
+test("assistant reset drops a late suggestion after project switch and preserves the manuscript", async () => {
+  const manuscript = "你好，映序 🎬";
+  const source = manuscript;
+  let applied = null;
+  let resolvePending;
+  let calls = 0;
+  const assistant = createAssistantController({
+    provider: {
+      async complete() {
+        calls += 1;
+        return new Promise((resolve) => {
+          resolvePending = resolve;
+        });
+      },
+    },
+    settings: {
+      configured: true,
+      baseUrl: "http://127.0.0.1:11434/v1",
+      model: "m",
+    },
+    getSourceText: () => source,
+    applyText: (value) => {
+      applied = value;
+    },
+    render: () => {},
+  });
+  const pending = assistant.generate("rewrite");
+  assert.equal(assistant.state, "generating");
+  assert.equal(typeof resolvePending, "function");
+  // Project switching calls reset(); the in-flight request must not leak into it.
+  assistant.reset();
+  assert.equal(assistant.state, "idle");
+  resolvePending({ text: "旧项目建议" });
+  await pending;
+  assert.equal(calls, 1);
+  assert.equal(assistant.state, "idle");
+  assert.equal(assistant.result, "");
+  assert.equal(assistant.apply(), false);
+  assert.equal(applied, null);
+  assert.equal(source, manuscript);
+});
+
 test("configured assistant drawer exposes generate, apply and dismiss intents", () => {
   const document = { createElement: (tag) => new Button(tag) };
   const calls = [];
