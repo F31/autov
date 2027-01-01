@@ -1234,6 +1234,31 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
     register_recipe(&service, &workspace, "real-prepare-recipe.json", &recipe)?;
     let project_id = ProjectId::new("project-real-preparation")?;
     let initial_revision = create_project(&service, &project_id, "Real prerequisite preparation")?;
+    let scene_id = autov_contracts::ids::SceneId::new("shared-prerequisite-scene")?;
+    let scene_revision = match service.handle(HostRequest::ApplyCommands(
+        autov_contracts::project::ApplyCommandsRequest {
+            project_id: project_id.clone(),
+            base_revision_id: initial_revision,
+            idempotency_key: "real-prepare-scene".to_owned(),
+            commands: vec![
+                CompositionCommand::AddScene {
+                    scene_id: scene_id.clone(),
+                    duration: RationalTime::new(1, 1, 1)?,
+                },
+                CompositionCommand::SetPrimaryPlacement {
+                    placement: autov_contracts::composition::PlacementMode::Sequential {
+                        ordered_refs: vec![scene_id],
+                        constraints: Vec::new(),
+                    },
+                },
+            ],
+            actor: "e2e".to_owned(),
+        },
+    )) {
+        HostResponse::CommandsApplied(result) => result.revision_id,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("create real preparation scene failed: {other:?}").into()),
+    };
     let upgraded = {
         let mut uow =
             autov_infra::SqliteUnitOfWork::open(workspace.path.join(".autov").join("autov.db"))?;
@@ -1241,7 +1266,7 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
             &mut uow,
             &autov_contracts::pack_document::UpgradePackRequest {
                 project_id: project_id.clone(),
-                base_revision_id: initial_revision,
+                base_revision_id: scene_revision,
                 idempotency_key: "real-prepare-pin-recipe".to_owned(),
                 kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
                 pack_id: PackId::new(&recipe.recipe_id)?,
@@ -1251,6 +1276,28 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
             2_000,
         )?
     };
+    let compile_production_plan = |revision_id: &RevisionId| -> Result<
+        autov_contracts::plan::PlanEnvelope,
+        Box<dyn std::error::Error>,
+    > {
+        match service.handle(HostRequest::CreateProductionPlan(
+            CreateProductionPlanRequest {
+                project_id: project_id.clone(),
+                revision_id: Some(revision_id.clone()),
+                fps: Fps::new(30, 1)?,
+                fonts: vec![font_resource(
+                    "Noto Sans SC",
+                    "C:/Windows/Fonts/NotoSansSC-VF.ttf",
+                )?],
+                video_codec: None,
+            },
+        )) {
+            HostResponse::Plan(plan) => Ok(plan),
+            HostResponse::Error(error) => Err(Box::new(error)),
+            other => Err(format!("unexpected production plan response: {other:?}").into()),
+        }
+    };
+    let production_plan_before_prerequisite = compile_production_plan(&upgraded.revision_id)?;
     let compiled = match service.handle(HostRequest::CompileRevisionPrerequisites(
         autov_contracts::prerequisite::RevisionPrerequisiteRequest {
             workspace_id: WorkspaceId::default_workspace()?,
@@ -1416,6 +1463,18 @@ fn shared_prerequisite_preparation_plan_runs_through_real_worker_and_ffmpeg(
         || warm_plan.contract != plan.contract
     {
         return Err("preparation plan identity changed after a real job completed".into());
+    }
+    let production_plan_after_prerequisite = compile_production_plan(&upgraded.revision_id)?;
+    if production_plan_after_prerequisite.plan_id != production_plan_before_prerequisite.plan_id
+        || production_plan_after_prerequisite.canonical_plan_hash
+            != production_plan_before_prerequisite.canonical_plan_hash
+        || production_plan_after_prerequisite.contract
+            != production_plan_before_prerequisite.contract
+    {
+        return Err(
+            "shared prerequisite execution and warm cache must not change the production plan"
+                .into(),
+        );
     }
     Ok(())
 }
