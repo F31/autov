@@ -23,7 +23,8 @@ use autov_contracts::scenario_kit::{
 };
 use autov_contracts::template_pack::TemplatePackPin;
 use autov_core::pack_documents::{
-    validate_scenario_kit_example_assets, validate_scenario_kit_references,
+    register_ready_scenario_kit, validate_scenario_kit_example_assets,
+    validate_scenario_kit_references,
 };
 use autov_infra::SqliteUnitOfWork;
 use std::collections::BTreeSet;
@@ -273,6 +274,35 @@ fn scenario_kit_recipe_references_must_exist_before_a_kit_is_ready(
     uow.transaction(&mut |repositories| repositories.content().insert_pack_document(&document))?;
     validate_scenario_kit_references(&mut uow, &ready)
         .expect("registered recipe must satisfy scenario kit reference validation");
+    let error = register_ready_scenario_kit(&mut uow, &ready, "review:scenario-kit-ready@1", 1_000)
+        .expect_err("ready kit registration must reject a missing example asset");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    assert!(
+        error.message.contains("asset-example-1"),
+        "unexpected example asset error: {}",
+        error.message
+    );
+    let asset = Asset {
+        asset_id: AssetId::new("asset-example-1")?,
+        content_hash: ContentHash::from_bytes(b"example asset"),
+        media_type: "image/png".to_owned(),
+        byte_len: 13,
+        original_name: Some("example.png".to_owned()),
+        rights: RightsRecord {
+            status: RightsStatus::Declared,
+            use_right: RightsStatus::Declared,
+            ..RightsRecord::default()
+        },
+        created_at_ms: 1_000,
+        kind: AssetKind::SourceAsset,
+    };
+    uow.transaction(&mut |repositories| repositories.content().insert_asset(&asset))?;
+    let registered =
+        register_ready_scenario_kit(&mut uow, &ready, "review:scenario-kit-ready@1", 1_000)
+            .expect("complete scenario kit must register through the ready path");
+    assert_eq!(registered.kind, PackDocumentKind::ScenarioKit);
+    assert_eq!(registered.pack_id, ready.pack_id);
+    assert_eq!(registered.version, ready.version);
 
     let mut wrong_version = ready;
     wrong_version.recipes[0].version = "2.0.0".to_owned();

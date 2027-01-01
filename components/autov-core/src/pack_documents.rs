@@ -66,6 +66,20 @@ pub fn register_scenario_kit(
     )
 }
 
+/// Registers a ready ScenarioKit after proving every referenced template,
+/// component, recipe, skill and reviewed knowledge/check entry exists and every
+/// example asset matches registered content with granted use rights.
+pub fn register_ready_scenario_kit(
+    uow: &mut dyn UnitOfWork,
+    manifest: &ScenarioKitManifest,
+    review_ref: &str,
+    now_ms: i64,
+) -> CoreResult<RegisteredPackDocument> {
+    validate_scenario_kit_references(uow, manifest)?;
+    validate_scenario_kit_example_assets(uow, manifest)?;
+    register_scenario_kit(uow, manifest, review_ref, now_ms)
+}
+
 pub fn register_recipe(
     uow: &mut dyn UnitOfWork,
     manifest: &RecipeManifest,

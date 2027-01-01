@@ -2621,7 +2621,7 @@ impl HostService {
                 let manifest =
                     autov_contracts::scenario_kit::ScenarioKitManifest::from_json_bytes(&bytes)
                         .map_err(|error| error.with_stage("host.pack_document"))?;
-                pack_documents::register_scenario_kit(
+                pack_documents::register_ready_scenario_kit(
                     &mut uow,
                     &manifest,
                     &request.review_ref,
