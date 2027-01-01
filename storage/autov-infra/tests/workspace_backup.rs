@@ -1,6 +1,7 @@
 mod common;
 
 use autov_contracts::composition::{Canvas, Color, Composition};
+use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ProjectId, RevisionId, WorkspaceId};
 use autov_contracts::ports::{BlobStore, UnitOfWork};
@@ -174,5 +175,112 @@ fn restore_workspace_reports_missing_blob_without_writing_or_deleting_backup() -
     assert_eq!(error.code, ErrorCode::BlobMissing);
     assert!(!restored_root.exists());
     assert!(remaining.is_file(), "restorable backup data must remain");
+    Ok(())
+}
+
+#[test]
+fn restore_workspace_rejects_blob_manifest_path_traversal_before_writing() -> CoreResult<()> {
+    let temp = TempDir::new("workspace-restore-blob-manifest-traversal");
+    let workspace_root = temp.path().join("workspace").join(".autov");
+    let database_path = workspace_root.join("autov.db");
+    {
+        let mut unit_of_work = SqliteUnitOfWork::open(&database_path)?;
+        unit_of_work.transaction(&mut |repositories| {
+            repositories.projects().insert_project(&sample_project())?;
+            repositories
+                .revisions()
+                .insert_revision(&sample_revision()?)?;
+            Ok(())
+        })?;
+    }
+    let mut blobs = FileBlobStore::open(&workspace_root)?;
+    let source_path = temp.path().join("source.bin");
+    write_source(&source_path, b"workspace blob payload")?;
+    blobs.put_file(&source_path)?;
+    let backup_root = temp.path().join("backup");
+    backup_workspace(&database_path, &workspace_root, &backup_root)?;
+
+    let manifest_path = backup_root.join("manifest.json");
+    let mut manifest: serde_json::Value = serde_json::from_slice(
+        &fs::read(&manifest_path)
+            .map_err(|error| CoreError::new(ErrorCode::Io, format!("read manifest: {error}")))?,
+    )
+    .map_err(|error| CoreError::new(ErrorCode::Io, format!("parse manifest: {error}")))?;
+    let record = manifest
+        .get_mut("body")
+        .and_then(|body| body.get_mut("blobs"))
+        .and_then(serde_json::Value::as_array_mut)
+        .and_then(|blobs| blobs.first_mut())
+        .ok_or_else(|| CoreError::new(ErrorCode::Io, "backup manifest has no blob record"))?;
+    record["content_hash"] = serde_json::json!("../../escaped-backup-blob");
+    let body = manifest
+        .get("body")
+        .ok_or_else(|| CoreError::new(ErrorCode::Io, "backup manifest has no body"))?;
+
+    #[derive(serde::Serialize)]
+    struct ManifestBlob {
+        content_hash: String,
+        byte_len: u64,
+    }
+    #[derive(serde::Serialize)]
+    struct ManifestBody {
+        schema_version: u32,
+        created_at_ms: i64,
+        blobs: Vec<ManifestBlob>,
+    }
+    let mut serialized_blobs = Vec::new();
+    for blob in body
+        .get("blobs")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| CoreError::new(ErrorCode::Io, "backup manifest blobs are not an array"))?
+    {
+        serialized_blobs.push(ManifestBlob {
+            content_hash: blob
+                .get("content_hash")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| CoreError::new(ErrorCode::Io, "blob hash is missing"))?
+                .to_owned(),
+            byte_len: blob
+                .get("byte_len")
+                .and_then(serde_json::Value::as_u64)
+                .ok_or_else(|| CoreError::new(ErrorCode::Io, "blob length is missing"))?,
+        });
+    }
+    let serialized_body = ManifestBody {
+        schema_version: body
+            .get("schema_version")
+            .and_then(serde_json::Value::as_u64)
+            .and_then(|value| u32::try_from(value).ok())
+            .ok_or_else(|| CoreError::new(ErrorCode::Io, "manifest schema version is missing"))?,
+        created_at_ms: body
+            .get("created_at_ms")
+            .and_then(serde_json::Value::as_i64)
+            .ok_or_else(|| CoreError::new(ErrorCode::Io, "manifest timestamp is missing"))?,
+        blobs: serialized_blobs,
+    };
+    let recomputed = ContentHash::from_bytes(
+        &serde_json::to_vec(&serialized_body)
+            .map_err(|error| CoreError::new(ErrorCode::Io, format!("encode body: {error}")))?,
+    );
+    manifest["manifest_hash"] = serde_json::json!(recomputed.as_str());
+    fs::write(
+        &manifest_path,
+        serde_json::to_vec_pretty(&manifest)
+            .map_err(|error| CoreError::new(ErrorCode::Io, format!("encode manifest: {error}")))?,
+    )
+    .map_err(|error| CoreError::new(ErrorCode::Io, format!("write manifest: {error}")))?;
+
+    let restored_root = temp.path().join("restored").join(".autov");
+    let escaped_blob = temp.path().join("escaped-backup-blob");
+    let error = restore_workspace(&backup_root, &restored_root)
+        .expect_err("a manifest path segment must never be used as a blob path");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+    assert!(
+        error.message.contains("invalid blob backup manifest"),
+        "unexpected error message: {}",
+        error.message
+    );
+    assert!(!restored_root.exists());
+    assert!(!escaped_blob.exists());
     Ok(())
 }

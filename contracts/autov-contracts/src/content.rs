@@ -16,10 +16,18 @@ pub const MAX_DATASET_CELL_TEXT_BYTES: usize = 64 * 1024;
 pub const MAX_DATASET_KEY_BYTES: usize = 512;
 
 /// Immutable SHA-256 content hash rendered as 64 lowercase hex characters.
-#[derive(
-    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, schemars::JsonSchema,
-)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, schemars::JsonSchema)]
 pub struct ContentHash(String);
+
+impl<'de> Deserialize<'de> for ContentHash {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        ContentHash::new(value).map_err(serde::de::Error::custom)
+    }
+}
 
 impl ContentHash {
     pub fn new(value: impl Into<String>) -> CoreResult<Self> {

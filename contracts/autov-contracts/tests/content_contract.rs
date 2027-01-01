@@ -30,6 +30,38 @@ fn content_hash_requires_sha256_shape_and_normalizes_case() {
 }
 
 #[test]
+fn content_hash_deserialization_enforces_shape_and_normalizes_case() {
+    let uppercase = "0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef";
+    let deserialized: ContentHash =
+        serde_json::from_str(&format!("\"{uppercase}\"")).expect("valid serialized hash");
+    assert_eq!(deserialized.as_str(), uppercase.to_ascii_lowercase());
+    let mut invalid = vec![
+        String::new(),
+        "abc".to_owned(),
+        "../../escape".to_owned(),
+        "..\\..\\escape".to_owned(),
+        "C:\\escape".to_owned(),
+        "\\\\server\\share\\escape".to_owned(),
+        "file.txt:stream".to_owned(),
+        "CON".to_owned(),
+        "NUL".to_owned(),
+        format!("{}\\escape", "a".repeat(300)),
+        "z".repeat(64),
+    ];
+    invalid.push("0123456789abcdef".repeat(3));
+    for invalid in invalid {
+        let encoded = serde_json::to_string(&invalid).expect("encode invalid hash");
+        let error = serde_json::from_str::<ContentHash>(&encoded)
+            .expect_err("invalid serialized content hash must be rejected");
+        assert!(!error.to_string().trim().is_empty());
+    }
+    assert!(
+        serde_json::from_str::<ContentHash>("123").is_err(),
+        "non-string JSON must not deserialize as a content hash"
+    );
+}
+
+#[test]
 fn rights_are_conservative_by_default_and_refs_bind_identity_to_hash() {
     let rights = RightsRecord::default();
     assert_eq!(rights.status, RightsStatus::Unknown);
