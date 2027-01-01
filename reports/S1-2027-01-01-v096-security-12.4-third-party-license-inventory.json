@@ -14,12 +14,12 @@
     "autov-providers"
   ],
   "summary": {
-    "unique_third_party_components": 465,
-    "root_sbom_third_party_components": 163,
-    "desktop_sbom_third_party_components": 462,
+    "unique_third_party_components": 464,
+    "root_sbom_third_party_components": 162,
+    "desktop_sbom_third_party_components": 461,
     "root_only_third_party_components": 3,
     "mpl_listed_components": 5,
-    "components_without_full_third_party_notice_text": 460
+    "components_without_full_third_party_notice_text": 459
   },
   "license_groups": [
     {
@@ -510,16 +510,6 @@
       ]
     },
     {
-      "expression": "Apache-2.0",
-      "component_count": 4,
-      "components": [
-        "clang-sys@1.9.1",
-        "sync_wrapper@1.0.3",
-        "tao@0.38.0",
-        "zopfli@0.8.4"
-      ]
-    },
-    {
       "expression": "ISC",
       "component_count": 4,
       "components": [
@@ -536,6 +526,15 @@
         "unicode-ident@1.0.27",
         "unicode-normalization@0.1.26",
         "unicode-properties@0.1.5"
+      ]
+    },
+    {
+      "expression": "Apache-2.0",
+      "component_count": 3,
+      "components": [
+        "clang-sys@1.9.1",
+        "sync_wrapper@1.0.3",
+        "tao@0.38.0"
       ]
     },
     {
@@ -7136,20 +7135,6 @@
       "expression_text": "MIT",
       "purl": "pkg:cargo/zmij@1.0.23",
       "bom_ref": "pkg:cargo/zmij@1.0.23",
-      "in_root_sbom": true,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "zopfli",
-      "version": "0.8.4",
-      "license_expressions": [
-        "Apache-2.0"
-      ],
-      "expression_text": "Apache-2.0",
-      "purl": "pkg:cargo/zopfli@0.8.4",
-      "bom_ref": "pkg:cargo/zopfli@0.8.4",
       "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,

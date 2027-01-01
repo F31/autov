@@ -5,7 +5,7 @@
   "scopes": {
     "root": {
       "manifest_path": null,
-      "max_third_party_packages": 98,
+      "max_third_party_packages": 95,
       "duplicates": [
         {
           "name": "block-buffer",
@@ -53,7 +53,7 @@
     },
     "desktop": {
       "manifest_path": "apps/desktop/src-tauri/Cargo.toml",
-      "max_third_party_packages": 261,
+      "max_third_party_packages": 258,
       "duplicates": [
         {
           "name": "alloc-no-stdlib",

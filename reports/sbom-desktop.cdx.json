@@ -5632,18 +5632,6 @@
           "expression": "MIT"
         }
       ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/zopfli@0.8.4",
-      "name": "zopfli",
-      "version": "0.8.4",
-      "purl": "pkg:cargo/zopfli@0.8.4",
-      "licenses": [
-        {
-          "expression": "Apache-2.0"
-        }
-      ]
     }
   ]
 }
