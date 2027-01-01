@@ -1,0 +1,758 @@
+{
+  "schema": "autov.s11_5.scenario-kit-verification.v1",
+  "date": "2027-01-01",
+  "taskRef": "build-base-v092#11.5",
+  "status": "passed",
+  "runId": "20270101-kits5",
+  "workspace": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5",
+  "inputs": {
+    "componentPack": {
+      "path": "packs/base-v092/components/component-pack.json",
+      "sha256": "66499aa488c43fb853c81e2a3f20689019b3f394bab1b3b42f04aba6abb10b5e"
+    },
+    "knowledgePack": {
+      "path": "packs/base-v092/knowledge/knowledge-pack.json",
+      "sha256": "63560f299bb6d41ca3190a3021b058e2c2d3194a8c36fc49236b527c506d6276"
+    },
+    "recipes": [
+      {
+        "id": "recipe.base-v092.tech-training",
+        "path": "packs/base-v092/recipes/tech-training-recipe.json",
+        "sha256": "c5c4d31cc0e0f4d1c604c09141479265491c6655e7434dca4106d46174dab1c2"
+      },
+      {
+        "id": "recipe.base-v092.product-solution",
+        "path": "packs/base-v092/recipes/product-solution-recipe.json",
+        "sha256": "aa53ab30322205cb7a35a6fd86efb4f1952ead134c6c70c20841aef3c6771b79"
+      },
+      {
+        "id": "recipe.base-v092.course-clip",
+        "path": "packs/base-v092/recipes/course-clip-recipe.json",
+        "sha256": "43119f766f51ec099ce5598a5b518715cdeeac9dea8bb3ad815b87e76f874842"
+      }
+    ],
+    "skills": [
+      {
+        "id": "skill.base-v092.tech-training",
+        "contentPath": "packs/base-v092/skills/tech-training-playbook.md",
+        "contentSha256": "a1d69a4be2a6ea147da89577ded8483f66431deab130d16a1a12f553759172a5",
+        "sbomPath": "packs/base-v092/skills/tech-training.sbom.json",
+        "sbomSha256": "f982319295b18261843113f096505e1bcbcd96fadf0ed5d088d0f0c0f2f13440",
+        "recordPath": "packs/base-v092/skills/skill-base-v092-tech-training.install-record.json"
+      },
+      {
+        "id": "skill.base-v092.product-solution",
+        "contentPath": "packs/base-v092/skills/product-solution-playbook.md",
+        "contentSha256": "bc4d0b804cb046ab15be9eaca94f5566f920c0ee32ee3823628d8dce2806fbb0",
+        "sbomPath": "packs/base-v092/skills/product-solution.sbom.json",
+        "sbomSha256": "6564e1d77b17e1846ec4e2253cf1f76a94cd19eed01c4fcf8db7b322041afb0a",
+        "recordPath": "packs/base-v092/skills/skill-base-v092-product-solution.install-record.json"
+      },
+      {
+        "id": "skill.base-v092.course-clip",
+        "contentPath": "packs/base-v092/skills/course-clip-playbook.md",
+        "contentSha256": "1a544a99cfccec9f95f6ac68cfdcb5b9f764149b85ee19027f144544708e7507",
+        "sbomPath": "packs/base-v092/skills/course-clip.sbom.json",
+        "sbomSha256": "8c0bfdb3a797dce3a25e77eedfc0d6d14706974f14a0af8798f66dd9454a51d7",
+        "recordPath": "packs/base-v092/skills/skill-base-v092-course-clip.install-record.json"
+      }
+    ],
+    "lesson": {
+      "path": "examples/golden-b/lesson.mp4",
+      "sha256": "44d600ab2ffc93537c8fc57f02a6aa2bfad49c1c7d25b672f808a2b3f34c8b74"
+    },
+    "font": {
+      "family": "Noto Sans SC",
+      "path": "C:\\Windows\\Fonts\\NotoSansSC-VF.ttf",
+      "sha256": "763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a"
+    }
+  },
+  "registrations": {
+    "componentPack": {
+      "reviewRef": "review:base-v092-components-2027-01-01",
+      "line": "Registered component pack: id=pack-base-v092-components version=1.0.0 hash=7a3537e5b24ef6e2cfb7eba28ba5a435f7b5305dbba5046bbdb025bb2ff0779b registered_at_ms=1798817681612"
+    },
+    "recipe:tech-training": "Registered recipe pack recipe.base-v092.tech-training@1.0.0 hash=298bfc2cdfaedd7e16a8c85a9b84ceb304941b653c979e5569cd2959ae41e2c9 review=review:base-v092-recipe-tech-training-2027-01-01",
+    "recipe:product-solution": "Registered recipe pack recipe.base-v092.product-solution@1.0.0 hash=225e7a5d0b1f2eda21677e9c7c7caeb7fcc5c4d9ceca1b78181aa75c7243bccb review=review:base-v092-recipe-product-solution-2027-01-01",
+    "recipe:course-clips": "Registered recipe pack recipe.base-v092.course-clip@1.0.0 hash=babdea3f5b4a1c900e1c7bc80e37d842c17ecce7800ae251f48a5c7b54e0667e review=review:base-v092-recipe-course-clips-2027-01-01",
+    "knowledge": [
+      "Registered knowledge: id=knowledge-base-v092-tech-guide title=技术培训解说内容指南 source=packs/base-v092/knowledge/KNOWLEDGE.md locator=packs/base-v092/knowledge/KNOWLEDGE.md#技术知识培训解说 version=1 status=Reviewed",
+      "Registered knowledge: id=rule-base-v092-tech-check title=技术培训解说检查规则 source=packs/base-v092/knowledge/KNOWLEDGE.md locator=packs/base-v092/knowledge/KNOWLEDGE.md#技术知识培训解说 version=1 status=Reviewed",
+      "Registered knowledge: id=knowledge-base-v092-product-guide title=产品解决方案内容指南 source=packs/base-v092/knowledge/KNOWLEDGE.md locator=packs/base-v092/knowledge/KNOWLEDGE.md#企业产品解决方案介绍 version=1 status=Reviewed",
+      "Registered knowledge: id=rule-base-v092-product-check title=产品解决方案检查规则 source=packs/base-v092/knowledge/KNOWLEDGE.md locator=packs/base-v092/knowledge/KNOWLEDGE.md#企业产品解决方案介绍 version=1 status=Reviewed",
+      "Registered knowledge: id=knowledge-base-v092-course-guide title=课程长视频切片内容指南 source=packs/base-v092/knowledge/KNOWLEDGE.md locator=packs/base-v092/knowledge/KNOWLEDGE.md#课程长视频切片 version=1 status=Reviewed",
+      "Registered knowledge: id=rule-base-v092-course-check title=课程切片检查规则 source=packs/base-v092/knowledge/KNOWLEDGE.md locator=packs/base-v092/knowledge/KNOWLEDGE.md#课程长视频切片 version=1 status=Reviewed"
+    ],
+    "skill:tech-training": "Host skill skill.base-v092.tech-training@1.0.0 lifecycle=enabled installed_at_ms=1798761600000",
+    "skill:product-solution": "Host skill skill.base-v092.product-solution@1.0.0 lifecycle=enabled installed_at_ms=1798761600000",
+    "skill:course-clips": "Host skill skill.base-v092.course-clip@1.0.0 lifecycle=enabled installed_at_ms=1798761600000"
+  },
+  "kits": {
+    "tech-training": {
+      "sampleResult": {
+        "projectId": "kit-tech-training-20270101-kits5",
+        "baseRevision": "rev-5315bca1572d-1",
+        "recipeId": "recipe.base-v092.tech-training",
+        "recipeVersion": "1.0.0",
+        "recipeHash": "298bfc2cdfaedd7e16a8c85a9b84ceb304941b653c979e5569cd2959ae41e2c9",
+        "proposalId": "proposal-1a128f2cc2ad5d4ec8ba5b6d",
+        "baselineRevision": "rev-5315bca1572d-2",
+        "modifiedRevision": "rev-5315bca1572d-3",
+        "baseline": {
+          "jobId": "job-1802a00d9d9fa2c0463965c8",
+          "planId": "plan-677f1a569a9804c9e1b9fe4b",
+          "planHash": "677f1a569a9804c9e1b9fe4b7d41b1d1b9dd8484b68ad63ebb8de4ec794742c1",
+          "revisionId": "rev-5315bca1572d-2",
+          "artifactId": "artifact-893d2ae1c02192b7615834b2",
+          "contentHash": "410bff3e11f5c12d6439a3635896b512e066e8d4635d958911fe8fda1d69add1",
+          "bytes": 44241,
+          "path": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\410bff3e11f5c12d6439a3635896b512e066e8d4635d958911fe8fda1d69add1",
+          "ffprobe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "r_frame_rate": "30/1",
+                "nb_frames": "180"
+              }
+            ],
+            "format": {
+              "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+              "duration": "6.000000",
+              "size": "44241"
+            }
+          },
+          "samplePath": "packs/base-v092/samples/tech-training-baseline.mp4",
+          "sampleSha256": "410bff3e11f5c12d6439a3635896b512e066e8d4635d958911fe8fda1d69add1"
+        },
+        "modified": {
+          "jobId": "job-283d5f1fbaf096ea8e0eebf6",
+          "planId": "plan-986589abb00808b7dd8eb8df",
+          "planHash": "986589abb00808b7dd8eb8dfc7fefb8e5f63dee490d3e30a837f2c151cb40678",
+          "revisionId": "rev-5315bca1572d-3",
+          "artifactId": "artifact-a9b817ce07d81da86d69bd0e",
+          "contentHash": "7c855f286d61113a5021dbe8c0c06fefb987f64b4de6b24d06cbfaa94522c28a",
+          "bytes": 42644,
+          "path": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\7c855f286d61113a5021dbe8c0c06fefb987f64b4de6b24d06cbfaa94522c28a",
+          "ffprobe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "r_frame_rate": "30/1",
+                "nb_frames": "180"
+              }
+            ],
+            "format": {
+              "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+              "duration": "6.000000",
+              "size": "42644"
+            }
+          },
+          "samplePath": "packs/base-v092/samples/tech-training-modified.mp4",
+          "sampleSha256": "7c855f286d61113a5021dbe8c0c06fefb987f64b4de6b24d06cbfaa94522c28a"
+        },
+        "parameterChanges": {
+          "title": {
+            "kind": "text",
+            "text": "培训解说：用例子验证理解"
+          },
+          "emphasis": {
+            "kind": "number",
+            "value": 760
+          }
+        },
+        "commands": "target/s11_5-kits-20270101-kits5/kit-tech-training-edit-20270101-kits5.json",
+        "componentInstanceId": "recipe-instance-bb8f0af53aa8ae07200eec9f6e47ee18"
+      },
+      "packId": "kit-base-v092-tech-training",
+      "version": "1.0.0",
+      "manifestPath": "packs/base-v092/scenario-kits/tech-training-kit.json",
+      "manifestSha256": "5f6ffda5359abdbaab45e98742fa1a02d7bac6c13ab4e86e1c61620c7a2385ab",
+      "reviewRef": "review:base-v092-tech-training-kit-2027-01-01",
+      "registrationLine": "Registered scenario_kit pack kit-base-v092-tech-training@1.0.0 hash=da7f8da79f2aca6b06e8141142a418d245a02980ace348002fb7c2efd4059357 review=review:base-v092-tech-training-kit-2027-01-01",
+      "examples": [
+        {
+          "samplePath": "samples\\tech-training-baseline.mp4",
+          "assetId": "asset-53ee7edf90b4d62f18419f1e",
+          "contentHash": "410bff3e11f5c12d6439a3635896b512e066e8d4635d958911fe8fda1d69add1",
+          "mediaType": "video/mp4",
+          "bytes": 44241,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-710ce18dc14772608ff7d6ce",
+          "importPlanId": "plan-ee063176e79d2cf8f36d8966"
+        },
+        {
+          "samplePath": "samples\\tech-training-modified.mp4",
+          "assetId": "asset-b260f44a85fa7cf3a0317984",
+          "contentHash": "7c855f286d61113a5021dbe8c0c06fefb987f64b4de6b24d06cbfaa94522c28a",
+          "mediaType": "video/mp4",
+          "bytes": 42644,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-fed74fac75b3e11f622e92e7",
+          "importPlanId": "plan-33f8ae8c9894b26162cd33c1"
+        }
+      ],
+      "components": [
+        {
+          "pack_id": "pack-base-v092-components",
+          "version": "1.0.0",
+          "component_id": "training-card"
+        }
+      ],
+      "recipes": [
+        {
+          "recipe_id": "recipe.base-v092.tech-training",
+          "version": "1.0.0"
+        }
+      ],
+      "skills": [
+        {
+          "skill_id": "skill.base-v092.tech-training",
+          "version": "1.0.0"
+        }
+      ],
+      "knowledge_refs": [
+        "knowledge-base-v092-tech-guide"
+      ],
+      "review_rule_refs": [
+        "rule-base-v092-tech-check"
+      ]
+    },
+    "product-solution": {
+      "sampleResult": {
+        "projectId": "kit-product-solution-20270101-kits5",
+        "baseRevision": "rev-0b3d3075ab99-1",
+        "recipeId": "recipe.base-v092.product-solution",
+        "recipeVersion": "1.0.0",
+        "recipeHash": "225e7a5d0b1f2eda21677e9c7c7caeb7fcc5c4d9ceca1b78181aa75c7243bccb",
+        "proposalId": "proposal-4f88fdc63329cb5fd1d37cb3",
+        "baselineRevision": "rev-0b3d3075ab99-2",
+        "modifiedRevision": "rev-0b3d3075ab99-3",
+        "baseline": {
+          "jobId": "job-b1387919407bf05522c04e65",
+          "planId": "plan-70c45cf5d327ad9233e3b013",
+          "planHash": "70c45cf5d327ad9233e3b013bd119de3e36dd5d7fb564bac6952121f39f73847",
+          "revisionId": "rev-0b3d3075ab99-2",
+          "artifactId": "artifact-f732ce1688cadf6f4e398440",
+          "contentHash": "ac690bddabba1fa96d35081f95fd75500be36bec4cae56a4b6cb5ce6c1248077",
+          "bytes": 48220,
+          "path": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\ac690bddabba1fa96d35081f95fd75500be36bec4cae56a4b6cb5ce6c1248077",
+          "ffprobe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "r_frame_rate": "30/1",
+                "nb_frames": "180"
+              }
+            ],
+            "format": {
+              "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+              "duration": "6.000000",
+              "size": "48220"
+            }
+          },
+          "samplePath": "packs/base-v092/samples/product-solution-baseline.mp4",
+          "sampleSha256": "ac690bddabba1fa96d35081f95fd75500be36bec4cae56a4b6cb5ce6c1248077"
+        },
+        "modified": {
+          "jobId": "job-f3d0a68e792495318c36229b",
+          "planId": "plan-72208ec345c4e62362b2d2d5",
+          "planHash": "72208ec345c4e62362b2d2d5e1b8e02877a0222150f061d7651af1c19e2edee6",
+          "revisionId": "rev-0b3d3075ab99-3",
+          "artifactId": "artifact-e7ee6f7cd898c9961ceff957",
+          "contentHash": "0b77dcf81eb7b5307f5c51f8704a4cf6fffaef0434781af56b4fc40493be2dd9",
+          "bytes": 45104,
+          "path": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\0b77dcf81eb7b5307f5c51f8704a4cf6fffaef0434781af56b4fc40493be2dd9",
+          "ffprobe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "r_frame_rate": "30/1",
+                "nb_frames": "180"
+              }
+            ],
+            "format": {
+              "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+              "duration": "6.000000",
+              "size": "45104"
+            }
+          },
+          "samplePath": "packs/base-v092/samples/product-solution-modified.mp4",
+          "sampleSha256": "0b77dcf81eb7b5307f5c51f8704a4cf6fffaef0434781af56b4fc40493be2dd9"
+        },
+        "parameterChanges": {
+          "title": {
+            "kind": "text",
+            "text": "产品方案：从客户问题到证据"
+          },
+          "value": {
+            "kind": "text",
+            "text": "让客户先理解问题与能力，再核查证据。"
+          },
+          "proof": {
+            "kind": "text",
+            "text": "示意/待核查：不得当作真实客户结果。"
+          },
+          "emphasis": {
+            "kind": "number",
+            "value": 760
+          }
+        },
+        "commands": "target/s11_5-kits-20270101-kits5/kit-product-solution-edit-20270101-kits5.json",
+        "componentInstanceId": "recipe-instance-db00009153e2e89e026f13bbeb08b3ba"
+      },
+      "packId": "kit-base-v092-product-solution",
+      "version": "1.0.0",
+      "manifestPath": "packs/base-v092/scenario-kits/product-solution-kit.json",
+      "manifestSha256": "cecd9487ab1df7c3abd341de6481a0af3c143f38f7fc7c53580df523c67d4d1b",
+      "reviewRef": "review:base-v092-product-solution-kit-2027-01-01",
+      "registrationLine": "Registered scenario_kit pack kit-base-v092-product-solution@1.0.0 hash=f1c53acba90e0b9039b9e487b85992e35706e0bbeb51ab4f0277129d55a6b7e6 review=review:base-v092-product-solution-kit-2027-01-01",
+      "examples": [
+        {
+          "samplePath": "samples\\product-solution-baseline.mp4",
+          "assetId": "asset-ac842a9da78b9c0baa09154d",
+          "contentHash": "ac690bddabba1fa96d35081f95fd75500be36bec4cae56a4b6cb5ce6c1248077",
+          "mediaType": "video/mp4",
+          "bytes": 48220,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-019c56d5f31bb6f35706f8b0",
+          "importPlanId": "plan-e2af9bdb6f385ce5b467e33e"
+        },
+        {
+          "samplePath": "samples\\product-solution-modified.mp4",
+          "assetId": "asset-c8e809ed179b941d721b2278",
+          "contentHash": "0b77dcf81eb7b5307f5c51f8704a4cf6fffaef0434781af56b4fc40493be2dd9",
+          "mediaType": "video/mp4",
+          "bytes": 45104,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-ab74f33bbc1fd67576e8ba83",
+          "importPlanId": "plan-bdadc5bd215b678c26b71889"
+        }
+      ],
+      "components": [
+        {
+          "pack_id": "pack-base-v092-components",
+          "version": "1.0.0",
+          "component_id": "solution-card"
+        }
+      ],
+      "recipes": [
+        {
+          "recipe_id": "recipe.base-v092.product-solution",
+          "version": "1.0.0"
+        }
+      ],
+      "skills": [
+        {
+          "skill_id": "skill.base-v092.product-solution",
+          "version": "1.0.0"
+        }
+      ],
+      "knowledge_refs": [
+        "knowledge-base-v092-product-guide"
+      ],
+      "review_rule_refs": [
+        "rule-base-v092-product-check"
+      ]
+    },
+    "course-clips": {
+      "sampleResult": {
+        "projectId": "kit-course-clips-20270101-kits5",
+        "baseRevision": "rev-39470fbaa742-1",
+        "recipeId": "recipe.base-v092.course-clip",
+        "recipeVersion": "1.0.0",
+        "recipeHash": "babdea3f5b4a1c900e1c7bc80e37d842c17ecce7800ae251f48a5c7b54e0667e",
+        "proposalId": "proposal-74699388c1b63ed3e757eaa5",
+        "baselineRevision": "rev-39470fbaa742-2",
+        "modifiedRevision": "rev-39470fbaa742-3",
+        "baseline": {
+          "jobId": "job-2187460d42fad91e93f57c62",
+          "planId": "plan-9a46e5254f70e0b1a570f3d6",
+          "planHash": "9a46e5254f70e0b1a570f3d66065e327f8725afc1a303fea9041448383c44d84",
+          "revisionId": "rev-39470fbaa742-2",
+          "artifactId": "artifact-a64f1e1f9b45401cf93145e0",
+          "contentHash": "021edfee3601000a3d55a2f224afa5b540513e294e6a1051b9c7d885c3dfec79",
+          "bytes": 37517,
+          "path": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\021edfee3601000a3d55a2f224afa5b540513e294e6a1051b9c7d885c3dfec79",
+          "ffprobe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "r_frame_rate": "30/1",
+                "nb_frames": "180"
+              }
+            ],
+            "format": {
+              "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+              "duration": "6.000000",
+              "size": "37517"
+            }
+          },
+          "samplePath": "packs/base-v092/samples/course-clip-card-baseline.mp4",
+          "sampleSha256": "021edfee3601000a3d55a2f224afa5b540513e294e6a1051b9c7d885c3dfec79"
+        },
+        "modified": {
+          "jobId": "job-73ee297276d41ed34042bab7",
+          "planId": "plan-d10378ca60a43f05fcf3a956",
+          "planHash": "d10378ca60a43f05fcf3a956cf44d282d048f02a128af4dc07bb47d890de37ab",
+          "revisionId": "rev-39470fbaa742-3",
+          "artifactId": "artifact-9e4040da2044bc2bc0d0a67a",
+          "contentHash": "2f750d1b23158a52ff9cb5a42bf11840ee590a44c17b52d0e6f2159e9f4d10fd",
+          "bytes": 31409,
+          "path": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\2f750d1b23158a52ff9cb5a42bf11840ee590a44c17b52d0e6f2159e9f4d10fd",
+          "ffprobe": {
+            "programs": [],
+            "stream_groups": [],
+            "streams": [
+              {
+                "index": 0,
+                "codec_name": "h264",
+                "codec_type": "video",
+                "width": 1920,
+                "height": 1080,
+                "r_frame_rate": "30/1",
+                "nb_frames": "180"
+              }
+            ],
+            "format": {
+              "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+              "duration": "6.000000",
+              "size": "31409"
+            }
+          },
+          "samplePath": "packs/base-v092/samples/course-clip-card-modified.mp4",
+          "sampleSha256": "2f750d1b23158a52ff9cb5a42bf11840ee590a44c17b52d0e6f2159e9f4d10fd"
+        },
+        "parameterChanges": {
+          "title": {
+            "kind": "text",
+            "text": "课程切片：用例子验证理解"
+          },
+          "caption": {
+            "kind": "text",
+            "text": "作者字幕：用一个例子验证理解。"
+          },
+          "timecode": {
+            "kind": "text",
+            "text": "00:03.000–00:04.200"
+          },
+          "emphasis": {
+            "kind": "number",
+            "value": 760
+          }
+        },
+        "commands": "target/s11_5-kits-20270101-kits5/kit-course-clips-edit-20270101-kits5.json",
+        "componentInstanceId": "recipe-instance-20d3dd4b9ea6c4ab4cc8ec3a9998b1ac"
+      },
+      "packId": "kit-base-v092-course-clips",
+      "version": "1.0.0",
+      "manifestPath": "packs/base-v092/scenario-kits/course-clips-kit.json",
+      "manifestSha256": "4a5d2040a1cde37d549000a588d90fe5ed0df00efcaa35306c36b119703c988e",
+      "reviewRef": "review:base-v092-course-clips-kit-2027-01-01",
+      "registrationLine": "Registered scenario_kit pack kit-base-v092-course-clips@1.0.0 hash=1f700fdf9a194bc8aacc08b21599a43f479a16372ad60e50fed37ddd1d0123a3 review=review:base-v092-course-clips-kit-2027-01-01",
+      "examples": [
+        {
+          "samplePath": "samples\\course-clip-card-baseline.mp4",
+          "assetId": "asset-5841c8a42d81c0a2290ea827",
+          "contentHash": "021edfee3601000a3d55a2f224afa5b540513e294e6a1051b9c7d885c3dfec79",
+          "mediaType": "video/mp4",
+          "bytes": 37517,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-89cd59eb0f351cd60f229239",
+          "importPlanId": "plan-dc73a366f41bba8e5a71fb81"
+        },
+        {
+          "samplePath": "samples\\course-clip-card-modified.mp4",
+          "assetId": "asset-c2aa660d6bd5834a315c1a82",
+          "contentHash": "2f750d1b23158a52ff9cb5a42bf11840ee590a44c17b52d0e6f2159e9f4d10fd",
+          "mediaType": "video/mp4",
+          "bytes": 31409,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-fc5ddfbeb5274a2dabb5a277",
+          "importPlanId": "plan-b0c05d2929f9c9946783b52b"
+        },
+        {
+          "samplePath": "samples\\course-clip-real-cut-subtitled.mp4",
+          "assetId": "asset-84c919671ae3838f12b954c5",
+          "contentHash": "03b4d3bcae803828a993c3e45b9fabbc89ca1ceccb3b95c20a6df2fbf475bd1a",
+          "mediaType": "video/mp4",
+          "bytes": 388620,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-c95c9754d5774ffbafe913d1",
+          "importPlanId": "plan-6ba9355374642bd515251c07"
+        },
+        {
+          "samplePath": "E:\\projects\\autov\\examples\\golden-b\\lesson.mp4",
+          "assetId": "asset-11aa3881737cb654e7053cef",
+          "contentHash": "44d600ab2ffc93537c8fc57f02a6aa2bfad49c1c7d25b672f808a2b3f34c8b74",
+          "mediaType": "video/mp4",
+          "bytes": 146066,
+          "rights": {
+            "status": "declared",
+            "attribution": null,
+            "note": "access/use confirmed for local import; commercial/distribution rights not declared",
+            "access_right": "declared",
+            "use_right": "declared",
+            "source_url": null,
+            "acquired_at_ms": 1798761600000,
+            "declarant": "scenario-kit-example",
+            "commercial_right": "unknown",
+            "distribution_right": "unknown",
+            "attribution_right": "unknown"
+          },
+          "importJobId": "job-18ad2ea90b8d776ac6d9b665",
+          "importPlanId": "plan-22ee07a9cbce91557f1f8f99"
+        }
+      ],
+      "components": [
+        {
+          "pack_id": "pack-base-v092-components",
+          "version": "1.0.0",
+          "component_id": "course-clip-card"
+        }
+      ],
+      "recipes": [
+        {
+          "recipe_id": "recipe.base-v092.course-clip",
+          "version": "1.0.0"
+        }
+      ],
+      "skills": [
+        {
+          "skill_id": "skill.base-v092.course-clip",
+          "version": "1.0.0"
+        }
+      ],
+      "knowledge_refs": [
+        "knowledge-base-v092-course-guide"
+      ],
+      "review_rule_refs": [
+        "rule-base-v092-course-check"
+      ]
+    }
+  },
+  "courseMediaOp": {
+    "source": {
+      "path": "examples/golden-b/lesson.mp4",
+      "sha256": "44d600ab2ffc93537c8fc57f02a6aa2bfad49c1c7d25b672f808a2b3f34c8b74",
+      "bytes": 146066
+    },
+    "cut": {
+      "planId": "plan-524a6c075944fd3bfbc6727e",
+      "jobId": "job-8a49a522d8977e1a2ee7f4a5",
+      "requestedOutputPath": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\course-clip-real-cut.mp4",
+      "artifactPath": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\1a7de94596a9fa343660360c702e0fb8e71621f0ac891c064bf1d7b3043f905c",
+      "artifact": {
+        "artifact_id": "artifact-df8ef7dfb7598c5430b81bf6",
+        "content_hash": "1a7de94596a9fa343660360c702e0fb8e71621f0ac891c064bf1d7b3043f905c",
+        "media_type": "video/mp4",
+        "byte_len": 377262,
+        "kind": "rendered_video",
+        "created_at_ms": 1798817878140
+      },
+      "sha256": "1a7de94596a9fa343660360c702e0fb8e71621f0ac891c064bf1d7b3043f905c",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 320,
+            "height": 180,
+            "r_frame_rate": "30/1",
+            "nb_frames": "84"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 1,
+            "r_frame_rate": "0/0",
+            "nb_frames": "133"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "2.800000",
+          "size": "377262"
+        }
+      }
+    },
+    "subtitle": {
+      "planId": "plan-e77bfb2872e699d8df772ecf",
+      "jobId": "job-3e3fe5d8d4ebcf081aaeb49a",
+      "requestedOutputPath": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\course-clip-real-cut-subtitled.mp4",
+      "artifactPath": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\03b4d3bcae803828a993c3e45b9fabbc89ca1ceccb3b95c20a6df2fbf475bd1a",
+      "artifact": {
+        "artifact_id": "artifact-67425a195135b8fbdb0de8b4",
+        "content_hash": "03b4d3bcae803828a993c3e45b9fabbc89ca1ceccb3b95c20a6df2fbf475bd1a",
+        "media_type": "video/mp4",
+        "byte_len": 388620,
+        "kind": "rendered_video",
+        "created_at_ms": 1798817878781
+      },
+      "file": "E:\\projects\\autov\\target\\s11_5-kits-20270101-kits5\\.autov\\blobs\\03b4d3bcae803828a993c3e45b9fabbc89ca1ceccb3b95c20a6df2fbf475bd1a",
+      "samplePath": "packs/base-v092/samples/course-clip-real-cut-subtitled.mp4",
+      "sha256": "03b4d3bcae803828a993c3e45b9fabbc89ca1ceccb3b95c20a6df2fbf475bd1a",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 320,
+            "height": 180,
+            "r_frame_rate": "30/1",
+            "nb_frames": "84"
+          },
+          {
+            "index": 1,
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 1,
+            "r_frame_rate": "0/0",
+            "nb_frames": "133"
+          }
+        ],
+        "format": {
+          "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+          "duration": "2.800000",
+          "size": "388620"
+        }
+      },
+      "cues": [
+        {
+          "start_ms": 100,
+          "end_ms": 1300,
+          "text": "第二句：先看现象，再拆解关键结构。"
+        },
+        {
+          "start_ms": 1500,
+          "end_ms": 2700,
+          "text": "第三句：用一个例子验证理解。"
+        }
+      ]
+    },
+    "boundary": "真实 MediaOp Cut/Subtitle 样片；Production SourceClip/AcceptanceReport/正式 9.5 交付未闭环，本证据不宣称 9.5 完成。"
+  },
+  "anomalies": []
+}

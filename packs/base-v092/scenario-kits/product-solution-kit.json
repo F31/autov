@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "pack_id": "kit-base-v092-product-solution",
+  "version": "1.0.0",
+  "license": {
+    "identifier": "Apache-2.0",
+    "notice": "Base V0.9.6 ScenarioKit; self-authored content, not a claim about any customer product facts."
+  },
+  "allowed_features": [
+    "2d"
+  ],
+  "templates": [],
+  "components": [
+    {
+      "pack_id": "pack-base-v092-components",
+      "version": "1.0.0",
+      "component_id": "solution-card"
+    }
+  ],
+  "knowledge_refs": [
+    "knowledge-base-v092-product-guide"
+  ],
+  "skills": [
+    {
+      "skill_id": "skill.base-v092.product-solution",
+      "version": "1.0.0"
+    }
+  ],
+  "recipes": [
+    {
+      "recipe_id": "recipe.base-v092.product-solution",
+      "version": "1.0.0"
+    }
+  ],
+  "review_rule_refs": [
+    "rule-base-v092-product-check"
+  ],
+  "examples": [
+    {
+      "asset_id": "asset-ac842a9da78b9c0baa09154d",
+      "content_hash": "ac690bddabba1fa96d35081f95fd75500be36bec4cae56a4b6cb5ce6c1248077"
+    },
+    {
+      "asset_id": "asset-c8e809ed179b941d721b2278",
+      "content_hash": "0b77dcf81eb7b5307f5c51f8704a4cf6fffaef0434781af56b4fc40493be2dd9"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "skill_id": "skill.base-v092.course-clip",
+  "version": "1.0.0",
+  "content_hash": "1a544a99cfccec9f95f6ac68cfdcb5b9f764149b85ee19027f144544708e7507",
+  "supply_chain": {
+    "license_identifier": "Apache-2.0",
+    "license_notice": "Base V0.9.6 ScenarioKit reviewed playbook; self-authored, project Apache-2.0.",
+    "sbom_hash": "8c0bfdb3a797dce3a25e77eedfc0d6d14706974f14a0af8798f66dd9454a51d7"
+  },
+  "state": "enabled",
+  "installed_at_ms": 1798761600000,
+  "updated_at_ms": 1798761600000
+}

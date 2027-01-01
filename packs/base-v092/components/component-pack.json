@@ -1,0 +1,393 @@
+{
+  "schema_version": 7,
+  "pack_id": "pack-base-v092-components",
+  "version": "1.0.0",
+  "license": {
+    "identifier": "Apache-2.0",
+    "notice": "Base V0.9.6 ScenarioKit shared 2D components. Authored for build-base-v092 task 11.5."
+  },
+  "allowed_features": ["2d"],
+  "components": [
+    {
+      "component_id": "training-card",
+      "stable_subobjects": ["background", "accent", "eyebrow", "title", "body"],
+      "semantics": [],
+      "slots": [
+        { "name": "title", "kind": "text", "required": true, "max_text_bytes": 120 },
+        { "name": "body", "kind": "text", "required": true, "max_text_bytes": 360 },
+        {
+          "name": "emphasis",
+          "kind": "number",
+          "required": true,
+          "minimum": 120.0,
+          "maximum": 1600.0,
+          "unit": "px"
+        }
+      ],
+      "template": {
+        "layers": [
+          {
+            "subobject_id": "background",
+            "transform": {},
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "literal", "value": 1920.0 },
+              "height": { "kind": "literal", "value": 1080.0 },
+              "color": { "r": 14, "g": 24, "b": 43, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "accent",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 840.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "slot", "name": "emphasis" },
+              "height": { "kind": "literal", "value": 18.0 },
+              "color": { "r": 33, "g": 196, "b": 170, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "eyebrow",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 130.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "literal", "value": "KEY POINT / 01" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 28.0 },
+              "color": { "r": 33, "g": 196, "b": 170, "a": 255 },
+              "max_width": 1200.0
+            }
+          },
+          {
+            "subobject_id": "title",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 230.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "title" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 72.0 },
+              "color": { "r": 255, "g": 255, "b": 255, "a": 255 },
+              "max_width": 1600.0
+            }
+          },
+          {
+            "subobject_id": "body",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 470.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "body" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 46.0 },
+              "color": { "r": 210, "g": 225, "b": 240, "a": 255 },
+              "max_width": 1600.0
+            }
+          }
+        ],
+        "animations": []
+      },
+      "editability": {
+        "levels": ["e1", "e2"],
+        "operations": [
+          "set_slot",
+          "set_data_ref",
+          "override_transform",
+          "override_opacity",
+          "override_text",
+          "override_color",
+          "override_width",
+          "override_height",
+          "override_corner_radius"
+        ]
+      },
+      "required_features": ["2d"]
+    },
+    {
+      "component_id": "solution-card",
+      "stable_subobjects": ["background", "accent", "eyebrow", "title", "value", "proof"],
+      "semantics": [],
+      "slots": [
+        { "name": "title", "kind": "text", "required": true, "max_text_bytes": 120 },
+        { "name": "value", "kind": "text", "required": true, "max_text_bytes": 240 },
+        { "name": "proof", "kind": "text", "required": true, "max_text_bytes": 240 },
+        {
+          "name": "emphasis",
+          "kind": "number",
+          "required": true,
+          "minimum": 120.0,
+          "maximum": 1600.0,
+          "unit": "px"
+        }
+      ],
+      "template": {
+        "layers": [
+          {
+            "subobject_id": "background",
+            "transform": {},
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "literal", "value": 1920.0 },
+              "height": { "kind": "literal", "value": 1080.0 },
+              "color": { "r": 28, "g": 20, "b": 46, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "accent",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 840.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "slot", "name": "emphasis" },
+              "height": { "kind": "literal", "value": 18.0 },
+              "color": { "r": 242, "g": 153, "b": 74, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "eyebrow",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 130.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "literal", "value": "SOLUTION / VALUE" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 28.0 },
+              "color": { "r": 242, "g": 153, "b": 74, "a": 255 },
+              "max_width": 1200.0
+            }
+          },
+          {
+            "subobject_id": "title",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 230.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "title" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 72.0 },
+              "color": { "r": 255, "g": 255, "b": 255, "a": 255 },
+              "max_width": 1600.0
+            }
+          },
+          {
+            "subobject_id": "value",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 460.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "value" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 44.0 },
+              "color": { "r": 235, "g": 220, "b": 255, "a": 255 },
+              "max_width": 1600.0
+            }
+          },
+          {
+            "subobject_id": "proof",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 640.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "proof" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 34.0 },
+              "color": { "r": 190, "g": 176, "b": 210, "a": 255 },
+              "max_width": 1600.0
+            }
+          }
+        ],
+        "animations": []
+      },
+      "editability": {
+        "levels": ["e1", "e2"],
+        "operations": [
+          "set_slot",
+          "set_data_ref",
+          "override_transform",
+          "override_opacity",
+          "override_text",
+          "override_color",
+          "override_width",
+          "override_height",
+          "override_corner_radius"
+        ]
+      },
+      "required_features": ["2d"]
+    },
+    {
+      "component_id": "course-clip-card",
+      "stable_subobjects": ["background", "accent", "eyebrow", "title", "caption", "timecode"],
+      "semantics": [],
+      "slots": [
+        { "name": "title", "kind": "text", "required": true, "max_text_bytes": 120 },
+        { "name": "caption", "kind": "text", "required": true, "max_text_bytes": 240 },
+        { "name": "timecode", "kind": "text", "required": true, "max_text_bytes": 40 },
+        {
+          "name": "emphasis",
+          "kind": "number",
+          "required": true,
+          "minimum": 120.0,
+          "maximum": 1600.0,
+          "unit": "px"
+        }
+      ],
+      "template": {
+        "layers": [
+          {
+            "subobject_id": "background",
+            "transform": {},
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "literal", "value": 1920.0 },
+              "height": { "kind": "literal", "value": 1080.0 },
+              "color": { "r": 22, "g": 30, "b": 24, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "accent",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 840.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "slot", "name": "emphasis" },
+              "height": { "kind": "literal", "value": 18.0 },
+              "color": { "r": 152, "g": 214, "b": 96, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "eyebrow",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 130.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "literal", "value": "COURSE CLIP" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 28.0 },
+              "color": { "r": 152, "g": 214, "b": 96, "a": 255 },
+              "max_width": 1200.0
+            }
+          },
+          {
+            "subobject_id": "title",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 230.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "title" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 72.0 },
+              "color": { "r": 255, "g": 255, "b": 255, "a": 255 },
+              "max_width": 1600.0
+            }
+          },
+          {
+            "subobject_id": "caption",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 460.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "caption" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 44.0 },
+              "color": { "r": 220, "g": 235, "b": 215, "a": 255 },
+              "max_width": 1600.0
+            }
+          },
+          {
+            "subobject_id": "timecode",
+            "transform": {
+              "x": { "kind": "literal", "value": 140.0 },
+              "y": { "kind": "literal", "value": 640.0 }
+            },
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "timecode" },
+              "font_family": "Noto Sans SC",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 34.0 },
+              "color": { "r": 152, "g": 214, "b": 96, "a": 255 },
+              "max_width": 1600.0
+            }
+          }
+        ],
+        "animations": []
+      },
+      "editability": {
+        "levels": ["e1", "e2"],
+        "operations": [
+          "set_slot",
+          "set_data_ref",
+          "override_transform",
+          "override_opacity",
+          "override_text",
+          "override_color",
+          "override_width",
+          "override_height",
+          "override_corner_radius"
+        ]
+      },
+      "required_features": ["2d"]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "recipe_id": "recipe.base-v092.course-clip",
+  "version": "1.0.0",
+  "title": "课程/长视频切片固定 Recipe",
+  "summary": "单镜头固定拓扑：切片标题、来源字幕与时间码卡片；与真实 MediaOp Cut/Subtitle 课程切片样片配套，不把 2D 卡片冒充视频切片。",
+  "scenario_tags": ["course-clips", "training"],
+  "required_inputs": ["course-segment"],
+  "allowed_features": ["2d"],
+  "components": [
+    {
+      "pack_id": "pack-base-v092-components",
+      "version": "1.0.0",
+      "component_id": "course-clip-card"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_key": "clip",
+      "duration": { "ticks": 6, "timebase_num": 1, "timebase_den": 1 },
+      "components": [
+        {
+          "pack_id": "pack-base-v092-components",
+          "version": "1.0.0",
+          "component_id": "course-clip-card"
+        }
+      ]
+    }
+  ],
+  "optional_branches": [],
+  "prerequisites": []
+}

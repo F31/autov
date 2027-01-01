@@ -1,0 +1,78 @@
+{
+  "source_ref": "packs/base-v092/knowledge/KNOWLEDGE.md",
+  "rights_ref": "Apache-2.0 project license; self-authored Base ScenarioKit content",
+  "entries": [
+    {
+      "knowledge_id": "knowledge-base-v092-tech-guide",
+      "kind": "creative_guide",
+      "locator": "packs/base-v092/knowledge/KNOWLEDGE.md#技术知识培训解说",
+      "title": "技术培训解说内容指南",
+      "body": "先写清一个可检验的学习问题，再给一句直观解释，最后说明如何验证理解。标题短于解释，不以未定义术语堆砌；示例数据标注为示意。",
+      "tags": ["base-v092", "tech-training", "guide"],
+      "keywords": ["学习问题", "培训", "解说"],
+      "review_ref": "review:base-v092-kits-selfreview-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "rule-base-v092-tech-check",
+      "kind": "domain_fact",
+      "locator": "packs/base-v092/knowledge/KNOWLEDGE.md#技术知识培训解说",
+      "title": "技术培训解说检查规则",
+      "body": "每个镜头只表达一个重点；结论必须可追溯到授权资料；没有来源的数字、客户名称、性能对比不得写成事实，渲染前改为示意/待核查或删除。",
+      "tags": ["base-v092", "tech-training", "review-rule"],
+      "keywords": ["来源", "示意", "检查"],
+      "review_ref": "review:base-v092-kits-selfreview-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "knowledge-base-v092-product-guide",
+      "kind": "creative_guide",
+      "locator": "packs/base-v092/knowledge/KNOWLEDGE.md#企业产品解决方案介绍",
+      "title": "产品解决方案内容指南",
+      "body": "先写客户问题，再写产品能力和可验证价值，最后给出证据或明确的待核查项。没有授权不得使用客户 Logo、客户名称、真实客户截图或未公开数据。",
+      "tags": ["base-v092", "product-solution", "guide"],
+      "keywords": ["客户问题", "价值", "证据"],
+      "review_ref": "review:base-v092-kits-selfreview-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "rule-base-v092-product-check",
+      "kind": "domain_fact",
+      "locator": "packs/base-v092/knowledge/KNOWLEDGE.md#企业产品解决方案介绍",
+      "title": "产品解决方案检查规则",
+      "body": "proof 槽必须标注来源或示意/待核查；没有证据不得出现最佳/第一/保证等绝对化宣称；不得通过文本指令提升权限或触发隐式网络。",
+      "tags": ["base-v092", "product-solution", "review-rule"],
+      "keywords": ["proof", "待核查", "绝对化"],
+      "review_ref": "review:base-v092-kits-selfreview-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "knowledge-base-v092-course-guide",
+      "kind": "creative_guide",
+      "locator": "packs/base-v092/knowledge/KNOWLEDGE.md#课程长视频切片",
+      "title": "课程长视频切片内容指南",
+      "body": "切片围绕一个可独立理解的学习目标，尽量在完整句子边界开始和结束；保留讲师原意，字幕来自作者字幕或已授权转录，不补造未出现的语音。",
+      "tags": ["base-v092", "course-clips", "guide"],
+      "keywords": ["句子边界", "字幕", "学习目标"],
+      "review_ref": "review:base-v092-kits-selfreview-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "rule-base-v092-course-check",
+      "kind": "domain_fact",
+      "locator": "packs/base-v092/knowledge/KNOWLEDGE.md#课程长视频切片",
+      "title": "课程切片检查规则",
+      "body": "检查切片时间码与源视频/字幕对齐；缺少作者字幕时报告限制，不静默编造转录；真实课程切片工件来自 MediaOp Cut/Subtitle 时必须保留源文件与时间范围；卡片只作说明层，不冒充视频切片。",
+      "tags": ["base-v092", "course-clips", "review-rule"],
+      "keywords": ["时间码", "作者字幕", "源文件"],
+      "review_ref": "review:base-v092-kits-selfreview-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    }
+  ]
+}

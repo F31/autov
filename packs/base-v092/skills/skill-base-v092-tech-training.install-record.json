@@ -1,0 +1,13 @@
+{
+  "skill_id": "skill.base-v092.tech-training",
+  "version": "1.0.0",
+  "content_hash": "a1d69a4be2a6ea147da89577ded8483f66431deab130d16a1a12f553759172a5",
+  "supply_chain": {
+    "license_identifier": "Apache-2.0",
+    "license_notice": "Base V0.9.6 ScenarioKit reviewed playbook; self-authored, project Apache-2.0.",
+    "sbom_hash": "f982319295b18261843113f096505e1bcbcd96fadf0ed5d088d0f0c0f2f13440"
+  },
+  "state": "enabled",
+  "installed_at_ms": 1798761600000,
+  "updated_at_ms": 1798761600000
+}

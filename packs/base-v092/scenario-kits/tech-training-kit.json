@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "pack_id": "kit-base-v092-tech-training",
+  "version": "1.0.0",
+  "license": {
+    "identifier": "Apache-2.0",
+    "notice": "Base V0.9.6 ScenarioKit; self-authored content, not a claim about any customer product facts."
+  },
+  "allowed_features": [
+    "2d"
+  ],
+  "templates": [],
+  "components": [
+    {
+      "pack_id": "pack-base-v092-components",
+      "version": "1.0.0",
+      "component_id": "training-card"
+    }
+  ],
+  "knowledge_refs": [
+    "knowledge-base-v092-tech-guide"
+  ],
+  "skills": [
+    {
+      "skill_id": "skill.base-v092.tech-training",
+      "version": "1.0.0"
+    }
+  ],
+  "recipes": [
+    {
+      "recipe_id": "recipe.base-v092.tech-training",
+      "version": "1.0.0"
+    }
+  ],
+  "review_rule_refs": [
+    "rule-base-v092-tech-check"
+  ],
+  "examples": [
+    {
+      "asset_id": "asset-53ee7edf90b4d62f18419f1e",
+      "content_hash": "410bff3e11f5c12d6439a3635896b512e066e8d4635d958911fe8fda1d69add1"
+    },
+    {
+      "asset_id": "asset-b260f44a85fa7cf3a0317984",
+      "content_hash": "7c855f286d61113a5021dbe8c0c06fefb987f64b4de6b24d06cbfaa94522c28a"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "recipe_id": "recipe.base-v092.tech-training",
+  "version": "1.0.0",
+  "title": "技术知识/培训解说固定 Recipe",
+  "summary": "单镜头固定拓扑：关键点标题、解释正文与可调强调条；输入为培训 brief，输出可编辑 Scene2D。",
+  "scenario_tags": ["tech-training", "training"],
+  "required_inputs": ["training-brief"],
+  "allowed_features": ["2d"],
+  "components": [
+    {
+      "pack_id": "pack-base-v092-components",
+      "version": "1.0.0",
+      "component_id": "training-card"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_key": "explain",
+      "duration": { "ticks": 6, "timebase_num": 1, "timebase_den": 1 },
+      "components": [
+        {
+          "pack_id": "pack-base-v092-components",
+          "version": "1.0.0",
+          "component_id": "training-card"
+        }
+      ]
+    }
+  ],
+  "optional_branches": [],
+  "prerequisites": []
+}

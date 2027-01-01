@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "recipe_id": "recipe.base-v092.product-solution",
+  "version": "1.0.0",
+  "title": "企业产品/解决方案介绍固定 Recipe",
+  "summary": "单镜头固定拓扑：产品标题、客户价值与证据说明；proof 明确标注待核查/示意，不自动认证声明。",
+  "scenario_tags": ["product-solution", "marketing"],
+  "required_inputs": ["product-brief"],
+  "allowed_features": ["2d"],
+  "components": [
+    {
+      "pack_id": "pack-base-v092-components",
+      "version": "1.0.0",
+      "component_id": "solution-card"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_key": "value",
+      "duration": { "ticks": 6, "timebase_num": 1, "timebase_den": 1 },
+      "components": [
+        {
+          "pack_id": "pack-base-v092-components",
+          "version": "1.0.0",
+          "component_id": "solution-card"
+        }
+      ]
+    }
+  ],
+  "optional_branches": [],
+  "prerequisites": []
+}

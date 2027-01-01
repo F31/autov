@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "pack_id": "kit-base-v092-course-clips",
+  "version": "1.0.0",
+  "license": {
+    "identifier": "Apache-2.0",
+    "notice": "Base V0.9.6 ScenarioKit; self-authored content, not a claim about any customer product facts."
+  },
+  "allowed_features": [
+    "2d"
+  ],
+  "templates": [],
+  "components": [
+    {
+      "pack_id": "pack-base-v092-components",
+      "version": "1.0.0",
+      "component_id": "course-clip-card"
+    }
+  ],
+  "knowledge_refs": [
+    "knowledge-base-v092-course-guide"
+  ],
+  "skills": [
+    {
+      "skill_id": "skill.base-v092.course-clip",
+      "version": "1.0.0"
+    }
+  ],
+  "recipes": [
+    {
+      "recipe_id": "recipe.base-v092.course-clip",
+      "version": "1.0.0"
+    }
+  ],
+  "review_rule_refs": [
+    "rule-base-v092-course-check"
+  ],
+  "examples": [
+    {
+      "asset_id": "asset-5841c8a42d81c0a2290ea827",
+      "content_hash": "021edfee3601000a3d55a2f224afa5b540513e294e6a1051b9c7d885c3dfec79"
+    },
+    {
+      "asset_id": "asset-c2aa660d6bd5834a315c1a82",
+      "content_hash": "2f750d1b23158a52ff9cb5a42bf11840ee590a44c17b52d0e6f2159e9f4d10fd"
+    },
+    {
+      "asset_id": "asset-84c919671ae3838f12b954c5",
+      "content_hash": "03b4d3bcae803828a993c3e45b9fabbc89ca1ceccb3b95c20a6df2fbf475bd1a"
+    },
+    {
+      "asset_id": "asset-11aa3881737cb654e7053cef",
+      "content_hash": "44d600ab2ffc93537c8fc57f02a6aa2bfad49c1c7d25b672f808a2b3f34c8b74"
+    }
+  ]
+}
