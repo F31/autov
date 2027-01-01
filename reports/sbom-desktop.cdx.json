@@ -331,22 +331,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/block-buffer@0.10.4",
+      "bom-ref": "pkg:cargo/block-buffer@0.12.3",
       "name": "block-buffer",
-      "version": "0.10.4",
-      "purl": "pkg:cargo/block-buffer@0.10.4",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/block-buffer@0.12.2",
-      "name": "block-buffer",
-      "version": "0.12.2",
-      "purl": "pkg:cargo/block-buffer@0.12.2",
+      "version": "0.12.3",
+      "purl": "pkg:cargo/block-buffer@0.12.3",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -763,18 +751,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:cargo/cpufeatures@0.2.17",
-      "name": "cpufeatures",
-      "version": "0.2.17",
-      "purl": "pkg:cargo/cpufeatures@0.2.17",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:cargo/cpufeatures@0.3.2",
       "name": "cpufeatures",
       "version": "0.3.2",
@@ -815,18 +791,6 @@
       "name": "crossbeam-utils",
       "version": "0.8.23",
       "purl": "pkg:cargo/crossbeam-utils@0.8.23",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/crypto-common@0.1.7",
-      "name": "crypto-common",
-      "version": "0.1.7",
-      "purl": "pkg:cargo/crypto-common@0.1.7",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"
@@ -962,18 +926,6 @@
       "licenses": [
         {
           "expression": "MIT"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/digest@0.10.7",
-      "name": "digest",
-      "version": "0.10.7",
-      "purl": "pkg:cargo/digest@0.10.7",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
         }
       ]
     },
@@ -1583,18 +1535,6 @@
       "name": "gdkx11-sys",
       "version": "0.19.0",
       "purl": "pkg:cargo/gdkx11-sys@0.19.0",
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/generic-array@0.14.7",
-      "name": "generic-array",
-      "version": "0.14.7",
-      "purl": "pkg:cargo/generic-array@0.14.7",
       "licenses": [
         {
           "expression": "MIT"
@@ -3695,18 +3635,6 @@
       "name": "servo_arc",
       "version": "0.5.0",
       "purl": "pkg:cargo/servo_arc@0.5.0",
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:cargo/sha2@0.10.9",
-      "name": "sha2",
-      "version": "0.10.9",
-      "purl": "pkg:cargo/sha2@0.10.9",
       "licenses": [
         {
           "expression": "MIT OR Apache-2.0"

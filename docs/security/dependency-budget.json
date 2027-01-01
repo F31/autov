@@ -5,55 +5,20 @@
   "scopes": {
     "root": {
       "manifest_path": null,
-      "max_third_party_packages": 95,
+      "max_third_party_packages": 89,
       "duplicates": [
-        {
-          "name": "block-buffer",
-          "versions": ["0.10.4", "0.12.3"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
-        {
-          "name": "cpufeatures",
-          "versions": ["0.2.17", "0.3.2"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
-        {
-          "name": "crypto-common",
-          "versions": ["0.1.7", "0.2.2"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
-        {
-          "name": "digest",
-          "versions": ["0.10.7", "0.11.3"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
         {
           "name": "getrandom",
           "versions": ["0.2.17", "0.4.4"],
           "reason": "ring 0.17 requires getrandom 0.2 while uuid/lopdf use getrandom 0.4; no single compatible major without changing upstream constraints.",
           "owner": "project-owner",
           "recheck": "Revisit when ring, uuid, or lopdf changes its getrandom requirement."
-        },
-        {
-          "name": "sha2",
-          "versions": ["0.10.9", "0.11.3"],
-          "reason": "Workspace crates directly pin sha2 0.10.9 while lopdf and tauri-codegen resolve sha2 0.11.3; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
         }
       ]
     },
     "desktop": {
       "manifest_path": "apps/desktop/src-tauri/Cargo.toml",
-      "max_third_party_packages": 258,
+      "max_third_party_packages": 252,
       "duplicates": [
         {
           "name": "alloc-no-stdlib",
@@ -70,39 +35,11 @@
           "recheck": "Remove after the Tauri compression feature is disabled and the tree is re-measured."
         },
         {
-          "name": "block-buffer",
-          "versions": ["0.10.4", "0.12.2"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
-        {
           "name": "brotli-decompressor",
           "versions": ["5.0.3", "6.4.2"],
           "reason": "lopdf 0.48 uses brotli-decompressor 5 while the Tauri compression feature pulls brotli 9/brotli-decompressor 6; planned removal with Tauri feature trim in P2.3.",
           "owner": "project-owner",
           "recheck": "Remove after the Tauri compression feature is disabled and the tree is re-measured."
-        },
-        {
-          "name": "cpufeatures",
-          "versions": ["0.2.17", "0.3.2"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
-        {
-          "name": "crypto-common",
-          "versions": ["0.1.7", "0.2.2"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
-        },
-        {
-          "name": "digest",
-          "versions": ["0.10.7", "0.11.3"],
-          "reason": "RustCrypto 0.10 from workspace sha2 0.10.9 alongside digest 0.11 pulled by lopdf; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
         },
         {
           "name": "getrandom",
@@ -138,13 +75,6 @@
           "reason": "Derive dependency of the two schemars_derive versions; build-time duplication only.",
           "owner": "project-owner",
           "recheck": "Revisit when either schemars major changes."
-        },
-        {
-          "name": "sha2",
-          "versions": ["0.10.9", "0.11.3"],
-          "reason": "Workspace crates directly pin sha2 0.10.9 while lopdf and tauri-codegen resolve sha2 0.11.3; planned removal in P2.2.",
-          "owner": "project-owner",
-          "recheck": "Remove after workspace sha2 is aligned to 0.11."
         },
         {
           "name": "syn",

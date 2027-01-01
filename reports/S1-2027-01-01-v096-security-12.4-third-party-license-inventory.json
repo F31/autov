@@ -14,25 +14,23 @@
     "autov-providers"
   ],
   "summary": {
-    "unique_third_party_components": 464,
-    "root_sbom_third_party_components": 162,
-    "desktop_sbom_third_party_components": 461,
-    "root_only_third_party_components": 3,
+    "unique_third_party_components": 457,
+    "root_sbom_third_party_components": 155,
+    "desktop_sbom_third_party_components": 455,
+    "root_only_third_party_components": 2,
     "mpl_listed_components": 5,
-    "components_without_full_third_party_notice_text": 459
+    "components_without_full_third_party_notice_text": 452
   },
   "license_groups": [
     {
       "expression": "MIT OR Apache-2.0",
-      "component_count": 225,
+      "component_count": 219,
       "components": [
         "aes@0.9.4",
         "anyhow@1.0.105",
         "base64@0.21.7",
         "base64@0.23.1",
         "bitflags@2.13.2",
-        "block-buffer@0.10.4",
-        "block-buffer@0.12.2",
         "block-buffer@0.12.3",
         "block-padding@0.4.2",
         "bumpalo@3.20.4",
@@ -51,15 +49,12 @@
         "core-graphics-types@0.2.0",
         "core_detect@1.0.0",
         "cpubits@0.1.1",
-        "cpufeatures@0.2.17",
         "cpufeatures@0.3.2",
         "crc32fast@1.5.6",
         "crossbeam-channel@0.5.17",
         "crossbeam-utils@0.8.23",
-        "crypto-common@0.1.7",
         "crypto-common@0.2.2",
         "deranged@0.5.9",
-        "digest@0.10.7",
         "digest@0.11.3",
         "dirs@7.0.0",
         "dirs-sys@0.5.0",
@@ -163,7 +158,6 @@
         "serialize-to-javascript@0.1.2",
         "serialize-to-javascript-impl@0.1.2",
         "servo_arc@0.5.0",
-        "sha2@0.10.9",
         "sha2@0.11.3",
         "shlex@2.0.1",
         "simdutf8@0.1.5",
@@ -255,7 +249,7 @@
     },
     {
       "expression": "MIT",
-      "component_count": 111,
+      "component_count": 110,
       "components": [
         "atk@0.19.0",
         "atk-sys@0.19.0",
@@ -283,7 +277,6 @@
         "gdkwayland-sys@0.19.0",
         "gdkx11@0.19.0",
         "gdkx11-sys@0.19.0",
-        "generic-array@0.14.7",
         "gio@0.22.11",
         "gio-sys@0.22.11",
         "glib@0.22.11",
@@ -912,34 +905,6 @@
     },
     {
       "name": "block-buffer",
-      "version": "0.10.4",
-      "license_expressions": [
-        "MIT OR Apache-2.0"
-      ],
-      "expression_text": "MIT OR Apache-2.0",
-      "purl": "pkg:cargo/block-buffer@0.10.4",
-      "bom_ref": "pkg:cargo/block-buffer@0.10.4",
-      "in_root_sbom": true,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "block-buffer",
-      "version": "0.12.2",
-      "license_expressions": [
-        "MIT OR Apache-2.0"
-      ],
-      "expression_text": "MIT OR Apache-2.0",
-      "purl": "pkg:cargo/block-buffer@0.12.2",
-      "bom_ref": "pkg:cargo/block-buffer@0.12.2",
-      "in_root_sbom": false,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "block-buffer",
       "version": "0.12.3",
       "license_expressions": [
         "MIT OR Apache-2.0"
@@ -948,8 +913,8 @@
       "purl": "pkg:cargo/block-buffer@0.12.3",
       "bom_ref": "pkg:cargo/block-buffer@0.12.3",
       "in_root_sbom": true,
-      "in_desktop_sbom": false,
-      "root_only": true,
+      "in_desktop_sbom": true,
+      "root_only": false,
       "notice_status": "missing full third-party notice text"
     },
     {
@@ -1444,20 +1409,6 @@
     },
     {
       "name": "cpufeatures",
-      "version": "0.2.17",
-      "license_expressions": [
-        "MIT OR Apache-2.0"
-      ],
-      "expression_text": "MIT OR Apache-2.0",
-      "purl": "pkg:cargo/cpufeatures@0.2.17",
-      "bom_ref": "pkg:cargo/cpufeatures@0.2.17",
-      "in_root_sbom": true,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "cpufeatures",
       "version": "0.3.2",
       "license_expressions": [
         "MIT OR Apache-2.0"
@@ -1508,20 +1459,6 @@
       "purl": "pkg:cargo/crossbeam-utils@0.8.23",
       "bom_ref": "pkg:cargo/crossbeam-utils@0.8.23",
       "in_root_sbom": false,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "crypto-common",
-      "version": "0.1.7",
-      "license_expressions": [
-        "MIT OR Apache-2.0"
-      ],
-      "expression_text": "MIT OR Apache-2.0",
-      "purl": "pkg:cargo/crypto-common@0.1.7",
-      "bom_ref": "pkg:cargo/crypto-common@0.1.7",
-      "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
       "notice_status": "missing full third-party notice text"
@@ -1676,20 +1613,6 @@
       "purl": "pkg:cargo/derive_more-impl@2.1.1",
       "bom_ref": "pkg:cargo/derive_more-impl@2.1.1",
       "in_root_sbom": false,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "digest",
-      "version": "0.10.7",
-      "license_expressions": [
-        "MIT OR Apache-2.0"
-      ],
-      "expression_text": "MIT OR Apache-2.0",
-      "purl": "pkg:cargo/digest@0.10.7",
-      "bom_ref": "pkg:cargo/digest@0.10.7",
-      "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
       "notice_status": "missing full third-party notice text"
@@ -2404,20 +2327,6 @@
       "purl": "pkg:cargo/gdkx11-sys@0.19.0",
       "bom_ref": "pkg:cargo/gdkx11-sys@0.19.0",
       "in_root_sbom": false,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "generic-array",
-      "version": "0.14.7",
-      "license_expressions": [
-        "MIT"
-      ],
-      "expression_text": "MIT",
-      "purl": "pkg:cargo/generic-array@0.14.7",
-      "bom_ref": "pkg:cargo/generic-array@0.14.7",
-      "in_root_sbom": true,
       "in_desktop_sbom": true,
       "root_only": false,
       "notice_status": "missing full third-party notice text"
@@ -4874,20 +4783,6 @@
     },
     {
       "name": "sha2",
-      "version": "0.10.9",
-      "license_expressions": [
-        "MIT OR Apache-2.0"
-      ],
-      "expression_text": "MIT OR Apache-2.0",
-      "purl": "pkg:cargo/sha2@0.10.9",
-      "bom_ref": "pkg:cargo/sha2@0.10.9",
-      "in_root_sbom": true,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "sha2",
       "version": "0.11.3",
       "license_expressions": [
         "MIT OR Apache-2.0"
@@ -6029,7 +5924,7 @@
       "expression_text": "MIT OR Apache-2.0",
       "purl": "pkg:cargo/version_check@0.9.5",
       "bom_ref": "pkg:cargo/version_check@0.9.5",
-      "in_root_sbom": true,
+      "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
       "notice_status": "missing full third-party notice text"
