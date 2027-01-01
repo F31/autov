@@ -357,6 +357,72 @@ fn compressed_oversized_office_xml_entry_is_rejected_before_parsing() {
 }
 
 #[test]
+fn pptx_resource_limit_samples_are_rejected_before_parsing() {
+    fn build_zip(parts: &[(&str, &str)]) -> Vec<u8> {
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, content) in parts {
+            writer
+                .start_file(*name, SimpleFileOptions::default())
+                .expect("start zip file");
+            writer
+                .write_all(content.as_bytes())
+                .expect("write zip file");
+        }
+        writer.finish().expect("finish zip").into_inner()
+    }
+    let mut many_entries = Vec::with_capacity(2049);
+    for index in 0..2049 {
+        many_entries.push((format!("filler/{index}.txt"), String::new()));
+    }
+    let many_parts = many_entries
+        .iter()
+        .map(|(name, content)| (name.as_str(), content.as_str()))
+        .collect::<Vec<_>>();
+    let entry_error = extract_document_content(DocumentContentKind::Pptx, &build_zip(&many_parts))
+        .expect_err("ZIP entry count limit must reject");
+    assert!(entry_error.message.contains("entry limit"));
+
+    let slide_ids = (0..257)
+        .map(|index| format!(r#"<p:sldId id="{}" r:id="rId{}"/>"#, 256 + index, index))
+        .collect::<String>();
+    let many_slides = format!(
+        r#"<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst>{slide_ids}</p:sldIdLst></p:presentation>"#
+    );
+    let empty_rels = r#"<Relationships xmlns="r"></Relationships>"#;
+    let slide_error = extract_document_content(
+        DocumentContentKind::Pptx,
+        &build_zip(&[
+            ("ppt/presentation.xml", many_slides.as_str()),
+            ("ppt/_rels/presentation.xml.rels", empty_rels),
+        ]),
+    )
+    .expect_err("slide count limit must reject");
+    assert!(slide_error.message.contains("slide count 257"));
+    assert!(slide_error.message.contains("256"));
+
+    let paragraphs = (0..513)
+        .map(|index| format!(r#"<a:p><a:r><a:t>paragraph-{index}</a:t></a:r></a:p>"#))
+        .collect::<String>();
+    let slide = format!(
+        r#"<p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree><p:sp><p:txBody>{paragraphs}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>"#
+    );
+    let presentation = r#"<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>"#;
+    let slide_rels = r#"<Relationships xmlns="r"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>"#;
+    let paragraph_error = extract_document_content(
+        DocumentContentKind::Pptx,
+        &build_zip(&[
+            ("ppt/presentation.xml", presentation),
+            ("ppt/_rels/presentation.xml.rels", slide_rels),
+            ("ppt/slides/slide1.xml", slide.as_str()),
+        ]),
+    )
+    .expect_err("paragraph count limit must reject");
+    assert!(paragraph_error
+        .message
+        .contains("paragraph extraction limit"));
+}
+
+#[test]
 fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     use autov_providers::document_content::{
         detect_document_content_kind, DocumentContentExtractor,
