@@ -49,20 +49,40 @@ impl Drop for TempDir {
     }
 }
 
-fn write_png(path: &Path, width: i32, height: i32) {
+fn write_encoded_image(path: &Path, width: i32, height: i32, format: EncodedImageFormat) {
     let mut surface = surfaces::raster_n32_premul((width, height)).expect("test surface");
     surface
         .canvas()
         .clear(SkiaColor::from_argb(255, 20, 40, 60));
     let image = surface.image_snapshot();
     let data = image
-        .encode(
-            None::<&mut skia_safe::gpu::DirectContext>,
-            EncodedImageFormat::PNG,
-            100,
-        )
-        .expect("encode test PNG");
-    fs::write(path, data.as_bytes()).expect("write test PNG");
+        .encode(None::<&mut skia_safe::gpu::DirectContext>, format, 100)
+        .expect("encode test image");
+    fs::write(path, data.as_bytes()).expect("write test image");
+}
+
+fn write_png(path: &Path, width: i32, height: i32) {
+    write_encoded_image(path, width, height, EncodedImageFormat::PNG);
+}
+
+fn deterministic_image_mutations(original: &[u8]) -> Vec<Vec<u8>> {
+    let mut inputs = vec![
+        Vec::new(),
+        b"\x89PNG\r\n\x1a\n".to_vec(),
+        original[..(original.len() / 2).max(1)].to_vec(),
+        original[..original.len() - 1].to_vec(),
+    ];
+    let mut seed = 0x5eed_u64 ^ original.len() as u64;
+    for _ in 0..64 {
+        let mut mutated = original.to_vec();
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let index = (seed as usize) % mutated.len();
+        mutated[index] ^= ((seed >> 32) as u8).max(1);
+        inputs.push(mutated);
+    }
+    inputs
 }
 
 fn write_pcm_wav(path: &Path, sample_rate: u32, sample_count: u32) {
@@ -576,43 +596,37 @@ fn local_audio_import_validates_without_preview_derivatives() {
 }
 
 #[test]
-fn malformed_png_mutations_return_validated_results_or_structured_errors() {
+fn malformed_png_and_jpeg_mutations_return_validated_results_or_structured_errors() {
     let dir = TempDir::new("image-mutations");
-    let valid_path = dir.path().join("valid.png");
-    write_png(&valid_path, 64, 64);
-    let original = fs::read(&valid_path).expect("read valid PNG");
-    let mut inputs = vec![
-        Vec::new(),
-        b"\x89PNG\r\n\x1a\n".to_vec(),
-        original[..(original.len() / 2).max(1)].to_vec(),
-        original[..original.len() - 1].to_vec(),
-    ];
-    let mut seed = 0x5eed_u64 ^ original.len() as u64;
-    for _ in 0..64 {
-        let mut mutated = original.clone();
-        seed = seed
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        let index = (seed as usize) % mutated.len();
-        mutated[index] ^= ((seed >> 32) as u8).max(1);
-        inputs.push(mutated);
-    }
     let importer = LocalFileImportProvider::new(None, None);
-    for (index, bytes) in inputs.into_iter().enumerate() {
-        let source_path = dir.path().join(format!("mutated-{index}.png"));
-        fs::write(&source_path, &bytes).expect("write mutated PNG");
-        let destination = dir.path().join(format!("destination-{index}"));
-        fs::create_dir_all(&destination).expect("create destination");
-        match importer.import_local(
-            &request(file_source(&source_path), &destination),
-            &CancelToken::new(),
-        ) {
-            Ok(result) => {
-                assert_eq!(result.media_type, "image/png");
-                assert_eq!(result.content_hash, file_source(&source_path).content_hash);
-            }
-            Err(error) => {
-                assert!(!error.message.trim().is_empty());
+    for (extension, format, media_type) in [
+        ("png", EncodedImageFormat::PNG, "image/png"),
+        ("jpg", EncodedImageFormat::JPEG, "image/jpeg"),
+    ] {
+        let valid_path = dir.path().join(format!("valid.{extension}"));
+        write_encoded_image(&valid_path, 64, 64, format);
+        let original = fs::read(&valid_path).expect("read valid image");
+        for (index, bytes) in deterministic_image_mutations(&original)
+            .into_iter()
+            .enumerate()
+        {
+            let source_path = dir
+                .path()
+                .join(format!("mutated-{extension}-{index}.{extension}"));
+            fs::write(&source_path, &bytes).expect("write mutated image");
+            let destination = dir.path().join(format!("destination-{extension}-{index}"));
+            fs::create_dir_all(&destination).expect("create destination");
+            match importer.import_local(
+                &request(file_source(&source_path), &destination),
+                &CancelToken::new(),
+            ) {
+                Ok(result) => {
+                    assert_eq!(result.media_type, media_type);
+                    assert_eq!(result.content_hash, file_source(&source_path).content_hash);
+                }
+                Err(error) => {
+                    assert!(!error.message.trim().is_empty());
+                }
             }
         }
     }
