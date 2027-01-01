@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "exceptions": [
+    {
+      "package": "alloc-stdlib",
+      "version": "0.2.4",
+      "reason": "The crates.io package has no license-like file; BSD-3-Clause text and copyright notice must be obtained from the upstream repository for legal review.",
+      "owner": "project-owner",
+      "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
+    },
+    {
+      "package": "skia-bindings",
+      "version": "0.159.0",
+      "reason": "The crates.io package has no top-level rust-skia/Skia license file; only a nested dawn/LICENSE is present. Upstream license and third-party notices must be obtained separately.",
+      "owner": "project-owner",
+      "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
+    },
+    {
+      "package": "skia-safe",
+      "version": "0.159.0",
+      "reason": "The crates.io package has no license-like file; the rust-skia/Skia license and third-party notices must be obtained from upstream for legal review.",
+      "owner": "project-owner",
+      "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
+    },
+    {
+      "package": "webview2-com",
+      "version": "0.39.1",
+      "reason": "The crates.io package has no license-like file; the MIT license text must be obtained from the upstream repository. The WebView2 Runtime is a separately licensed system component.",
+      "owner": "project-owner",
+      "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
+    },
+    {
+      "package": "webview2-com-macros",
+      "version": "0.8.1",
+      "reason": "The crates.io package has no license-like file; the MIT license text must be obtained from the upstream repository for legal review.",
+      "owner": "project-owner",
+      "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
+    },
+    {
+      "package": "webview2-com-sys",
+      "version": "0.39.1",
+      "reason": "The crates.io package has no license-like file; the MIT license text must be obtained from the upstream repository for legal review.",
+      "owner": "project-owner",
+      "recheck": "Resolve before THIRD_PARTY_NOTICES finalization."
+    }
+  ]
+}

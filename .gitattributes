@@ -30,3 +30,4 @@
 *.der binary
 *.bin binary
 deployment/licenses/MPL-2.0.txt -whitespace
+reports/S1-2027-01-01-v096-third-party-notices-draft.md -whitespace

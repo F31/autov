@@ -1,10 +1,10 @@
-# 依赖归一化与减依赖执行记录（P0–P3 评估、P4 候选准备）
+# 依赖归一化与减依赖执行记录（P0–P3 评估、P4 候选与草案准备）
 
 - 日期：2027-01-01
 - 范围：可复现组件清单（P0）、依赖预算门禁（P1）、`zip` deflate 归一（P2.1）、`sha2` 0.11 归一（P2.2）、Tauri 默认特性裁剪（P2.3）。
 - P3 仅完成基于既有 Accepted ADR 的保持评估与触发条件记录（见文末），未执行任何替换；
-- P4 仅完成 Windows normal 分发候选集的工程准备（见文末），不代替所有者/法务决定，
-  且未改写 `THIRD_PARTY_NOTICES.md`。
+- P4 完成 Windows normal 分发候选集与许可声明草案的工程准备（见文末），不代替
+  所有者/法务决定，且未改写 `THIRD_PARTY_NOTICES.md`。
 - 12.4 保持未勾选。
 
 ## 口径
@@ -120,7 +120,7 @@
 下一步仍为：
 
 1. P3：评估已完成并记录触发条件（见文末 P3 评估）；当前保持 `lopdf`、Skia 与 Tauri，未执行替换。
-2. P4：Windows normal 分发候选集工程准备已完成（248 项候选：5 项已列声明、243 项待补/待法务确认；完整 SBOM 仍有 448 项缺声明）；`THIRD_PARTY_NOTICES.md` 仍未改写，最终声明范围/文本由所有者/法务决定。
+2. P4：Windows normal 分发候选集与许可声明草案工程准备已完成（248 项候选；241 项有包内许可文件、1 项 MPL 替代、6 项待上游补取；完整 SBOM 仍有 448 项缺声明）；`THIRD_PARTY_NOTICES.md` 仍未改写，最终声明范围/文本及 6 个待补文本由所有者/法务决定。
 3. 全量 workspace 测试已在本机以锁定 FFmpeg 8.1.3 LGPL 构建通过（107 个测试二进制，
    676 passed / 0 failed / 2 ignored）；CI `quality` 作业仍会执行全量测试，建议 CI/
    发布环境固定 FFmpeg 版本，避免 master 构建的编码器 padding 报告漂移。
@@ -130,6 +130,7 @@
 
 - `node scripts/security/component-inventory.mjs --check`：453 个第三方组件、448 个缺完整声明、5 个已列 MPL-2.0；
 - `node scripts/security/windows-distribution-candidates.mjs --check`：248 个候选组件（根 89、桌面 248 的并集），5 项已列声明、243 项缺完整声明；
+- `node scripts/security/third-party-notices.mjs --verify-sources` 与 `--check`：248 个候选、241 个包内许可文件、1 个 MPL 替代、6 个待上游补取例外、178 个去重文本块；通过；
 - `node tests/security/check-dependency-budget.mjs --self-test` 与检查：通过（根 89、桌面 248）；
 - 根/桌面 `check-supply-chain`：根 161 / 桌面 458 packages，许可允许且 SBOM current；
 - 根 `cargo check --locked --release --workspace --all-targets`：通过；
@@ -183,7 +184,7 @@
 因此 P3 未产生新的依赖削减，但形成了可追溯的保持决策；继续减依赖的下一步必须
 以这些触发条件或产品范围变更为前提，而不是继续强行合并剩余 major 版本。
 
-## P4 分发候选集（工程准备）
+## P4 分发候选集与许可声明草案（工程准备）
 
 - 新增 `scripts/security/windows-distribution-candidates.mjs`，复用
   `scripts/security/dependency-tree.mjs` 的 Windows normal 解析与
@@ -196,5 +197,23 @@
 - 候选集包含 proc-macro/codegen 链上的 normal 依赖，排除 dev/test、其他平台目标与
   未启用可选特性；它是保守工程上界，**不是所有者/法务确定的发布声明范围**；
 - CI 安全作业新增 `node scripts/security/windows-distribution-candidates.mjs --check`；
+- 新增 `scripts/security/third-party-notices.mjs` 与
+  `docs/security/notice-source-exceptions.json`，从锁定版本的 crate 源码提取
+  许可/版权/NOTICE 文件并生成：
+  - `reports/S1-2027-01-01-v096-third-party-notices-draft.md`（642,003 字节）；
+  - `reports/S1-2027-01-01-v096-third-party-notice-coverage.json`（226,693 字节）；
+- 当前草案覆盖 248 个候选：
+  - 241 个在包内找到许可/版权文件；
+  - 1 个 MPL-2.0 候选（`selectors`）使用现有
+    `deployment/licenses/MPL-2.0.txt`；
+  - 6 个候选需上游补取：`alloc-stdlib@0.2.4`、`skia-bindings@0.159.0`、
+    `skia-safe@0.159.0`、`webview2-com@0.39.1`、`webview2-com-macros@0.8.1`、
+    `webview2-com-sys@0.39.1`；
+  - 454 个文件条目、178 个去重文本块、581,658 字节许可文本；
+  - 已缺声明的 243 项候选中，237 项已自动整理文本；6 项仍缺自身许可文本；
+- CI 安全作业新增 `node scripts/security/third-party-notices.mjs --check`；
+  本地使用 `--verify-sources` 重新读取锁定 crate 源码并与已提交草案比对；
+- 草案**不是法务批准的最终声明**，也不包含对所有上游版权行的独立法律核对；
+  最终 `THIRD_PARTY_NOTICES.md`、6 个待补文本与发布物覆盖方式仍由所有者/法务决定；
 - 未改写 `deployment/THIRD_PARTY_NOTICES.md`；最终声明范围/文本、遗漏声明处理和发布物
   附带方式仍由所有者/法务决定。
