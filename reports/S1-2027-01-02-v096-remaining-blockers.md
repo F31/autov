@@ -19,9 +19,9 @@
 
 - `target/release/autov-desktop.exe` 存在（2026-12-31 构建）；
 - 桌面会话未锁定；CUA 报告 accessibility/screenRecording 可用、systemInput 可用；
-- 通过 CUA 选择 `E:\projects\autov\target\release\autov-desktop.exe` 时，访问审批请求在无用户响应下超时，返回 `APP_ACCESS_TIMED_OUT`，未授权访问。
+- 通过 CUA 选择 `E:\projects\autov\target\release\autov-desktop.exe` 时，访问审批请求在无用户响应下超时，返回 `APP_ACCESS_TIMED_OUT`，未授权访问；用户要求继续后仅重试一次，第二次仍超时，之后按规则不再重试。
 
-按 CUA 规则，本轮没有重试、没有绕过审批、没有用 shell/其他工具操作该桌面窗口；`autov-desktop.exe` 的窗口、WebView 无障碍树、真实截图和 blocking 交互均未取得。12.5 仍保持未完成。若后续继续，需要用户允许 CUA 访问 Autov 桌面，或由用户本人执行需要前台/系统输入的部分。
+按 CUA 规则，本轮没有绕过审批、没有用 shell/其他工具操作该桌面窗口；`autov-desktop.exe` 的窗口、WebView 无障碍树、真实截图和 blocking 交互均未取得。12.5 仍保持未完成。若后续继续，需要用户允许 CUA 访问 Autov 桌面，或由用户本人执行需要前台/系统输入的部分。
 
 ## 3. 真实用户任务测试（12.6）
 
@@ -40,7 +40,7 @@
 
 ## 5. 最终发布评审（12.7）
 
-6.8/12.3/12.5/12.6/13.4 仍未完成，且正式发布包需要重新打包当前代码、核对 B01–B10/R4/§39 证据、SBOM、许可、未安装能力边界与发布清单。当前不能通过最终发布评审，不将 change 标记为完成或归档。
+6.8/12.3/12.5/12.6/13.4 仍未完成。当前 HEAD `91536275` 的验证包已重新构建（7 个二进制、tracked clean，包内包含最新 Agent Runtime），完成了当前包资源测量与打包 Agent 冒烟，见 [当前验证包资源报告](S1-2027-01-02-v096-resource-13.4-agent-runtime-package.md)；但它是验证包而非最终发布物，B01–B10/R4/§39 证据、SBOM/许可/未安装能力边界与发布清单仍未最终复核。当前不能通过最终发布评审，不将 change 标记为完成或归档。
 
 ## 6. 本轮没有改变的状态
 

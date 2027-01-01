@@ -1,0 +1,39 @@
+﻿{
+  "run": {
+    "run_id": "run-cli-agent",
+    "project_id": "proj-cli-agent",
+    "revision_id": "rev-399d83338b05-1",
+    "mode": "assisted",
+    "status": "completed",
+    "limits": {
+      "max_steps": 6,
+      "max_elapsed_ms": 120000,
+      "max_cost_units": 3000,
+      "max_consecutive_failures": 3
+    },
+    "usage": {
+      "steps": 3,
+      "elapsed_ms": 3588,
+      "cost_units": 1372,
+      "consecutive_failures": 0
+    },
+    "tool_calls": [
+      {
+        "tool_name": "list_projects",
+        "succeeded": true,
+        "elapsed_ms": 1,
+        "cost_units": 0,
+        "error_code": null,
+        "proposal_id": null,
+        "revision_id": null
+      }
+    ],
+    "authorized_job_ids": [],
+    "stop_reason": null,
+    "pending_items": [],
+    "started_at_ms": 1798845989655,
+    "updated_at_ms": 1798845993335
+  },
+  "final_text": "The project name is \"Agent Runtime Project\".",
+  "session_path": "E:\\projects\\autov\\target\\packaged-agent-ws\\.autov\\agent-runtime\\run-cli-agent.json"
+}
