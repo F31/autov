@@ -1,5 +1,6 @@
 # 13.3 共享前置 Preparation Plan 经真实 Worker/FFmpeg 执行（partial）
 
+> 状态说明（2027-01-01）：本文件是 13.3 子审计的历史记录；文中“尚未完成/不勾选”描述当时状态。最终 Base 验收与架构取舍见 [13.3 最终验收汇总](S1-2027-01-01-v096-prerequisite-13.3-final-acceptance.md)。
 ## 新增真实验证
 
 在 `apps/autov-app/tests/recipe_real_e2e.rs` 新增
