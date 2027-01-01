@@ -25,6 +25,13 @@ jobs:
         run: node tests/security/check-supply-chain.mjs --self-test
       - name: License and SBOM check
         run: node tests/security/check-supply-chain.mjs
+      - name: Desktop license and SBOM check
+        run: >-
+          node tests/security/check-supply-chain.mjs
+          --manifest-path apps/desktop/src-tauri/Cargo.toml
+          --sbom reports/sbom-desktop.cdx.json
+      - name: Component inventory check
+        run: node scripts/security/component-inventory.mjs --check
       - name: Install pinned cargo-audit
         run: cargo install --locked cargo-audit --version 0.23.0
       - name: Dependency vulnerability audit
