@@ -36,34 +36,104 @@ function Get-StageProcs {
         }
 }
 
+function Get-ProcessTreeSample {
+    param([int[]]$RootIds)
+    $snapshot = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+        Select-Object ProcessId, ParentProcessId, Name, WorkingSetSize, PrivatePageCount)
+    $byId = @{}
+    $children = @{}
+    foreach ($item in $snapshot) {
+        $processId = [int]$item.ProcessId
+        $parentId = [int]$item.ParentProcessId
+        $byId[$processId] = $item
+        if (-not $children.ContainsKey($parentId)) {
+            $children[$parentId] = @()
+        }
+        $children[$parentId] += $item
+    }
+    $seen = @{}
+    $queue = New-Object 'System.Collections.Generic.Queue[int]'
+    foreach ($rootId in $RootIds) {
+        if ($byId.ContainsKey($rootId) -and -not $seen.ContainsKey($rootId)) {
+            $seen[$rootId] = $true
+            $queue.Enqueue($rootId)
+        }
+    }
+    $sample = @()
+    while ($queue.Count -gt 0) {
+        $currentId = $queue.Dequeue()
+        $sample += $byId[$currentId]
+        if ($children.ContainsKey($currentId)) {
+            foreach ($child in @($children[$currentId])) {
+                $childId = [int]$child.ProcessId
+                if (-not $seen.ContainsKey($childId)) {
+                    $seen[$childId] = $true
+                    $queue.Enqueue($childId)
+                }
+            }
+        }
+    }
+    $sample
+}
+
 function Invoke-Measured {
     param([string]$Name, [string[]]$Arguments)
     $outFile = Join-Path $logs "$Name.out.txt"
     $errFile = Join-Path $logs "$Name.err.txt"
-    $peak = @{ cli = 0.0; cliPrivate = 0.0; host = 0.0; hostPrivate = 0.0; worker = 0.0; workerPrivate = 0.0 }
+    $peak = @{
+        cli = 0.0
+        cliPrivate = 0.0
+        host = 0.0
+        hostPrivate = 0.0
+        worker = 0.0
+        workerPrivate = 0.0
+        child = 0.0
+        childPrivate = 0.0
+        tree = 0.0
+        treePrivate = 0.0
+        observed = @{}
+    }
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     $process = Start-Process -FilePath $cli -ArgumentList $Arguments -PassThru `
         -RedirectStandardOutput $outFile -RedirectStandardError $errFile -WindowStyle Hidden
     $null = $process.Handle
     while (-not $process.HasExited) {
         try {
-            foreach ($candidate in @(Get-StageProcs)) {
-                $wsBytes = [double]$candidate.WorkingSet64
-                $privateBytes = [double]$candidate.PrivateMemorySize64
-                if ($candidate.Id -eq $process.Id) {
+            $rootIds = @([int]$process.Id)
+            foreach ($stageProcess in @(Get-StageProcs)) {
+                $rootIds += [int]$stageProcess.Id
+            }
+            $treeSample = @(Get-ProcessTreeSample -RootIds $rootIds)
+            $treeWsBytes = 0.0
+            $treePrivateBytes = 0.0
+            foreach ($candidate in $treeSample) {
+                $wsBytes = [double]$candidate.WorkingSetSize
+                $privateBytes = [double]$candidate.PrivatePageCount
+                $treeWsBytes += $wsBytes
+                $treePrivateBytes += $privateBytes
+                $processName = [string]$candidate.Name
+                if ($processName -ieq "autov.exe") {
                     if ($wsBytes -gt $peak.cli) { $peak.cli = $wsBytes }
                     if ($privateBytes -gt $peak.cliPrivate) { $peak.cliPrivate = $privateBytes }
-                } elseif ($candidate.ProcessName -eq "autov-worker") {
+                } elseif ($processName -ieq "autov-core-host.exe") {
+                    if ($wsBytes -gt $peak.host) { $peak.host = $wsBytes }
+                    if ($privateBytes -gt $peak.hostPrivate) { $peak.hostPrivate = $privateBytes }
+                } elseif ($processName -ieq "autov-worker.exe") {
                     if ($wsBytes -gt $peak.worker) { $peak.worker = $wsBytes }
                     if ($privateBytes -gt $peak.workerPrivate) { $peak.workerPrivate = $privateBytes }
                 } else {
-                    if ($wsBytes -gt $peak.host) { $peak.host = $wsBytes }
-                    if ($privateBytes -gt $peak.hostPrivate) { $peak.hostPrivate = $privateBytes }
+                    $peak.observed[$processName] = $true
+                    if ($processName -ine "conhost.exe") {
+                        if ($wsBytes -gt $peak.child) { $peak.child = $wsBytes }
+                        if ($privateBytes -gt $peak.childPrivate) { $peak.childPrivate = $privateBytes }
+                    }
                 }
             }
+            if ($treeWsBytes -gt $peak.tree) { $peak.tree = $treeWsBytes }
+            if ($treePrivateBytes -gt $peak.treePrivate) { $peak.treePrivate = $treePrivateBytes }
         } catch {
         }
-        Start-Sleep -Milliseconds 15
+        Start-Sleep -Milliseconds 5
     }
     $watch.Stop()
     $process.WaitForExit()
@@ -77,6 +147,11 @@ function Invoke-Measured {
         host_peak_private_mb = [math]::Round($peak.hostPrivate / 1MB, 2)
         worker_peak_ws_mb = [math]::Round($peak.worker / 1MB, 2)
         worker_peak_private_mb = [math]::Round($peak.workerPrivate / 1MB, 2)
+        child_peak_ws_mb = [math]::Round($peak.child / 1MB, 2)
+        child_peak_private_mb = [math]::Round($peak.childPrivate / 1MB, 2)
+        tree_peak_ws_mb = [math]::Round($peak.tree / 1MB, 2)
+        tree_peak_private_mb = [math]::Round($peak.treePrivate / 1MB, 2)
+        observed_descendants = @($peak.observed.Keys | Sort-Object)
         out_file = $outFile
     }
 }
@@ -244,3 +319,4 @@ $result = [pscustomobject]@{
 
 $result | ConvertTo-Json -Depth 8
 Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+exit 0
