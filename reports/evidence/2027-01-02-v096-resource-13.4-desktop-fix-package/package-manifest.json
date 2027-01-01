@@ -1,0 +1,108 @@
+{
+    "schema_version":  1,
+    "product":  "autov-base",
+    "version":  "0.1.0",
+    "target":  "x86_64-pc-windows-msvc",
+    "profile":  "release",
+    "git_commit":  "7952d02e72cb587e669508ae3382faae228bc702",
+    "git_tracked_dirty":  false,
+    "built_at_utc":  "2027-01-01T23:44:28Z",
+    "rustc":  "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo":  "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "binaries":  [
+                     "bin/autov.exe",
+                     "bin/autov-core-host.exe",
+                     "bin/autov-worker.exe",
+                     "bin/autov-approve.exe",
+                     "bin/autov-backup.exe",
+                     "bin/autov-reconcile.exe",
+                     "bin/autov-desktop.exe"
+                 ],
+    "files":  [
+                  {
+                      "path":  "bin/autov.exe",
+                      "size":  19136000,
+                      "sha256":  "55ce767c6fb5f3f31a0ad3aca7a68327fcd52a494f1703e6a1b44a14752423cd"
+                  },
+                  {
+                      "path":  "bin/autov-approve.exe",
+                      "size":  15839232,
+                      "sha256":  "83eca4364f69b52bc2ece391cf168009f6f87285b0141bd00062b6d0af276c81"
+                  },
+                  {
+                      "path":  "bin/autov-backup.exe",
+                      "size":  8840192,
+                      "sha256":  "c6c1985878c24828e553dbdf692347ef94611b93dd0ad7117bbd921a1959b428"
+                  },
+                  {
+                      "path":  "bin/autov-core-host.exe",
+                      "size":  27842560,
+                      "sha256":  "689ef633f92999af985136e743185cb9f7c5b4d33f2fa891f0da2190801e8ce8"
+                  },
+                  {
+                      "path":  "bin/autov-desktop.exe",
+                      "size":  28408832,
+                      "sha256":  "d94ea083f0c9936d31c415f45f7f4a9787722b59151913d1acbb8fba476f1183"
+                  },
+                  {
+                      "path":  "bin/autov-reconcile.exe",
+                      "size":  8727040,
+                      "sha256":  "d6ddf18d2860d5ac14c33d1d7965234ea8164201d543bbe6323298f7c9721b6b"
+                  },
+                  {
+                      "path":  "bin/autov-worker.exe",
+                      "size":  5722112,
+                      "sha256":  "11a02548356670dd31f5e48d13317b87cefd3207d8a76881218b82f64cff7bbb"
+                  },
+                  {
+                      "path":  "DEPLOYMENT.md",
+                      "size":  4552,
+                      "sha256":  "89fbb367235b93e15387ce51fd222aaa5f06ce1de23e23c172255ff17c0fe074"
+                  },
+                  {
+                      "path":  "desktop-cargo.lock",
+                      "size":  114688,
+                      "sha256":  "80268d57d0ee9c34bd32542698af7fe836e520d144b21e1ccedc94a189a6792c"
+                  },
+                  {
+                      "path":  "install.ps1",
+                      "size":  3224,
+                      "sha256":  "265c45e319731f47d72d8def10359a0a04bcae487ae4ab4d9bad59ffd11cb219"
+                  },
+                  {
+                      "path":  "LICENSE",
+                      "size":  11558,
+                      "sha256":  "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+                  },
+                  {
+                      "path":  "licenses/MPL-2.0.txt",
+                      "size":  16726,
+                      "sha256":  "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+                  },
+                  {
+                      "path":  "rollback.ps1",
+                      "size":  1457,
+                      "sha256":  "a0b29cc019ca5cabba5510f2e3c1cd43794b95b87e0c421b4d22d43d2b8a5aa9"
+                  },
+                  {
+                      "path":  "sbom.cdx.json",
+                      "size":  45129,
+                      "sha256":  "7917074f92e31945f0a42cfa06e26a0ac47deac4136872c1e540d72b43035da8"
+                  },
+                  {
+                      "path":  "sbom-desktop.cdx.json",
+                      "size":  127093,
+                      "sha256":  "faca5594b53161516e897f775e20028296272b546c9dc282a63dbd7979b0fa4d"
+                  },
+                  {
+                      "path":  "THIRD_PARTY_NOTICES.md",
+                      "size":  635170,
+                      "sha256":  "bf66379ca5cd0af7aae52fc40b920a7c4161cd2a40c2fa261374a5584b8183ef"
+                  },
+                  {
+                      "path":  "uninstall.ps1",
+                      "size":  1443,
+                      "sha256":  "50c4adff96c32d1fcb1c77e5227be855f38717b9871c63a0c4b3d62aa2f34210"
+                  }
+              ]
+}
