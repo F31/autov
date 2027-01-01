@@ -78,6 +78,8 @@ fn preview_font_specs(workspace: &Path) -> Vec<(String, PathBuf)> {
         ("Microsoft YaHei".to_owned(), fonts_dir.join("msyh.ttc")),
         ("Noto Sans SC".to_owned(), fonts_dir.join("NotoSansSC-VF.ttf")),
         ("Segoe UI".to_owned(), fonts_dir.join("segoeui.ttf")),
+        ("Segoe UI Emoji".to_owned(), fonts_dir.join("seguiemj.ttf")),
+        ("Segoe UI Symbol".to_owned(), fonts_dir.join("seguisym.ttf")),
         ("Arial".to_owned(), fonts_dir.join("arial.ttf")),
     ];
     let registry_path = std::env::var_os("AUTOV_FONT_REGISTRY")
@@ -205,5 +207,16 @@ mod tests {
         assert_eq!(specs.iter().filter(|(family, _)| family == "Custom").count(), 1);
         assert!(specs.iter().any(|(family, path)| family == "Builtin" && path == Path::new("builtin.ttf")));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn preview_font_specs_include_emoji_fallback_families() {
+        let specs = preview_font_specs(Path::new("."));
+        for family in ["Microsoft YaHei", "Segoe UI Emoji", "Segoe UI Symbol"] {
+            assert!(
+                specs.iter().any(|(name, _)| name == family),
+                "missing font family {family}"
+            );
+        }
     }
 }

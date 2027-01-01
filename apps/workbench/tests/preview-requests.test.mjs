@@ -49,6 +49,10 @@ test("preview request builders translate scene/layer intents to Host commands", 
   assert.equal(text.commands[0].layer.content.kind, "text");
   assert.equal(text.commands[0].layer.content.text, "Hello");
   assert.equal(text.commands[0].layer.content.font_size, 42);
+  assert.deepEqual(text.commands[0].layer.content.font_fallbacks, [
+    "Segoe UI Emoji",
+    "Segoe UI Symbol",
+  ]);
   const rect = requestAddRectLayer({
     ...common,
     sceneId: "scene-1",

@@ -21,7 +21,9 @@
 - 桌面会话未锁定；CUA 报告 accessibility/screenRecording 可用、systemInput 可用；
 - 通过 CUA 选择 `E:\projects\autov\target\release\autov-desktop.exe` 时，访问审批请求在无用户响应下超时，返回 `APP_ACCESS_TIMED_OUT`，未授权访问；用户要求继续后仅重试一次，第二次仍超时，之后按规则不再重试。
 
-按 CUA 规则，本轮没有绕过审批、没有用 shell/其他工具操作该桌面窗口；`autov-desktop.exe` 的窗口、WebView 无障碍树、真实截图和 blocking 交互均未取得。12.5 仍保持未完成。若后续继续，需要用户允许 CUA 访问 Autov 桌面，或由用户本人执行需要前台/系统输入的部分。
+按 CUA 规则，没有绕过 CUA 审批，也没有再次重试 CUA。2027-01-02 后续改用**非 CUA 的真实 WebView2 远程调试（CDP）**，在当前代码重建的 Tauri 窗口上取得真实 DOM/WebView AX 树/截图，并完成：创建项目、添加镜头与中文/emoji 文本层候选并采用、四视图导航版本不变、真实预览 Job（1920×1080 PNG）、手工 Revision 经 Host/CLI 本地生产 5s 1920×1080 30fps H.264 MP4。真实桌面测试发现并修复两个缺陷（FPS 摘要 `[object Object]`、emoji 缺字形 fallback）。
+
+仍未取得 CUA 点击/输入轨迹、真实中文 IME 组合输入、连续桌面录屏、完整 V096-T01–T08 正式 blocking、V093-T01/T02、E 类以及真实 M1 助手推理；Workbench 目前只做导出绑定，没有界面内 StartProduction 控件。12.5 仍保持未完成，见 [真实桌面 CDP 报告](S1-2027-01-02-v096-blocking-12.5-real-desktop-cdp.md)。若要继续 CUA 路径，仍需用户批准 CUA 访问 Autov 桌面，或由用户本人执行需要前台/系统输入的部分。
 
 ## 3. 真实用户任务测试（12.6）
 

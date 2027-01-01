@@ -1,5 +1,5 @@
 import { element } from "../dom.mjs";
-import { durationSeconds } from "../format.mjs";
+import { durationSeconds, formatFps } from "../format.mjs";
 import { sceneIssueSummary } from "../check-issue-index.mjs";
 import { layerDisplayLabel, sceneDisplayTitle } from "../presentation.mjs";
 
@@ -23,7 +23,7 @@ function appendBriefContext(panel, { document, copy, project, assets }) {
         copy("leftPane.briefFormat", {
           width: goal.target_width ?? "—",
           height: goal.target_height ?? "—",
-          fps: goal.target_fps ?? "—",
+          fps: formatFps(goal.target_fps) || "—",
         }),
       ),
     );

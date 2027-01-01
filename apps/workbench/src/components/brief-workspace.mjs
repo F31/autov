@@ -1,13 +1,12 @@
 import { element } from "../dom.mjs";
-import { durationSeconds } from "../format.mjs";
+import { durationSeconds, formatFps } from "../format.mjs";
 import { aspectRatioLabel } from "../presentation.mjs";
 
 function fallbackDraft(goal) {
-  const fps = goal?.target_fps;
   return {
     title: goal?.title ?? "",
     description: goal?.description ?? "",
-    fps: fps ? String(fps.den ? fps.num / fps.den : fps.num) : "",
+    fps: formatFps(goal?.target_fps),
     width: goal?.target_width != null ? String(goal.target_width) : "",
     height: goal?.target_height != null ? String(goal.target_height) : "",
     targetDuration: goal?.target_duration

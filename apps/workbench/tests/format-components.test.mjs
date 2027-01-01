@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { durationSeconds, transformSummary } from "../src/format.mjs";
+import {
+  durationSeconds,
+  formatFps,
+  transformSummary,
+} from "../src/format.mjs";
 import { createFilterBar } from "../src/components/filter-bar.mjs";
 import { renderHomePage } from "../src/pages/home-page.mjs";
 import { renderNewProjectForm } from "../src/components/new-project-form.mjs";
@@ -2719,6 +2723,53 @@ test("left workbench pane forwards draft and scene/layer creation intents", () =
   ]);
 });
 
+test("left workbench brief pane formats rational goal fps as a number", () => {
+  const document = { createElement: (tag) => new Button(tag) };
+  const parent = new Button("aside");
+  appendWorkbenchLeftPane(parent, {
+    document,
+    copy: (key, params) =>
+      key === "leftPane.briefFormat"
+        ? `${params.width} × ${params.height} · ${params.fps} fps`
+        : key,
+    markFocusable: () => {},
+    statusMessage: (_document, text) => text,
+    project: {
+      draftSummary: { draft_count: 0 },
+      goal: {
+        title: "Desktop CDP Evidence",
+        target_width: 1920,
+        target_height: 1080,
+        target_fps: { num: 30, den: 1 },
+        target_duration: { ticks: 5, timebase_num: 1, timebase_den: 1 },
+      },
+    },
+    drafts: [],
+    draftText: "",
+    saveState: "idle",
+    draftStale: false,
+    recoveredNotice: false,
+    scenes: [],
+    selection: { kind: "none" },
+    newLayerText: "",
+    attachedImage: null,
+    view: "brief",
+    onDraftInput: () => {},
+    onSaveDraft: () => {},
+    onDiscardRecovery: () => {},
+    onSelectScene: () => {},
+    onNewLayerText: () => {},
+    onAddScene: () => {},
+    onAddTextLayer: () => {},
+    onAddRectLayer: () => {},
+    onRemoveScene: () => {},
+    onAddImageLayer: () => {},
+  });
+  const texts = flattenNodes(parent).map((node) => node.textContent);
+  assert.ok(texts.includes("1920 × 1080 · 30 fps"));
+  assert.ok(!texts.some((text) => text.includes("[object Object]")));
+});
+
 test("workbench project bar renders project/revision state and forwards navigation intents", () => {
   const document = { createElement: (tag) => new Button(tag) };
   const calls = [];
@@ -5080,4 +5131,13 @@ test("stage canvas drags the selected overlay layer in canvas units and suppress
   assert.deepEqual(drags, [{ id: "layer-1", x: 20, y: 10 }]);
   fire("click", {});
   assert.equal(selected, null);
+});
+
+test("formatFps renders rational video fps without object placeholders", () => {
+  assert.equal(formatFps({ num: 30, den: 1 }), "30");
+  assert.equal(formatFps({ num: 30000, den: 1001 }), "29.97");
+  assert.equal(formatFps(24), "24");
+  assert.equal(formatFps("25"), "25");
+  assert.equal(formatFps(null), "");
+  assert.equal(formatFps({ num: 0, den: 1 }), "");
 });

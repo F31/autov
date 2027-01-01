@@ -160,7 +160,7 @@ export function requestAddTextLayer({
             kind: "text",
             text,
             font_family: "Microsoft YaHei",
-            font_fallbacks: [],
+            font_fallbacks: ["Segoe UI Emoji", "Segoe UI Symbol"],
             font_size: 42,
             color: { r: 237, g: 240, b: 246, a: 255 },
             max_width: null,

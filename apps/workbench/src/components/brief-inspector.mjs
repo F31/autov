@@ -1,5 +1,5 @@
 import { element } from "../dom.mjs";
-import { durationSeconds } from "../format.mjs";
+import { durationSeconds, formatFps } from "../format.mjs";
 
 function textOrNull(value) {
   const text = String(value ?? "").trim();
@@ -7,11 +7,7 @@ function textOrNull(value) {
 }
 
 function fpsOf(goal) {
-  const fps = goal?.target_fps;
-  if (!fps) return null;
-  const value = fps.den ? fps.num / fps.den : fps.num;
-  if (!Number.isFinite(value) || value <= 0) return null;
-  return String(Number(value.toFixed(3)));
+  return formatFps(goal?.target_fps) || null;
 }
 
 function summaryRow(
