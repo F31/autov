@@ -84,3 +84,18 @@
   Unlicense、0BSD、CC0-1.0、MIT-0 等许可所要求的第三方版权/许可文本
   （SBOM 仅记录许可表达式与包元数据）。需所有者/法务完成逐项评审，
   并决定发布物附带的完整第三方声明后，才可关闭 12.4 的许可评审项。
+
+## 2027-01-01 依赖治理更新
+
+- 当前 SBOM：根 **161** 个组件、桌面 **458** 个组件；上文 2026-12-31 的
+  169/469 为历史快照；
+- 当前第三方组件清单 **453** 项（根 155、桌面 451、仅根 2），
+  MPL-2.0 仍为 5 项（根 SBOM 不含这些 MPL-2.0 组件），
+  非 MPL 缺完整声明 448 项；
+- 桌面壳已关闭 Tauri `compression` 特性，移除 Tauri 侧 brotli 链；
+  `option-ext` 仍在运行期 `dirs` 链上，其余 4 个 MPL-2.0 组件仍在
+  构建/codegen 链上，5 项声明范围未变化；
+- Windows normal 第三方预算：根 89、桌面 248；重复版本白名单见
+  `docs/security/dependency-budget.json`；
+- 组件清单生成器：`scripts/security/component-inventory.mjs`；本轮依赖治理
+  未修改 `deployment/THIRD_PARTY_NOTICES.md`。
