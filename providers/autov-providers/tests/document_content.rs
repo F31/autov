@@ -496,6 +496,80 @@ fn pptx_external_entity_payload_is_not_resolved() {
 }
 
 #[test]
+fn local_import_office_security_fixtures_never_leak_macros_or_decrypt() {
+    use autov_contracts::capability::{FileSource, LocalImportRequest};
+    use autov_contracts::content::ContentHash;
+    use autov_contracts::ports::{CancelToken, LocalImportProvider};
+    use autov_providers::LocalFileImportProvider;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let provider = LocalFileImportProvider::new(None, None);
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "autov-office-security-import-{}-{stamp}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&root).expect("temp root");
+    let request =
+        |bytes: &[u8], path: &std::path::Path, destination: &std::path::Path| LocalImportRequest {
+            source: FileSource {
+                path: path.to_string_lossy().into_owned(),
+                content_hash: ContentHash::from_bytes(bytes),
+                byte_len: bytes.len() as u64,
+            },
+            destination_dir: destination.to_string_lossy().into_owned(),
+            max_bytes: bytes.len() as u64,
+            purpose: autov_contracts::capability::SourceFetchPurpose::ImportForEditing,
+            access_right_confirmed: true,
+            use_right_confirmed: true,
+            declarant: "fixture".to_owned(),
+            acquired_at_ms: Some(1),
+            dataset: None,
+        };
+    for (kind, name) in [
+        (DocumentContentKind::Docx, "docm_executable_macro.docm"),
+        (DocumentContentKind::Pptx, "pptm_executable_macro.pptm"),
+    ] {
+        let bytes = office_security_fixture(name);
+        let source_path = root.join(name);
+        std::fs::write(&source_path, &bytes).expect("write Office fixture copy");
+        let destination = root.join(format!("out-{name}"));
+        let result = provider
+            .import_local(
+                &request(&bytes, &source_path, &destination),
+                &CancelToken::default(),
+            )
+            .expect("macro-enabled document import");
+        assert_eq!(result.media_type, kind.media_type());
+        let report = result
+            .format_report
+            .document_content_report
+            .expect("document content report");
+        let serialized = serde_json::to_string(&report).expect("serialize report");
+        assert!(!serialized.contains(OFFICE_SECURITY_MACRO_MARKER));
+    }
+    let encrypted_name = "pptx_encrypted_password.pptx";
+    let encrypted_bytes = office_security_fixture(encrypted_name);
+    let encrypted_path = root.join(encrypted_name);
+    std::fs::write(&encrypted_path, &encrypted_bytes).expect("write encrypted fixture copy");
+    let error = provider
+        .import_local(
+            &request(
+                &encrypted_bytes,
+                &encrypted_path,
+                &root.join("out-encrypted"),
+            ),
+            &CancelToken::default(),
+        )
+        .expect_err("encrypted Office import must be rejected");
+    assert!(!error.message.trim().is_empty());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn executable_macro_office_fixtures_ignore_vba_payload() {
     for (kind, name) in [
         (DocumentContentKind::Docx, "docm_executable_macro.docm"),
