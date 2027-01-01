@@ -423,6 +423,26 @@ fn pptx_resource_limit_samples_are_rejected_before_parsing() {
 }
 
 #[test]
+fn macro_enabled_pptm_fixture_ignores_vba_payload() {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../experiments/g03_docs/fixtures/pptm_macro_indicator.pptm");
+    let bytes = std::fs::read(&path).expect("read macro-enabled PPTM fixture");
+    assert!(
+        bytes.starts_with(b"PK"),
+        "PPTM must be an OOXML ZIP package"
+    );
+    let report = extract_document_content(DocumentContentKind::Pptx, &bytes)
+        .expect("extract macro-enabled PPTM text");
+    assert_content_report(&report);
+    assert_eq!(report.source_kind, DocumentContentKind::Pptx);
+    let serialized = serde_json::to_string(&report).expect("serialize PPTM report");
+    assert!(
+        !serialized.contains("G03 SYNTHETIC NON-EXECUTABLE VBA PROJECT PLACEHOLDER"),
+        "VBA payload bytes must not leak into the extracted report"
+    );
+}
+
+#[test]
 fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     use autov_providers::document_content::{
         detect_document_content_kind, DocumentContentExtractor,
