@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e)",
+  "harness": {
+    "kind": "local loopback OpenAI-compatible delayed endpoint used only to force a late-response window; it is a deterministic fixture, not a real LLM",
+    "endpoint": "http://127.0.0.1:8151/v1",
+    "model_configured_in_ui": "delayed-local-test",
+    "delay_ms": 6000,
+    "suggestion_text": "（晚到模型建议）大家好，映序 🎬",
+    "fixture": "race-delayed-loopback-fixture.mjs",
+    "log": "race-delayed-loopback.log",
+    "requests_received": 2,
+    "requests_responded": 2
+  },
+  "project_a": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "head_revision_id": "rev-fab782828b74-3",
+    "head_revision_number": 3
+  },
+  "project_b": {
+    "project_id": "project-1798847626673",
+    "name": "Desktop CDP Race B",
+    "head_revision_id": "rev-093e18f4f1dc-1",
+    "head_revision_number": 1,
+    "created_via": "real desktop projects page form"
+  },
+  "scenario_a_edit_before_return": {
+    "initial_source": "你好，映序 🎬",
+    "user_edit": "你好，映序 🎬（用户改稿）",
+    "request_received_at": "2027-01-01T23:54:43.435Z",
+    "edit_observed_at": "2027-01-01T23:54:44.451Z",
+    "model_responded_at": "2027-01-01T23:54:49.446Z",
+    "edit_before_response": true,
+    "pending_shown_before_edit": true,
+    "suggestion_block_after_return": false,
+    "error_after_return": "原选中的文本、目标或版本已变化，此建议已失效，请重新生成。",
+    "candidate_text_after_return": "你好，映序 🎬（用户改稿）",
+    "revision_after_return": "rev-fab782828b74-3",
+    "stale_suggestion_absent_from_dom": true,
+    "screenshot": "race-a-edit-before-return.png"
+  },
+  "scenario_b_project_switch_before_return": {
+    "request_received_at": "2027-01-01T23:55:11.417Z",
+    "model_responded_at": "2027-01-01T23:55:17.428Z",
+    "response_observed_at": "2027-01-01T23:55:17.538Z",
+    "switched_before_response": true,
+    "active_project_when_response_arrived": "Desktop CDP Race B",
+    "project_b_revision_when_response_arrived": "rev-093e18f4f1dc-1",
+    "project_b_poll_interval_ms": 150,
+    "project_b_leak_violations": 0,
+    "project_b_suggestion_block_present": false,
+    "project_a_revision_after_returning": "rev-fab782828b74-3",
+    "project_a_suggestion_block_after_return": false,
+    "project_a_stale_suggestion_absent_from_dom": true,
+    "previous_candidate_draft_persisted_after_project_switch": false,
+    "screenshots": [
+      "race-b-switched-before-return.png",
+      "race-b-returned-project-a.png"
+    ]
+  },
+  "host_project_heads_after_test": {
+    "checked_via": "packaged CLI project list against running desktop Core Host",
+    "artifact": "race-projects-after.json"
+  },
+  "notes": [
+    "Both scenarios exercised the real desktop WebView DOM, real Tauri host_request bridge, and the real Core Host; only the model endpoint was a delayed local fixture.",
+    "Scenario A proves the pending suggestion becomes stale after the source text is edited and is not shown or applied; scenario B proves the late response is dropped after a project switch and does not leak into either project.",
+    "Real-model suggestion generation, adopt-as-candidate without writeback and zero new inference after disabling AI were covered earlier with real Qwen2.5-1.5B (see ai-assistant-evidence.json).",
+    "This evidence does not replace CUA input trajectory, real Chinese IME, continuous desktop recording, or the production Agent Runtime/M1 tool loop."
+  ],
+  "evidence": [
+    "race-late-suggestion-evidence.json",
+    "race-a-edit-before-return.png",
+    "race-b-switched-before-return.png",
+    "race-b-returned-project-a.png",
+    "race-ai-endpoint-configured.png",
+    "race-delayed-loopback.log",
+    "race-delayed-loopback-fixture.mjs",
+    "race-projects-after.json"
+  ]
+}

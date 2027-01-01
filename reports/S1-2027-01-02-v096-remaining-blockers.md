@@ -21,9 +21,9 @@
 - 桌面会话未锁定；CUA 报告 accessibility/screenRecording 可用、systemInput 可用；
 - 通过 CUA 选择 `E:\projects\autov\target\release\autov-desktop.exe` 时，访问审批请求在无用户响应下超时，返回 `APP_ACCESS_TIMED_OUT`，未授权访问；用户要求继续后仅重试一次，第二次仍超时，之后按规则不再重试。
 
-按 CUA 规则，没有绕过 CUA 审批，也没有再次重试 CUA。2027-01-02 后续改用**非 CUA 的真实 WebView2 远程调试（CDP）**，在当前代码重建的 Tauri 窗口上取得真实 DOM/WebView AX 树/截图，并完成：创建项目、添加镜头与中文/emoji 文本层候选并采用、四视图导航版本不变、真实预览 Job（1920×1080 PNG）、手工 Revision 经 Host/CLI 本地生产 5s 1920×1080 30fps H.264 MP4。真实桌面测试发现并修复两个缺陷（FPS 摘要 `[object Object]`、emoji 缺字形 fallback）。随后在真实设置页启用本地 Qwen，选中文本生成“大家好，映序 🎬”建议，采用为候选文本不改 v3；关闭 AI 后助手按钮消失、模型请求计数 3→3。
+按 CUA 规则，没有绕过 CUA 审批，也没有再次重试 CUA。2027-01-02 后续改用**非 CUA 的真实 WebView2 远程调试（CDP）**，在当前代码重建的 Tauri 窗口上取得真实 DOM/WebView AX 树/截图，并完成：创建项目、添加镜头与中文/emoji 文本层候选并采用、四视图导航版本不变、真实预览 Job（1920×1080 PNG）、手工 Revision 经 Host/CLI 本地生产 5s 1920×1080 30fps H.264 MP4。真实桌面测试发现并修复两个缺陷（FPS 摘要 `[object Object]`、emoji 缺字形 fallback）。随后在真实设置页启用本地 Qwen，选中文本生成“大家好，映序 🎬”建议，采用为候选文本不改 v3；关闭 AI 后助手按钮消失、模型请求计数 3→3。另用真实设置页指向延迟 loopback 夹具（6000ms，确定性夹具而非真实模型）验证：请求在途时改稿→晚到后显示“原选中的文本、目标或版本已变化”且无建议块、改稿与 v3 保持；请求在途时切到另一项目→响应到达期间 150ms 轮询无泄露、两项目 Revision 不变、切回后无旧建议。
 
-仍未取得 CUA 点击/输入轨迹、真实中文 IME 组合输入、连续桌面录屏、完整 V096-T01–T08 正式 blocking、V093-T01/T02、E 类、生产 Agent Runtime/M1 Recipe 工具循环助手以及返回前改稿/换项目的真实晚到竞态；Workbench 目前只做导出绑定，没有界面内 StartProduction 控件。12.5 仍保持未完成，见 [真实桌面 CDP 报告](S1-2027-01-02-v096-blocking-12.5-real-desktop-cdp.md)。若要继续 CUA 路径，仍需用户批准 CUA 访问 Autov 桌面，或由用户本人执行需要前台/系统输入的部分。
+仍未取得 CUA 点击/输入轨迹、真实中文 IME 组合输入、连续桌面录屏、完整 V096-T01–T08 正式 blocking、V093-T01/T02、E 类、生产 Agent Runtime/M1 Recipe 工具循环助手以及真实模型的高延迟分布；Workbench 目前只做导出绑定，没有界面内 StartProduction 控件。12.5 仍保持未完成，见 [真实桌面 CDP 报告](S1-2027-01-02-v096-blocking-12.5-real-desktop-cdp.md)。若要继续 CUA 路径，仍需用户批准 CUA 访问 Autov 桌面，或由用户本人执行需要前台/系统输入的部分。
 
 ## 3. 真实用户任务测试（12.6）
 
