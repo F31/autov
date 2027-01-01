@@ -1,3 +1,6 @@
+use autov_app::agent_runtime::{
+    run_agent_loop, AgentRuntimeConfig, DEFAULT_AGENT_CONTEXT_TOKENS, DEFAULT_AGENT_TIMEOUT_MS,
+};
 use autov_app::files::font_resource;
 use autov_app::host_connect::connect_or_start;
 use autov_contracts::agent_run::{AgentRunLimits, AgentRunMode, AgentRunRecord};
@@ -18,6 +21,7 @@ use autov_contracts::content_library::{
 };
 use autov_contracts::draft::{DraftKind, DraftTarget, SaveDraftRequest};
 use autov_contracts::editor::{EditorSelection, EditorView, SaveResumePositionRequest};
+use autov_contracts::error::{CoreError, ErrorCode};
 use autov_contracts::export_binding::{ConfirmExportRequest, PrepareExportRequest};
 use autov_contracts::ids::{
     AssetId, DraftId, JobId, KnowledgeEntryId, NamedVersionId, PackId, PlanId, ProjectId,
@@ -108,6 +112,14 @@ const VALUE_FLAGS: &[&str] = &[
     "--max-cost-units",
     "--max-consecutive-failures",
     "--authorized-job",
+    "--endpoint",
+    "--model",
+    "--session",
+    "--prompt",
+    "--allow-tool",
+    "--max-tokens",
+    "--temperature",
+    "--context-tokens",
 ];
 const BOOL_FLAGS: &[&str] = &[
     "--no-wait",
@@ -117,6 +129,8 @@ const BOOL_FLAGS: &[&str] = &[
     "--disabled",
     "--help",
     "-h",
+    "--resume",
+    "--force-initial-tool",
 ];
 const DEFAULT_WAIT_TIMEOUT_MS: u64 = 300_000;
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
@@ -390,7 +404,76 @@ fn execute_agent_run(
             })?;
             print_response(response)
         }
-        _ => Err("usage: autov agent-run create|get|list|interrupt|resume|cancel <options>".into()),
+        Some("run") => {
+            let run_id = parsed.required("--run")?.to_owned();
+            let endpoint = parsed.required("--endpoint")?.to_owned();
+            let model = parsed.required("--model")?.to_owned();
+            let workspace = match parsed.single("--workspace")? {
+                Some(path) => PathBuf::from(path),
+                None => match std::env::var_os("AUTOV_WORKSPACE") {
+                    Some(path) => PathBuf::from(path),
+                    None => std::env::current_dir()?,
+                },
+            };
+            let session_path = match parsed.single("--session")? {
+                Some(path) => PathBuf::from(path),
+                None => workspace
+                    .join(".autov")
+                    .join("agent-runtime")
+                    .join(format!("{run_id}.json")),
+            };
+            let allow_tools = parsed.values("--allow-tool");
+            let mut config = AgentRuntimeConfig::new(endpoint, model, session_path);
+            if !allow_tools.is_empty() {
+                config.allowed_tools = Some(allow_tools.to_vec());
+            }
+            config.force_initial_tool_call = parsed.flag("--force-initial-tool");
+            config.max_response_tokens =
+                match parsed.single("--max-tokens")? {
+                    Some(value) => Some(value.parse::<u32>().map_err(|_| {
+                        format!("--max-tokens must be a positive integer: {value}")
+                    })?),
+                    None => None,
+                };
+            config.temperature = match parsed.single("--temperature")? {
+                Some(value) => Some(
+                    value
+                        .parse::<f32>()
+                        .map_err(|_| format!("--temperature must be a number: {value}"))?,
+                ),
+                None => Some(0.0),
+            };
+            config.context_token_budget = match parsed.single("--context-tokens")? {
+                Some(value) => value
+                    .parse::<u32>()
+                    .map_err(|_| format!("--context-tokens must be a positive integer: {value}"))?,
+                None => DEFAULT_AGENT_CONTEXT_TOKENS,
+            };
+            config.actor_id = parsed.single("--actor")?.map(str::to_owned);
+            config.timeout_ms = match parsed.single("--timeout-ms")? {
+                Some(value) => value
+                    .parse::<u64>()
+                    .map_err(|_| format!("--timeout-ms must be a positive integer: {value}"))?,
+                None => DEFAULT_AGENT_TIMEOUT_MS,
+            };
+            config.resume = parsed.flag("--resume");
+            let prompt = parsed.single("--prompt")?;
+            let host_client = client;
+            let mut host = |request: HostRequest| {
+                host_client.request(&request).map_err(|error| {
+                    CoreError::new(
+                        ErrorCode::Internal,
+                        format!("host transport error while running agent: {error}"),
+                    )
+                })
+            };
+            let outcome = run_agent_loop(&mut host, &run_id, prompt, &config)?;
+            println!("{}", serde_json::to_string_pretty(&outcome)?);
+            Ok(ExitCode::SUCCESS)
+        }
+        _ => Err(
+            "usage: autov agent-run create|get|list|run|interrupt|resume|cancel <options>".into(),
+        ),
     }
 }
 
@@ -1971,6 +2054,7 @@ fn print_help() {
            observation artifacts --job <job-id> [--actor <actor>] [--project <project-id>] [--max-evidence-refs <n>]\n\
            observation detail --kind <job|acceptance|import|execution|preview|issues|artifacts> --subject <subject-id> [--revision <revision-id>] [--scope <...> ...] [--actor <actor>] [--project <project-id>]\n\
            agent-run create --project <id> --revision <revision-id> --mode manual|assisted|automatic --max-steps <n> --max-elapsed-ms <n> --max-cost-units <n> --max-consecutive-failures <n> [--run <run-id>] [--authorized-job <job-id> ...]\n\
+           agent-run run --run <run-id> --endpoint http://localhost:<port>/v1 --model <model> --prompt <text> [--allow-tool <name> ...] [--session <path>] [--resume] [--force-initial-tool] [--max-tokens <n>] [--temperature <n>] [--context-tokens <n>] [--actor <id>]\n\
            agent-run get|interrupt|resume|cancel --run <run-id>\n\
            agent-run list --project <id>\n\
            preference list [--actor <actor>]\n\
@@ -2292,5 +2376,54 @@ mod tests {
         .expect("agent run list args should parse");
         assert_eq!(list.positional(1), Some("list"));
         assert_eq!(list.required("--project").unwrap(), "project-agent");
+    }
+
+    #[test]
+    fn agent_run_cli_parses_runtime_options() {
+        let parsed = parse(
+            [
+                "agent-run",
+                "run",
+                "--run",
+                "run-cli-3",
+                "--endpoint",
+                "http://127.0.0.1:8080/v1",
+                "--model",
+                "qwen2.5-1.5b-instruct",
+                "--prompt",
+                "List projects",
+                "--allow-tool",
+                "list_projects",
+                "--allow-tool",
+                "get_job",
+                "--session",
+                "target/agent-session.json",
+                "--resume",
+                "--force-initial-tool",
+                "--max-tokens",
+                "64",
+                "--temperature",
+                "0.0",
+                "--context-tokens",
+                "512",
+                "--actor",
+                "agent-test",
+            ]
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
+        )
+        .expect("agent run runtime args should parse");
+        assert_eq!(parsed.positional(0), Some("agent-run"));
+        assert_eq!(parsed.positional(1), Some("run"));
+        assert_eq!(
+            parsed.required("--endpoint").unwrap(),
+            "http://127.0.0.1:8080/v1"
+        );
+        assert_eq!(parsed.values("--allow-tool"), ["list_projects", "get_job"]);
+        assert!(parsed.flag("--resume"));
+        assert!(parsed.flag("--force-initial-tool"));
+        assert_eq!(parsed.single("--max-tokens").unwrap(), Some("64"));
+        assert_eq!(parsed.single("--context-tokens").unwrap(), Some("512"));
     }
 }

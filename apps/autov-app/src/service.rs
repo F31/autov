@@ -18,6 +18,7 @@ use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
 use autov_contracts::ids::{GrantId, JobId, WorkspaceId};
 use autov_contracts::job::{CancelOutcome, JobState};
+use autov_contracts::mcp::McpToolCall;
 use autov_contracts::policy::{ApprovalGrant, ApprovalOrigin, GrantIssueRequest};
 use autov_contracts::ports::{AttemptContext, BlobStore, CancelToken, Providers};
 use autov_contracts::worker::WORKER_HEARTBEAT_STALE_MS;
@@ -374,7 +375,17 @@ impl HostService {
                 .with_stage("host.approval"),
             );
         }
-        match self.dispatch(request) {
+        // Agent tools are dispatched by the dedicated handler and may call
+        // `dispatch` for the authorized inner request. Keeping the outer
+        // envelope out of the large dispatch frame avoids a deep debug-build
+        // stack when the agent tool itself is handled on a host worker.
+        let response = match request {
+            HostRequest::InvokeAgentTool { run_id, call } => {
+                self.handle_invoke_agent_tool(run_id, call)
+            }
+            request => self.dispatch(request),
+        };
+        match response {
             Ok(response) => response,
             Err(error) => HostResponse::Error(error),
         }
@@ -394,8 +405,164 @@ impl HostService {
         normalize(client) == normalize(trusted)
     }
 
+    fn handle_invoke_agent_tool(
+        &self,
+        run_id: String,
+        call: McpToolCall,
+    ) -> CoreResult<HostResponse> {
+        let tool_name = call.name.clone();
+        let request = {
+            let mut uow = self.open_uow()?;
+            match autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
+                &mut uow, &run_id, &call,
+            ) {
+                Ok(request) => request,
+                Err(error) if error.code == ErrorCode::AuthorizationRequired => {
+                    let now = SystemClock.now_ms();
+                    let mut run = autov_core::agent_run::get_agent_run(&mut uow, &run_id)?
+                        .ok_or_else(|| {
+                            CoreError::not_found(format!("agent run {run_id} was not found"))
+                        })?;
+                    if run.status == autov_contracts::agent_run::AgentRunStatus::Running {
+                        run.stop_for_pending(
+                            autov_contracts::agent_run::AgentRunStopReason::PermissionDenied,
+                            vec![
+                                autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                                    tool_name: tool_name.clone(),
+                                },
+                            ],
+                            now,
+                        )?;
+                        let run = autov_core::agent_run::update_agent_run(&mut uow, &run)?;
+                        return Ok(HostResponse::AgentToolCall(
+                            autov_contracts::agent_run::AgentToolCallOutcome {
+                                response: Box::new(HostResponse::Error(error)),
+                                run,
+                            },
+                        ));
+                    }
+                    return Err(error);
+                }
+                Err(error) => return Err(error),
+            }
+        };
+        let started = SystemClock.now_ms();
+        let outcome = self.dispatch(request);
+        let finished = SystemClock.now_ms();
+        let succeeded = matches!(
+            &outcome,
+            Ok(response) if !matches!(response, HostResponse::Error(_))
+        );
+        let error_code = match &outcome {
+            Err(error) => Some(error.code.as_str().to_owned()),
+            Ok(HostResponse::Error(error)) => Some(error.code.as_str().to_owned()),
+            _ => None,
+        };
+        let (proposal_id, revision_id) = match &outcome {
+            Ok(HostResponse::ProposalPreview(result)) => (Some(result.proposal_id.clone()), None),
+            Ok(HostResponse::ProposalAdopted(result)) => (
+                Some(result.proposal.proposal_id.clone()),
+                result
+                    .revision
+                    .as_ref()
+                    .map(|revision| revision.revision_id.clone()),
+            ),
+            Ok(HostResponse::RecipeProposalPreview(result)) => {
+                (Some(result.proposal.proposal_id.clone()), None)
+            }
+            Ok(HostResponse::RecipePlan(outcome)) => (
+                outcome
+                    .proposal
+                    .as_ref()
+                    .map(|preview| preview.proposal.proposal_id.clone()),
+                None,
+            ),
+            Ok(HostResponse::CommandsApplied(result))
+            | Ok(HostResponse::CommandsUndone(result)) => (None, Some(result.revision_id.clone())),
+            _ => (None, None),
+        };
+        let elapsed_delta_ms = u64::try_from(finished.saturating_sub(started).max(0)).unwrap_or(0);
+        let authorization_required =
+            error_code.as_deref() == Some(ErrorCode::AuthorizationRequired.as_str());
+        let mut run = {
+            let mut uow = self.open_uow()?;
+            autov_core::agent_run::record_agent_run_step(
+                &mut uow,
+                &autov_contracts::agent_run::AgentRunStepRequest {
+                    run_id,
+                    succeeded,
+                    elapsed_delta_ms,
+                    cost_delta_units: 0,
+                },
+                finished,
+            )?
+        };
+        if authorization_required
+            && run.status == autov_contracts::agent_run::AgentRunStatus::Running
+        {
+            run.stop_for_pending(
+                autov_contracts::agent_run::AgentRunStopReason::PermissionDenied,
+                vec![
+                    autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                        tool_name: tool_name.clone(),
+                    },
+                ],
+                finished,
+            )?;
+        }
+        if run.status == autov_contracts::agent_run::AgentRunStatus::Stopped {
+            let mut pending = Vec::new();
+            if authorization_required {
+                pending.push(
+                    autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
+                        tool_name: tool_name.clone(),
+                    },
+                );
+            }
+            if let Some(proposal_id) = &proposal_id {
+                pending.push(
+                    autov_contracts::agent_run::AgentRunPendingItem::ProposalAdoption {
+                        proposal_id: proposal_id.clone(),
+                    },
+                );
+            }
+            if !pending.is_empty() {
+                run.attach_pending_items(pending, finished)?;
+            }
+        }
+        run.tool_calls
+            .push(autov_contracts::agent_run::AgentRunToolCallAudit {
+                tool_name,
+                succeeded,
+                elapsed_ms: elapsed_delta_ms,
+                cost_units: 0,
+                error_code,
+                proposal_id,
+                revision_id,
+            });
+        let run = {
+            let mut uow = self.open_uow()?;
+            autov_core::agent_run::update_agent_run(&mut uow, &run)?
+        };
+        let response = match outcome {
+            Ok(response) => response,
+            Err(error) if authorization_required => HostResponse::Error(error),
+            Err(error) => return Err(error),
+        };
+        Ok(HostResponse::AgentToolCall(
+            autov_contracts::agent_run::AgentToolCallOutcome {
+                response: Box::new(response),
+                run,
+            },
+        ))
+    }
+
     fn dispatch(&self, request: HostRequest) -> CoreResult<HostResponse> {
         match request {
+            HostRequest::InvokeAgentTool { .. } => Err(CoreError::new(
+                ErrorCode::Internal,
+                "InvokeAgentTool must be dispatched through the host boundary",
+            )),
             HostRequest::Info => Ok(HostResponse::Info(self.host_info())),
             HostRequest::ProjectCreate(request) => {
                 if request.workspace_id != self.workspace_id {
@@ -439,9 +606,8 @@ impl HostService {
                     ));
                 }
                 let mut uow = self.open_uow()?;
-                Ok(HostResponse::ProjectCards(
-                    project_cards::list_project_cards(&mut uow, &request)?,
-                ))
+                let cards = project_cards::list_project_cards(&mut uow, &request)?;
+                Ok(HostResponse::ProjectCards(cards))
             }
             HostRequest::ResumeProject(request) => {
                 if request.workspace_id != self.workspace_id {
@@ -1536,160 +1702,6 @@ impl HostService {
                         &request,
                         SystemClock.now_ms(),
                     )?,
-                ))
-            }
-            HostRequest::InvokeAgentTool { run_id, call } => {
-                let tool_name = call.name.clone();
-                let request = {
-                    let mut uow = self.open_uow()?;
-                    match autov_core::tool_gateway::reload_and_authorize_agent_tool_call(
-                        &mut uow, &run_id, &call,
-                    ) {
-                        Ok(request) => request,
-                        Err(error) if error.code == ErrorCode::AuthorizationRequired => {
-                            let now = SystemClock.now_ms();
-                            let mut run = autov_core::agent_run::get_agent_run(&mut uow, &run_id)?
-                                .ok_or_else(|| {
-                                    CoreError::not_found(format!(
-                                        "agent run {run_id} was not found"
-                                    ))
-                                })?;
-                            if run.status == autov_contracts::agent_run::AgentRunStatus::Running {
-                                run.stop_for_pending(
-                                    autov_contracts::agent_run::AgentRunStopReason::PermissionDenied,
-                                    vec![
-                                        autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
-                                            tool_name: tool_name.clone(),
-                                        },
-                                    ],
-                                    now,
-                                )?;
-                                let run = autov_core::agent_run::update_agent_run(&mut uow, &run)?;
-                                return Ok(HostResponse::AgentToolCall(
-                                    autov_contracts::agent_run::AgentToolCallOutcome {
-                                        response: Box::new(HostResponse::Error(error)),
-                                        run,
-                                    },
-                                ));
-                            }
-                            return Err(error);
-                        }
-                        Err(error) => return Err(error),
-                    }
-                };
-                let started = SystemClock.now_ms();
-                let outcome = self.dispatch(request);
-                let finished = SystemClock.now_ms();
-                let succeeded = matches!(
-                    &outcome,
-                    Ok(response) if !matches!(response, HostResponse::Error(_))
-                );
-                let error_code = match &outcome {
-                    Err(error) => Some(error.code.as_str().to_owned()),
-                    Ok(HostResponse::Error(error)) => Some(error.code.as_str().to_owned()),
-                    _ => None,
-                };
-                let (proposal_id, revision_id) = match &outcome {
-                    Ok(HostResponse::ProposalPreview(result)) => {
-                        (Some(result.proposal_id.clone()), None)
-                    }
-                    Ok(HostResponse::ProposalAdopted(result)) => (
-                        Some(result.proposal.proposal_id.clone()),
-                        result
-                            .revision
-                            .as_ref()
-                            .map(|revision| revision.revision_id.clone()),
-                    ),
-                    Ok(HostResponse::RecipeProposalPreview(result)) => {
-                        (Some(result.proposal.proposal_id.clone()), None)
-                    }
-                    Ok(HostResponse::RecipePlan(outcome)) => (
-                        outcome
-                            .proposal
-                            .as_ref()
-                            .map(|preview| preview.proposal.proposal_id.clone()),
-                        None,
-                    ),
-                    Ok(HostResponse::CommandsApplied(result))
-                    | Ok(HostResponse::CommandsUndone(result)) => {
-                        (None, Some(result.revision_id.clone()))
-                    }
-                    _ => (None, None),
-                };
-                let elapsed_delta_ms =
-                    u64::try_from(finished.saturating_sub(started).max(0)).unwrap_or(0);
-                let authorization_required =
-                    error_code.as_deref() == Some(ErrorCode::AuthorizationRequired.as_str());
-                let mut run = {
-                    let mut uow = self.open_uow()?;
-                    autov_core::agent_run::record_agent_run_step(
-                        &mut uow,
-                        &autov_contracts::agent_run::AgentRunStepRequest {
-                            run_id,
-                            succeeded,
-                            elapsed_delta_ms,
-                            cost_delta_units: 0,
-                        },
-                        finished,
-                    )?
-                };
-                if authorization_required
-                    && run.status == autov_contracts::agent_run::AgentRunStatus::Running
-                {
-                    run.stop_for_pending(
-                        autov_contracts::agent_run::AgentRunStopReason::PermissionDenied,
-                        vec![
-                            autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
-                                tool_name: tool_name.clone(),
-                            },
-                        ],
-                        finished,
-                    )?;
-                }
-                if run.status == autov_contracts::agent_run::AgentRunStatus::Stopped {
-                    let mut pending = Vec::new();
-                    if authorization_required {
-                        pending.push(
-                            autov_contracts::agent_run::AgentRunPendingItem::AuthorizationRequired {
-                                tool_name: tool_name.clone(),
-                            },
-                        );
-                    }
-                    if let Some(proposal_id) = &proposal_id {
-                        pending.push(
-                            autov_contracts::agent_run::AgentRunPendingItem::ProposalAdoption {
-                                proposal_id: proposal_id.clone(),
-                            },
-                        );
-                    }
-                    if !pending.is_empty() {
-                        run.attach_pending_items(pending, finished)?;
-                    }
-                }
-                run.tool_calls
-                    .push(autov_contracts::agent_run::AgentRunToolCallAudit {
-                        tool_name,
-                        succeeded,
-                        elapsed_ms: elapsed_delta_ms,
-                        cost_units: 0,
-                        error_code,
-                        proposal_id,
-                        revision_id,
-                    });
-                let run = {
-                    let mut uow = self.open_uow()?;
-                    autov_core::agent_run::update_agent_run(&mut uow, &run)?
-                };
-                let response = match outcome {
-                    Ok(response) => response,
-                    Err(error) if authorization_required => HostResponse::Error(error),
-                    Err(error) => return Err(error),
-                };
-                Ok(HostResponse::AgentToolCall(
-                    autov_contracts::agent_run::AgentToolCallOutcome {
-                        response: Box::new(response),
-                        run,
-                    },
                 ))
             }
             HostRequest::ListProjectAgentRuns { project_id } => {

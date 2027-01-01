@@ -1,5 +1,6 @@
 //! Core Host and CLI wiring. Business rules live in `autov-core`.
 
+pub mod agent_runtime;
 pub mod clock;
 pub mod export;
 pub mod files;

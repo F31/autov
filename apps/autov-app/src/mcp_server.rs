@@ -133,6 +133,10 @@ fn dispatch(host: &dyn McpHostHandler, request: &JsonRpcRequest) -> Result<Value
     }
 }
 
+pub fn mcp_tool_input_schema(name: &str) -> Value {
+    tool_input_schema(name)
+}
+
 fn tool_input_schema(name: &str) -> Value {
     match name {
         "list_projects" => json!({

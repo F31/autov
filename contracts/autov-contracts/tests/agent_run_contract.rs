@@ -164,3 +164,29 @@ fn agent_run_safe_stop_records_bounded_pending_items() {
         "older persisted runs decode without pending items"
     );
 }
+
+#[test]
+fn agent_run_completes_only_from_running_and_preserves_usage() {
+    let mut record = run(limits(), vec!["job-authorized-1"]);
+    record.record_step(true, 25, 7, 1_001).expect("step");
+    record.complete(1_002).expect("complete");
+    assert_eq!(record.status, AgentRunStatus::Completed);
+    assert_eq!(record.stop_reason, None);
+    assert_eq!(record.usage.steps, 1);
+    assert_eq!(record.usage.elapsed_ms, 25);
+    assert_eq!(record.usage.cost_units, 7);
+    assert_eq!(record.authorized_job_ids.len(), 1);
+    assert_eq!(
+        record.complete(1_003).expect_err("already completed").code,
+        ErrorCode::ValidationFailed
+    );
+    let mut interrupted = run(limits(), Vec::new());
+    interrupted.interrupt(1_001).expect("interrupt");
+    assert_eq!(
+        interrupted
+            .complete(1_002)
+            .expect_err("interrupted cannot complete")
+            .code,
+        ErrorCode::ValidationFailed
+    );
+}

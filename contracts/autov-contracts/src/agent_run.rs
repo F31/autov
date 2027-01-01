@@ -396,6 +396,25 @@ impl AgentRunRecord {
         Ok(())
     }
 
+    /// Marks a still-running agent run as completed after the runtime produced
+    /// a final assistant answer. Usage/audit fields are preserved; completion
+    /// never grants permissions or rewrites referenced proposal/job records.
+    pub fn complete(&mut self, now_ms: i64) -> CoreResult<()> {
+        if self.status != AgentRunStatus::Running {
+            return Err(CoreError::validation(
+                "only a running agent run can complete",
+            ));
+        }
+        if now_ms < self.updated_at_ms || now_ms <= 0 {
+            return Err(CoreError::validation(
+                "agent run timestamp must not go backwards",
+            ));
+        }
+        self.status = AgentRunStatus::Completed;
+        self.updated_at_ms = now_ms;
+        Ok(())
+    }
+
     pub fn interrupt(&mut self, now_ms: i64) -> CoreResult<AgentRunRecovery> {
         if self.status != AgentRunStatus::Running {
             return Err(CoreError::validation(
