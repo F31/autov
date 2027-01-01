@@ -32,7 +32,7 @@
 ## 边界
 
 - 三份来源/示意审阅记录是构建代理自审；真实客户/课程素材、独立领域审阅与用户研究未完成，不冒充已获外部认可。
-- 课程真实样片来自 MediaOp Cut/Subtitle；Base 9.5 的 Production SourceClip/AcceptanceReport/正式交付闭环仍未完成，11.5 通过不改变 9.5 状态。
+- 课程真实样片来自 MediaOp Cut/Subtitle；9.5 已由 [Golden B 关闭报告](../../reports/S1-2027-01-01-v096-analysis-9.5-golden-b-closure.md) 关闭；12.1 的 Production SourceClip/音频合同仍未完成。
 - 字体 Noto Sans SC（OFL）不随包分发；样例由本机渲染。
 - 示例资产 rights 为本地导入 declared；商业/分发权仍为 unknown，不据此宣称可对外发行真实客户内容。
 - 这不是完整 Base 发布包；安装/分发机制沿用 5.6/8.5 等既有任务。

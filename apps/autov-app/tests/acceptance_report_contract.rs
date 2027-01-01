@@ -4,8 +4,8 @@ use autov_contracts::api::{
     RecordAcceptanceReviewRequest,
 };
 use autov_contracts::capability::{
-    FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult,
-    RenderSpec, RenderedFrames,
+    FileSource, FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest,
+    MediaProbeResult, RenderSpec, RenderedFrames,
 };
 use autov_contracts::composition::{
     Color, Layer, LayerContent, PlacementMode, TextLayer, Transform,
@@ -17,6 +17,8 @@ use autov_contracts::delivery::{
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{ArtifactId, GrantId, JobId, ProjectId, WorkspaceId};
 use autov_contracts::job::{AttemptState, JobNodeAttempt, JobState};
+use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
+use autov_contracts::media_ops::MediaOpRequest;
 use autov_contracts::plan::{EffectKind, PlanEnvelope};
 use autov_contracts::policy::{ApprovalOrigin, AuthorizationAction, GrantIssueRequest};
 use autov_contracts::ports::{
@@ -25,12 +27,14 @@ use autov_contracts::ports::{
 use autov_contracts::project::{
     ApplyCommandsRequest, CompositionCommand, CreateProjectRequest, VideoGoalSpec,
 };
-use autov_contracts::time::{Fps, RationalTime};
+use autov_contracts::time::{Fps, RationalTime, TimeInterval};
 use autov_core::compiler::{compile_production, ProductionCompileInput};
 use autov_core::delivery::{
     create_acceptance_report, get_acceptance_report, record_acceptance_review,
 };
-use autov_core::plan::{create_plan, create_production_plan, start_production};
+use autov_core::plan::{
+    create_media_op_plan, create_plan, create_production_plan, start_job, start_production,
+};
 use autov_core::policy::issue_grant;
 use autov_core::project::{apply_commands, create_project, get_project, get_revision};
 use autov_core::transaction::within_transaction;
@@ -715,4 +719,95 @@ fn export_receipt_target_redaction_removes_home_prefix() {
     let redacted = autov_app::export::redact_path_with_home(&target, Some(&home));
     assert!(redacted.starts_with('~'));
     assert!(!redacted.contains("alice"));
+}
+
+#[test]
+fn media_op_terminal_job_receives_technical_acceptance_without_production_scope(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let dir = TestDir::new("acceptance-media-op")?;
+    let mut uow = SqliteUnitOfWork::open(dir.database())?;
+    let request = MediaOpRequest::Cut {
+        request: MediaCutRequest {
+            source: FileSource {
+                path: dir.path.join("source.mp4").to_string_lossy().into_owned(),
+                content_hash: ContentHash::from_bytes(b"media-op-source"),
+                byte_len: 6,
+            },
+            output_path: dir.path.join("cut.mp4").to_string_lossy().into_owned(),
+            interval: TimeInterval::new(
+                RationalTime::from_millis(1_000)?,
+                RationalTime::from_millis(2_000)?,
+            )?,
+            fps: Fps::new(30, 1)?,
+            video_codec: "libopenh264".to_owned(),
+            mode: MediaCutMode::ReencodeExact,
+            preserve_audio: true,
+        },
+    };
+    let plan = create_media_op_plan(&mut uow, &workspace_id(), &request)?;
+    let started = start_job(
+        &mut uow,
+        &plan.plan_id,
+        "test",
+        "media-op-acceptance-job",
+        &[],
+        2_000,
+    )?;
+    let job_id = started.job.job_id.clone();
+    let mut job = started.job;
+    let node = terminal_node(&plan);
+    let artifact_id = ArtifactId::new("artifact-media-op-acceptance")?;
+    let content = b"artifact-media-op-acceptance";
+    let content_hash = ContentHash::from_bytes(content);
+    within_transaction(&mut uow, |repositories| {
+        repositories.content().insert_artifact(&Artifact {
+            artifact_id: artifact_id.clone(),
+            content_hash: content_hash.clone(),
+            media_type: node.output_contract.media_type.clone(),
+            byte_len: u64::try_from(content.len()).unwrap_or(0),
+            kind: node.output_contract.artifact_kind,
+            created_at_ms: 2_001,
+        })?;
+        repositories.jobs().insert_attempt(&JobNodeAttempt {
+            job_id: job_id.clone(),
+            plan_node_id: node.node_id.clone(),
+            attempt_no: 1,
+            state: AttemptState::Succeeded,
+            lease_epoch: 1,
+            lease_ref: None,
+            checkpoint_ref: None,
+            result_refs: vec![ArtifactRef::new(artifact_id, content_hash.clone())],
+            error: None,
+            started_at_ms: Some(2_000),
+            ended_at_ms: Some(2_001),
+        })
+    })?;
+    job.progress.completed_nodes = 1;
+    job.progress.total_nodes = 1;
+    job.progress.indeterminate = false;
+    job.state = JobState::Succeeded;
+    job.terminal_reason = Some("fixture media-op success".to_owned());
+    job.updated_at_ms = 2_002;
+    let expected_version = job.aggregate_version;
+    job.aggregate_version = job.aggregate_version.saturating_add(1);
+    within_transaction(&mut uow, |repositories| {
+        repositories.jobs().update_job_cas(&job, expected_version)
+    })?;
+
+    let report = create_acceptance_report(&mut uow, &job_id, 2_100)?;
+    assert_eq!(report.technical_status, TechnicalStatus::Passed);
+    assert_eq!(report.policy_status, PolicyStatus::NotRequired);
+    assert_eq!(report.review_status, ReviewStatus::Pending);
+    assert_eq!(report.delivery_status, DeliveryStatus::ReadyForReview);
+    assert_eq!(report.project_id, None);
+    assert_eq!(report.revision_id, None);
+    assert_eq!(report.goal, None);
+    assert_eq!(report.required_outputs.len(), 1);
+    assert!(report.required_outputs[0].satisfied);
+    assert_eq!(report.required_outputs[0].media_type, "video/mp4");
+    assert!(report
+        .evidence_refs
+        .iter()
+        .any(|hash| hash.as_str() == content_hash.as_str()));
+    Ok(())
 }

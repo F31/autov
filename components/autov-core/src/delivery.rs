@@ -99,29 +99,44 @@ pub fn create_acceptance_report(
             .get_plan(&job.plan_id)?
             .ok_or_else(|| CoreError::not_found(format!("plan {} was not found", job.plan_id)))?;
         plan.verify_hash()?;
-        let PlanBody::Production(production) = &plan.contract.body else {
-            return Err(CoreError::validation(
-                "acceptance reports require a production plan",
-            ));
+        let production = match &plan.contract.body {
+            PlanBody::Production(production) => Some(production),
+            _ => None,
         };
-        let project_id =
-            plan.contract.scope.project_id().cloned().ok_or_else(|| {
-                CoreError::validation("production plan must have a project scope")
-            })?;
-        let revision_id = production.revision_id.clone();
-        let project = repositories
-            .projects()
-            .get_project(&project_id)?
-            .ok_or_else(|| CoreError::not_found(format!("project {project_id} was not found")))?;
-        let revision = repositories
-            .revisions()
-            .get_revision(&revision_id)?
-            .ok_or_else(|| CoreError::not_found(format!("revision {revision_id} was not found")))?;
-        if revision.project_id != project_id {
+        let project_id = plan.contract.scope.project_id().cloned();
+        if production.is_some() && project_id.is_none() {
             return Err(CoreError::validation(
-                "production revision belongs to a different project",
+                "production plan must have a project scope",
             ));
         }
+        let revision_id = production.map(|production| production.revision_id.clone());
+        let goal = if let Some(project_id) = &project_id {
+            let project = repositories
+                .projects()
+                .get_project(project_id)?
+                .ok_or_else(|| {
+                    CoreError::not_found(format!("project {project_id} was not found"))
+                })?;
+            if let Some(production) = production {
+                let revision = repositories
+                    .revisions()
+                    .get_revision(&production.revision_id)?
+                    .ok_or_else(|| {
+                        CoreError::not_found(format!(
+                            "revision {} was not found",
+                            production.revision_id
+                        ))
+                    })?;
+                if revision.project_id != *project_id {
+                    return Err(CoreError::validation(
+                        "production revision belongs to a different project",
+                    ));
+                }
+            }
+            Some(project.goal.clone())
+        } else {
+            None
+        };
 
         let outgoing = plan
             .contract
@@ -139,7 +154,7 @@ pub fn create_acceptance_report(
             .collect::<Vec<_>>();
         let mut warnings = BTreeSet::new();
         if terminal_nodes.is_empty() {
-            warnings.insert("production plan has no terminal output node".to_owned());
+            warnings.insert("plan has no terminal output node".to_owned());
         }
         let mut required_outputs = Vec::new();
         let mut evidence_refs = BTreeSet::from([plan.canonical_plan_hash.clone()]);
@@ -226,19 +241,23 @@ pub fn create_acceptance_report(
             }
         };
         let losses = production
-            .conversion_losses
-            .iter()
-            .cloned()
-            .collect::<Vec<_>>();
+            .map(|production| {
+                production
+                    .conversion_losses
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
         let acceptance_id = AcceptanceId::new(format!("acceptance-{job_id}"))?;
         let mut report = AcceptanceReport {
             acceptance_id,
             job_id: job.job_id.clone(),
             plan_id: plan.plan_id.clone(),
             plan_hash: plan.canonical_plan_hash.clone(),
-            project_id: Some(project_id),
-            revision_id: Some(revision_id),
-            goal: Some(project.goal.clone()),
+            project_id,
+            revision_id,
+            goal,
             required_outputs,
             technical_status,
             policy_status,

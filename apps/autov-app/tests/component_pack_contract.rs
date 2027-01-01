@@ -16,9 +16,10 @@ use autov_contracts::analysis_chunks::{
 use autov_contracts::analysis_reframe::{BuildReframePlansRequest, KeyContentRegion};
 use autov_contracts::analysis_subtitles::SubtitleFormat;
 use autov_contracts::api::{
-    CreateMediaOpPlanRequest, CreateProductionPlanRequest, HostRequest, HostResponse,
-    InstallHostSkillRequest, PreviewComponentDetachRequest, RegisterComponentPackRequest,
-    SetComponentPackLifecycleRequest, SetHostSkillLifecycleRequest, StartJobRequest,
+    CreateAcceptanceReportRequest, CreateMediaOpPlanRequest, CreateProductionPlanRequest,
+    HostRequest, HostResponse, InstallHostSkillRequest, PreviewComponentDetachRequest,
+    RegisterComponentPackRequest, SetComponentPackLifecycleRequest, SetHostSkillLifecycleRequest,
+    StartJobRequest,
 };
 use autov_contracts::capability::{
     FileSource, FontResource, MediaComposeRequest, MediaComposeResult, MediaProbeRequest,
@@ -1755,6 +1756,23 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
             )
             .into());
         }
+        let media_acceptance = match real_service.handle(HostRequest::CreateAcceptanceReport(
+            CreateAcceptanceReportRequest {
+                job_id: job.job_id.clone(),
+            },
+        )) {
+            HostResponse::AcceptanceReport(Some(report)) => report,
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("real MediaOp acceptance failed: {other:?}"),
+        };
+        assert_eq!(media_acceptance.technical_status, TechnicalStatus::Passed);
+        assert_eq!(media_acceptance.policy_status, PolicyStatus::NotRequired);
+        assert_eq!(media_acceptance.review_status, ReviewStatus::Pending);
+        assert_eq!(media_acceptance.project_id, None);
+        assert_eq!(media_acceptance.revision_id, None);
+        assert_eq!(media_acceptance.goal, None);
+        assert_eq!(media_acceptance.required_outputs.len(), 1);
+        assert!(media_acceptance.required_outputs[0].satisfied);
         let result = match real_service.handle(HostRequest::GetJobResult {
             job_id: job.job_id.clone(),
         }) {
@@ -1828,7 +1846,7 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
                 delivery_revision: landscape,
                 metadata: &updated_metadata,
                 provenance: &cut_provenance,
-                acceptance: &acceptance,
+                acceptance: &media_acceptance,
                 video: &clip_bytes,
                 subtitle: Some(aligned_subtitle.as_bytes()),
                 cover: Some(&cover),
@@ -1943,6 +1961,24 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
                 HostResponse::Error(error) => return Err(Box::new(error)),
                 other => panic!("get real golden B subtitle result failed: {other:?}"),
             };
+            let subtitle_acceptance = match real_service.handle(
+                HostRequest::CreateAcceptanceReport(CreateAcceptanceReportRequest {
+                    job_id: subtitle_job.job_id.clone(),
+                }),
+            ) {
+                HostResponse::AcceptanceReport(Some(report)) => report,
+                HostResponse::Error(error) => return Err(Box::new(error)),
+                other => panic!("real subtitle acceptance failed: {other:?}"),
+            };
+            assert_eq!(
+                subtitle_acceptance.technical_status,
+                TechnicalStatus::Passed
+            );
+            assert_eq!(subtitle_acceptance.project_id, None);
+            assert_eq!(subtitle_acceptance.revision_id, None);
+            assert_eq!(subtitle_acceptance.goal, None);
+            assert_eq!(subtitle_acceptance.required_outputs.len(), 1);
+            assert!(subtitle_acceptance.required_outputs[0].satisfied);
             let subtitled = subtitle_result
                 .artifacts
                 .iter()
@@ -2039,7 +2075,7 @@ fn golden_b_author_subtitle_candidates_adopt_reframe_and_delivery_variants(
                     delivery_revision: landscape,
                     metadata: &updated_metadata,
                     provenance: &final_provenance,
-                    acceptance: &acceptance,
+                    acceptance: &subtitle_acceptance,
                     video: &burned_bytes,
                     subtitle: Some(aligned_subtitle.as_bytes()),
                     cover: Some(&cover_frame),
@@ -10379,5 +10415,354 @@ fn host_scenario_kit_registration_requires_ready_references_and_example_assets(
         }
         other => panic!("ready scenario kit registration failed: {other:?}"),
     }
+    Ok(())
+}
+
+#[test]
+fn golden_b_long_form_candidates_adopt_cut_and_media_op_acceptance(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("golden-b-long-form")?;
+    let service = service(&workspace);
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("examples")
+        .join("golden-b");
+    let video = std::fs::read(fixture.join("lesson-long.mp4"))?;
+    let srt = std::fs::read_to_string(fixture.join("lesson-long.zh.srt"))?;
+    assert!(video.len() > 1_000_000);
+    assert_eq!(&video[4..8], b"ftyp", "long fixture must be a real MP4");
+    let source_hash = ContentHash::from_bytes(&video);
+    let source = AnalysisSourceRef {
+        asset_id: AssetId::new("asset-golden-b-long")?,
+        content_hash: source_hash.clone(),
+    };
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        uow.transaction(&mut |repositories| {
+            repositories.content().insert_asset(&Asset {
+                asset_id: source.asset_id.clone(),
+                content_hash: source_hash.clone(),
+                media_type: "video/mp4".to_owned(),
+                byte_len: video.len() as u64,
+                original_name: Some("lesson-long.mp4".to_owned()),
+                rights: RightsRecord::default(),
+                created_at_ms: 1_000,
+                kind: AssetKind::SourceAsset,
+            })
+        })?;
+    }
+    let analysis_version = "golden-b-long-1";
+    match service.handle(HostRequest::RegisterAuthorSubtitle(
+        RegisterAuthorSubtitleRequest {
+            analysis_version: analysis_version.to_owned(),
+            source: source.clone(),
+            language: "zh".to_owned(),
+            format: SubtitleFormat::Srt,
+            content: srt,
+        },
+    )) {
+        HostResponse::AnalysisArtifact(Some(record)) => {
+            let AnalysisArtifact::Transcript(transcript) = &record.artifact else {
+                panic!("expected long transcript artifact");
+            };
+            assert_eq!(transcript.cues.len(), 24);
+            assert_eq!(
+                transcript.cues[0].text,
+                "第1段：课程要点1，先看现象再拆解结构。"
+            );
+            assert_eq!(
+                transcript.cues[23].text,
+                "第24段：课程要点24，先看现象再拆解结构。"
+            );
+        }
+        other => panic!("register long author subtitle failed: {other:?}"),
+    }
+    let outcome = match service.handle(HostRequest::GenerateClipCandidates(
+        GenerateClipCandidatesRequest {
+            analysis_version: analysis_version.to_owned(),
+            seeds: vec![
+                CandidateSeed {
+                    kind: CandidateSeedKind::TimeWindow,
+                    range: AnalysisTimeRange {
+                        start_ms: 5_000,
+                        end_ms: 15_000,
+                    },
+                    label: Some("opening".to_owned()),
+                },
+                CandidateSeed {
+                    kind: CandidateSeedKind::TimeWindow,
+                    range: AnalysisTimeRange {
+                        start_ms: 55_000,
+                        end_ms: 65_000,
+                    },
+                    label: Some("middle".to_owned()),
+                },
+                CandidateSeed {
+                    kind: CandidateSeedKind::TimeWindow,
+                    range: AnalysisTimeRange {
+                        start_ms: 105_000,
+                        end_ms: 115_000,
+                    },
+                    label: Some("ending".to_owned()),
+                },
+            ],
+            candidate_prefix: "golden-b-long".to_owned(),
+        },
+    )) {
+        HostResponse::ClipCandidateGeneration(outcome) => outcome,
+        other => panic!("generate long candidates failed: {other:?}"),
+    };
+    let AnalysisArtifact::ClipCandidateSet(set) = &outcome.record.artifact else {
+        panic!("expected long clip candidate set");
+    };
+    assert!(
+        set.candidates.len() >= 3,
+        "three long-video windows must yield at least three candidates"
+    );
+    assert!(set
+        .candidates
+        .iter()
+        .all(|candidate| candidate.review_state == CandidateReviewState::Pending));
+    let candidate_id = set.candidates[0].candidate_id.clone();
+
+    let (project_id, initial_revision) = create_project(&service)?;
+    let track_id = TrackId::new("golden-b-long-clip-track")?;
+    let added = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "golden-b-long-add-track",
+        vec![CompositionCommand::AddTrack {
+            track: Track {
+                id: track_id.clone(),
+                kind: TrackKind::Overlay,
+                z_order: 0,
+                muted: false,
+                locked: false,
+                items: Vec::new(),
+            },
+        }],
+    )?;
+    let adopted = match service.handle(HostRequest::AdoptClipCandidate(AdoptClipCandidateRequest {
+        project_id: project_id.clone(),
+        base_revision_id: added.revision_id.clone(),
+        idempotency_key: "golden-b-long-adopt-1".to_owned(),
+        analysis_version: analysis_version.to_owned(),
+        candidate_id,
+        track_id,
+        item_id: TrackItemId::new("golden-b-long-clip-1")?,
+        timeline_start_ms: 0,
+        actor: "golden-b-long-e2e".to_owned(),
+    })) {
+        HostResponse::CommandsApplied(result) => result,
+        other => panic!("adopt long golden B candidate failed: {other:?}"),
+    };
+    let adopted_source_range = match service.handle(HostRequest::RevisionGet {
+        revision_id: adopted.revision_id.clone(),
+    }) {
+        HostResponse::Revision(Some(revision)) => revision
+            .composition
+            .tracks
+            .iter()
+            .flat_map(|track| track.items.iter())
+            .find(|item| item.id.as_str() == "golden-b-long-clip-1")
+            .and_then(|item| item.source_range.clone())
+            .ok_or("long adopted source clip must have a source range")?,
+        other => panic!("get long adopted revision failed: {other:?}"),
+    };
+    match service.handle(HostRequest::BuildReframePlans(BuildReframePlansRequest {
+        source: source.clone(),
+        analysis_version: analysis_version.to_owned(),
+        source_width: 640,
+        source_height: 360,
+        key_content_regions: vec![KeyContentRegion {
+            kind: VisualContentKind::Person,
+            rect: AnalysisNormalizedRect {
+                x: 0.35,
+                y: 0.1,
+                width: 0.3,
+                height: 0.8,
+            },
+            label: "presenter".to_owned(),
+        }],
+    })) {
+        HostResponse::ReframePlans(set) => {
+            set.validate()?;
+            assert_eq!(set.plans.len(), 2);
+        }
+        other => panic!("build long reframe plans failed: {other:?}"),
+    }
+    let profile = DeliveryProfile {
+        profile_id: "golden-b-long-profile".to_owned(),
+        version: "1.0.0".to_owned(),
+        width: 1_280,
+        height: 720,
+        fps_num: 30,
+        fps_den: 1,
+        container: "mp4".to_owned(),
+        video_codec: "h264".to_owned(),
+        audio_codec: Some("aac".to_owned()),
+        subtitle_policy: SubtitlePolicy::Required,
+        subtitle_format: Some("srt".to_owned()),
+        cover_required: true,
+        cover_width: Some(320),
+        cover_height: Some(180),
+    };
+    match service.handle(HostRequest::SaveDeliveryProfile(profile.clone())) {
+        HostResponse::DeliveryProfile(Some(saved)) => assert_eq!(saved, profile),
+        other => panic!("save long delivery profile failed: {other:?}"),
+    }
+    let delivery = match service.handle(HostRequest::CreateDeliveryRevision(
+        CreateDeliveryRevisionRequest {
+            delivery_revision_id: "golden-b-long-delivery-landscape".to_owned(),
+            project_id: project_id.clone(),
+            revision_id: adopted.revision_id.clone(),
+            profile_id: profile.profile_id.clone(),
+            profile_version: profile.version.clone(),
+            variant: DeliveryVariantOverride {
+                variant_id: "landscape".to_owned(),
+                aspect: ReframeAspect::Landscape16x9,
+                width: None,
+                height: None,
+                subtitle_policy: None,
+                cover_required: None,
+            },
+        },
+    )) {
+        HostResponse::DeliveryRevision(Some(revision)) => revision,
+        other => panic!("create long delivery revision failed: {other:?}"),
+    };
+    assert_eq!(delivery.revision_id, adopted.revision_id);
+    assert_eq!(delivery.status, DeliveryRevisionStatus::Pending);
+
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: AUTOV_FFMPEG/AUTOV_FFPROBE are not set");
+        return Ok(());
+    }
+    std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker =
+        Arc::new(WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)));
+    let real_providers = Arc::new(worker_providers(worker));
+    let probe_providers = Arc::clone(&real_providers);
+    let real_service = HostService::new_with_worker_heartbeats(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace()?,
+        1,
+        real_providers,
+        heartbeats,
+    );
+    real_service.recover_on_start()?;
+    let long_path = fixture.join("lesson-long.mp4");
+    let probed_source = probe_providers.media_probe.probe(
+        &MediaProbeRequest {
+            source: FileSource {
+                path: long_path.to_string_lossy().into_owned(),
+                content_hash: source_hash.clone(),
+                byte_len: video.len() as u64,
+            },
+        },
+        &CancelToken::new(),
+    )?;
+    assert!(probed_source.has_video && probed_source.has_audio);
+    assert_eq!(probed_source.width, Some(640));
+    assert_eq!(probed_source.height, Some(360));
+    assert!(
+        probed_source.duration_ms >= 120_000,
+        "long fixture must probe as at least 120s"
+    );
+    let cut_request = autov_contracts::media_cut::MediaCutRequest {
+        source: FileSource {
+            path: long_path.to_string_lossy().into_owned(),
+            content_hash: source_hash.clone(),
+            byte_len: video.len() as u64,
+        },
+        output_path: workspace
+            .path
+            .join("golden-b-long-cut.mp4")
+            .to_string_lossy()
+            .into_owned(),
+        interval: adopted_source_range,
+        fps: Fps::new(30, 1)?,
+        video_codec: "libopenh264".to_owned(),
+        mode: autov_contracts::media_cut::MediaCutMode::ReencodeExact,
+        preserve_audio: true,
+    };
+    let plan = match real_service.handle(HostRequest::CreateMediaOpPlan(CreateMediaOpPlanRequest {
+        request: autov_contracts::media_ops::MediaOpRequest::Cut {
+            request: cut_request,
+        },
+    })) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("create long golden B cut plan failed: {other:?}"),
+    };
+    let started = match real_service.handle(HostRequest::StartJob(StartJobRequest {
+        plan_id: plan.plan_id,
+        actor: "golden-b-long".to_owned(),
+        idempotency_key: "golden-b-long-real-cut".to_owned(),
+        grant_ids: Vec::new(),
+    })) {
+        HostResponse::JobStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("start long golden B cut job failed: {other:?}"),
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    let job = loop {
+        match real_service.handle(HostRequest::GetJob {
+            job_id: started.job.job_id.clone(),
+        }) {
+            HostResponse::Job(Some(job)) if job.state.is_terminal() => break job,
+            HostResponse::Job(Some(_)) => {}
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => panic!("get long golden B cut job failed: {other:?}"),
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err("timed out waiting for long golden B cut job".into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    };
+    if job.state != autov_contracts::job::JobState::Succeeded {
+        return Err(format!(
+            "long golden B cut failed: state={:?} reason={:?}",
+            job.state, job.terminal_reason
+        )
+        .into());
+    }
+    let result = match real_service.handle(HostRequest::GetJobResult {
+        job_id: job.job_id.clone(),
+    }) {
+        HostResponse::JobResult(result) => result,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("get long golden B cut result failed: {other:?}"),
+    };
+    let clip = result
+        .artifacts
+        .iter()
+        .find(|artifact| {
+            artifact.artifact.kind == autov_contracts::content::ArtifactKind::RenderedVideo
+        })
+        .ok_or("long golden B cut must produce a rendered video artifact")?;
+    if clip.artifact.byte_len <= 1_000 || !Path::new(&clip.path).is_file() {
+        return Err("long golden B cut produced no real MP4 file".into());
+    }
+    let acceptance = match real_service.handle(HostRequest::CreateAcceptanceReport(
+        CreateAcceptanceReportRequest {
+            job_id: job.job_id.clone(),
+        },
+    )) {
+        HostResponse::AcceptanceReport(Some(report)) => report,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => panic!("long MediaOp acceptance failed: {other:?}"),
+    };
+    assert_eq!(acceptance.technical_status, TechnicalStatus::Passed);
+    assert_eq!(acceptance.policy_status, PolicyStatus::NotRequired);
+    assert_eq!(acceptance.review_status, ReviewStatus::Pending);
+    assert_eq!(acceptance.project_id, None);
+    assert_eq!(acceptance.revision_id, None);
+    assert_eq!(acceptance.goal, None);
+    assert_eq!(acceptance.required_outputs.len(), 1);
+    assert!(acceptance.required_outputs[0].satisfied);
     Ok(())
 }

@@ -39,6 +39,6 @@
 
 - 组件：`course-clip-card`，仅文本/数值 Slot；真实切片由 MediaOp 提供，不由 2D 卡片伪造。
 - 规则：`rule-base-v092-course-check`（时间码/字幕来源、缺字幕限制、不伪造转录、来源工件保留）。
-- **9.5/Production 边界**：本 kit 的真实切片证据是 MediaOp Cut/Subtitle 工件；Base 9.5 仍未完成 Production SourceClip/AcceptanceReport/正式交付闭环。11.5 内容通过不改变 9.5 未完成状态。
+- **9.5/12.1 边界**：本 kit 的真实切片证据是 MediaOp Cut/Subtitle 工件；9.5 已由 [Golden B 关闭报告](../../../reports/S1-2027-01-01-v096-analysis-9.5-golden-b-closure.md) 关闭；12.1 的 Production SourceClip/音频合同仍未完成。11.5 内容通过不改变 12.1 状态。
 - 审阅缺口：真实课程/作者字幕与独立教育/领域审阅未提供；当前是可复现的自编测试样片。
 - 完整运行证据：[11.5 evidence](../../../reports/S1-2027-01-01-v096-scenario-kits-11.5-evidence.json)、[11.5 报告](../../../reports/S1-2027-01-01-v096-scenario-kits-11.5.md)。

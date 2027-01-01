@@ -44,5 +44,5 @@ node experiments\s11_5\verify-scenario-kits.mjs `
 ## 边界
 
 - 三套来源/示意审阅是构建代理自审；独立专家/真实客户与课程素材未完成，不冒充通过。
-- 课程真实样片是 MediaOp Cut/Subtitle 工件；9.5 的 Production AcceptanceReport/正式闭环仍未完成。
+- 课程真实样片是 MediaOp Cut/Subtitle 工件；9.5 已由 [Golden B 关闭报告](../../reports/S1-2027-01-01-v096-analysis-9.5-golden-b-closure.md) 关闭，12.1 的 Production SourceClip/音频合同仍未完成。
 - 内容/样片/字体/模型均不改变 Base 硬依赖；node-pty 只在 target。
