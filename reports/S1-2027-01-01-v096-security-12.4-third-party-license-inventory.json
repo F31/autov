@@ -14,12 +14,12 @@
     "autov-providers"
   ],
   "summary": {
-    "unique_third_party_components": 457,
+    "unique_third_party_components": 453,
     "root_sbom_third_party_components": 155,
-    "desktop_sbom_third_party_components": 455,
+    "desktop_sbom_third_party_components": 451,
     "root_only_third_party_components": 2,
     "mpl_listed_components": 5,
-    "components_without_full_third_party_notice_text": 452
+    "components_without_full_third_party_notice_text": 448
   },
   "license_groups": [
     {
@@ -457,18 +457,6 @@
       ]
     },
     {
-      "expression": "BSD-3-Clause",
-      "component_count": 6,
-      "components": [
-        "alloc-no-stdlib@2.0.4",
-        "alloc-no-stdlib@3.0.0",
-        "alloc-stdlib@0.2.4",
-        "alloc-stdlib@0.3.0",
-        "bindgen@0.73.2",
-        "subtle@2.6.1"
-      ]
-    },
-    {
       "expression": "Unlicense OR MIT",
       "component_count": 6,
       "components": [
@@ -500,6 +488,16 @@
         "dtoa-short@0.3.5",
         "option-ext@0.2.0",
         "selectors@0.41.0"
+      ]
+    },
+    {
+      "expression": "BSD-3-Clause",
+      "component_count": 4,
+      "components": [
+        "alloc-no-stdlib@2.0.4",
+        "alloc-stdlib@0.2.4",
+        "bindgen@0.73.2",
+        "subtle@2.6.1"
       ]
     },
     {
@@ -536,14 +534,6 @@
       "components": [
         "rustls@0.23.46",
         "rustls-native-certs@0.8.5"
-      ]
-    },
-    {
-      "expression": "BSD-3-Clause OR MIT",
-      "component_count": 2,
-      "components": [
-        "brotli-decompressor@5.0.3",
-        "brotli-decompressor@6.4.2"
       ]
     },
     {
@@ -622,10 +612,10 @@
       ]
     },
     {
-      "expression": "BSD-3-Clause AND MIT",
+      "expression": "BSD-3-Clause OR MIT",
       "component_count": 1,
       "components": [
-        "brotli@9.1.6"
+        "brotli-decompressor@5.0.3"
       ]
     },
     {
@@ -694,20 +684,6 @@
       "notice_status": "missing full third-party notice text"
     },
     {
-      "name": "alloc-no-stdlib",
-      "version": "3.0.0",
-      "license_expressions": [
-        "BSD-3-Clause"
-      ],
-      "expression_text": "BSD-3-Clause",
-      "purl": "pkg:cargo/alloc-no-stdlib@3.0.0",
-      "bom_ref": "pkg:cargo/alloc-no-stdlib@3.0.0",
-      "in_root_sbom": false,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
       "name": "alloc-stdlib",
       "version": "0.2.4",
       "license_expressions": [
@@ -717,20 +693,6 @@
       "purl": "pkg:cargo/alloc-stdlib@0.2.4",
       "bom_ref": "pkg:cargo/alloc-stdlib@0.2.4",
       "in_root_sbom": true,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "alloc-stdlib",
-      "version": "0.3.0",
-      "license_expressions": [
-        "BSD-3-Clause"
-      ],
-      "expression_text": "BSD-3-Clause",
-      "purl": "pkg:cargo/alloc-stdlib@0.3.0",
-      "bom_ref": "pkg:cargo/alloc-stdlib@0.3.0",
-      "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
       "notice_status": "missing full third-party notice text"
@@ -946,20 +908,6 @@
       "notice_status": "missing full third-party notice text"
     },
     {
-      "name": "brotli",
-      "version": "9.1.6",
-      "license_expressions": [
-        "BSD-3-Clause AND MIT"
-      ],
-      "expression_text": "BSD-3-Clause AND MIT",
-      "purl": "pkg:cargo/brotli@9.1.6",
-      "bom_ref": "pkg:cargo/brotli@9.1.6",
-      "in_root_sbom": false,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
       "name": "brotli-decompressor",
       "version": "5.0.3",
       "license_expressions": [
@@ -969,20 +917,6 @@
       "purl": "pkg:cargo/brotli-decompressor@5.0.3",
       "bom_ref": "pkg:cargo/brotli-decompressor@5.0.3",
       "in_root_sbom": true,
-      "in_desktop_sbom": true,
-      "root_only": false,
-      "notice_status": "missing full third-party notice text"
-    },
-    {
-      "name": "brotli-decompressor",
-      "version": "6.4.2",
-      "license_expressions": [
-        "BSD-3-Clause OR MIT"
-      ],
-      "expression_text": "BSD-3-Clause OR MIT",
-      "purl": "pkg:cargo/brotli-decompressor@6.4.2",
-      "bom_ref": "pkg:cargo/brotli-decompressor@6.4.2",
-      "in_root_sbom": false,
       "in_desktop_sbom": true,
       "root_only": false,
       "notice_status": "missing full third-party notice text"

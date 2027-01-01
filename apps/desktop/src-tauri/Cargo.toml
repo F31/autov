@@ -17,4 +17,12 @@ autov-contracts = { path = "../../../contracts/autov-contracts" }
 autov-kernel = { path = "../../../kernel/autov-kernel" }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
-tauri = { version = "=2.13.1" }
+# Keep the Tauri defaults except compression: the workbench assets are not
+# brotli-compressed and that feature would pull a second decoder stack.
+tauri = { version = "=2.13.1", default-features = false, features = [
+    "wry",
+    "common-controls-v6",
+    "dynamic-acl",
+    "x11",
+    "dbus",
+] }

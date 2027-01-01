@@ -18,29 +18,8 @@
     },
     "desktop": {
       "manifest_path": "apps/desktop/src-tauri/Cargo.toml",
-      "max_third_party_packages": 252,
+      "max_third_party_packages": 248,
       "duplicates": [
-        {
-          "name": "alloc-no-stdlib",
-          "versions": ["2.0.4", "3.0.0"],
-          "reason": "lopdf 0.48 uses brotli-decompressor 5 while the Tauri compression feature pulls brotli-decompressor 6; planned removal with Tauri feature trim in P2.3.",
-          "owner": "project-owner",
-          "recheck": "Remove after the Tauri compression feature is disabled and the tree is re-measured."
-        },
-        {
-          "name": "alloc-stdlib",
-          "versions": ["0.2.4", "0.3.0"],
-          "reason": "lopdf 0.48 uses brotli-decompressor 5 while the Tauri compression feature pulls brotli-decompressor 6; planned removal with Tauri feature trim in P2.3.",
-          "owner": "project-owner",
-          "recheck": "Remove after the Tauri compression feature is disabled and the tree is re-measured."
-        },
-        {
-          "name": "brotli-decompressor",
-          "versions": ["5.0.3", "6.4.2"],
-          "reason": "lopdf 0.48 uses brotli-decompressor 5 while the Tauri compression feature pulls brotli 9/brotli-decompressor 6; planned removal with Tauri feature trim in P2.3.",
-          "owner": "project-owner",
-          "recheck": "Remove after the Tauri compression feature is disabled and the tree is re-measured."
-        },
         {
           "name": "getrandom",
           "versions": ["0.2.17", "0.3.4", "0.4.4"],
