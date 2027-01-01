@@ -32,6 +32,10 @@ jobs:
           --sbom reports/sbom-desktop.cdx.json
       - name: Component inventory check
         run: node scripts/security/component-inventory.mjs --check
+      - name: Dependency budget self-test
+        run: node tests/security/check-dependency-budget.mjs --self-test
+      - name: Dependency budget check
+        run: node tests/security/check-dependency-budget.mjs
       - name: Install pinned cargo-audit
         run: cargo install --locked cargo-audit --version 0.23.0
       - name: Dependency vulnerability audit
