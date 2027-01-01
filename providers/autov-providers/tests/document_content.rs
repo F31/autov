@@ -315,6 +315,48 @@ fn malformed_office_xml_inside_valid_zip_returns_structured_results() {
 }
 
 #[test]
+fn compressed_oversized_office_xml_entry_is_rejected_before_parsing() {
+    const MAX_XML_ENTRY_BYTES: usize = 4 * 1024 * 1024;
+    let oversized_slide = format!(
+        "<p:sld xmlns:p=\"p\">{}</p:sld>",
+        "x".repeat(MAX_XML_ENTRY_BYTES + 1)
+    );
+    let parts = [
+        (
+            "ppt/presentation.xml",
+            r#"<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>"#,
+        ),
+        (
+            "ppt/_rels/presentation.xml.rels",
+            r#"<Relationships xmlns="r"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>"#,
+        ),
+    ];
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, content) in parts {
+        writer
+            .start_file(name, SimpleFileOptions::default())
+            .expect("start zip file");
+        writer
+            .write_all(content.as_bytes())
+            .expect("write zip file");
+    }
+    writer
+        .start_file(
+            "ppt/slides/slide1.xml",
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated),
+        )
+        .expect("start oversized slide");
+    writer
+        .write_all(oversized_slide.as_bytes())
+        .expect("write oversized slide");
+    let bytes = writer.finish().expect("finish zip").into_inner();
+    assert!(bytes.len() < MAX_XML_ENTRY_BYTES);
+    let error = extract_document_content(DocumentContentKind::Pptx, &bytes)
+        .expect_err("oversized compressed XML entry must be rejected before parsing");
+    assert!(error.message.contains("exceeds the XML limit"));
+}
+
+#[test]
 fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     use autov_providers::document_content::{
         detect_document_content_kind, DocumentContentExtractor,
