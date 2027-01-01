@@ -1,8 +1,9 @@
-# 依赖归一化与减依赖执行记录（P0–P2.3）
+# 依赖归一化与减依赖执行记录（P0–P3 评估）
 
 - 日期：2027-01-01
 - 范围：可复现组件清单（P0）、依赖预算门禁（P1）、`zip` deflate 归一（P2.1）、`sha2` 0.11 归一（P2.2）、Tauri 默认特性裁剪（P2.3）。
-- 本记录不包含 P3（`lopdf`、Skia、桌面壳替换，需 ADR/批准）与 P4（完整第三方声明与法务决策）。
+- P3 仅完成基于既有 Accepted ADR 的保持评估与触发条件记录（见文末），未执行任何替换；
+  P4（完整第三方声明与法务决策）仍待所有者/法务决定。
 - 12.4 保持未勾选。
 
 ## 口径
@@ -86,7 +87,13 @@
 - 根 SBOM 另移除 `version_check@0.9.5`；桌面 `block-buffer` 从 `0.12.2` 对齐到 `0.12.3`，消除跨锁版本差异。
 - 预算根第三方 95→89、重复名 6→1（仅 `getrandom` 0.2/0.4）；桌面第三方 258→252、重复名 16→11（12 个额外版本）；移除 10 条已消失的旧栈白名单。
 - 回归：6 个受影响 crate 的 lib 测试合计 51 passed（9/0/6/7/1/28），`document_content` 21 passed（0.49s），`local_import` 13 passed（0.74s）。
-- 限制：完整 `cargo test --workspace` 本地运行因测试目标单并发编译耗时约 30 分钟仍未完成（同时有无关的 `bod-app` cargo 构建争用），已改为覆盖受影响 crate 的 lib 与 Provider 集成测试；CI `quality` 作业仍会执行全量 workspace 测试。
+- 全量回归（2027-01-01 续）：在 G02 锁定 FFmpeg 8.1.3 LGPL 构建下执行
+  `cargo test --locked --release --workspace --no-fail-fast -- --test-threads=1`：
+  107 个测试二进制，**676 passed / 0 failed / 2 ignored**（忽略项需要外部授权 URL/网络）。
+  使用本机 FFmpeg master GPL 构建时曾出现 2 个 AAC `encoder_padding_samples`
+  断言失败（期望 0，实测 640/144），在锁定 FFmpeg 下均通过，属工具链版本差异；
+  另一次全量运行有 worker 取消测试等待 `root.pid` 超时，单独重跑 1.33s 通过，
+  最终全量复跑通过。
 
 ### P2.3 Tauri 默认特性裁剪
 
@@ -113,7 +120,9 @@
 
 1. P3：对 `lopdf`、`skia-safe`、桌面壳替换分别做 ADR/所有者批准后再决定；本次未做。
 2. P4：由所有者/法务决定发布物是否需要完整第三方声明及声明范围；当前 `THIRD_PARTY_NOTICES.md` 仍只列 5 个 MPL-2.0 组件，448 个非 MPL 组件缺完整声明。
-3. 全量 workspace 测试由 CI `quality` 作业执行；本次本地补跑定向测试并记录限制。
+3. 全量 workspace 测试已在本机以锁定 FFmpeg 8.1.3 LGPL 构建通过（107 个测试二进制，
+   676 passed / 0 failed / 2 ignored）；CI `quality` 作业仍会执行全量测试，建议 CI/
+   发布环境固定 FFmpeg 版本，避免 master 构建的编码器 padding 报告漂移。
 4. 真实桌面/CUA 验收仍受 12.5 阻塞；后续需补桌面 smoke。
 
 ## 验证清单（本次执行）
@@ -124,5 +133,44 @@
 - 根 `cargo check --locked --release --workspace --all-targets`：通过；
 - 桌面 `cargo check --locked` 与 `cargo build --locked --release`：通过；
 - 受影响 6 包 lib 测试 51 passed；`document_content` 21 passed；`local_import` 13 passed；
+- 全量 workspace 测试（锁定 FFmpeg 8.1.3 LGPL，`--no-fail-fast`，`--test-threads=1`）：
+  107 个测试二进制，676 passed / 0 failed / 2 ignored；
 - `npx -y @fission-ai/openspec@2.4.1 validate --all --strict`：8 passed；
 - 架构依赖/约束检查、`check-security.mjs`：通过。
+- `cargo audit 0.23.0 --file Cargo.lock --deny warnings` 与桌面锁同命令：
+  exit 0（加载 1722 条 RustSec 公告）。
+- `.github/workflows/security.yml` 已增加桌面锁审计步骤
+  `cargo audit --file apps/desktop/src-tauri/Cargo.lock --deny warnings`。
+
+## P3 重依赖评估（续，2027-01-01）
+
+本轮未修改生产依赖或架构，仅依据既有 Accepted ADR 与当前实测规模评估，
+避免与已冻结决策冲突。实测命令均为 Windows normal 子树、按包去重：
+
+| 依赖 | 当前规模 | 既有决策 | 评估结论 |
+|---|---:|---|---|
+| `lopdf` | 54 个包（`cargo tree -p lopdf`） | `reports/ADR-2026-12-25-v096-document-content-extraction-dependencies.md` 已接受用 `lopdf 0.48.0` 做有界 PDF 文本提取，禁止用于页面渲染 | 保留，不启动替换 |
+| `skia-safe` | 3 个 crate + 原生 Skia 库 | G01 报告与 V09-ADR07 冻结 rust-skia 为 S0 默认 Renderer | 保持现状；更换需新 ADR 并满足 S1 门槛 |
+| Tauri 桌面壳 | Windows normal 子树 199 个包（`wry` 39、`tao` 63） | 当前为薄桌面壳；尚无依赖数/体积硬预算 | 保持 Tauri；仅在所有者设定明确硬预算后做 Windows-first wry PoC |
+
+`lopdf` 已设置 `default-features = false`；其剩余特性（`async`、`chrono`、
+`embed_image`、`font_embedding`、`jiff`、`serde`、`time`、`wasm_js` 等）
+均未启用。剩余直接依赖（`aes`、`cbc`、`ecb`、`md-5`、`sha2`、
+`brotli-decompressor`、`flate2`、`encoding_rs`、`nom`、`indexmap`、
+`weezl`、`stringprep`、`getrandom`、`rangemap` 等）分别服务于 PDF 加密解析、
+压缩/编码与对象图解析；继续裁剪会去掉 PDF 文本导入本身，不能作为纯特性清理。
+
+将 PDF 导入改为可选能力或替换为其他解析器，会改变 Base 文档内容范围或需要
+重新验证加密 PDF 拒绝、外部实体不解析、页数/资源限制与真实文档样本，
+必须按新 ADR/所有者批准执行；当前没有满足这些条件且明显更轻的替代方案证据。
+因此本轮的 P3 结论是**暂不更换，登记触发条件**：
+
+1. `lopdf`：出现经安全与功能验证的更小实现，或产品批准把 PDF 文本导入移出默认
+   Base 能力，或设定无法满足的依赖/体积硬预算。
+2. `skia-safe`：G01/S1 门槛失败或产品决定更换 Renderer；按 V09-ADR07 走新 ADR，
+   不在依赖治理中静默切换。
+3. Tauri 壳：所有者给出明确的 Windows 依赖数/安装包体积硬预算后，先做复用现有
+   工作台与两个命令/媒体协议的 Windows-first wry/tao PoC，再决定是否写替换 ADR。
+
+因此 P3 未产生新的依赖削减，但形成了可追溯的保持决策；继续减依赖的下一步必须
+以这些触发条件或产品范围变更为前提，而不是继续强行合并剩余 major 版本。
