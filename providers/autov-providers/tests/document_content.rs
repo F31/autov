@@ -258,6 +258,63 @@ fn deterministic_document_mutations_return_validated_reports_or_structured_error
 }
 
 #[test]
+fn malformed_office_xml_inside_valid_zip_returns_structured_results() {
+    fn build_zip(parts: &[(&str, &str)]) -> Vec<u8> {
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, content) in parts {
+            writer
+                .start_file(*name, SimpleFileOptions::default())
+                .expect("start zip file");
+            writer
+                .write_all(content.as_bytes())
+                .expect("write zip file");
+        }
+        writer.finish().expect("finish zip").into_inner()
+    }
+    let cases = [
+        (
+            DocumentContentKind::Docx,
+            build_zip(&[("word/document.xml", "<w:document><w:body><w:p>")]),
+        ),
+        (
+            DocumentContentKind::Docx,
+            build_zip(&[("word/document.xml", "not xml")]),
+        ),
+        (
+            DocumentContentKind::Docx,
+            build_zip(&[("word/document.xml", "<not-document/>")]),
+        ),
+        (
+            DocumentContentKind::Docx,
+            build_zip(&[("word/comments.xml", "<w:comments/>")]),
+        ),
+        (
+            DocumentContentKind::Pptx,
+            build_zip(&[("ppt/presentation.xml", "<p:presentation><p:sldIdLst>")]),
+        ),
+        (
+            DocumentContentKind::Pptx,
+            build_zip(&[("ppt/presentation.xml", "not xml")]),
+        ),
+        (
+            DocumentContentKind::Pptx,
+            build_zip(&[("ppt/slides/slide1.xml", "<p:sld>")]),
+        ),
+    ];
+    for (kind, bytes) in cases {
+        match extract_document_content(kind, &bytes) {
+            Ok(report) => {
+                assert_content_report(&report);
+                assert_eq!(report.source_kind, kind);
+            }
+            Err(error) => {
+                assert!(!error.message.trim().is_empty());
+            }
+        }
+    }
+}
+
+#[test]
 fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     use autov_providers::document_content::{
         detect_document_content_kind, DocumentContentExtractor,
