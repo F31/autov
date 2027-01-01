@@ -1,0 +1,7 @@
+{
+  "autov.local-ai.v1": {
+    "enabled": false,
+    "baseUrl": "http://127.0.0.1:8150/v1",
+    "model": "qwen2.5-1.5b-instruct"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe",
+  "project": "Desktop CDP Fixed",
+  "revision_before": "rev-fab782828b74-3",
+  "source_text": "你好，映序 🎬",
+  "local_ai": {
+    "base_url": "http://127.0.0.1:8150/v1",
+    "model": "qwen2.5-1.5b-instruct",
+    "enabled_in_settings": true,
+    "suggestion_requests_observed": 3,
+    "requests_after_disable": 3,
+    "enabled_after_disable_test": false
+  },
+  "quick_rewrite": {
+    "action": "改写",
+    "suggestion": "你好，映序 🎬",
+    "note": "real model returned the source text unchanged; treated as a weak/no-op suggestion"
+  },
+  "custom_rewrite": {
+    "instruction": "请把“你好，映序 🎬”改成“大家好，映序 🎬”，只改开头两个字，其他包括表情保持原样。",
+    "suggestion": "大家好，映序 🎬",
+    "emoji_preserved": true
+  },
+  "interaction": {
+    "discard_suggestion": "放弃建议",
+    "source_text_after_discard": "你好，映序 🎬",
+    "revision_after_discard": "rev-fab782828b74-3",
+    "apply_button_result": "已采用为候选文本",
+    "revision_after_apply": "rev-fab782828b74-3",
+    "auto_writeback_to_adopted_revision": false,
+    "project_head_after_ai_test": "rev-fab782828b74-3"
+  },
+  "disabled_ai_manual_check": {
+    "ai_assistant_button_present": false,
+    "manual_view_navigation_completed": ["animation", "timeline"],
+    "revision_after_navigation": "rev-fab782828b74-3",
+    "model_requests_before": 3,
+    "model_requests_after": 3
+  },
+  "evidence": [
+    "ai-settings-enabled.png",
+    "ai-assistant-selected.png",
+    "ai-suggestion.png",
+    "ai-applied-candidate.png",
+    "ai-disabled.png",
+    "ai-local-model.log",
+    "ai-localstorage.json",
+    "ai-project-after.json"
+  ]
+}
