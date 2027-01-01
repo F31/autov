@@ -218,6 +218,46 @@ fn docx_content_extracts_title_headings_body_and_comments_loss() {
 }
 
 #[test]
+fn deterministic_document_mutations_return_validated_reports_or_structured_errors() {
+    let cases = [
+        (DocumentContentKind::Pdf, build_pdf()),
+        (DocumentContentKind::Pptx, build_pptx()),
+        (DocumentContentKind::Docx, build_docx()),
+    ];
+    for (kind, original) in cases {
+        let mut inputs = vec![
+            Vec::new(),
+            vec![0_u8; 64],
+            original[..(original.len() / 8).max(1)].to_vec(),
+            original[..original.len() / 2].to_vec(),
+            original[..original.len() - 1].to_vec(),
+        ];
+        let mut seed = 0x5eed_u64 ^ original.len() as u64;
+        for _ in 0..64 {
+            let mut mutated = original.clone();
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let index = (seed as usize) % mutated.len();
+            let byte = ((seed >> 32) as u8).max(1);
+            mutated[index] ^= byte;
+            inputs.push(mutated);
+        }
+        for input in inputs {
+            match extract_document_content(kind, &input) {
+                Ok(report) => {
+                    assert_content_report(&report);
+                    assert_eq!(report.source_kind, kind);
+                }
+                Err(error) => {
+                    assert!(!error.message.trim().is_empty());
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     use autov_providers::document_content::{
         detect_document_content_kind, DocumentContentExtractor,
