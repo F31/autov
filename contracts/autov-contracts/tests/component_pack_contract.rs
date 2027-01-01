@@ -1588,3 +1588,85 @@ fn component_pack_rejects_embedded_script_macro_fields_and_bad_inputs() {
         .expect_err("oversized manifest must be rejected");
     assert_eq!(err.code, ErrorCode::InvalidInput);
 }
+
+#[test]
+fn manifest_mutations_of_every_field_never_bypass_validation() {
+    #[derive(Clone)]
+    enum Segment {
+        Key(String),
+        Index(usize),
+    }
+    fn collect(
+        value: &serde_json::Value,
+        prefix: &mut Vec<Segment>,
+        paths: &mut Vec<Vec<Segment>>,
+    ) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, child) in map {
+                    prefix.push(Segment::Key(key.clone()));
+                    collect(child, prefix, paths);
+                    prefix.pop();
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for (index, child) in items.iter().enumerate() {
+                    prefix.push(Segment::Index(index));
+                    collect(child, prefix, paths);
+                    prefix.pop();
+                }
+            }
+            _ => paths.push(prefix.clone()),
+        }
+    }
+    fn apply_path(value: &mut serde_json::Value, path: &[Segment], replacement: serde_json::Value) {
+        let Some((first, rest)) = path.split_first() else {
+            *value = replacement;
+            return;
+        };
+        match (first, value) {
+            (Segment::Key(key), serde_json::Value::Object(map)) => {
+                if let Some(child) = map.get_mut(key) {
+                    apply_path(child, rest, replacement);
+                }
+            }
+            (Segment::Index(index), serde_json::Value::Array(items)) => {
+                if let Some(child) = items.get_mut(*index) {
+                    apply_path(child, rest, replacement);
+                }
+            }
+            _ => {}
+        }
+    }
+    let baseline = serde_json::to_value(manifest()).expect("serialize valid manifest");
+    let mut paths = Vec::new();
+    collect(&baseline, &mut Vec::new(), &mut paths);
+    assert!(!paths.is_empty(), "manifest must contain mutable leaves");
+    let mut cases = 0_u32;
+    for path in &paths {
+        for replacement in [
+            serde_json::Value::Null,
+            serde_json::json!("mutated"),
+            serde_json::json!(42),
+            serde_json::json!(true),
+            serde_json::json!([]),
+            serde_json::json!({}),
+        ] {
+            let mut mutated = baseline.clone();
+            apply_path(&mut mutated, path, replacement);
+            let bytes = serde_json::to_vec(&mutated).expect("serialize mutated manifest");
+            match ComponentPackManifest::from_json_bytes(&bytes) {
+                Ok(manifest) => {
+                    manifest
+                        .validate()
+                        .expect("accepted manifest must remain valid");
+                }
+                Err(error) => {
+                    assert!(!error.message.trim().is_empty());
+                }
+            }
+            cases += 1;
+        }
+    }
+    assert!(cases >= 6 * paths.len() as u32);
+}
