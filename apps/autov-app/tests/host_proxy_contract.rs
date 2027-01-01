@@ -10,7 +10,8 @@ use autov_contracts::capability::{
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::WorkspaceId;
 use autov_contracts::observation::{
-    CapabilityDisclosureBody, CapabilityDisclosureLevel, CapabilityDisclosureRequest,
+    CapabilityDisclosure, CapabilityDisclosureBody, CapabilityDisclosureLevel,
+    CapabilityDisclosureRequest,
 };
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaProbeProvider, Providers, Scene2DRenderer,
@@ -209,6 +210,20 @@ fn capability_disclosure_host_api_exposes_l0_l1_and_l2() -> Result<(), Box<dyn s
         HostResponse::Error(error) => panic!("L2 disclosure failed: {error}"),
         other => panic!("unexpected L2 response: {other:?}"),
     };
+    let estimated_tokens = |disclosure: &CapabilityDisclosure| -> usize {
+        let bytes = serde_json::to_vec(disclosure).expect("serialize capability disclosure");
+        bytes.len().div_ceil(4).max(1)
+    };
+    let l0_tokens = estimated_tokens(&l0);
+    let l1_tokens = estimated_tokens(&l1);
+    let l2_tokens = estimated_tokens(&l2);
+    eprintln!(
+        "capability disclosure token estimates: L0={l0_tokens} L1={l1_tokens} L2={l2_tokens}"
+    );
+    assert!(
+        l0_tokens < l1_tokens && l1_tokens < l2_tokens,
+        "progressive disclosure must grow only as requested: L0={l0_tokens}, L1={l1_tokens}, L2={l2_tokens}"
+    );
     match l2.body {
         CapabilityDisclosureBody::L2 { full_schema } => {
             assert!(full_schema.is_object());
