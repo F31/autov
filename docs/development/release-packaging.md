@@ -39,12 +39,12 @@ autov-<version>-<target>/
 
 ## CI 与发布附件
 
-`.github/workflows/release-package.yml` 在 `workflow_dispatch` 与 `v*` tag 上运行：干净 checkout → 构建六个 release 二进制 → 运行同一打包/解压校验脚本 → 上传 zip 与 `.zip.sha256` artifact；tag 构建还会把这两个文件附加到对应 GitHub Release。源代码提交不包含 `dist/` 二进制（`.gitignore` 已忽略），发布包作为 Release 附件与校验文件分发。
+`.github/workflows/release-package.yml` 在 `workflow_dispatch` 与 `v*` tag 上运行：干净 checkout → 构建六个应用 release 二进制与 Tauri 桌面二进制（共七个）→ 运行同一打包/解压校验脚本 → 上传 zip 与 `.zip.sha256` artifact；tag 构建还会把这两个文件附加到对应 GitHub Release。源代码提交不包含 `dist/` 二进制（`.gitignore` 已忽略），发布包作为 Release 附件与校验文件分发。
 
 ## 发布边界
 
-- 当前 `dist` 包包含 7 个二进制：Core/CLI 六个 + `autov-desktop.exe`，并附 `sbom-desktop.cdx.json`、`desktop-cargo.lock`、`THIRD_PARTY_NOTICES.md` 与 `licenses/MPL-2.0.txt`。2026-12-19 项目所有者要求将 `MPL-2.0` 加入全局 `allowed_licenses`；桌面独立 lock 的 440 包供应链检查已通过（`cargo audit` 0 漏洞）。桌面壳仍是最小工作台，不是完整四视图安装器；Windows 安装器/升级回滚/代码签名与真实 GUI 验收仍待完成。FFmpeg、字体、模型或语音/生成运行时同样不随包分发。
-- 包根含 `install.ps1` / `rollback.ps1` / `uninstall.ps1`：安装前校验全部 SHA256SUMS，默认当前用户目录且不改 PATH；已有安装升级前备份到 `<InstallDir>.rollback`，回滚脚本验证备份后恢复；卸载只删除含 Autov 二进制的安装目录。它们仍不是 MSI/EXE 图形安装器；代码签名与 H0 安装验收仍待完成。
-- 当前二进制未做代码签名。`.zip.sha256` 只证明字节完整性，不代替可信来源与代码签名；正式发布仍需签名、安装/升级/回滚与 H0 目标设备验收。
+- 当前 `dist` 包包含 7 个二进制：Core/CLI 六个 + `autov-desktop.exe`，并附 `sbom-desktop.cdx.json`、`desktop-cargo.lock`、`THIRD_PARTY_NOTICES.md` 与 `licenses/MPL-2.0.txt`。2026-12-19 项目所有者要求将 `MPL-2.0` 加入全局 `allowed_licenses`；当前供应链检查通过（161 packages，licenses allowed，SBOM current；桌面 SBOM 458 组件），2027-01-01 所有者/法务确认开源推进，`THIRD_PARTY_NOTICES.md` 覆盖 Windows normal 248 个候选、缺失 0。桌面壳仍是最小工作台，不是完整四视图安装器；Windows MSI/EXE 图形安装器、代码签名与真实 GUI 验收仍待完成。FFmpeg、字体、模型或语音/生成运行时同样不随包分发。
+- 包根含 `install.ps1` / `rollback.ps1` / `uninstall.ps1`：安装前校验全部 SHA256SUMS，默认当前用户目录且不改 PATH；已有安装升级前备份到 `<InstallDir>.rollback`，回滚脚本验证备份后恢复；卸载只删除含 Autov 二进制的安装目录。当前验证包安装/升级/回滚/卸载演练 **7/7** 通过（见 [2027-01-02 发布清单复核](../../reports/S1-2027-01-02-v096-release-12.7-base-checklist-recheck.md)）；它们仍不是 MSI/EXE 图形安装器，代码签名与 H0 安装验收仍待完成。
+- 当前二进制未做代码签名。`.zip.sha256` 只证明字节完整性，不代替可信来源与代码签名；正式发布仍需签名、H0 目标设备验收与最终发布评审（当前验证包安装/升级/回滚脚本演练已 7/7 通过）。
 - 没有 `dist` 附件时不得声称已发布；报告必须记录实际构建的 version/target/commit、zip SHA-256、文件数与校验结果。
 - 目标平台与架构由构建目标决定，其他平台需分别构建与校验。
