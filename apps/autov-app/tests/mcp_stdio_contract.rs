@@ -1497,6 +1497,7 @@ fn autov_mcp_stdio_serves_progressive_capability_disclosure() {
         .expect("spawn autov-mcp");
     {
         let stdin = mcp.stdin.as_mut().expect("mcp stdin");
+        let stale_build_hash = "0".repeat(64);
         let messages = [
             serde_json::json!({
                 "jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -1535,6 +1536,17 @@ fn autov_mcp_stdio_serves_progressive_capability_disclosure() {
                     }
                 }
             }),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 6, "method": "tools/call",
+                "params": {
+                    "name": "get_capability_disclosure",
+                    "arguments": {
+                        "capability_id": "media_probe",
+                        "level": "l1",
+                        "expected_build_hash": stale_build_hash
+                    }
+                }
+            }),
         ];
         for message in messages {
             writeln!(stdin, "{message}").expect("write mcp request");
@@ -1552,7 +1564,7 @@ fn autov_mcp_stdio_serves_progressive_capability_disclosure() {
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).expect("mcp json"))
         .collect::<Vec<_>>();
-    assert_eq!(responses.len(), 5, "notification must not emit a response");
+    assert_eq!(responses.len(), 6, "notification must not emit a response");
     assert_eq!(responses[0]["id"], 1);
 
     let l0 = &responses[1];
@@ -1587,6 +1599,8 @@ fn autov_mcp_stdio_serves_progressive_capability_disclosure() {
 
     let stale = &responses[4];
     assert_eq!(stale["result"]["isError"], true);
+    let stale_build = &responses[5];
+    assert_eq!(stale_build["result"]["isError"], true);
 
     let version = l1_content["contract"]["version"]
         .as_str()
