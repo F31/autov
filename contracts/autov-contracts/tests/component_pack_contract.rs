@@ -1670,3 +1670,74 @@ fn manifest_mutations_of_every_field_never_bypass_validation() {
     }
     assert!(cases >= 6 * paths.len() as u32);
 }
+
+fn extended_manifest_mutations(original: &[u8], rounds: usize) -> Vec<Vec<u8>> {
+    let mut inputs = vec![
+        Vec::new(),
+        original[..(original.len() / 4).max(1)].to_vec(),
+        original[..(original.len() / 16).max(1)].to_vec(),
+    ];
+    let mut seed = 0x9e37_79b9_7f4a_7c15_u64 ^ original.len() as u64;
+    for _ in 0..rounds {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let mut mutated = original.to_vec();
+        match (seed >> 60) & 3 {
+            0 => {
+                if !mutated.is_empty() {
+                    let length = (seed >> 8) as usize % mutated.len();
+                    mutated.truncate(length);
+                }
+            }
+            1 => {
+                if !mutated.is_empty() {
+                    let flips = 1 + ((seed >> 16) as usize % 4);
+                    for index in 0..flips {
+                        let position = ((seed >> (24 + index * 8)) as usize) % mutated.len();
+                        let mask = ((seed >> (32 + index * 4)) as u8).max(1);
+                        mutated[position] ^= mask;
+                    }
+                }
+            }
+            2 => {
+                let position = if mutated.is_empty() {
+                    0
+                } else {
+                    (seed as usize) % mutated.len()
+                };
+                let count = 1 + ((seed >> 24) as usize % 8);
+                let value = ((seed >> 32) & 0xff) as u8;
+                mutated.splice(position..position, std::iter::repeat(value).take(count));
+            }
+            _ => {
+                if mutated.len() > 1 {
+                    let start = (seed as usize) % mutated.len();
+                    let length = 1 + ((seed >> 24) as usize % (mutated.len() - start));
+                    mutated.drain(start..(start + length).min(mutated.len()));
+                } else {
+                    mutated.clear();
+                }
+            }
+        }
+        inputs.push(mutated);
+    }
+    inputs
+}
+
+#[test]
+fn manifest_random_byte_mutations_never_bypass_validation() {
+    let original = serde_json::to_vec(&manifest()).expect("serialize valid manifest");
+    for bytes in extended_manifest_mutations(&original, 256) {
+        match ComponentPackManifest::from_json_bytes(&bytes) {
+            Ok(manifest) => {
+                manifest
+                    .validate()
+                    .expect("accepted mutated manifest must remain valid");
+            }
+            Err(error) => {
+                assert!(!error.message.trim().is_empty());
+            }
+        }
+    }
+}

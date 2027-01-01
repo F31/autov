@@ -266,6 +266,81 @@ fn deterministic_document_mutations_return_validated_reports_or_structured_error
     }
 }
 
+fn extended_document_mutations(original: &[u8], rounds: usize) -> Vec<Vec<u8>> {
+    let mut inputs = vec![
+        Vec::new(),
+        vec![0_u8; (original.len() / 4).max(1)],
+        original[..(original.len() / 16).max(1)].to_vec(),
+    ];
+    let mut seed = 0x9e37_79b9_7f4a_7c15_u64 ^ original.len() as u64;
+    for _ in 0..rounds {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let mut mutated = original.to_vec();
+        match (seed >> 60) & 3 {
+            0 => {
+                if !mutated.is_empty() {
+                    let length = (seed >> 8) as usize % mutated.len();
+                    mutated.truncate(length);
+                }
+            }
+            1 => {
+                if !mutated.is_empty() {
+                    let flips = 1 + ((seed >> 16) as usize % 4);
+                    for index in 0..flips {
+                        let position = ((seed >> (24 + index * 8)) as usize) % mutated.len();
+                        let mask = ((seed >> (32 + index * 4)) as u8).max(1);
+                        mutated[position] ^= mask;
+                    }
+                }
+            }
+            2 => {
+                let position = if mutated.is_empty() {
+                    0
+                } else {
+                    (seed as usize) % mutated.len()
+                };
+                let count = 1 + ((seed >> 24) as usize % 8);
+                let value = ((seed >> 32) & 0xff) as u8;
+                mutated.splice(position..position, std::iter::repeat(value).take(count));
+            }
+            _ => {
+                if mutated.len() > 1 {
+                    let start = (seed as usize) % mutated.len();
+                    let length = 1 + ((seed >> 24) as usize % (mutated.len() - start));
+                    mutated.drain(start..(start + length).min(mutated.len()));
+                } else {
+                    mutated.clear();
+                }
+            }
+        }
+        inputs.push(mutated);
+    }
+    inputs
+}
+
+#[test]
+fn extended_deterministic_fuzz_document_mutations_stay_structured() {
+    for (kind, original) in [
+        (DocumentContentKind::Pdf, build_pdf()),
+        (DocumentContentKind::Pptx, build_pptx()),
+        (DocumentContentKind::Docx, build_docx()),
+    ] {
+        for input in extended_document_mutations(&original, 256) {
+            match extract_document_content(kind, &input) {
+                Ok(report) => {
+                    assert_content_report(&report);
+                    assert_eq!(report.source_kind, kind);
+                }
+                Err(error) => {
+                    assert!(!error.message.trim().is_empty());
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn malformed_office_xml_inside_valid_zip_returns_structured_results() {
     fn build_zip(parts: &[(&str, &str)]) -> Vec<u8> {

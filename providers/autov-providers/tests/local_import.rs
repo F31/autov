@@ -631,3 +631,96 @@ fn malformed_png_and_jpeg_mutations_return_validated_results_or_structured_error
         }
     }
 }
+
+fn extended_image_mutations(original: &[u8], rounds: usize) -> Vec<Vec<u8>> {
+    let mut inputs = vec![
+        Vec::new(),
+        original[..(original.len() / 4).max(1)].to_vec(),
+        original[..(original.len() / 16).max(1)].to_vec(),
+    ];
+    let mut seed = 0x9e37_79b9_7f4a_7c15_u64 ^ original.len() as u64;
+    for _ in 0..rounds {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let mut mutated = original.to_vec();
+        match (seed >> 60) & 3 {
+            0 => {
+                if !mutated.is_empty() {
+                    let length = (seed >> 8) as usize % mutated.len();
+                    mutated.truncate(length);
+                }
+            }
+            1 => {
+                if !mutated.is_empty() {
+                    let flips = 1 + ((seed >> 16) as usize % 4);
+                    for index in 0..flips {
+                        let position = ((seed >> (24 + index * 8)) as usize) % mutated.len();
+                        let mask = ((seed >> (32 + index * 4)) as u8).max(1);
+                        mutated[position] ^= mask;
+                    }
+                }
+            }
+            2 => {
+                let position = if mutated.is_empty() {
+                    0
+                } else {
+                    (seed as usize) % mutated.len()
+                };
+                let count = 1 + ((seed >> 24) as usize % 8);
+                let value = ((seed >> 32) & 0xff) as u8;
+                mutated.splice(position..position, std::iter::repeat(value).take(count));
+            }
+            _ => {
+                if mutated.len() > 1 {
+                    let start = (seed as usize) % mutated.len();
+                    let length = 1 + ((seed >> 24) as usize % (mutated.len() - start));
+                    mutated.drain(start..(start + length).min(mutated.len()));
+                } else {
+                    mutated.clear();
+                }
+            }
+        }
+        inputs.push(mutated);
+    }
+    inputs
+}
+
+#[test]
+fn extended_deterministic_image_fuzz_returns_structured_results() {
+    let dir = TempDir::new("image-fuzz");
+    let importer = LocalFileImportProvider::new(None, None);
+    for (extension, format, media_type) in [
+        ("png", EncodedImageFormat::PNG, "image/png"),
+        ("jpg", EncodedImageFormat::JPEG, "image/jpeg"),
+    ] {
+        let valid_path = dir.path().join(format!("valid-fuzz.{extension}"));
+        write_encoded_image(&valid_path, 64, 64, format);
+        let original = fs::read(&valid_path).expect("read valid image");
+        for (index, bytes) in extended_image_mutations(&original, 128)
+            .into_iter()
+            .enumerate()
+        {
+            let source_path = dir
+                .path()
+                .join(format!("fuzz-{extension}-{index}.{extension}"));
+            fs::write(&source_path, &bytes).expect("write mutated image");
+            let destination = dir
+                .path()
+                .join(format!("fuzz-destination-{extension}-{index}"));
+            fs::create_dir_all(&destination).expect("create destination");
+            match importer.import_local(
+                &request(file_source(&source_path), &destination),
+                &CancelToken::new(),
+            ) {
+                Ok(result) => {
+                    assert_eq!(result.media_type, media_type);
+                    assert_eq!(result.content_hash, file_source(&source_path).content_hash);
+                }
+                Err(error) => {
+                    assert!(!error.message.trim().is_empty());
+                }
+            }
+        }
+    }
+}
