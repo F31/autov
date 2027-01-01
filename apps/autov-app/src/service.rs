@@ -8,10 +8,11 @@ use autov_contracts::api::{
     RegisterComponentPackRequest, HOST_PROTOCOL_VERSION,
 };
 use autov_contracts::capability::{
-    CapabilityRegistrySnapshot, LocalImportRequest, SourceFetchRequest,
+    CapabilityRegistrySnapshot, FileSource, LocalImportRequest, MediaProbeRequest,
+    SourceFetchRequest,
 };
 use autov_contracts::component_pack::{ComponentPackManifest, MAX_COMPONENT_PACK_MANIFEST_BYTES};
-use autov_contracts::content::{ContentHash, KnowledgePack};
+use autov_contracts::content::{AssetRef, ContentHash, KnowledgePack};
 use autov_contracts::delivery::ExportReceipt;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::JOB_QUEUED_EVENT;
@@ -54,6 +55,52 @@ pub struct HostService {
     job_cancellations: Arc<Mutex<HashMap<JobId, CancelToken>>>,
     worker_heartbeats: Arc<WorkerHeartbeatRegistry>,
     trusted_approver: Option<PathBuf>,
+}
+
+fn probe_narration_sample_rate(
+    providers: &Providers,
+    blobs: &dyn BlobStore,
+    asset: &AssetRef,
+) -> CoreResult<u32> {
+    let path = blobs.path_for(&asset.content_hash)?;
+    let byte_len = std::fs::metadata(&path)
+        .map_err(|error| {
+            CoreError::new(
+                ErrorCode::MissingInput,
+                format!(
+                    "production narration audio blob {:?} is not readable: {error}",
+                    path
+                ),
+            )
+        })?
+        .len();
+    let probe = providers
+        .media_probe
+        .probe(
+            &MediaProbeRequest {
+                source: FileSource {
+                    path: path.to_string_lossy().into_owned(),
+                    content_hash: asset.content_hash.clone(),
+                    byte_len,
+                },
+            },
+            &CancelToken::new(),
+        )
+        .map_err(|error| error.with_stage("host.production.audio.probe"))?;
+    if !probe.has_audio {
+        return Err(CoreError::validation(
+            "imported narration asset does not contain an audio stream",
+        ));
+    }
+    let sample_rate = probe.sample_rate.ok_or_else(|| {
+        CoreError::validation("imported narration asset does not report an audio sample rate")
+    })?;
+    if sample_rate == 0 {
+        return Err(CoreError::validation(
+            "imported narration asset reports an invalid zero sample rate",
+        ));
+    }
+    Ok(sample_rate)
 }
 
 fn record_cache_execution_audit(
@@ -821,18 +868,40 @@ impl HostService {
             HostRequest::CreateProductionPlan(request) => {
                 let blobs = self.blob_store()?;
                 let mut uow = self.open_uow()?;
+                // Resolve the target revision once so the narration probe and
+                // the compiled plan always describe the same frozen content.
+                let project =
+                    project::get_project(&mut uow, &request.project_id)?.ok_or_else(|| {
+                        CoreError::not_found(format!("project {} not found", request.project_id))
+                    })?;
+                let revision_id = request
+                    .revision_id
+                    .clone()
+                    .unwrap_or_else(|| project.head_revision_id.clone());
+                let revision = project::get_revision(&mut uow, &revision_id)?.ok_or_else(|| {
+                    CoreError::not_found(format!("revision {revision_id} not found"))
+                })?;
+                let audio_sample_rate = match autov_core::compiler::production_narration_asset(
+                    &revision.composition,
+                )? {
+                    Some(asset) => Some(probe_narration_sample_rate(
+                        &self.providers,
+                        &blobs,
+                        &asset,
+                    )?),
+                    None => None,
+                };
                 let input = autov_core::compiler::ProductionCompileInput {
                     fps: request.fps,
                     fonts: request.fonts,
                     video_codec: request.video_codec,
-
-                    audio_sample_rate: None,
+                    audio_sample_rate,
                 };
                 Ok(HostResponse::Plan(plan::create_production_plan(
                     &mut uow,
                     &blobs,
                     &request.project_id,
-                    request.revision_id.as_ref(),
+                    Some(&revision_id),
                     &input,
                 )?))
             }

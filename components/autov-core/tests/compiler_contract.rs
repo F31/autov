@@ -12,7 +12,7 @@ use autov_contracts::component_template::{
 };
 use autov_contracts::composition::{
     Canvas, Color, Composition, DurationSpec, Layer, LayerContent, PlacementMode, Scene, TextLayer,
-    Transform, COMPOSITION_SCHEMA_VERSION,
+    Track, TrackItem, TrackItemSource, TrackKind, Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{
     ArtifactKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport, DatasetSnapshot,
@@ -23,8 +23,8 @@ use autov_contracts::editability::{
 };
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{
-    AssetId, ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId,
-    WorkspaceId,
+    AssetId, ComponentInstanceId, LayerId, PackId, PlanId, ProjectId, RevisionId, SceneId, TrackId,
+    TrackItemId, WorkspaceId,
 };
 use autov_contracts::illustration::{IllustrationKind, FEATURE_2_5D};
 use autov_contracts::media_cut::{MediaCutMode, MediaCutRequest};
@@ -1144,4 +1144,85 @@ fn media_op_compilation_builds_workspace_operation_plan() {
     let error = compile_media_op(&workspace, &decode)
         .expect_err("decode directory is not a final artifact");
     assert_eq!(error.code, ErrorCode::UnsupportedOperation);
+}
+
+#[test]
+fn production_narration_track_compiles_imported_audio_input_and_timing() {
+    let (project, mut revision) = sample_revision();
+    let audio_hash = ContentHash::from_bytes(b"narration wav fixture");
+    revision.composition.tracks = vec![Track {
+        id: TrackId::new("audio-track").expect("track id"),
+        kind: TrackKind::Audio,
+        z_order: 0,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: TrackItemId::new("narration-item").expect("item id"),
+            source: TrackItemSource::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("asset-narration").expect("asset id"),
+                    content_hash: audio_hash.clone(),
+                },
+            },
+            start: RationalTime::zero(),
+            duration: RationalTime::new(1, 1, 1).expect("duration"),
+            source_range: None,
+            speed: Default::default(),
+        }],
+    }];
+    let fonts = vec![FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+        sha256: ContentHash::from_bytes(b"font"),
+    }];
+    let input = ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts,
+        video_codec: None,
+        audio_sample_rate: Some(48_000),
+    };
+    let contract = compile_production(&project, &revision, &input).expect("production plan");
+    let spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::MediaCompose { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("media compose node");
+    assert_eq!(
+        spec.audio_input
+            .as_ref()
+            .map(|audio| audio.content_hash.clone()),
+        Some(audio_hash.clone())
+    );
+    let timing = spec.mux_timing.as_ref().expect("narration mux timing");
+    assert_eq!(timing.sample_rate, 48_000);
+    assert_eq!(
+        timing.audio_timing.presentation,
+        SampleRange {
+            first_sample: 0,
+            end_sample_exclusive: 48_000,
+            sample_count: 48_000,
+        }
+    );
+    assert_eq!(
+        contract.input_asset_hashes.get("audio:narration"),
+        Some(&audio_hash)
+    );
+
+    let mut no_rate = input.clone();
+    no_rate.audio_sample_rate = None;
+    let error = compile_production(&project, &revision, &no_rate)
+        .expect_err("narration audio requires a probed sample rate");
+    assert_eq!(error.code, ErrorCode::MissingInput);
+
+    revision.composition.tracks[0].items[0].start =
+        RationalTime::new(1, 1, 2).expect("offset start");
+    revision.composition.tracks[0].items[0].duration =
+        RationalTime::new(1, 1, 2).expect("shortened duration");
+    let error = compile_production(&project, &revision, &input)
+        .expect_err("offset narration must not be silently trimmed");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
 }

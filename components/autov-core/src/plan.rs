@@ -9,7 +9,7 @@ use crate::ids::{job_id_for, plan_id_for_hash};
 use crate::policy::{budget_entry_id_for_job, consume_grant_use, AuthorizationCheck};
 use crate::transaction::within_transaction;
 use autov_contracts::capability::{FileSource, LocalImportRequest, SourceFetchRequest};
-use autov_contracts::composition::{Composition, LayerContent};
+use autov_contracts::composition::{Composition, LayerContent, TrackItemSource, TrackKind};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::events::{EventEnvelope, EVENT_SCHEMA_VERSION, JOB_QUEUED_EVENT};
 use autov_contracts::ids::{GrantId, PlanId, ProjectId, RevisionId, WorkspaceId};
@@ -100,7 +100,12 @@ pub fn create_production_plan(
             )
             .with_stage("plan.production")
         })?;
-    validate_production_asset_representations(uow, project_id, render_composition)?;
+    validate_production_asset_representations(
+        uow,
+        project_id,
+        render_composition,
+        Some(&revision.composition),
+    )?;
     create_plan(uow, contract)
 }
 
@@ -156,7 +161,7 @@ pub fn create_preview_frame_plan(
             )
             .with_stage("plan.preview")
         })?;
-    validate_production_asset_representations(uow, project_id, render_composition)?;
+    validate_production_asset_representations(uow, project_id, render_composition, None)?;
     create_plan(uow, contract)
 }
 
@@ -164,10 +169,16 @@ fn validate_production_asset_representations(
     uow: &mut dyn UnitOfWork,
     project_id: &ProjectId,
     composition: &Composition,
+    audio_composition: Option<&Composition>,
 ) -> CoreResult<()> {
     within_transaction(uow, |repositories| {
         for asset in composition_asset_refs(composition) {
             ensure_asset_reference_usable(repositories, project_id, &asset)?;
+        }
+        if let Some(audio_composition) = audio_composition {
+            for asset in composition_asset_refs(audio_composition) {
+                ensure_asset_reference_usable(repositories, project_id, &asset)?;
+            }
         }
         for scene in &composition.scenes {
             for layer in &scene.layers {
@@ -205,6 +216,53 @@ fn validate_production_asset_representations(
                     return Err(CoreError::validation(format!(
                         "production image layer {} asset {} requires an Original or Mezzanine representation",
                         layer.id, image.asset.asset_id
+                    ))
+                    .with_stage("plan.production.assets"));
+                }
+            }
+        }
+        let Some(audio_composition) = audio_composition else {
+            return Ok(());
+        };
+        for track in &audio_composition.tracks {
+            if track.kind != TrackKind::Audio || track.muted {
+                continue;
+            }
+            for item in &track.items {
+                let TrackItemSource::Asset { asset } = &item.source else {
+                    continue;
+                };
+                let stored = repositories
+                    .content()
+                    .get_asset(&asset.asset_id)?
+                    .ok_or_else(|| {
+                        CoreError::new(
+                            ErrorCode::MissingInput,
+                            format!(
+                                "production audio track item {} references missing asset {}",
+                                item.id, asset.asset_id
+                            ),
+                        )
+                    })?;
+                if stored.content_hash != asset.content_hash {
+                    return Err(CoreError::validation(format!(
+                        "production audio track item {} asset {} hash mismatch",
+                        item.id, asset.asset_id
+                    )));
+                }
+                let representations = repositories
+                    .content()
+                    .list_representations(&asset.asset_id)?;
+                let production_ready = representations.iter().any(|representation| {
+                    representation
+                        .representation_kind
+                        .production_input_allowed()
+                        && representation.content_hash == asset.content_hash
+                });
+                if !production_ready {
+                    return Err(CoreError::validation(format!(
+                        "production audio track item {} asset {} requires an Original or Mezzanine representation",
+                        item.id, asset.asset_id
                     ))
                     .with_stage("plan.production.assets"));
                 }

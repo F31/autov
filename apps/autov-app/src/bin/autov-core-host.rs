@@ -1,6 +1,8 @@
 use autov_app::service::HostService;
 use autov_app::worker_heartbeat::WorkerHeartbeatRegistry;
-use autov_app::worker_proxy::{worker_providers, WorkerProcessClient};
+use autov_app::worker_proxy::{
+    worker_providers_with_image_resolver, BlobImageResolver, WorkerProcessClient,
+};
 use autov_contracts::ids::WorkspaceId;
 use autov_kernel::{HostServer, HostSession, ServerConfig};
 use autov_providers::{LocalFileImportProvider, SafeSourceFetchProvider};
@@ -50,7 +52,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let worker_client = Arc::new(
         WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&worker_heartbeats)),
     );
-    let mut providers = worker_providers(worker_client);
+    let mut providers = worker_providers_with_image_resolver(
+        worker_client,
+        Some(Arc::new(BlobImageResolver::new(
+            workspace_root.join(".autov"),
+        ))),
+    );
     match SafeSourceFetchProvider::from_system_roots() {
         Ok(provider) => providers.source_fetch = Some(Arc::new(provider)),
         Err(error) => eprintln!("autov-core-host: source.fetch provider disabled: {error}"),

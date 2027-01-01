@@ -13,7 +13,7 @@ use crate::error::CoreError;
 use crate::media_ops::{MediaOpRequest, MediaOpResult};
 use serde::{Deserialize, Serialize};
 
-pub const WORKER_PROTOCOL_VERSION: u32 = 4;
+pub const WORKER_PROTOCOL_VERSION: u32 = 5;
 pub const MAX_WORKER_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_WORKER_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 pub const WORKER_HEARTBEAT_INTERVAL_MS: u64 = 1_000;
@@ -44,6 +44,8 @@ pub enum WorkerTask {
     Render {
         spec: Box<RenderSpec>,
         output_dir: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        images: Vec<WorkerRenderImage>,
     },
     Probe {
         request: MediaProbeRequest,
@@ -54,6 +56,15 @@ pub enum WorkerTask {
     MediaOp {
         request: MediaOpRequest,
     },
+}
+
+/// Host-resolved image inputs for one Render task. The Worker verifies each
+/// file against its content hash handle and builds a content-addressed image
+/// resolver; it never reads a database or arbitrary host path for images.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkerRenderImage {
+    pub content_hash: ContentHash,
+    pub path: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

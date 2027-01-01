@@ -4,7 +4,10 @@ use crate::plan_support::{LOCAL_IMPORT_STAGING_LABEL, SOURCE_FETCH_STAGING_LABEL
 use crate::policy::{budget_entry_id_for_job, transition_budget_in_repositories};
 use crate::transaction::within_transaction;
 use autov_contracts::canonical::{canonical_hash, sha256_hex};
-use autov_contracts::capability::{source_fetch_origin, MediaComposeRequest, RenderedFrames};
+use autov_contracts::capability::{
+    source_fetch_origin, FileSource, MediaComposeRequest, MediaEncodeSpec, MediaProbeRequest,
+    RenderedFrames,
+};
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, ContentHash, ImportReport,
     ImportSession, ImportSessionState, ImportSourceKind, Representation, RepresentationKind,
@@ -660,6 +663,84 @@ fn combine_rendered_segments(
     })
 }
 
+/// Resolves the imported narration asset from the managed Blob store and
+/// verifies the real media before passing a path to the Worker. The plan only
+/// carries a content hash; no caller-supplied path is trusted here.
+fn resolve_production_audio_path(
+    providers: &Providers,
+    blobs: &dyn BlobStore,
+    spec: &MediaEncodeSpec,
+    cancel: &CancelToken,
+    limits: &ResourceLimits,
+    context: &AttemptContext,
+) -> CoreResult<Option<String>> {
+    let Some(audio) = &spec.audio_input else {
+        return Ok(None);
+    };
+    let timing = spec.mux_timing.as_ref().ok_or_else(|| {
+        CoreError::validation("production audio requires an explicit mux timing plan")
+            .with_stage("job.media_compose.audio")
+    })?;
+    if timing.sample_rate == 0 {
+        return Err(CoreError::validation(
+            "production audio mux timing requires a positive sample rate",
+        )
+        .with_stage("job.media_compose.audio"));
+    }
+    if !blobs.validate(&audio.content_hash)? {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production narration audio blob is missing or failed content-address validation",
+        )
+        .with_stage("job.media_compose.audio"));
+    }
+    let path = blobs.path_for(&audio.content_hash)?;
+    let byte_len = fs::metadata(&path).map_err(io_error)?.len();
+    let probe = providers
+        .media_probe
+        .probe_with_limits(
+            &MediaProbeRequest {
+                source: FileSource {
+                    path: path.to_string_lossy().into_owned(),
+                    content_hash: audio.content_hash.clone(),
+                    byte_len,
+                },
+            },
+            cancel,
+            limits,
+            context,
+        )
+        .map_err(|error| error.with_stage("job.media_compose.audio.probe"))?;
+    if !probe.has_audio {
+        return Err(CoreError::validation(
+            "production narration asset does not contain an audio stream",
+        )
+        .with_stage("job.media_compose.audio"));
+    }
+    if probe.sample_rate != Some(timing.sample_rate) {
+        return Err(CoreError::validation(format!(
+            "production narration sample rate {:?} does not match the compiled mux timing {}",
+            probe.sample_rate, timing.sample_rate
+        ))
+        .with_stage("job.media_compose.audio"));
+    }
+    let required_samples = timing.audio_timing.presentation.end_sample_exclusive;
+    let available_samples = probe
+        .duration_ms
+        .checked_mul(u64::from(timing.sample_rate))
+        .map(|product| product / 1_000)
+        .unwrap_or(u64::MAX);
+    // Probe reports duration in whole milliseconds; allow up to one millisecond
+    // of rounding slack when proving the narration covers the timeline.
+    if available_samples.saturating_add(u64::from(timing.sample_rate) / 1_000) < required_samples {
+        return Err(CoreError::validation(format!(
+            "production narration audio is shorter than the timeline ({available_samples} < {required_samples} samples)"
+        ))
+        .with_stage("job.media_compose.audio"));
+    }
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
 fn execute_node(
     providers: &Providers,
     blobs: &mut dyn BlobStore,
@@ -829,6 +910,10 @@ fn execute_node(
             }
             spec.validate_encoder_selection()
                 .map_err(|error| error.with_stage("job.media_compose"))?;
+            spec.validate_audio_input()
+                .map_err(|error| error.with_stage("job.media_compose"))?;
+            let audio_input_path =
+                resolve_production_audio_path(providers, blobs, spec, cancel, limits, &context)?;
             let frames = combine_rendered_segments(rendered, stage_dir, spec)?;
             if frames.first_frame != spec.first_frame
                 || frames.frame_count != spec.frame_count
@@ -852,7 +937,7 @@ fn execute_node(
                 output_path: output_path.to_string_lossy().into_owned(),
                 video_codec: spec.video_codec.clone(),
                 mux_timing: spec.mux_timing,
-                audio_input_path: None,
+                audio_input_path,
                 audio_gain_db: None,
                 audio_mix_inputs: Vec::new(),
                 audio_fade_in_samples: None,

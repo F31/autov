@@ -340,6 +340,16 @@ pub struct MediaEncodeSpec {
     pub mux_timing: Option<MuxTimestampPlan>,
     #[serde(default)]
     pub video_encoder_selection: Option<crate::media_encoder::VideoEncoderSelection>,
+    /// Optional imported production audio. Only the content hash enters plan
+    /// identity; the host resolves the managed Blob at execution time and the
+    /// Worker receives it as a verified input handle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_input: Option<MediaEncodeAudioInput>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct MediaEncodeAudioInput {
+    pub content_hash: ContentHash,
 }
 
 impl MediaEncodeSpec {
@@ -351,6 +361,16 @@ impl MediaEncodeSpec {
                     "media compose encoder selection does not match spec.video_codec",
                 ));
             }
+        }
+        Ok(())
+    }
+
+    pub fn validate_audio_input(&self) -> CoreResult<()> {
+        if self.audio_input.is_some() && self.mux_timing.is_none() {
+            return Err(CoreError::new(
+                crate::error::ErrorCode::PlanStructure,
+                "media compose audio input requires an explicit mux timing plan",
+            ));
         }
         Ok(())
     }

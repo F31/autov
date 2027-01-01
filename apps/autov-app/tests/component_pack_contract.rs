@@ -10119,6 +10119,7 @@ fn revision_prerequisite_plan_rejects_unavailable_provider_and_unsupported_nodes
                 output_media_type: "video/mp4".to_owned(),
                 mux_timing: None,
                 video_encoder_selection: None,
+                audio_input: None,
             },
         },
         provider: autov_core::plan_support::default_provider_builds()

@@ -6,8 +6,8 @@
 //! request. It never opens the workspace database or any other storage
 //! authority.
 
-use autov_contracts::content::ContentHash;
-use autov_contracts::error::{CoreError, ErrorCode};
+use autov_contracts::content::{AssetRef, ContentHash};
+use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ports::{
     CancelToken, MediaComposeProvider, MediaOpsProvider, MediaProbeProvider, Scene2DRenderer,
 };
@@ -15,7 +15,7 @@ use autov_contracts::worker::{
     WorkerHeartbeat, WorkerInputHandle, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
     MAX_WORKER_REQUEST_BYTES, WORKER_HEARTBEAT_INTERVAL_MS, WORKER_PROTOCOL_VERSION,
 };
-use autov_providers::{FfmpegMediaProvider, SkiaSceneRenderer};
+use autov_providers::{FfmpegMediaProvider, ImageResolver, SkiaSceneRenderer};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -23,6 +23,7 @@ use std::io::{BufRead, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
@@ -343,6 +344,7 @@ fn resolve_worker_task(
         WorkerTask::Render {
             mut spec,
             output_dir,
+            mut images,
         } => {
             validate_output_path(&output_dir, "render output directory")?;
             for font in &mut spec.fonts {
@@ -362,7 +364,28 @@ fn resolve_worker_task(
                 }
                 font.path = path.to_string_lossy().into_owned();
             }
-            Ok(WorkerTask::Render { spec, output_dir })
+            for image in &mut images {
+                let handle_id = image.path.clone();
+                let Some(ResolvedInput::File {
+                    path, content_hash, ..
+                }) = resolved.get(&handle_id)
+                else {
+                    return Err(handle_error(format!(
+                        "render image handle {handle_id} is missing or is not a file"
+                    )));
+                };
+                if content_hash != &image.content_hash {
+                    return Err(handle_error(format!(
+                        "render image handle {handle_id} does not match the declared content hash"
+                    )));
+                }
+                image.path = path.to_string_lossy().into_owned();
+            }
+            Ok(WorkerTask::Render {
+                spec,
+                output_dir,
+                images,
+            })
         }
         WorkerTask::Compose { mut request } => {
             validate_output_path(&request.output_path, "compose output path")?;
@@ -373,6 +396,14 @@ fn resolve_worker_task(
                 )));
             };
             request.frames_dir = path.to_string_lossy().into_owned();
+            if let Some(handle_id) = request.audio_input_path.clone() {
+                let Some(ResolvedInput::File { path, .. }) = resolved.get(&handle_id) else {
+                    return Err(handle_error(format!(
+                        "compose audio handle {handle_id} is missing or is not a file"
+                    )));
+                };
+                request.audio_input_path = Some(path.to_string_lossy().into_owned());
+            }
             Ok(WorkerTask::Compose { request })
         }
         WorkerTask::MediaOp { mut request } => {
@@ -416,11 +447,20 @@ fn resolve_worker_task(
 
 fn execute(task: WorkerTask) -> WorkerResult {
     match task {
-        WorkerTask::Render { spec, output_dir } => {
+        WorkerTask::Render {
+            spec,
+            output_dir,
+            images,
+        } => {
             if output_dir.trim().is_empty() {
                 return failed(ErrorCode::InvalidInput, "worker render output_dir is empty");
             }
-            let renderer = SkiaSceneRenderer::new();
+            let paths = images
+                .into_iter()
+                .map(|image| (image.content_hash, PathBuf::from(image.path)))
+                .collect::<BTreeMap<_, _>>();
+            let renderer = SkiaSceneRenderer::new()
+                .with_image_resolver(Arc::new(ResolvedImageResolver { paths }));
             match renderer.render_frames(&spec, Path::new(&output_dir), &CancelToken::new()) {
                 Ok(frames) => WorkerResult::Rendered { frames },
                 Err(error) => WorkerResult::Failed { error },
@@ -447,6 +487,26 @@ fn execute(task: WorkerTask) -> WorkerResult {
             },
             Err(error) => WorkerResult::Failed { error },
         },
+    }
+}
+
+struct ResolvedImageResolver {
+    paths: BTreeMap<ContentHash, PathBuf>,
+}
+
+impl ImageResolver for ResolvedImageResolver {
+    fn resolve_image(&self, asset: &AssetRef) -> CoreResult<PathBuf> {
+        self.paths.get(&asset.content_hash).cloned().ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::MissingInput,
+                format!(
+                    "worker render image asset {} ({}) was not provided as an input handle",
+                    asset.asset_id,
+                    asset.content_hash.as_str()
+                ),
+            )
+            .with_stage("scene2d.image")
+        })
     }
 }
 

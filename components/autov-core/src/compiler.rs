@@ -8,10 +8,12 @@ use crate::plan_support::{
 };
 use autov_contracts::capability::{
     source_fetch_origin, CapabilityId, FileSource, FontResource, LocalImportRequest,
-    MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
+    MediaEncodeAudioInput, MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
 };
 use autov_contracts::component_pack::ComponentPackManifest;
-use autov_contracts::composition::{Composition, ResolvedTimeline};
+use autov_contracts::composition::{
+    Composition, ResolvedTimeline, TrackItem, TrackItemSource, TrackKind,
+};
 use autov_contracts::content::{ArtifactKind, ContentHash, DatasetSnapshot};
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::ids::{NodeId, WorkspaceId};
@@ -23,7 +25,9 @@ use autov_contracts::plan::{
     ProductionSpec, ResourceLimits, TargetProfile, PLAN_SCHEMA_VERSION,
 };
 use autov_contracts::project::{Project, Revision};
-use autov_contracts::time::{frame_range, Fps, FrameRange, RationalTime, TimeInterval};
+use autov_contracts::time::{
+    compare_time, frame_range, Fps, FrameRange, PlaybackSpeed, RationalTime, TimeInterval,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone)]
@@ -130,6 +134,119 @@ fn production_segment_ranges(
     Ok(ranges)
 }
 
+/// Resolves the single imported narration asset carried by an active Audio
+/// track. The minimal production audio contract is intentionally strict:
+/// one item covering the complete resolved timeline at sample 0. Multiple
+/// items, offsets or muted-only tracks do not silently change the output.
+fn production_narration_audio(
+    composition: &Composition,
+    timeline: &ResolvedTimeline,
+    input: &ProductionCompileInput,
+) -> CoreResult<Option<MediaEncodeAudioInput>> {
+    let narration_items = active_narration_items(composition)?;
+    if narration_items.is_empty() {
+        return Ok(None);
+    }
+    if input.audio_sample_rate.is_none() {
+        return Err(CoreError::new(
+            ErrorCode::MissingInput,
+            "production narration audio requires an explicit audio sample rate",
+        ));
+    }
+    let item = narration_items[0];
+    if !rational_time_eq(item.start, RationalTime::zero())?
+        || !rational_time_eq(item.duration, timeline.total_duration)?
+    {
+        return Err(CoreError::validation(
+            "production narration audio must cover the complete timeline from zero",
+        ));
+    }
+    if item.speed != PlaybackSpeed::default() {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "production narration audio playback speed is not supported",
+        ));
+    }
+    if let Some(range) = item.source_range {
+        if !rational_time_eq(range.start, RationalTime::zero())?
+            || !rational_time_eq(range.end, timeline.total_duration)?
+        {
+            return Err(CoreError::validation(
+                "production narration audio source range must cover the complete timeline",
+            ));
+        }
+    }
+    match &item.source {
+        TrackItemSource::Asset { asset } => Ok(Some(MediaEncodeAudioInput {
+            content_hash: asset.content_hash.clone(),
+        })),
+        TrackItemSource::Scene { .. } => Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "production narration audio requires an imported asset on an audio track",
+        )),
+    }
+}
+
+fn rational_time_eq(left: RationalTime, right: RationalTime) -> CoreResult<bool> {
+    compare_time(left, right)
+        .map(|ordering| ordering == std::cmp::Ordering::Equal)
+        .map_err(|error| {
+            CoreError::validation(format!(
+                "could not compare production narration timing: {error}"
+            ))
+        })
+}
+
+/// The 2D scene renderer owns visual scenes only. Audio tracks are compiled
+/// separately into the MediaCompose audio input, so they must not be passed to
+/// the renderer as unsupported visual tracks.
+fn visual_composition(composition: &Composition) -> Composition {
+    let mut visual = composition.clone();
+    visual.tracks.retain(|track| track.kind != TrackKind::Audio);
+    visual
+}
+
+fn active_narration_items(composition: &Composition) -> CoreResult<Vec<&TrackItem>> {
+    let mut narration_items = Vec::new();
+    for track in &composition.tracks {
+        if track.kind != TrackKind::Audio || track.muted {
+            continue;
+        }
+        for item in &track.items {
+            narration_items.push(item);
+        }
+    }
+    if narration_items.len() != 1 {
+        if narration_items.is_empty() {
+            return Ok(narration_items);
+        }
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "production audio currently supports exactly one imported narration item",
+        ));
+    }
+    Ok(narration_items)
+}
+
+/// Returns the single imported narration asset reachable from the
+/// Composition's active audio track, if any. The Host uses this to probe the
+/// real audio before compiling a production plan.
+pub fn production_narration_asset(
+    composition: &Composition,
+) -> CoreResult<Option<autov_contracts::content::AssetRef>> {
+    let items = active_narration_items(composition)?;
+    let Some(item) = items.first() else {
+        return Ok(None);
+    };
+    match &item.source {
+        TrackItemSource::Asset { asset } => Ok(Some(asset.clone())),
+        TrackItemSource::Scene { .. } => Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "production narration audio requires an imported asset on an audio track",
+        )),
+    }
+}
+
 /// Pure compilation of the M0 fixed production recipe. It never runs software,
 /// touches the filesystem or writes storage; unavailable fonts/files are
 /// validated by the host/provider before execution.
@@ -165,6 +282,7 @@ pub fn compile_production_with_packs(
         .clone()
         .unwrap_or_else(|| "libopenh264".to_owned());
     let segment_ranges = production_segment_ranges(&timeline, input.fps, output_frames)?;
+    let narration = production_narration_audio(&composition, &timeline, input)?;
     let mux_timing = match input.audio_sample_rate {
         Some(sample_rate) => {
             let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
@@ -183,7 +301,7 @@ pub fn compile_production_with_packs(
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
-        composition,
+        composition: visual_composition(&composition),
         timeline,
         fps: input.fps,
         frame_range: output_frames,
@@ -228,30 +346,29 @@ pub fn compile_production_with_packs(
         fps: Some(input.fps),
         frame_count: Some(output_frames.frame_count),
     };
+    let encode_spec = MediaEncodeSpec {
+        first_frame: output_frames.first_frame,
+        frame_count: output_frames.frame_count,
+        fps: input.fps,
+        width,
+        height,
+        video_codec: video_codec.clone(),
+        output_media_type: "video/mp4".to_owned(),
+        mux_timing,
+        video_encoder_selection: (video_codec == "libopenh264").then(|| VideoEncoderSelection {
+            encoder: video_codec.clone(),
+            requested: None,
+            fallback_used: false,
+            reason: VideoEncoderSelectionReason::SoftwareBaseline,
+        }),
+        audio_input: narration.clone(),
+    };
+    encode_spec.validate_audio_input()?;
     let mut graph_nodes = render_nodes;
     graph_nodes.push(GraphNode {
         node_id: encode_node_id.clone(),
         capability: CapabilityId::MediaCompose,
-        parameters: NodeParameters::MediaCompose {
-            spec: MediaEncodeSpec {
-                first_frame: output_frames.first_frame,
-                frame_count: output_frames.frame_count,
-                fps: input.fps,
-                width,
-                height,
-                video_codec: video_codec.clone(),
-                output_media_type: "video/mp4".to_owned(),
-                mux_timing,
-                video_encoder_selection: (video_codec == "libopenh264").then(|| {
-                    VideoEncoderSelection {
-                        encoder: video_codec.clone(),
-                        requested: None,
-                        fallback_used: false,
-                        reason: VideoEncoderSelectionReason::SoftwareBaseline,
-                    }
-                }),
-            },
-        },
+        parameters: NodeParameters::MediaCompose { spec: encode_spec },
         output_contract: encode_contract.clone(),
     });
     let graph = MediaGraph {
@@ -296,6 +413,9 @@ pub fn compile_production_with_packs(
     }
     for (key, hash) in dataset_hashes {
         input_asset_hashes.insert(key, hash);
+    }
+    if let Some(narration) = &narration {
+        input_asset_hashes.insert("audio:narration".to_owned(), narration.content_hash.clone());
     }
     let mut effects = BTreeSet::new();
     effects.insert(EffectKind::LocalCompute);
@@ -385,7 +505,7 @@ pub fn compile_preview_frame_with_packs(
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
-        composition,
+        composition: visual_composition(&composition),
         timeline,
         fps: input.fps,
         frame_range,

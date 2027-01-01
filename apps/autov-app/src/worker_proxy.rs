@@ -12,18 +12,22 @@ use autov_contracts::capability::{
     MediaComposeRequest, MediaComposeResult, MediaProbeRequest, MediaProbeResult, RenderSpec,
     RenderedFrames,
 };
+use autov_contracts::composition::LayerContent;
 use autov_contracts::content::ContentHash;
 use autov_contracts::error::{CoreError, CoreResult, ErrorCode};
 use autov_contracts::media_ops::{MediaOpRequest, MediaOpResult};
 use autov_contracts::plan::ResourceLimits;
 use autov_contracts::ports::{
-    AttemptContext, CancelToken, MediaComposeProvider, MediaOpsProvider, MediaProbeProvider,
-    Providers, Scene2DRenderer,
+    AttemptContext, BlobStore, CancelToken, MediaComposeProvider, MediaOpsProvider,
+    MediaProbeProvider, Providers, Scene2DRenderer,
 };
 use autov_contracts::worker::{
-    WorkerInputHandle, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
+    WorkerInputHandle, WorkerRenderImage, WorkerRequest, WorkerResponse, WorkerResult, WorkerTask,
     MAX_WORKER_REQUEST_BYTES, WORKER_PROTOCOL_VERSION,
 };
+use autov_infra::FileBlobStore;
+use autov_providers::ImageResolver;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -173,7 +177,7 @@ impl WorkerProcessClient {
             .with_stage(WORKER_STAGE));
         }
         let expected = expected_worker_result(&task);
-        let (task, input_handles) = task_with_input_handles(task);
+        let (task, input_handles) = task_with_input_handles(task)?;
         let request = WorkerRequest {
             protocol_version: WORKER_PROTOCOL_VERSION,
             input_handles,
@@ -276,7 +280,7 @@ fn canonical_input_path(path: &str) -> String {
         .unwrap_or_else(|_| path.to_owned())
 }
 
-fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHandle>) {
+fn task_with_input_handles(task: WorkerTask) -> CoreResult<(WorkerTask, Vec<WorkerInputHandle>)> {
     let mut handles = Vec::new();
     match task {
         WorkerTask::Probe { mut request } => {
@@ -288,11 +292,12 @@ fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHand
                 byte_len: Some(request.source.byte_len),
             });
             request.source.path = handle;
-            (WorkerTask::Probe { request }, handles)
+            Ok((WorkerTask::Probe { request }, handles))
         }
         WorkerTask::Render {
             mut spec,
             output_dir,
+            mut images,
         } => {
             for (index, font) in spec.fonts.iter_mut().enumerate() {
                 let handle = format!("input-font-{index}");
@@ -304,7 +309,24 @@ fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHand
                 });
                 font.path = handle;
             }
-            (WorkerTask::Render { spec, output_dir }, handles)
+            for (index, image) in images.iter_mut().enumerate() {
+                let handle = format!("input-image-{index}");
+                handles.push(WorkerInputHandle::File {
+                    handle: handle.clone(),
+                    path: canonical_input_path(&image.path),
+                    content_hash: image.content_hash.clone(),
+                    byte_len: None,
+                });
+                image.path = handle;
+            }
+            Ok((
+                WorkerTask::Render {
+                    spec,
+                    output_dir,
+                    images,
+                },
+                handles,
+            ))
         }
         WorkerTask::Compose { mut request } => {
             let handle = "input-frames".to_owned();
@@ -313,7 +335,22 @@ fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHand
                 path: canonical_input_path(&request.frames_dir),
             });
             request.frames_dir = handle;
-            (WorkerTask::Compose { request }, handles)
+            if let Some(audio_path) = request.audio_input_path.take() {
+                let handle = "input-audio".to_owned();
+                let bytes = fs::read(&audio_path).map_err(|error| {
+                    protocol_error(&format!(
+                        "could not read production audio input {audio_path:?}: {error}"
+                    ))
+                })?;
+                handles.push(WorkerInputHandle::File {
+                    handle: handle.clone(),
+                    path: canonical_input_path(&audio_path),
+                    content_hash: ContentHash::from_bytes(&bytes),
+                    byte_len: Some(bytes.len() as u64),
+                });
+                request.audio_input_path = Some(handle);
+            }
+            Ok((WorkerTask::Compose { request }, handles))
         }
         WorkerTask::MediaOp { mut request } => {
             if let MediaOpRequest::Subtitle { request: subtitle } = &mut request {
@@ -337,7 +374,7 @@ fn task_with_input_handles(task: WorkerTask) -> (WorkerTask, Vec<WorkerInputHand
                 });
                 source.path = handle;
             }
-            (WorkerTask::MediaOp { request }, handles)
+            Ok((WorkerTask::MediaOp { request }, handles))
         }
     }
 }
@@ -538,6 +575,36 @@ fn protocol_error(message: &str) -> CoreError {
 
 pub struct WorkerSceneRenderer {
     client: Arc<WorkerProcessClient>,
+    image_resolver: Option<Arc<dyn ImageResolver>>,
+}
+
+/// Resolves image assets from the managed Blob store in the Host process. The
+/// Worker only receives the resulting files as hashed input handles.
+pub struct BlobImageResolver {
+    blob_root: PathBuf,
+}
+
+impl BlobImageResolver {
+    pub fn new(blob_root: PathBuf) -> Self {
+        Self { blob_root }
+    }
+}
+
+impl ImageResolver for BlobImageResolver {
+    fn resolve_image(&self, asset: &autov_contracts::content::AssetRef) -> CoreResult<PathBuf> {
+        let blobs = FileBlobStore::open(&self.blob_root)?;
+        if !blobs.validate(&asset.content_hash)? {
+            return Err(CoreError::new(
+                ErrorCode::MissingInput,
+                format!(
+                    "image asset {} is missing or failed content-address validation",
+                    asset.asset_id
+                ),
+            )
+            .with_stage("scene2d.image"));
+        }
+        blobs.path_for(&asset.content_hash)
+    }
 }
 
 impl Scene2DRenderer for WorkerSceneRenderer {
@@ -547,7 +614,15 @@ impl Scene2DRenderer for WorkerSceneRenderer {
         output_dir: &Path,
         cancel: &CancelToken,
     ) -> CoreResult<RenderedFrames> {
-        render_with(&self.client, spec, output_dir, cancel, None, None)
+        render_with(
+            &self.client,
+            spec,
+            output_dir,
+            cancel,
+            None,
+            None,
+            self.image_resolver.as_ref(),
+        )
     }
 
     fn render_frames_with_limits(
@@ -565,6 +640,7 @@ impl Scene2DRenderer for WorkerSceneRenderer {
             cancel,
             Some(limits),
             Some(context),
+            self.image_resolver.as_ref(),
         )
     }
 }
@@ -634,7 +710,31 @@ fn render_with(
     cancel: &CancelToken,
     limits: Option<&ResourceLimits>,
     context: Option<&AttemptContext>,
+    image_resolver: Option<&Arc<dyn ImageResolver>>,
 ) -> CoreResult<RenderedFrames> {
+    let mut images = Vec::new();
+    let mut seen = BTreeSet::new();
+    for scene in &spec.composition.scenes {
+        for layer in &scene.layers {
+            let LayerContent::Image(image) = &layer.content else {
+                continue;
+            };
+            if !seen.insert(image.asset.content_hash.clone()) {
+                continue;
+            }
+            let resolver = image_resolver.ok_or_else(|| {
+                CoreError::validation(
+                    "render spec contains an image layer but no host image resolver is configured",
+                )
+                .with_stage(WORKER_STAGE)
+            })?;
+            let path = resolver.resolve_image(&image.asset)?;
+            images.push(WorkerRenderImage {
+                content_hash: image.asset.content_hash.clone(),
+                path: path.to_string_lossy().into_owned(),
+            });
+        }
+    }
     let output_text = output_dir
         .to_str()
         .ok_or_else(|| protocol_error("worker output directory is not valid UTF-8"))?;
@@ -642,6 +742,7 @@ fn render_with(
         WorkerTask::Render {
             spec: Box::new(spec.clone()),
             output_dir: output_text.to_owned(),
+            images,
         },
         cancel,
         limits,
@@ -762,9 +863,17 @@ fn media_op_with(
 }
 
 pub fn worker_providers(client: Arc<WorkerProcessClient>) -> Providers {
+    worker_providers_with_image_resolver(client, None)
+}
+
+pub fn worker_providers_with_image_resolver(
+    client: Arc<WorkerProcessClient>,
+    image_resolver: Option<Arc<dyn ImageResolver>>,
+) -> Providers {
     Providers {
         renderer: Arc::new(WorkerSceneRenderer {
             client: Arc::clone(&client),
+            image_resolver,
         }),
         media_probe: Arc::new(WorkerMediaProbeProvider {
             client: Arc::clone(&client),
@@ -868,7 +977,7 @@ mod tests {
                 },
             },
         };
-        let (task, handles) = task_with_input_handles(task);
+        let (task, handles) = task_with_input_handles(task).expect("rewrite handles");
         assert_eq!(handles.len(), 1);
         match &handles[0] {
             WorkerInputHandle::File {
@@ -891,5 +1000,69 @@ mod tests {
             }
             other => panic!("unexpected task: {other:?}"),
         }
+    }
+
+    #[test]
+    fn task_with_input_handles_declares_audio_as_a_hashed_file() {
+        let root =
+            std::env::temp_dir().join(format!("autov-worker-proxy-audio-{}", std::process::id()));
+        let frames = root.join("frames");
+        fs::create_dir_all(&frames).expect("frames directory");
+        let audio = root.join("narration.wav");
+        fs::write(&audio, b"audio fixture bytes").expect("audio fixture");
+        let task = WorkerTask::Compose {
+            request: MediaComposeRequest {
+                frames_dir: frames.to_string_lossy().into_owned(),
+                frame_pattern: "frame_%06d.png".to_owned(),
+                first_frame: 0,
+                frame_count: 1,
+                fps: autov_contracts::time::Fps::new(30, 1).expect("fps"),
+                width: 64,
+                height: 64,
+                output_path: root.join("output.mp4").to_string_lossy().into_owned(),
+                video_codec: "libopenh264".to_owned(),
+                mux_timing: None,
+                audio_input_path: Some(audio.to_string_lossy().into_owned()),
+                audio_gain_db: None,
+                audio_mix_inputs: Vec::new(),
+                audio_fade_in_samples: None,
+                audio_fade_out_samples: None,
+                audio_loudness_target_lufs: None,
+                audio_true_peak_db: None,
+                audio_lra_lu: None,
+            },
+        };
+        let (task, handles) = task_with_input_handles(task).expect("rewrite handles");
+        assert_eq!(handles.len(), 2);
+        let audio_handle = handles
+            .iter()
+            .find(|handle| {
+                matches!(
+                    handle,
+                    WorkerInputHandle::File { handle, .. } if handle == "input-audio"
+                )
+            })
+            .expect("audio handle");
+        match audio_handle {
+            WorkerInputHandle::File {
+                content_hash,
+                byte_len,
+                ..
+            } => {
+                assert_eq!(
+                    content_hash,
+                    &ContentHash::from_bytes(b"audio fixture bytes")
+                );
+                assert_eq!(*byte_len, Some(b"audio fixture bytes".len() as u64));
+            }
+            other => panic!("unexpected handle: {other:?}"),
+        }
+        match task {
+            WorkerTask::Compose { request } => {
+                assert_eq!(request.audio_input_path.as_deref(), Some("input-audio"));
+            }
+            other => panic!("unexpected task: {other:?}"),
+        }
+        let _ = fs::remove_dir_all(&root);
     }
 }

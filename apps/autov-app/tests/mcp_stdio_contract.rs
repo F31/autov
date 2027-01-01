@@ -615,10 +615,14 @@ fn autov_mcp_stdio_serves_catalog_and_forwards_real_host_calls() {
         "job_result"
     );
     assert_eq!(post_responses[1]["id"], 16);
-    assert_eq!(post_responses[1]["result"]["isError"], true);
+    assert_eq!(post_responses[1]["result"]["isError"], false);
     assert_eq!(
-        post_responses[1]["result"]["structuredContent"]["error"]["code"],
-        "validation_failed"
+        post_responses[1]["result"]["structuredContent"]["data"]["response"],
+        "acceptance_report"
+    );
+    assert_eq!(
+        post_responses[1]["result"]["structuredContent"]["data"]["content"]["technical_status"],
+        "passed"
     );
     assert_eq!(post_responses[2]["id"], 17);
     assert_eq!(post_responses[2]["result"]["isError"], true);
