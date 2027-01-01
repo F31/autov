@@ -9,8 +9,8 @@
 - [ ] 1.5 建立 G05 一次性 AI 价值 Harness（主题/授权文档→检索→分镜→审核 recipe→真实二维+导入旁白→FFmpeg），记录 Token、人工修订、错误与失败；验证：Harness 只沉淀提案与证据，不成为正式 Runtime 或第二项目事实。
 - [x] 1.6 建立 G06 可靠执行测试夹具：Host/IPC、CAS、Unit of Work、取消/进程树与 Blob/DB 各崩溃点；验证：故障注入产生可检测结果与对账证据，所有测试状态可追溯。
 - [x] 1.7 使用隔离测试夹具验证 GLink 授权直链路径：文件类型/字节、取消、超时、签名脱敏、DNS/IP/重定向与 SSRF/超限；验证：失败不登记 ready 资产，生产内网规则不因夹具而开放。
-- [ ] 1.8 对 oi-kit 与精简 Agent Loop 做同任务 PoC，检查结构化工具调用、取消、可恢复会话、预算计量、权限拦截、包体、许可与测试；验证：选定唯一内置 Runtime 或明确阻断，记录未通过项。
-- [ ] 1.9 汇总 S0 证据并检查 Base 必要路径是否真实可行；验证：每个失败候选与未测项有记录；若无合格二维/媒体/文档/AI/可靠执行路径，则停止 Base 冻结并触发设计修订。
+- [ ] 1.8 对 oi-kit 与精简 Agent Loop 做同任务 PoC，检查结构化工具调用、取消、可恢复会话、预算计量、权限拦截、包体、许可与测试；验证：选定唯一内置 Runtime 或明确阻断，记录未通过项。（2027-01-01 1.8 Runtime阻断记录(not_run)：新增只读scripts/check-llm-runtime.ps1并实测：E:\models存在qwen2.5-1.5b-instruct-q4_k_m.gguf(1117320736字节)，PATH中llama-server/llama-cli/ollama/main.exe均为空，Python环境匹配llama/ollama/transformers/torch/onnx/openai的包为空；仓库仅引用oi-kit而无实现/包/启动入口。缺可执行Runtime与oi-kit候选，无法执行同任务PoC；1.8不勾，阻断记录见reports/S1-2027-01-01-v096-s0-runtime-availability.md。未安装/下载/启动任何Runtime。）
+- [ ] 1.9 汇总 S0 证据并检查 Base 必要路径是否真实可行；验证：每个失败候选与未测项有记录；若无合格二维/媒体/文档/AI/可靠执行路径，则停止 Base 冻结并触发设计修订。（2027-01-01 1.9 S0运行时阻断(partial)：新增S0本地LLM Runtime可用性探测报告，确认只有GGUF模型文件、无llama.cpp/Ollama或Python LLM包、无oi-kit实现；AI/Runtime候选不合格证据缺失，不能宣称Base必须路径全部可行，Base不得归档；Runtime选择与M1价值仍缺口，需所有者批准Runtime/oi-kit范围后再做PoC。1.9不勾。）
 
 ## 2. S0.5 最小契约与 ADR 冻结
 
