@@ -443,6 +443,50 @@ fn macro_enabled_pptm_fixture_ignores_vba_payload() {
 }
 
 #[test]
+fn pptx_external_entity_payload_is_not_resolved() {
+    let marker = "XXE_PPTX_MARKER_4c8e";
+    let marker_path = std::env::temp_dir().join(format!(
+        "autov-pptx-xxe-marker-{}-{}.txt",
+        std::process::id(),
+        marker
+    ));
+    std::fs::write(&marker_path, marker).expect("write external entity marker");
+    let file_url = format!(
+        "file:///{}",
+        marker_path.to_string_lossy().replace('\\', "/")
+    );
+    let slide_xml = format!(
+        r#"<!DOCTYPE p:sld [<!ENTITY xxe SYSTEM "{file_url}">]><p:sld xmlns:p="p" xmlns:a="a"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>&xxe;</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>"#
+    );
+    let presentation = r#"<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>"#;
+    let rels = r#"<Relationships xmlns="r"><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>"#;
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, content) in [
+        ("ppt/presentation.xml", presentation),
+        ("ppt/_rels/presentation.xml.rels", rels),
+        ("ppt/slides/slide1.xml", slide_xml.as_str()),
+    ] {
+        writer
+            .start_file(name, SimpleFileOptions::default())
+            .expect("start zip file");
+        writer
+            .write_all(content.as_bytes())
+            .expect("write zip file");
+    }
+    let bytes = writer.finish().expect("finish zip").into_inner();
+    let outcome = extract_document_content(DocumentContentKind::Pptx, &bytes);
+    let rendered = match &outcome {
+        Ok(report) => format!("{report:?}"),
+        Err(error) => format!("{error:?}"),
+    };
+    assert!(
+        !rendered.contains(marker),
+        "external entity content must not be resolved into the PPTX extraction result"
+    );
+    let _ = std::fs::remove_file(&marker_path);
+}
+
+#[test]
 fn unified_extractor_detects_docx_pptx_pdf_and_dispatches_adapters() {
     use autov_providers::document_content::{
         detect_document_content_kind, DocumentContentExtractor,
