@@ -1587,6 +1587,67 @@ fn autov_mcp_stdio_serves_progressive_capability_disclosure() {
 
     let stale = &responses[4];
     assert_eq!(stale["result"]["isError"], true);
+
+    let version = l1_content["contract"]["version"]
+        .as_str()
+        .expect("l1 contract version")
+        .to_owned();
+    let build_hash = l1_content["contract"]["build_hash"]
+        .as_str()
+        .expect("l1 contract build hash")
+        .to_owned();
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_autov-mcp"))
+        .arg("--workspace")
+        .arg(&directory.path)
+        .env("AUTOV_NO_AUTOSTART", "1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn autov-mcp for contract refetch");
+    {
+        let stdin = mcp.stdin.as_mut().expect("mcp stdin");
+        for message in [
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"protocolVersion": "2025-06-18"}
+            }),
+            serde_json::json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            serde_json::json!({
+                "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": {
+                    "name": "get_capability_disclosure",
+                    "arguments": {
+                        "capability_id": "media_probe",
+                        "level": "l1",
+                        "expected_version": version.clone(),
+                        "expected_build_hash": build_hash.clone()
+                    }
+                }
+            }),
+        ] {
+            writeln!(stdin, "{message}").expect("write mcp refetch request");
+        }
+    }
+    drop(mcp.stdin.take());
+    let output = mcp.wait_with_output().expect("mcp refetch output");
+    assert!(
+        output.status.success(),
+        "autov-mcp refetch failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let refetched = String::from_utf8(output.stdout)
+        .expect("mcp refetch stdout utf8")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).expect("mcp refetch json"))
+        .collect::<Vec<_>>();
+    assert_eq!(refetched.len(), 2);
+    let refetched_result = &refetched[1]["result"];
+    assert_eq!(refetched_result["isError"], false);
+    let refetched_content = &refetched_result["structuredContent"]["data"]["content"];
+    assert_eq!(refetched_content["body"]["level"], "l1");
+    assert_eq!(refetched_content["contract"]["version"], version);
+    assert_eq!(refetched_content["contract"]["build_hash"], build_hash);
 }
 
 #[test]
