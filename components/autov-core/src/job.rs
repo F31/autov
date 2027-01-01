@@ -6,7 +6,7 @@ use crate::transaction::within_transaction;
 use autov_contracts::canonical::{canonical_hash, sha256_hex};
 use autov_contracts::capability::{
     source_fetch_origin, FileSource, MediaComposeRequest, MediaEncodeSpec, MediaProbeRequest,
-    RenderedFrames,
+    MediaVideoInput, RenderedFrames,
 };
 use autov_contracts::content::{
     Artifact, ArtifactKind, ArtifactRef, Asset, AssetKind, ContentHash, ImportReport,
@@ -741,6 +741,90 @@ fn resolve_production_audio_path(
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
+fn resolve_production_video_inputs(
+    providers: &Providers,
+    blobs: &dyn BlobStore,
+    spec: &MediaEncodeSpec,
+    cancel: &CancelToken,
+    limits: &ResourceLimits,
+    context: &AttemptContext,
+) -> CoreResult<Vec<MediaVideoInput>> {
+    let mut inputs = Vec::new();
+    for clip in &spec.video_clips {
+        if !blobs.validate(&clip.content_hash)? {
+            return Err(CoreError::new(
+                ErrorCode::MissingInput,
+                "production video source clip blob is missing or failed content-address validation",
+            )
+            .with_stage("job.media_compose.video"));
+        }
+        let path = blobs.path_for(&clip.content_hash)?;
+        let byte_len = fs::metadata(&path).map_err(io_error)?.len();
+        let probe = providers
+            .media_probe
+            .probe_with_limits(
+                &MediaProbeRequest {
+                    source: FileSource {
+                        path: path.to_string_lossy().into_owned(),
+                        content_hash: clip.content_hash.clone(),
+                        byte_len,
+                    },
+                },
+                cancel,
+                limits,
+                context,
+            )
+            .map_err(|error| error.with_stage("job.media_compose.video.probe"))?;
+        if !probe.has_video {
+            return Err(CoreError::validation(
+                "production video source clip does not contain a video stream",
+            )
+            .with_stage("job.media_compose.video"));
+        }
+        if probe.width != Some(spec.width) || probe.height != Some(spec.height) {
+            return Err(CoreError::validation(format!(
+                "production video source clip dimensions {:?}x{:?} must match compose {}x{}",
+                probe.width, probe.height, spec.width, spec.height
+            ))
+            .with_stage("job.media_compose.video"));
+        }
+        if probe.frame_rate != Some(spec.fps) {
+            return Err(CoreError::validation(format!(
+                "production video source clip frame rate {:?} must match compose {:?}",
+                probe.frame_rate, spec.fps
+            ))
+            .with_stage("job.media_compose.video"));
+        }
+        let required_frames = clip
+            .source_start_frame
+            .checked_add(clip.frame_count)
+            .ok_or_else(|| {
+                CoreError::validation("production video source clip range overflows")
+                    .with_stage("job.media_compose.video")
+            })?;
+        let numerator = required_frames
+            .saturating_mul(1_000)
+            .saturating_mul(spec.fps.den)
+            .saturating_add(spec.fps.num.saturating_sub(1));
+        let required_ms = numerator / spec.fps.num;
+        if probe.duration_ms.saturating_add(1) < required_ms {
+            return Err(CoreError::validation(format!(
+                "production video source clip is too short: {}ms < {}ms",
+                probe.duration_ms, required_ms
+            ))
+            .with_stage("job.media_compose.video"));
+        }
+        inputs.push(MediaVideoInput {
+            path: path.to_string_lossy().into_owned(),
+            content_hash: clip.content_hash.clone(),
+            start_frame: clip.start_frame,
+            frame_count: clip.frame_count,
+            source_start_frame: clip.source_start_frame,
+        });
+    }
+    Ok(inputs)
+}
+
 fn execute_node(
     providers: &Providers,
     blobs: &mut dyn BlobStore,
@@ -914,6 +998,8 @@ fn execute_node(
                 .map_err(|error| error.with_stage("job.media_compose"))?;
             let audio_input_path =
                 resolve_production_audio_path(providers, blobs, spec, cancel, limits, &context)?;
+            let video_inputs =
+                resolve_production_video_inputs(providers, blobs, spec, cancel, limits, &context)?;
             let frames = combine_rendered_segments(rendered, stage_dir, spec)?;
             if frames.first_frame != spec.first_frame
                 || frames.frame_count != spec.frame_count
@@ -945,6 +1031,7 @@ fn execute_node(
                 audio_loudness_target_lufs: None,
                 audio_true_peak_db: None,
                 audio_lra_lu: None,
+                video_inputs,
             };
             let result = providers
                 .media_compose

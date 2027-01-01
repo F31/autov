@@ -10120,6 +10120,7 @@ fn revision_prerequisite_plan_rejects_unavailable_provider_and_unsupported_nodes
                 mux_timing: None,
                 video_encoder_selection: None,
                 audio_input: None,
+                video_clips: Vec::new(),
             },
         },
         provider: autov_core::plan_support::default_provider_builds()

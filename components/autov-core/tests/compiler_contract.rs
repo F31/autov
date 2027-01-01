@@ -1226,3 +1226,74 @@ fn production_narration_track_compiles_imported_audio_input_and_timing() {
         .expect_err("offset narration must not be silently trimmed");
     assert_eq!(error.code, ErrorCode::ValidationFailed);
 }
+
+#[test]
+fn production_video_source_clip_compiles_frame_aligned_overlay() {
+    let (project, mut revision) = sample_revision();
+    let video_hash = ContentHash::from_bytes(b"video source clip fixture");
+    revision.composition.tracks = vec![Track {
+        id: TrackId::new("video-track").expect("track id"),
+        kind: TrackKind::Overlay,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: TrackItemId::new("video-clip").expect("item id"),
+            source: TrackItemSource::Asset {
+                asset: AssetRef {
+                    asset_id: AssetId::new("asset-video").expect("asset id"),
+                    content_hash: video_hash.clone(),
+                },
+            },
+            start: RationalTime::new(15, 1, 30).expect("start frame 15"),
+            duration: RationalTime::new(15, 1, 30).expect("15 frames"),
+            source_range: Some(
+                TimeInterval::new(
+                    RationalTime::zero(),
+                    RationalTime::new(15, 1, 30).expect("15 source frames"),
+                )
+                .expect("source interval"),
+            ),
+            speed: Default::default(),
+        }],
+    }];
+    let fonts = vec![FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+        sha256: ContentHash::from_bytes(b"font"),
+    }];
+    let input = ProductionCompileInput {
+        fps: Fps::new(30, 1).expect("fps"),
+        fonts,
+        video_codec: None,
+        audio_sample_rate: None,
+    };
+    let contract = compile_production(&project, &revision, &input).expect("production plan");
+    let spec = contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::MediaCompose { spec } => Some(spec),
+            _ => None,
+        })
+        .expect("media compose node");
+    assert_eq!(spec.video_clips.len(), 1);
+    let clip = &spec.video_clips[0];
+    assert_eq!(clip.content_hash, video_hash);
+    assert_eq!(clip.start_frame, 15);
+    assert_eq!(clip.frame_count, 15);
+    assert_eq!(clip.source_start_frame, 0);
+    assert_eq!(
+        contract.input_asset_hashes.get("video:source-0"),
+        Some(&clip.content_hash)
+    );
+
+    revision.composition.tracks[0].items[0].start =
+        RationalTime::new(1, 1, 31).expect("non-frame-aligned start");
+    revision.composition.tracks[0].items[0].duration =
+        RationalTime::new(15, 1, 30).expect("duration");
+    let error = compile_production(&project, &revision, &input)
+        .expect_err("non-frame-aligned video clips must be rejected");
+    assert_eq!(error.code, ErrorCode::ValidationFailed);
+}

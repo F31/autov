@@ -81,6 +81,7 @@ fn compose_request() -> MediaComposeRequest {
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     }
 }
 
@@ -135,6 +136,7 @@ fn compose_720p_request(
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     }
 }
 

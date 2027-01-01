@@ -4,7 +4,8 @@
 
 use autov_contracts::canonical::sha256_hex;
 use autov_contracts::capability::{
-    FileSource, MediaAudioInput, MediaComposeRequest, MediaProbeRequest, RenderSpec,
+    FileSource, MediaAudioInput, MediaComposeRequest, MediaProbeRequest, MediaVideoInput,
+    RenderSpec,
 };
 use autov_contracts::composition::{
     Canvas, Color as ContractColor, Composition, DurationSpec, Layer, LayerContent, PlacementMode,
@@ -30,7 +31,10 @@ use autov_contracts::ports::{
 use autov_contracts::time::{sample_range, Fps, FrameRange, RationalTime, TimeInterval};
 use autov_providers::scene2d::SkiaSceneRenderer;
 use autov_providers::FfmpegMediaProvider;
-use skia_safe::{surfaces, Color as SkiaColor, EncodedImageFormat};
+use skia_safe::{
+    surfaces, AlphaType, Color as SkiaColor, ColorSpace, ColorType, Data, EncodedImageFormat,
+    Image, ImageInfo,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -91,6 +95,34 @@ fn write_png(path: &Path, width: i32, height: i32) {
     fs::write(path, data.as_bytes()).expect("write test PNG");
 }
 
+fn png_pixel(path: &Path, x: usize, y: usize) -> [u8; 4] {
+    let bytes = fs::read(path).expect("read PNG frame");
+    let image = Image::from_encoded(Data::new_copy(&bytes)).expect("decode PNG frame");
+    let width = usize::try_from(image.width()).expect("positive PNG width");
+    let height = usize::try_from(image.height()).expect("positive PNG height");
+    let info = ImageInfo::new(
+        (image.width(), image.height()),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        None::<ColorSpace>,
+    );
+    let mut pixels = vec![0_u8; width * height * 4];
+    assert!(image.read_pixels(
+        &info,
+        &mut pixels,
+        width * 4,
+        (0, 0),
+        skia_safe::image::CachingHint::Disallow,
+    ));
+    let offset = (y * width + x) * 4;
+    [
+        pixels[offset],
+        pixels[offset + 1],
+        pixels[offset + 2],
+        pixels[offset + 3],
+    ]
+}
+
 fn compose_request(
     frames_dir: &Path,
     output_path: &Path,
@@ -128,6 +160,7 @@ fn compose_request(
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     }
 }
 
@@ -555,6 +588,7 @@ fn real_skia_compose_probe_ffmpeg_pipeline() {
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     };
     let composed = provider
         .compose_frames(&compose, &CancelToken::new())
@@ -735,6 +769,7 @@ fn real_ffmpeg_compose_muxes_audio_input_with_exact_sample_range() {
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -853,6 +888,7 @@ fn real_ffmpeg_compose_preserves_g02_pulse_sample_offset_through_aac_mux() {
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -956,6 +992,7 @@ fn real_ffmpeg_compose_mixes_extra_audio_inputs_with_gain() {
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -1050,6 +1087,7 @@ fn real_ffmpeg_compose_applies_sample_accurate_audio_fade_in() {
         audio_true_peak_db: None,
 
         audio_lra_lu: None,
+        video_inputs: Vec::new(),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -1175,6 +1213,7 @@ fn real_ffmpeg_compose_loudnorm_reaches_target_lufs_without_shifting_timing() {
         audio_true_peak_db: Some(-1),
 
         audio_lra_lu: Some(7),
+        video_inputs: Vec::new(),
     };
     let composed = provider
         .compose_frames(&request, &CancelToken::new())
@@ -2436,4 +2475,101 @@ fn real_ffmpeg_encoder_probe_reports_software_and_hardware_candidates() {
         .cut_video(&hardware_request, &CancelToken::new())
         .expect_err("hardware encoder probe must not enable the production path");
     assert_eq!(error.code, ErrorCode::UnsupportedCapability);
+}
+
+#[test]
+fn real_ffmpeg_compose_overlays_video_source_clip_at_exact_frames() {
+    let Some((ffmpeg_path, _ffprobe_path)) = real_ffmpeg_paths() else {
+        eprintln!(
+            "not_run: AUTOV_FFMPEG/AUTOV_FFPROBE not set; skipping video source clip compose test"
+        );
+        return;
+    };
+    let dir = TempDir::new("compose-video-clip");
+    let frames_dir = dir.path().join("frames");
+    let mut spec = scene_fixture(64, 64);
+    spec.frame_range = FrameRange {
+        first_frame: 0,
+        end_frame_exclusive: 20,
+        frame_count: 20,
+    };
+    let _rendered = SkiaSceneRenderer::new()
+        .render_frames(&spec, &frames_dir, &CancelToken::new())
+        .expect("render base frames");
+    let video_path = dir.path().join("red.mp4");
+    let generated = Command::new(&ffmpeg_path)
+        .args([
+            "-nostdin",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=64x64:r=30:d=2",
+            "-c:v",
+            "libopenh264",
+            "-b:v",
+            "300k",
+            "-pix_fmt",
+            "yuv420p",
+        ])
+        .arg(&video_path)
+        .status()
+        .expect("generate red video with ffmpeg");
+    assert!(generated.success(), "red video generation failed");
+    let video_bytes = fs::read(&video_path).expect("read red video");
+    let video_hash = ContentHash::new(sha256_hex(&video_bytes)).expect("video hash");
+    let output_path = dir.path().join("composed.mp4");
+    let mut request = compose_request(&frames_dir, &output_path, 0, 20, 64, 64, "libopenh264");
+    request.video_inputs = vec![MediaVideoInput {
+        path: video_path.to_string_lossy().into_owned(),
+        content_hash: video_hash,
+        start_frame: 5,
+        frame_count: 10,
+        source_start_frame: 0,
+    }];
+    let provider =
+        FfmpegMediaProvider::from_env().expect("from_env with AUTOV_FFMPEG/AUTOV_FFPROBE");
+    let result = provider
+        .compose_frames(&request, &CancelToken::new())
+        .expect("compose with video source clip");
+    assert_eq!(result.frame_count, 20);
+    let output_bytes = fs::read(&output_path).expect("read composed video");
+    let decoded_dir = dir.path().join("decoded");
+    let decoded = provider
+        .decode_frames(
+            &MediaDecodeRequest {
+                source: FileSource {
+                    path: output_path.to_string_lossy().into_owned(),
+                    content_hash: ContentHash::new(sha256_hex(&output_bytes)).expect("output hash"),
+                    byte_len: output_bytes.len() as u64,
+                },
+                output_dir: decoded_dir.to_string_lossy().into_owned(),
+                fps: Fps::new(30, 1).expect("fps"),
+                width: Some(64),
+                height: Some(64),
+                start_ms: Some(0),
+                end_ms: Some(650),
+            },
+            &CancelToken::new(),
+        )
+        .expect("decode composed video");
+    assert!(decoded.frame_count >= 20, "decode must cover all 20 frames");
+    let before = png_pixel(&decoded_dir.join("frame_000003.png"), 50, 50);
+    assert!(
+        before[0] < 80,
+        "frame before clip must stay scene-only: {before:?}"
+    );
+    let during = png_pixel(&decoded_dir.join("frame_000010.png"), 50, 50);
+    assert!(
+        during[0] > 200 && during[1] < 80 && during[2] < 80,
+        "frame inside clip must show the red video overlay: {during:?}"
+    );
+    let after = png_pixel(&decoded_dir.join("frame_000018.png"), 50, 50);
+    assert!(
+        after[0] < 80,
+        "frame after clip must return to scene-only: {after:?}"
+    );
 }

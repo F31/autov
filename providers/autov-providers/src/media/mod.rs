@@ -193,11 +193,21 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             os_arg("-i"),
             os_arg(pattern_path.as_os_str()),
         ];
+        let audio_input_count = if request.audio_input_path.is_some() {
+            1 + request.audio_mix_inputs.len()
+        } else {
+            0
+        };
+        let video_input_base = 1 + audio_input_count;
+        let mut audio_single_filter: Option<String> = None;
+        let mut audio_multi_graph = String::new();
+        let mut audio_sample_rate: Option<u32> = None;
         if let Some(audio_input_path) = request.audio_input_path.as_deref() {
             let timing = request.mux_timing.as_ref().ok_or_else(|| {
                 CoreError::validation("audio input requires an explicit mux timing plan")
                     .with_stage(COMPOSE_STAGE)
             })?;
+            audio_sample_rate = Some(timing.sample_rate);
             let gain_filter = request
                 .audio_gain_db
                 .map(|gain| format!(",volume={gain}dB"))
@@ -227,10 +237,8 @@ impl MediaComposeProvider for FfmpegMediaProvider {
             for (path, _, _, _) in &audio_inputs {
                 args.extend([os_arg("-i"), os_arg(path)]);
             }
-            args.extend([os_arg("-map"), os_arg("0:v:0")]);
             if audio_inputs.len() == 1 {
-                args.extend([os_arg("-map"), os_arg("1:a:0")]);
-                args.extend([os_arg("-af"), os_arg(audio_filter)]);
+                audio_single_filter = Some(audio_filter);
             } else {
                 let mut graph = String::new();
                 let mut labels = Vec::new();
@@ -263,21 +271,95 @@ impl MediaComposeProvider for FfmpegMediaProvider {
                     labels.concat(),
                     audio_inputs.len()
                 ));
-                args.extend([os_arg("-filter_complex"), os_arg(graph)]);
-                args.extend([os_arg("-map"), os_arg("[aout]")]);
+                audio_multi_graph = graph;
             }
+        }
+        let mut video_filter = String::new();
+        if !request.video_inputs.is_empty() {
+            for video in &request.video_inputs {
+                args.extend([os_arg("-i"), os_arg(&video.path)]);
+            }
+            let mut parts = vec!["[0:v:0]format=yuv420p[base0]".to_owned()];
+            let mut previous = "base0".to_owned();
+            for (index, video) in request.video_inputs.iter().enumerate() {
+                let input_index = video_input_base + index;
+                let start_seconds = format!(
+                    "{:.9}",
+                    video.start_frame as f64 * request.fps.den as f64 / request.fps.num as f64
+                );
+                let end_seconds = format!(
+                    "{:.9}",
+                    (video.start_frame + video.frame_count) as f64 * request.fps.den as f64
+                        / request.fps.num as f64
+                );
+                let source_end = video.source_start_frame + video.frame_count;
+                parts.push(format!(
+                    "[{input_index}:v:0]trim=start_frame={}:end_frame={},setpts=PTS-STARTPTS+{start_seconds}/TB,format=yuv420p[clip{index}]",
+                    video.source_start_frame, source_end
+                ));
+                parts.push(format!(
+                    "[{previous}][clip{index}]overlay=0:0:eof_action=pass:enable='gte(t,{start_seconds})*lt(t,{end_seconds})'[v{index}]"
+                ));
+                previous = format!("v{index}");
+            }
+            parts.push(format!("[{previous}]null[vout]"));
+            video_filter = parts.join(";");
+        }
+        if !video_filter.is_empty() {
+            if audio_multi_graph.is_empty() {
+                args.extend([os_arg("-filter_complex"), os_arg(&video_filter)]);
+                args.extend([os_arg("-map"), os_arg("[vout]")]);
+                if let Some(filter) = &audio_single_filter {
+                    args.extend([
+                        os_arg("-map"),
+                        os_arg("1:a:0"),
+                        os_arg("-af"),
+                        os_arg(filter),
+                    ]);
+                } else if request.audio_input_path.is_none() {
+                    args.push(os_arg("-an"));
+                }
+            } else {
+                let graph = format!("{video_filter};{audio_multi_graph}");
+                args.extend([os_arg("-filter_complex"), os_arg(&graph)]);
+                args.extend([
+                    os_arg("-map"),
+                    os_arg("[vout]"),
+                    os_arg("-map"),
+                    os_arg("[aout]"),
+                ]);
+            }
+        } else if let Some(filter) = &audio_single_filter {
+            args.extend([
+                os_arg("-map"),
+                os_arg("0:v:0"),
+                os_arg("-map"),
+                os_arg("1:a:0"),
+                os_arg("-af"),
+                os_arg(filter),
+            ]);
+        } else if !audio_multi_graph.is_empty() {
+            args.extend([os_arg("-filter_complex"), os_arg(&audio_multi_graph)]);
+            args.extend([
+                os_arg("-map"),
+                os_arg("0:v:0"),
+                os_arg("-map"),
+                os_arg("[aout]"),
+            ]);
+        } else {
+            args.push(os_arg("-an"));
+        }
+        if let Some(sample_rate) = audio_sample_rate {
             args.extend([
                 os_arg("-c:a"),
                 os_arg(APPROVED_AUDIO_ENCODER),
                 os_arg("-b:a"),
                 os_arg("192k"),
                 os_arg("-ar"),
-                os_arg(timing.sample_rate.to_string()),
+                os_arg(sample_rate.to_string()),
                 os_arg("-movie_timescale"),
-                os_arg(timing.sample_rate.to_string()),
+                os_arg(sample_rate.to_string()),
             ]);
-        } else {
-            args.push(os_arg("-an"));
         }
         args.extend([
             os_arg("-frames:v"),
@@ -834,6 +916,48 @@ fn validate_compose_request(request: &MediaComposeRequest) -> CoreResult<()> {
                 "mux timing does not match the compose frame contract",
             )
             .with_stage(COMPOSE_STAGE));
+        }
+    }
+    let mut clip_intervals = Vec::new();
+    for video in &request.video_inputs {
+        if video.path.trim().is_empty() {
+            return Err(CoreError::validation("video input path must not be empty")
+                .with_stage(COMPOSE_STAGE));
+        }
+        if video.frame_count == 0 {
+            return Err(
+                CoreError::validation("video input frame count must be positive")
+                    .with_stage(COMPOSE_STAGE),
+            );
+        }
+        let end = video
+            .start_frame
+            .checked_add(video.frame_count)
+            .ok_or_else(|| {
+                CoreError::validation("video input frame range overflows").with_stage(COMPOSE_STAGE)
+            })?;
+        if end > request.frame_count {
+            return Err(CoreError::validation(
+                "video input must lie within the composed frame range",
+            )
+            .with_stage(COMPOSE_STAGE));
+        }
+        video
+            .source_start_frame
+            .checked_add(video.frame_count)
+            .ok_or_else(|| {
+                CoreError::validation("video input source range overflows")
+                    .with_stage(COMPOSE_STAGE)
+            })?;
+        clip_intervals.push((video.start_frame, end));
+    }
+    clip_intervals.sort_unstable();
+    for pair in clip_intervals.windows(2) {
+        if pair[0].1 > pair[1].0 {
+            return Err(
+                CoreError::validation("compose video inputs must not overlap")
+                    .with_stage(COMPOSE_STAGE),
+            );
         }
     }
     Ok(())

@@ -2,7 +2,7 @@
 
 - 日期：2027-01-02
 - 任务：`build-base-v092#12.1`
-- 结论：**12.1 仍未勾选（partial）**。已真实验证“导入旁白/Cue → Production 16:9 带音频成片 → 预览 → 字幕 → 验收 → 来源”的 Base 关键路径，并实现 2D 场景重叠时的真实交叉淡化；仍缺 Production 视频 SourceClip。
+- 结论：**12.1 仍未勾选（partial）**。已真实验证“导入旁白/Cue → Production 16:9 带音频成片 → 预览 → 字幕 → 验收 → 来源”的 Base 关键路径，实现 2D 场景重叠真实交叉淡化与 Production 视频 SourceClip；仍缺视频 SourceClip 覆盖帧的合成预览。
 - 相关 ADR：[Production 导入旁白音频与 Worker 图片输入句柄](../reports/ADR-2027-01-02-v096-production-narration-audio.md)
 
 ## 1. 本轮实现
@@ -21,6 +21,7 @@
 - Worker 协议由 v4 升到 v5：Render 任务可携带 Host 解析的图片 `content_hash + path` 列表。Host 在受管 Blob 中校验并解析图片，转换为哈希文件句柄；Worker 校验后以内容哈希映射构造 Renderer 图片解析器，不访问数据库或任意未声明路径。
 - 真实 Worker 现在可渲染 `ImageLayer`；本测试的真实页面和预览均使用了导入 PNG。
 - **视觉转场**：Scene2D Renderer 对恰好覆盖同一时刻的两个场景按重叠区间做线性 alpha 交叉淡化；重叠起点为前一场景，区间中点混合两场景，前一场景结束后为后一场景。三路以上重叠回退到原有活动 placement 规则，本轮未定义多路转场。
+- **视频 SourceClip**：非静音 Overlay 轨上的 Asset item 由 Compiler 编译为 `MediaEncodeSpec.video_clips`（内容哈希、输出帧起点、帧数、源起始帧）；时间与源范围必须精确对齐输出帧，重叠片段拒绝。Job 校验/探测真实视频（Original/Mezzanine、尺寸、帧率、长度）后经 Worker 哈希文件句柄交给 MediaCompose；FFmpeg 以帧级 trim/setpts 与 overlay 渐变叠加到已渲染场景帧，再与导入旁白音频一起编码。Worker 协议升到 v6。
 
 ### 作者 Cue 驱动时间轴
 
@@ -41,6 +42,7 @@
 | `experiments/g03_docs/fixtures/pdf_text.pdf` | 3,065 | `5cc3292d…7ba35156e` | 真实 PDF 内容导入、正文进入第 2 页 |
 | `apps/autov-app/tests/fixtures/frame_720p.png` | 5,358 | `d7123a51…3bac97b4` | 真实 PNG 导入，作为第 1 页背景 |
 | `experiments/reports/evidence/G05-2027-01-01-harness-narration.wav` | 253,290 | `9cbec1d4…1dc2cf3d` | 真实 SAPI 生成的中文旁白 WAV；本路径只导入，不调用 TTS |
+| `examples/golden-a/insert-720p.mp4` | 216,720 | `af107be5…3cf581f` | 真实 H.264 720p30 2s 视频片段，作为 Production SourceClip 输入 |
 
 链路：
 
@@ -55,21 +57,32 @@
 9. 真实 `SaveDeliveryProfile` + `CreateDeliveryRevision` + `write_publish_kit` + `verify_publish_kit_directory`：PublishKit v1 含真实字幕成片、作者 SRT、封面、来源 provenance；provenance 引用真实 Production 与 Subtitle artifact。
 10. Proxy 负例：手工登记仅含 Proxy Representation 的 WAV Asset，真实创建项目后 `CreateProductionPlan` 返回 `ValidationFailed`，明确要求 Original/Mezzanine；Proxy 未进入正式生产。
 
+### 视频 SourceClip E2E
+
+测试：`golden_a_video_source_clip_compiles_and_composites_with_narration`（1 passed，约 11s）。
+
+- 真实导入 720p30 2s H.264 视频与 22050Hz 旁白 WAV；Composition 在同一 172 帧时间轴上放置 Overlay 轨视频 item（第 60–119 帧，源帧 0–59）与旁白音频。
+- Production Plan 编译出 1 条 `video_clips`：内容哈希=导入视频、`start_frame=60`、`frame_count=60`、`source_start_frame=0`；`input_asset_hashes["video:source-0"]` 与音频输入哈希同时存在。
+- 真实 Production Job 成功；Probe 确认真实 1280×720、含旁白音频、22050Hz、AAC；生成的真实技术 AcceptanceReport 为 `Passed` 且 project/revision 匹配。
+- Provider 级像素测试 `real_ffmpeg_compose_overlays_video_source_clip_at_exact_frames` 在真实 FFmpeg 输出上确认片段前/中/后的画面分别回到场景、显示视频叠加、回到场景。
+- 视频片段外的 `PreviewFrame(10)` 仍可正常输出真实 PNG；视频片段覆盖的 `PreviewFrame(70)` 明确返回 `UnsupportedCapability`（“single-frame preview does not yet composite video SourceClips”）。视频 SourceClip 的合成预览尚未实现，不静默忽略视频。
+
 ## 3. 回归与门禁
 
-- `cargo test -p autov-core --test compiler_contract`：15 passed
-- `cargo test -p autov-app --test golden_a_contract`：1 passed
-- `cargo test -p autov-app --test worker_process_contract`：13 passed（协议 v5）
+- `cargo test -p autov-core --test compiler_contract`：16 passed
+- `cargo test -p autov-app --test golden_a_contract`：2 passed（页面/旁白链路与视频 SourceClip 链路）
+- `cargo test -p autov-app --test worker_process_contract`：13 passed（协议 v6）
+- `cargo test -p autov-providers --test media_provider`：25 passed
 - `cargo test -p autov-app --test acceptance_report_contract`：9 passed
 - `cargo test -p autov-providers --test skia_render`：12 passed（含像素级交叉淡化测试）
 - `cargo test -p autov-app --test component_pack_contract golden_b`：3 passed
 - `cargo test -p autov-app --test preview_frame_e2e`：1 passed
-- 全量 `cargo test --workspace`：108 个 result set，**689 passed / 0 failed / 2 ignored**（2 个 ignored 是外部公开网络/用户输入相关测试）。
+- 全量 `cargo test --workspace`：108 个 result set，**693 passed / 0 failed / 2 ignored**（2 个 ignored 是外部公开网络/用户输入相关测试）。
 
 ## 4. 12.1 未完成边界
 
-- **视频 SourceClip 未实现**：本测试未把 MP4 片段纳入 Production Composition 时间轴。真实视频仍只能走 MediaOp Cut/Transition 等路径；9.5 的视频证据不能替代 Production SourceClip。
+- **视频 SourceClip 已进入 Production**，并已真实渲染/叠加；但**视频帧的合成预览尚未实现**：Revision 中视频片段覆盖的帧调用 `PreviewFrame` 会明确返回 `UnsupportedCapability`，不静默返回缺少视频的页面帧；片段之外的帧仍可正常预览。
 - **视觉转场已实现交叉淡化**：`SequenceConstraint::Transition` 的重叠区间现在按线性 alpha 混合两场景；但尚未实现用户可选转场类型（擦除/推移等）与三路以上重叠语义。
 - **文档损失未绑定到 Production `conversion_losses`**：ImportReport 已真实记录损失，但 Production 自身无有损变换，计划损失列表为空；没有虚构绑定。
 - 本轮没有真实客户/课程素材、真实桌面/用户测试、H0 无独显设备、实际 TTS 或发布评审结论。
-- 12.1 在视频 SourceClip 缺口闭合前保持未勾选。
+- 12.1 在视频 SourceClip 合成预览缺口闭合前保持未勾选。

@@ -225,7 +225,7 @@ fn validate_production_asset_representations(
             return Ok(());
         };
         for track in &audio_composition.tracks {
-            if track.kind != TrackKind::Audio || track.muted {
+            if track.muted || !matches!(track.kind, TrackKind::Audio | TrackKind::Overlay) {
                 continue;
             }
             for item in &track.items {
@@ -239,14 +239,14 @@ fn validate_production_asset_representations(
                         CoreError::new(
                             ErrorCode::MissingInput,
                             format!(
-                                "production audio track item {} references missing asset {}",
+                                "production media track item {} references missing asset {}",
                                 item.id, asset.asset_id
                             ),
                         )
                     })?;
                 if stored.content_hash != asset.content_hash {
                     return Err(CoreError::validation(format!(
-                        "production audio track item {} asset {} hash mismatch",
+                        "production media track item {} asset {} hash mismatch",
                         item.id, asset.asset_id
                     )));
                 }
@@ -261,7 +261,7 @@ fn validate_production_asset_representations(
                 });
                 if !production_ready {
                     return Err(CoreError::validation(format!(
-                        "production audio track item {} asset {} requires an Original or Mezzanine representation",
+                        "production media track item {} asset {} requires an Original or Mezzanine representation",
                         item.id, asset.asset_id
                     ))
                     .with_stage("plan.production.assets"));

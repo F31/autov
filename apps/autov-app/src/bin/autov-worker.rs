@@ -404,6 +404,23 @@ fn resolve_worker_task(
                 };
                 request.audio_input_path = Some(path.to_string_lossy().into_owned());
             }
+            for video in &mut request.video_inputs {
+                let handle_id = video.path.clone();
+                let Some(ResolvedInput::File {
+                    path, content_hash, ..
+                }) = resolved.get(&handle_id)
+                else {
+                    return Err(handle_error(format!(
+                        "compose video handle {handle_id} is missing or is not a file"
+                    )));
+                };
+                if content_hash != &video.content_hash {
+                    return Err(handle_error(format!(
+                        "compose video handle {handle_id} does not match the declared content hash"
+                    )));
+                }
+                video.path = path.to_string_lossy().into_owned();
+            }
             Ok(WorkerTask::Compose { request })
         }
         WorkerTask::MediaOp { mut request } => {
@@ -647,6 +664,7 @@ mod tests {
             audio_true_peak_db: None,
 
             audio_lra_lu: None,
+            video_inputs: Vec::new(),
         };
         let resolved = resolve_worker_task(
             vec![WorkerInputHandle::Directory {
@@ -695,6 +713,7 @@ mod tests {
             audio_true_peak_db: None,
 
             audio_lra_lu: None,
+            video_inputs: Vec::new(),
         };
         relative.frames_dir = "input-frames".to_owned();
         let error = resolve_worker_task(

@@ -8,7 +8,8 @@ use crate::plan_support::{
 };
 use autov_contracts::capability::{
     source_fetch_origin, CapabilityId, FileSource, FontResource, LocalImportRequest,
-    MediaEncodeAudioInput, MediaEncodeSpec, MediaProbeRequest, RenderSpec, SourceFetchRequest,
+    MediaEncodeAudioInput, MediaEncodeSpec, MediaEncodeVideoClip, MediaProbeRequest, RenderSpec,
+    SourceFetchRequest,
 };
 use autov_contracts::component_pack::ComponentPackManifest;
 use autov_contracts::composition::{
@@ -200,10 +201,101 @@ fn rational_time_eq(left: RationalTime, right: RationalTime) -> CoreResult<bool>
 /// The 2D scene renderer owns visual scenes only. Audio tracks are compiled
 /// separately into the MediaCompose audio input, so they must not be passed to
 /// the renderer as unsupported visual tracks.
-fn visual_composition(composition: &Composition) -> Composition {
+fn visual_composition(composition: &Composition, strip_video_overlays: bool) -> Composition {
     let mut visual = composition.clone();
-    visual.tracks.retain(|track| track.kind != TrackKind::Audio);
+    visual.tracks.retain(|track| {
+        if track.kind == TrackKind::Audio {
+            return false;
+        }
+        !(strip_video_overlays && track.kind == TrackKind::Overlay)
+    });
     visual
+}
+
+fn exact_frame_index(fps: Fps, time: RationalTime) -> CoreResult<u64> {
+    fps.validate()?;
+    let frame = fps.frame_index_ceil(time)?;
+    let ticks = i64::try_from(frame)
+        .map_err(|_| CoreError::validation("video source clip frame index exceeds range"))?;
+    let frame_time = RationalTime::new(ticks, fps.den, fps.num)?;
+    if compare_time(frame_time, time)? != std::cmp::Ordering::Equal {
+        return Err(CoreError::validation(
+            "video source clip timing must align to output frames",
+        ));
+    }
+    Ok(frame)
+}
+
+/// Compiles non-muted Overlay track Asset items into full-frame video
+/// SourceClips for the compositor. The 2D scene renderer never sees these
+/// tracks. Timing must align exactly to output frames; overlapping clips are
+/// rejected instead of choosing an implicit z-order.
+fn production_video_clips(
+    composition: &Composition,
+    input: &ProductionCompileInput,
+    output_frames: FrameRange,
+) -> CoreResult<Vec<MediaEncodeVideoClip>> {
+    let mut clips = Vec::new();
+    for track in &composition.tracks {
+        if track.kind != TrackKind::Overlay || track.muted {
+            continue;
+        }
+        for item in &track.items {
+            let TrackItemSource::Asset { asset } = &item.source else {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    "production overlay tracks only support imported video asset items",
+                ));
+            };
+            if item.speed != PlaybackSpeed::default() {
+                return Err(CoreError::new(
+                    ErrorCode::UnsupportedCapability,
+                    "production video source clip playback speed is not supported",
+                ));
+            }
+            let start_abs = exact_frame_index(input.fps, item.start)?;
+            let end_abs = exact_frame_index(
+                input.fps,
+                item.start
+                    .checked_add(item.duration)
+                    .map_err(|error| CoreError::validation(format!("video clip end: {error}")))?,
+            )?;
+            if end_abs <= start_abs {
+                return Err(CoreError::validation(
+                    "production video source clip must have at least one frame",
+                ));
+            }
+            if start_abs < output_frames.first_frame || end_abs > output_frames.end_frame_exclusive
+            {
+                return Err(CoreError::validation(
+                    "production video source clip must lie within the composed frame range",
+                ));
+            }
+            let source_start_frame = match &item.source_range {
+                Some(range) => exact_frame_index(input.fps, range.start)?,
+                None => 0,
+            };
+            clips.push(MediaEncodeVideoClip {
+                content_hash: asset.content_hash.clone(),
+                start_frame: start_abs - output_frames.first_frame,
+                frame_count: end_abs - start_abs,
+                source_start_frame,
+            });
+        }
+    }
+    clips.sort_by_key(|clip| clip.start_frame);
+    for pair in clips.windows(2) {
+        let previous_end = pair[0]
+            .start_frame
+            .checked_add(pair[0].frame_count)
+            .ok_or_else(|| CoreError::validation("video source clip frame range overflows"))?;
+        if previous_end > pair[1].start_frame {
+            return Err(CoreError::validation(
+                "production video source clips must not overlap",
+            ));
+        }
+    }
+    Ok(clips)
 }
 
 fn active_narration_items(composition: &Composition) -> CoreResult<Vec<&TrackItem>> {
@@ -283,6 +375,7 @@ pub fn compile_production_with_packs(
         .unwrap_or_else(|| "libopenh264".to_owned());
     let segment_ranges = production_segment_ranges(&timeline, input.fps, output_frames)?;
     let narration = production_narration_audio(&composition, &timeline, input)?;
+    let video_clips = production_video_clips(&composition, input, output_frames)?;
     let mux_timing = match input.audio_sample_rate {
         Some(sample_rate) => {
             let interval = TimeInterval::new(RationalTime::zero(), timeline.total_duration)?;
@@ -301,7 +394,7 @@ pub fn compile_production_with_packs(
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
-        composition: visual_composition(&composition),
+        composition: visual_composition(&composition, true),
         timeline,
         fps: input.fps,
         frame_range: output_frames,
@@ -362,8 +455,10 @@ pub fn compile_production_with_packs(
             reason: VideoEncoderSelectionReason::SoftwareBaseline,
         }),
         audio_input: narration.clone(),
+        video_clips: video_clips.clone(),
     };
     encode_spec.validate_audio_input()?;
+    encode_spec.validate_video_clips()?;
     let mut graph_nodes = render_nodes;
     graph_nodes.push(GraphNode {
         node_id: encode_node_id.clone(),
@@ -416,6 +511,9 @@ pub fn compile_production_with_packs(
     }
     if let Some(narration) = &narration {
         input_asset_hashes.insert("audio:narration".to_owned(), narration.content_hash.clone());
+    }
+    for (index, clip) in video_clips.iter().enumerate() {
+        input_asset_hashes.insert(format!("video:source-{index}"), clip.content_hash.clone());
     }
     let mut effects = BTreeSet::new();
     effects.insert(EffectKind::LocalCompute);
@@ -494,6 +592,17 @@ pub fn compile_preview_frame_with_packs(
         ))
         .with_stage("compiler.preview"));
     }
+    let preview_clips = production_video_clips(&composition, input, output_frames)?;
+    let frame_covered_by_video = preview_clips.iter().any(|clip| {
+        frame_index >= clip.start_frame && frame_index < clip.start_frame + clip.frame_count
+    });
+    if frame_covered_by_video {
+        return Err(CoreError::new(
+            ErrorCode::UnsupportedCapability,
+            "single-frame preview does not yet composite video SourceClips",
+        )
+        .with_stage("compiler.preview"));
+    }
     let end_frame_exclusive = frame_index
         .checked_add(1)
         .ok_or_else(|| CoreError::validation("preview frame index overflows"))?;
@@ -505,7 +614,7 @@ pub fn compile_preview_frame_with_packs(
     let render_spec = RenderSpec {
         schema_version: 1,
         revision_id: revision.revision_id.clone(),
-        composition: visual_composition(&composition),
+        composition: visual_composition(&composition, !preview_clips.is_empty()),
         timeline,
         fps: input.fps,
         frame_range,

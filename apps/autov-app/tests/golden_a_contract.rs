@@ -1108,3 +1108,256 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
     }
     Ok(())
 }
+
+#[test]
+fn golden_a_video_source_clip_compiles_and_composites_with_narration(
+) -> Result<(), Box<dyn std::error::Error>> {
+    if std::env::var_os("AUTOV_FFMPEG").is_none() || std::env::var_os("AUTOV_FFPROBE").is_none() {
+        eprintln!("not_run: golden A video path requires AUTOV_FFMPEG/AUTOV_FFPROBE");
+        return Ok(());
+    }
+    let font_path = PathBuf::from("C:/Windows/Fonts/NotoSansSC-VF.ttf");
+    if !font_path.is_file() {
+        eprintln!("not_run: Noto Sans SC font is missing");
+        return Ok(());
+    }
+    let workspace = TestDir::new("golden-a-video")?;
+    std::env::set_var("AUTOV_WORKER", env!("CARGO_BIN_EXE_autov-worker"));
+    let heartbeats = Arc::new(WorkerHeartbeatRegistry::new());
+    let worker =
+        Arc::new(WorkerProcessClient::from_env()?.with_heartbeat_registry(Arc::clone(&heartbeats)));
+    let mut providers = worker_providers_with_image_resolver(
+        worker,
+        Some(Arc::new(BlobImageResolver::new(
+            workspace.path.join(".autov"),
+        ))),
+    );
+    providers.local_import = Some(Arc::new(LocalFileImportProvider::from_env()));
+    let providers = Arc::new(providers);
+    let service = HostService::new_with_worker_heartbeats(
+        workspace.path.clone(),
+        WorkspaceId::default_workspace()?,
+        1,
+        providers,
+        heartbeats,
+    )
+    .with_trusted_approver(Some(std::env::current_exe()?));
+    service.recover_on_start()?;
+    let trusted = std::env::current_exe()?;
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..");
+    let image = repo.join("apps/autov-app/tests/fixtures/frame_720p.png");
+    let narration = repo.join("experiments/reports/evidence/G05-2027-01-01-harness-narration.wav");
+    let video = repo.join("examples/golden-a/insert-720p.mp4");
+    let image_report = import_file(&service, &trusted, &image, "video-page-image")?;
+    let narration_report = import_file(&service, &trusted, &narration, "video-narration")?;
+    let video_report = import_file(&service, &trusted, &video, "source-clip")?;
+    if video_report.media_type != "video/mp4" {
+        return Err(format!("video import type mismatch: {}", video_report.media_type).into());
+    }
+    let image_asset = AssetRef {
+        asset_id: image_report.asset_id.clone(),
+        content_hash: image_report.content_hash.clone(),
+    };
+    let narration_asset = AssetRef {
+        asset_id: narration_report.asset_id.clone(),
+        content_hash: narration_report.content_hash.clone(),
+    };
+    let video_asset = AssetRef {
+        asset_id: video_report.asset_id.clone(),
+        content_hash: video_report.content_hash.clone(),
+    };
+    let mut composition = golden_a_composition(
+        &image_asset,
+        &narration_asset,
+        [0, 1867, 3733],
+        5733,
+        "导入视频片段",
+        "视频 SourceClip 以帧对齐方式进入 Production 时间轴。",
+        "导入视频与文档页共用同一成片时间轴。",
+    )?;
+    composition.tracks.push(Track {
+        id: TrackId::new("golden-a-video-track")?,
+        kind: TrackKind::Overlay,
+        z_order: 1,
+        muted: false,
+        locked: false,
+        items: vec![TrackItem {
+            id: TrackItemId::new("golden-a-video-clip")?,
+            source: TrackItemSource::Asset {
+                asset: video_asset.clone(),
+            },
+            start: RationalTime::new(60, 1, 30)?,
+            duration: RationalTime::new(60, 1, 30)?,
+            source_range: Some(TimeInterval::new(
+                RationalTime::zero(),
+                RationalTime::new(60, 1, 30)?,
+            )?),
+            speed: Default::default(),
+        }],
+    });
+    composition.validate()?;
+    let project_id = ProjectId::new("project-golden-a-video")?;
+    let (project_id, revision_id) =
+        match service.handle(HostRequest::ProjectCreate(Box::new(CreateProjectRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: Some(project_id.clone()),
+            name: "黄金 A 视频片段".to_owned(),
+            goal: VideoGoalSpec::new("导入视频片段与旁白在 Production 合成为 16:9 成片"),
+            initial_composition: Some(composition),
+            actor: "golden-a".to_owned(),
+        }))) {
+            HostResponse::ProjectCreated(created) => (
+                created.project.project_id.clone(),
+                created.initial_revision.revision_id.clone(),
+            ),
+            HostResponse::Error(error) => return Err(Box::new(error)),
+            other => return Err(format!("unexpected video project response: {other:?}").into()),
+        };
+    let font = FontResource {
+        family: "Noto Sans SC".to_owned(),
+        path: font_path.to_string_lossy().into_owned(),
+        sha256: ContentHash::from_bytes(&std::fs::read(&font_path)?),
+    };
+    let production_plan = match service.handle(HostRequest::CreateProductionPlan(
+        CreateProductionPlanRequest {
+            project_id: project_id.clone(),
+            revision_id: Some(revision_id.clone()),
+            fps: Fps::new(30, 1)?,
+            fonts: vec![font.clone()],
+            video_codec: None,
+        },
+    )) {
+        HostResponse::Plan(plan) => plan,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => {
+            return Err(format!("unexpected video production plan response: {other:?}").into())
+        }
+    };
+    let spec = production_plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::MediaCompose { spec } => Some(spec),
+            _ => None,
+        })
+        .ok_or("video production plan must contain a media compose node")?;
+    if spec.video_clips.len() != 1 {
+        return Err(format!(
+            "production plan must compile one video SourceClip, got {}",
+            spec.video_clips.len()
+        )
+        .into());
+    }
+    let clip = &spec.video_clips[0];
+    if clip.content_hash != video_report.content_hash
+        || clip.start_frame != 60
+        || clip.frame_count != 60
+        || clip.source_start_frame != 0
+    {
+        return Err(format!("unexpected compiled video SourceClip: {clip:?}").into());
+    }
+    if production_plan
+        .contract
+        .input_asset_hashes
+        .get("video:source-0")
+        != Some(&video_report.content_hash)
+    {
+        return Err("production plan input hashes must include the video SourceClip".into());
+    }
+    if spec.audio_input.as_ref().map(|audio| &audio.content_hash)
+        != Some(&narration_report.content_hash)
+    {
+        return Err("video production plan must keep the imported narration input".into());
+    }
+    let started = match service.handle(HostRequest::StartProduction(StartJobRequest {
+        plan_id: production_plan.plan_id.clone(),
+        actor: "golden-a".to_owned(),
+        idempotency_key: "golden-a-video-production".to_owned(),
+        grant_ids: Vec::new(),
+    })) {
+        HostResponse::JobStarted(started) => started.job,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected video production start: {other:?}").into()),
+    };
+    let job = wait_for_job(&service, &started.job_id)?;
+    if job.state != JobState::Succeeded {
+        return Err(format!(
+            "golden A video production failed: state={:?} reason={:?}",
+            job.state, job.terminal_reason
+        )
+        .into());
+    }
+    let result = job_result(&service, &job.job_id)?;
+    let view = result
+        .artifacts
+        .first()
+        .ok_or("video production produced no artifact")?;
+    let probe = probe_video(&service, &view.path, "video-production")?;
+    if !probe.has_audio
+        || probe.width != Some(1280)
+        || probe.height != Some(720)
+        || probe.sample_rate != Some(22_050)
+    {
+        return Err(format!("video production output mismatch: {probe:?}").into());
+    }
+    let acceptance = acceptance_for(&service, &job.job_id)?;
+    if acceptance.technical_status != TechnicalStatus::Passed
+        || acceptance.project_id.as_ref() != Some(&project_id)
+        || acceptance.revision_id.as_ref() != Some(&revision_id)
+    {
+        return Err(format!("video production acceptance failed: {acceptance:?}").into());
+    }
+    let outside_preview = match service.handle(HostRequest::PreviewFrame(PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: revision_id.clone(),
+        frame_index: 10,
+        fps: Fps::new(30, 1)?,
+        fonts: vec![font.clone()],
+        actor_id: "golden-a".to_owned(),
+        request_key: "golden-a-video-preview-outside".to_owned(),
+    })) {
+        HostResponse::PreviewFrameStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected outside-clip preview response: {other:?}").into()),
+    };
+    let outside_job = wait_for_job(&service, &outside_preview.job.job_id)?;
+    if outside_job.state != JobState::Succeeded {
+        return Err(format!(
+            "preview outside a video SourceClip must still work: state={:?} reason={:?}",
+            outside_job.state, outside_job.terminal_reason
+        )
+        .into());
+    }
+    let outside_result = job_result(&service, &outside_job.job_id)?;
+    let outside_view = outside_result
+        .artifacts
+        .first()
+        .ok_or("outside-clip preview produced no frame")?;
+    if &std::fs::read(&outside_view.path)?[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err("outside-clip preview must be a real PNG".into());
+    }
+    match service.handle(HostRequest::PreviewFrame(PreviewFrameRequest {
+        project_id,
+        revision_id,
+        frame_index: 70,
+        fps: Fps::new(30, 1)?,
+        fonts: vec![font],
+        actor_id: "golden-a".to_owned(),
+        request_key: "golden-a-video-preview".to_owned(),
+    })) {
+        HostResponse::Error(error)
+            if error.code == autov_contracts::error::ErrorCode::UnsupportedCapability
+                && error.message.contains("video SourceClips") => {}
+        other => {
+            return Err(format!(
+                "single-frame preview of a video SourceClip must fail clearly until composited preview is implemented, got {other:?}"
+            )
+            .into())
+        }
+    }
+    Ok(())
+}

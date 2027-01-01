@@ -350,6 +350,16 @@ fn task_with_input_handles(task: WorkerTask) -> CoreResult<(WorkerTask, Vec<Work
                 });
                 request.audio_input_path = Some(handle);
             }
+            for (index, video) in request.video_inputs.iter_mut().enumerate() {
+                let handle = format!("input-video-{index}");
+                handles.push(WorkerInputHandle::File {
+                    handle: handle.clone(),
+                    path: canonical_input_path(&video.path),
+                    content_hash: video.content_hash.clone(),
+                    byte_len: None,
+                });
+                video.path = handle;
+            }
             Ok((WorkerTask::Compose { request }, handles))
         }
         WorkerTask::MediaOp { mut request } => {
@@ -1030,6 +1040,7 @@ mod tests {
                 audio_loudness_target_lufs: None,
                 audio_true_peak_db: None,
                 audio_lra_lu: None,
+                video_inputs: Vec::new(),
             },
         };
         let (task, handles) = task_with_input_handles(task).expect("rewrite handles");

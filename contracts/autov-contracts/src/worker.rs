@@ -13,7 +13,7 @@ use crate::error::CoreError;
 use crate::media_ops::{MediaOpRequest, MediaOpResult};
 use serde::{Deserialize, Serialize};
 
-pub const WORKER_PROTOCOL_VERSION: u32 = 5;
+pub const WORKER_PROTOCOL_VERSION: u32 = 6;
 pub const MAX_WORKER_REQUEST_BYTES: usize = 16 * 1024 * 1024;
 pub const MAX_WORKER_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 pub const WORKER_HEARTBEAT_INTERVAL_MS: u64 = 1_000;

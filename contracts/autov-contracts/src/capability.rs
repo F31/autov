@@ -312,6 +312,8 @@ pub struct MediaComposeRequest {
     pub audio_true_peak_db: Option<i32>,
     #[serde(default)]
     pub audio_lra_lu: Option<i32>,
+    #[serde(default)]
+    pub video_inputs: Vec<MediaVideoInput>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -323,6 +325,18 @@ pub struct MediaAudioInput {
     pub source_first_sample: Option<u64>,
     #[serde(default)]
     pub output_delay_samples: Option<u64>,
+}
+
+/// A host-resolved video SourceClip input for the compositor. Frame ranges are
+/// relative to the delivered frame sequence; the plan only carries content
+/// hashes and frame positions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct MediaVideoInput {
+    pub path: String,
+    pub content_hash: ContentHash,
+    pub start_frame: u64,
+    pub frame_count: u64,
+    pub source_start_frame: u64,
 }
 
 /// Plan-time part of a media compose node. Runtime-only staging and output
@@ -345,11 +359,24 @@ pub struct MediaEncodeSpec {
     /// Worker receives it as a verified input handle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_input: Option<MediaEncodeAudioInput>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub video_clips: Vec<MediaEncodeVideoClip>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct MediaEncodeAudioInput {
     pub content_hash: ContentHash,
+}
+
+/// An imported video SourceClip placed over the rendered scene frames. The
+/// host resolves `content_hash` from the managed Blob at execution time and
+/// the Worker verifies the file handle before FFmpeg reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct MediaEncodeVideoClip {
+    pub content_hash: ContentHash,
+    pub start_frame: u64,
+    pub frame_count: u64,
+    pub source_start_frame: u64,
 }
 
 impl MediaEncodeSpec {
@@ -371,6 +398,56 @@ impl MediaEncodeSpec {
                 crate::error::ErrorCode::PlanStructure,
                 "media compose audio input requires an explicit mux timing plan",
             ));
+        }
+        Ok(())
+    }
+
+    pub fn validate_video_clips(&self) -> CoreResult<()> {
+        let mut intervals = self
+            .video_clips
+            .iter()
+            .map(|clip| {
+                let end = clip
+                    .start_frame
+                    .checked_add(clip.frame_count)
+                    .ok_or_else(|| {
+                        CoreError::new(
+                            crate::error::ErrorCode::PlanStructure,
+                            "media compose video clip frame range overflows",
+                        )
+                    })?;
+                if clip.frame_count == 0 {
+                    return Err(CoreError::new(
+                        crate::error::ErrorCode::PlanStructure,
+                        "media compose video clip frame count must be positive",
+                    ));
+                }
+                let _source_end = clip
+                    .source_start_frame
+                    .checked_add(clip.frame_count)
+                    .ok_or_else(|| {
+                        CoreError::new(
+                            crate::error::ErrorCode::PlanStructure,
+                            "media compose video clip source range overflows",
+                        )
+                    })?;
+                if end > self.frame_count {
+                    return Err(CoreError::new(
+                        crate::error::ErrorCode::PlanStructure,
+                        "media compose video clip lies outside the composed frame range",
+                    ));
+                }
+                Ok((clip.start_frame, end))
+            })
+            .collect::<CoreResult<Vec<_>>>()?;
+        intervals.sort_unstable();
+        for pair in intervals.windows(2) {
+            if pair[0].1 > pair[1].0 {
+                return Err(CoreError::new(
+                    crate::error::ErrorCode::PlanStructure,
+                    "media compose video clips must not overlap",
+                ));
+            }
         }
         Ok(())
     }
