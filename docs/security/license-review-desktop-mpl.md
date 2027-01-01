@@ -1,8 +1,9 @@
-# 桌面 Tauri 依赖 MPL-2.0 许可评审包（待批准）
+# 桌面 Tauri 依赖 MPL-2.0 许可评审包（已批准）
 
 > 状态：**已批准（2026-12-19）**。项目所有者明确要求将 `MPL-2.0` 加入全局 `allowed_licenses`；`docs/security/supply-chain-policy.json` 已更新，根工作区与桌面供应链检查均已通过。发布时仍需保留 MPL 许可文本、NOTICE/版权声明与上游源码获取说明。
 > 日期：2026-12-19
 > 关联：任务 8.1/15.3、`apps/desktop/src-tauri/Cargo.lock`、`reports/sbom-desktop.cdx.json`。
+> 2027-01-02 更新：所有者/法务确认开源推进后，最终 `deployment/THIRD_PARTY_NOTICES.md` 已覆盖 Windows normal 候选 248/248、缺失 0；下文“仍未关闭/仅覆盖 MPL”为历史状态，已由 2027-01-01 依赖治理更新取代。
 
 ## 阻塞事实
 
