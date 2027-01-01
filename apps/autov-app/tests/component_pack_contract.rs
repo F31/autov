@@ -10212,3 +10212,172 @@ fn register_pinned_prerequisite_recipe(
     };
     Ok((recipe, upgraded.revision_id))
 }
+
+#[test]
+fn host_scenario_kit_registration_requires_ready_references_and_example_assets(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("scenario-kit-ready-host")?;
+    let service = service(&workspace);
+    let pack_path = write_manifest(&workspace, "scenario-kit-pack.json", &manifest());
+    register_pack(
+        &service,
+        &pack_path,
+        "review:scenario-kit-pack@1",
+        &std::env::current_exe()?,
+    )?;
+    let rule_id = autov_contracts::ids::KnowledgeEntryId::new("scenario-kit-review-rule")?;
+    let asset_id = AssetId::new("scenario-kit-example-asset")?;
+    let asset_hash = ContentHash::from_bytes(b"scenario-kit-example");
+    {
+        let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+        let skill = HostSkillInstallRecord::install(
+            "scenario-kit-playbook".to_owned(),
+            "1.0.0".to_owned(),
+            ContentHash::from_bytes(b"scenario-kit-playbook"),
+            CapabilityPackSupplyChain {
+                license_identifier: "Apache-2.0".to_owned(),
+                license_notice: None,
+                sbom_hash: ContentHash::from_bytes(b"scenario-kit-sbom"),
+            },
+            1_000,
+        )?;
+        let rule = autov_contracts::content::KnowledgeEntry {
+            knowledge_id: rule_id.clone(),
+            kind: autov_contracts::content::KnowledgeKind::ToolPlaybook,
+            scope: autov_contracts::content::KnowledgeScope::Workspace,
+            project_id: None,
+            source_ref: "scenario-kit-host://review-rule".to_owned(),
+            source_hash: ContentHash::from_bytes(b"scenario-kit-review-rule"),
+            locator: "section-1".to_owned(),
+            version: 1,
+            status: autov_contracts::content::KnowledgeStatus::Reviewed,
+            trust_tier: autov_contracts::content::KnowledgeTrustTier::T2,
+            applicability: autov_contracts::content::KnowledgeApplicability::default(),
+            rights_ref: "internal-reviewed".to_owned(),
+            review_ref: Some("review:scenario-kit-rule@1".to_owned()),
+            title: "Scenario kit host review rule".to_owned(),
+            body: "Check scenario kit references and example rights.".to_owned(),
+            tags: Vec::new(),
+            keywords: Vec::new(),
+            created_at_ms: 1_000,
+            updated_at_ms: 1_000,
+        };
+        let asset = Asset {
+            asset_id: asset_id.clone(),
+            content_hash: asset_hash.clone(),
+            media_type: "image/png".to_owned(),
+            byte_len: 16,
+            original_name: Some("scenario-kit-example.png".to_owned()),
+            rights: RightsRecord {
+                status: autov_contracts::content::RightsStatus::Declared,
+                use_right: autov_contracts::content::RightsStatus::Declared,
+                ..RightsRecord::default()
+            },
+            created_at_ms: 1_000,
+            kind: AssetKind::SourceAsset,
+        };
+        uow.transaction(&mut |repositories| {
+            repositories.content().insert_host_skill(&skill)?;
+            repositories.content().insert_knowledge_entry(&rule)?;
+            repositories.content().insert_asset(&asset)
+        })?;
+    }
+    let kit = autov_contracts::scenario_kit::ScenarioKitManifest {
+        schema_version: autov_contracts::scenario_kit::SCENARIO_KIT_SCHEMA_VERSION,
+        pack_id: PackId::new("scenario-kit-host")?,
+        version: "1.0.0".to_owned(),
+        license: ComponentPackLicense {
+            identifier: "Apache-2.0".to_owned(),
+            notice: None,
+        },
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        templates: Vec::new(),
+        components: vec![autov_contracts::scenario_kit::ComponentPackPin {
+            pack_id: PackId::new("pack-card")?,
+            version: "1.0.0".to_owned(),
+            component_id: "card".to_owned(),
+        }],
+        knowledge_refs: Vec::new(),
+        skills: vec![autov_contracts::scenario_kit::SkillPackRef {
+            skill_id: "scenario-kit-playbook".to_owned(),
+            version: "1.0.0".to_owned(),
+        }],
+        recipes: vec![autov_contracts::scenario_kit::RecipePackRef {
+            recipe_id: "scenario-kit.recipe".to_owned(),
+            version: "1.0.0".to_owned(),
+        }],
+        review_rule_refs: vec![rule_id],
+        examples: vec![AssetRef {
+            asset_id: asset_id.clone(),
+            content_hash: asset_hash,
+        }],
+    };
+    let kit_path = workspace.path.join("scenario-kit-host.json");
+    std::fs::write(&kit_path, serde_json::to_vec(&kit)?)?;
+    let current = std::env::current_exe()?;
+    let register_kit = || {
+        service.handle_for_client(
+            HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+                kind: autov_contracts::pack_document::PackDocumentKind::ScenarioKit,
+                source_path: kit_path.to_string_lossy().into_owned(),
+                review_ref: "review:scenario-kit-host@1".to_owned(),
+            }),
+            Some(current.as_path()),
+        )
+    };
+    match register_kit() {
+        HostResponse::Error(error) => {
+            assert_eq!(error.code, ErrorCode::NotFound);
+            assert!(
+                error.message.contains("scenario-kit.recipe@1.0.0"),
+                "unexpected host scenario kit error: {}",
+                error.message
+            );
+        }
+        other => panic!("missing recipe must reject ready scenario kit: {other:?}"),
+    }
+    let recipe = autov_contracts::recipe::RecipeManifest {
+        schema_version: autov_contracts::recipe::RECIPE_SCHEMA_VERSION,
+        recipe_id: "scenario-kit.recipe".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Scenario kit host recipe".to_owned(),
+        summary: "Reviewed recipe for Host ScenarioKit registration.".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: Vec::new(),
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: Vec::new(),
+        scenes: Vec::new(),
+        optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
+    };
+    let recipe_path = workspace.path.join("scenario-kit-recipe.json");
+    std::fs::write(&recipe_path, serde_json::to_vec(&recipe)?)?;
+    match service.handle_for_client(
+        HostRequest::RegisterPackDocument(autov_contracts::api::RegisterPackDocumentRequest {
+            kind: autov_contracts::pack_document::PackDocumentKind::Recipe,
+            source_path: recipe_path.to_string_lossy().into_owned(),
+            review_ref: "review:scenario-kit-recipe@1".to_owned(),
+        }),
+        Some(current.as_path()),
+    ) {
+        HostResponse::PackDocument(Some(document)) => {
+            assert_eq!(
+                document.kind,
+                autov_contracts::pack_document::PackDocumentKind::Recipe
+            );
+        }
+        other => panic!("register scenario kit recipe failed: {other:?}"),
+    }
+    match register_kit() {
+        HostResponse::PackDocument(Some(document)) => {
+            assert_eq!(
+                document.kind,
+                autov_contracts::pack_document::PackDocumentKind::ScenarioKit
+            );
+            assert_eq!(document.pack_id, kit.pack_id);
+            assert_eq!(document.version, kit.version);
+        }
+        other => panic!("ready scenario kit registration failed: {other:?}"),
+    }
+    Ok(())
+}
