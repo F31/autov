@@ -680,6 +680,65 @@ fn active_placement(
     Ok(best)
 }
 
+/// Returns every placement covering `time`, ordered by start time (then by
+/// placement index for identical starts). Transitions are rendered as a
+/// cross-fade between the two covering placements.
+fn covering_placements<'a>(
+    spec: &'a RenderSpec,
+    time: RationalTime,
+) -> CoreResult<Vec<&'a ResolvedScenePlacement>> {
+    let mut covering = Vec::new();
+    for placement in &spec.timeline.placements {
+        let covers = compare_time(time, placement.start)? != Ordering::Less
+            && compare_time(time, placement.end)? == Ordering::Less;
+        if covers {
+            covering.push(placement);
+        }
+    }
+    for index in 1..covering.len() {
+        let mut current = index;
+        while current > 0 {
+            let previous = covering[current - 1];
+            let next = covering[current];
+            let order = compare_time(previous.start, next.start)?;
+            let swap = order == Ordering::Greater
+                || (order == Ordering::Equal && previous.placement_index > next.placement_index);
+            if !swap {
+                break;
+            }
+            covering.swap(current - 1, current);
+            current -= 1;
+        }
+    }
+    Ok(covering)
+}
+
+fn draw_placement_scene(
+    canvas: &Canvas,
+    spec: &RenderSpec,
+    prepared: &PreparedComposition,
+    placement: &ResolvedScenePlacement,
+    frame_time: RationalTime,
+    cancel: &CancelToken,
+) -> CoreResult<()> {
+    let scene = prepared.scenes.get(&placement.scene_id).ok_or_else(|| {
+        CoreError::validation(format!(
+            "timeline placement references unloaded scene {}",
+            placement.scene_id
+        ))
+        .with_stage(RENDER_STAGE)
+    })?;
+    let local_time = frame_time.checked_sub(placement.start)?;
+    draw_scene(
+        canvas,
+        scene,
+        local_time,
+        spec.width as f32,
+        spec.height as f32,
+        cancel,
+    )
+}
+
 fn render_frame_png(
     spec: &RenderSpec,
     prepared: &PreparedComposition,
@@ -705,25 +764,65 @@ fn render_frame_png(
         .with_suggestion("reduce canvas dimensions or free memory")
     })?;
     let canvas = surface.canvas();
-    canvas.clear(skia_color(spec.composition.canvas.background, 1.0));
+    let background = skia_color(spec.composition.canvas.background, 1.0);
+    canvas.clear(background);
 
-    if let Some(placement) = active_placement(spec, frame_time)? {
-        let scene = prepared.scenes.get(&placement.scene_id).ok_or_else(|| {
-            CoreError::validation(format!(
-                "timeline placement references unloaded scene {}",
-                placement.scene_id
-            ))
+    let covering = covering_placements(spec, frame_time)?;
+    let transition = if covering.len() == 2
+        && compare_time(covering[1].start, covering[0].start)? == Ordering::Greater
+    {
+        Some((covering[0], covering[1]))
+    } else {
+        None
+    };
+    if let Some((earlier, later)) = transition {
+        draw_placement_scene(canvas, spec, prepared, earlier, frame_time, cancel)?;
+        let overlap_end = if compare_time(earlier.end, later.end)? == Ordering::Less {
+            earlier.end
+        } else {
+            later.end
+        };
+        let total_seconds = overlap_end.checked_sub(later.start)?.seconds_f64();
+        if total_seconds <= 0.0 {
+            return Err(CoreError::validation(
+                "scene transition overlap must have positive duration",
+            )
+            .with_stage(RENDER_STAGE));
+        }
+        let progress =
+            (frame_time.checked_sub(later.start)?.seconds_f64() / total_seconds).clamp(0.0, 1.0);
+        let mut next_surface = surfaces::raster_n32_premul((width, height)).ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::WorkerFailed,
+                format!(
+                    "Skia could not allocate a {}x{} transition surface",
+                    spec.width, spec.height
+                ),
+            )
             .with_stage(RENDER_STAGE)
+            .with_suggestion("reduce canvas dimensions or free memory")
         })?;
-        let local_time = frame_time.checked_sub(placement.start)?;
-        draw_scene(
-            canvas,
-            scene,
-            local_time,
-            spec.width as f32,
-            spec.height as f32,
+        next_surface.canvas().clear(background);
+        draw_placement_scene(
+            next_surface.canvas(),
+            spec,
+            prepared,
+            later,
+            frame_time,
             cancel,
         )?;
+        let next_image = next_surface.image_snapshot();
+        let mut paint = Paint::default();
+        paint.set_anti_alias(true);
+        paint.set_alpha((progress * 255.0).round() as u8);
+        canvas.draw_image_rect(
+            &next_image,
+            None,
+            Rect::from_xywh(0.0, 0.0, spec.width as f32, spec.height as f32),
+            &paint,
+        );
+    } else if let Some(placement) = active_placement(spec, frame_time)? {
+        draw_placement_scene(canvas, spec, prepared, placement, frame_time, cancel)?;
     }
 
     if cancel.is_cancelled() {

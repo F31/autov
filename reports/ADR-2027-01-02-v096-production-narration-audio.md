@@ -34,7 +34,7 @@
 ## 后果与限制
 
 - 12.1 的旁白导入、音频进入真实 Production、预览、字幕、验收与 PublishKit 溯源已可真实运行。
-- **12.1 尚未完成**：没有实现 Production SourceClip（视频片段参与 Composition 时间轴），也没有实现 2D 场景重叠时的视觉交叉淡化；当前 `SequenceConstraint::Transition` 只决定重叠时序，Renderer 在重叠区间直接切到较晚场景。真实视频到此为止只能走 MediaOp 路径，不能宣称 Production 视频片段闭环。
+- **12.1 尚未完成**：没有实现 Production SourceClip（视频片段参与 Composition 时间轴）；真实视频到此为止只能走 MediaOp 路径，不能宣称 Production 视频片段闭环。2D 场景重叠的视觉交叉淡化已由后续增量实现（两个 covering placements 在重叠区间按线性 alpha 合成，三路以上回退原有规则）。
 - 本轮没有自动把文档导入损失写入 Production `conversion_losses`；ImportReport 的真实损失已进入证据，Production 自身未发生有损变换时保持空列表。后续若要求“导入损失→生产损失”绑定，需要另立字段/追溯关系。
 - 没有真实客户素材、真实用户测试、H0 设备、真实 TTS 或发布评审结论。
 
@@ -44,7 +44,7 @@
 - `cargo test -p autov-app --test worker_process_contract`：13 passed（Worker 协议 v5 与文件句柄）。
 - `cargo test -p autov-app --test golden_a_contract`：1 passed，真实链路见 [黄金 A 12.1 报告](S1-2027-01-02-v096-golden-a-narration-12.1.md)。
 - `cargo test -p autov-app --test acceptance_report_contract`：9 passed。
-- `cargo test -p autov-providers --test skia_render`：11 passed。
+- `cargo test -p autov-providers --test skia_render`：12 passed（含交叉淡化像素测试）。
 - `cargo test -p autov-app --test component_pack_contract golden_b`：3 passed。
 - `cargo test -p autov-app --test preview_frame_e2e`：1 passed。
 - 全量 `cargo test --workspace`：108 个 result set，689 passed / 0 failed / 2 ignored。

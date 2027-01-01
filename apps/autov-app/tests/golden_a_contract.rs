@@ -827,6 +827,36 @@ fn golden_a_import_narration_cue_timeline_preview_subtitles_and_publish_kit(
         HostResponse::Project(Some(project)) if project.head_revision_id == revision_id => {}
         other => return Err(format!("preview must not change the project head: {other:?}").into()),
     }
+    let transition_preview = match service.handle(HostRequest::PreviewFrame(PreviewFrameRequest {
+        project_id: project_id.clone(),
+        revision_id: revision_id.clone(),
+        frame_index: 57,
+        fps: Fps::new(30, 1)?,
+        fonts: vec![font.clone()],
+        actor_id: "golden-a".to_owned(),
+        request_key: "golden-a-preview-transition-57".to_owned(),
+    })) {
+        HostResponse::PreviewFrameStarted(started) => started,
+        HostResponse::Error(error) => return Err(Box::new(error)),
+        other => return Err(format!("unexpected transition preview response: {other:?}").into()),
+    };
+    let transition_job = wait_for_job(&service, &transition_preview.job.job_id)?;
+    if transition_job.state != JobState::Succeeded {
+        return Err(format!(
+            "golden A transition preview failed: state={:?} reason={:?}",
+            transition_job.state, transition_job.terminal_reason
+        )
+        .into());
+    }
+    let transition_result = job_result(&service, &transition_job.job_id)?;
+    let transition_view = transition_result
+        .artifacts
+        .first()
+        .ok_or("transition preview produced no frame")?;
+    let transition_bytes = std::fs::read(&transition_view.path)?;
+    if &transition_bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err("transition preview must be a real PNG".into());
+    }
 
     let subtitle_cues = transcript
         .cues

@@ -8,8 +8,8 @@ use autov_contracts::component::ComponentInstance;
 use autov_contracts::composition::{
     Animation, AnimationProperty, Canvas, Color as ContractColor, Composition, DurationSpec,
     ExplicitPlacement, ImageLayer, Keyframe, Layer, LayerContent, PlacementMode, PrimarySceneTrack,
-    RectLayer, Scene, TextLayer, Track, TrackItem, TrackItemSource, TrackKind, Transform,
-    COMPOSITION_SCHEMA_VERSION,
+    RectLayer, Scene, SequenceConstraint, TextLayer, Track, TrackItem, TrackItemSource, TrackKind,
+    Transform, COMPOSITION_SCHEMA_VERSION,
 };
 use autov_contracts::content::{AssetRef, ContentHash};
 use autov_contracts::error::{CoreResult, ErrorCode};
@@ -306,6 +306,72 @@ fn isometric_2p5d_plate_renders_through_main_2d_renderer() {
     assert_eq!(frame.pixel(22, 65), [255, 0, 0, 255]);
     assert_eq!(frame.pixel(90, 50), [0, 0, 0, 255]);
     assert_eq!(frame.pixel(5, 5), [0, 0, 0, 255]);
+}
+
+#[test]
+fn overlapping_scene_transitions_cross_fade_by_resolved_time() {
+    let first = fixed_scene(
+        "transition-a",
+        1,
+        vec![rect_layer(
+            "a-rect",
+            None,
+            transform(0.0, 0.0),
+            1.0,
+            64.0,
+            64.0,
+            red(),
+        )],
+        Vec::new(),
+    );
+    let second = fixed_scene(
+        "transition-b",
+        1,
+        vec![rect_layer(
+            "b-rect",
+            None,
+            transform(0.0, 0.0),
+            1.0,
+            64.0,
+            64.0,
+            ContractColor::opaque(0, 0, 255),
+        )],
+        Vec::new(),
+    );
+    let mut composition = sequential_composition(
+        Canvas::new(64, 64, black()).expect("canvas"),
+        vec![first, second],
+    );
+    composition.primary_scene_track.placement = PlacementMode::Sequential {
+        ordered_refs: vec![scene_id("transition-a"), scene_id("transition-b")],
+        constraints: vec![SequenceConstraint::Transition {
+            after_scene: scene_id("transition-a"),
+            duration: RationalTime::new(1, 1, 2).expect("half second overlap"),
+        }],
+    };
+    let spec = render_spec(composition, Fps::new(4, 1).expect("fps"), 0, 6, Vec::new());
+    let dir = TempDir::new("transition-crossfade");
+    SkiaSceneRenderer::new()
+        .render_frames(&spec, dir.path(), &CancelToken::new())
+        .expect("render transition frames");
+    let before =
+        decode_png(&fs::read(frame_path(dir.path(), 1)).expect("read pre-transition frame"));
+    assert_eq!(before.pixel(32, 32), [255, 0, 0, 255]);
+    let start =
+        decode_png(&fs::read(frame_path(dir.path(), 2)).expect("read transition start frame"));
+    assert_eq!(start.pixel(32, 32), [255, 0, 0, 255]);
+    let middle =
+        decode_png(&fs::read(frame_path(dir.path(), 3)).expect("read transition middle frame"));
+    let pixel = middle.pixel(32, 32);
+    assert!(
+        (100..=155).contains(&pixel[0]) && (100..=155).contains(&pixel[2]),
+        "transition middle must blend both scenes: {pixel:?}"
+    );
+    assert_eq!(pixel[1], 0);
+    assert_eq!(pixel[3], 255);
+    let after =
+        decode_png(&fs::read(frame_path(dir.path(), 4)).expect("read post-transition frame"));
+    assert_eq!(after.pixel(32, 32), [0, 0, 255, 255]);
 }
 
 fn font_resource(family: &str, path: &Path) -> FontResource {

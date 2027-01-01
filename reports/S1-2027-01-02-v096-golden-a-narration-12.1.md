@@ -2,7 +2,7 @@
 
 - 日期：2027-01-02
 - 任务：`build-base-v092#12.1`
-- 结论：**12.1 仍未勾选（partial）**。本轮补齐并真实验证了“导入旁白/Cue → Production 16:9 带音频成片 → 预览 → 字幕 → 验收 → 来源”的 Base 关键路径；仍缺 Production 视频 SourceClip 与 2D 时间轴重叠时的真实视觉转场。
+- 结论：**12.1 仍未勾选（partial）**。已真实验证“导入旁白/Cue → Production 16:9 带音频成片 → 预览 → 字幕 → 验收 → 来源”的 Base 关键路径，并实现 2D 场景重叠时的真实交叉淡化；仍缺 Production 视频 SourceClip。
 - 相关 ADR：[Production 导入旁白音频与 Worker 图片输入句柄](../reports/ADR-2027-01-02-v096-production-narration-audio.md)
 
 ## 1. 本轮实现
@@ -20,6 +20,7 @@
 - Compiler 传给 Scene2D Renderer 的 RenderSpec Composition 移除 Audio Track；音频改由 MediaCompose 消费。Overlay/Caption 仍不会被静默忽略。
 - Worker 协议由 v4 升到 v5：Render 任务可携带 Host 解析的图片 `content_hash + path` 列表。Host 在受管 Blob 中校验并解析图片，转换为哈希文件句柄；Worker 校验后以内容哈希映射构造 Renderer 图片解析器，不访问数据库或任意未声明路径。
 - 真实 Worker 现在可渲染 `ImageLayer`；本测试的真实页面和预览均使用了导入 PNG。
+- **视觉转场**：Scene2D Renderer 对恰好覆盖同一时刻的两个场景按重叠区间做线性 alpha 交叉淡化；重叠起点为前一场景，区间中点混合两场景，前一场景结束后为后一场景。三路以上重叠回退到原有活动 placement 规则，本轮未定义多路转场。
 
 ### 作者 Cue 驱动时间轴
 
@@ -49,7 +50,7 @@
 4. `CreateProductionPlan` 成功：Plan 绑定 WAV 内容哈希、`audio:narration` 输入哈希、22050Hz mux timing、172 帧；随后真实 Production Job 成功。
 5. 真实 Probe：成片为 1280×720（16:9）、H.264 + AAC，`has_audio=true`，采样率 22050Hz，时长落在旁白预算内（约 5.73s）。
 6. 真实 `CreateAcceptanceReport`：Production 技术 `Passed`、project/revision/goal 非空、所有 required output 满足、review `Pending`、delivery `ReadyForReview`。
-7. 真实 `PreviewFrame(70)` Job 成功并输出真实 PNG；项目 head Revision 未变化。
+7. 真实 `PreviewFrame(70)` Job 成功并输出真实 PNG；另请求转场区间内 `PreviewFrame(57)` 真实成功并输出 PNG；项目 head Revision 未变化。
 8. 真实 MediaOp Subtitle 使用已注册 Cue 将中文字幕烧录进 Production 成片，保留旁白音频；Probe 确认真实 1280×720 带音频 MP4；该 MediaOp Job 生成技术 `Passed` AcceptanceReport。
 9. 真实 `SaveDeliveryProfile` + `CreateDeliveryRevision` + `write_publish_kit` + `verify_publish_kit_directory`：PublishKit v1 含真实字幕成片、作者 SRT、封面、来源 provenance；provenance 引用真实 Production 与 Subtitle artifact。
 10. Proxy 负例：手工登记仅含 Proxy Representation 的 WAV Asset，真实创建项目后 `CreateProductionPlan` 返回 `ValidationFailed`，明确要求 Original/Mezzanine；Proxy 未进入正式生产。
@@ -60,7 +61,7 @@
 - `cargo test -p autov-app --test golden_a_contract`：1 passed
 - `cargo test -p autov-app --test worker_process_contract`：13 passed（协议 v5）
 - `cargo test -p autov-app --test acceptance_report_contract`：9 passed
-- `cargo test -p autov-providers --test skia_render`：11 passed
+- `cargo test -p autov-providers --test skia_render`：12 passed（含像素级交叉淡化测试）
 - `cargo test -p autov-app --test component_pack_contract golden_b`：3 passed
 - `cargo test -p autov-app --test preview_frame_e2e`：1 passed
 - 全量 `cargo test --workspace`：108 个 result set，**689 passed / 0 failed / 2 ignored**（2 个 ignored 是外部公开网络/用户输入相关测试）。
@@ -68,7 +69,7 @@
 ## 4. 12.1 未完成边界
 
 - **视频 SourceClip 未实现**：本测试未把 MP4 片段纳入 Production Composition 时间轴。真实视频仍只能走 MediaOp Cut/Transition 等路径；9.5 的视频证据不能替代 Production SourceClip。
-- **视觉转场未实现**：`SequenceConstraint::Transition` 当前只影响场景重叠时序；Renderer 在重叠区间按较晚 placement 选择场景，没有交叉淡化/擦除合成。时间轴“转场”不等于视觉转场。
+- **视觉转场已实现交叉淡化**：`SequenceConstraint::Transition` 的重叠区间现在按线性 alpha 混合两场景；但尚未实现用户可选转场类型（擦除/推移等）与三路以上重叠语义。
 - **文档损失未绑定到 Production `conversion_losses`**：ImportReport 已真实记录损失，但 Production 自身无有损变换，计划损失列表为空；没有虚构绑定。
 - 本轮没有真实客户/课程素材、真实桌面/用户测试、H0 无独显设备、实际 TTS 或发布评审结论。
-- 12.1 在视频 SourceClip 与视觉转场缺口闭合前保持未勾选。
+- 12.1 在视频 SourceClip 缺口闭合前保持未勾选。
