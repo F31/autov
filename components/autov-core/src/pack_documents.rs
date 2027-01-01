@@ -167,6 +167,19 @@ pub fn validate_scenario_kit_references(
                 )));
             }
         }
+        for recipe in &kit.recipes {
+            let recipe_id = PackId::new(&recipe.recipe_id)?;
+            if repositories
+                .content()
+                .get_pack_document(PackDocumentKind::Recipe, &recipe_id, &recipe.version)?
+                .is_none()
+            {
+                return Err(CoreError::not_found(format!(
+                    "scenario kit recipe {}@{} was not found",
+                    recipe.recipe_id, recipe.version
+                )));
+            }
+        }
         for knowledge_id in kit.knowledge_refs.iter().chain(kit.review_rule_refs.iter()) {
             let entry = repositories
                 .content()

@@ -1,10 +1,23 @@
-use autov_contracts::component_pack::ComponentPackLicense;
-use autov_contracts::content::{
-    Asset, AssetKind, AssetRef, ContentHash, RightsRecord, RightsStatus,
+use autov_contracts::component_pack::{
+    ComponentDefinition, ComponentPackLicense, ComponentPackManifest, RegisteredComponentPack,
+    COMPONENT_PACK_SCHEMA_VERSION,
 };
+use autov_contracts::component_template::{
+    ComponentLayerContent, ComponentLayerTemplate, ComponentRectTemplate, ComponentTemplate,
+    TemplateNumber,
+};
+use autov_contracts::composition::Color;
+use autov_contracts::content::{
+    Asset, AssetKind, AssetRef, ContentHash, KnowledgeApplicability, KnowledgeEntry, KnowledgeKind,
+    KnowledgeScope, KnowledgeStatus, KnowledgeTrustTier, RightsRecord, RightsStatus,
+};
+use autov_contracts::editability::{ComponentEditability, EditabilityLevel};
 use autov_contracts::error::ErrorCode;
 use autov_contracts::ids::{AssetId, KnowledgeEntryId, PackId};
+use autov_contracts::pack_document::{PackDocumentKind, RegisteredPackDocument};
+use autov_contracts::pack_lifecycle::{CapabilityPackSupplyChain, HostSkillInstallRecord};
 use autov_contracts::ports::UnitOfWork;
+use autov_contracts::recipe::{RecipeManifest, RECIPE_SCHEMA_VERSION};
 use autov_contracts::scenario_kit::{
     ComponentPackPin, RecipePackRef, ScenarioKitManifest, SkillPackRef, SCENARIO_KIT_SCHEMA_VERSION,
 };
@@ -122,5 +135,154 @@ fn scenario_kit_references_must_exist_before_a_kit_is_ready(
     let error = validate_scenario_kit_references(&mut uow, &kit)
         .expect_err("unregistered template/component/skill/knowledge refs must reject");
     assert_eq!(error.code, ErrorCode::NotFound);
+    Ok(())
+}
+
+#[test]
+fn scenario_kit_recipe_references_must_exist_before_a_kit_is_ready(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("scenario-recipe-refs")?;
+    let mut uow = SqliteUnitOfWork::open(workspace.database())?;
+    let mut ready = kit(ContentHash::from_bytes(b"example asset"));
+    ready.templates.clear();
+    ready.knowledge_refs.clear();
+    ready.components = vec![ComponentPackPin {
+        pack_id: PackId::new("pack-component")?,
+        version: "1.0.0".to_owned(),
+        component_id: "card".to_owned(),
+    }];
+    ready.skills = vec![SkillPackRef {
+        skill_id: "playbook-1".to_owned(),
+        version: "1.0.0".to_owned(),
+    }];
+    ready.recipes = vec![RecipePackRef {
+        recipe_id: "recipe-1".to_owned(),
+        version: "1.0.0".to_owned(),
+    }];
+    ready.review_rule_refs = vec![KnowledgeEntryId::new("review-rule-1")?];
+    ready.examples = vec![AssetRef {
+        asset_id: AssetId::new("asset-example-1")?,
+        content_hash: ContentHash::from_bytes(b"example asset"),
+    }];
+
+    let pack_manifest = ComponentPackManifest {
+        schema_version: COMPONENT_PACK_SCHEMA_VERSION,
+        pack_id: PackId::new("pack-component")?,
+        version: "1.0.0".to_owned(),
+        license: ComponentPackLicense {
+            identifier: "Apache-2.0".to_owned(),
+            notice: None,
+        },
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: vec![ComponentDefinition {
+            component_id: "card".to_owned(),
+            stable_subobjects: vec!["background".to_owned()],
+            semantics: Vec::new(),
+            slots: Vec::new(),
+            template: ComponentTemplate {
+                layers: vec![ComponentLayerTemplate {
+                    subobject_id: "background".to_owned(),
+                    parent: None,
+                    transform: Default::default(),
+                    opacity: TemplateNumber::Literal { value: 1.0 },
+                    content: ComponentLayerContent::Rect(ComponentRectTemplate {
+                        width: TemplateNumber::Literal { value: 16.0 },
+                        height: TemplateNumber::Literal { value: 9.0 },
+                        color: Color::opaque(0, 0, 0),
+                        corner_radius: 0.0,
+                    }),
+                }],
+                animations: Vec::new(),
+                dataset: None,
+            },
+            illustration: None,
+            styles: Vec::new(),
+            animation_intents: Vec::new(),
+            required_features: BTreeSet::from(["2d".to_owned()]),
+            editability: Some(ComponentEditability {
+                levels: BTreeSet::from([EditabilityLevel::E2]),
+                operations: BTreeSet::new(),
+            }),
+        }],
+    };
+    let pack = RegisteredComponentPack::new(pack_manifest, "review:pack-component@1", 1_000)?;
+    let skill = HostSkillInstallRecord::install(
+        "playbook-1".to_owned(),
+        "1.0.0".to_owned(),
+        ContentHash::from_bytes(b"skill"),
+        CapabilityPackSupplyChain {
+            license_identifier: "Apache-2.0".to_owned(),
+            license_notice: None,
+            sbom_hash: ContentHash::from_bytes(b"sbom"),
+        },
+        1_000,
+    )?;
+    let rule = KnowledgeEntry {
+        knowledge_id: KnowledgeEntryId::new("review-rule-1")?,
+        kind: KnowledgeKind::DomainFact,
+        scope: KnowledgeScope::Workspace,
+        project_id: None,
+        source_ref: "scenario-kit-test://review-rule".to_owned(),
+        source_hash: ContentHash::from_bytes(b"review rule"),
+        locator: "section-1".to_owned(),
+        version: 1,
+        status: KnowledgeStatus::Reviewed,
+        trust_tier: KnowledgeTrustTier::T2,
+        applicability: KnowledgeApplicability::default(),
+        rights_ref: "rights:scenario-kit-test".to_owned(),
+        review_ref: Some("review:scenario-kit-test".to_owned()),
+        title: "Scenario kit review rule".to_owned(),
+        body: "Check the scenario kit references.".to_owned(),
+        tags: Vec::new(),
+        keywords: Vec::new(),
+        created_at_ms: 1_000,
+        updated_at_ms: 1_000,
+    };
+    uow.transaction(&mut |repositories| {
+        repositories.content().insert_component_pack(&pack)?;
+        repositories.content().insert_host_skill(&skill)?;
+        repositories.content().insert_knowledge_entry(&rule)?;
+        Ok(())
+    })?;
+
+    let error = validate_scenario_kit_references(&mut uow, &ready)
+        .expect_err("a scenario kit recipe that is not registered must be rejected");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    assert!(
+        error.message.contains("recipe-1@1.0.0"),
+        "unexpected recipe error: {}",
+        error.message
+    );
+
+    let recipe = RecipeManifest {
+        schema_version: RECIPE_SCHEMA_VERSION,
+        recipe_id: "recipe-1".to_owned(),
+        version: "1.0.0".to_owned(),
+        title: "Scenario kit recipe".to_owned(),
+        summary: "Reviewed recipe referenced by a scenario kit.".to_owned(),
+        scenario_tags: vec!["training".to_owned()],
+        required_inputs: Vec::new(),
+        allowed_features: BTreeSet::from(["2d".to_owned()]),
+        components: Vec::new(),
+        scenes: Vec::new(),
+        optional_branches: Vec::new(),
+        prerequisites: Vec::new(),
+    };
+    let document = RegisteredPackDocument::new_recipe(&recipe, "review:recipe@1", 1_000)?;
+    assert_eq!(document.kind, PackDocumentKind::Recipe);
+    uow.transaction(&mut |repositories| repositories.content().insert_pack_document(&document))?;
+    validate_scenario_kit_references(&mut uow, &ready)
+        .expect("registered recipe must satisfy scenario kit reference validation");
+
+    let mut wrong_version = ready;
+    wrong_version.recipes[0].version = "2.0.0".to_owned();
+    let error = validate_scenario_kit_references(&mut uow, &wrong_version)
+        .expect_err("a missing recipe version must still reject");
+    assert_eq!(error.code, ErrorCode::NotFound);
+    assert!(
+        error.message.contains("recipe-1@2.0.0"),
+        "unexpected recipe version error: {}",
+        error.message
+    );
     Ok(())
 }
