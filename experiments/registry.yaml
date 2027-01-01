@@ -66,11 +66,15 @@ experiments:
   - id: G05
     task_ref: build-base-v092#1.5
     blocking_scope: [base]
-    status: not_run
+    status: in_progress
     plan: experiments/plans/G05.md
     evidence_dir: experiments/reports
-    summary: 一次性 AI 价值 Harness；A/B/C/D 对照、Token/人工修订/错误与失败记录。
-    external_prerequisites: LLM 服务端点、预算与数据范围授权。
+    summary: 一次性 AI 价值 Harness；2027-01-01 授权资料→检索→Qwen 分镜→审核 Recipe→真实二维+导入旁白→FFmpeg 已端到端通过，完整 A/B/C/D 与收益仍未完成。
+    external_prerequisites: 本地 llama.cpp/Qwen（target 与 E:\models，不入库）已提供；若后续使用远程模型仍需目的地/预算授权。
+    partial_evidence:
+      - experiments/reports/G05-2027-01-01-harness.md
+      - experiments/reports/G05-2027-01-01-harness-run.json
+      - experiments/reports/G05-2027-01-01-harness-failed-narration-validation.json
   - id: G06
     task_ref: build-base-v092#1.6
     blocking_scope: [base]

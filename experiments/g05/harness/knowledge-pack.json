@@ -1,0 +1,54 @@
+{
+  "source_ref": "experiments/g05/harness/brief.md",
+  "rights_ref": "Apache-2.0 project license; self-authored G05 harness brief",
+  "entries": [
+    {
+      "knowledge_id": "knowledge-g05-goal",
+      "kind": "creative_guide",
+      "locator": "experiments/g05/harness/brief.md#1",
+      "title": "先说明复盘要回答的问题",
+      "body": "开场要用一句话说明本次复盘要回答的问题：哪些做法真正帮助用户完成了任务。标题要短，不堆术语。",
+      "tags": ["复盘", "目标", "开场"],
+      "keywords": ["用户任务", "标题"],
+      "review_ref": "review:g05-brief-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "knowledge-g05-evidence",
+      "kind": "domain_fact",
+      "locator": "experiments/g05/harness/brief.md#2",
+      "title": "只选有来源的事实",
+      "body": "项目复盘从已授权且可复核的记录中选事实，不使用无法确认的客户名称、内部数字或未批准素材。",
+      "tags": ["复盘", "证据", "授权"],
+      "keywords": ["来源", "素材"],
+      "review_ref": "review:g05-brief-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "knowledge-g05-storyboard",
+      "kind": "creative_guide",
+      "locator": "experiments/g05/harness/brief.md#3",
+      "title": "分镜只表达一个重点",
+      "body": "每个镜头只表达一个重点。画面标题要短，口播用一到两句口语，标题与口播说同一件事，内容必须可编辑。",
+      "tags": ["分镜", "口播", "可编辑"],
+      "keywords": ["标题", "镜头"],
+      "review_ref": "review:g05-brief-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    },
+    {
+      "knowledge_id": "knowledge-g05-review",
+      "kind": "creative_guide",
+      "locator": "experiments/g05/harness/brief.md#4",
+      "title": "审阅与缺口",
+      "body": "复盘结论涉及数据或客户名称时要标注来源；证据缺失时明确说不知道，不补造事实，也不绕过授权。",
+      "tags": ["复盘", "审阅", "缺口"],
+      "keywords": ["来源", "授权"],
+      "review_ref": "review:g05-brief-2027-01-01",
+      "version": 1,
+      "trust_tier": "T2"
+    }
+  ]
+}

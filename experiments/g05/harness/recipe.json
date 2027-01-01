@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "recipe_id": "recipe.g05.recap",
+  "version": "1.0.0",
+  "title": "G05 reviewed recap recipe",
+  "summary": "Fixture-only reviewed recipe for the one-time AI value harness: one title-card scene driven by a script input. Not a production ScenarioKit.",
+  "scenario_tags": ["g05-training"],
+  "required_inputs": ["script"],
+  "allowed_features": ["2d"],
+  "components": [
+    {
+      "pack_id": "pack-g05-titlecard",
+      "version": "1.0.0",
+      "component_id": "title-card"
+    }
+  ],
+  "scenes": [
+    {
+      "scene_key": "intro",
+      "duration": { "ticks": 6, "timebase_num": 1, "timebase_den": 1 },
+      "components": [
+        {
+          "pack_id": "pack-g05-titlecard",
+          "version": "1.0.0",
+          "component_id": "title-card"
+        }
+      ]
+    }
+  ],
+  "optional_branches": [],
+  "prerequisites": []
+}

@@ -1,0 +1,217 @@
+{
+  "schema": "autov.g05.harness-run.v1",
+  "date": "2027-01-01",
+  "status": "failed",
+  "taskRef": "build-base-v092#1.5",
+  "runId": "20270101-harness3",
+  "projectId": "g05-harness-20270101-harness3",
+  "workspace": "E:\\projects\\autov\\target\\g05-harness-run-20270101-harness3",
+  "inputs": {
+    "brief": {
+      "path": "experiments/g05/harness/brief.md",
+      "sha256": "fa2b35d35f032e132fbaab136cd57ba5b086bef4c321ce002d224a4550efc059",
+      "bytes": 1101
+    },
+    "componentPack": {
+      "path": "experiments/g05/harness/component-pack.json",
+      "sha256": "cf645e00ae486152a7cad5dc38cc08e7a73aac34e6e529979c3e5b7dc852e490",
+      "reviewRef": "review:g05-harness-pack-2027-01-01"
+    },
+    "recipe": {
+      "path": "experiments/g05/harness/recipe.json",
+      "sha256": "fa89c2852d6b7270babb5f2cbc5d482e11b020c7e3479d90100f0bcb6cb680be",
+      "reviewRef": "review:g05-harness-recipe-2027-01-01"
+    },
+    "knowledgePack": {
+      "path": "experiments/g05/harness/knowledge-pack.json",
+      "sha256": "03df125ebe2e81669182461a46e5f571b106288fc14e18700c2875df9c9d2a76",
+      "reviewRef": "review:g05-brief-2027-01-01"
+    },
+    "bytecode": {
+      "autov": "target/release/autov.exe",
+      "approve": "target/release/autov-approve.exe",
+      "mcp": "target/release/autov-mcp.exe",
+      "worker": "target/release/autov-worker.exe",
+      "ffmpeg": "C:/Users/32791/AppData/Local/Microsoft/WinGet/Packages/BtbN.FFmpeg.LGPL.Shared.8.1_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-n8.1.3-27-g8dca1586f4-win64-lgpl-shared-8.1/bin/ffmpeg.exe",
+      "ffprobe": "C:/Users/32791/AppData/Local/Microsoft/WinGet/Packages/BtbN.FFmpeg.LGPL.Shared.8.1_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-n8.1.3-27-g8dca1586f4-win64-lgpl-shared-8.1/bin/ffprobe.exe"
+    },
+    "runtime": {
+      "node": "v24.13.0",
+      "llamaServer": "target/tools/llama-b13865/bin/llama-server.exe",
+      "model": "E:\\models\\qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "modelBytes": 1117320736,
+      "modelSha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "ffmpegVersion": "ffmpeg version n8.1.3-27-g8dca1586f4-20261031 Copyright (c) 2000-2026 the FFmpeg developers",
+      "llamaVersion": "version: 1.3.0-dev (build 13865, commit f1abd29bc)\r\nbuilt with Clang 22.1.8 for Windows x86_64"
+    },
+    "font": {
+      "family": "Microsoft YaHei",
+      "path": "C:\\Windows\\Fonts\\msyh.ttc",
+      "bytes": 19704352
+    },
+    "knowledgeRegistration": [
+      "Registered knowledge: id=knowledge-g05-goal title=先说明复盘要回答的问题 source=experiments/g05/harness/brief.md locator=experiments/g05/harness/brief.md#1 version=1 status=Reviewed",
+      "Registered knowledge: id=knowledge-g05-evidence title=只选有来源的事实 source=experiments/g05/harness/brief.md locator=experiments/g05/harness/brief.md#2 version=1 status=Reviewed",
+      "Registered knowledge: id=knowledge-g05-storyboard title=分镜只表达一个重点 source=experiments/g05/harness/brief.md locator=experiments/g05/harness/brief.md#3 version=1 status=Reviewed",
+      "Registered knowledge: id=knowledge-g05-review title=审阅与缺口 source=experiments/g05/harness/brief.md locator=experiments/g05/harness/brief.md#4 version=1 status=Reviewed"
+    ]
+  },
+  "retrievedKnowledge": {
+    "queries": [
+      {
+        "query": "复盘",
+        "count": 3,
+        "ids": [
+          "knowledge-g05-evidence",
+          "knowledge-g05-goal",
+          "knowledge-g05-review"
+        ]
+      },
+      {
+        "query": "分镜",
+        "count": 1,
+        "ids": [
+          "knowledge-g05-storyboard"
+        ]
+      }
+    ],
+    "entries": [
+      {
+        "knowledge_id": "knowledge-g05-evidence",
+        "title": "只选有来源的事实",
+        "body": "项目复盘从已授权且可复核的记录中选事实，不使用无法确认的客户名称、内部数字或未批准素材。",
+        "source_ref": "experiments/g05/harness/brief.md",
+        "source_hash": "03df125ebe2e81669182461a46e5f571b106288fc14e18700c2875df9c9d2a76",
+        "locator": "experiments/g05/harness/brief.md#2",
+        "review_ref": "review:g05-brief-2027-01-01",
+        "status": "reviewed",
+        "trust_tier": "T2"
+      },
+      {
+        "knowledge_id": "knowledge-g05-goal",
+        "title": "先说明复盘要回答的问题",
+        "body": "开场要用一句话说明本次复盘要回答的问题：哪些做法真正帮助用户完成了任务。标题要短，不堆术语。",
+        "source_ref": "experiments/g05/harness/brief.md",
+        "source_hash": "03df125ebe2e81669182461a46e5f571b106288fc14e18700c2875df9c9d2a76",
+        "locator": "experiments/g05/harness/brief.md#1",
+        "review_ref": "review:g05-brief-2027-01-01",
+        "status": "reviewed",
+        "trust_tier": "T2"
+      },
+      {
+        "knowledge_id": "knowledge-g05-review",
+        "title": "审阅与缺口",
+        "body": "复盘结论涉及数据或客户名称时要标注来源；证据缺失时明确说不知道，不补造事实，也不绕过授权。",
+        "source_ref": "experiments/g05/harness/brief.md",
+        "source_hash": "03df125ebe2e81669182461a46e5f571b106288fc14e18700c2875df9c9d2a76",
+        "locator": "experiments/g05/harness/brief.md#4",
+        "review_ref": "review:g05-brief-2027-01-01",
+        "status": "reviewed",
+        "trust_tier": "T2"
+      },
+      {
+        "knowledge_id": "knowledge-g05-storyboard",
+        "title": "分镜只表达一个重点",
+        "body": "每个镜头只表达一个重点。画面标题要短，口播用两到三句口语，标题与口播说同一件事，内容必须可编辑。",
+        "source_ref": "experiments/g05/harness/brief.md",
+        "source_hash": "03df125ebe2e81669182461a46e5f571b106288fc14e18700c2875df9c9d2a76",
+        "locator": "experiments/g05/harness/brief.md#3",
+        "review_ref": "review:g05-brief-2027-01-01",
+        "status": "reviewed",
+        "trust_tier": "T2"
+      }
+    ]
+  },
+  "llm": null,
+  "recipe": null,
+  "render": null,
+  "narration": null,
+  "mux": null,
+  "artifacts": null,
+  "historyEvidence": {
+    "priorManualRevision": "experiments/reports/G05-2026-12-24-duration-change.json",
+    "priorErrorsAndPartialScenarios": [
+      "experiments/reports/G05-2026-12-24-abcd-minimal.json",
+      "experiments/reports/G05-2026-12-24-dual-goal-probe.json",
+      "experiments/reports/G05-2026-12-24-gap-refusal.json"
+    ],
+    "note": "这些是既有 G05 真实切片，不由本次自动运行重跑；本次不宣称完整 G05 A/B/C/D 收益或 15.6 已通过。"
+  },
+  "projectCreate": {
+    "response": "project_created",
+    "content": {
+      "project": {
+        "project_id": "g05-harness-20270101-harness3",
+        "workspace_id": "default",
+        "name": "G05 one-time AI value harness",
+        "goal": {
+          "title": "G05 one-time AI value harness",
+          "description": null,
+          "target_fps": null,
+          "target_width": null,
+          "target_height": null
+        },
+        "head_revision_id": "rev-c14a772926ed-1",
+        "head_revision_number": 1,
+        "aggregate_version": 1,
+        "state": "active",
+        "metadata_version": 1,
+        "recycled_from_state": null,
+        "created_at_ms": 1798816279168,
+        "updated_at_ms": 1798816279168
+      },
+      "initial_revision": {
+        "revision_id": "rev-c14a772926ed-1",
+        "project_id": "g05-harness-20270101-harness3",
+        "revision_number": 1,
+        "parent_revision_id": null,
+        "composition": {
+          "schema_version": 11,
+          "canvas": {
+            "width": 1920,
+            "height": 1080,
+            "background": {
+              "r": 0,
+              "g": 0,
+              "b": 0,
+              "a": 255
+            }
+          },
+          "scenes": [],
+          "primary_scene_track": {
+            "id": "primary-scene-track",
+            "muted": false,
+            "locked": false,
+            "placement": {
+              "mode": "sequential",
+              "ordered_refs": [],
+              "constraints": []
+            }
+          },
+          "tracks": [],
+          "components": [],
+          "manual_locks": [],
+          "cue_bindings": []
+        },
+        "adopted_artifacts": [],
+        "command_digest": null,
+        "idempotency_key": null,
+        "created_at_ms": 1798816279168,
+        "actor": "g05-harness"
+      }
+    }
+  },
+  "llama": {
+    "started": true,
+    "port": 52065,
+    "args": [
+      "--jinja",
+      "--ctx-size",
+      "4096"
+    ]
+  },
+  "failure": {
+    "message": "storyboard failed validation after 2 attempts: {\"valid\":false,\"errors\":[\"narration length 22\",\"narration sentences 1\"],\"data\":{\"title\":\"把项目复盘做成清晰、可编辑的短视频\",\"narration\":\"复盘要回答：哪些做法真正帮助用户完成了任务？\",\"sourceIds\":[\"knowledge-g05-goal\",\"knowledge-g05-review\",\"knowledge-g05-storyboard\"]}}",
+    "stack": "Error: storyboard failed validation after 2 attempts: {\"valid\":false,\"errors\":[\"narration length 22\",\"narration sentences 1\"],\"data\":{\"title\":\"把项目复盘做成清晰、可编辑的短视频\",\"narration\":\"复盘要回答：哪些做法真正帮助用户完成了任务？\",\"sourceIds\":[\"knowledge-g05-goal\",\"knowledge-g05-review\",\"knowledge-g05-storyboard\"]}}\n    at generateStoryboard (file:///E:/projects/autov/experiments/g05/harness/run-g05-harness.mjs:465:9)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async main (file:///E:/projects/autov/experiments/g05/harness/run-g05-harness.mjs:681:28)\n    at async file:///E:/projects/autov/experiments/g05/harness/run-g05-harness.mjs:932:3"
+  }
+}

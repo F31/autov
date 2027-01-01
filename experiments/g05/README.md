@@ -154,3 +154,12 @@
 - 代码：providers/autov-providers/src/scene2d/fonts.rs 进程内按 (path, sha256) 缓存 Typeface
 - 结果：experiments/reports/G05-2026-12-25-preview-vs-final-v27-all300.json
 - 6.5 仍未勾（字幕/取景等条件还未逐项全验）
+
+## 2027-01-01 G05 一次性 AI 价值 Harness 正式化（1.5）
+
+- 新增 `experiments/g05/harness/`：授权 brief、reviewed harness ComponentPack/Recipe、KnowledgePack、端到端运行器 `run-g05-harness.mjs`、交互确认辅助 `pty-run.cjs` 与 README。
+- 真实运行：brief→4 条知识注册与真实 `knowledge search`→Qwen 结构化分镜（1 次、447 tokens）→MCP `plan_recipe`→adopt→Worker/Skia 真实 render→Windows SAPI 旁白→真实本地导入 job→FFmpeg 合成。
+- 结果：6.0s、1920×1080、30fps、180 帧 H.264 + AAC；旁白 5.742s；最终 MP4 81695 bytes；完整 ID/hash/usage 在 `experiments/reports/G05-2027-01-01-harness-run.json`。
+- 失败保留：严格“两到三句”校验时 Qwen 两次只输出 1 句 22 字，Harness 真实失败；随后把自编 brief/recipe 调为 6 秒、一到两句，并保留失败 JSON。另保留既有 v27→v28 人工修订与 A/B/C/D partial 证据。
+- 边界：音频合成是 Harness FFmpeg 步骤，不是 Production SourceClip/音频合同；fixture 不是 11.5 正式 ScenarioKit；G05 整体仍 in_progress，未宣称完整收益/A-B-C-D/15.6 通过。
+- 报告：`experiments/reports/G05-2027-01-01-harness.md`。

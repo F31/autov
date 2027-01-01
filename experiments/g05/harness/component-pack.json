@@ -1,0 +1,71 @@
+{
+  "schema_version": 7,
+  "pack_id": "pack-g05-titlecard",
+  "version": "1.0.0",
+  "license": {
+    "identifier": "Apache-2.0",
+    "notice": "G05 harness fixture authored for build-base-v092 task 1.5; not a production ScenarioKit."
+  },
+  "allowed_features": ["2d"],
+  "components": [
+    {
+      "component_id": "title-card",
+      "stable_subobjects": ["background", "title"],
+      "semantics": [],
+      "slots": [
+        {
+          "name": "title",
+          "kind": "text",
+          "required": true,
+          "max_text_bytes": 64
+        }
+      ],
+      "template": {
+        "layers": [
+          {
+            "subobject_id": "background",
+            "transform": {},
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "rect",
+              "width": { "kind": "literal", "value": 640.0 },
+              "height": { "kind": "literal", "value": 360.0 },
+              "color": { "r": 12, "g": 20, "b": 32, "a": 255 },
+              "corner_radius": 0.0
+            }
+          },
+          {
+            "subobject_id": "title",
+            "transform": {},
+            "opacity": { "kind": "literal", "value": 1.0 },
+            "content": {
+              "kind": "text",
+              "text": { "kind": "slot", "name": "title" },
+              "font_family": "Microsoft YaHei",
+              "font_fallbacks": [],
+              "font_size": { "kind": "literal", "value": 36.0 },
+              "color": { "r": 255, "g": 255, "b": 255, "a": 255 },
+              "max_width": 560.0
+            }
+          }
+        ],
+        "animations": []
+      },
+      "editability": {
+        "levels": ["e1", "e2"],
+        "operations": [
+          "set_slot",
+          "set_data_ref",
+          "override_transform",
+          "override_opacity",
+          "override_text",
+          "override_color",
+          "override_width",
+          "override_height",
+          "override_corner_radius"
+        ]
+      },
+      "required_features": ["2d"]
+    }
+  ]
+}
