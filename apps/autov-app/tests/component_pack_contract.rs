@@ -41,8 +41,8 @@ use autov_contracts::component_template::{
     ComponentRectTemplate, ComponentTemplate, ComponentTextTemplate, TemplateNumber, TemplateText,
 };
 use autov_contracts::composition::{
-    AnimationProperty, Canvas, Color, Composition, DurationSpec, LockedProperty, ManualLock,
-    PlacementMode, Scene, Track, TrackItemSource, TrackKind,
+    AnimationProperty, Canvas, Color, Composition, DurationSpec, LayerContent, LockedProperty,
+    ManualLock, PlacementMode, Scene, Track, TrackItemSource, TrackKind,
 };
 use autov_contracts::content::{
     ArtifactRef, Asset, AssetKind, AssetRef, ContentHash, DatasetColumnSpec, DatasetReport,
@@ -8889,6 +8889,278 @@ fn resolved_component_semantics_submit_explicit_override_through_preview_and_cas
         HostResponse::Error(error) => assert_eq!(error.code, ErrorCode::StaleProposal),
         other => panic!("stale semantic override proposal must not adopt: {other:?}"),
     }
+    Ok(())
+}
+
+#[test]
+fn resolved_semantic_multiple_targets_are_previewed_as_explicit_ids_and_compile_without_semantics(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let workspace = TestDir::new("resolved-multiple-compile")?;
+    let service = service(&workspace);
+    let mut pack_manifest = manifest();
+    pack_manifest.components[0].semantics =
+        vec![autov_contracts::semantic_source::ComponentSemanticEntry {
+            key: autov_contracts::semantic::SemanticTargetKey::Role {
+                name: "card-parts".to_owned(),
+            },
+            targets: vec!["title".to_owned(), "subtitle".to_owned()],
+            locked: false,
+        }];
+    let pack_path = write_manifest(&workspace, "resolved-multiple-pack.json", &pack_manifest);
+    let registered_pack = register_pack(
+        &service,
+        &pack_path,
+        "review:pack-resolved-multiple@1",
+        &std::env::current_exe()?,
+    )?;
+    let (project_id, initial_revision) = create_project(&service)?;
+    let scene_id = SceneId::new("resolved-multiple-scene")?;
+    let instance_id = ComponentInstanceId::new("resolved-multiple-instance")?;
+    let instance = build_component_instance(
+        &pack_manifest,
+        scene_id.clone(),
+        instance_id.clone(),
+        "card",
+        valid_values(),
+        None,
+    )?;
+    let applied = apply_commands(
+        &service,
+        &project_id,
+        &initial_revision,
+        "resolved-multiple-add",
+        vec![
+            CompositionCommand::AddScene {
+                scene_id: scene_id.clone(),
+                duration: RationalTime::new(1, 1, 1)?,
+            },
+            CompositionCommand::SetPrimaryPlacement {
+                placement: PlacementMode::Sequential {
+                    ordered_refs: vec![scene_id],
+                    constraints: Vec::new(),
+                },
+            },
+            CompositionCommand::InstantiateComponent { instance },
+        ],
+    )?;
+    let compile_plan = |revision_id: &RevisionId| -> Result<
+        autov_contracts::plan::PlanEnvelope,
+        Box<dyn std::error::Error>,
+    > {
+        match service.handle(HostRequest::CreateProductionPlan(
+            CreateProductionPlanRequest {
+                project_id: project_id.clone(),
+                revision_id: Some(revision_id.clone()),
+                fps: Fps::new(30, 1)?,
+                fonts: vec![FontResource {
+                    family: "Noto Sans SC".to_owned(),
+                    path: "C:/Windows/Fonts/NotoSansSC-VF.ttf".to_owned(),
+                    sha256: ContentHash::from_bytes(b"font"),
+                }],
+                video_codec: None,
+            },
+        )) {
+            HostResponse::Plan(plan) => Ok(plan),
+            HostResponse::Error(error) => Err(Box::new(error)),
+            other => Err(format!("unexpected production plan response: {other:?}").into()),
+        }
+    };
+    let project_head = |service: &HostService| -> Result<RevisionId, Box<dyn std::error::Error>> {
+        match service.handle(HostRequest::ProjectGet {
+            project_id: project_id.clone(),
+        }) {
+            HostResponse::Project(Some(project)) => Ok(project.head_revision_id),
+            other => Err(format!("unexpected project response: {other:?}").into()),
+        }
+    };
+    let old_plan_before = compile_plan(&applied.revision_id)?;
+    let query = autov_contracts::semantic::SemanticTargetQuery {
+        revision_id: applied.revision_id.clone(),
+        scope: autov_contracts::semantic::SemanticTargetScope::Component {
+            instance_id: instance_id.clone(),
+        },
+        key: autov_contracts::semantic::SemanticTargetKey::Role {
+            name: "card-parts".to_owned(),
+        },
+        contract_version: autov_contracts::semantic::SemanticContractVersion::ComponentPack {
+            pack_id: registered_pack.manifest.pack_id.clone(),
+            version: registered_pack.manifest.version.clone(),
+            hash: registered_pack.content_hash.clone(),
+        },
+        selection: autov_contracts::semantic::SemanticTargetSelection::Multiple { max_matches: 2 },
+    };
+    let matches = match service.handle(HostRequest::ResolveComponentSemanticTarget(
+        autov_contracts::semantic::ResolveComponentSemanticTargetRequest {
+            query: query.clone(),
+        },
+    )) {
+        HostResponse::SemanticTarget(
+            autov_contracts::semantic::SemanticTargetResolution::Multiple(matches),
+        ) => matches,
+        other => panic!("explicit multiple semantic selection failed: {other:?}"),
+    };
+    assert_eq!(matches.len(), 2);
+    assert_eq!(project_head(&service)?, applied.revision_id);
+    let mut explicit_targets = BTreeMap::new();
+    for matched in &matches {
+        let autov_contracts::semantic::StableTargetRef::ComponentSubobject {
+            instance_id: matched_instance,
+            subobject_id,
+        } = &matched.target
+        else {
+            panic!("component scope must resolve explicit component subobjects");
+        };
+        assert_eq!(matched_instance, &instance_id);
+        explicit_targets.insert(subobject_id.clone(), matched.source.clone());
+    }
+    assert_eq!(
+        explicit_targets.keys().cloned().collect::<Vec<_>>(),
+        vec!["subtitle".to_owned(), "title".to_owned()]
+    );
+    assert!(explicit_targets.values().all(|source| source
+        .starts_with("component_pack:pack-card@1.0.0#component:card#role:card-parts")));
+    let title_color = Color::opaque(255, 0, 0);
+    let subtitle_color = Color::opaque(0, 255, 0);
+    let command_for = |subobject_id: &str, color: Color| CompositionCommand::SetComponentOverride {
+        instance_id: instance_id.clone(),
+        subobject_id: subobject_id.to_owned(),
+        property: ComponentOverrideProperty::Color,
+        value: ComponentOverrideValue::Color { color },
+    };
+    let commands = vec![
+        command_for("title", title_color),
+        command_for("subtitle", subtitle_color),
+    ];
+    let preview = match service.handle(HostRequest::PreviewChange(
+        autov_contracts::proposal::PreviewChangeRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: "resolved-preview".to_owned(),
+            base_revision_id: applied.revision_id.clone(),
+            targets: vec![autov_contracts::draft::DraftTarget::ProjectRoot],
+            input_drafts: Vec::new(),
+            commands,
+        },
+    )) {
+        HostResponse::ProposalPreview(preview) => preview,
+        other => panic!("unexpected multiple semantic preview response: {other:?}"),
+    };
+    let expected_changes = BTreeSet::from([
+        format!("{instance_id}:subtitle:color"),
+        format!("{instance_id}:title:color"),
+    ]);
+    let actual_changes = preview
+        .changed_objects
+        .iter()
+        .filter(|changed| changed.kind == "component_override")
+        .map(|changed| changed.id.clone())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(actual_changes, expected_changes);
+    assert_eq!(project_head(&service)?, applied.revision_id);
+    let adopted = match service.handle(HostRequest::AdoptProposal(
+        autov_contracts::proposal::AdoptProposalRequest {
+            workspace_id: WorkspaceId::default_workspace()?,
+            project_id: project_id.clone(),
+            actor_id: "resolved-preview".to_owned(),
+            proposal_id: preview.proposal_id,
+            expected_base_revision_id: applied.revision_id.clone(),
+            expected_input_drafts: Vec::new(),
+            idempotency_key: "resolved-multiple-adopt".to_owned(),
+        },
+    )) {
+        HostResponse::ProposalAdopted(adopted) => adopted,
+        other => panic!("adopt multiple semantic override proposal failed: {other:?}"),
+    };
+    let revision = adopted
+        .revision
+        .ok_or("multiple semantic override proposal must create a revision")?;
+    assert_eq!(project_head(&service)?, revision.revision_id);
+    assert_eq!(
+        revision.composition.components[0]
+            .manual_override
+            .get("title")
+            .and_then(|overrides| overrides.color),
+        Some(title_color)
+    );
+    assert_eq!(
+        revision.composition.components[0]
+            .manual_override
+            .get("subtitle")
+            .and_then(|overrides| overrides.color),
+        Some(subtitle_color)
+    );
+    let plan = compile_plan(&revision.revision_id)?;
+    assert_eq!(
+        plan.contract
+            .input_asset_hashes
+            .get("component-pack:pack-card@1.0.0"),
+        Some(&registered_pack.content_hash)
+    );
+    let render = plan
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .ok_or("compiled semantic override plan has no render node")?;
+    assert_eq!(render.revision_id, revision.revision_id);
+    assert!(
+        render.composition.components.is_empty(),
+        "compiler must expand component instances before execution"
+    );
+    let rendered_text_colors = render
+        .composition
+        .scenes
+        .iter()
+        .flat_map(|scene| scene.layers.iter())
+        .filter_map(|layer| match &layer.content {
+            LayerContent::Text(text) => Some(text.color),
+            LayerContent::Rect(_) | LayerContent::Image(_) => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(rendered_text_colors.contains(&title_color));
+    assert!(rendered_text_colors.contains(&subtitle_color));
+    let plan_json = serde_json::to_string(&plan)?;
+    assert!(!plan_json.contains("card-parts"));
+    assert!(
+        !plan_json.contains("semantic"),
+        "semantic substring context: {}",
+        plan_json
+            .find("semantic")
+            .map(|index| &plan_json[index.saturating_sub(80)..(index + 120).min(plan_json.len())])
+            .unwrap_or("")
+    );
+    let old_plan_after = compile_plan(&applied.revision_id)?;
+    assert_eq!(old_plan_before.plan_id, old_plan_after.plan_id);
+    assert_eq!(
+        old_plan_before.canonical_plan_hash,
+        old_plan_after.canonical_plan_hash
+    );
+    let old_render = old_plan_after
+        .contract
+        .graph
+        .nodes
+        .iter()
+        .find_map(|node| match &node.parameters {
+            NodeParameters::RenderScene2D { spec } => Some(spec.as_ref()),
+            _ => None,
+        })
+        .ok_or("old semantic override plan has no render node")?;
+    let old_rendered_text_colors = old_render
+        .composition
+        .scenes
+        .iter()
+        .flat_map(|scene| scene.layers.iter())
+        .filter_map(|layer| match &layer.content {
+            LayerContent::Text(text) => Some(text.color),
+            LayerContent::Rect(_) | LayerContent::Image(_) => None,
+        })
+        .collect::<Vec<_>>();
+    assert!(!old_rendered_text_colors.contains(&title_color));
+    assert!(!old_rendered_text_colors.contains(&subtitle_color));
     Ok(())
 }
 
