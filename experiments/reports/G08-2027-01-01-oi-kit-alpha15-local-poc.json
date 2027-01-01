@@ -1,0 +1,81 @@
+{
+  "experiment": "G08",
+  "candidate": "oi-kit",
+  "oiKitVersion": "0.1.0-alpha.15",
+  "exampleCommit": "5c438bf200d63da2b742f3dba5eaf6a51ef0e2d9",
+  "endpoint": "http://127.0.0.1:18093",
+  "model": "qwen2.5",
+  "scenarios": {
+    "tool": {
+      "elapsedMs": 2340,
+      "finalText": "The project name returned by the tool is \"Demo Project\".",
+      "toolRequests": [
+        "get_project"
+      ],
+      "usage": {
+        "requests": 2,
+        "inputTokens": 679,
+        "outputTokens": 37,
+        "totalTokens": 716
+      }
+    },
+    "permission": {
+      "elapsedMs": 1694,
+      "finalText": "The rename_project tool is not approved for this run.",
+      "toolRequests": [
+        "rename_project"
+      ],
+      "gateInvocations": 1,
+      "mutationPerformed": false,
+      "gateMode": "handler-level permission gate returning ErrorData before any mutation",
+      "usage": {
+        "requests": 2,
+        "inputTokens": 705,
+        "outputTokens": 44,
+        "totalTokens": 749
+      }
+    },
+    "turnBudget": {
+      "elapsedMs": 874,
+      "finalText": "I've reached the maximum number of actions I can do without user input. Would you like me to continue?",
+      "toolRequests": [
+        "get_project"
+      ],
+      "maxTurns": 1,
+      "usage": {
+        "requests": 1,
+        "inputTokens": 312,
+        "outputTokens": 24,
+        "totalTokens": 336
+      },
+      "tokenBudgetEnforced": false,
+      "note": "oi-kit MaxTurnsOperation stopped by assistant turn count; no built-in cumulative token/cost budget was configured"
+    },
+    "resume": {
+      "sessionFile": "4191807b-3270-412f-806b-e7ab29eccdda.jsonl",
+      "firstFinalText": "OK",
+      "reopenedFinalText": "4711",
+      "reopenedUsage": {
+        "requests": 2,
+        "inputTokens": 647,
+        "outputTokens": 7,
+        "totalTokens": 654
+      },
+      "note": "JSONL store is the ngrc application-level SessionStore, not provided by oi-kit"
+    },
+    "cancel": {
+      "elapsedMs": 208,
+      "cancelRequestedAtMs": 200,
+      "finalText": "视频",
+      "messageCount": 2,
+      "lastMessageIsError": false,
+      "usage": {
+        "requests": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "note": "CancellationToken passed to StateMachine; elapsed < 5s would indicate in-flight cancellation. A partial assistant text with usage=0 and no error marker is a cancellation-finalization gap."
+    }
+  }
+}

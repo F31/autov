@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "provider": {
+    "kind": "openai-compatible",
+    "endpoint": "http://127.0.0.1:64804/v1",
+    "model": "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an assistant. Use tools when needed and answer from tool results only."
+    },
+    {
+      "role": "user",
+      "content": "Call get_project for project proj-42, then report the project name returned by the tool."
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_project",
+            "arguments": "{\"project_id\": \"proj-42\"}"
+          },
+          "id": "f2lrvyoCal2mkaoAwPgAcvQreZomdZtU"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "f2lrvyoCal2mkaoAwPgAcvQreZomdZtU",
+      "content": "{\"ok\":true,\"result\":{\"project_id\":\"proj-42\",\"name\":\"Demo Project\"}}"
+    },
+    {
+      "role": "assistant",
+      "content": "The project name returned by the tool is \"Demo Project\"."
+    }
+  ],
+  "audit": [
+    {
+      "step": 1,
+      "name": "get_project",
+      "arguments": "{\"project_id\": \"proj-42\"}",
+      "parsedArguments": {
+        "project_id": "proj-42"
+      },
+      "allowed": true,
+      "executed": true,
+      "reason": null,
+      "durationMs": 0,
+      "result": {
+        "project_id": "proj-42",
+        "name": "Demo Project"
+      }
+    }
+  ],
+  "usage": {
+    "requests": 2,
+    "promptTokens": 433,
+    "completionTokens": 37,
+    "totalTokens": 470
+  },
+  "steps": 2,
+  "state": "completed",
+  "stopReason": "completed",
+  "finalText": "The project name returned by the tool is \"Demo Project\".",
+  "lastError": null,
+  "createdAt": "2027-01-01T14:31:34.752Z",
+  "updatedAt": "2027-01-01T14:31:36.194Z"
+}

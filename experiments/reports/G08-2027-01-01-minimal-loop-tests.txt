@@ -1,0 +1,15 @@
+✔ allowed tool call executes, returns tool result, and completes (105.4763ms)
+✔ non-allowlisted write tool is denied and its handler is never invoked (1.6296ms)
+✔ maxSteps pauses with a resumable JSON session and resumes to completion (29.5507ms)
+✔ token budget stops after the current tool result and before another inference (1.1176ms)
+✔ external cancellation aborts an in-flight request and records cancelled state (1.9426ms)
+✔ invalid arguments and handler failures never masquerade as successful execution (1.3593ms)
+✔ non-loopback endpoints are rejected before any request (0.2094ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 285.521

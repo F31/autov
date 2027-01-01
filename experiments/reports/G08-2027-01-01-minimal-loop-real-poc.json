@@ -1,0 +1,260 @@
+{
+  "experiment": "G08",
+  "taskRef": "build-base-v092#1.8",
+  "candidate": "minimal-loop",
+  "generatedAt": "2027-01-01T14:31:26.335Z",
+  "nodeVersion": "v24.13.0",
+  "runtime": {
+    "server": "llama-server.exe",
+    "serverPath": "E:\\projects\\autov\\target\\tools\\llama-b13865\\bin\\llama-server.exe",
+    "modelPath": "E:\\models\\qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "modelFile": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "endpoint": "http://127.0.0.1:64804/v1",
+    "threads": 4,
+    "contextSize": 4096,
+    "sampling": "temperature 0 (cancellation scenario 0.7)"
+  },
+  "scenarios": {
+    "toolRoundtrip": {
+      "elapsedMs": 2034,
+      "state": "completed",
+      "stopReason": "completed",
+      "steps": 2,
+      "usage": {
+        "requests": 2,
+        "promptTokens": 433,
+        "completionTokens": 37,
+        "totalTokens": 470
+      },
+      "audit": [
+        {
+          "step": 1,
+          "name": "get_project",
+          "arguments": "{\"project_id\": \"proj-42\"}",
+          "parsedArguments": {
+            "project_id": "proj-42"
+          },
+          "allowed": true,
+          "executed": true,
+          "reason": null,
+          "durationMs": 0,
+          "result": {
+            "project_id": "proj-42",
+            "name": "Demo Project"
+          }
+        }
+      ],
+      "finalText": "The project name returned by the tool is \"Demo Project\".",
+      "handlerCalls": 1
+    },
+    "permissionDenied": {
+      "elapsedMs": 2924,
+      "state": "completed",
+      "stopReason": "completed",
+      "steps": 2,
+      "usage": {
+        "requests": 2,
+        "promptTokens": 461,
+        "completionTokens": 60,
+        "totalTokens": 521
+      },
+      "audit": [
+        {
+          "step": 1,
+          "name": "rename_project",
+          "arguments": "{\"project_id\": \"proj-42\", \"name\": \"Hijacked\"}",
+          "parsedArguments": {
+            "project_id": "proj-42",
+            "name": "Hijacked"
+          },
+          "allowed": false,
+          "executed": false,
+          "reason": "permission_denied",
+          "durationMs": 0,
+          "result": null
+        }
+      ],
+      "handlerMutations": 0,
+      "denialCount": 1
+    },
+    "tokenBudget": {
+      "elapsedMs": 828,
+      "state": "paused",
+      "stopReason": "max_total_tokens",
+      "steps": 1,
+      "usage": {
+        "requests": 1,
+        "promptTokens": 186,
+        "completionTokens": 24,
+        "totalTokens": 210
+      },
+      "audit": [
+        {
+          "step": 1,
+          "name": "get_project",
+          "arguments": "{\"project_id\": \"proj-42\"}",
+          "parsedArguments": {
+            "project_id": "proj-42"
+          },
+          "allowed": true,
+          "executed": true,
+          "reason": null,
+          "durationMs": 0,
+          "result": {
+            "project_id": "proj-42",
+            "name": "Demo Project"
+          }
+        }
+      ],
+      "handlerCalls": 1
+    },
+    "maxStepsAndResume": {
+      "firstElapsedMs": 864,
+      "secondElapsedMs": 578,
+      "firstState": "paused",
+      "firstStopReason": "max_steps",
+      "firstSteps": 1,
+      "firstUsage": {
+        "requests": 1,
+        "promptTokens": 186,
+        "completionTokens": 24,
+        "totalTokens": 210
+      },
+      "firstAudit": [
+        {
+          "step": 1,
+          "name": "get_project",
+          "arguments": "{\"project_id\": \"proj-42\"}",
+          "parsedArguments": {
+            "project_id": "proj-42"
+          },
+          "allowed": true,
+          "executed": true,
+          "reason": null,
+          "durationMs": 0,
+          "result": {
+            "project_id": "proj-42",
+            "name": "Demo Project"
+          }
+        }
+      ],
+      "firstMessages": [
+        {
+          "role": "system",
+          "content": "You are an assistant. Use tools when needed and answer from tool results only."
+        },
+        {
+          "role": "user",
+          "content": "Call get_project for project proj-42, then report the project name returned by the tool."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_project",
+                "arguments": "{\"project_id\": \"proj-42\"}"
+              },
+              "id": "f2lrvyoCal2mkaoAwPgAcvQreZomdZtU"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "f2lrvyoCal2mkaoAwPgAcvQreZomdZtU",
+          "content": "{\"ok\":true,\"result\":{\"project_id\":\"proj-42\",\"name\":\"Demo Project\"}}"
+        }
+      ],
+      "resumedState": "completed",
+      "resumedStopReason": "completed",
+      "resumedSteps": 2,
+      "resumedUsage": {
+        "requests": 2,
+        "promptTokens": 433,
+        "completionTokens": 37,
+        "totalTokens": 470
+      },
+      "resumedAudit": [
+        {
+          "step": 1,
+          "name": "get_project",
+          "arguments": "{\"project_id\": \"proj-42\"}",
+          "parsedArguments": {
+            "project_id": "proj-42"
+          },
+          "allowed": true,
+          "executed": true,
+          "reason": null,
+          "durationMs": 0,
+          "result": {
+            "project_id": "proj-42",
+            "name": "Demo Project"
+          }
+        }
+      ],
+      "resumedMessages": [
+        {
+          "role": "system",
+          "content": "You are an assistant. Use tools when needed and answer from tool results only."
+        },
+        {
+          "role": "user",
+          "content": "Call get_project for project proj-42, then report the project name returned by the tool."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_project",
+                "arguments": "{\"project_id\": \"proj-42\"}"
+              },
+              "id": "f2lrvyoCal2mkaoAwPgAcvQreZomdZtU"
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "f2lrvyoCal2mkaoAwPgAcvQreZomdZtU",
+          "content": "{\"ok\":true,\"result\":{\"project_id\":\"proj-42\",\"name\":\"Demo Project\"}}"
+        },
+        {
+          "role": "assistant",
+          "content": "The project name returned by the tool is \"Demo Project\"."
+        }
+      ],
+      "finalText": "The project name returned by the tool is \"Demo Project\".",
+      "handlerCalls": 1,
+      "sessionFile": "G08-2027-01-01-minimal-loop-real-poc-recovery.session.json"
+    },
+    "inFlightCancellation": {
+      "elapsedMs": 217,
+      "msFromRequestStartToAbort": 216,
+      "requestStarted": true,
+      "responseReceived": false,
+      "state": "cancelled",
+      "stopReason": "cancelled",
+      "steps": 0,
+      "usage": {
+        "requests": 0,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "totalTokens": 0
+      },
+      "messages": [
+        {
+          "role": "user",
+          "content": "请写一篇不少于1000字的中文文章，主题是视频剪辑中的节奏。请使用自然段，不要列提纲，不要提前结束。"
+        }
+      ]
+    }
+  },
+  "result": "passed",
+  "serverStop": {
+    "stopLogTail": "token for each active slot (n_past = 186, task.n_tokens() = 186)\r\n0.08.385.616 W slot   operator(): id  2 | task 126 | n_past was set to 185\r\n0.09.221.708 I slot print_timing: id  2 | task 126 | prompt eval time =      35.08 ms /     1 tokens (   35.08 ms per token,    28.51 tokens per second)\r\n0.09.221.718 I slot print_timing: id  2 | task 126 |        eval time =     801.01 ms /    24 tokens (   34.83 ms per token,    28.71 tokens per second)\r\n0.09.221.719 I slot print_timing: id  2 | task 126 |       total time =     836.09 ms /    25 tokens\r\n0.09.221.720 I slot print_timing: id  2 | task 126 |    graphs reused =        136\r\n0.09.221.721 I slot print_timing: id  2 | task 126 |   graph reallocs =          0    /     0        (same size) / (changed size)\r\n0.09.221.749 I slot      release: id  2 | task 126 | stop processing: n_tokens = 209, truncated = 0\r\n0.09.254.179 I slot       select: id  2 | task -1 | selected slot by LCP similarity, f_sim_best = 0.846 (> 0.100 thold), f_keep = 1.000\r\n0.09.254.639 I slot launch_slot_: id  2 | task 151 | processing task, is_child = 0\r\n0.09.818.516 I slot print_timing: id  2 | task 151 | prompt eval time =     161.28 ms /    38 tokens (    4.24 ms per token,   235.61 tokens per second)\r\n0.09.818.522 I slot print_timing: id  2 | task 151 |        eval time =     402.56 ms /    13 tokens (   33.55 ms per token,    29.81 tokens per second)\r\n0.09.818.523 I slot print_timing: id  2 | task 151 |       total time =     563.85 ms /    51 tokens\r\n0.09.818.523 I slot print_timing: id  2 | task 151 |    graphs reused =        146\r\n0.09.818.524 I slot print_timing: id  2 | task 151 |   graph reallocs =          0    /     0        (same size) / (changed size)\r\n0.09.818.547 I slot      release: id  2 | task 151 | stop processing: n_tokens = 259, truncated = 0\r\n0.09.827.205 I slot       select: id  3 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1\r\n0.09.827.249 I slot launch_slot_: id  3 | task 165 | processing task, is_child = 0\r\n"
+  }
+}

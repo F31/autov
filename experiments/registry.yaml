@@ -94,4 +94,16 @@ experiments:
     partial_evidence:
       - experiments/reports/GLink-2026-12-15-link-security-slice.md
       - experiments/reports/S0-2026-12-15-g02-glink-closeout.md
+  - id: G08
+    task_ref: build-base-v092#1.8
+    blocking_scope: [base]
+    status: passed
+    plan: experiments/plans/G08.md
+    evidence_dir: experiments/reports
+    candidates: [minimal-loop, oi-kit]
+    summary: Agent Runtime 同任务 PoC 与选型；选择自研精简 Loop（生产 Rust 原生实现），oi-kit alpha 不进入 Base。
+    partial_evidence:
+      - experiments/reports/G08-2027-01-01-minimal-loop-real-poc.json
+      - experiments/reports/G08-2027-01-01-oi-kit-alpha15-local-poc.json
+      - experiments/reports/G08-2027-01-01-agent-runtime-selection.md
 # 说明：registry.yaml 描述实验登记和状态，不替代 plans/ 中的规范阈值或 reports/ 中的实际证据。
