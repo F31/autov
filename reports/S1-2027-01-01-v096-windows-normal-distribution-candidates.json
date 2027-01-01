@@ -1,0 +1,3249 @@
+{
+  "schema_version": 1,
+  "generated_by": "scripts/security/windows-distribution-candidates.mjs",
+  "date": "2027-01-01",
+  "target": "x86_64-pc-windows-msvc",
+  "edges": "normal",
+  "sources": {
+    "inventory": "reports/S1-2027-01-01-v096-security-12.4-third-party-license-inventory.json",
+    "dependency_budget": "docs/security/dependency-budget.json",
+    "notices": "deployment/THIRD_PARTY_NOTICES.md"
+  },
+  "scope": "union of third-party packages in the active Windows normal dependency trees of the root workspace and desktop shell",
+  "disclaimer": "Engineering candidate for review, not a legal determination of the distributed notice set. It includes normal dependencies of proc-macro/codegen crates and excludes dev/test dependencies, other target platforms, and disabled optional features; the final notice scope requires owner/legal confirmation.",
+  "summary": {
+    "root_windows_normal_third_party_packages": 89,
+    "desktop_windows_normal_third_party_packages": 248,
+    "union_candidate_components": 248,
+    "candidates_listed_in_notices": 5,
+    "candidates_missing_full_notices": 243,
+    "inventory_third_party_components": 453,
+    "inventory_not_in_windows_normal_candidates": 205
+  },
+  "components": [
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "purl": "pkg:cargo/adler2@2.0.1",
+      "license_expressions": [
+        "0BSD OR MIT OR Apache-2.0"
+      ],
+      "expression_text": "0BSD OR MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "aes",
+      "version": "0.9.4",
+      "purl": "pkg:cargo/aes@0.9.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "aho-corasick",
+      "version": "1.1.5",
+      "purl": "pkg:cargo/aho-corasick@1.1.5",
+      "license_expressions": [
+        "Unlicense OR MIT"
+      ],
+      "expression_text": "Unlicense OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "alloc-no-stdlib",
+      "version": "2.0.4",
+      "purl": "pkg:cargo/alloc-no-stdlib@2.0.4",
+      "license_expressions": [
+        "BSD-3-Clause"
+      ],
+      "expression_text": "BSD-3-Clause",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "alloc-stdlib",
+      "version": "0.2.4",
+      "purl": "pkg:cargo/alloc-stdlib@0.2.4",
+      "license_expressions": [
+        "BSD-3-Clause"
+      ],
+      "expression_text": "BSD-3-Clause",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "anyhow",
+      "version": "1.0.105",
+      "purl": "pkg:cargo/anyhow@1.0.105",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "base64",
+      "version": "0.23.1",
+      "purl": "pkg:cargo/base64@0.23.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "bit-set",
+      "version": "0.11.1",
+      "purl": "pkg:cargo/bit-set@0.11.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "bit-vec",
+      "version": "0.10.2",
+      "purl": "pkg:cargo/bit-vec@0.10.2",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "bitflags",
+      "version": "2.13.2",
+      "purl": "pkg:cargo/bitflags@2.13.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "block-buffer",
+      "version": "0.12.3",
+      "purl": "pkg:cargo/block-buffer@0.12.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "block-padding",
+      "version": "0.4.2",
+      "purl": "pkg:cargo/block-padding@0.4.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "brotli-decompressor",
+      "version": "5.0.3",
+      "purl": "pkg:cargo/brotli-decompressor@5.0.3",
+      "license_expressions": [
+        "BSD-3-Clause OR MIT"
+      ],
+      "expression_text": "BSD-3-Clause OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "byteorder",
+      "version": "1.5.1",
+      "purl": "pkg:cargo/byteorder@1.5.1",
+      "license_expressions": [
+        "Unlicense OR MIT"
+      ],
+      "expression_text": "Unlicense OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "bytes",
+      "version": "1.12.2",
+      "purl": "pkg:cargo/bytes@1.12.2",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "camino",
+      "version": "1.2.6",
+      "purl": "pkg:cargo/camino@1.2.6",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cargo-platform",
+      "version": "0.3.3",
+      "purl": "pkg:cargo/cargo-platform@0.3.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cargo_metadata",
+      "version": "0.23.1",
+      "purl": "pkg:cargo/cargo_metadata@0.23.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cbc",
+      "version": "0.2.1",
+      "purl": "pkg:cargo/cbc@0.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cfb",
+      "version": "0.14.0",
+      "purl": "pkg:cargo/cfb@0.14.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "purl": "pkg:cargo/cfg-if@1.0.5",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cipher",
+      "version": "0.5.3",
+      "purl": "pkg:cargo/cipher@0.5.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "const-oid",
+      "version": "0.10.3",
+      "purl": "pkg:cargo/const-oid@0.10.3",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cookie",
+      "version": "0.18.4",
+      "purl": "pkg:cargo/cookie@0.18.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "core_detect",
+      "version": "1.0.0",
+      "purl": "pkg:cargo/core_detect@1.0.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cpubits",
+      "version": "0.1.1",
+      "purl": "pkg:cargo/cpubits@0.1.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.3.2",
+      "purl": "pkg:cargo/cpufeatures@0.3.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "crc32fast",
+      "version": "1.5.6",
+      "purl": "pkg:cargo/crc32fast@1.5.6",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "crossbeam-channel",
+      "version": "0.5.17",
+      "purl": "pkg:cargo/crossbeam-channel@0.5.17",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "crossbeam-utils",
+      "version": "0.8.23",
+      "purl": "pkg:cargo/crossbeam-utils@0.8.23",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.2.2",
+      "purl": "pkg:cargo/crypto-common@0.2.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "cssparser",
+      "version": "0.38.0",
+      "purl": "pkg:cargo/cssparser@0.38.0",
+      "license_expressions": [
+        "MPL-2.0"
+      ],
+      "expression_text": "MPL-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": true,
+      "notice_status": "listed MPL-2.0 component in THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "name": "cssparser-macros",
+      "version": "0.7.1",
+      "purl": "pkg:cargo/cssparser-macros@0.7.1",
+      "license_expressions": [
+        "MPL-2.0"
+      ],
+      "expression_text": "MPL-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": true,
+      "notice_status": "listed MPL-2.0 component in THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "name": "ctor",
+      "version": "1.0.15",
+      "purl": "pkg:cargo/ctor@1.0.15",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "darling",
+      "version": "0.24.1",
+      "purl": "pkg:cargo/darling@0.24.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "darling_core",
+      "version": "0.24.1",
+      "purl": "pkg:cargo/darling_core@0.24.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "darling_macro",
+      "version": "0.24.1",
+      "purl": "pkg:cargo/darling_macro@0.24.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "deranged",
+      "version": "0.5.9",
+      "purl": "pkg:cargo/deranged@0.5.9",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "derive_more",
+      "version": "2.1.1",
+      "purl": "pkg:cargo/derive_more@2.1.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "derive_more-impl",
+      "version": "2.1.1",
+      "purl": "pkg:cargo/derive_more-impl@2.1.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "digest",
+      "version": "0.11.3",
+      "purl": "pkg:cargo/digest@0.11.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dirs",
+      "version": "7.0.0",
+      "purl": "pkg:cargo/dirs@7.0.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dirs-sys",
+      "version": "0.5.0",
+      "purl": "pkg:cargo/dirs-sys@0.5.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "displaydoc",
+      "version": "0.2.7",
+      "purl": "pkg:cargo/displaydoc@0.2.7",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dom_query",
+      "version": "0.30.0",
+      "purl": "pkg:cargo/dom_query@0.30.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dpi",
+      "version": "0.1.2",
+      "purl": "pkg:cargo/dpi@0.1.2",
+      "license_expressions": [
+        "Apache-2.0 AND MIT"
+      ],
+      "expression_text": "Apache-2.0 AND MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dtoa",
+      "version": "1.0.11",
+      "purl": "pkg:cargo/dtoa@1.0.11",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dtoa-short",
+      "version": "0.3.5",
+      "purl": "pkg:cargo/dtoa-short@0.3.5",
+      "license_expressions": [
+        "MPL-2.0"
+      ],
+      "expression_text": "MPL-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": true,
+      "notice_status": "listed MPL-2.0 component in THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "name": "dunce",
+      "version": "1.0.5",
+      "purl": "pkg:cargo/dunce@1.0.5",
+      "license_expressions": [
+        "CC0-1.0 OR MIT-0 OR Apache-2.0"
+      ],
+      "expression_text": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "dyn-clone",
+      "version": "1.0.20",
+      "purl": "pkg:cargo/dyn-clone@1.0.20",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "ecb",
+      "version": "0.2.1",
+      "purl": "pkg:cargo/ecb@0.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "encoding_rs",
+      "version": "0.8.44",
+      "purl": "pkg:cargo/encoding_rs@0.8.44",
+      "license_expressions": [
+        "(Apache-2.0 OR MIT) AND BSD-3-Clause"
+      ],
+      "expression_text": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "equivalent",
+      "version": "1.0.3",
+      "purl": "pkg:cargo/equivalent@1.0.3",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "erased-serde",
+      "version": "0.4.12",
+      "purl": "pkg:cargo/erased-serde@0.4.12",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "fallible-iterator",
+      "version": "0.3.0",
+      "purl": "pkg:cargo/fallible-iterator@0.3.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "fallible-streaming-iterator",
+      "version": "0.1.9",
+      "purl": "pkg:cargo/fallible-streaming-iterator@0.1.9",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "fastrand",
+      "version": "2.5.0",
+      "purl": "pkg:cargo/fastrand@2.5.0",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "fdeflate",
+      "version": "0.3.7",
+      "purl": "pkg:cargo/fdeflate@0.3.7",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "flate2",
+      "version": "1.1.11",
+      "purl": "pkg:cargo/flate2@1.1.11",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "fnv",
+      "version": "1.0.7",
+      "purl": "pkg:cargo/fnv@1.0.7",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "foldhash",
+      "version": "0.2.0",
+      "purl": "pkg:cargo/foldhash@0.2.0",
+      "license_expressions": [
+        "Zlib"
+      ],
+      "expression_text": "Zlib",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "form_urlencoded",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/form_urlencoded@1.2.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.2.17",
+      "purl": "pkg:cargo/getrandom@0.2.17",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.3.4",
+      "purl": "pkg:cargo/getrandom@0.3.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "getrandom",
+      "version": "0.4.4",
+      "purl": "pkg:cargo/getrandom@0.4.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "glob",
+      "version": "0.3.4",
+      "purl": "pkg:cargo/glob@0.3.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "purl": "pkg:cargo/hashbrown@0.17.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "hashlink",
+      "version": "0.12.3",
+      "purl": "pkg:cargo/hashlink@0.12.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "heck",
+      "version": "0.5.0",
+      "purl": "pkg:cargo/heck@0.5.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "html5ever",
+      "version": "0.40.1",
+      "purl": "pkg:cargo/html5ever@0.40.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "http",
+      "version": "1.6.0",
+      "purl": "pkg:cargo/http@1.6.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "hybrid-array",
+      "version": "0.4.16",
+      "purl": "pkg:cargo/hybrid-array@0.4.16",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "ico",
+      "version": "0.6.0",
+      "purl": "pkg:cargo/ico@0.6.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_collections",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_collections@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_locale_core",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_locale_core@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_normalizer",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_normalizer@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_normalizer_data",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_normalizer_data@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_properties",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_properties@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_properties_data",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_properties_data@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "icu_provider",
+      "version": "2.4.0",
+      "purl": "pkg:cargo/icu_provider@2.4.0",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "ident_case",
+      "version": "1.0.1",
+      "purl": "pkg:cargo/ident_case@1.0.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "idna",
+      "version": "1.1.0",
+      "purl": "pkg:cargo/idna@1.1.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "idna_adapter",
+      "version": "1.2.2",
+      "purl": "pkg:cargo/idna_adapter@1.2.2",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "indexmap",
+      "version": "2.15.0",
+      "purl": "pkg:cargo/indexmap@2.15.0",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "infer",
+      "version": "0.22.0",
+      "purl": "pkg:cargo/infer@0.22.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "inout",
+      "version": "0.2.6",
+      "purl": "pkg:cargo/inout@0.2.6",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "itoa",
+      "version": "1.0.19",
+      "purl": "pkg:cargo/itoa@1.0.19",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "json-patch",
+      "version": "5.0.0",
+      "purl": "pkg:cargo/json-patch@5.0.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "jsonptr",
+      "version": "0.8.2",
+      "purl": "pkg:cargo/jsonptr@0.8.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "keyboard-types",
+      "version": "0.8.3",
+      "purl": "pkg:cargo/keyboard-types@0.8.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.191",
+      "purl": "pkg:cargo/libc@0.2.191",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "libsqlite3-sys",
+      "version": "0.41.0",
+      "purl": "pkg:cargo/libsqlite3-sys@0.41.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "litemap",
+      "version": "0.8.3",
+      "purl": "pkg:cargo/litemap@0.8.3",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "lock_api",
+      "version": "0.4.14",
+      "purl": "pkg:cargo/lock_api@0.4.14",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "log",
+      "version": "0.4.35",
+      "purl": "pkg:cargo/log@0.4.35",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "lopdf",
+      "version": "0.48.0",
+      "purl": "pkg:cargo/lopdf@0.48.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "markup5ever",
+      "version": "0.40.0",
+      "purl": "pkg:cargo/markup5ever@0.40.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "md-5",
+      "version": "0.11.0",
+      "purl": "pkg:cargo/md-5@0.11.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.4",
+      "purl": "pkg:cargo/memchr@2.8.4",
+      "license_expressions": [
+        "Unlicense OR MIT"
+      ],
+      "expression_text": "Unlicense OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "mime",
+      "version": "0.3.18",
+      "purl": "pkg:cargo/mime@0.3.18",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.8.9",
+      "purl": "pkg:cargo/miniz_oxide@0.8.9",
+      "license_expressions": [
+        "MIT OR Zlib OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Zlib OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.9.1",
+      "purl": "pkg:cargo/miniz_oxide@0.9.1",
+      "license_expressions": [
+        "MIT OR Zlib OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Zlib OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "muda",
+      "version": "0.22.3",
+      "purl": "pkg:cargo/muda@0.22.3",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "multiversion_no_op",
+      "version": "1.0.0",
+      "purl": "pkg:cargo/multiversion_no_op@1.0.0",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "new_debug_unreachable",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/new_debug_unreachable@1.0.6",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "nom",
+      "version": "8.0.0",
+      "purl": "pkg:cargo/nom@8.0.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "num-conv",
+      "version": "0.2.2",
+      "purl": "pkg:cargo/num-conv@0.2.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "once_cell",
+      "version": "1.21.4",
+      "purl": "pkg:cargo/once_cell@1.21.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "option-ext",
+      "version": "0.2.0",
+      "purl": "pkg:cargo/option-ext@0.2.0",
+      "license_expressions": [
+        "MPL-2.0"
+      ],
+      "expression_text": "MPL-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": true,
+      "notice_status": "listed MPL-2.0 component in THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "name": "parking_lot",
+      "version": "0.12.5",
+      "purl": "pkg:cargo/parking_lot@0.12.5",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "parking_lot_core",
+      "version": "0.9.12",
+      "purl": "pkg:cargo/parking_lot_core@0.9.12",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "percent-encoding",
+      "version": "2.3.2",
+      "purl": "pkg:cargo/percent-encoding@2.3.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "phf",
+      "version": "0.14.0",
+      "purl": "pkg:cargo/phf@0.14.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "phf_generator",
+      "version": "0.14.0",
+      "purl": "pkg:cargo/phf_generator@0.14.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "phf_macros",
+      "version": "0.14.0",
+      "purl": "pkg:cargo/phf_macros@0.14.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "phf_shared",
+      "version": "0.14.0",
+      "purl": "pkg:cargo/phf_shared@0.14.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.19",
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "plist",
+      "version": "1.10.5",
+      "purl": "pkg:cargo/plist@1.10.5",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "png",
+      "version": "0.18.1",
+      "purl": "pkg:cargo/png@0.18.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "potential_utf",
+      "version": "0.1.6",
+      "purl": "pkg:cargo/potential_utf@0.1.6",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "powerfmt",
+      "version": "0.2.1",
+      "purl": "pkg:cargo/powerfmt@0.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "precomputed-hash",
+      "version": "0.1.1",
+      "purl": "pkg:cargo/precomputed-hash@0.1.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "quick-xml",
+      "version": "0.42.0",
+      "purl": "pkg:cargo/quick-xml@0.42.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47",
+      "purl": "pkg:cargo/quote@1.0.47",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rangemap",
+      "version": "1.10.0",
+      "purl": "pkg:cargo/rangemap@1.10.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "raw-window-handle",
+      "version": "0.6.2",
+      "purl": "pkg:cargo/raw-window-handle@0.6.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0 OR Zlib"
+      ],
+      "expression_text": "MIT OR Apache-2.0 OR Zlib",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "ref-cast",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/ref-cast@1.0.27",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "ref-cast-impl",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/ref-cast-impl@1.0.27",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "regex",
+      "version": "1.13.2",
+      "purl": "pkg:cargo/regex@1.13.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "regex-automata",
+      "version": "0.4.19",
+      "purl": "pkg:cargo/regex-automata@0.4.19",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "regex-syntax",
+      "version": "0.8.12",
+      "purl": "pkg:cargo/regex-syntax@0.8.12",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "ring",
+      "version": "0.17.14",
+      "purl": "pkg:cargo/ring@0.17.14",
+      "license_expressions": [
+        "Apache-2.0 AND ISC"
+      ],
+      "expression_text": "Apache-2.0 AND ISC",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rusqlite",
+      "version": "0.44.0",
+      "purl": "pkg:cargo/rusqlite@0.44.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rustc-hash",
+      "version": "2.1.5",
+      "purl": "pkg:cargo/rustc-hash@2.1.5",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rustls",
+      "version": "0.23.46",
+      "purl": "pkg:cargo/rustls@0.23.46",
+      "license_expressions": [
+        "Apache-2.0 OR ISC OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR ISC OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rustls-native-certs",
+      "version": "0.8.5",
+      "purl": "pkg:cargo/rustls-native-certs@0.8.5",
+      "license_expressions": [
+        "Apache-2.0 OR ISC OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR ISC OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rustls-pki-types",
+      "version": "1.16.0",
+      "purl": "pkg:cargo/rustls-pki-types@1.16.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "rustls-webpki",
+      "version": "0.103.17",
+      "purl": "pkg:cargo/rustls-webpki@0.103.17",
+      "license_expressions": [
+        "ISC"
+      ],
+      "expression_text": "ISC",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "same-file",
+      "version": "1.0.6",
+      "purl": "pkg:cargo/same-file@1.0.6",
+      "license_expressions": [
+        "Unlicense OR MIT"
+      ],
+      "expression_text": "Unlicense OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "schannel",
+      "version": "0.1.31",
+      "purl": "pkg:cargo/schannel@0.1.31",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "schemars",
+      "version": "0.8.22",
+      "purl": "pkg:cargo/schemars@0.8.22",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "schemars",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/schemars@1.2.3",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "schemars_derive",
+      "version": "0.8.22",
+      "purl": "pkg:cargo/schemars_derive@0.8.22",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "schemars_derive",
+      "version": "1.2.3",
+      "purl": "pkg:cargo/schemars_derive@1.2.3",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "purl": "pkg:cargo/scopeguard@1.2.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "selectors",
+      "version": "0.41.0",
+      "purl": "pkg:cargo/selectors@0.41.0",
+      "license_expressions": [
+        "MPL-2.0"
+      ],
+      "expression_text": "MPL-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": true,
+      "notice_status": "listed MPL-2.0 component in THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "name": "semver",
+      "version": "1.0.28",
+      "purl": "pkg:cargo/semver@1.0.28",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.230",
+      "purl": "pkg:cargo/serde@1.0.230",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde-untagged",
+      "version": "0.1.9",
+      "purl": "pkg:cargo/serde-untagged@0.1.9",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.230",
+      "purl": "pkg:cargo/serde_core@1.0.230",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_derive",
+      "version": "1.0.230",
+      "purl": "pkg:cargo/serde_derive@1.0.230",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_derive_internals",
+      "version": "0.29.1",
+      "purl": "pkg:cargo/serde_derive_internals@0.29.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_derive_internals",
+      "version": "0.30.0",
+      "purl": "pkg:cargo/serde_derive_internals@0.30.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.157",
+      "purl": "pkg:cargo/serde_json@1.0.157",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_repr",
+      "version": "0.1.21",
+      "purl": "pkg:cargo/serde_repr@0.1.21",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_spanned",
+      "version": "1.1.3",
+      "purl": "pkg:cargo/serde_spanned@1.1.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_with",
+      "version": "3.25.0",
+      "purl": "pkg:cargo/serde_with@3.25.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serde_with_macros",
+      "version": "3.25.0",
+      "purl": "pkg:cargo/serde_with_macros@3.25.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serialize-to-javascript",
+      "version": "0.1.2",
+      "purl": "pkg:cargo/serialize-to-javascript@0.1.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "serialize-to-javascript-impl",
+      "version": "0.1.2",
+      "purl": "pkg:cargo/serialize-to-javascript-impl@0.1.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "servo_arc",
+      "version": "0.5.0",
+      "purl": "pkg:cargo/servo_arc@0.5.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "sha2",
+      "version": "0.11.3",
+      "purl": "pkg:cargo/sha2@0.11.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "simd-adler32",
+      "version": "0.3.10",
+      "purl": "pkg:cargo/simd-adler32@0.3.10",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "simdutf8",
+      "version": "0.1.5",
+      "purl": "pkg:cargo/simdutf8@0.1.5",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "siphasher",
+      "version": "1.0.5",
+      "purl": "pkg:cargo/siphasher@1.0.5",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "skia-bindings",
+      "version": "0.159.0",
+      "purl": "pkg:cargo/skia-bindings@0.159.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "skia-safe",
+      "version": "0.159.0",
+      "purl": "pkg:cargo/skia-safe@0.159.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "smallvec",
+      "version": "1.16.6",
+      "purl": "pkg:cargo/smallvec@1.16.6",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "stable_deref_trait",
+      "version": "1.2.1",
+      "purl": "pkg:cargo/stable_deref_trait@1.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "string_cache",
+      "version": "0.11.0",
+      "purl": "pkg:cargo/string_cache@0.11.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "stringprep",
+      "version": "0.1.5",
+      "purl": "pkg:cargo/stringprep@0.1.5",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "strsim",
+      "version": "0.11.1",
+      "purl": "pkg:cargo/strsim@0.11.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "subtle",
+      "version": "2.6.1",
+      "purl": "pkg:cargo/subtle@2.6.1",
+      "license_expressions": [
+        "BSD-3-Clause"
+      ],
+      "expression_text": "BSD-3-Clause",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119",
+      "purl": "pkg:cargo/syn@2.0.119",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "syn",
+      "version": "3.0.10",
+      "purl": "pkg:cargo/syn@3.0.10",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "synstructure",
+      "version": "0.14.0",
+      "purl": "pkg:cargo/synstructure@0.14.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tao",
+      "version": "0.38.0",
+      "purl": "pkg:cargo/tao@0.38.0",
+      "license_expressions": [
+        "Apache-2.0"
+      ],
+      "expression_text": "Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tauri",
+      "version": "2.13.1",
+      "purl": "pkg:cargo/tauri@2.13.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tauri-codegen",
+      "version": "2.8.1",
+      "purl": "pkg:cargo/tauri-codegen@2.8.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tauri-macros",
+      "version": "2.8.1",
+      "purl": "pkg:cargo/tauri-macros@2.8.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tauri-runtime",
+      "version": "2.13.1",
+      "purl": "pkg:cargo/tauri-runtime@2.13.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tauri-runtime-wry",
+      "version": "2.14.0",
+      "purl": "pkg:cargo/tauri-runtime-wry@2.14.0",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tauri-utils",
+      "version": "2.11.1",
+      "purl": "pkg:cargo/tauri-utils@2.11.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tendril",
+      "version": "0.5.1",
+      "purl": "pkg:cargo/tendril@0.5.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "thiserror",
+      "version": "2.0.21",
+      "purl": "pkg:cargo/thiserror@2.0.21",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "purl": "pkg:cargo/thiserror-impl@2.0.21",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "time",
+      "version": "0.3.55",
+      "purl": "pkg:cargo/time@0.3.55",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "time-core",
+      "version": "0.1.9",
+      "purl": "pkg:cargo/time-core@0.1.9",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "time-macros",
+      "version": "0.2.32",
+      "purl": "pkg:cargo/time-macros@0.2.32",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tinystr",
+      "version": "0.8.5",
+      "purl": "pkg:cargo/tinystr@0.8.5",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tinyvec",
+      "version": "1.13.3",
+      "purl": "pkg:cargo/tinyvec@1.13.3",
+      "license_expressions": [
+        "Zlib OR Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Zlib OR Apache-2.0 OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "tokio",
+      "version": "1.54.2",
+      "purl": "pkg:cargo/tokio@1.54.2",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "toml",
+      "version": "1.2.3+spec-1.1.0",
+      "purl": "pkg:cargo/toml@1.2.3+spec-1.1.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "toml_datetime",
+      "version": "1.1.3+spec-1.1.0",
+      "purl": "pkg:cargo/toml_datetime@1.1.3+spec-1.1.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "toml_parser",
+      "version": "1.1.7+spec-1.1.0",
+      "purl": "pkg:cargo/toml_parser@1.1.7+spec-1.1.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "toml_writer",
+      "version": "1.2.0+spec-1.1.0",
+      "purl": "pkg:cargo/toml_writer@1.2.0+spec-1.1.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "typed-path",
+      "version": "0.12.4",
+      "purl": "pkg:cargo/typed-path@0.12.4",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "typeid",
+      "version": "1.0.3",
+      "purl": "pkg:cargo/typeid@1.0.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1",
+      "purl": "pkg:cargo/typenum@1.20.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "unicode-bidi",
+      "version": "0.3.18",
+      "purl": "pkg:cargo/unicode-bidi@0.3.18",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "license_expressions": [
+        "(MIT OR Apache-2.0) AND Unicode-3.0"
+      ],
+      "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "unicode-normalization",
+      "version": "0.1.26",
+      "purl": "pkg:cargo/unicode-normalization@0.1.26",
+      "license_expressions": [
+        "(MIT OR Apache-2.0) AND Unicode-3.0"
+      ],
+      "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "unicode-properties",
+      "version": "0.1.5",
+      "purl": "pkg:cargo/unicode-properties@0.1.5",
+      "license_expressions": [
+        "(MIT OR Apache-2.0) AND Unicode-3.0"
+      ],
+      "expression_text": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "unicode-segmentation",
+      "version": "1.14.0",
+      "purl": "pkg:cargo/unicode-segmentation@1.14.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "untrusted",
+      "version": "0.9.0",
+      "purl": "pkg:cargo/untrusted@0.9.0",
+      "license_expressions": [
+        "ISC"
+      ],
+      "expression_text": "ISC",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "url",
+      "version": "2.5.9",
+      "purl": "pkg:cargo/url@2.5.9",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "urlpattern",
+      "version": "0.6.0",
+      "purl": "pkg:cargo/urlpattern@0.6.0",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "utf8_iter",
+      "version": "1.1.0",
+      "purl": "pkg:cargo/utf8_iter@1.1.0",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "utf_types",
+      "version": "1.0.0",
+      "purl": "pkg:cargo/utf_types@1.0.0",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "uuid",
+      "version": "1.29.3",
+      "purl": "pkg:cargo/uuid@1.29.3",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "walkdir",
+      "version": "2.5.1",
+      "purl": "pkg:cargo/walkdir@2.5.1",
+      "license_expressions": [
+        "Unlicense OR MIT"
+      ],
+      "expression_text": "Unlicense OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "web-time",
+      "version": "1.1.0",
+      "purl": "pkg:cargo/web-time@1.1.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "web_atoms",
+      "version": "0.3.0",
+      "purl": "pkg:cargo/web_atoms@0.3.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "webview2-com",
+      "version": "0.39.1",
+      "purl": "pkg:cargo/webview2-com@0.39.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "webview2-com-macros",
+      "version": "0.8.1",
+      "purl": "pkg:cargo/webview2-com-macros@0.8.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "webview2-com-sys",
+      "version": "0.39.1",
+      "purl": "pkg:cargo/webview2-com-sys@0.39.1",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "weezl",
+      "version": "0.2.1",
+      "purl": "pkg:cargo/weezl@0.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "winapi-util",
+      "version": "0.1.11",
+      "purl": "pkg:cargo/winapi-util@0.1.11",
+      "license_expressions": [
+        "Unlicense OR MIT"
+      ],
+      "expression_text": "Unlicense OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "window-vibrancy",
+      "version": "0.8.1",
+      "purl": "pkg:cargo/window-vibrancy@0.8.1",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows",
+      "version": "0.62.2",
+      "purl": "pkg:cargo/windows@0.62.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-collections",
+      "version": "0.3.2",
+      "purl": "pkg:cargo/windows-collections@0.3.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-core",
+      "version": "0.62.2",
+      "purl": "pkg:cargo/windows-core@0.62.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-future",
+      "version": "0.3.2",
+      "purl": "pkg:cargo/windows-future@0.3.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-implement",
+      "version": "0.60.2",
+      "purl": "pkg:cargo/windows-implement@0.60.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-interface",
+      "version": "0.59.3",
+      "purl": "pkg:cargo/windows-interface@0.59.3",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.101.0",
+      "purl": "pkg:cargo/windows-link@0.101.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.2.1",
+      "purl": "pkg:cargo/windows-link@0.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-numerics",
+      "version": "0.3.1",
+      "purl": "pkg:cargo/windows-numerics@0.3.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-result",
+      "version": "0.4.1",
+      "purl": "pkg:cargo/windows-result@0.4.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-strings",
+      "version": "0.5.1",
+      "purl": "pkg:cargo/windows-strings@0.5.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.101.0",
+      "purl": "pkg:cargo/windows-sys@0.101.0",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "purl": "pkg:cargo/windows-sys@0.61.2",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-threading",
+      "version": "0.2.1",
+      "purl": "pkg:cargo/windows-threading@0.2.1",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "windows-version",
+      "version": "0.1.7",
+      "purl": "pkg:cargo/windows-version@0.1.7",
+      "license_expressions": [
+        "MIT OR Apache-2.0"
+      ],
+      "expression_text": "MIT OR Apache-2.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "winnow",
+      "version": "1.0.5",
+      "purl": "pkg:cargo/winnow@1.0.5",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "writeable",
+      "version": "0.6.4",
+      "purl": "pkg:cargo/writeable@0.6.4",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "wry",
+      "version": "0.58.2",
+      "purl": "pkg:cargo/wry@0.58.2",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "yoke",
+      "version": "0.8.4",
+      "purl": "pkg:cargo/yoke@0.8.4",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "yoke-derive",
+      "version": "0.8.4",
+      "purl": "pkg:cargo/yoke-derive@0.8.4",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zerofrom",
+      "version": "0.1.8",
+      "purl": "pkg:cargo/zerofrom@0.1.8",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zerofrom-derive",
+      "version": "0.1.8",
+      "purl": "pkg:cargo/zerofrom-derive@0.1.8",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zeroize",
+      "version": "1.9.2",
+      "purl": "pkg:cargo/zeroize@1.9.2",
+      "license_expressions": [
+        "Apache-2.0 OR MIT"
+      ],
+      "expression_text": "Apache-2.0 OR MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zerotrie",
+      "version": "0.2.5",
+      "purl": "pkg:cargo/zerotrie@0.2.5",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zerovec",
+      "version": "0.11.9",
+      "purl": "pkg:cargo/zerovec@0.11.9",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zerovec-derive",
+      "version": "0.11.7",
+      "purl": "pkg:cargo/zerovec-derive@0.11.7",
+      "license_expressions": [
+        "Unicode-3.0"
+      ],
+      "expression_text": "Unicode-3.0",
+      "in_windows_normal_root": false,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zip",
+      "version": "9.0.5",
+      "purl": "pkg:cargo/zip@9.0.5",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    },
+    {
+      "name": "zmij",
+      "version": "1.0.23",
+      "purl": "pkg:cargo/zmij@1.0.23",
+      "license_expressions": [
+        "MIT"
+      ],
+      "expression_text": "MIT",
+      "in_windows_normal_root": true,
+      "in_windows_normal_desktop": true,
+      "listed_in_notices": false,
+      "notice_status": "missing full third-party notice text"
+    }
+  ]
+}

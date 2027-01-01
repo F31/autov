@@ -1,9 +1,10 @@
-# 依赖归一化与减依赖执行记录（P0–P3 评估）
+# 依赖归一化与减依赖执行记录（P0–P3 评估、P4 候选准备）
 
 - 日期：2027-01-01
 - 范围：可复现组件清单（P0）、依赖预算门禁（P1）、`zip` deflate 归一（P2.1）、`sha2` 0.11 归一（P2.2）、Tauri 默认特性裁剪（P2.3）。
 - P3 仅完成基于既有 Accepted ADR 的保持评估与触发条件记录（见文末），未执行任何替换；
-  P4（完整第三方声明与法务决策）仍待所有者/法务决定。
+- P4 仅完成 Windows normal 分发候选集的工程准备（见文末），不代替所有者/法务决定，
+  且未改写 `THIRD_PARTY_NOTICES.md`。
 - 12.4 保持未勾选。
 
 ## 口径
@@ -118,8 +119,8 @@
 
 下一步仍为：
 
-1. P3：对 `lopdf`、`skia-safe`、桌面壳替换分别做 ADR/所有者批准后再决定；本次未做。
-2. P4：由所有者/法务决定发布物是否需要完整第三方声明及声明范围；当前 `THIRD_PARTY_NOTICES.md` 仍只列 5 个 MPL-2.0 组件，448 个非 MPL 组件缺完整声明。
+1. P3：评估已完成并记录触发条件（见文末 P3 评估）；当前保持 `lopdf`、Skia 与 Tauri，未执行替换。
+2. P4：Windows normal 分发候选集工程准备已完成（248 项候选：5 项已列声明、243 项待补/待法务确认；完整 SBOM 仍有 448 项缺声明）；`THIRD_PARTY_NOTICES.md` 仍未改写，最终声明范围/文本由所有者/法务决定。
 3. 全量 workspace 测试已在本机以锁定 FFmpeg 8.1.3 LGPL 构建通过（107 个测试二进制，
    676 passed / 0 failed / 2 ignored）；CI `quality` 作业仍会执行全量测试，建议 CI/
    发布环境固定 FFmpeg 版本，避免 master 构建的编码器 padding 报告漂移。
@@ -128,6 +129,7 @@
 ## 验证清单（本次执行）
 
 - `node scripts/security/component-inventory.mjs --check`：453 个第三方组件、448 个缺完整声明、5 个已列 MPL-2.0；
+- `node scripts/security/windows-distribution-candidates.mjs --check`：248 个候选组件（根 89、桌面 248 的并集），5 项已列声明、243 项缺完整声明；
 - `node tests/security/check-dependency-budget.mjs --self-test` 与检查：通过（根 89、桌面 248）；
 - 根/桌面 `check-supply-chain`：根 161 / 桌面 458 packages，许可允许且 SBOM current；
 - 根 `cargo check --locked --release --workspace --all-targets`：通过；
@@ -153,6 +155,12 @@
 | `skia-safe` | 3 个 crate + 原生 Skia 库 | G01 报告与 V09-ADR07 冻结 rust-skia 为 S0 默认 Renderer | 保持现状；更换需新 ADR 并满足 S1 门槛 |
 | Tauri 桌面壳 | Windows normal 子树 199 个包（`wry` 39、`tao` 63） | 当前为薄桌面壳；尚无依赖数/体积硬预算 | 保持 Tauri；仅在所有者设定明确硬预算后做 Windows-first wry PoC |
 
+**稳定升级路径复核（2027-01-01）**：`cargo info tauri@2` 返回 2.13.1（当前锁定），
+`tauri-build@2` 2.8.1、`tauri-utils@2` 2.11.1、`tauri-codegen@2` 2.8.1 均为当前稳定线；
+`tauri 3.0.0-alpha.7` 仍是 alpha，不作为生产升级；`png@0.18` 最新为 0.18.1（当前）。
+因此无法通过稳定版本升级消除剩余 `schemars`/`syn`/`windows-*`/`miniz_oxide` 等重复，
+保持现状并登记。
+
 `lopdf` 已设置 `default-features = false`；其剩余特性（`async`、`chrono`、
 `embed_image`、`font_embedding`、`jiff`、`serde`、`time`、`wasm_js` 等）
 均未启用。剩余直接依赖（`aes`、`cbc`、`ecb`、`md-5`、`sha2`、
@@ -174,3 +182,19 @@
 
 因此 P3 未产生新的依赖削减，但形成了可追溯的保持决策；继续减依赖的下一步必须
 以这些触发条件或产品范围变更为前提，而不是继续强行合并剩余 major 版本。
+
+## P4 分发候选集（工程准备）
+
+- 新增 `scripts/security/windows-distribution-candidates.mjs`，复用
+  `scripts/security/dependency-tree.mjs` 的 Windows normal 解析与
+  `reports/S1-2027-01-01-v096-security-12.4-third-party-license-inventory.json`，
+  生成 `reports/S1-2027-01-01-v096-windows-normal-distribution-candidates.json` 与
+  `reports/S1-2027-01-01-v096-windows-normal-distribution-candidates.md`；
+- 当前候选口径：根 Windows normal 第三方 89 个、桌面 248 个，合并 **248** 个候选组件；
+  其中已列于 `THIRD_PARTY_NOTICES.md` 的 5 个，**缺完整第三方声明 243 个**；
+  完整 SBOM 第三方组件 453 个，其中 205 个不在 Windows normal 候选集；
+- 候选集包含 proc-macro/codegen 链上的 normal 依赖，排除 dev/test、其他平台目标与
+  未启用可选特性；它是保守工程上界，**不是所有者/法务确定的发布声明范围**；
+- CI 安全作业新增 `node scripts/security/windows-distribution-candidates.mjs --check`；
+- 未改写 `deployment/THIRD_PARTY_NOTICES.md`；最终声明范围/文本、遗漏声明处理和发布物
+  附带方式仍由所有者/法务决定。
