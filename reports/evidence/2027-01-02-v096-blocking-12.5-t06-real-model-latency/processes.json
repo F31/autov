@@ -1,0 +1,37 @@
+﻿{
+    "date":  "2027-01-02",
+    "workspace":  "E:\\projects\\autov\\target\\desktop-cdp-t06lat-ws",
+    "desktop":  [
+                    {
+                        "pid":  40748,
+                        "start":  "2027-01-02T14:55:53.9695840+08:00",
+                        "path":  "E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-desktop.exe"
+                    }
+                ],
+    "llama":  [
+                  {
+                      "pid":  51092,
+                      "path":  "E:\\projects\\autov\\target\\tools\\llama-b13865\\bin\\llama-server.exe"
+                  }
+              ],
+    "proxy":  {
+                  "pid":  15332,
+                  "listen_port":  8150,
+                  "real_model_port":  8152
+              },
+    "cdp_port":  9338,
+    "projects":  [
+                     {
+                         "id":  "project-1798846800892",
+                         "name":  "Desktop CDP Fixed",
+                         "head":  "rev-fab782828b74-3",
+                         "number":  3
+                     },
+                     {
+                         "id":  "project-1798872889419",
+                         "name":  "Desktop CDP T06 Latency B",
+                         "head":  "rev-e56f8fba3ae3-1",
+                         "number":  1
+                     }
+                 ]
+}

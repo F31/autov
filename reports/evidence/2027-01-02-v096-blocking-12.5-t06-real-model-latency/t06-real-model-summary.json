@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T06 real-model latency distribution and in-flight edit/project-switch isolation",
+  "status": "real Qwen latency and race evidence added; V096-T06 and 12.5 remain unchecked",
+  "access": "non-CUA WebView2 CDP on a real packaged Tauri desktop window",
+  "workspace": "target/desktop-cdp-t06lat-ws (copy of the earlier AI workspace, with project B created by real CLI)",
+  "desktop_binary": "dist/autov-0.1.0-x86_64-pc-windows-msvc/bin/autov-desktop.exe",
+  "cdp_port": 9338,
+  "projects": {
+    "a": {
+      "project_id": "project-1798846800892",
+      "name": "Desktop CDP Fixed",
+      "head_before": "rev-fab782828b74-3",
+      "head_after": "rev-fab782828b74-3",
+      "head_number": 3,
+      "host_drafts_after": []
+    },
+    "b": {
+      "project_id": "project-1798872889419",
+      "name": "Desktop CDP T06 Latency B",
+      "head_before": "rev-e56f8fba3ae3-1",
+      "head_after": "rev-e56f8fba3ae3-1",
+      "head_number": 1
+    }
+  },
+  "real_model_server": {
+    "binary": "target/tools/llama-b13865/bin/llama-server.exe",
+    "model": "E:/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "args": "-c 4096 -t 4 -n 256 --no-webui",
+    "bind": "127.0.0.1:8152",
+    "desktop_configured_model": "qwen2.5-1.5b-instruct",
+    "observer_proxy": {
+      "listen": "127.0.0.1:8150",
+      "upstream": "127.0.0.1:8152",
+      "behavior": "transparent forwarding with request/response timestamp logging; no injected delay and no synthesized response"
+    }
+  },
+  "real_model_latency_distribution": {
+    "action": "改写",
+    "sample_count": 6,
+    "source_lengths_chars": [57, 250, 500, 800, 1200, 1600],
+    "proxy_duration_ms": [1538, 1896, 2003, 2139, 7591, 2001],
+    "ui_elapsed_ms": [1564, 2031, 2028, 2197, 7642, 2035],
+    "prompt_tokens": [75, 207, 383, 592, 869, 1147],
+    "completion_tokens": [39, 40, 40, 40, 170, 23],
+    "min_ms": 1538,
+    "median_ms": 2003,
+    "max_ms": 7591,
+    "max_sample": {
+      "length_chars": 1200,
+      "request_id": "obs-7",
+      "prompt_tokens": 869,
+      "completion_tokens": 170,
+      "finish_reason": "stop"
+    },
+    "all_requests_observed": true,
+    "all_requests_pending_seen": true,
+    "all_replies_rendered_as_suggestions": true,
+    "head_remained_v3": true
+  },
+  "additional_real_model_probes": {
+    "first_probe_chars_56": {
+      "proxy_duration_ms": 1167,
+      "prompt_tokens": 74,
+      "completion_tokens": 25,
+      "suggestion": "记录了目标、授权资料、分镜、候选、预览、检查、导出与失败重试。"
+    },
+    "expand_preparation_chars_1200": {
+      "action": "扩写",
+      "proxy_duration_ms": 5360,
+      "prompt_tokens": 877,
+      "completion_tokens": 44,
+      "finish_reason": "stop"
+    }
+  },
+  "real_model_race_a_in_flight_edit": {
+    "action": "改写",
+    "request_id": "obs-10",
+    "duration_ms": 1835,
+    "prompt_tokens": 869,
+    "completion_tokens": 34,
+    "click_at_ms": 1798873324202,
+    "pending_at_ms": 1798873324213,
+    "edit_at_ms": 1798873324219,
+    "response_finished_at_ms": 1798873326049,
+    "edit_before_response": true,
+    "candidate_after_edit": "你好，映序 🎬（真实模型在途改稿）",
+    "candidate_after_response": "你好，映序 🎬（真实模型在途改稿）",
+    "suggestion_block_after_response": null,
+    "error_after_response": "原选中的文本、目标或版本已变化，此建议已失效，请重新生成。",
+    "late_response_text_in_dom_or_inputs": false,
+    "head_after": "rev-fab782828b74-3"
+  },
+  "real_model_race_b_project_switch": {
+    "action": "扩写",
+    "request_id": "obs-11",
+    "duration_ms": 2391,
+    "prompt_tokens": 877,
+    "completion_tokens": 43,
+    "click_at_ms": 1798873330023,
+    "pending_at_ms": 1798873330037,
+    "project_b_active_at_ms": 1798873330149,
+    "response_finished_at_ms": 1798873332426,
+    "response_arrived_while_b_active": true,
+    "dom_samples_while_waiting": 33,
+    "suggestion_violations": 0,
+    "final_project": "Desktop CDP T06 Latency B",
+    "final_badge": "版本 v1",
+    "final_suggestion": null,
+    "final_error": null,
+    "final_assistant_drawer": false,
+    "late_response_text_in_b_dom_or_inputs": false,
+    "returned_to_a": {
+      "project": "Desktop CDP Fixed",
+      "badge": "版本 v3",
+      "suggestion": null,
+      "error": null,
+      "assistant_drawer": false,
+      "late_response_text_in_a_dom_or_inputs": false
+    }
+  },
+  "boundaries": [
+    "The six latency samples are a small real-model distribution, not a statistical performance benchmark; latency varies with prompt-dependent output length even with -n 256.",
+    "The desktop calls the transparent observer proxy; the proxy only forwards to the real llama-server and records timestamps/request/response, with no injected delay or fake content.",
+    "The race scenarios use a real local Qwen model and real desktop DOM; they are not the production M1 tool-loop assistant.",
+    "No CUA click/input trajectory, real Chinese IME, continuous desktop screen recording, real user study, or formal per-case blocking sign-off was performed.",
+    "Candidate text edits in the assistant/script UI remained local in this run: Host draft list for project A was empty and both project heads were unchanged.",
+    "V096-T06 and 12.5 remain unchecked."
+  ],
+  "evidence_files": [
+    "latency-distribution.json",
+    "expand-preparation-probe.json",
+    "real-model-race.json",
+    "observer-proxy-requests.jsonl",
+    "real-llama-server.log",
+    "host-project-a-v3.json",
+    "host-project-b-v1.json",
+    "host-drafts-a-empty.json",
+    "processes.json",
+    "01-settings-real-model.png",
+    "02-assistant-real-model-ready.png",
+    "03-first-real-suggestion.png",
+    "04-expand-1200-latency.png",
+    "05-latency-57-chars.png",
+    "05-latency-250-chars.png",
+    "05-latency-500-chars.png",
+    "05-latency-800-chars.png",
+    "06-latency-1200-chars-7591ms.png",
+    "05-latency-1600-chars.png",
+    "07-race-a-stale.png",
+    "08-race-b-switched.png",
+    "09-race-b-returned-a.png",
+    "observer-proxy.mjs",
+    "01-configure-and-open.mjs",
+    "02-probe-one-request.mjs",
+    "02b-probe-expand.mjs",
+    "03-latency-distribution.mjs",
+    "04-in-flight-races.mjs"
+  ]
+}

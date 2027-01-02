@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T06 real Qwen in-flight edit/project-switch race",
+  "endpoint": "http://127.0.0.1:8150/v1 (transparent observer proxy -> real llama-server 8152)",
+  "scenarioA": {
+    "prepare": {
+      "clickedAt": 1798873321271,
+      "activeAt": 1798873321355,
+      "badge": "版本 v3"
+    },
+    "clickAt": 1798873324202,
+    "pendingAt": 1798873324213,
+    "requestId": "obs-10",
+    "request": {
+      "event": "request",
+      "requestId": "obs-10",
+      "startedAt": "2027-01-02T07:02:04.214Z",
+      "startedAtMs": 1798873324214,
+      "method": "POST",
+      "url": "/v1/chat/completions",
+      "origin": "http://tauri.localhost",
+      "bodyBytes": 3823,
+      "model": "qwen2.5-1.5b-instruct",
+      "stream": false,
+      "max_tokens": null,
+      "messages": [
+        {
+          "role": "system",
+          "contentLength": 34
+        },
+        {
+          "role": "user",
+          "contentLength": 1200
+        }
+      ]
+    },
+    "response": {
+      "event": "response",
+      "requestId": "obs-10",
+      "startedAtMs": 1798873324214,
+      "finishedAtMs": 1798873326049,
+      "finishedAt": "2027-01-02T07:02:06.049Z",
+      "durationMs": 1835,
+      "status": 200,
+      "model": "E:\\models\\qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 869,
+        "total_tokens": 903,
+        "prompt_tokens_details": {
+          "cached_tokens": 863
+        }
+      },
+      "content": "哪些做法真正帮助用户完成了任务？我们记录了目标、授权资料、分镜、候选、预览、检查、导出与失败重试。",
+      "finish_reason": "stop",
+      "responseBytes": 715
+    },
+    "editAt": 1798873324219,
+    "editText": "你好，映序 🎬（真实模型在途改稿）",
+    "pendingSeen": true,
+    "responseArrivedAfterEdit": true,
+    "modelResponseLength": 49,
+    "modelResponseSnippet": "哪些做法真正帮助用户完成了任务？我们记录了目标、授权资料、分镜、候选、预览、检查、导出与失败重试。",
+    "final": {
+      "project": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v3",
+      "candidate": "你好，映序 🎬（真实模型在途改稿）",
+      "suggestion": null,
+      "error": "原选中的文本、目标或版本已变化，此建议已失效，请重新生成。",
+      "generating": false,
+      "drawer": true,
+      "bodyLength": 752
+    }
+  },
+  "scenarioB": {
+    "prepare": {
+      "clickedAt": 1798873327118,
+      "activeAt": 1798873327204,
+      "badge": "版本 v3"
+    },
+    "clickAt": 1798873330023,
+    "pendingAt": 1798873330037,
+    "requestId": "obs-11",
+    "request": {
+      "event": "request",
+      "requestId": "obs-11",
+      "startedAt": "2027-01-02T07:02:10.035Z",
+      "startedAtMs": 1798873330035,
+      "method": "POST",
+      "url": "/v1/chat/completions",
+      "origin": "http://tauri.localhost",
+      "bodyBytes": 3859,
+      "model": "qwen2.5-1.5b-instruct",
+      "stream": false,
+      "max_tokens": null,
+      "messages": [
+        {
+          "role": "system",
+          "contentLength": 46
+        },
+        {
+          "role": "user",
+          "contentLength": 1200
+        }
+      ]
+    },
+    "response": {
+      "event": "response",
+      "requestId": "obs-11",
+      "startedAtMs": 1798873330035,
+      "finishedAtMs": 1798873332426,
+      "finishedAt": "2027-01-02T07:02:12.426Z",
+      "durationMs": 2391,
+      "status": 200,
+      "model": "E:\\models\\qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "usage": {
+        "completion_tokens": 43,
+        "prompt_tokens": 877,
+        "total_tokens": 920,
+        "prompt_tokens_details": {
+          "cached_tokens": 876
+        }
+      },
+      "content": "映序项目复盘：我们记录了哪些做法真正帮助用户完成了任务？我们记录了目标、授权资料、分镜、候选、预览、检查、导出与失败重试。",
+      "finish_reason": "stop",
+      "responseBytes": 717
+    },
+    "switchAt": 1798873330149,
+    "responseFinishedAtMs": 1798873332426,
+    "responseArrivedWhileBOpen": true,
+    "sampleCount": 33,
+    "violations": [],
+    "samples": [
+      {
+        "atMs": 1798873330150,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873332444,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873332552,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873332661,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873332771,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873332880,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873332988,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      },
+      {
+        "atMs": 1798873333641,
+        "project": "打开项目菜单 Desktop CDP T06 Latency B",
+        "badge": "版本 v1",
+        "candidate": null,
+        "suggestion": null,
+        "error": null,
+        "generating": false,
+        "drawer": false,
+        "buttons": []
+      }
+    ],
+    "final": {
+      "project": "打开项目菜单 Desktop CDP T06 Latency B",
+      "badge": "版本 v1",
+      "suggestion": null,
+      "error": null,
+      "generating": false,
+      "drawer": false,
+      "bodyLength": 906
+    },
+    "returnedA": {
+      "switchAt": 1798873333829,
+      "project": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v3",
+      "suggestion": null,
+      "error": null,
+      "generating": false,
+      "drawer": false,
+      "bodyLength": 518
+    }
+  },
+  "errors": [],
+  "summary": {
+    "realModelRequests": 2,
+    "scenarioA": {
+      "requestId": "obs-10",
+      "durationMs": 1835,
+      "editBeforeReturn": true,
+      "staleErrorShown": true,
+      "suggestionBlockShown": false,
+      "head": "v3"
+    },
+    "scenarioB": {
+      "requestId": "obs-11",
+      "durationMs": 2391,
+      "responseWhileBOpen": true,
+      "violations": 0,
+      "headB": "v1",
+      "headA": "v3",
+      "switchLatencyMs": 126,
+      "samples": 33
+    }
+  }
+}

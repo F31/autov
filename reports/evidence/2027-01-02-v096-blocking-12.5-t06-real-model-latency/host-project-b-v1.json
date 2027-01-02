@@ -1,0 +1,24 @@
+﻿{
+  "response": "project",
+  "content": {
+    "project_id": "project-1798872889419",
+    "workspace_id": "default",
+    "name": "Desktop CDP T06 Latency B",
+    "goal": {
+      "title": "Desktop CDP T06 Latency B",
+      "description": null,
+      "target_fps": null,
+      "target_width": null,
+      "target_height": null
+    },
+    "head_revision_id": "rev-e56f8fba3ae3-1",
+    "head_revision_number": 1,
+    "aggregate_version": 1,
+    "state": "active",
+    "metadata_version": 1,
+    "recycled_from_state": null,
+    "created_at_ms": 1798872889419,
+    "updated_at_ms": 1798872889419
+  }
+}
+
