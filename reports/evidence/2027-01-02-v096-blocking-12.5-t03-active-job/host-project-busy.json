@@ -1,0 +1,9 @@
+{
+  "response": "error",
+  "content": {
+    "code": "project_busy",
+    "message": "project project-1798846800892 has active jobs or unknown remote operations",
+    "retryable": false,
+    "stage": "project.state"
+  }
+}

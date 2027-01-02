@@ -1,0 +1,17 @@
+﻿{
+  "response": "commands_applied",
+  "content": {
+    "project_id": "project-1798846800892",
+    "revision_id": "rev-fab782828b74-6",
+    "revision_number": 6,
+    "parent_revision_id": "rev-fab782828b74-5",
+    "command_digest": "94ff50d09e7e04c3af8b1818bacecd1c69b9c135254511e1a0b33bac1dd8c47e",
+    "changed_objects": [
+      {
+        "kind": "scene_duration",
+        "id": "scene-1798846801818-1"
+      }
+    ]
+  }
+}
+

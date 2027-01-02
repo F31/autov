@@ -1,0 +1,700 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T03 active real render job blocks project recycle (real desktop + real Host)",
+  "workspace": "E:\\projects\\autov\\target\\desktop-cdp-t03active-ws",
+  "project": "project-1798846800892",
+  "project_title": "Desktop CDP Fixed",
+  "head_before": "rev-fab782828b74-6",
+  "scenario_duration_seconds": 60,
+  "steps": {
+    "00-project-list-before": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "进行中"
+        },
+        {
+          "name": "T08 Empty Check",
+          "state": "进行中"
+        }
+      ],
+      "statuses": [],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "true"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "false"
+        }
+      ]
+    },
+    "baseline": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "进行中"
+        },
+        {
+          "name": "T08 Empty Check",
+          "state": "进行中"
+        }
+      ],
+      "statuses": [],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "true"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "false"
+        }
+      ]
+    },
+    "01-render-start": {
+      "args": [
+        "render",
+        "--project",
+        "project-1798846800892",
+        "--revision",
+        "rev-fab782828b74-6",
+        "--fps",
+        "30",
+        "--font",
+        "Microsoft YaHei=C:\\Windows\\Fonts\\msyh.ttc",
+        "--font",
+        "Segoe UI Emoji=C:\\Windows\\Fonts\\seguiemj.ttf",
+        "--font",
+        "Segoe UI Symbol=C:\\Windows\\Fonts\\seguisym.ttf",
+        "--codec",
+        "libopenh264",
+        "--key",
+        "t03-active-render-60s-1798886390956",
+        "--no-wait"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job_started",
+        "content": {
+          "job": {
+            "job_id": "job-5d3d68eb9b572977a44c15bb",
+            "plan_id": "plan-5bec540464bafa622ee46d52",
+            "plan_hash": "5bec540464bafa622ee46d5282df6b2076a308c1bb7d9dc525c716e1f810ee22",
+            "kind": "production",
+            "state": "queued",
+            "progress": {
+              "completed_nodes": 0,
+              "total_nodes": 2,
+              "phase": null,
+              "indeterminate": false
+            },
+            "cancel_requested": false,
+            "aggregate_version": 1,
+            "created_at_ms": 1798886391068,
+            "updated_at_ms": 1798886391068,
+            "terminal_reason": null
+          },
+          "created": true
+        }
+      }
+    },
+    "02-job-before-ui-recycle": {
+      "args": [
+        "job",
+        "get",
+        "job-5d3d68eb9b572977a44c15bb"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job",
+        "content": {
+          "job_id": "job-5d3d68eb9b572977a44c15bb",
+          "plan_id": "plan-5bec540464bafa622ee46d52",
+          "plan_hash": "5bec540464bafa622ee46d5282df6b2076a308c1bb7d9dc525c716e1f810ee22",
+          "kind": "production",
+          "state": "running",
+          "progress": {
+            "completed_nodes": 0,
+            "total_nodes": 2,
+            "phase": null,
+            "indeterminate": false
+          },
+          "cancel_requested": false,
+          "aggregate_version": 2,
+          "created_at_ms": 1798886391068,
+          "updated_at_ms": 1798886391083,
+          "terminal_reason": null
+        }
+      }
+    },
+    "job_before_ui": {
+      "state": "running",
+      "job_id": "job-5d3d68eb9b572977a44c15bb",
+      "kind": "production"
+    },
+    "03-project-before-ui-recycle": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-6",
+          "head_revision_number": 6,
+          "aggregate_version": 6,
+          "state": "active",
+          "metadata_version": 6,
+          "recycled_from_state": null,
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798886352175
+        }
+      }
+    },
+    "02-after-ui-recycle-attempt": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "进行中"
+        },
+        {
+          "name": "T08 Empty Check",
+          "state": "进行中"
+        }
+      ],
+      "statuses": [
+        "项目操作失败"
+      ],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "true"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "false"
+        }
+      ]
+    },
+    "04-job-after-ui-recycle": {
+      "args": [
+        "job",
+        "get",
+        "job-5d3d68eb9b572977a44c15bb"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job",
+        "content": {
+          "job_id": "job-5d3d68eb9b572977a44c15bb",
+          "plan_id": "plan-5bec540464bafa622ee46d52",
+          "plan_hash": "5bec540464bafa622ee46d5282df6b2076a308c1bb7d9dc525c716e1f810ee22",
+          "kind": "production",
+          "state": "running",
+          "progress": {
+            "completed_nodes": 0,
+            "total_nodes": 2,
+            "phase": null,
+            "indeterminate": false
+          },
+          "cancel_requested": false,
+          "aggregate_version": 2,
+          "created_at_ms": 1798886391068,
+          "updated_at_ms": 1798886391083,
+          "terminal_reason": null
+        }
+      }
+    },
+    "job_after_ui": {
+      "state": "running",
+      "job_id": "job-5d3d68eb9b572977a44c15bb"
+    },
+    "05-project-after-ui-recycle": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-6",
+          "head_revision_number": 6,
+          "aggregate_version": 6,
+          "state": "active",
+          "metadata_version": 6,
+          "recycled_from_state": null,
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798886352175
+        }
+      }
+    },
+    "06-raw-project-state-while-busy": {
+      "args": [
+        "project",
+        "state",
+        "project-1798846800892",
+        "--state",
+        "recycled",
+        "--expected",
+        "6",
+        "--actor",
+        "local-user"
+      ],
+      "status": 1,
+      "stderr": "",
+      "parsed": {
+        "response": "error",
+        "content": {
+          "code": "project_busy",
+          "message": "project project-1798846800892 has active jobs or unknown remote operations",
+          "retryable": false,
+          "stage": "project.state"
+        }
+      }
+    },
+    "07-project-after-raw-busy": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-6",
+          "head_revision_number": 6,
+          "aggregate_version": 6,
+          "state": "active",
+          "metadata_version": 6,
+          "recycled_from_state": null,
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798886352175
+        }
+      }
+    },
+    "project_after_raw": {
+      "state": "active",
+      "head": "rev-fab782828b74-6",
+      "metadata_version": 6
+    },
+    "08-job-cancel": {
+      "args": [
+        "job",
+        "cancel",
+        "job-5d3d68eb9b572977a44c15bb"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "cancel",
+        "content": "requested"
+      }
+    },
+    "09-job-after-cancel": {
+      "args": [
+        "job",
+        "get",
+        "job-5d3d68eb9b572977a44c15bb"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job",
+        "content": {
+          "job_id": "job-5d3d68eb9b572977a44c15bb",
+          "plan_id": "plan-5bec540464bafa622ee46d52",
+          "plan_hash": "5bec540464bafa622ee46d5282df6b2076a308c1bb7d9dc525c716e1f810ee22",
+          "kind": "production",
+          "state": "cancelled",
+          "progress": {
+            "completed_nodes": 0,
+            "total_nodes": 2,
+            "phase": null,
+            "indeterminate": false
+          },
+          "cancel_requested": true,
+          "aggregate_version": 4,
+          "created_at_ms": 1798886391068,
+          "updated_at_ms": 1798886392694,
+          "terminal_reason": "cancelled"
+        }
+      }
+    },
+    "job_after_cancel": {
+      "state": "cancelled",
+      "job_id": "job-5d3d68eb9b572977a44c15bb"
+    },
+    "03-after-cancel-before-recycle": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "进行中"
+        },
+        {
+          "name": "T08 Empty Check",
+          "state": "进行中"
+        }
+      ],
+      "statuses": [
+        "项目操作失败"
+      ],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "true"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "false"
+        }
+      ]
+    },
+    "04-after-recycle-success": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "回收站"
+        },
+        {
+          "name": "T08 Empty Check",
+          "state": "进行中"
+        }
+      ],
+      "statuses": [
+        "项目已移入回收站"
+      ],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "true"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "false"
+        }
+      ]
+    },
+    "10-project-after-recycle": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-6",
+          "head_revision_number": 6,
+          "aggregate_version": 6,
+          "state": "recycled",
+          "metadata_version": 7,
+          "recycled_from_state": "active",
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798886394092
+        }
+      }
+    },
+    "05-recycle-filter": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "回收站"
+        }
+      ],
+      "statuses": [
+        "项目已移入回收站"
+      ],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "false"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "true"
+        }
+      ]
+    },
+    "06-after-restore": {
+      "project": null,
+      "cards": [],
+      "statuses": [
+        "暂无项目没有匹配的项目。可以清除搜索或筛选条件后再试。",
+        "项目已还原"
+      ],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "false"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "true"
+        }
+      ]
+    },
+    "07-all-after-restore": {
+      "project": null,
+      "cards": [
+        {
+          "name": "Desktop CDP Fixed",
+          "state": "进行中"
+        },
+        {
+          "name": "T08 Empty Check",
+          "state": "进行中"
+        }
+      ],
+      "statuses": [
+        "项目已还原"
+      ],
+      "filter": [
+        {
+          "text": "全部",
+          "pressed": "true"
+        },
+        {
+          "text": "进行中",
+          "pressed": "false"
+        },
+        {
+          "text": "已归档",
+          "pressed": "false"
+        },
+        {
+          "text": "回收站",
+          "pressed": "false"
+        }
+      ]
+    },
+    "11-project-final": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-6",
+          "head_revision_number": 6,
+          "aggregate_version": 6,
+          "state": "active",
+          "metadata_version": 8,
+          "recycled_from_state": null,
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798886396828
+        }
+      }
+    }
+  },
+  "errors": [],
+  "job_id": "job-5d3d68eb9b572977a44c15bb",
+  "metadata_version": 6,
+  "raw_busy": {
+    "status": 1,
+    "code": "project_busy",
+    "message": "project project-1798846800892 has active jobs or unknown remote operations"
+  },
+  "cancelled_job_state": "cancelled",
+  "final_project": {
+    "state": "active",
+    "head": "rev-fab782828b74-6",
+    "head_number": 6,
+    "metadata_version": 8
+  },
+  "summary": {
+    "job_id": "job-5d3d68eb9b572977a44c15bb",
+    "job_state_before_ui_attempt": "running",
+    "ui_failure_text": "项目操作失败",
+    "ui_generic_busy_message": true,
+    "raw_busy_code": "project_busy",
+    "raw_busy_message": "project project-1798846800892 has active jobs or unknown remote operations",
+    "job_state_after_ui_attempt": "running",
+    "job_terminal_after_cancel": "cancelled",
+    "recycle_after_cancel": true,
+    "restore_after_recycle": true,
+    "final_project_state": "active",
+    "final_head": "rev-fab782828b74-6"
+  }
+}

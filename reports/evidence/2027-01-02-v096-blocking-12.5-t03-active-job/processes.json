@@ -1,0 +1,21 @@
+﻿{
+    "date":  "2027-01-02",
+    "workspace":  "E:\\projects\\autov\\target\\desktop-cdp-t03active-ws",
+    "desktop":  [
+                    {
+                        "pid":  23228,
+                        "path":  "E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-desktop.exe"
+                    }
+                ],
+    "hosts":  [
+                  {
+                      "pid":  50432,
+                      "parent":  23228,
+                      "command_line":  "\"E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-core-host.exe\" --workspace E:\\projects\\autov\\target\\desktop-cdp-t03active-ws"
+                  }
+              ],
+    "workers":  [
+
+                ],
+    "cdp_port":  9339
+}

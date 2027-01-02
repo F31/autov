@@ -1,0 +1,33 @@
+{
+  "response": "project",
+  "content": {
+    "project_id": "project-1798846800892",
+    "workspace_id": "default",
+    "name": "Desktop CDP Fixed",
+    "goal": {
+      "title": "Desktop CDP Fixed",
+      "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+      "target_fps": {
+        "num": 30,
+        "den": 1
+      },
+      "target_width": 1920,
+      "target_height": 1080,
+      "target_duration": {
+        "ticks": 5000,
+        "timebase_num": 1,
+        "timebase_den": 1000
+      },
+      "audience": "开发者",
+      "style": "简洁技术解说"
+    },
+    "head_revision_id": "rev-fab782828b74-6",
+    "head_revision_number": 6,
+    "aggregate_version": 6,
+    "state": "recycled",
+    "metadata_version": 7,
+    "recycled_from_state": "active",
+    "created_at_ms": 1798846800892,
+    "updated_at_ms": 1798886394092
+  }
+}

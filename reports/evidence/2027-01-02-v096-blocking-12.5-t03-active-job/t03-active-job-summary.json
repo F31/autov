@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T03 active real render job blocks project recycle (real desktop + real Host)",
+  "status": "active-job real desktop path added; V096-T03 and 12.5 remain unchecked",
+  "access": "non-CUA WebView2 CDP on a real packaged Tauri desktop window",
+  "workspace": "target/desktop-cdp-t03active-ws (copy of the T08 workspace)",
+  "desktop_binary": "dist/autov-0.1.0-x86_64-pc-windows-msvc/bin/autov-desktop.exe",
+  "cdp_port": 9339,
+  "project": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "state_before": "active",
+    "state_after_recycle": "recycled",
+    "state_after_restore": "active",
+    "head_before": "rev-fab782828b74-6",
+    "head_after": "rev-fab782828b74-6",
+    "head_number": 6,
+    "scene_duration_seconds": 60,
+    "metadata_version_after": 8
+  },
+  "job": {
+    "job_id": "job-5d3d68eb9b572977a44c15bb",
+    "plan_id": "plan-5bec540464bafa622ee46d52",
+    "kind": "production",
+    "state_after_start": "queued",
+    "state_before_ui_recycle": "running",
+    "state_after_ui_recycle": "running",
+    "state_after_cancel_request": "cancelled",
+    "cancel_requested_after_cancel": true,
+    "progress_at_cancel": {"completed_nodes": 0, "total_nodes": 2},
+    "render_scope": "real production render of the 60s / 30fps scene; cancelled while running"
+  },
+  "observed_steps": [
+    {
+      "step": "baseline",
+      "desktop_project_list": ["Desktop CDP Fixed (进行中)", "T08 Empty Check (进行中)"],
+      "no_toast_or_error": true
+    },
+    {
+      "step": "prepare_long_job",
+      "detail": "CLI apply set scene duration to 60s at v6; real desktop opened the project list. Packaged CLI render --revision rev-fab782828b74-6 --fps 30 --no-wait started a real production job."
+    },
+    {
+      "step": "ui_recycle_attempt_while_job_active",
+      "ui_status": "项目操作失败",
+      "ui_card_state": "进行中",
+      "job_state_after_attempt": "running",
+      "project_state_after_attempt": "active"
+    },
+    {
+      "step": "raw_host_recycle_while_job_active",
+      "cli_exit_code": 1,
+      "error_code": "project_busy",
+      "error_stage": "project.state",
+      "error_message": "project project-1798846800892 has active jobs or unknown remote operations"
+    },
+    {
+      "step": "cancel_job",
+      "cancel_response": "requested",
+      "job_state_final": "cancelled",
+      "worker_processes_after_cancel": 0
+    },
+    {
+      "step": "ui_recycle_after_cancel",
+      "ui_status": "项目已移入回收站",
+      "ui_card_state": "回收站",
+      "host_project_state": "recycled"
+    },
+    {
+      "step": "restore_after_recycle",
+      "ui_status": "项目已还原",
+      "ui_card_state_after_all_filter": "进行中",
+      "host_project_state": "active",
+      "host_head": "rev-fab782828b74-6"
+    }
+  ],
+  "observations": [
+    "The recycle rejection is visible in the real desktop as the generic status '项目操作失败'; the specific Host reason project_busy is only visible through the raw Host/CLI call. This is recorded as a UX presentation gap, not fixed in this round.",
+    "The project card disappeared from the 回收站 filter after restore, as expected; clicking 全部 showed it active again."
+  ],
+  "boundaries": [
+    "The active-job path is now covered by real desktop + real Host evidence. The unknown remote-operation state was not injected and remains covered by the existing contract test.",
+    "Project-copy authorization non-inheritance and older offline migration/backup evidence were not re-run in this group; their existing separate reports remain the reference.",
+    "No CUA click/input trajectory, real Chinese IME, continuous desktop screen recording, or formal per-case blocking sign-off was produced.",
+    "V096-T03 and 12.5 remain unchecked."
+  ],
+  "evidence_files": [
+    "active-job-results.json",
+    "job-started-queued.json",
+    "job-running-before-ui-recycle.json",
+    "project-active-before-ui-recycle.json",
+    "job-running-after-ui-recycle.json",
+    "project-active-after-ui-recycle.json",
+    "host-project-busy.json",
+    "project-active-after-host-busy.json",
+    "job-cancel-requested.json",
+    "job-cancelled.json",
+    "project-recycled.json",
+    "project-restored-active-v6.json",
+    "processes.json",
+    "scene-duration-applied-v6.json",
+    "revision-v6-60s.json",
+    "duration-command.json",
+    "01-project-list-before.png",
+    "02-after-ui-recycle-rejected.png",
+    "03-after-cancel-before-recycle.png",
+    "04-after-recycle-success.png",
+    "05-recycle-filter.png",
+    "06-after-restore-filter.png",
+    "07-all-after-restore.png",
+    "active-job-recycle-test.mjs",
+    "open-project-list.mjs"
+  ]
+}
