@@ -1,0 +1,8 @@
+{
+  "response": "error",
+  "content": {
+    "code": "idempotency_conflict",
+    "message": "draft save request key was reused with different parameters",
+    "retryable": false
+  }
+}

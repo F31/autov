@@ -1,0 +1,16 @@
+{
+  "response": "commands_applied",
+  "content": {
+    "project_id": "project-1798846800892",
+    "revision_id": "rev-fab782828b74-6",
+    "revision_number": 6,
+    "parent_revision_id": "rev-fab782828b74-5",
+    "command_digest": "5a8001bc54cafb57ada75cd4cf6d37d694cb32c9f353d1978c6c8ecf1ea84756",
+    "changed_objects": [
+      {
+        "kind": "opacity",
+        "id": "layer-1798849840726-3"
+      }
+    ]
+  }
+}

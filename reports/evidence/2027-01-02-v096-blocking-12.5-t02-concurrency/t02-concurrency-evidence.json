@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T02 (partial real-desktop + multi-client Host evidence)",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e; HEAD a10cc24a is docs-only after that commit)",
+  "access": "non-CUA WebView2 CDP on the real packaged desktop window; real packaged CLI (autov.exe) against the same running Core Host as a second client; no CUA approval was requested or bypassed",
+  "workspace": "target/desktop-cdp-t02-ws (copied from the T08 test workspace: A v5 with draft seq1)",
+  "project": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "head_before": "rev-fab782828b74-5",
+    "head_after": "rev-fab782828b74-6"
+  },
+  "same_sequence_draft_conflict": {
+    "baseline": {
+      "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+      "draft_seq": 1,
+      "base_revision_id": "rev-fab782828b74-5",
+      "payload_text": "T08 V5 未采用草稿",
+      "desktop_loaded_value": "T08 V5 未采用草稿"
+    },
+    "cli_save": {
+      "command": "draft save --project <A> --kind script --target {\"kind\":\"project_root\"} --base rev-fab782828b74-5 --expected-seq 1 --payload {\"text\":\"T02 CLI 竞争稿\"} --key t02-cli-race-1 --actor local-user",
+      "exit_code": 0,
+      "response": "draft_saved",
+      "draft_seq": 2,
+      "saved_at_ms": 1798850173885,
+      "content_digest": "ec9700f124bfc452d3a4dcc52502465c3852af6f86d506a66475fa5d24a6b001",
+      "payload_text": "T02 CLI 竞争稿"
+    },
+    "desktop_save_attempt_with_stale_expected_seq": {
+      "input": "T02 桌面竞争稿",
+      "desktop_expected_seq_still": 1,
+      "result": "rejected as draft sequence conflict; input retained",
+      "ui_messages": [
+        "保存失败；输入内容仍保留在本机",
+        "检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。",
+        "刷新草稿"
+      ],
+      "textarea_value_after_conflict": "T02 桌面竞争稿",
+      "host_draft_after_conflict": {
+        "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+        "draft_seq": 2,
+        "payload_text": "T02 CLI 竞争稿",
+        "count": 1
+      },
+      "no_partial_or_duplicate_write": true,
+      "screenshot": "desktop-conflict-same-seq.png"
+    },
+    "recovery": {
+      "refresh_clicked": true,
+      "after_refresh_panel": "1 份草稿 / 序号 2 / 保存失败；输入内容仍保留在本机 (local text still 'T02 桌面竞争稿')",
+      "save_clicked": true,
+      "host_after_recovery": {
+        "draft_seq": 3,
+        "payload_text": "T02 桌面竞争稿",
+        "updated_at_ms": 1798850176940
+      },
+      "retrieved_after_switching_projects": {
+        "textarea_value": "T02 桌面竞争稿",
+        "panel": "序号 3 / 已保存 / 草稿已存本机·未采用"
+      },
+      "screenshot": "draft-retrieved-after-switch.png"
+    }
+  },
+  "same_key_idempotency": {
+    "retry_identical_save": {
+      "key": "t02-cli-race-1",
+      "payload": "T02 CLI 竞争稿",
+      "expected_seq": 1,
+      "exit_code": 0,
+      "response": "draft_saved",
+      "draft_seq": 2,
+      "saved_at_ms": 1798850173885,
+      "content_digest": "ec9700f124bfc452d3a4dcc52502465c3852af6f86d506a66475fa5d24a6b001",
+      "note": "identical receipt returned; no new sequence created"
+    },
+    "same_key_different_payload": {
+      "key": "t02-cli-race-1",
+      "payload": "T02 同键不同内容",
+      "exit_code": 1,
+      "code": "idempotency_conflict",
+      "message": "draft save request key was reused with different parameters",
+      "draft_after": { "draft_seq": 2, "payload_text": "T02 CLI 竞争稿" }
+    }
+  },
+  "stale_candidate_adoption": {
+    "desktop_candidate": {
+      "base_revision": "rev-fab782828b74-5",
+      "change": "set_layer_transform x 500 -> 600 on 你好，映序 🎬 (layer-1798846804905-3)",
+      "candidate_text": "目标：你好，映序 🎬 / 候选值 x 600 · y 0 / 影响 1 个对象 · 1 个场景 · 0 条警告",
+      "screenshot": "candidate-before-stale.png"
+    },
+    "external_head_advance": {
+      "via": "real packaged CLI apply against the same Host",
+      "base_revision": "rev-fab782828b74-5",
+      "commands": [{ "command": "set_layer_opacity", "scene_id": "scene-1798846801818-1", "layer_id": "layer-1798849840726-3", "opacity": 0.9 }],
+      "key": "t02-advance-v6",
+      "exit_code": 0,
+      "response": "commands_applied",
+      "revision_id": "rev-fab782828b74-6",
+      "revision_number": 6,
+      "parent_revision_id": "rev-fab782828b74-5",
+      "command_digest": "5a8001bc54cafb57ada75cd4cf6d37d694cb32c9f353d1978c6c8ecf1ea84756",
+      "changed_objects": [{ "kind": "opacity", "id": "layer-1798849840726-3" }]
+    },
+    "desktop_adopt_attempt": {
+      "clicked": "采用候选",
+      "ui_feedback": ["候选操作失败", "操作失败，请根据错误详情重试"],
+      "badge_still": "版本 v5",
+      "candidate_remained_unadopted": true,
+      "technical_detail_after_expand": "proposal base revision rev-fab782828b74-5 is not project head rev-fab782828b74-6",
+      "screenshots": ["stale-adopt-rejected.png", "stale-error-detail.png"]
+    },
+    "host_after_stale_attempt": {
+      "head_revision_id": "rev-fab782828b74-6",
+      "revision_number": 6,
+      "revision_v6_layers": [
+        { "id": "layer-1798846804905-3", "text": "你好，映序 🎬", "x": 500, "opacity": 1.0 },
+        { "id": "layer-1798849840726-3", "text": "T08 V4 专用标记", "x": 0, "opacity": 0.9 }
+      ],
+      "candidate_x600_not_applied": true,
+      "draft_kept": {
+        "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+        "draft_seq": 3,
+        "base_revision_id": "rev-fab782828b74-5",
+        "payload_text": "T02 桌面竞争稿"
+      }
+    },
+    "desktop_reload_after_external_head_change": {
+      "project_list_cache_note": "after switching to another project and back, the desktop still showed cached head v5 (X=500, draft seq3 correct) until the WebView was reloaded; the desktop does not auto-poll an external head change",
+      "after_webview_reload": {
+        "badge": "版本 v6",
+        "base_layer_x": 500,
+        "marker_layer_opacity": 0.9,
+        "draft_value": "T02 桌面竞争稿",
+        "draft_seq": 3,
+        "draft_note": "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。"
+      },
+      "screenshot": "reloaded-head-v6-draft.png"
+    }
+  },
+  "existing_automated_coverage_referenced": [
+    "apps/autov-app/tests/proposal_contract.rs: a_locked_target_preview_warns_and_adoption_returns_target_locked",
+    "apps/autov-app/tests/proposal_contract.rs: adoption_transaction_rolls_back_and_same_key_retry_succeeds",
+    "apps/autov-app/tests/proposal_contract.rs: v096_t02_adoption_receipt_loss_after_restart_replays_once_and_keeps_unconsumed_draft",
+    "apps/autov-app/tests/draft_contract.rs: draft_sequence_cas_idempotency_and_late_receipts_do_not_overwrite",
+    "apps/autov-app/tests/draft_contract.rs: storage_failure_rolls_back_draft_and_request_records",
+    "apps/autov-app/tests/project_revision_contract.rs: injected_idempotency_failure_rolls_back_revision_and_head"
+  ],
+  "not_covered_by_this_real_desktop_run": [
+    "The two-client race used the real desktop window plus a real CLI client against the same Host; two simultaneous OS desktop windows were not opened.",
+    "Target-lock conflict, transaction interruption via storage failure, and actual receipt loss after a client crash were not physically injected in this run; they are covered by the automated tests listed above.",
+    "Receipt loss was exercised as same-key replay without an actual dropped response/connection loss.",
+    "The desktop project-list cache is not auto-refreshed after an external CLI head advance; a WebView reload was needed to show head v6. Stale adoption was still rejected by the Host.",
+    "No CUA click/input trajectory, real Chinese IME, continuous desktop recording, or formal blocking signoff."
+  ],
+  "evidence": [
+    "t02-concurrency-evidence.json",
+    "desktop-conflict-same-seq.png",
+    "draft-retrieved-after-switch.png",
+    "candidate-before-stale.png",
+    "stale-adopt-rejected.png",
+    "stale-error-detail.png",
+    "reopened-cached-v5.png",
+    "reloaded-head-v6-draft.png",
+    "host-drafts-baseline-seq1.json",
+    "host-cli-save-seq2.json",
+    "host-drafts-after-conflict.json",
+    "host-same-key-retry-same-receipt.json",
+    "host-same-key-diff-conflict.json",
+    "host-drafts-after-retries.json",
+    "host-drafts-after-recovery.json",
+    "commands-advance-v6.json",
+    "host-apply-advance-v6.json",
+    "host-project-head-v6.json",
+    "host-revision-v6.json",
+    "host-drafts-after-stale.json"
+  ]
+}

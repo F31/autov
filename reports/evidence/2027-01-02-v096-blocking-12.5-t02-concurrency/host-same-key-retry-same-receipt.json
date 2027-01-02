@@ -1,0 +1,19 @@
+{
+  "response": "draft_saved",
+  "content": {
+    "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "actor_id": "local-user",
+    "kind": "script",
+    "target": {
+      "kind": "project_root"
+    },
+    "base_revision_id": "rev-fab782828b74-5",
+    "draft_seq": 2,
+    "schema_version": 1,
+    "saved_at_ms": 1798850173885,
+    "stale": false,
+    "content_digest": "ec9700f124bfc452d3a4dcc52502465c3852af6f86d506a66475fa5d24a6b001"
+  }
+}
