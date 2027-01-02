@@ -1,0 +1,23 @@
+{
+  "response": "jobs",
+  "content": [
+    {
+      "job_id": "job-7c93dc67bf47c4ccb57a9853",
+      "plan_id": "plan-9be4b9f74b63f5fb3ae793a8",
+      "plan_hash": "9be4b9f74b63f5fb3ae793a84921f78be654d649497c135ed348748a61420ef3",
+      "kind": "operation",
+      "state": "succeeded",
+      "progress": {
+        "completed_nodes": 1,
+        "total_nodes": 1,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 5,
+      "created_at_ms": 1798848808098,
+      "updated_at_ms": 1798848808274,
+      "terminal_reason": "completed"
+    }
+  ]
+}

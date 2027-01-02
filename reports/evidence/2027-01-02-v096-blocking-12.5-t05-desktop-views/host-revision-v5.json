@@ -1,0 +1,125 @@
+{
+  "response": "revision",
+  "content": {
+    "revision_id": "rev-fab782828b74-5",
+    "project_id": "project-1798846800892",
+    "revision_number": 5,
+    "parent_revision_id": "rev-fab782828b74-4",
+    "composition": {
+      "schema_version": 11,
+      "canvas": {
+        "width": 1920,
+        "height": 1080,
+        "background": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 255
+        }
+      },
+      "scenes": [
+        {
+          "id": "scene-1798846801818-1",
+          "duration": {
+            "kind": "fixed",
+            "duration": {
+              "ticks": 5,
+              "timebase_num": 1,
+              "timebase_den": 1
+            }
+          },
+          "layers": [
+            {
+              "id": "layer-1798846804905-3",
+              "parent": null,
+              "transform": {
+                "x": 120.0,
+                "y": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0,
+                "rotation_deg": 0.0
+              },
+              "opacity": 1.0,
+              "content": {
+                "kind": "text",
+                "text": "你好，映序 🎬",
+                "font_family": "Microsoft YaHei",
+                "font_fallbacks": [
+                  "Segoe UI Emoji",
+                  "Segoe UI Symbol"
+                ],
+                "font_size": 42.0,
+                "color": {
+                  "r": 237,
+                  "g": 240,
+                  "b": 246,
+                  "a": 255
+                },
+                "max_width": null,
+                "line_height": null
+              },
+              "clip_rect": null,
+              "overlay_role": null,
+              "overlay_target": null
+            },
+            {
+              "id": "layer-1798848273637-3",
+              "parent": null,
+              "transform": {
+                "x": 0.0,
+                "y": 0.0,
+                "scale_x": 1.0,
+                "scale_y": 1.0,
+                "rotation_deg": 0.0
+              },
+              "opacity": 1.0,
+              "content": {
+                "kind": "text",
+                "text": "T05 第二层",
+                "font_family": "Microsoft YaHei",
+                "font_fallbacks": [
+                  "Segoe UI Emoji",
+                  "Segoe UI Symbol"
+                ],
+                "font_size": 42.0,
+                "color": {
+                  "r": 237,
+                  "g": 240,
+                  "b": 246,
+                  "a": 255
+                },
+                "max_width": null,
+                "line_height": null
+              },
+              "clip_rect": null,
+              "overlay_role": null,
+              "overlay_target": null
+            }
+          ],
+          "animations": []
+        }
+      ],
+      "primary_scene_track": {
+        "id": "primary-scene-track",
+        "muted": false,
+        "locked": false,
+        "placement": {
+          "mode": "sequential",
+          "ordered_refs": [
+            "scene-1798846801818-1"
+          ],
+          "constraints": []
+        }
+      },
+      "tracks": [],
+      "components": [],
+      "manual_locks": [],
+      "cue_bindings": []
+    },
+    "adopted_artifacts": [],
+    "command_digest": "dee3af1bcb1b9bfee52c9c0b152c618536feb1bebbac6ae74cedeb9f1905093f",
+    "idempotency_key": "workbench-adopt-1798848294917-6",
+    "created_at_ms": 1798848294922,
+    "actor": "local-user"
+  }
+}

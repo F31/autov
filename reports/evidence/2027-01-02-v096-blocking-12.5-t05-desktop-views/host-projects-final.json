@@ -1,0 +1,99 @@
+{
+  "response": "project_cards",
+  "content": [
+    {
+      "project": {
+        "project_id": "project-1798846800892",
+        "workspace_id": "default",
+        "name": "Desktop CDP Fixed",
+        "goal": {
+          "title": "Desktop CDP Fixed",
+          "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+          "target_fps": {
+            "num": 30,
+            "den": 1
+          },
+          "target_width": 3840,
+          "target_height": 2160,
+          "target_duration": {
+            "ticks": 5000,
+            "timebase_num": 1,
+            "timebase_den": 1000
+          },
+          "audience": "开发者",
+          "style": "简洁技术解说"
+        },
+        "head_revision_id": "rev-fab782828b74-8",
+        "head_revision_number": 8,
+        "aggregate_version": 8,
+        "state": "active",
+        "metadata_version": 3,
+        "recycled_from_state": null,
+        "created_at_ms": 1798846800892,
+        "updated_at_ms": 1798848829207
+      },
+      "draft_summary": null,
+      "resume_position": {
+        "workspace_id": "default",
+        "project_id": "project-1798846800892",
+        "actor_id": "local-user",
+        "revision_id": "rev-fab782828b74-8",
+        "view": "animation",
+        "selection": {
+          "kind": "object",
+          "scene_id": "scene-1798846801818-1",
+          "object_id": "layer-1798848273637-3"
+        },
+        "playhead": {
+          "ticks": 0,
+          "timebase_num": 1,
+          "timebase_den": 1000
+        },
+        "schema_version": 1,
+        "updated_at_ms": 1798848829288
+      },
+      "writable": true
+    },
+    {
+      "project": {
+        "project_id": "project-1798848617736",
+        "workspace_id": "default",
+        "name": "T05 Switch B",
+        "goal": {
+          "title": "T05 Switch B",
+          "description": null,
+          "target_fps": null,
+          "target_width": null,
+          "target_height": null
+        },
+        "head_revision_id": "rev-0346eff5112d-3",
+        "head_revision_number": 3,
+        "aggregate_version": 3,
+        "state": "active",
+        "metadata_version": 1,
+        "recycled_from_state": null,
+        "created_at_ms": 1798848617736,
+        "updated_at_ms": 1798848808056
+      },
+      "draft_summary": null,
+      "resume_position": {
+        "workspace_id": "default",
+        "project_id": "project-1798848617736",
+        "actor_id": "local-user",
+        "revision_id": "rev-0346eff5112d-3",
+        "view": "animation",
+        "selection": {
+          "kind": "project_root"
+        },
+        "playhead": {
+          "ticks": 0,
+          "timebase_num": 1,
+          "timebase_den": 1000
+        },
+        "schema_version": 1,
+        "updated_at_ms": 1798848811820
+      },
+      "writable": true
+    }
+  ]
+}

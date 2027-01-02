@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T05",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e; HEAD fd1b3ed3 is docs-only after that commit)",
+  "access": "non-CUA WebView2 CDP on the real packaged desktop window; real clicks/inputs through the WebView DOM, real host_request bridge and real Core Host; no CUA approval was requested or bypassed",
+  "project_a": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "revision_before_test": "rev-fab782828b74-3",
+    "revision_after_adding_second_layer": "rev-fab782828b74-4",
+    "final_revision": "rev-fab782828b74-8",
+    "final_revision_number": 8,
+    "final_layers": [
+      { "id": "layer-1798848273637-3", "text": "T05 第二层", "x": 24 }
+    ]
+  },
+  "project_b": {
+    "project_id": "project-1798848617736",
+    "name": "T05 Switch B",
+    "created_via": "real desktop projects page form",
+    "final_revision": "rev-0346eff5112d-3",
+    "final_revision_number": 3,
+    "final_layers": [
+      { "text": "B 场景文字" }
+    ],
+    "own_preview_frame_src": "http://autov-media.localhost/c96ac80aaf573279c86ef6b1fc8e60cc4bf33472afef5580d5d4586fa38be9a2"
+  },
+  "property_target_binding": {
+    "selected_layer": "你好，映序 🎬 (layer-1798846804905-3)",
+    "layer_x_before": 0,
+    "candidate_change": "set_layer_transform x 0 -> 120",
+    "candidate_drawer_target": "你好，映序 🎬",
+    "selection_at_adoption": "T05 第二层 (layer-1798848273637-3), switched after closing the candidate drawer",
+    "candidate_reopened_before_adoption": true,
+    "revision_after": "rev-fab782828b74-5",
+    "host_revision_v5_layers": [
+      { "id": "layer-1798846804905-3", "text": "你好，映序 🎬", "x": 120 },
+      { "id": "layer-1798848273637-3", "text": "T05 第二层", "x": 0 }
+    ],
+    "conclusion": "the transform was applied only to the original target layer; the currently selected other layer was unchanged",
+    "screenshots": ["transform-candidate-target.png", "transform-adopted-v5.png", "property-target-layer1-x120.png"]
+  },
+  "target_deletion": {
+    "selected_layer": "你好，映序 🎬",
+    "candidate_command": "remove_layer",
+    "candidate_target": "你好，映序 🎬",
+    "pending_state": {
+      "revision": "rev-fab782828b74-5",
+      "layers": 2,
+      "layer_kept_before_adoption": true
+    },
+    "after_adoption": {
+      "revision": "rev-fab782828b74-6",
+      "remaining_layers": [
+        { "id": "layer-1798848273637-3", "text": "T05 第二层", "x": 0 }
+      ],
+      "structure": "1 个图层",
+      "inspector_fallback": "场景时长",
+      "feedback_toast": "原选中的目标已失效，已回到可用镜头，请重新选择。",
+      "preview_frame_before": "55bbdd9a47e11f3811ce6dd827968ceb41d6f621eb5aeb4f6b94172b8ac7994d",
+      "preview_frame_after": "2daacd2279db4dfd19feaac7d4c771fef820e4ae8e8067f8e3bfc9286c3c4dc7",
+      "preview_frame_changed": true
+    },
+    "screenshots": ["before-delete-preview.png", "delete-layer-candidate.png", "after-delete-v6-fallback.png"]
+  },
+  "candidate_cancel_rollback": {
+    "selected_layer": "T05 第二层",
+    "candidate_command": "remove_layer",
+    "candidate_target": "T05 第二层",
+    "cancel_action": "取消候选",
+    "feedback": "候选已取消，草稿保留",
+    "candidate_panel_after": "当前没有待采用的修改",
+    "revision_before_and_after": "rev-fab782828b74-6",
+    "layer_kept": true,
+    "preview_frame_unchanged": "2daacd2279db4dfd19feaac7d4c771fef820e4ae8e8067f8e3bfc9286c3c4dc7",
+    "screenshot": "delete-candidate-cancelled.png"
+  },
+  "four_view_navigation_after_deletion": {
+    "sequence": ["创作方案", "脚本分镜", "动画编辑", "时间轴", "创作方案", "脚本分镜", "动画编辑"],
+    "revision_on_every_step": "rev-fab782828b74-6",
+    "error_text_observed": false,
+    "final_structure": "1 个图层 (T05 第二层)",
+    "screenshot": "four-view-after-delete.png"
+  },
+  "focus_stability": {
+    "view": "动画编辑 / 草稿 tab",
+    "focused_control": "textarea[aria-label=草稿内容]",
+    "playback_started_via": "programmatic button click (real playback interval, no synthetic focus move)",
+    "time_before": "00:00.0 / 00:05.0",
+    "time_during": "00:01.5 / 00:05.0",
+    "pause_button_present": true,
+    "active_element_during_ticks": "TEXTAREA 草稿内容",
+    "active_element_after_pause": "TEXTAREA 草稿内容",
+    "screenshot": "focus-during-playback.png"
+  },
+  "late_preview_after_project_switch": {
+    "race_1": {
+      "candidate": "set_layer_transform x 12 -> 24 on T05 第二层 (adopted as v7: x=12)",
+      "loading_observed_ms_after_adopt": 73,
+      "badge_when_loading": "版本 v7",
+      "switch_ms_after_adopt": 74,
+      "switch_action_duration_ms": 3,
+      "project_b_state": "v1, opened in 创作方案 view",
+      "b_samples": 233,
+      "b_observation_seconds": 18,
+      "b_leak_violations": 0,
+      "host_preview_job": {
+        "job_id": "job-800ff411f9c1fed3fd5ad155",
+        "kind": "operation",
+        "state": "cancelled",
+        "cancel_requested": true,
+        "terminal_reason": "cancelled",
+        "created_at_ms": 1798848649156,
+        "updated_at_ms": 1798848649207
+      },
+      "screenshots": ["race1-project-b-no-leak.png", "race1-b-no-scene.png"]
+    },
+    "race_2": {
+      "candidate": "set_layer_transform x 12 -> 24 on T05 第二层 (adopted as v8: x=24)",
+      "project_b_prepared_with": "one real scene (v2) and one real text layer B 场景文字 (v3); B resumed in 动画编辑 with its own real preview",
+      "loading_observed_ms_after_adopt": 91,
+      "badge_when_loading": "版本 v8",
+      "switch_ms_after_adopt": 91,
+      "switch_action_duration_ms": 3,
+      "b_samples": 238,
+      "b_transition_samples_before_active": 1,
+      "b_observation_seconds": 18,
+      "b_own_real_frame_displayed": true,
+      "b_own_frame_src": "http://autov-media.localhost/c96ac80aaf573279c86ef6b1fc8e60cc4bf33472afef5580d5d4586fa38be9a2",
+      "b_foreign_frame_srcs": 0,
+      "b_old_layer_or_project_name_leaks": 0,
+      "b_final_revision": "rev-0346eff5112d-3 (v3)",
+      "host_preview_job": {
+        "job_id": "job-89cd39bb3330192b060ce03e",
+        "kind": "operation",
+        "state": "cancelled",
+        "cancel_requested": true,
+        "terminal_reason": "cancelled",
+        "created_at_ms": 1798848829275,
+        "updated_at_ms": 1798848829293
+      },
+      "b_own_preview_job": {
+        "job_id": "job-7c93dc67bf47c4ccb57a9853",
+        "state": "succeeded",
+        "terminal_reason": "completed",
+        "created_at_ms": 1798848808098,
+        "updated_at_ms": 1798848808274
+      },
+      "screenshots": ["race2-b-own-frame.png"]
+    },
+    "return_to_a": {
+      "revision": "rev-fab782828b74-8",
+      "layer_x": 24,
+      "fresh_preview_frame_src": "http://autov-media.localhost/3c4bfb0670c7564aaab632f5c1ff724c42d568d54863352b3dac921441213f12",
+      "fresh_preview_status": "真实渲染帧 · 镜头起始",
+      "screenshot": "race2-a-v8-after-return.png"
+    },
+    "host_return_to_a_preview_job": {
+      "job_id": "job-1d6538e9544f986bddfe37ec",
+      "state": "succeeded",
+      "created_at_ms": 1798848692348,
+      "updated_at_ms": 1798848692581
+    },
+    "preview_frame_progression": {
+      "v4_after_second_layer": "8d32a994bf0e0d2f4f1f42ea08406655fbeba80d4f77f72e305af3ea7bf2303b",
+      "v5_after_transform_adopt": "55bbdd9a47e11f3811ce6dd827968ceb41d6f621eb5aeb4f6b94172b8ac7994d",
+      "v6_after_delete_adopt": "2daacd2279db4dfd19feaac7d4c771fef820e4ae8e8067f8e3bfc9286c3c4dc7",
+      "v7_after_return_from_race1": "131ed740ecb51a2a7544b3df4efe0487d0ad5b7fca77bcb011fe152d3632c877",
+      "v8_after_return_from_race2": "3c4bfb0670c7564aaab632f5c1ff724c42d568d54863352b3dac921441213f12"
+    }
+  },
+  "video_goal_note": {
+    "observed": "video goal target_width/target_height were saved as 3840x2160 through the real brief form, while composition.canvas in revisions v5-v8 remained 1920x1080",
+    "interpretation": "the workbench stage/preview uses revision composition.canvas (app.mjs canvasSpec = revision.composition.canvas); goal target size is separate project metadata, so this is by design and not reported as a defect",
+    "preview_job_durations_observed_ms": [254, 188, 178, 233, 176, 51, 18]
+  },
+  "not_covered_by_this_real_desktop_run": [
+    "CUA click/input trajectory, real Chinese IME, continuous desktop recording, or formal blocking signoff.",
+    "The two late-preview races used fast scripted same-tick project switching (3ms DOM action) to catch the ~180-250ms real preview window; no human-timed or network-slow race was exercised.",
+    "Preview timeout/retry/media-error fallback paths were not exercised.",
+    "No production export/MP4 was produced in this T05 run; export binding and local render were covered in separate evidence."
+  ],
+  "evidence": [
+    "t05-desktop-views-evidence.json",
+    "two-layers-real-preview.png",
+    "transform-candidate-target.png",
+    "transform-adopted-v5.png",
+    "property-target-layer1-x120.png",
+    "before-delete-preview.png",
+    "delete-layer-candidate.png",
+    "after-delete-v6-fallback.png",
+    "four-view-after-delete.png",
+    "delete-candidate-cancelled.png",
+    "video-goal-4k-saved.png",
+    "race1-project-b-no-leak.png",
+    "race1-b-no-scene.png",
+    "b-v3-own-preview.png",
+    "race2-b-own-frame.png",
+    "race2-a-v8-after-return.png",
+    "focus-during-playback.png",
+    "host-jobs-a-before-race.json",
+    "host-jobs-a-after-race1.json",
+    "host-jobs-a-after-race2.json",
+    "host-jobs-b.json",
+    "host-projects-final.json",
+    "host-project-a-final.json",
+    "host-project-b-final.json",
+    "host-revision-v5.json",
+    "host-revision-v6.json",
+    "host-revision-v7.json",
+    "host-revision-v8.json"
+  ]
+}

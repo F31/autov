@@ -1,0 +1,23 @@
+{
+  "response": "project",
+  "content": {
+    "project_id": "project-1798848617736",
+    "workspace_id": "default",
+    "name": "T05 Switch B",
+    "goal": {
+      "title": "T05 Switch B",
+      "description": null,
+      "target_fps": null,
+      "target_width": null,
+      "target_height": null
+    },
+    "head_revision_id": "rev-0346eff5112d-3",
+    "head_revision_number": 3,
+    "aggregate_version": 3,
+    "state": "active",
+    "metadata_version": 1,
+    "recycled_from_state": null,
+    "created_at_ms": 1798848617736,
+    "updated_at_ms": 1798848808056
+  }
+}
