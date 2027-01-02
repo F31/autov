@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T01 (partial real-desktop coverage)",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e; HEAD 36d85fcb is docs-only after that commit)",
+  "access": "non-CUA WebView2 CDP on the real packaged desktop window; real clicks/inputs through the WebView DOM, real host_request bridge and real Core Host; no CUA approval was requested or bypassed",
+  "workspace": "target/desktop-cdp-t01-ws (copied from the T05 test workspace; A v8 and B v3)",
+  "profile": "target/desktop-cdp-t01-profile (kept across restarts)",
+  "project_a": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "revision": "rev-fab782828b74-8",
+    "revision_number": 8,
+    "metadata_version": 4,
+    "state": "active"
+  },
+  "project_b": {
+    "project_id": "project-1798848617736",
+    "name": "T05 Switch B",
+    "revision": "rev-0346eff5112d-3",
+    "revision_number": 3
+  },
+  "goal_input_and_receipt": {
+    "entered_via_real_brief_form": {
+      "目标描述": "T01 中文目标：单电源校准说明（半成品，温度 25℃，待补参数）",
+      "受众": "研发团队（中文）",
+      "风格": "",
+      "目标时长（秒）": "",
+      "帧率": "24",
+      "画布宽": "3840",
+      "画布高": "2160"
+    },
+    "save_clicked": "保存视频目标",
+    "receipt_shown": "视频目标已保存",
+    "failure_text_shown": false,
+    "badge_after_save": "版本 v8",
+    "host_goal_after_save": {
+      "title": "Desktop CDP Fixed",
+      "description": "T01 中文目标：单电源校准说明（半成品，温度 25℃，待补参数）",
+      "target_fps": { "num": 24, "den": 1 },
+      "target_width": 3840,
+      "target_height": 2160,
+      "audience": "研发团队（中文）",
+      "style": "absent (empty)",
+      "target_duration": "absent (empty)"
+    },
+    "screenshot": "brief-saved-receipt.png"
+  },
+  "position_and_switch": {
+    "a_position_before_switch": {
+      "view": "动画编辑",
+      "selected_layer": "T05 第二层 (layer-1798848273637-3)",
+      "playhead": "00:02.0 / 00:05.0",
+      "badge": "版本 v8"
+    },
+    "switched_to": "T05 Switch B through real projects page",
+    "b_state_before_restart": {
+      "badge": "版本 v3",
+      "view": "创作方案",
+      "goal_title": "T05 Switch B",
+      "goal_description": "未设置"
+    },
+    "screenshots": ["a-position-before-switch.png", "b-active-before-restart.png"]
+  },
+  "restart_after_receipt": {
+    "kill": "forced Stop-Process on desktop/host/worker tree (pids 7820,17288,18784); not a graceful close",
+    "relaunch": "same workspace and same profile; new desktop pid 9512",
+    "initial_after_restart": "desktop reopened last project B (T05 Switch B), v3, 创作方案",
+    "open_a_after_restart": {
+      "badge": "版本 v8",
+      "view": "动画编辑 (restored)",
+      "selected_layer": "T05 第二层 (restored; inspector 图层：T05 第二层 / 变换 x 24 …)",
+      "playhead": "00:02.0 / 00:05.0 (restored)",
+      "goal_fields_after_clicking_创作方案": {
+        "目标描述": "T01 中文目标：单电源校准说明（半成品，温度 25℃，待补参数）",
+        "受众": "研发团队（中文）",
+        "风格": "",
+        "帧率": "24",
+        "目标时长（秒）": "",
+        "画布宽": "3840",
+        "画布高": "2160"
+      }
+    },
+    "open_b_after_restart": {
+      "badge": "版本 v3",
+      "view": "创作方案",
+      "a_goal_description_present": false,
+      "a_audience_present": false,
+      "b_title_present": true
+    },
+    "screenshots": ["a-restored-position-after-restart.png", "a-restored-goal-after-restart.png", "b-after-restart-no-leak.png"]
+  },
+  "unsaved_input_then_kill": {
+    "action": "in project A 创作方案, set 目标描述 to 'T01 未保存断电输入（不应恢复为已提交）' and did not click 保存视频目标",
+    "state_before_kill": {
+      "description_field": "T01 未保存断电输入（不应恢复为已提交）",
+      "saved_receipt_present": false,
+      "badge": "版本 v8"
+    },
+    "kill": "forced Stop-Process on desktop/host tree immediately after the unsaved input (pids 9512,16240)",
+    "relaunch": "same workspace and same profile; new desktop pid 38396",
+    "initial_after_restart": "desktop reopened A (Desktop CDP Fixed), v8, 创作方案",
+    "restored_goal_fields": {
+      "目标描述": "T01 中文目标：单电源校准说明（半成品，温度 25℃，待补参数）",
+      "受众": "研发团队（中文）",
+      "风格": "",
+      "帧率": "24",
+      "目标时长（秒）": "",
+      "画布宽": "3840",
+      "画布高": "2160"
+    },
+    "unsaved_value_present_after_restart": false,
+    "host_project_after_restart": {
+      "head_revision_id": "rev-fab782828b74-8",
+      "head_revision_number": 8,
+      "metadata_version": 4,
+      "goal_description": "T01 中文目标：单电源校准说明（半成品，温度 25℃，待补参数）"
+    },
+    "screenshots": ["unsaved-input-before-kill.png", "after-kill-committed-only.png"]
+  },
+  "host_resume_final": {
+    "note": "captured after the post-restart verification had clicked 创作方案 on A, so the stored A view is now brief; the restored 动画编辑 view/selection/playhead was observed and captured immediately after the first restart before this view change",
+    "a": {
+      "view": "brief",
+      "selection": { "kind": "object", "scene_id": "scene-1798846801818-1", "object_id": "layer-1798848273637-3" },
+      "playhead": { "ticks": 2000, "timebase_num": 1, "timebase_den": 1000 },
+      "revision_id": "rev-fab782828b74-8"
+    },
+    "b": {
+      "view": "brief",
+      "selection": { "kind": "project_root" },
+      "playhead": { "ticks": 0, "timebase_num": 1, "timebase_den": 1000 },
+      "revision_id": "rev-0346eff5112d-3"
+    }
+  },
+  "drafts": "CLI draft list for A returned [] — this T01 run used the goal form (explicit save) and did not create drafts",
+  "not_covered_by_this_real_desktop_run": [
+    "Disk-full/storage-failure feedback with input retention was not injected in the real desktop: no safe controllable way to fill or read-only-quota the local volume/DB in this environment was used. The existing workbench unit test 'drafts controller classifies concurrent draft conflict and storage failure without dropping input' covers the {code:'io'} -> drafts.errorStorage mapping and input retention at controller level.",
+    "The power-loss wording was simulated by forced process-tree kill + relaunch, not an actual OS power cut or disk failure.",
+    "No CUA click/input trajectory, real Chinese IME composition, continuous desktop recording, or formal blocking signoff."
+  ],
+  "evidence": [
+    "t01-input-restart-evidence.json",
+    "brief-saved-receipt.png",
+    "a-position-before-switch.png",
+    "b-active-before-restart.png",
+    "a-restored-position-after-restart.png",
+    "a-restored-goal-after-restart.png",
+    "b-after-restart-no-leak.png",
+    "unsaved-input-before-kill.png",
+    "after-kill-committed-only.png",
+    "host-project-a-after-goal-save.json",
+    "host-projects-start.json",
+    "host-project-a-final.json",
+    "host-resume-a-final.json",
+    "host-resume-b-final.json",
+    "host-drafts-a-final.json"
+  ]
+}

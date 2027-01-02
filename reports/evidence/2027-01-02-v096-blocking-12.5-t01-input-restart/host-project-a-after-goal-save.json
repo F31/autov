@@ -1,0 +1,27 @@
+{
+  "response": "project",
+  "content": {
+    "project_id": "project-1798846800892",
+    "workspace_id": "default",
+    "name": "Desktop CDP Fixed",
+    "goal": {
+      "title": "Desktop CDP Fixed",
+      "description": "T01 中文目标：单电源校准说明（半成品，温度 25℃，待补参数）",
+      "target_fps": {
+        "num": 24,
+        "den": 1
+      },
+      "target_width": 3840,
+      "target_height": 2160,
+      "audience": "研发团队（中文）"
+    },
+    "head_revision_id": "rev-fab782828b74-8",
+    "head_revision_number": 8,
+    "aggregate_version": 8,
+    "state": "active",
+    "metadata_version": 4,
+    "recycled_from_state": null,
+    "created_at_ms": 1798846800892,
+    "updated_at_ms": 1798849522716
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "response": "resume_position",
+  "content": {
+    "workspace_id": "default",
+    "project_id": "project-1798848617736",
+    "actor_id": "local-user",
+    "revision_id": "rev-0346eff5112d-3",
+    "view": "brief",
+    "selection": {
+      "kind": "project_root"
+    },
+    "playhead": {
+      "ticks": 0,
+      "timebase_num": 1,
+      "timebase_den": 1000
+    },
+    "schema_version": 1,
+    "updated_at_ms": 1798849596062
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "response": "resume_position",
+  "content": {
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "actor_id": "local-user",
+    "revision_id": "rev-fab782828b74-8",
+    "view": "brief",
+    "selection": {
+      "kind": "object",
+      "scene_id": "scene-1798846801818-1",
+      "object_id": "layer-1798848273637-3"
+    },
+    "playhead": {
+      "ticks": 2000,
+      "timebase_num": 1,
+      "timebase_den": 1000
+    },
+    "schema_version": 1,
+    "updated_at_ms": 1798849622603
+  }
+}
