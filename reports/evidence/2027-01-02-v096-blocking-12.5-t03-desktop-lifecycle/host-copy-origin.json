@@ -1,0 +1,11 @@
+{
+  "response": "project_origin",
+  "content": {
+    "project_id": "project-copy-2b71f313c850e23fbbb7722a",
+    "source_project_id": "project-1798846800892",
+    "source_revision_id": "rev-fab782828b74-3",
+    "source_kind": "named_version",
+    "source_named_version_id": "version-8fadfcffa75592a73ebdc61d",
+    "created_at_ms": 1798847957645
+  }
+}

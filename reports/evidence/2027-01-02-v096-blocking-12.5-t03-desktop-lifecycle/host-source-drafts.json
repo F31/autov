@@ -1,0 +1,23 @@
+{
+  "response": "editing_drafts",
+  "content": [
+    {
+      "draft_id": "draft-6819daef3221596d3c3f8d51",
+      "workspace_id": "default",
+      "project_id": "project-1798846800892",
+      "actor_id": "local-user",
+      "kind": "script",
+      "target": {
+        "kind": "project_root"
+      },
+      "base_revision_id": "rev-fab782828b74-4",
+      "draft_seq": 2,
+      "schema_version": 1,
+      "payload": {
+        "text": "T03 归档只读尝试"
+      },
+      "asset_refs": [],
+      "updated_at_ms": 1798848038199
+    }
+  ]
+}

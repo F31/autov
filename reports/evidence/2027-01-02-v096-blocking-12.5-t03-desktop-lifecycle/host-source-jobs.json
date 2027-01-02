@@ -1,0 +1,59 @@
+{
+  "response": "jobs",
+  "content": [
+    {
+      "job_id": "job-bd3a7d4cbde79b393cd072df",
+      "plan_id": "plan-c975774f448357553cd507ce",
+      "plan_hash": "c975774f448357553cd507ce10cd4d0ccba37d37e946d7507ca60274897ace95",
+      "kind": "operation",
+      "state": "succeeded",
+      "progress": {
+        "completed_nodes": 1,
+        "total_nodes": 1,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 5,
+      "created_at_ms": 1798846806633,
+      "updated_at_ms": 1798846808825,
+      "terminal_reason": "completed"
+    },
+    {
+      "job_id": "job-22dfd8096a9c48580b31206d",
+      "plan_id": "plan-eff9275434145458328ecb97",
+      "plan_hash": "eff9275434145458328ecb9779a2bbd07c7f15b37a4809c2a8261b9e30e2968f",
+      "kind": "production",
+      "state": "succeeded",
+      "progress": {
+        "completed_nodes": 2,
+        "total_nodes": 2,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 6,
+      "created_at_ms": 1798846882121,
+      "updated_at_ms": 1798846892392,
+      "terminal_reason": "completed"
+    },
+    {
+      "job_id": "job-a5fdf4d1ea322ab1997f10db",
+      "plan_id": "plan-e61e15c8e51f6c9a1d0c726a",
+      "plan_hash": "e61e15c8e51f6c9a1d0c726ac04a68b10c3a800ad48a9f812d65517802e11920",
+      "kind": "operation",
+      "state": "succeeded",
+      "progress": {
+        "completed_nodes": 1,
+        "total_nodes": 1,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 5,
+      "created_at_ms": 1798847932377,
+      "updated_at_ms": 1798847932626,
+      "terminal_reason": "completed"
+    }
+  ]
+}

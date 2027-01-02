@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T03",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e; HEAD 8ded96cb is docs-only after that commit)",
+  "workspace": "target/desktop-cdp-t03-ws",
+  "access": "non-CUA WebView2 CDP on the real packaged desktop window; real clicks/inputs through the WebView DOM and real Host requests; no CUA approval was requested or bypassed",
+  "source_project": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "revision_before_test": "rev-fab782828b74-3",
+    "revision_number_before_test": 3,
+    "revision_after_test": "rev-fab782828b74-4",
+    "revision_number_after_test": 4,
+    "state_after_test": "active"
+  },
+  "named_version": {
+    "version_id": "version-8fadfcffa75592a73ebdc61d",
+    "revision_id": "rev-fab782828b74-3",
+    "label": "T03-named-v3",
+    "created_at_ms": 1798847913937,
+    "saved_via": "real project menu input + 保存命名版本 button; UI showed 已保存命名版本",
+    "screenshot": "named-version-saved.png"
+  },
+  "continued_edit_after_naming": {
+    "method": "real animation inspector: add text layer 'T03 改稿' -> candidate drawer -> 采用候选",
+    "revision_after": "rev-fab782828b74-4",
+    "head_revision_number": 4,
+    "layers": ["你好，映序 🎬", "T03 改稿"],
+    "screenshot": "continued-edit-v4-draft.png"
+  },
+  "source_draft": {
+    "draft_id": "draft-6819daef3221596d3c3f8d51",
+    "before_archive": {
+      "draft_seq": 1,
+      "payload_text": "T03 源项目旧稿",
+      "saved_by": "350ms debounce autosave triggered by real draft textarea input; explicit 保存草稿 button was disabled while saving; panel showed 已保存 and 草稿已存本机·未采用"
+    },
+    "after_test": {
+      "draft_seq": 2,
+      "payload_text": "T03 归档只读尝试",
+      "saved_by": "local recovery copy auto-restored and auto-saved after unarchive + reopening the now-writable project"
+    }
+  },
+  "restore_named_version_as_copy": {
+    "confirmation_text": "已恢复为独立副本",
+    "copy_project": {
+      "project_id": "project-copy-2b71f313c850e23fbbb7722a",
+      "name": "T03-named-v3（副本）",
+      "head_revision_id": "rev-cb1cd7518f04-1",
+      "head_revision_number": 1,
+      "state": "active",
+      "created_at_ms": 1798847957645
+    },
+    "origin": {
+      "source_project_id": "project-1798846800892",
+      "source_revision_id": "rev-fab782828b74-3",
+      "source_kind": "named_version",
+      "source_named_version_id": "version-8fadfcffa75592a73ebdc61d"
+    },
+    "copy_content_check": {
+      "layers": 1,
+      "contains": "你好，映序 🎬",
+      "excludes_post_naming_edit": "T03 改稿",
+      "ui_shows": "版本 v1"
+    },
+    "copy_drafts": [],
+    "copy_named_versions": [],
+    "source_kept": {
+      "head_revision_id": "rev-fab782828b74-4",
+      "head_revision_number": 4,
+      "draft_seq_at_that_point": 1,
+      "draft_text_at_that_point": "T03 源项目旧稿",
+      "named_version_still_present": true
+    },
+    "screenshots": [
+      "restore-copy-menu.png",
+      "projects-with-copy.png",
+      "copy-v1-draft-empty.png",
+      "source-v4-draft-retained.png"
+    ]
+  },
+  "archive_read_only": {
+    "archive_confirmation": "项目已归档",
+    "card_state": "已归档",
+    "opened_project_badge": "版本 v4",
+    "draft_loaded_before_attempt": "T03 源项目旧稿",
+    "attempted_input": "T03 归档只读尝试",
+    "host_write_rejected": true,
+    "ui_messages": [
+      "保存失败；输入内容仍保留在本机",
+      "项目当前只读（已归档或处于回收站）；你的输入仍保留可复制，请还原或切换到可写项目后再保存。"
+    ],
+    "draft_seq_during_archive_attempt": 1,
+    "input_retained_after_rejected_save": "T03 归档只读尝试",
+    "restore_confirmation": "项目已还原",
+    "reopened_after_restore": {
+      "badge": "版本 v4",
+      "draft_seq": 2,
+      "draft_payload_text": "T03 归档只读尝试",
+      "draft_panel": "已保存 / 草稿已存本机·未采用"
+    },
+    "screenshots": [
+      "archived-list.png",
+      "archived-readonly-draft-rejected.png",
+      "unarchived-active.png"
+    ]
+  },
+  "recycle_and_restore": {
+    "recycle_confirmation": "项目已移入回收站",
+    "card_state": "回收站",
+    "recycle_filter_listed_project": true,
+    "restore_confirmation": "项目已还原",
+    "card_removed_from_recycle_filter_after_restore": true,
+    "all_filter_card_state": "进行中",
+    "copy_project_unchanged_during_recycle": true,
+    "revision_after": "rev-fab782828b74-4",
+    "draft_payload_after": "T03 归档只读尝试",
+    "draft_seq_after": 2,
+    "screenshots": [
+      "recycled-list.png",
+      "recycle-filter.png",
+      "recycle-restored-active.png"
+    ]
+  },
+  "host_facts": {
+    "checked_via": "packaged CLI against running desktop Core Host",
+    "project_list": "host-projects-after.json",
+    "source_project": "host-source-project.json",
+    "copy_project": "host-copy-project.json",
+    "source_named_versions": "host-source-versions.json (1 named version)",
+    "copy_named_versions": "host-copy-versions.json ([])",
+    "source_drafts": "host-source-drafts.json (1 draft, draft_seq 2, payload text T03 归档只读尝试)",
+    "copy_drafts": "host-copy-drafts.json ([])",
+    "copy_origin": "host-copy-origin.json",
+    "source_deliveries": "host-source-deliveries.json (acceptance_reports [])",
+    "source_jobs": "host-source-jobs.json (3 jobs, all state=succeeded; no active/queued job)"
+  },
+  "not_covered_by_this_real_desktop_run": [
+    "Whether the restored copy carries no usable grants is verified by the existing domain/SQLite contract test, not by this desktop UI run (desktop UI does not expose a grants list).",
+    "Delivery/acceptance invariance was not exercised with a constructed delivery: source and copy had no acceptance reports before/after this run; the separately added text edit and draft were checked.",
+    "Recycle blocked by an active Job or Unknown remote-operation state was not injected in this desktop run (covered by project_lifecycle_contract tests); this run verified the allowed recycle/restore path while all 3 source jobs were succeeded.",
+    "Old-workspace migrations, upgrade rollback, and backup restore were not rerun here (covered by project_backup_contract and earlier migration tests).",
+    "No CUA click/input trajectory, real Chinese IME, continuous desktop recording, or formal blocking signoff."
+  ],
+  "evidence": [
+    "t03-desktop-lifecycle-evidence.json",
+    "named-version-saved.png",
+    "continued-edit-v4-draft.png",
+    "restore-copy-menu.png",
+    "projects-with-copy.png",
+    "copy-v1-draft-empty.png",
+    "copy-v1-structure-draft-empty.png",
+    "source-v4-draft-retained.png",
+    "archived-list.png",
+    "archived-readonly-draft-rejected.png",
+    "unarchived-active.png",
+    "recycled-list.png",
+    "recycle-filter.png",
+    "recycle-restored-active.png",
+    "host-projects-after.json",
+    "host-source-versions.json",
+    "host-source-drafts.json",
+    "host-copy-origin.json",
+    "host-copy-drafts.json",
+    "host-copy-versions.json",
+    "host-source-deliveries.json",
+    "host-source-jobs.json",
+    "host-source-project.json",
+    "host-copy-project.json"
+  ]
+}
