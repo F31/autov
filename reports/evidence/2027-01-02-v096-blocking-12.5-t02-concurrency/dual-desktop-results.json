@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T02 real dual-desktop same-sequence draft conflict (partial)",
+  "workspace": "E:\\projects\\autov\\target\\desktop-cdp-t02duo-ws",
+  "project": "project-1798846800892",
+  "ports": {
+    "a": 9336,
+    "b": 9337
+  },
+  "steps": {
+    "baselineA": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T08 V5 未采用草稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 1\n\n保存草稿\n\n已保存\n\n草稿已存本机·未采用",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "baselineB": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T08 V5 未采用草稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 1\n\n保存草稿\n\n已保存\n\n草稿已存本机·未采用",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "baselineAxA": 353,
+    "baselineAxB": 353,
+    "drafts-baseline": {
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "editing_drafts",
+        "content": [
+          {
+            "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+            "workspace_id": "default",
+            "project_id": "project-1798846800892",
+            "actor_id": "local-user",
+            "kind": "script",
+            "target": {
+              "kind": "project_root"
+            },
+            "base_revision_id": "rev-fab782828b74-5",
+            "draft_seq": 1,
+            "schema_version": 1,
+            "payload": {
+              "text": "T08 V5 未采用草稿"
+            },
+            "asset_refs": [],
+            "updated_at_ms": 1798849851707
+          }
+        ]
+      }
+    },
+    "drafts-after-a": {
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "editing_drafts",
+        "content": [
+          {
+            "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+            "workspace_id": "default",
+            "project_id": "project-1798846800892",
+            "actor_id": "local-user",
+            "kind": "script",
+            "target": {
+              "kind": "project_root"
+            },
+            "base_revision_id": "rev-fab782828b74-5",
+            "draft_seq": 2,
+            "schema_version": 1,
+            "payload": {
+              "text": "T02 双桌面窗口A稿"
+            },
+            "asset_refs": [],
+            "updated_at_ms": 1798857776359
+          }
+        ]
+      }
+    },
+    "afterA": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T02 双桌面窗口A稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 2\n\n保存草稿\n\n已保存\n\n草稿已存本机·未采用",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "afterAAx": 353,
+    "beforeB": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T08 V5 未采用草稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 1\n\n保存草稿\n\n已保存\n\n草稿已存本机·未采用",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "drafts-after-b-conflict": {
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "editing_drafts",
+        "content": [
+          {
+            "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+            "workspace_id": "default",
+            "project_id": "project-1798846800892",
+            "actor_id": "local-user",
+            "kind": "script",
+            "target": {
+              "kind": "project_root"
+            },
+            "base_revision_id": "rev-fab782828b74-5",
+            "draft_seq": 2,
+            "schema_version": 1,
+            "payload": {
+              "text": "T02 双桌面窗口A稿"
+            },
+            "asset_refs": [],
+            "updated_at_ms": 1798857776359
+          }
+        ]
+      }
+    },
+    "afterBConflict": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T02 双桌面窗口B稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 1\n\n保存草稿\n\n保存失败；输入内容仍保留在本机\n\n检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。\n\n刷新草稿",
+      "statuses": [
+        "保存失败；输入内容仍保留在本机",
+        "保存失败；输入内容仍保留在本机",
+        "检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "afterBAx": 361,
+    "afterRefresh": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T02 双桌面窗口B稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 2\n\n保存草稿\n\n保存失败；输入内容仍保留在本机",
+      "statuses": [
+        "保存失败；输入内容仍保留在本机",
+        "保存失败；输入内容仍保留在本机",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "drafts-after-b-recovery": {
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "editing_drafts",
+        "content": [
+          {
+            "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+            "workspace_id": "default",
+            "project_id": "project-1798846800892",
+            "actor_id": "local-user",
+            "kind": "script",
+            "target": {
+              "kind": "project_root"
+            },
+            "base_revision_id": "rev-fab782828b74-5",
+            "draft_seq": 3,
+            "schema_version": 1,
+            "payload": {
+              "text": "T02 双桌面窗口B稿"
+            },
+            "asset_refs": [],
+            "updated_at_ms": 1798857782028
+          }
+        ]
+      }
+    },
+    "afterRecovery": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T02 双桌面窗口B稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 3\n\n保存草稿\n\n已保存\n\n草稿已存本机·未采用",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "真实渲染帧 · 镜头起始"
+      ]
+    },
+    "hostFinal": [
+      {
+        "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+        "workspace_id": "default",
+        "project_id": "project-1798846800892",
+        "actor_id": "local-user",
+        "kind": "script",
+        "target": {
+          "kind": "project_root"
+        },
+        "base_revision_id": "rev-fab782828b74-5",
+        "draft_seq": 3,
+        "schema_version": 1,
+        "payload": {
+          "text": "T02 双桌面窗口B稿"
+        },
+        "asset_refs": [],
+        "updated_at_ms": 1798857782028
+      }
+    ],
+    "aFinal": {
+      "projectMenu": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v5",
+      "draftValue": "T02 双桌面窗口A稿",
+      "draftPanel": "未采用草稿\n\n1 份草稿\n\n草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 2\n\n保存草稿\n\n已保存\n\n草稿已存本机·未采用",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "真实渲染帧 · 镜头起始"
+      ]
+    }
+  },
+  "errors": [],
+  "summary": {
+    "two_windows": true,
+    "baseline_seq": 1,
+    "a_save_seq": 2,
+    "b_conflict_kept_input": true,
+    "b_conflict_host_draft_seq": 2,
+    "b_conflict_host_draft_text": "T02 双桌面窗口A稿",
+    "b_recovery_seq": 3,
+    "b_recovery_text": "T02 双桌面窗口B稿",
+    "host_draft_count_final": 1
+  }
+}

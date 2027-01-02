@@ -1,0 +1,59 @@
+﻿{
+    "date":  "2027-01-02",
+    "workspace":  "target/desktop-cdp-t02duo-ws",
+    "desktop_processes":  [
+                              {
+                                  "pid":  45272,
+                                  "start_time":  "2027-01-02T10:41:24.9752196+08:00",
+                                  "path":  "E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-desktop.exe"
+                              },
+                              {
+                                  "pid":  47152,
+                                  "start_time":  "2027-01-02T10:41:48.6021402+08:00",
+                                  "path":  "E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-desktop.exe"
+                              }
+                          ],
+    "cdp_ports":  [
+                      {
+                          "port":  9337,
+                          "pid":  49396
+                      },
+                      {
+                          "port":  9336,
+                          "pid":  47720
+                      }
+                  ],
+    "core_hosts":  [
+                       {
+                           "pid":  46244,
+                           "parent_pid":  46632,
+                           "command_line":  "\"E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-core-host.exe\" --workspace E:\\projects\\autov\\target\\desktop-cdp-t02duo-ws"
+                       }
+                   ],
+    "webview_processes":  [
+                              {
+                                  "pid":  47720,
+                                  "parent_pid":  45272,
+                                  "port":  "9336",
+                                  "profile":  "E:\\projects\\autov\\target\\desktop-cdp-t02duo-profile-a2\\EBWebView"
+                              },
+                              {
+                                  "pid":  40436,
+                                  "parent_pid":  47720,
+                                  "port":  "9336",
+                                  "profile":  "E:\\projects\\autov\\target\\desktop-cdp-t02duo-profile-a2\\EBWebView"
+                              },
+                              {
+                                  "pid":  49396,
+                                  "parent_pid":  47152,
+                                  "port":  "9337",
+                                  "profile":  "E:\\projects\\autov\\target\\desktop-cdp-t02duo-profile-b2\\EBWebView"
+                              },
+                              {
+                                  "pid":  46568,
+                                  "parent_pid":  49396,
+                                  "port":  "9337",
+                                  "profile":  "E:\\projects\\autov\\target\\desktop-cdp-t02duo-profile-b2\\EBWebView"
+                              }
+                          ]
+}

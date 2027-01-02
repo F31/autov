@@ -1,0 +1,23 @@
+{
+  "response": "editing_drafts",
+  "content": [
+    {
+      "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+      "workspace_id": "default",
+      "project_id": "project-1798846800892",
+      "actor_id": "local-user",
+      "kind": "script",
+      "target": {
+        "kind": "project_root"
+      },
+      "base_revision_id": "rev-fab782828b74-5",
+      "draft_seq": 1,
+      "schema_version": 1,
+      "payload": {
+        "text": "T08 V5 未采用草稿"
+      },
+      "asset_refs": [],
+      "updated_at_ms": 1798849851707
+    }
+  ]
+}

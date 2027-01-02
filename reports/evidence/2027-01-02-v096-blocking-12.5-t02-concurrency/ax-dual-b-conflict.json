@@ -1,0 +1,1810 @@
+{
+  "node_count": 361,
+  "nodes": [
+    {
+      "role": "RootWebArea",
+      "name": "映序工作台",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "banner",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "navigation",
+      "name": "主导航",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "返回我的项目",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "打开项目菜单 Desktop CDP Fixed",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "版本 v5",
+      "description": null
+    },
+    {
+      "role": "status",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "navigation",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "撤销",
+      "description": "没有可撤销的时间轴修改"
+    },
+    {
+      "role": "button",
+      "name": "重做",
+      "description": "没有可重做的时间轴修改"
+    },
+    {
+      "role": "button",
+      "name": "候选",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "视频检查 · 0",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "导出视频",
+      "description": null
+    },
+    {
+      "role": "main",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "contentinfo",
+      "name": "工作区状态",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "映序",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "本地工作区",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "切换主题",
+      "description": "切换主题"
+    },
+    {
+      "role": "button",
+      "name": "切换专家模式",
+      "description": "切换专家模式"
+    },
+    {
+      "role": "combobox",
+      "name": "语言",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "首页",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "项目",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "工作台",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "素材",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "任务",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "交付",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "设置",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "Desktop CDP Fixed ▾",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "版本 v5",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "保存失败；输入内容仍保留在本机",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "创作方案",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "脚本分镜",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "动画编辑",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "时间轴",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "候选",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "视频检查 · 0",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "导出视频",
+      "description": null
+    },
+    {
+      "role": "complementary",
+      "name": "场景与草稿",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "complementary",
+      "name": "属性检查器",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "工作区 default · 用户 local-user",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "Desktop CDP Fixed · 版本 v5 · 动画编辑",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "映序",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "AI 视频创作工作台",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "本地工作区",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "深色",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "普通模式",
+      "description": null
+    },
+    {
+      "role": "MenuListPopup",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "首页",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "项目",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "工作台",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "素材",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "任务",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "交付",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "设置",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "Desktop CDP Fixed ▾",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "保存失败；输入内容仍保留在本机",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "创作方案",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "脚本分镜",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "动画编辑",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "时间轴",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "候选",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "视频检查 · 0",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "导出视频",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "tablist",
+      "name": "左侧面板内容",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "收起左栏",
+      "description": "收起左栏"
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "tabpanel",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "画布预览",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "1920×1080 · 16:9",
+      "description": null
+    },
+    {
+      "role": "status",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "00:00.0 / 00:05.0",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "1920×1080 · 工作版本",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "上一场景",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "播放",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "下一场景",
+      "description": null
+    },
+    {
+      "role": "slider",
+      "name": "播放位置（秒）",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "对象属性",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "工作区 default · 用户 local-user",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "Desktop CDP Fixed · 版本 v5 · 动画编辑",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "映序",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "AI 视频创作工作台",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "深色",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "普通模式",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "zh-CN",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "en",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "首页",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "项目",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "工作台",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "素材",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "任务",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "交付",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "设置",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "创作方案",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "脚本分镜",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "动画编辑",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "时间轴",
+      "description": null
+    },
+    {
+      "role": "tab",
+      "name": "结构",
+      "description": null
+    },
+    {
+      "role": "tab",
+      "name": "草稿",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "未采用草稿",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "textbox",
+      "name": "草稿内容",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "保存草稿",
+      "description": null
+    },
+    {
+      "role": "status",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "status",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "刷新草稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "画布预览",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "1920×1080 · 16:9",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "真实渲染帧 · 镜头起始",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "00:00.0 / 00:05.0",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "1920×1080 · 工作版本",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "◀",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "▶",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "▶",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "画布为只读预览；选择图层后在右侧编辑。",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "当前编辑",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "对象属性",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "你好，映序 🎬",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "结构",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "草稿",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "未采用草稿",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "1 份草稿",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 1",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "保存草稿",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "保存失败；输入内容仍保留在本机",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "刷新草稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "真实渲染帧 · 镜头起始",
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "◀",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "▶",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "▶",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "画布为只读预览；选择图层后在右侧编辑。",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "当前编辑",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "对象属性",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "你好，映序 🎬",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "不透明度",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "图层不透明度（0–1）",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "预演不透明度修改",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "变换参数",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "预演变换修改",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "视觉覆盖",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "combobox",
+      "name": "覆盖类型",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "预演覆盖类型修改",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "画布裁剪区域（0–1）",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "LabelText",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "预演裁剪修改",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "图层动画",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "添加图层动画（预演）",
+      "description": null
+    },
+    {
+      "role": "combobox",
+      "name": "动画属性",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "动画结束时间（秒）",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "动画结束值",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "预览添加动画",
+      "description": null
+    },
+    {
+      "role": "heading",
+      "name": "危险操作",
+      "description": null
+    },
+    {
+      "role": "paragraph",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "button",
+      "name": "删除选中图层",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "结构",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "草稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "未采用草稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "1 份草稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "草稿 draft-",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "a9e14befaf5cae47f3bb5c93 ",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "· 序号 1",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "T02 双桌面窗口B稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "保存草稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "保存失败；输入内容仍保",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "留在本机",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "检测到另一窗口或会话已",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "更新草稿（序号冲突）。",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "你的输入仍保留可复制，",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "未静默覆盖；请复制内容",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "并刷新草稿后再保存。",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "刷新草稿",
+      "description": null
+    },
+    {
+      "role": "image",
+      "name": "所选镜头的起始真实帧",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "图层：你好，映序 🎬",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "类型：文本",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "不透明度：1",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "变换：x 500 · y 0 · scale 1×1 · 旋转 0°",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "不透明度",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "预演不透明度修改",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "变换参数",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "X 位置",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "X 位置",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "Y 位置",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "Y 位置",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "横向缩放",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "横向缩放",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "纵向缩放",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "纵向缩放",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "旋转角度（度）",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "旋转角度（度）",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "预演变换修改",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "视觉覆盖",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "覆盖编辑非源对象恢复，不会改动底层场景或素材。",
+      "description": null
+    },
+    {
+      "role": "MenuListPopup",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "预演覆盖类型修改",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "画布裁剪区域（0–1）",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "裁剪 X",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "裁剪 X",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "裁剪 Y",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "裁剪 Y",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "裁剪宽度",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "裁剪宽度",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "裁剪高度",
+      "description": null
+    },
+    {
+      "role": "spinbutton",
+      "name": "裁剪高度",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "预演裁剪修改",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "图层动画",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "该图层尚无动画",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "添加图层动画（预演）",
+      "description": null
+    },
+    {
+      "role": "MenuListPopup",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "预览添加动画",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "危险操作",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "删除图层会作为修改候选进入预演，需人工确认采用。",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "删除选中图层",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "T02 双桌面窗口B稿",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "图层：你好，映序 🎬",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "类型：文本",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "不透明度：1",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "变换：x 500 · y 0 · ",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "scale 1×1 · 旋转 0°",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "不透明度",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "1",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "预演不透明度修改",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "变换参数",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "X 位置",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "Y 位置",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "横向缩放",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "纵向缩放",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "旋转角度（度）",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "预演变换修改",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "视觉覆盖",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "覆盖编辑非源对象恢复，不会改动底层场景或素材。",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "普通图层",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "文字覆盖",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "图片覆盖",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "裁剪",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "遮罩",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "放大",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "高亮",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "预演覆盖类型修改",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "画布裁剪区域（0–1）",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "裁剪 X",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "裁剪 Y",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "裁剪宽度",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "裁剪高度",
+      "description": null
+    },
+    {
+      "role": "none",
+      "name": null,
+      "description": null
+    },
+    {
+      "role": "generic",
+      "name": "",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "预演裁剪修改",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "图层动画",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "该图层尚无动画",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "添加图层动画（预演）",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "不透明度",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "水平位置",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "垂直位置",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "水平缩放",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "垂直缩放",
+      "description": null
+    },
+    {
+      "role": "option",
+      "name": "旋转角度",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "预览添加动画",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "危险操作",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "删除图层会作为修改候选进入预演，需人工确认采",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "用。",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "删除选中图层",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "1",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "500",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "0",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "1",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "1",
+      "description": null
+    },
+    {
+      "role": "StaticText",
+      "name": "0",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "500",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "0",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "1",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "1",
+      "description": null
+    },
+    {
+      "role": "InlineTextBox",
+      "name": "0",
+      "description": null
+    }
+  ]
+}

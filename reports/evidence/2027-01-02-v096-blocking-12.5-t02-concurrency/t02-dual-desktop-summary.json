@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T02 dual-desktop-window same-sequence draft conflict (partial real-desktop evidence)",
+  "status": "dual-window same-sequence conflict evidence added; V096-T02 and 12.5 remain unchecked",
+  "access": "non-CUA WebView2 CDP on two real packaged Tauri windows; no CUA approval was requested or bypassed",
+  "workspace": "target/desktop-cdp-t02duo-ws (fresh copy of the T08 workspace)",
+  "project": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "head_revision_id": "rev-fab782828b74-5",
+    "head_revision_number": 5,
+    "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+    "draft_base_revision_id": "rev-fab782828b74-5",
+    "baseline_draft_seq": 1,
+    "baseline_draft_text": "T08 V5 未采用草稿"
+  },
+  "desktop_binary": "dist/autov-0.1.0-x86_64-pc-windows-msvc/bin/autov-desktop.exe",
+  "windows": {
+    "a": {
+      "desktop_pid": 45272,
+      "cdp_port": 9336,
+      "webview_profile": "target/desktop-cdp-t02duo-profile-a2/EBWebView"
+    },
+    "b": {
+      "desktop_pid": 47152,
+      "cdp_port": 9337,
+      "webview_profile": "target/desktop-cdp-t02duo-profile-b2/EBWebView"
+    },
+    "shared_core_host": {
+      "pid": 46244,
+      "count_for_workspace": 1,
+      "executable": "dist/autov-0.1.0-x86_64-pc-windows-msvc/bin/autov-core-host.exe",
+      "workspace": "target/desktop-cdp-t02duo-ws"
+    }
+  },
+  "sequence": [
+    {
+      "step": "baseline",
+      "window_a": {"badge": "版本 v5", "local_draft_seq": 1, "text": "T08 V5 未采用草稿"},
+      "window_b": {"badge": "版本 v5", "local_draft_seq": 1, "text": "T08 V5 未采用草稿"},
+      "host_drafts": [{"draft_id": "draft-a9e14befaf5cae47f3bb5c93", "draft_seq": 1, "text": "T08 V5 未采用草稿"}]
+    },
+    {
+      "step": "window_a_saves_A_text",
+      "window_a_input": "T02 双桌面窗口A稿",
+      "window_a_local_draft_seq_after": 2,
+      "window_a_status": ["已保存", "草稿已存本机·未采用"],
+      "host_drafts": [{"draft_id": "draft-a9e14befaf5cae47f3bb5c93", "draft_seq": 2, "text": "T02 双桌面窗口A稿", "updated_at_ms": 1798857776359}],
+      "host_draft_count": 1
+    },
+    {
+      "step": "window_b_still_old_before_write",
+      "window_b": {"badge": "版本 v5", "local_draft_seq": 1, "text": "T08 V5 未采用草稿"},
+      "note": "Window B had not refreshed and still expected draft sequence 1."
+    },
+    {
+      "step": "window_b_save_rejected",
+      "window_b_input": "T02 双桌面窗口B稿",
+      "window_b_kept_input": "T02 双桌面窗口B稿",
+      "window_b_local_draft_seq": 1,
+      "window_b_status": [
+        "保存失败；输入内容仍保留在本机",
+        "检测到另一窗口或会话已更新草稿（序号冲突）。你的输入仍保留可复制，未静默覆盖；请复制内容并刷新草稿后再保存。"
+      ],
+      "window_b_action": "刷新草稿",
+      "host_drafts": [{"draft_id": "draft-a9e14befaf5cae47f3bb5c93", "draft_seq": 2, "text": "T02 双桌面窗口A稿", "updated_at_ms": 1798857776359}],
+      "host_draft_count": 1
+    },
+    {
+      "step": "window_b_refreshes_and_saves_own_text",
+      "window_b_local_draft_seq_after_refresh": 2,
+      "window_b_local_text_after_refresh": "T02 双桌面窗口B稿",
+      "window_b_save_result": "已保存",
+      "window_b_local_draft_seq_after_save": 3,
+      "host_drafts": [{"draft_id": "draft-a9e14befaf5cae47f3bb5c93", "draft_seq": 3, "text": "T02 双桌面窗口B稿", "updated_at_ms": 1798857782028}],
+      "host_draft_count": 1
+    }
+  ],
+  "final_observation": {
+    "window_a": {"local_draft_seq": 2, "text": "T02 双桌面窗口A稿", "head_badge": "版本 v5"},
+    "window_b": {"local_draft_seq": 3, "text": "T02 双桌面窗口B稿", "head_badge": "版本 v5"},
+    "host_drafts": [{"draft_id": "draft-a9e14befaf5cae47f3bb5c93", "draft_seq": 3, "text": "T02 双桌面窗口B稿"}],
+    "head_revision_id": "rev-fab782828b74-5",
+    "project_head_unchanged_by_draft_saves": true
+  },
+  "assertions": {
+    "two_real_desktop_processes": true,
+    "two_distinct_webview_profiles_and_cdp_ports": true,
+    "one_shared_core_host_for_workspace": true,
+    "only_window_a_save_succeeded_at_seq2": true,
+    "window_b_same_seq1_save_rejected": true,
+    "window_b_input_preserved_on_conflict": true,
+    "no_silent_overwrite_message_present": true,
+    "host_had_one_draft_and_a_text_during_conflict": true,
+    "window_b_refresh_plus_resave_succeeded_at_seq3": true,
+    "project_head_stayed_v5": true
+  },
+  "boundaries": [
+    "The same local actor (local-user) was used in both real windows; no second user or remote client was introduced.",
+    "The two window saves were orchestrated sequentially while both windows still expected draft sequence 1; this is a deterministic optimistic-concurrency conflict, not a simultaneous network race.",
+    "No Host/transaction interruption, receipt loss, lock injection, or real power-loss/disk-full path was exercised.",
+    "Non-CUA WebView2 CDP was used; no CUA input trajectory or desktop screen recording was produced.",
+    "V096-T02 and 12.5 remain unchecked; formal blocking sign-off is still required."
+  ],
+  "evidence_files": [
+    "dual-desktop-results.json",
+    "dual-desktop-processes.json",
+    "dual-desktop-a-baseline.png",
+    "dual-desktop-b-baseline.png",
+    "dual-desktop-a-after-save.png",
+    "dual-desktop-b-conflict.png",
+    "dual-desktop-b-recovered.png",
+    "dual-desktop-a-after-b-recovery.png",
+    "ax-dual-baseline-a.json",
+    "ax-dual-baseline-b.json",
+    "ax-dual-a-after-save.json",
+    "ax-dual-b-conflict.json",
+    "host-drafts-dual-baseline.json",
+    "host-drafts-dual-after-a.json",
+    "host-drafts-dual-after-b-conflict.json",
+    "host-drafts-dual-after-b-recovery.json",
+    "dual-desktop-test.mjs",
+    "start-dual-desktop.ps1"
+  ]
+}
