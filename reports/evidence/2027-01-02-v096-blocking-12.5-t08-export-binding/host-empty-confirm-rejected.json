@@ -1,0 +1,13 @@
+{
+  "response": "error",
+  "content": {
+    "code": "validation_failed",
+    "message": "project has no adopted scene content to export",
+    "retryable": false,
+    "stage": "export.confirm",
+    "details": {
+      "reason": "empty_project",
+      "revision_id": "rev-9b7691160544-1"
+    }
+  }
+}

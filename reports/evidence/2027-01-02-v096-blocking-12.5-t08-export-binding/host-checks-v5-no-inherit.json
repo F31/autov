@@ -1,0 +1,77 @@
+{
+  "response": "checks",
+  "content": {
+    "snapshot_id": "check-b8c8cb325870d7261daaac67",
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "revision_id": "rev-fab782828b74-5",
+    "head_revision_id": "rev-fab782828b74-5",
+    "stale": false,
+    "stale_reason": null,
+    "rule_set_version": "v096-check-v1",
+    "input_digest": "85683f085aa94e3e93e03b31a8e20329d4fba91cb7169b07362a623a0291fc69",
+    "generated_at_ms": 1798849934390,
+    "scopes": [
+      {
+        "scope": "composition",
+        "coverage": "executed",
+        "reason": null,
+        "issue_count": 0
+      },
+      {
+        "scope": "assets",
+        "coverage": "executed",
+        "reason": null,
+        "issue_count": 0
+      },
+      {
+        "scope": "policy",
+        "coverage": "executed",
+        "reason": null,
+        "issue_count": 0
+      },
+      {
+        "scope": "jobs",
+        "coverage": "executed",
+        "reason": null,
+        "issue_count": 0
+      },
+      {
+        "scope": "delivery",
+        "coverage": "not_generated",
+        "reason": "no acceptance report for this revision",
+        "issue_count": 0
+      },
+      {
+        "scope": "drafts",
+        "coverage": "executed",
+        "reason": null,
+        "issue_count": 0
+      },
+      {
+        "scope": "analysis",
+        "coverage": "not_applicable",
+        "reason": "no analysis records in this workspace",
+        "issue_count": 0
+      }
+    ],
+    "issues": [],
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "blocking": 0
+    },
+    "draft_issues": [],
+    "draft_counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "blocking": 0
+    },
+    "complete": false,
+    "passed": false
+  }
+}

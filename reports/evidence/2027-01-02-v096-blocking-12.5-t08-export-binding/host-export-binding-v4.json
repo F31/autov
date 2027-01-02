@@ -1,0 +1,17 @@
+{
+  "response": "export_bound",
+  "content": {
+    "binding_id": "export-binding-dad30efe4d6a4f26e9ebb3cd",
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "actor_id": "local-user",
+    "revision_id": "rev-fab782828b74-4",
+    "revision_number": 4,
+    "head_revision_id": "rev-fab782828b74-5",
+    "ignored_draft_ids": [
+      "draft-a9e14befaf5cae47f3bb5c93"
+    ],
+    "drafts_acknowledged": true,
+    "created_at_ms": 1798849882167
+  }
+}

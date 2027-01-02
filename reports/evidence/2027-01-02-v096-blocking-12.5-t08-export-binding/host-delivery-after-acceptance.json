@@ -1,0 +1,57 @@
+{
+  "response": "acceptance_reports",
+  "content": [
+    {
+      "acceptance_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+      "job_id": "job-74a63f43e27c5efa56fc8a38",
+      "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+      "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+      "project_id": "project-1798846800892",
+      "revision_id": "rev-fab782828b74-4",
+      "goal": {
+        "title": "Desktop CDP Fixed",
+        "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+        "target_fps": {
+          "num": 30,
+          "den": 1
+        },
+        "target_width": 1920,
+        "target_height": 1080,
+        "target_duration": {
+          "ticks": 5000,
+          "timebase_num": 1,
+          "timebase_den": 1000
+        },
+        "audience": "开发者",
+        "style": "简洁技术解说"
+      },
+      "required_outputs": [
+        {
+          "node_id": "n2-encode",
+          "media_type": "video/mp4",
+          "artifact_kind": "rendered_video",
+          "satisfied": true,
+          "artifacts": [
+            {
+              "artifact_id": "artifact-538da80d992a8966ae15b3c7",
+              "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7"
+            }
+          ]
+        }
+      ],
+      "technical_status": "passed",
+      "policy_status": "not_required",
+      "review_status": "pending",
+      "delivery_status": "ready_for_review",
+      "losses": [],
+      "warnings": [],
+      "evidence_refs": [
+        "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7",
+        "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8"
+      ],
+      "review": null,
+      "created_at_ms": 1798849926876,
+      "updated_at_ms": 1798849926876
+    }
+  ]
+}

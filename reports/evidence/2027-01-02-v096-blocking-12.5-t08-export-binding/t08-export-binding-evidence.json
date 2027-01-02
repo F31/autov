@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T08 (real desktop + real Host/CLI/MCP evidence)",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e; HEAD a4778f1b is docs-only after that commit)",
+  "access": "non-CUA WebView2 CDP on the real packaged desktop window for creating revisions/draft and real UI observation; real packaged CLI (autov.exe) and MCP stdio adapter (target release autov-mcp.exe) against the same running Core Host for export prepare/confirm, render, plan query and acceptance-report creation",
+  "workspace": "target/desktop-cdp-t08-ws (copied from the AI-assistant test workspace: A v3, one text layer)",
+  "project_a": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "revision_start": "rev-fab782828b74-3",
+    "final_head": "rev-fab782828b74-5",
+    "final_revision_number": 5
+  },
+  "project_r": {
+    "project_id": "project-1798849963218",
+    "name": "T08 Empty Check",
+    "head_revision_id": "rev-9b7691160544-1",
+    "revision_number": 1
+  },
+  "real_desktop_version_and_draft_setup": {
+    "v4": {
+      "edit": "real animation inspector: add text layer 'T08 V4 专用标记' -> candidate -> adopt",
+      "revision_id": "rev-fab782828b74-4",
+      "layers": [
+        { "text": "你好，映序 🎬", "x": 0 },
+        { "text": "T08 V4 专用标记", "x": 0 }
+      ],
+      "screenshot": "v5-head-with-draft.png"
+    },
+    "v5": {
+      "edit": "real animation inspector: select '你好，映序 🎬', set X 0 -> 500, preview transform candidate, adopt",
+      "revision_id": "rev-fab782828b74-5",
+      "layers": [
+        { "text": "你好，映序 🎬", "x": 500 },
+        { "text": "T08 V4 专用标记", "x": 0 }
+      ]
+    },
+    "draft": {
+      "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+      "saved_via": "real desktop draft textarea input 'T08 V5 未采用草稿' + 350ms debounce autosave",
+      "base_revision_id": "rev-fab782828b74-5",
+      "draft_seq": 1,
+      "payload_text": "T08 V5 未采用草稿",
+      "panel_after_save": "草稿 draft-a9e14befaf5cae47f3bb5c93 · 序号 1 / 已保存 / 草稿已存本机·未采用"
+    },
+    "ui_finding": {
+      "observed": "immediately after the first draft save, the left-pane draft summary line still showed '没有未采用草稿' (from project.draftSummary cache) while the draft list below showed the new draft and 已保存; Host draft list confirms the draft exists",
+      "source": "workbench-left-pane.mjs uses project?.draftSummary?.draft_count for the summary line; the project list state is not refreshed by a draft save",
+      "severity": "minor UI summary staleness, not blocking T08; recorded as a finding for a later fix"
+    }
+  },
+  "export_binding": {
+    "ui_limitation": "workbench export-controller.mjs confirm() always uses prepared.head_revision_id; the desktop UI cannot select historical V4 while head is V5. Real Host API supports explicit revision_id + expected_head_revision_id; the packaged CLI was used for this non-head binding (no UI behavior fabricated).",
+    "prepare_head_v5": {
+      "response": "export_prepared",
+      "head_revision_id": "rev-fab782828b74-5",
+      "head_revision_number": 5,
+      "scene_count": 1,
+      "duration_ms": 5000,
+      "draft_count": 1,
+      "drafts": [{ "draft_id": "draft-a9e14befaf5cae47f3bb5c93", "draft_seq": 1, "base_revision_id": "rev-fab782828b74-5", "stale": false }],
+      "requires_draft_confirmation": true,
+      "empty": false
+    },
+    "confirm_v4_while_head_v5": {
+      "command": "autov export confirm --project <A> --revision rev-fab782828b74-4 --expected-head rev-fab782828b74-5 --continue-with-drafts --actor local-user",
+      "response": "export_bound",
+      "binding_id": "export-binding-dad30efe4d6a4f26e9ebb3cd",
+      "revision_id": "rev-fab782828b74-4",
+      "revision_number": 4,
+      "head_revision_id": "rev-fab782828b74-5",
+      "ignored_draft_ids": ["draft-a9e14befaf5cae47f3bb5c93"],
+      "drafts_acknowledged": true,
+      "note": "ExportBinding is a returned receipt (not a persisted entity); production plan identity is fixed separately by revision_id"
+    },
+    "prepare_after_confirm": {
+      "head_revision_id": "rev-fab782828b74-5",
+      "draft_count": 1,
+      "draft_base_revision_id": "rev-fab782828b74-5",
+      "draft_stale": false
+    },
+    "editing_drafts_after_confirm": "[draft-a9e14befaf5cae47f3bb5c93, base rev-5, seq 1, payload 'T08 V5 未采用草稿']"
+  },
+  "production_v4_and_v5_control": {
+    "v4": {
+      "job_id": "job-74a63f43e27c5efa56fc8a38",
+      "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+      "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+      "plan_contract_revision_id": "rev-fab782828b74-4",
+      "plan_composition_layers": [
+        { "text": "你好，映序 🎬", "x": 0 },
+        { "text": "T08 V4 专用标记", "x": 0 }
+      ],
+      "kind": "production",
+      "state": "succeeded",
+      "terminal_reason": "completed",
+      "frame_count": 150,
+      "artifact": {
+        "artifact_id": "artifact-538da80d992a8966ae15b3c7",
+        "kind": "rendered_video",
+        "media_type": "video/mp4",
+        "byte_len": 15595,
+        "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7"
+      },
+      "ffprobe": { "codec": "h264", "width": 1920, "height": 1080, "frame_rate": "30/1", "frames": 150, "duration_s": 5.0 },
+      "mp4_file": "v4-export.mp4",
+      "frame_crop": "v4-export-frame-crop.png"
+    },
+    "v5_control": {
+      "job_id": "job-d22aed01da0ccaafd3a0aaaf",
+      "plan_id": "plan-dd275afc0c8c5a2a0c22e3af",
+      "plan_hash": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+      "plan_contract_revision_id": "rev-fab782828b74-5",
+      "plan_composition_layers": [
+        { "text": "你好，映序 🎬", "x": 500 },
+        { "text": "T08 V4 专用标记", "x": 0 }
+      ],
+      "kind": "production",
+      "state": "succeeded",
+      "artifact": {
+        "artifact_id": "artifact-262fc8c5e15274d631b02cd4",
+        "kind": "rendered_video",
+        "media_type": "video/mp4",
+        "byte_len": 18364,
+        "content_hash": "e4218ede8511a53902d611dd6316d362826233fd931527c7fbba818e0237c1b7"
+      },
+      "ffprobe": { "codec": "h264", "width": 1920, "height": 1080, "frame_rate": "30/1", "frames": 150, "duration_s": 5.0 },
+      "mp4_file": "v5-control.mp4",
+      "frame_crop": "v5-control-frame-crop.png"
+    },
+    "frame_compare_at_1s": {
+      "mean_abs_diff": 0.6276173482510288,
+      "max_diff": 255,
+      "pixels_diff_gt8": 7879,
+      "pixels_total": 2073600,
+      "visual": "V4 MP4 frame shows the base text at x=0 overlapping the V4-added text (both at left); V5 control frame shows the base text moved to x=500 on the right; V4 export matches the V4 plan spec, not V5"
+    }
+  },
+  "v4_acceptance_and_v5_non_inheritance": {
+    "acceptance_created_via_mcp": {
+      "tool": "create_acceptance_report (real autov-mcp stdio adapter against the running Host)",
+      "acceptance_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+      "job_id": "job-74a63f43e27c5efa56fc8a38",
+      "revision_id": "rev-fab782828b74-4",
+      "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+      "technical_status": "passed",
+      "policy_status": "not_required",
+      "delivery_status": "ready_for_review",
+      "review_status": "pending",
+      "review": null,
+      "required_outputs": [{ "artifact_kind": "rendered_video", "satisfied": true, "artifacts": [{ "artifact_id": "artifact-538da80d992a8966ae15b3c7", "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7" }] }],
+      "evidence_refs": ["3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7", "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8"]
+    },
+    "delivery_list": "one acceptance report (the V4 job above)",
+    "checks_revision_v4_stale": {
+      "revision_id": "rev-fab782828b74-4",
+      "head_revision_id": "rev-fab782828b74-5",
+      "stale": true,
+      "counts": { "error": 0, "warning": 0, "info": 1, "total": 1, "blocking": 0 },
+      "delivery_scope_coverage": "stale",
+      "issue": "delivery.review_pending (info)"
+    },
+    "checks_revision_v5_head": {
+      "revision_id": "rev-fab782828b74-5",
+      "head_revision_id": "rev-fab782828b74-5",
+      "stale": false,
+      "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+      "issues": [],
+      "delivery_scope_coverage": "not_generated",
+      "delivery_scope_reason": "no acceptance report for this revision",
+      "complete": false,
+      "passed": false
+    },
+    "conclusion": "V5 does not inherit the V4 acceptance report; head remains V5 and the draft remains"
+  },
+  "empty_project_cannot_deliver": {
+    "project": "T08 Empty Check (project-1798849963218, rev-9b7691160544-1, v1)",
+    "desktop_prepare": "Revision 1 · 0 个场景 · 0.0 秒 / 当前版本为空，不能导出。",
+    "desktop_continue_click": "feedback '尚无有效内容，请先编辑并采用'; no '已绑定 Revision' shown; badge stayed v1",
+    "host_prepare": { "empty": true, "scene_count": 0, "duration_ms": 0, "draft_count": 0, "requires_draft_confirmation": false },
+    "host_confirm": {
+      "exit_code": 1,
+      "code": "validation_failed",
+      "message": "project has no adopted scene content to export",
+      "stage": "export.confirm",
+      "details": { "reason": "empty_project", "revision_id": "rev-9b7691160544-1" }
+    },
+    "delivery_list": [],
+    "jobs_list": [],
+    "screenshots": ["empty-project-export-empty.png", "empty-project-confirm-rejected.png"]
+  },
+  "desktop_export_panel_observation_head_v5": {
+    "panel_text": "Revision 5 · 1 个场景 · 5.0 秒 / 存在 1 份未采用草稿 / 查看草稿 / 继续导出已采用版",
+    "bound": false,
+    "screenshot": "a-export-panel-head-v5-draft.png",
+    "note": "the panel was opened and prepared but not confirmed, to avoid creating a head-binding in the UI; the V4 binding came from the real Host CLI in this run"
+  },
+  "not_covered_or_noted": [
+    "Workbench UI can only bind the current head; selecting a historical V4 while head is V5 requires the Host/CLI export confirm path (documented, not hidden).",
+    "The draft count summary line in the left pane was stale ('没有未采用草稿') immediately after the first draft save while the list/Host showed the draft; minor UI issue recorded, not fixed in this increment.",
+    "No CUA click/input trajectory, real Chinese IME, continuous desktop recording, or formal 12.5 blocking signoff.",
+    "No trusted TTY approval/export (autov-approve export) was performed; the MP4 was taken from the content-addressed blob via the real render job artifact path."
+  ],
+  "evidence": [
+    "t08-export-binding-evidence.json",
+    "v5-head-with-draft.png",
+    "a-export-panel-head-v5-draft.png",
+    "v4-export.mp4",
+    "v5-control.mp4",
+    "v4-export-frame-crop.png",
+    "v5-control-frame-crop.png",
+    "frame-compare.json",
+    "ffprobe-v4-export.json",
+    "ffprobe-v5-control.json",
+    "host-project-a-v5.json",
+    "host-drafts-v5.json",
+    "host-export-prepared-head-v5.json",
+    "host-export-binding-v4.json",
+    "host-export-prepared-after.json",
+    "host-render-v4-job.json",
+    "host-render-v5-control-job.json",
+    "host-mcp-plans-acceptance.json",
+    "host-delivery-after-acceptance.json",
+    "host-checks-v4-after-acceptance.json",
+    "host-checks-v5-no-inherit.json",
+    "host-checks-head-v5.json",
+    "host-drafts-after.json",
+    "host-project-after.json",
+    "empty-project-export-empty.png",
+    "empty-project-confirm-rejected.png",
+    "host-empty-export-prepared.json",
+    "host-empty-confirm-rejected.json",
+    "host-empty-delivery.json",
+    "host-empty-jobs.json"
+  ]
+}

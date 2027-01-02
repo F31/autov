@@ -1,0 +1,96 @@
+{
+  "response": "checks",
+  "content": {
+    "snapshot_id": "check-db18d27a9db2c87f47ec1d0f",
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "revision_id": "rev-fab782828b74-4",
+    "head_revision_id": "rev-fab782828b74-5",
+    "stale": true,
+    "stale_reason": "revision is not current head; recheck required",
+    "rule_set_version": "v096-check-v1",
+    "input_digest": "19b8fb66f399812988104caef67e5306b3f97f3610bdaedbba44e5b8b1e955f1",
+    "generated_at_ms": 1798849934339,
+    "scopes": [
+      {
+        "scope": "composition",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "assets",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "policy",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "jobs",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "delivery",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 1
+      },
+      {
+        "scope": "drafts",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "analysis",
+        "coverage": "not_applicable",
+        "reason": "no analysis records in this workspace",
+        "issue_count": 0
+      }
+    ],
+    "issues": [
+      {
+        "issue_id": "issue-8a32337b9d14787e91fe96f7",
+        "rule_id": "delivery.review_pending",
+        "rule_version": "v096-check-v1",
+        "scope": "delivery",
+        "phase": "review",
+        "severity": "info",
+        "target": {
+          "kind": "acceptance",
+          "target": {
+            "acceptance_id": "acceptance-job-74a63f43e27c5efa56fc8a38"
+          }
+        },
+        "message": "acceptance report is waiting for review",
+        "evidence_refs": [],
+        "suggestion": "由有权人员完成人工审阅",
+        "missing_evidence": false
+      }
+    ],
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 1,
+      "total": 1,
+      "blocking": 0
+    },
+    "draft_issues": [],
+    "draft_counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "blocking": 0
+    },
+    "complete": false,
+    "passed": false
+  }
+}

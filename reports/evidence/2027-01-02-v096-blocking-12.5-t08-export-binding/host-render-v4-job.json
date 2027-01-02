@@ -1,0 +1,37 @@
+{
+  "response": "job_result",
+  "content": {
+    "job": {
+      "job_id": "job-74a63f43e27c5efa56fc8a38",
+      "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+      "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+      "kind": "production",
+      "state": "succeeded",
+      "progress": {
+        "completed_nodes": 2,
+        "total_nodes": 2,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 6,
+      "created_at_ms": 1798849890818,
+      "updated_at_ms": 1798849901004,
+      "terminal_reason": "completed"
+    },
+    "artifacts": [
+      {
+        "artifact": {
+          "artifact_id": "artifact-538da80d992a8966ae15b3c7",
+          "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7",
+          "media_type": "video/mp4",
+          "byte_len": 15595,
+          "kind": "rendered_video",
+          "created_at_ms": 1798849901004
+        },
+        "path": "\\\\?\\E:\\projects\\autov\\target\\desktop-cdp-t08-ws\\.autov\\blobs\\3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7"
+      }
+    ],
+    "import_report": null
+  }
+}

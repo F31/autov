@@ -1,0 +1,800 @@
+{
+  "get_plan{\"plan_id\":\"plan-9ee6da3da9f320b5af5a96a4\"}": {
+    "content": [
+      {
+        "text": "{\"content\":{\"canonical_plan_hash\":\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\",\"contract\":{\"adapter_hashes\":{},\"approved_data_destinations\":[],\"body\":{\"acceptance_rule_set\":[\"m0.basic\"],\"conversion_losses\":[],\"goal_id\":null,\"kind\":\"production\",\"revision_id\":\"rev-fab782828b74-4\",\"target_profile\":{\"container\":\"mp4\",\"fps\":{\"den\":1,\"num\":30},\"height\":1080,\"video_codec\":\"libopenh264\",\"width\":1920}},\"compiler_version\":\"autov-core-0.1.0\",\"cost_upper_bound\":0,\"effects\":[\"local_compute\",\"local_file_write\"],\"expiry_ms\":null,\"fallback_allowlist\":[],\"graph\":{\"edges\":[{\"from\":\"n1-render\",\"from_port\":\"frames\",\"to\":\"n2-encode\",\"to_port\":\"frames\"}],\"nodes\":[{\"capability\":\"scene2_d_render\",\"node_id\":\"n1-render\",\"output_contract\":{\"artifact_kind\":\"other\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"image/png\",\"width\":1920},\"parameters\":{\"kind\":\"render_scene2_d\",\"spec\":{\"composition\":{\"canvas\":{\"background\":{\"a\":255,\"b\":0,\"g\":0,\"r\":0},\"height\":1080,\"width\":1920},\"components\":[],\"cue_bindings\":[],\"manual_locks\":[],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"locked\":false,\"muted\":false,\"placement\":{\"constraints\":[],\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"]}},\"scenes\":[{\"animations\":[],\"duration\":{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"kind\":\"fixed\"},\"id\":\"scene-1798846801818-1\",\"layers\":[{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"你好，映序 🎬\"},\"id\":\"layer-1798846804905-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}},{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"T08 V4 专用标记\"},\"id\":\"layer-1798849840726-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}]}],\"schema_version\":11,\"tracks\":[]},\"fonts\":[{\"family\":\"Microsoft YaHei\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\msyh.ttc\",\"sha256\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\"},{\"family\":\"Segoe UI Emoji\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguiemj.ttf\",\"sha256\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\"},{\"family\":\"Segoe UI Symbol\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguisym.ttf\",\"sha256\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"}],\"fps\":{\"den\":1,\"num\":30},\"frame_range\":{\"end_frame_exclusive\":150,\"first_frame\":0,\"frame_count\":150},\"height\":1080,\"revision_id\":\"rev-fab782828b74-4\",\"schema_version\":1,\"timeline\":{\"placements\":[{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"end\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"placement_index\":0,\"scene_id\":\"scene-1798846801818-1\",\"start\":{\"ticks\":0,\"timebase_den\":1,\"timebase_num\":1}}],\"total_duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1}},\"width\":1920}}},{\"capability\":\"media_compose\",\"node_id\":\"n2-encode\",\"output_contract\":{\"artifact_kind\":\"rendered_video\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"video/mp4\",\"width\":1920},\"parameters\":{\"kind\":\"media_compose\",\"spec\":{\"first_frame\":0,\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"mux_timing\":null,\"output_media_type\":\"video/mp4\",\"video_codec\":\"libopenh264\",\"video_encoder_selection\":{\"encoder\":\"libopenh264\",\"fallback_used\":false,\"reason\":\"software_baseline\",\"requested\":null},\"width\":1920}}}]},\"input_asset_hashes\":{\"font:Microsoft YaHei\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\",\"font:Segoe UI Emoji\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\",\"font:Segoe UI Symbol\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"},\"node_bindings\":{\"n1-render\":{\"capability\":\"scene2_d_render\",\"provider_id\":\"autov-providers-skia\",\"provider_version\":\"0.1.0\"},\"n2-encode\":{\"capability\":\"media_compose\",\"provider_id\":\"autov-providers-ffmpeg\",\"provider_version\":\"0.1.0\"}},\"provider_builds\":{\"autov-providers-ffmpeg\":{\"build_hash\":\"417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f\",\"provider_id\":\"autov-providers-ffmpeg\",\"version\":\"0.1.0\"},\"autov-providers-skia\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"provider_id\":\"autov-providers-skia\",\"version\":\"0.1.0\"}},\"purpose\":\"production\",\"relevant_capability_snapshot_hash\":\"23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb\",\"resource_limits\":{\"cpu_cores\":1,\"disk_mb\":4096,\"max_workers\":1,\"memory_mb\":2048},\"rule_version\":\"m0-fixed-topology-v1\",\"schema_version\":1,\"scope\":{\"project_id\":\"project-1798846800892\",\"scope\":\"project\",\"workspace_id\":\"default\"}},\"plan_id\":\"plan-9ee6da3da9f320b5af5a96a4\"},\"response\":\"plan\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "canonical_plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+          "contract": {
+            "adapter_hashes": {},
+            "approved_data_destinations": [],
+            "body": {
+              "acceptance_rule_set": [
+                "m0.basic"
+              ],
+              "conversion_losses": [],
+              "goal_id": null,
+              "kind": "production",
+              "revision_id": "rev-fab782828b74-4",
+              "target_profile": {
+                "container": "mp4",
+                "fps": {
+                  "den": 1,
+                  "num": 30
+                },
+                "height": 1080,
+                "video_codec": "libopenh264",
+                "width": 1920
+              }
+            },
+            "compiler_version": "autov-core-0.1.0",
+            "cost_upper_bound": 0,
+            "effects": [
+              "local_compute",
+              "local_file_write"
+            ],
+            "expiry_ms": null,
+            "fallback_allowlist": [],
+            "graph": {
+              "edges": [
+                {
+                  "from": "n1-render",
+                  "from_port": "frames",
+                  "to": "n2-encode",
+                  "to_port": "frames"
+                }
+              ],
+              "nodes": [
+                {
+                  "capability": "scene2_d_render",
+                  "node_id": "n1-render",
+                  "output_contract": {
+                    "artifact_kind": "other",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "image/png",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "render_scene2_d",
+                    "spec": {
+                      "composition": {
+                        "canvas": {
+                          "background": {
+                            "a": 255,
+                            "b": 0,
+                            "g": 0,
+                            "r": 0
+                          },
+                          "height": 1080,
+                          "width": 1920
+                        },
+                        "components": [],
+                        "cue_bindings": [],
+                        "manual_locks": [],
+                        "primary_scene_track": {
+                          "id": "primary-scene-track",
+                          "locked": false,
+                          "muted": false,
+                          "placement": {
+                            "constraints": [],
+                            "mode": "sequential",
+                            "ordered_refs": [
+                              "scene-1798846801818-1"
+                            ]
+                          }
+                        },
+                        "scenes": [
+                          {
+                            "animations": [],
+                            "duration": {
+                              "duration": {
+                                "ticks": 5,
+                                "timebase_den": 1,
+                                "timebase_num": 1
+                              },
+                              "kind": "fixed"
+                            },
+                            "id": "scene-1798846801818-1",
+                            "layers": [
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "你好，映序 🎬"
+                                },
+                                "id": "layer-1798846804905-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              },
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "T08 V4 专用标记"
+                                },
+                                "id": "layer-1798849840726-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "schema_version": 11,
+                        "tracks": []
+                      },
+                      "fonts": [
+                        {
+                          "family": "Microsoft YaHei",
+                          "path": "C:\\Windows\\Fonts\\msyh.ttc",
+                          "sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f"
+                        },
+                        {
+                          "family": "Segoe UI Emoji",
+                          "path": "C:\\Windows\\Fonts\\seguiemj.ttf",
+                          "sha256": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c"
+                        },
+                        {
+                          "family": "Segoe UI Symbol",
+                          "path": "C:\\Windows\\Fonts\\seguisym.ttf",
+                          "sha256": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+                        }
+                      ],
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_range": {
+                        "end_frame_exclusive": 150,
+                        "first_frame": 0,
+                        "frame_count": 150
+                      },
+                      "height": 1080,
+                      "revision_id": "rev-fab782828b74-4",
+                      "schema_version": 1,
+                      "timeline": {
+                        "placements": [
+                          {
+                            "duration": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "end": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "placement_index": 0,
+                            "scene_id": "scene-1798846801818-1",
+                            "start": {
+                              "ticks": 0,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            }
+                          }
+                        ],
+                        "total_duration": {
+                          "ticks": 5,
+                          "timebase_den": 1,
+                          "timebase_num": 1
+                        }
+                      },
+                      "width": 1920
+                    }
+                  }
+                },
+                {
+                  "capability": "media_compose",
+                  "node_id": "n2-encode",
+                  "output_contract": {
+                    "artifact_kind": "rendered_video",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "video/mp4",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "media_compose",
+                    "spec": {
+                      "first_frame": 0,
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_count": 150,
+                      "height": 1080,
+                      "mux_timing": null,
+                      "output_media_type": "video/mp4",
+                      "video_codec": "libopenh264",
+                      "video_encoder_selection": {
+                        "encoder": "libopenh264",
+                        "fallback_used": false,
+                        "reason": "software_baseline",
+                        "requested": null
+                      },
+                      "width": 1920
+                    }
+                  }
+                }
+              ]
+            },
+            "input_asset_hashes": {
+              "font:Microsoft YaHei": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+              "font:Segoe UI Emoji": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c",
+              "font:Segoe UI Symbol": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+            },
+            "node_bindings": {
+              "n1-render": {
+                "capability": "scene2_d_render",
+                "provider_id": "autov-providers-skia",
+                "provider_version": "0.1.0"
+              },
+              "n2-encode": {
+                "capability": "media_compose",
+                "provider_id": "autov-providers-ffmpeg",
+                "provider_version": "0.1.0"
+              }
+            },
+            "provider_builds": {
+              "autov-providers-ffmpeg": {
+                "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+                "provider_id": "autov-providers-ffmpeg",
+                "version": "0.1.0"
+              },
+              "autov-providers-skia": {
+                "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+                "provider_id": "autov-providers-skia",
+                "version": "0.1.0"
+              }
+            },
+            "purpose": "production",
+            "relevant_capability_snapshot_hash": "23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb",
+            "resource_limits": {
+              "cpu_cores": 1,
+              "disk_mb": 4096,
+              "max_workers": 1,
+              "memory_mb": 2048
+            },
+            "rule_version": "m0-fixed-topology-v1",
+            "schema_version": 1,
+            "scope": {
+              "project_id": "project-1798846800892",
+              "scope": "project",
+              "workspace_id": "default"
+            }
+          },
+          "plan_id": "plan-9ee6da3da9f320b5af5a96a4"
+        },
+        "response": "plan"
+      },
+      "kind": "data"
+    }
+  },
+  "get_plan{\"plan_id\":\"plan-dd275afc0c8c5a2a0c22e3af\"}": {
+    "content": [
+      {
+        "text": "{\"content\":{\"canonical_plan_hash\":\"dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516\",\"contract\":{\"adapter_hashes\":{},\"approved_data_destinations\":[],\"body\":{\"acceptance_rule_set\":[\"m0.basic\"],\"conversion_losses\":[],\"goal_id\":null,\"kind\":\"production\",\"revision_id\":\"rev-fab782828b74-5\",\"target_profile\":{\"container\":\"mp4\",\"fps\":{\"den\":1,\"num\":30},\"height\":1080,\"video_codec\":\"libopenh264\",\"width\":1920}},\"compiler_version\":\"autov-core-0.1.0\",\"cost_upper_bound\":0,\"effects\":[\"local_compute\",\"local_file_write\"],\"expiry_ms\":null,\"fallback_allowlist\":[],\"graph\":{\"edges\":[{\"from\":\"n1-render\",\"from_port\":\"frames\",\"to\":\"n2-encode\",\"to_port\":\"frames\"}],\"nodes\":[{\"capability\":\"scene2_d_render\",\"node_id\":\"n1-render\",\"output_contract\":{\"artifact_kind\":\"other\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"image/png\",\"width\":1920},\"parameters\":{\"kind\":\"render_scene2_d\",\"spec\":{\"composition\":{\"canvas\":{\"background\":{\"a\":255,\"b\":0,\"g\":0,\"r\":0},\"height\":1080,\"width\":1920},\"components\":[],\"cue_bindings\":[],\"manual_locks\":[],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"locked\":false,\"muted\":false,\"placement\":{\"constraints\":[],\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"]}},\"scenes\":[{\"animations\":[],\"duration\":{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"kind\":\"fixed\"},\"id\":\"scene-1798846801818-1\",\"layers\":[{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"你好，映序 🎬\"},\"id\":\"layer-1798846804905-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":500.0,\"y\":0.0}},{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"T08 V4 专用标记\"},\"id\":\"layer-1798849840726-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}]}],\"schema_version\":11,\"tracks\":[]},\"fonts\":[{\"family\":\"Microsoft YaHei\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\msyh.ttc\",\"sha256\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\"},{\"family\":\"Segoe UI Emoji\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguiemj.ttf\",\"sha256\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\"},{\"family\":\"Segoe UI Symbol\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguisym.ttf\",\"sha256\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"}],\"fps\":{\"den\":1,\"num\":30},\"frame_range\":{\"end_frame_exclusive\":150,\"first_frame\":0,\"frame_count\":150},\"height\":1080,\"revision_id\":\"rev-fab782828b74-5\",\"schema_version\":1,\"timeline\":{\"placements\":[{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"end\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"placement_index\":0,\"scene_id\":\"scene-1798846801818-1\",\"start\":{\"ticks\":0,\"timebase_den\":1,\"timebase_num\":1}}],\"total_duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1}},\"width\":1920}}},{\"capability\":\"media_compose\",\"node_id\":\"n2-encode\",\"output_contract\":{\"artifact_kind\":\"rendered_video\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"video/mp4\",\"width\":1920},\"parameters\":{\"kind\":\"media_compose\",\"spec\":{\"first_frame\":0,\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"mux_timing\":null,\"output_media_type\":\"video/mp4\",\"video_codec\":\"libopenh264\",\"video_encoder_selection\":{\"encoder\":\"libopenh264\",\"fallback_used\":false,\"reason\":\"software_baseline\",\"requested\":null},\"width\":1920}}}]},\"input_asset_hashes\":{\"font:Microsoft YaHei\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\",\"font:Segoe UI Emoji\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\",\"font:Segoe UI Symbol\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"},\"node_bindings\":{\"n1-render\":{\"capability\":\"scene2_d_render\",\"provider_id\":\"autov-providers-skia\",\"provider_version\":\"0.1.0\"},\"n2-encode\":{\"capability\":\"media_compose\",\"provider_id\":\"autov-providers-ffmpeg\",\"provider_version\":\"0.1.0\"}},\"provider_builds\":{\"autov-providers-ffmpeg\":{\"build_hash\":\"417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f\",\"provider_id\":\"autov-providers-ffmpeg\",\"version\":\"0.1.0\"},\"autov-providers-skia\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"provider_id\":\"autov-providers-skia\",\"version\":\"0.1.0\"}},\"purpose\":\"production\",\"relevant_capability_snapshot_hash\":\"23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb\",\"resource_limits\":{\"cpu_cores\":1,\"disk_mb\":4096,\"max_workers\":1,\"memory_mb\":2048},\"rule_version\":\"m0-fixed-topology-v1\",\"schema_version\":1,\"scope\":{\"project_id\":\"project-1798846800892\",\"scope\":\"project\",\"workspace_id\":\"default\"}},\"plan_id\":\"plan-dd275afc0c8c5a2a0c22e3af\"},\"response\":\"plan\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "canonical_plan_hash": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+          "contract": {
+            "adapter_hashes": {},
+            "approved_data_destinations": [],
+            "body": {
+              "acceptance_rule_set": [
+                "m0.basic"
+              ],
+              "conversion_losses": [],
+              "goal_id": null,
+              "kind": "production",
+              "revision_id": "rev-fab782828b74-5",
+              "target_profile": {
+                "container": "mp4",
+                "fps": {
+                  "den": 1,
+                  "num": 30
+                },
+                "height": 1080,
+                "video_codec": "libopenh264",
+                "width": 1920
+              }
+            },
+            "compiler_version": "autov-core-0.1.0",
+            "cost_upper_bound": 0,
+            "effects": [
+              "local_compute",
+              "local_file_write"
+            ],
+            "expiry_ms": null,
+            "fallback_allowlist": [],
+            "graph": {
+              "edges": [
+                {
+                  "from": "n1-render",
+                  "from_port": "frames",
+                  "to": "n2-encode",
+                  "to_port": "frames"
+                }
+              ],
+              "nodes": [
+                {
+                  "capability": "scene2_d_render",
+                  "node_id": "n1-render",
+                  "output_contract": {
+                    "artifact_kind": "other",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "image/png",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "render_scene2_d",
+                    "spec": {
+                      "composition": {
+                        "canvas": {
+                          "background": {
+                            "a": 255,
+                            "b": 0,
+                            "g": 0,
+                            "r": 0
+                          },
+                          "height": 1080,
+                          "width": 1920
+                        },
+                        "components": [],
+                        "cue_bindings": [],
+                        "manual_locks": [],
+                        "primary_scene_track": {
+                          "id": "primary-scene-track",
+                          "locked": false,
+                          "muted": false,
+                          "placement": {
+                            "constraints": [],
+                            "mode": "sequential",
+                            "ordered_refs": [
+                              "scene-1798846801818-1"
+                            ]
+                          }
+                        },
+                        "scenes": [
+                          {
+                            "animations": [],
+                            "duration": {
+                              "duration": {
+                                "ticks": 5,
+                                "timebase_den": 1,
+                                "timebase_num": 1
+                              },
+                              "kind": "fixed"
+                            },
+                            "id": "scene-1798846801818-1",
+                            "layers": [
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "你好，映序 🎬"
+                                },
+                                "id": "layer-1798846804905-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 500,
+                                  "y": 0
+                                }
+                              },
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "T08 V4 专用标记"
+                                },
+                                "id": "layer-1798849840726-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "schema_version": 11,
+                        "tracks": []
+                      },
+                      "fonts": [
+                        {
+                          "family": "Microsoft YaHei",
+                          "path": "C:\\Windows\\Fonts\\msyh.ttc",
+                          "sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f"
+                        },
+                        {
+                          "family": "Segoe UI Emoji",
+                          "path": "C:\\Windows\\Fonts\\seguiemj.ttf",
+                          "sha256": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c"
+                        },
+                        {
+                          "family": "Segoe UI Symbol",
+                          "path": "C:\\Windows\\Fonts\\seguisym.ttf",
+                          "sha256": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+                        }
+                      ],
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_range": {
+                        "end_frame_exclusive": 150,
+                        "first_frame": 0,
+                        "frame_count": 150
+                      },
+                      "height": 1080,
+                      "revision_id": "rev-fab782828b74-5",
+                      "schema_version": 1,
+                      "timeline": {
+                        "placements": [
+                          {
+                            "duration": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "end": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "placement_index": 0,
+                            "scene_id": "scene-1798846801818-1",
+                            "start": {
+                              "ticks": 0,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            }
+                          }
+                        ],
+                        "total_duration": {
+                          "ticks": 5,
+                          "timebase_den": 1,
+                          "timebase_num": 1
+                        }
+                      },
+                      "width": 1920
+                    }
+                  }
+                },
+                {
+                  "capability": "media_compose",
+                  "node_id": "n2-encode",
+                  "output_contract": {
+                    "artifact_kind": "rendered_video",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "video/mp4",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "media_compose",
+                    "spec": {
+                      "first_frame": 0,
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_count": 150,
+                      "height": 1080,
+                      "mux_timing": null,
+                      "output_media_type": "video/mp4",
+                      "video_codec": "libopenh264",
+                      "video_encoder_selection": {
+                        "encoder": "libopenh264",
+                        "fallback_used": false,
+                        "reason": "software_baseline",
+                        "requested": null
+                      },
+                      "width": 1920
+                    }
+                  }
+                }
+              ]
+            },
+            "input_asset_hashes": {
+              "font:Microsoft YaHei": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+              "font:Segoe UI Emoji": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c",
+              "font:Segoe UI Symbol": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+            },
+            "node_bindings": {
+              "n1-render": {
+                "capability": "scene2_d_render",
+                "provider_id": "autov-providers-skia",
+                "provider_version": "0.1.0"
+              },
+              "n2-encode": {
+                "capability": "media_compose",
+                "provider_id": "autov-providers-ffmpeg",
+                "provider_version": "0.1.0"
+              }
+            },
+            "provider_builds": {
+              "autov-providers-ffmpeg": {
+                "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+                "provider_id": "autov-providers-ffmpeg",
+                "version": "0.1.0"
+              },
+              "autov-providers-skia": {
+                "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+                "provider_id": "autov-providers-skia",
+                "version": "0.1.0"
+              }
+            },
+            "purpose": "production",
+            "relevant_capability_snapshot_hash": "23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb",
+            "resource_limits": {
+              "cpu_cores": 1,
+              "disk_mb": 4096,
+              "max_workers": 1,
+              "memory_mb": 2048
+            },
+            "rule_version": "m0-fixed-topology-v1",
+            "schema_version": 1,
+            "scope": {
+              "project_id": "project-1798846800892",
+              "scope": "project",
+              "workspace_id": "default"
+            }
+          },
+          "plan_id": "plan-dd275afc0c8c5a2a0c22e3af"
+        },
+        "response": "plan"
+      },
+      "kind": "data"
+    }
+  },
+  "create_acceptance_report{\"job_id\":\"job-74a63f43e27c5efa56fc8a38\"}": {
+    "content": [
+      {
+        "text": "{\"content\":{\"acceptance_id\":\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"created_at_ms\":1798849926876,\"delivery_status\":\"ready_for_review\",\"evidence_refs\":[\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\",\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\"],\"goal\":{\"audience\":\"开发者\",\"description\":\"真实桌面回归：含中文、emoji 与 fps 保存。\",\"style\":\"简洁技术解说\",\"target_duration\":{\"ticks\":5000,\"timebase_den\":1000,\"timebase_num\":1},\"target_fps\":{\"den\":1,\"num\":30},\"target_height\":1080,\"target_width\":1920,\"title\":\"Desktop CDP Fixed\"},\"job_id\":\"job-74a63f43e27c5efa56fc8a38\",\"losses\":[],\"plan_hash\":\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\",\"plan_id\":\"plan-9ee6da3da9f320b5af5a96a4\",\"policy_status\":\"not_required\",\"project_id\":\"project-1798846800892\",\"required_outputs\":[{\"artifact_kind\":\"rendered_video\",\"artifacts\":[{\"artifact_id\":\"artifact-538da80d992a8966ae15b3c7\",\"content_hash\":\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\"}],\"media_type\":\"video/mp4\",\"node_id\":\"n2-encode\",\"satisfied\":true}],\"review\":null,\"review_status\":\"pending\",\"revision_id\":\"rev-fab782828b74-4\",\"technical_status\":\"passed\",\"updated_at_ms\":1798849926876,\"warnings\":[]},\"response\":\"acceptance_report\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "acceptance_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+          "created_at_ms": 1798849926876,
+          "delivery_status": "ready_for_review",
+          "evidence_refs": [
+            "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7",
+            "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8"
+          ],
+          "goal": {
+            "audience": "开发者",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "style": "简洁技术解说",
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_den": 1000,
+              "timebase_num": 1
+            },
+            "target_fps": {
+              "den": 1,
+              "num": 30
+            },
+            "target_height": 1080,
+            "target_width": 1920,
+            "title": "Desktop CDP Fixed"
+          },
+          "job_id": "job-74a63f43e27c5efa56fc8a38",
+          "losses": [],
+          "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+          "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+          "policy_status": "not_required",
+          "project_id": "project-1798846800892",
+          "required_outputs": [
+            {
+              "artifact_kind": "rendered_video",
+              "artifacts": [
+                {
+                  "artifact_id": "artifact-538da80d992a8966ae15b3c7",
+                  "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7"
+                }
+              ],
+              "media_type": "video/mp4",
+              "node_id": "n2-encode",
+              "satisfied": true
+            }
+          ],
+          "review": null,
+          "review_status": "pending",
+          "revision_id": "rev-fab782828b74-4",
+          "technical_status": "passed",
+          "updated_at_ms": 1798849926876,
+          "warnings": []
+        },
+        "response": "acceptance_report"
+      },
+      "kind": "data"
+    }
+  },
+  "get_acceptance_report{\"job_id\":\"job-74a63f43e27c5efa56fc8a38\"}": {
+    "content": [
+      {
+        "text": "{\"content\":{\"acceptance_id\":\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"created_at_ms\":1798849926876,\"delivery_status\":\"ready_for_review\",\"evidence_refs\":[\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\",\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\"],\"goal\":{\"audience\":\"开发者\",\"description\":\"真实桌面回归：含中文、emoji 与 fps 保存。\",\"style\":\"简洁技术解说\",\"target_duration\":{\"ticks\":5000,\"timebase_den\":1000,\"timebase_num\":1},\"target_fps\":{\"den\":1,\"num\":30},\"target_height\":1080,\"target_width\":1920,\"title\":\"Desktop CDP Fixed\"},\"job_id\":\"job-74a63f43e27c5efa56fc8a38\",\"losses\":[],\"plan_hash\":\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\",\"plan_id\":\"plan-9ee6da3da9f320b5af5a96a4\",\"policy_status\":\"not_required\",\"project_id\":\"project-1798846800892\",\"required_outputs\":[{\"artifact_kind\":\"rendered_video\",\"artifacts\":[{\"artifact_id\":\"artifact-538da80d992a8966ae15b3c7\",\"content_hash\":\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\"}],\"media_type\":\"video/mp4\",\"node_id\":\"n2-encode\",\"satisfied\":true}],\"review\":null,\"review_status\":\"pending\",\"revision_id\":\"rev-fab782828b74-4\",\"technical_status\":\"passed\",\"updated_at_ms\":1798849926876,\"warnings\":[]},\"response\":\"acceptance_report\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "acceptance_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+          "created_at_ms": 1798849926876,
+          "delivery_status": "ready_for_review",
+          "evidence_refs": [
+            "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7",
+            "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8"
+          ],
+          "goal": {
+            "audience": "开发者",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "style": "简洁技术解说",
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_den": 1000,
+              "timebase_num": 1
+            },
+            "target_fps": {
+              "den": 1,
+              "num": 30
+            },
+            "target_height": 1080,
+            "target_width": 1920,
+            "title": "Desktop CDP Fixed"
+          },
+          "job_id": "job-74a63f43e27c5efa56fc8a38",
+          "losses": [],
+          "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+          "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+          "policy_status": "not_required",
+          "project_id": "project-1798846800892",
+          "required_outputs": [
+            {
+              "artifact_kind": "rendered_video",
+              "artifacts": [
+                {
+                  "artifact_id": "artifact-538da80d992a8966ae15b3c7",
+                  "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7"
+                }
+              ],
+              "media_type": "video/mp4",
+              "node_id": "n2-encode",
+              "satisfied": true
+            }
+          ],
+          "review": null,
+          "review_status": "pending",
+          "revision_id": "rev-fab782828b74-4",
+          "technical_status": "passed",
+          "updated_at_ms": 1798849926876,
+          "warnings": []
+        },
+        "response": "acceptance_report"
+      },
+      "kind": "data"
+    }
+  }
+}

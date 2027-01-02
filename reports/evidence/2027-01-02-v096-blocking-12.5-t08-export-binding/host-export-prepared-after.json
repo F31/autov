@@ -1,0 +1,29 @@
+{
+  "response": "export_prepared",
+  "content": {
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "actor_id": "local-user",
+    "head_revision_id": "rev-fab782828b74-5",
+    "head_revision_number": 5,
+    "scene_count": 1,
+    "duration_ms": 5000,
+    "draft_count": 1,
+    "drafts": [
+      {
+        "draft_id": "draft-a9e14befaf5cae47f3bb5c93",
+        "kind": "script",
+        "target": {
+          "kind": "project_root"
+        },
+        "draft_seq": 1,
+        "base_revision_id": "rev-fab782828b74-5",
+        "updated_at_ms": 1798849851707,
+        "stale": false
+      }
+    ],
+    "requires_draft_confirmation": true,
+    "empty": false,
+    "prepared_at_ms": 1798849882206
+  }
+}

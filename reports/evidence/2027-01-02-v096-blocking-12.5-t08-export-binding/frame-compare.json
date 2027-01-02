@@ -1,0 +1,14 @@
+{
+  "size_v4": [
+    1920,
+    1080
+  ],
+  "size_v5": [
+    1920,
+    1080
+  ],
+  "mean_abs_diff": 0.6276173482510288,
+  "max_diff": 255,
+  "pixels_diff_gt8": 7879,
+  "pixels_total": 2073600
+}

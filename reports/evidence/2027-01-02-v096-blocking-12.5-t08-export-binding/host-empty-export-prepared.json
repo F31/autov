@@ -1,0 +1,17 @@
+{
+  "response": "export_prepared",
+  "content": {
+    "workspace_id": "default",
+    "project_id": "project-1798849963218",
+    "actor_id": "local-user",
+    "head_revision_id": "rev-9b7691160544-1",
+    "head_revision_number": 1,
+    "scene_count": 0,
+    "duration_ms": 0,
+    "draft_count": 0,
+    "drafts": [],
+    "requires_draft_confirmation": false,
+    "empty": true,
+    "prepared_at_ms": 1798849976364
+  }
+}
