@@ -1,0 +1,85 @@
+﻿{
+    "date":  "2027-01-02",
+    "workspace":  "target/desktop-cdp-t05fail-ws",
+    "cdp_port":  9340,
+    "desktop_pid":  32400,
+    "process_tree":  [
+                         {
+                             "pid":  32400,
+                             "parent":  37756,
+                             "name":  "autov-desktop.exe",
+                             "path":  "E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-desktop.exe",
+                             "command_line":  "\"E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-desktop.exe\""
+                         },
+                         {
+                             "pid":  41316,
+                             "parent":  32400,
+                             "name":  "msedgewebview2.exe",
+                             "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+                             "command_line":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --embedded-browser-webview=1 --webview-exe-name=autov-desktop.exe --webview-exe-version=0.1.0 --user-data-dir=\"E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView\" --noerrdialogs --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=9340 --lang=zh-CN --mojo-named-platform-channel-pipe=32400.28704.10424111398616657826 /pfhostedapp:a1a5e1a7628e8450c5c64e09ec1ef57777e19fed"
+                         },
+                         {
+                             "pid":  49224,
+                             "parent":  32400,
+                             "name":  "autov-core-host.exe",
+                             "path":  "E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-core-host.exe",
+                             "command_line":  "\"E:\\projects\\autov\\dist\\autov-0.1.0-x86_64-pc-windows-msvc\\bin\\autov-core-host.exe\" --workspace E:\\projects\\autov\\target\\desktop-cdp-t05fail-ws"
+                         },
+                         {
+                             "pid":  43144,
+                             "parent":  41316,
+                             "name":  "msedgewebview2.exe",
+                             "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+                             "command_line":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=crashpad-handler --user-data-dir=E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView /prefetch:4 /pfhostedapp:a1a5e1a7628e8450c5c64e09ec1ef57777e19fed --monitor-self-annotation=ptype=crashpad-handler --user-stream-region=336,65568 --database=E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView\\Crashpad --annotation=IsOfficialBuild=1 --annotation=channel= --annotation=chromium-version=159.0.8154.113 \"--annotation=exe=C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --annotation=plat=Win64 \"--annotation=prod=Edge WebView2\" --annotation=ver=159.0.4402.78 --initial-client-data=0x19c,0x1a0,0x1a4,0x170,0xb0,0x7ff985ed5a30,0x7ff985ed5a40,0x7ff985ed5a50"
+                         },
+                         {
+                             "pid":  16092,
+                             "parent":  41316,
+                             "name":  "msedgewebview2.exe",
+                             "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+                             "command_line":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-data-dir=\"E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView\" --webview-exe-name=autov-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAAAAAAoAAAAAAAAAAgAAAAAAAAAEAAAAAIAAAABAAAAAAAAAAgAAAAAAAAACAAAAAAAAAA= --ssd-skip-read-main-dll --metrics-shmem-handle=1920,i,10768416376300187812,11654349261354170511,262144 --field-trial-handle=2008,i,1023778872259777877,8592742253757183842,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,14455894447668475812,2772493285463638355,4 --trace-process-track-uuid=3190708988185955192 --mojo-platform-channel-handle=1984 /prefetch:2 /pfhostedapp:a1a5e1a7628e8450c5c64e09ec1ef57777e19fed"
+                         },
+                         {
+                             "pid":  40280,
+                             "parent":  41316,
+                             "name":  "msedgewebview2.exe",
+                             "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+                             "command_line":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=zh-CN --service-sandbox-type=none --noerrdialogs --user-data-dir=\"E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView\" --webview-exe-name=autov-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --ssd-skip-read-main-dll --metrics-shmem-handle=1412,i,9885286765693300788,7420037546530515475,524288 --field-trial-handle=2008,i,1023778872259777877,8592742253757183842,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,14455894447668475812,2772493285463638355,4 --trace-process-track-uuid=3190708989122997041 --mojo-platform-channel-handle=2240 /prefetch:11 /pfhostedapp:a1a5e1a7628e8450c5c64e09ec1ef57777e19fed"
+                         },
+                         {
+                             "pid":  37616,
+                             "parent":  41316,
+                             "name":  "msedgewebview2.exe",
+                             "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+                             "command_line":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=zh-CN --service-sandbox-type=service --noerrdialogs --user-data-dir=\"E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView\" --webview-exe-name=autov-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --ssd-skip-read-main-dll --metrics-shmem-handle=2612,i,5030198491056305696,16331566964049035018,524288 --field-trial-handle=2008,i,1023778872259777877,8592742253757183842,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,14455894447668475812,2772493285463638355,4 --trace-process-track-uuid=3190708990060038890 --mojo-platform-channel-handle=2364 /prefetch:13 /pfhostedapp:a1a5e1a7628e8450c5c64e09ec1ef57777e19fed"
+                         },
+                         {
+                             "pid":  21760,
+                             "parent":  41316,
+                             "name":  "msedgewebview2.exe",
+                             "path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe",
+                             "command_line":  "\"C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\159.0.4402.78\\msedgewebview2.exe\" --type=renderer --noerrdialogs --user-data-dir=\"E:\\projects\\autov\\target\\desktop-cdp-t05fail-profile\\EBWebView\" --webview-exe-name=autov-desktop.exe --webview-exe-version=0.1.0 --embedded-browser-webview=1 --embedded-browser-webview-dpi-awareness=2 --autoplay-policy=no-user-gesture-required --remote-debugging-port=9340 --video-capture-use-gpu-memory-buffer --lang=zh-CN --device-scale-factor=1.5 --num-raster-threads=4 --enable-main-frame-before-activation --renderer-client-id=5 --ssd-skip-read-main-dll --launch-time-ticks=102947658593 --metrics-shmem-handle=3916,i,17546654538179502107,3063201235463190738,1048576 --field-trial-handle=2008,i,1023778872259777877,8592742253757183842,262144 --disable-features=msPdfOOUI,msSmartScreenProtection,msWebOOUI --variations-seed-version --pseudonymization-salt-handle=2036,i,14455894447668475812,2772493285463638355,4 --trace-process-track-uuid=3190708990997080739 --mojo-platform-channel-handle=3988 /pfhostedapp:a1a5e1a7628e8450c5c64e09ec1ef57777e19fed /prefetch:1"
+                         },
+                         {
+                             "pid":  43080,
+                             "parent":  49224,
+                             "name":  "conhost.exe",
+                             "path":  "C:\\windows\\system32\\conhost.exe",
+                             "command_line":  "\\??\\C:\\windows\\system32\\conhost.exe 0x4"
+                         },
+                         {
+                             "pid":  31768,
+                             "parent":  49224,
+                             "name":  "t05-worker-wrapper.exe",
+                             "path":  "E:\\projects\\autov\\target\\t05-worker-wrapper.exe",
+                             "command_line":  "\"E:\\projects\\autov\\target\\t05-worker-wrapper.exe\""
+                         },
+                         {
+                             "pid":  37404,
+                             "parent":  31768,
+                             "name":  "autov-worker.exe",
+                             "path":  "E:\\projects\\autov\\target\\x86_64-pc-windows-msvc\\release\\autov-worker.exe",
+                             "command_line":  "\"E:\\projects\\autov\\target\\x86_64-pc-windows-msvc\\release\\autov-worker.exe\""
+                         }
+                     ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T05 real preview failure and explicit retry (controlled worker fault injection)",
+  "status": "preview failure/retry real desktop path added; V096-T05 and 12.5 remain unchecked",
+  "access": "non-CUA WebView2 CDP on a real packaged Tauri desktop window",
+  "workspace": "target/desktop-cdp-t05fail-ws (copy of the T08 workspace)",
+  "desktop_binary": "dist/autov-0.1.0-x86_64-pc-windows-msvc/bin/autov-desktop.exe",
+  "cdp_port": 9340,
+  "project": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "head_before": "rev-fab782828b74-8",
+    "head_after": "rev-fab782828b74-8",
+    "head_number": 8,
+    "visual_change_for_uncached_frame": "set_layer_opacity on layer-1798849840726-3 to 0.7 (v8)"
+  },
+  "fault_injection": {
+    "mode": "controlled worker process failure",
+    "wrapper_source": "worker-wrapper.rs",
+    "wrapper_compiled_with": "rustc --edition 2021 -O worker-wrapper.rs -o t05-worker-wrapper.exe",
+    "environment": {
+      "AUTOV_WORKER": "target/t05-worker-wrapper.exe",
+      "T05_REAL_WORKER": "target/x86_64-pc-windows-msvc/release/autov-worker.exe",
+      "T05_WORKER_BLOCK_FILE": "target/t05-worker-block.flag",
+      "T05_WORKER_WRAPPER_LOG": "target/t05-worker-wrapper.log"
+    },
+    "behavior": "While the block file exists the wrapper logs invocation=blocked and exits 17. After the test removes the block file and clicks the UI retry, the wrapper logs invocation=delegate and starts the real worker (long-lived worker session).",
+    "not_product_code": true,
+    "note": "The T08-copy v5 preview frame was already cached and did not invoke a worker on first attempt; v8 was created with a visual change so the final run exercised an uncached preview."
+  },
+  "ui": {
+    "before_retry": {
+      "preview_status": "真实帧不可用 · 近似预览",
+      "preview_status_key": "stage.previewStatus.frameFallback",
+      "preview_source": "approx",
+      "retry_button": "重试真实帧",
+      "stage_frame_src": null
+    },
+    "after_retry": {
+      "preview_status": "真实渲染帧 · 镜头起始",
+      "preview_status_key": "stage.previewStatus.frame",
+      "preview_source": "frame",
+      "retry_button": null,
+      "stage_frame_src": "http://autov-media.localhost/38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9"
+    }
+  },
+  "jobs": {
+    "failed": {
+      "job_id": "job-6126873cf238a7bc4621b846",
+      "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+      "kind": "operation",
+      "state": "failed",
+      "progress": {"completed_nodes": 0, "total_nodes": 1},
+      "terminal_reason": "worker process closed the event stream: t05 controlled worker failure: block file exists"
+    },
+    "retry_succeeded": {
+      "job_id": "job-5ca3dd7a6d655dcab36f4427",
+      "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+      "kind": "operation",
+      "state": "succeeded",
+      "progress": {"completed_nodes": 1, "total_nodes": 1},
+      "artifact": {
+        "artifact_id": "artifact-449fb0b39a0add3d47cde1cd",
+        "kind": "preview_frame",
+        "media_type": "image/png",
+        "content_hash": "38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9",
+        "byte_len": 22190
+      }
+    }
+  },
+  "wrapper_log": {
+    "blocked_invocations": 1,
+    "delegate_invocations": 1,
+    "blocked_line": "invocation=blocked pid=23160 args=[]",
+    "delegate_line": "invocation=delegate pid=31768 real_worker=...\\autov-worker.exe args=[]",
+    "note": "The real worker is a persistent session, so no delegated_exit line was expected before Host shutdown."
+  },
+  "boundaries": [
+    "This is a controlled worker-process failure injection, not a real media decode/load failure and not a timeout.",
+    "The preview retry was explicit and successful; old-frame overwrite behavior was covered separately by the earlier T05 late-preview race report.",
+    "The copied T08 draft is based on v5 while the test head is v8; the unrelated draft warning appears in both UI snapshots and is not part of this preview test.",
+    "No CUA click/input trajectory, real Chinese IME, continuous screen recording, or formal per-case blocking sign-off was produced.",
+    "No product code or tracked runtime logic was modified; the wrapper and start script are test fixtures.",
+    "V096-T05 and 12.5 remain unchecked; preview timeout and real media load failures remain uncovered."
+  ],
+  "evidence_files": [
+    "preview-failure-retry-results.json",
+    "preview-failure-ui.json",
+    "preview-retry-success-ui.json",
+    "01-preview-failure.png",
+    "02-preview-retry-success.png",
+    "failed-preview-job.json",
+    "succeeded-preview-job.json",
+    "preview-job-result.json",
+    "project-final.json",
+    "project-v8-before.json",
+    "v8-visual-change-applied.json",
+    "v8-visual-change-command.json",
+    "worker-wrapper.log",
+    "worker-wrapper.rs",
+    "start-desktop-with-wrapper.ps1",
+    "preview-failure-retry-test.mjs",
+    "processes.json"
+  ]
+}

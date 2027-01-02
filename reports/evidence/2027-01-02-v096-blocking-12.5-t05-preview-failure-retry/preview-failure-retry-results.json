@@ -1,0 +1,604 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T05 real preview worker failure and explicit UI retry (controlled worker fault injection)",
+  "workspace": "E:\\projects\\autov\\target\\desktop-cdp-t05fail-ws",
+  "project": "project-1798846800892",
+  "project_title": "Desktop CDP Fixed",
+  "steps": {
+    "baseline-project": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-8",
+          "head_revision_number": 8,
+          "aggregate_version": 8,
+          "state": "active",
+          "metadata_version": 2,
+          "recycled_from_state": null,
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798887247531
+        }
+      }
+    },
+    "02-preview-failure": {
+      "project": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v8",
+      "previewStatus": "真实帧不可用 · 近似预览",
+      "previewStatusKey": "stage.previewStatus.frameFallback",
+      "previewSource": "approx",
+      "retryButton": "重试真实帧",
+      "stageFrameSrc": null,
+      "stageFrameAlt": null,
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。",
+        "真实帧不可用 · 近似预览"
+      ],
+      "buttons": [
+        "设置",
+        "←",
+        "Desktop CDP Fixed ▾",
+        "创作方案",
+        "脚本分镜",
+        "动画编辑",
+        "时间轴",
+        "↶",
+        "↷",
+        "候选",
+        "视频检查 · 0",
+        "导出视频",
+        "结构",
+        "草稿",
+        "收起左栏",
+        "你好，映序 🎬\n2 个图层 · 5.0 秒",
+        "你好，映序 🎬",
+        "T08 V4 专用标记",
+        "添加场景",
+        "添加文本层",
+        "添加矩形层",
+        "删除选中场景",
+        "保存草稿",
+        "重试真实帧",
+        "你好，映序 🎬",
+        "T08 V4 专用标记",
+        "◀",
+        "▶",
+        "▶",
+        "预演不透明度修改",
+        "预演变换修改",
+        "预演覆盖类型修改",
+        "预演裁剪修改",
+        "预览添加动画",
+        "删除选中图层"
+      ],
+      "bodyTail": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nDesktop CDP Fixed ▾\n版本 v8\n草稿已存本机·未采用\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n候选\n视频检查 · 0\n导出视频\n结构\n草稿\n场景列表\n\n场景 1 · 图层 2 · 可用素材 0\n\n你好，映序 🎬\n2 个图层 · 5.0 秒\n你好，映序 🎬\nT08 V4 专用标记\n添加场景添加文本层添加矩形层删除选中场景\n画布预览\n1920×1080 · 16:9\n真实帧不可用 · 近似预览\n重试真实帧\n你好，映序 🎬\nT08 V4 专用标记\n00:00.0 / 00:05.0\n1920×1080 · 工作版本\n◀\n▶\n▶\n\n画布为只读预览；选择图层后在右侧编辑。\n\n当前编辑\n\n对象属性\n\n你好，映序 🎬\n\n图层：你好，映序 🎬\n\n类型：文本\n\n不透明度：1\n\n变换：x 500 · y 0 · scale 1×1 · 旋转 0°\n\n不透明度\n预演不透明度修改\n变换参数\nX 位置\nY 位置\n横向缩放\n纵向缩放\n旋转角度（度）\n预演变换修改\n视觉覆盖\n\n覆盖编辑非源对象恢复，不会改动底层场景或素材。\n\n普通图层\n文字覆盖\n图片覆盖\n裁剪\n遮罩\n放大\n高亮\n预演覆盖类型修改\n画布裁剪区域（0–1）\n裁剪 X\n裁剪 Y\n裁剪宽度\n裁剪高度\n预演裁剪修改\n图层动画\n\n该图层尚无动画\n\n添加图层动画（预演）\n不透明度\n水平位置\n垂直位置\n水平缩放\n垂直缩放\n旋转角度\n预览添加动画\n危险操作\n\n删除图层会作为修改候选进入预演，需人工确认采用。\n\n删除选中图层\n工作区 default · 用户 local-user\nDesktop CDP Fixed · 版本 v8 · 动画编辑"
+    },
+    "job_failed_job-6126873cf238a7bc4621b846": {
+      "args": [
+        "job",
+        "get",
+        "job-6126873cf238a7bc4621b846"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job",
+        "content": {
+          "job_id": "job-6126873cf238a7bc4621b846",
+          "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+          "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+          "kind": "operation",
+          "state": "failed",
+          "progress": {
+            "completed_nodes": 0,
+            "total_nodes": 1,
+            "phase": null,
+            "indeterminate": false
+          },
+          "cancel_requested": false,
+          "aggregate_version": 3,
+          "created_at_ms": 1798887268956,
+          "updated_at_ms": 1798887269026,
+          "terminal_reason": "worker process closed the event stream: t05 controlled worker failure: block file exists\n"
+        }
+      }
+    },
+    "04-preview-retry-success": {
+      "project": "打开项目菜单 Desktop CDP Fixed",
+      "badge": "版本 v8",
+      "previewStatus": "真实渲染帧 · 镜头起始",
+      "previewStatusKey": "stage.previewStatus.frame",
+      "previewSource": "frame",
+      "retryButton": null,
+      "stageFrameSrc": "http://autov-media.localhost/38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9",
+      "stageFrameAlt": "所选镜头的起始真实帧",
+      "statuses": [
+        "草稿已存本机·未采用",
+        "已保存",
+        "草稿已存本机·未采用",
+        "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。",
+        "真实渲染帧 · 镜头起始"
+      ],
+      "buttons": [
+        "素材",
+        "任务",
+        "交付",
+        "设置",
+        "←",
+        "Desktop CDP Fixed ▾",
+        "创作方案",
+        "脚本分镜",
+        "动画编辑",
+        "时间轴",
+        "↶",
+        "↷",
+        "候选",
+        "视频检查 · 0",
+        "导出视频",
+        "结构",
+        "草稿",
+        "收起左栏",
+        "你好，映序 🎬\n2 个图层 · 5.0 秒",
+        "你好，映序 🎬",
+        "T08 V4 专用标记",
+        "添加场景",
+        "添加文本层",
+        "添加矩形层",
+        "删除选中场景",
+        "保存草稿",
+        "◀",
+        "▶",
+        "▶",
+        "预演不透明度修改",
+        "预演变换修改",
+        "预演覆盖类型修改",
+        "预演裁剪修改",
+        "预览添加动画",
+        "删除选中图层"
+      ],
+      "bodyTail": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nDesktop CDP Fixed ▾\n版本 v8\n草稿已存本机·未采用\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n候选\n视频检查 · 0\n导出视频\n结构\n草稿\n场景列表\n\n场景 1 · 图层 2 · 可用素材 0\n\n你好，映序 🎬\n2 个图层 · 5.0 秒\n你好，映序 🎬\nT08 V4 专用标记\n添加场景添加文本层添加矩形层删除选中场景\n画布预览\n1920×1080 · 16:9\n真实渲染帧 · 镜头起始\n00:00.0 / 00:05.0\n1920×1080 · 工作版本\n◀\n▶\n▶\n\n画布为只读预览；选择图层后在右侧编辑。\n\n当前编辑\n\n对象属性\n\n你好，映序 🎬\n\n图层：你好，映序 🎬\n\n类型：文本\n\n不透明度：1\n\n变换：x 500 · y 0 · scale 1×1 · 旋转 0°\n\n不透明度\n预演不透明度修改\n变换参数\nX 位置\nY 位置\n横向缩放\n纵向缩放\n旋转角度（度）\n预演变换修改\n视觉覆盖\n\n覆盖编辑非源对象恢复，不会改动底层场景或素材。\n\n普通图层\n文字覆盖\n图片覆盖\n裁剪\n遮罩\n放大\n高亮\n预演覆盖类型修改\n画布裁剪区域（0–1）\n裁剪 X\n裁剪 Y\n裁剪宽度\n裁剪高度\n预演裁剪修改\n图层动画\n\n该图层尚无动画\n\n添加图层动画（预演）\n不透明度\n水平位置\n垂直位置\n水平缩放\n垂直缩放\n旋转角度\n预览添加动画\n危险操作\n\n删除图层会作为修改候选进入预演，需人工确认采用。\n\n删除选中图层\n工作区 default · 用户 local-user\nDesktop CDP Fixed · 版本 v8 · 动画编辑"
+    },
+    "job_after_retry_job-6126873cf238a7bc4621b846": {
+      "args": [
+        "job",
+        "get",
+        "job-6126873cf238a7bc4621b846"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job",
+        "content": {
+          "job_id": "job-6126873cf238a7bc4621b846",
+          "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+          "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+          "kind": "operation",
+          "state": "failed",
+          "progress": {
+            "completed_nodes": 0,
+            "total_nodes": 1,
+            "phase": null,
+            "indeterminate": false
+          },
+          "cancel_requested": false,
+          "aggregate_version": 3,
+          "created_at_ms": 1798887268956,
+          "updated_at_ms": 1798887269026,
+          "terminal_reason": "worker process closed the event stream: t05 controlled worker failure: block file exists\n"
+        }
+      }
+    },
+    "job_after_retry_job-5ca3dd7a6d655dcab36f4427": {
+      "args": [
+        "job",
+        "get",
+        "job-5ca3dd7a6d655dcab36f4427"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job",
+        "content": {
+          "job_id": "job-5ca3dd7a6d655dcab36f4427",
+          "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+          "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+          "kind": "operation",
+          "state": "succeeded",
+          "progress": {
+            "completed_nodes": 1,
+            "total_nodes": 1,
+            "phase": null,
+            "indeterminate": false
+          },
+          "cancel_requested": false,
+          "aggregate_version": 5,
+          "created_at_ms": 1798887270907,
+          "updated_at_ms": 1798887271122,
+          "terminal_reason": "completed"
+        }
+      }
+    },
+    "job_result_job-5ca3dd7a6d655dcab36f4427": {
+      "args": [
+        "job",
+        "result",
+        "job-5ca3dd7a6d655dcab36f4427"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "job_result",
+        "content": {
+          "job": {
+            "job_id": "job-5ca3dd7a6d655dcab36f4427",
+            "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+            "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+            "kind": "operation",
+            "state": "succeeded",
+            "progress": {
+              "completed_nodes": 1,
+              "total_nodes": 1,
+              "phase": null,
+              "indeterminate": false
+            },
+            "cancel_requested": false,
+            "aggregate_version": 5,
+            "created_at_ms": 1798887270907,
+            "updated_at_ms": 1798887271122,
+            "terminal_reason": "completed"
+          },
+          "artifacts": [
+            {
+              "artifact": {
+                "artifact_id": "artifact-449fb0b39a0add3d47cde1cd",
+                "content_hash": "38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9",
+                "media_type": "image/png",
+                "byte_len": 22190,
+                "kind": "preview_frame",
+                "created_at_ms": 1798887271122
+              },
+              "path": "\\\\?\\E:\\projects\\autov\\target\\desktop-cdp-t05fail-ws\\.autov\\blobs\\38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9"
+            }
+          ],
+          "import_report": null
+        }
+      }
+    },
+    "project-final": {
+      "args": [
+        "project",
+        "get",
+        "project-1798846800892"
+      ],
+      "status": 0,
+      "stderr": "",
+      "parsed": {
+        "response": "project",
+        "content": {
+          "project_id": "project-1798846800892",
+          "workspace_id": "default",
+          "name": "Desktop CDP Fixed",
+          "goal": {
+            "title": "Desktop CDP Fixed",
+            "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+            "target_fps": {
+              "num": 30,
+              "den": 1
+            },
+            "target_width": 1920,
+            "target_height": 1080,
+            "target_duration": {
+              "ticks": 5000,
+              "timebase_num": 1,
+              "timebase_den": 1000
+            },
+            "audience": "开发者",
+            "style": "简洁技术解说"
+          },
+          "head_revision_id": "rev-fab782828b74-8",
+          "head_revision_number": 8,
+          "aggregate_version": 8,
+          "state": "active",
+          "metadata_version": 2,
+          "recycled_from_state": null,
+          "created_at_ms": 1798846800892,
+          "updated_at_ms": 1798887247531
+        }
+      }
+    }
+  },
+  "errors": [],
+  "wrapperLogBeforeOpen": "\r\n",
+  "headBefore": "rev-fab782828b74-8",
+  "baselineJobIds": [
+    "job-bd3a7d4cbde79b393cd072df",
+    "job-22dfd8096a9c48580b31206d",
+    "job-cd10f2a2d8f75221974e8f26",
+    "job-d8396d62440ba5da59391222",
+    "job-74a63f43e27c5efa56fc8a38",
+    "job-d22aed01da0ccaafd3a0aaaf",
+    "job-469851c2f9881e3076d3cadf",
+    "job-a34117d218e098780676fdd3",
+    "job-7751afb91fff46d5c5492d78",
+    "job-3bde89b2e221a5c059f7e5e6"
+  ],
+  "blockedJobs": [
+    {
+      "job_id": "job-6126873cf238a7bc4621b846",
+      "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+      "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+      "kind": "operation",
+      "state": "failed",
+      "progress": {
+        "completed_nodes": 0,
+        "total_nodes": 1,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 3,
+      "created_at_ms": 1798887268956,
+      "updated_at_ms": 1798887269026,
+      "terminal_reason": "worker process closed the event stream: t05 controlled worker failure: block file exists\n"
+    }
+  ],
+  "wrapperLogAfterFailure": "\r\n1798887269010 invocation=blocked pid=23160 args=[]\n",
+  "wrapperLogAfterRetry": "\r\n1798887269010 invocation=blocked pid=23160 args=[]\n1798887270957 invocation=delegate pid=31768 real_worker=E:\\projects\\autov\\target\\x86_64-pc-windows-msvc\\release\\autov-worker.exe args=[]\n",
+  "jobsAfterRetry": [
+    {
+      "job_id": "job-6126873cf238a7bc4621b846",
+      "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+      "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+      "kind": "operation",
+      "state": "failed",
+      "progress": {
+        "completed_nodes": 0,
+        "total_nodes": 1,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 3,
+      "created_at_ms": 1798887268956,
+      "updated_at_ms": 1798887269026,
+      "terminal_reason": "worker process closed the event stream: t05 controlled worker failure: block file exists\n"
+    },
+    {
+      "job_id": "job-5ca3dd7a6d655dcab36f4427",
+      "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+      "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+      "kind": "operation",
+      "state": "succeeded",
+      "progress": {
+        "completed_nodes": 1,
+        "total_nodes": 1,
+        "phase": null,
+        "indeterminate": false
+      },
+      "cancel_requested": false,
+      "aggregate_version": 5,
+      "created_at_ms": 1798887270907,
+      "updated_at_ms": 1798887271122,
+      "terminal_reason": "completed"
+    }
+  ],
+  "succeededJobResult": {
+    "response": "job_result",
+    "content": {
+      "job": {
+        "job_id": "job-5ca3dd7a6d655dcab36f4427",
+        "plan_id": "plan-e7e975c2c4ae8f9c78618838",
+        "plan_hash": "e7e975c2c4ae8f9c786188383b9befe8ac7c3247dc4a303c55ca314289edf058",
+        "kind": "operation",
+        "state": "succeeded",
+        "progress": {
+          "completed_nodes": 1,
+          "total_nodes": 1,
+          "phase": null,
+          "indeterminate": false
+        },
+        "cancel_requested": false,
+        "aggregate_version": 5,
+        "created_at_ms": 1798887270907,
+        "updated_at_ms": 1798887271122,
+        "terminal_reason": "completed"
+      },
+      "artifacts": [
+        {
+          "artifact": {
+            "artifact_id": "artifact-449fb0b39a0add3d47cde1cd",
+            "content_hash": "38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9",
+            "media_type": "image/png",
+            "byte_len": 22190,
+            "kind": "preview_frame",
+            "created_at_ms": 1798887271122
+          },
+          "path": "\\\\?\\E:\\projects\\autov\\target\\desktop-cdp-t05fail-ws\\.autov\\blobs\\38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9"
+        }
+      ],
+      "import_report": null
+    }
+  },
+  "finalProject": {
+    "project_id": "project-1798846800892",
+    "workspace_id": "default",
+    "name": "Desktop CDP Fixed",
+    "goal": {
+      "title": "Desktop CDP Fixed",
+      "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+      "target_fps": {
+        "num": 30,
+        "den": 1
+      },
+      "target_width": 1920,
+      "target_height": 1080,
+      "target_duration": {
+        "ticks": 5000,
+        "timebase_num": 1,
+        "timebase_den": 1000
+      },
+      "audience": "开发者",
+      "style": "简洁技术解说"
+    },
+    "head_revision_id": "rev-fab782828b74-8",
+    "head_revision_number": 8,
+    "aggregate_version": 8,
+    "state": "active",
+    "metadata_version": 2,
+    "recycled_from_state": null,
+    "created_at_ms": 1798846800892,
+    "updated_at_ms": 1798887247531
+  },
+  "failureSnapshot": {
+    "project": "打开项目菜单 Desktop CDP Fixed",
+    "badge": "版本 v8",
+    "previewStatus": "真实帧不可用 · 近似预览",
+    "previewStatusKey": "stage.previewStatus.frameFallback",
+    "previewSource": "approx",
+    "retryButton": "重试真实帧",
+    "stageFrameSrc": null,
+    "stageFrameAlt": null,
+    "statuses": [
+      "草稿已存本机·未采用",
+      "已保存",
+      "草稿已存本机·未采用",
+      "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。",
+      "真实帧不可用 · 近似预览"
+    ],
+    "buttons": [
+      "设置",
+      "←",
+      "Desktop CDP Fixed ▾",
+      "创作方案",
+      "脚本分镜",
+      "动画编辑",
+      "时间轴",
+      "↶",
+      "↷",
+      "候选",
+      "视频检查 · 0",
+      "导出视频",
+      "结构",
+      "草稿",
+      "收起左栏",
+      "你好，映序 🎬\n2 个图层 · 5.0 秒",
+      "你好，映序 🎬",
+      "T08 V4 专用标记",
+      "添加场景",
+      "添加文本层",
+      "添加矩形层",
+      "删除选中场景",
+      "保存草稿",
+      "重试真实帧",
+      "你好，映序 🎬",
+      "T08 V4 专用标记",
+      "◀",
+      "▶",
+      "▶",
+      "预演不透明度修改",
+      "预演变换修改",
+      "预演覆盖类型修改",
+      "预演裁剪修改",
+      "预览添加动画",
+      "删除选中图层"
+    ],
+    "bodyTail": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nDesktop CDP Fixed ▾\n版本 v8\n草稿已存本机·未采用\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n候选\n视频检查 · 0\n导出视频\n结构\n草稿\n场景列表\n\n场景 1 · 图层 2 · 可用素材 0\n\n你好，映序 🎬\n2 个图层 · 5.0 秒\n你好，映序 🎬\nT08 V4 专用标记\n添加场景添加文本层添加矩形层删除选中场景\n画布预览\n1920×1080 · 16:9\n真实帧不可用 · 近似预览\n重试真实帧\n你好，映序 🎬\nT08 V4 专用标记\n00:00.0 / 00:05.0\n1920×1080 · 工作版本\n◀\n▶\n▶\n\n画布为只读预览；选择图层后在右侧编辑。\n\n当前编辑\n\n对象属性\n\n你好，映序 🎬\n\n图层：你好，映序 🎬\n\n类型：文本\n\n不透明度：1\n\n变换：x 500 · y 0 · scale 1×1 · 旋转 0°\n\n不透明度\n预演不透明度修改\n变换参数\nX 位置\nY 位置\n横向缩放\n纵向缩放\n旋转角度（度）\n预演变换修改\n视觉覆盖\n\n覆盖编辑非源对象恢复，不会改动底层场景或素材。\n\n普通图层\n文字覆盖\n图片覆盖\n裁剪\n遮罩\n放大\n高亮\n预演覆盖类型修改\n画布裁剪区域（0–1）\n裁剪 X\n裁剪 Y\n裁剪宽度\n裁剪高度\n预演裁剪修改\n图层动画\n\n该图层尚无动画\n\n添加图层动画（预演）\n不透明度\n水平位置\n垂直位置\n水平缩放\n垂直缩放\n旋转角度\n预览添加动画\n危险操作\n\n删除图层会作为修改候选进入预演，需人工确认采用。\n\n删除选中图层\n工作区 default · 用户 local-user\nDesktop CDP Fixed · 版本 v8 · 动画编辑"
+  },
+  "successSnapshot": {
+    "project": "打开项目菜单 Desktop CDP Fixed",
+    "badge": "版本 v8",
+    "previewStatus": "真实渲染帧 · 镜头起始",
+    "previewStatusKey": "stage.previewStatus.frame",
+    "previewSource": "frame",
+    "retryButton": null,
+    "stageFrameSrc": "http://autov-media.localhost/38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9",
+    "stageFrameAlt": "所选镜头的起始真实帧",
+    "statuses": [
+      "草稿已存本机·未采用",
+      "已保存",
+      "草稿已存本机·未采用",
+      "该草稿基于旧 Revision；可查看/复制，修改需重新预演后采用。",
+      "真实渲染帧 · 镜头起始"
+    ],
+    "buttons": [
+      "素材",
+      "任务",
+      "交付",
+      "设置",
+      "←",
+      "Desktop CDP Fixed ▾",
+      "创作方案",
+      "脚本分镜",
+      "动画编辑",
+      "时间轴",
+      "↶",
+      "↷",
+      "候选",
+      "视频检查 · 0",
+      "导出视频",
+      "结构",
+      "草稿",
+      "收起左栏",
+      "你好，映序 🎬\n2 个图层 · 5.0 秒",
+      "你好，映序 🎬",
+      "T08 V4 专用标记",
+      "添加场景",
+      "添加文本层",
+      "添加矩形层",
+      "删除选中场景",
+      "保存草稿",
+      "◀",
+      "▶",
+      "▶",
+      "预演不透明度修改",
+      "预演变换修改",
+      "预演覆盖类型修改",
+      "预演裁剪修改",
+      "预览添加动画",
+      "删除选中图层"
+    ],
+    "bodyTail": "映\n映序\n\nAI 视频创作工作台\n\n本地工作区\n深色\n普通模式\nzh-CN\nen\n首页\n项目\n工作台\n素材\n任务\n交付\n设置\n←\nDesktop CDP Fixed ▾\n版本 v8\n草稿已存本机·未采用\n创作方案\n脚本分镜\n动画编辑\n时间轴\n↶\n↷\n候选\n视频检查 · 0\n导出视频\n结构\n草稿\n场景列表\n\n场景 1 · 图层 2 · 可用素材 0\n\n你好，映序 🎬\n2 个图层 · 5.0 秒\n你好，映序 🎬\nT08 V4 专用标记\n添加场景添加文本层添加矩形层删除选中场景\n画布预览\n1920×1080 · 16:9\n真实渲染帧 · 镜头起始\n00:00.0 / 00:05.0\n1920×1080 · 工作版本\n◀\n▶\n▶\n\n画布为只读预览；选择图层后在右侧编辑。\n\n当前编辑\n\n对象属性\n\n你好，映序 🎬\n\n图层：你好，映序 🎬\n\n类型：文本\n\n不透明度：1\n\n变换：x 500 · y 0 · scale 1×1 · 旋转 0°\n\n不透明度\n预演不透明度修改\n变换参数\nX 位置\nY 位置\n横向缩放\n纵向缩放\n旋转角度（度）\n预演变换修改\n视觉覆盖\n\n覆盖编辑非源对象恢复，不会改动底层场景或素材。\n\n普通图层\n文字覆盖\n图片覆盖\n裁剪\n遮罩\n放大\n高亮\n预演覆盖类型修改\n画布裁剪区域（0–1）\n裁剪 X\n裁剪 Y\n裁剪宽度\n裁剪高度\n预演裁剪修改\n图层动画\n\n该图层尚无动画\n\n添加图层动画（预演）\n不透明度\n水平位置\n垂直位置\n水平缩放\n垂直缩放\n旋转角度\n预览添加动画\n危险操作\n\n删除图层会作为修改候选进入预演，需人工确认采用。\n\n删除选中图层\n工作区 default · 用户 local-user\nDesktop CDP Fixed · 版本 v8 · 动画编辑"
+  },
+  "summary": {
+    "blockedInvocations": 1,
+    "failedPreviewJobs": 1,
+    "retryButtonBefore": "重试真实帧",
+    "approxFallbackBefore": "真实帧不可用 · 近似预览",
+    "delegateInvocationsAfter": 1,
+    "succeededPreviewJobs": 1,
+    "finalPreviewStatus": "真实渲染帧 · 镜头起始",
+    "finalPreviewSource": "frame",
+    "finalStageFrameSrc": "http://autov-media.localhost/38b4a12df1d3b66a6416ae7772eefdff63a2e18d636238ce3ec88171e20dcdb9",
+    "head": "rev-fab782828b74-8"
+  }
+}
