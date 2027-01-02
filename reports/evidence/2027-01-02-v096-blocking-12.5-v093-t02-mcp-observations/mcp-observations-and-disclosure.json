@@ -1,0 +1,2056 @@
+{
+  "tools_list": [
+    {
+      "name": "list_projects",
+      "hasSchema": true
+    },
+    {
+      "name": "resume_project",
+      "hasSchema": true
+    },
+    {
+      "name": "create_project",
+      "hasSchema": true
+    },
+    {
+      "name": "save_draft",
+      "hasSchema": true
+    },
+    {
+      "name": "preview_change",
+      "hasSchema": true
+    },
+    {
+      "name": "adopt_proposal",
+      "hasSchema": true
+    },
+    {
+      "name": "apply_commands",
+      "hasSchema": true
+    },
+    {
+      "name": "list_checks",
+      "hasSchema": true
+    },
+    {
+      "name": "recheck",
+      "hasSchema": true
+    },
+    {
+      "name": "build_context_bundle",
+      "hasSchema": true
+    },
+    {
+      "name": "resolve_semantic_target",
+      "hasSchema": true
+    },
+    {
+      "name": "resolve_component_semantic_target",
+      "hasSchema": true
+    },
+    {
+      "name": "compare_component_semantic_versions",
+      "hasSchema": true
+    },
+    {
+      "name": "get_job_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_acceptance_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_import_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_execution_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_preview_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_issue_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_artifact_observation",
+      "hasSchema": true
+    },
+    {
+      "name": "get_observation_detail",
+      "hasSchema": true
+    },
+    {
+      "name": "create_probe_plan",
+      "hasSchema": true
+    },
+    {
+      "name": "create_production_plan",
+      "hasSchema": true
+    },
+    {
+      "name": "create_media_op_plan",
+      "hasSchema": true
+    },
+    {
+      "name": "create_import_plan",
+      "hasSchema": true
+    },
+    {
+      "name": "create_local_import_plan",
+      "hasSchema": true
+    },
+    {
+      "name": "get_plan",
+      "hasSchema": true
+    },
+    {
+      "name": "get_revision",
+      "hasSchema": true
+    },
+    {
+      "name": "get_approval_snapshot",
+      "hasSchema": true
+    },
+    {
+      "name": "start_production",
+      "hasSchema": true
+    },
+    {
+      "name": "start_job",
+      "hasSchema": true
+    },
+    {
+      "name": "get_job",
+      "hasSchema": true
+    },
+    {
+      "name": "list_project_jobs",
+      "hasSchema": true
+    },
+    {
+      "name": "cancel_job",
+      "hasSchema": true
+    },
+    {
+      "name": "get_job_result",
+      "hasSchema": true
+    },
+    {
+      "name": "get_artifact_reference",
+      "hasSchema": true
+    },
+    {
+      "name": "create_acceptance_report",
+      "hasSchema": true
+    },
+    {
+      "name": "get_acceptance_report",
+      "hasSchema": true
+    },
+    {
+      "name": "get_capability_disclosure",
+      "hasSchema": true
+    },
+    {
+      "name": "list_user_preferences",
+      "hasSchema": true
+    },
+    {
+      "name": "save_user_preference",
+      "hasSchema": true
+    },
+    {
+      "name": "delete_user_preference",
+      "hasSchema": true
+    },
+    {
+      "name": "get_experience_statistics",
+      "hasSchema": true
+    },
+    {
+      "name": "find_recipe_candidates",
+      "hasSchema": true
+    },
+    {
+      "name": "select_recipe",
+      "hasSchema": true
+    },
+    {
+      "name": "plan_recipe",
+      "hasSchema": true
+    },
+    {
+      "name": "recipe_preparation_requirements",
+      "hasSchema": true
+    },
+    {
+      "name": "resolve_recipe_slots",
+      "hasSchema": true
+    },
+    {
+      "name": "preview_recipe_proposal",
+      "hasSchema": true
+    }
+  ],
+  "get_acceptance_observation": [
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"authorization_gaps\":[],\"blocking_issues\":[],\"domain_status\":\"ready_for_review\",\"evidence_refs\":[],\"full_report_ref\":\"autov://acceptance-reports/acceptance-job-74a63f43e27c5efa56fc8a38\",\"object_refs\":[\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"job-74a63f43e27c5efa56fc8a38\",\"plan-9ee6da3da9f320b5af5a96a4\",\"rev-fab782828b74-4\",\"project-1798846800892\"],\"omitted_count\":2,\"review_state\":\"pending\",\"scope\":{\"actor\":\"local-user\",\"project_id\":\"project-1798846800892\",\"workspace_id\":\"default\"},\"subject_id\":\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"subject_kind\":\"acceptance_report\",\"summary\":\"acceptance acceptance-job-74a63f43e27c5efa56fc8a38 technical=passed policy=not_required review=pending delivery=ready_for_review losses=0 warnings=0\",\"truncated\":true,\"unchecked_gaps\":[]},\"response\":\"acceptance_observation\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "authorization_gaps": [],
+            "blocking_issues": [],
+            "domain_status": "ready_for_review",
+            "evidence_refs": [],
+            "full_report_ref": "autov://acceptance-reports/acceptance-job-74a63f43e27c5efa56fc8a38",
+            "object_refs": [
+              "acceptance-job-74a63f43e27c5efa56fc8a38",
+              "job-74a63f43e27c5efa56fc8a38",
+              "plan-9ee6da3da9f320b5af5a96a4",
+              "rev-fab782828b74-4",
+              "project-1798846800892"
+            ],
+            "omitted_count": 2,
+            "review_state": "pending",
+            "scope": {
+              "actor": "local-user",
+              "project_id": "project-1798846800892",
+              "workspace_id": "default"
+            },
+            "subject_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+            "subject_kind": "acceptance_report",
+            "summary": "acceptance acceptance-job-74a63f43e27c5efa56fc8a38 technical=passed policy=not_required review=pending delivery=ready_for_review losses=0 warnings=0",
+            "truncated": true,
+            "unchecked_gaps": []
+          },
+          "response": "acceptance_observation"
+        },
+        "kind": "data"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"authorization_gaps\":[],\"blocking_issues\":[],\"domain_status\":\"ready_for_review\",\"evidence_refs\":[\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\",\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\"],\"full_report_ref\":\"autov://acceptance-reports/acceptance-job-74a63f43e27c5efa56fc8a38\",\"object_refs\":[\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"job-74a63f43e27c5efa56fc8a38\",\"plan-9ee6da3da9f320b5af5a96a4\",\"rev-fab782828b74-4\",\"project-1798846800892\"],\"omitted_count\":0,\"review_state\":\"pending\",\"scope\":{\"actor\":\"local-user\",\"project_id\":\"project-1798846800892\",\"workspace_id\":\"default\"},\"subject_id\":\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"subject_kind\":\"acceptance_report\",\"summary\":\"acceptance acceptance-job-74a63f43e27c5efa56fc8a38 technical=passed policy=not_required review=pending delivery=ready_for_review losses=0 warnings=0\",\"truncated\":false,\"unchecked_gaps\":[]},\"response\":\"acceptance_observation\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "authorization_gaps": [],
+            "blocking_issues": [],
+            "domain_status": "ready_for_review",
+            "evidence_refs": [
+              "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7",
+              "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8"
+            ],
+            "full_report_ref": "autov://acceptance-reports/acceptance-job-74a63f43e27c5efa56fc8a38",
+            "object_refs": [
+              "acceptance-job-74a63f43e27c5efa56fc8a38",
+              "job-74a63f43e27c5efa56fc8a38",
+              "plan-9ee6da3da9f320b5af5a96a4",
+              "rev-fab782828b74-4",
+              "project-1798846800892"
+            ],
+            "omitted_count": 0,
+            "review_state": "pending",
+            "scope": {
+              "actor": "local-user",
+              "project_id": "project-1798846800892",
+              "workspace_id": "default"
+            },
+            "subject_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+            "subject_kind": "acceptance_report",
+            "summary": "acceptance acceptance-job-74a63f43e27c5efa56fc8a38 technical=passed policy=not_required review=pending delivery=ready_for_review losses=0 warnings=0",
+            "truncated": false,
+            "unchecked_gaps": []
+          },
+          "response": "acceptance_observation"
+        },
+        "kind": "data"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "observation scope does not grant access to this subject project",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "authorization_required",
+          "message": "observation scope does not grant access to this subject project",
+          "retryable": false
+        },
+        "kind": "error"
+      }
+    }
+  ],
+  "get_job_observation": [
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"authorization_gaps\":[],\"blocking_issues\":[],\"domain_status\":\"succeeded\",\"evidence_refs\":[],\"full_report_ref\":\"autov://jobs/job-74a63f43e27c5efa56fc8a38\",\"object_refs\":[\"job-74a63f43e27c5efa56fc8a38\",\"plan-9ee6da3da9f320b5af5a96a4\"],\"omitted_count\":1,\"review_state\":null,\"scope\":{\"actor\":\"local-user\",\"project_id\":\"project-1798846800892\",\"workspace_id\":\"default\"},\"subject_id\":\"job-74a63f43e27c5efa56fc8a38\",\"subject_kind\":\"job\",\"summary\":\"job job-74a63f43e27c5efa56fc8a38 Succeeded 2/2 nodes\",\"truncated\":true,\"unchecked_gaps\":[]},\"response\":\"job_observation\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "authorization_gaps": [],
+            "blocking_issues": [],
+            "domain_status": "succeeded",
+            "evidence_refs": [],
+            "full_report_ref": "autov://jobs/job-74a63f43e27c5efa56fc8a38",
+            "object_refs": [
+              "job-74a63f43e27c5efa56fc8a38",
+              "plan-9ee6da3da9f320b5af5a96a4"
+            ],
+            "omitted_count": 1,
+            "review_state": null,
+            "scope": {
+              "actor": "local-user",
+              "project_id": "project-1798846800892",
+              "workspace_id": "default"
+            },
+            "subject_id": "job-74a63f43e27c5efa56fc8a38",
+            "subject_kind": "job",
+            "summary": "job job-74a63f43e27c5efa56fc8a38 Succeeded 2/2 nodes",
+            "truncated": true,
+            "unchecked_gaps": []
+          },
+          "response": "job_observation"
+        },
+        "kind": "data"
+      }
+    }
+  ],
+  "get_issue_observation": [
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"authorization_gaps\":[],\"blocking_issues\":[],\"domain_status\":\"stale\",\"evidence_refs\":[],\"full_report_ref\":\"autov://check-snapshots/check-4d07264604d157fffc19b53f\",\"object_refs\":[\"check-4d07264604d157fffc19b53f\",\"project-1798846800892\",\"rev-fab782828b74-4\",\"rev-fab782828b74-5\"],\"omitted_count\":1,\"review_state\":null,\"scope\":{\"actor\":\"local-user\",\"project_id\":\"project-1798846800892\",\"workspace_id\":\"default\"},\"subject_id\":\"be7b364c6a9fe7774dc85108be3a682746bd369b834e021152e217ac882a5a14\",\"subject_kind\":\"issue_record\",\"summary\":\"checks issues=1 blocking=0 errors=0 warnings=0 info=1 drafts=0 stale=true complete=false\",\"truncated\":true,\"unchecked_gaps\":[\"checks_incomplete\",\"check_snapshot_stale\",\"check_scope_stale:delivery\"]},\"response\":\"issue_observation\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "authorization_gaps": [],
+            "blocking_issues": [],
+            "domain_status": "stale",
+            "evidence_refs": [],
+            "full_report_ref": "autov://check-snapshots/check-4d07264604d157fffc19b53f",
+            "object_refs": [
+              "check-4d07264604d157fffc19b53f",
+              "project-1798846800892",
+              "rev-fab782828b74-4",
+              "rev-fab782828b74-5"
+            ],
+            "omitted_count": 1,
+            "review_state": null,
+            "scope": {
+              "actor": "local-user",
+              "project_id": "project-1798846800892",
+              "workspace_id": "default"
+            },
+            "subject_id": "be7b364c6a9fe7774dc85108be3a682746bd369b834e021152e217ac882a5a14",
+            "subject_kind": "issue_record",
+            "summary": "checks issues=1 blocking=0 errors=0 warnings=0 info=1 drafts=0 stale=true complete=false",
+            "truncated": true,
+            "unchecked_gaps": [
+              "checks_incomplete",
+              "check_snapshot_stale",
+              "check_scope_stale:delivery"
+            ]
+          },
+          "response": "issue_observation"
+        },
+        "kind": "data"
+      }
+    }
+  ],
+  "get_observation_detail": [
+    {
+      "content": [
+        {
+          "text": "acceptance detail job-74a63f43e27c5efa56fc8a38 was not found",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "not_found",
+          "message": "acceptance detail job-74a63f43e27c5efa56fc8a38 was not found",
+          "retryable": false
+        },
+        "kind": "error"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "acceptance detail job-74a63f43e27c5efa56fc8a38 was not found",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "not_found",
+          "message": "acceptance detail job-74a63f43e27c5efa56fc8a38 was not found",
+          "retryable": false
+        },
+        "kind": "error"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "acceptance detail job-74a63f43e27c5efa56fc8a38 was not found",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "not_found",
+          "message": "acceptance detail job-74a63f43e27c5efa56fc8a38 was not found",
+          "retryable": false
+        },
+        "kind": "error"
+      }
+    }
+  ],
+  "get_capability_disclosure": [
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"body\":{\"level\":\"l0\",\"purpose\":\"Render a reviewed 2D composition into deterministic frame sequences\"},\"contract\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"capability_id\":\"scene2_d_render\",\"health\":\"available\",\"version\":\"0.1.0\"}},\"response\":\"capability_disclosure\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "body": {
+              "level": "l0",
+              "purpose": "Render a reviewed 2D composition into deterministic frame sequences"
+            },
+            "contract": {
+              "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+              "capability_id": "scene2_d_render",
+              "health": "available",
+              "version": "0.1.0"
+            }
+          },
+          "response": "capability_disclosure"
+        },
+        "kind": "data"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"body\":{\"input_type\":\"RenderSpec\",\"level\":\"l1\",\"output_type\":\"FrameSequence\",\"reviewed_recipes\":[],\"reviewed_recipes_truncated\":false,\"summary\":\"Render a reviewed 2D composition into deterministic frame sequences\",\"supports_cancel\":true},\"contract\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"capability_id\":\"scene2_d_render\",\"health\":\"available\",\"version\":\"0.1.0\"}},\"response\":\"capability_disclosure\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "body": {
+              "input_type": "RenderSpec",
+              "level": "l1",
+              "output_type": "FrameSequence",
+              "reviewed_recipes": [],
+              "reviewed_recipes_truncated": false,
+              "summary": "Render a reviewed 2D composition into deterministic frame sequences",
+              "supports_cancel": true
+            },
+            "contract": {
+              "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+              "capability_id": "scene2_d_render",
+              "health": "available",
+              "version": "0.1.0"
+            }
+          },
+          "response": "capability_disclosure"
+        },
+        "kind": "data"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "{\"content\":{\"body\":{\"full_schema\":{\"$defs\":{\"Animation\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"},\"keyframes\":{\"items\":{\"$ref\":\"#/$defs/Keyframe\"},\"type\":\"array\"},\"property\":{\"$ref\":\"#/$defs/AnimationProperty\"},\"target_id\":{\"type\":\"string\"}},\"required\":[\"id\",\"target_id\",\"property\",\"keyframes\"],\"type\":\"object\"},\"AnimationProperty\":{\"enum\":[\"x\",\"y\",\"opacity\",\"scale_x\",\"scale_y\",\"rotation_deg\"],\"type\":\"string\"},\"AssetRef\":{\"properties\":{\"asset_id\":{\"type\":\"string\"},\"content_hash\":{\"$ref\":\"#/$defs/ContentHash\"}},\"required\":[\"asset_id\",\"content_hash\"],\"type\":\"object\"},\"Canvas\":{\"properties\":{\"background\":{\"$ref\":\"#/$defs/Color\"},\"height\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"},\"width\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"width\",\"height\",\"background\"],\"type\":\"object\"},\"Color\":{\"properties\":{\"a\":{\"format\":\"uint8\",\"maximum\":255,\"minimum\":0,\"type\":\"integer\"},\"b\":{\"format\":\"uint8\",\"maximum\":255,\"minimum\":0,\"type\":\"integer\"},\"g\":{\"format\":\"uint8\",\"maximum\":255,\"minimum\":0,\"type\":\"integer\"},\"r\":{\"format\":\"uint8\",\"maximum\":255,\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"r\",\"g\",\"b\",\"a\"],\"type\":\"object\"},\"ComponentInstance\":{\"additionalProperties\":false,\"properties\":{\"animation_intent\":{\"type\":[\"string\",\"null\"]},\"component_id\":{\"type\":\"string\"},\"data_ref\":{\"anyOf\":[{\"$ref\":\"#/$defs/AssetRef\"},{\"type\":\"null\"}],\"default\":null},\"instance_id\":{\"type\":\"string\"},\"manual_override\":{\"additionalProperties\":{\"$ref\":\"#/$defs/ComponentManualOverride\"},\"type\":\"object\"},\"pack_hash\":{\"$ref\":\"#/$defs/ContentHash\"},\"pack_id\":{\"type\":\"string\"},\"pack_version\":{\"type\":\"string\"},\"scene_id\":{\"type\":\"string\"},\"slot_values\":{\"additionalProperties\":{\"$ref\":\"#/$defs/ComponentSlotValue\"},\"default\":{},\"type\":\"object\"},\"stable_subobject_ids\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"style_override\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"instance_id\",\"scene_id\",\"component_id\",\"pack_id\",\"pack_version\",\"pack_hash\",\"stable_subobject_ids\"],\"type\":\"object\"},\"ComponentManualOverride\":{\"additionalProperties\":false,\"properties\":{\"asset\":{\"anyOf\":[{\"$ref\":\"#/$defs/AssetRef\"},{\"type\":\"null\"}]},\"color\":{\"anyOf\":[{\"$ref\":\"#/$defs/Color\"},{\"type\":\"null\"}]},\"corner_radius\":{\"format\":\"float\",\"type\":[\"number\",\"null\"]},\"height\":{\"format\":\"float\",\"type\":[\"number\",\"null\"]},\"opacity\":{\"format\":\"float\",\"type\":[\"number\",\"null\"]},\"text\":{\"type\":[\"string\",\"null\"]},\"transform\":{\"anyOf\":[{\"$ref\":\"#/$defs/Transform\"},{\"type\":\"null\"}]},\"width\":{\"format\":\"float\",\"type\":[\"number\",\"null\"]}},\"type\":\"object\"},\"ComponentOverrideProperty\":{\"enum\":[\"transform\",\"opacity\",\"text\",\"color\",\"width\",\"height\",\"corner_radius\",\"asset\"],\"type\":\"string\"},\"ComponentSlotValue\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"kind\":{\"const\":\"text\",\"type\":\"string\"},\"text\":{\"type\":\"string\"}},\"required\":[\"kind\",\"text\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"kind\":{\"const\":\"number\",\"type\":\"string\"},\"value\":{\"format\":\"double\",\"type\":\"number\"}},\"required\":[\"kind\",\"value\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"kind\":{\"const\":\"boolean\",\"type\":\"string\"},\"value\":{\"type\":\"boolean\"}},\"required\":[\"kind\",\"value\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"asset\":{\"$ref\":\"#/$defs/AssetRef\"},\"kind\":{\"const\":\"asset\",\"type\":\"string\"}},\"required\":[\"kind\",\"asset\"],\"type\":\"object\"}]},\"Composition\":{\"additionalProperties\":false,\"properties\":{\"canvas\":{\"$ref\":\"#/$defs/Canvas\"},\"components\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/ComponentInstance\"},\"type\":\"array\"},\"cue_bindings\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/CueTimeBinding\"},\"type\":\"array\"},\"illustration\":{\"anyOf\":[{\"$ref\":\"#/$defs/IllustrationKind\"},{\"type\":\"null\"}]},\"manual_locks\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/ManualLock\"},\"type\":\"array\"},\"primary_scene_track\":{\"$ref\":\"#/$defs/PrimarySceneTrack\"},\"scenes\":{\"items\":{\"$ref\":\"#/$defs/Scene\"},\"type\":\"array\"},\"schema_version\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"},\"tracks\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/Track\"},\"type\":\"array\"}},\"required\":[\"schema_version\",\"canvas\",\"scenes\",\"primary_scene_track\"],\"type\":\"object\"},\"ContentHash\":{\"description\":\"Immutable SHA-256 content hash rendered as 64 lowercase hex characters.\",\"type\":\"string\"},\"CueTimeBinding\":{\"properties\":{\"binding_id\":{\"type\":\"string\"},\"cue_id\":{\"type\":\"string\"},\"locked_absolute\":{\"anyOf\":[{\"$ref\":\"#/$defs/RationalTime\"},{\"type\":\"null\"}],\"default\":null},\"offset\":{\"$ref\":\"#/$defs/RationalTime\"},\"scene_id\":{\"type\":\"string\"},\"target_id\":{\"type\":\"string\"}},\"required\":[\"binding_id\",\"scene_id\",\"cue_id\",\"target_id\",\"offset\"],\"type\":\"object\"},\"DurationSpec\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"duration\":{\"$ref\":\"#/$defs/RationalTime\"},\"kind\":{\"const\":\"fixed\",\"type\":\"string\"}},\"required\":[\"kind\",\"duration\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"kind\":{\"const\":\"auto\",\"type\":\"string\"},\"max\":{\"anyOf\":[{\"$ref\":\"#/$defs/RationalTime\"},{\"type\":\"null\"}],\"default\":null},\"min\":{\"anyOf\":[{\"$ref\":\"#/$defs/RationalTime\"},{\"type\":\"null\"}],\"default\":null}},\"required\":[\"kind\"],\"type\":\"object\"}]},\"ExplicitPlacement\":{\"additionalProperties\":false,\"properties\":{\"duration\":{\"$ref\":\"#/$defs/RationalTime\"},\"scene_id\":{\"type\":\"string\"},\"start\":{\"$ref\":\"#/$defs/RationalTime\"},\"track_item_id\":{\"type\":\"string\"}},\"required\":[\"track_item_id\",\"scene_id\",\"start\",\"duration\"],\"type\":\"object\"},\"FontResource\":{\"properties\":{\"family\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"sha256\":{\"$ref\":\"#/$defs/ContentHash\"}},\"required\":[\"family\",\"path\",\"sha256\"],\"type\":\"object\"},\"Fps\":{\"description\":\"Rational frame rate. Frame times are never accumulated as floats.\",\"properties\":{\"den\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"},\"num\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"num\",\"den\"],\"type\":\"object\"},\"FrameRange\":{\"properties\":{\"end_frame_exclusive\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"},\"first_frame\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"},\"frame_count\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"first_frame\",\"end_frame_exclusive\",\"frame_count\"],\"type\":\"object\"},\"IllustrationKind\":{\"enum\":[\"isometric_2_5d\"],\"type\":\"string\"},\"Keyframe\":{\"additionalProperties\":false,\"properties\":{\"time\":{\"$ref\":\"#/$defs/RationalTime\"},\"value\":{\"format\":\"float\",\"type\":\"number\"}},\"required\":[\"time\",\"value\"],\"type\":\"object\"},\"Layer\":{\"additionalProperties\":false,\"properties\":{\"clip_rect\":{\"anyOf\":[{\"$ref\":\"#/$defs/NormalizedRect\"},{\"type\":\"null\"}],\"default\":null},\"content\":{\"$ref\":\"#/$defs/LayerContent\"},\"id\":{\"type\":\"string\"},\"opacity\":{\"format\":\"float\",\"type\":\"number\"},\"overlay_role\":{\"anyOf\":[{\"$ref\":\"#/$defs/OverlayRole\"},{\"type\":\"null\"}],\"default\":null},\"overlay_target\":{\"anyOf\":[{\"$ref\":\"#/$defs/OverlayTarget\"},{\"type\":\"null\"}],\"default\":null},\"parent\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"transform\":{\"$ref\":\"#/$defs/Transform\",\"default\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}},\"required\":[\"id\",\"opacity\",\"content\"],\"type\":\"object\"},\"LayerContent\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"color\":{\"$ref\":\"#/$defs/Color\"},\"font_fallbacks\":{\"default\":[],\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"font_family\":{\"type\":\"string\"},\"font_size\":{\"format\":\"float\",\"type\":\"number\"},\"kind\":{\"const\":\"text\",\"type\":\"string\"},\"line_height\":{\"default\":null,\"format\":\"float\",\"type\":[\"number\",\"null\"]},\"max_width\":{\"default\":null,\"format\":\"float\",\"type\":[\"number\",\"null\"]},\"text\":{\"type\":\"string\"}},\"required\":[\"kind\",\"text\",\"font_family\",\"font_size\",\"color\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"color\":{\"$ref\":\"#/$defs/Color\"},\"corner_radius\":{\"default\":0.0,\"format\":\"float\",\"type\":\"number\"},\"height\":{\"format\":\"float\",\"type\":\"number\"},\"kind\":{\"const\":\"rect\",\"type\":\"string\"},\"width\":{\"format\":\"float\",\"type\":\"number\"}},\"required\":[\"kind\",\"width\",\"height\",\"color\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"asset\":{\"$ref\":\"#/$defs/AssetRef\"},\"height\":{\"format\":\"float\",\"type\":\"number\"},\"kind\":{\"const\":\"image\",\"type\":\"string\"},\"width\":{\"format\":\"float\",\"type\":\"number\"}},\"required\":[\"kind\",\"asset\",\"width\",\"height\"],\"type\":\"object\"}]},\"LockedProperty\":{\"enum\":[\"duration\",\"transform\",\"opacity\",\"text\",\"geometry\",\"component_slot\",\"component_data\",\"component_override\"],\"type\":\"string\"},\"ManualLock\":{\"additionalProperties\":false,\"properties\":{\"component_instance_id\":{\"type\":[\"string\",\"null\"]},\"layer_id\":{\"default\":null,\"type\":[\"string\",\"null\"]},\"override_property\":{\"anyOf\":[{\"$ref\":\"#/$defs/ComponentOverrideProperty\"},{\"type\":\"null\"}]},\"property\":{\"$ref\":\"#/$defs/LockedProperty\"},\"scene_id\":{\"type\":\"string\"},\"slot_name\":{\"type\":[\"string\",\"null\"]},\"subobject_id\":{\"type\":[\"string\",\"null\"]}},\"required\":[\"scene_id\",\"property\"],\"type\":\"object\"},\"NormalizedRect\":{\"additionalProperties\":false,\"description\":\"A rectangle in normalized canvas coordinates: `[x, x + width) × [y, y + height)`.\",\"properties\":{\"height\":{\"format\":\"float\",\"type\":\"number\"},\"width\":{\"format\":\"float\",\"type\":\"number\"},\"x\":{\"format\":\"float\",\"type\":\"number\"},\"y\":{\"format\":\"float\",\"type\":\"number\"}},\"required\":[\"x\",\"y\",\"width\",\"height\"],\"type\":\"object\"},\"OverlayRole\":{\"enum\":[\"text\",\"image\",\"crop\",\"mask\",\"magnify\",\"highlight\"],\"type\":\"string\"},\"OverlayTarget\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"kind\":{\"const\":\"layer\",\"type\":\"string\"},\"layer_id\":{\"type\":\"string\"}},\"required\":[\"kind\",\"layer_id\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"asset\":{\"$ref\":\"#/$defs/AssetRef\"},\"kind\":{\"const\":\"image\",\"type\":\"string\"}},\"required\":[\"kind\",\"asset\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"asset\":{\"$ref\":\"#/$defs/AssetRef\"},\"frame_index\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"},\"kind\":{\"const\":\"video_frame\",\"type\":\"string\"}},\"required\":[\"kind\",\"asset\",\"frame_index\"],\"type\":\"object\"}]},\"PlacementMode\":{\"description\":\"The only writable source of primary-scene placement. In `Sequential` mode\\nthe array order and constraints are authoritative; in `Free` mode the\\nexplicit starts/durations are authoritative. Scene itself never stores\\norder, placement mode or global placement.\",\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"constraints\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/SequenceConstraint\"},\"type\":\"array\"},\"mode\":{\"const\":\"sequential\",\"type\":\"string\"},\"ordered_refs\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"}},\"required\":[\"mode\",\"ordered_refs\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"explicit_placements\":{\"items\":{\"$ref\":\"#/$defs/ExplicitPlacement\"},\"type\":\"array\"},\"mode\":{\"const\":\"free\",\"type\":\"string\"}},\"required\":[\"mode\",\"explicit_placements\"],\"type\":\"object\"}]},\"PlaybackSpeed\":{\"additionalProperties\":false,\"properties\":{\"denominator\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"},\"numerator\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"numerator\",\"denominator\"],\"type\":\"object\"},\"PrimarySceneTrack\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"},\"locked\":{\"default\":false,\"type\":\"boolean\"},\"muted\":{\"default\":false,\"type\":\"boolean\"},\"placement\":{\"$ref\":\"#/$defs/PlacementMode\"}},\"required\":[\"id\",\"placement\"],\"type\":\"object\"},\"RationalTime\":{\"description\":\"A time value in `ticks * timebase_num / timebase_den` seconds. Times in\\nBase are non-negative; negative source PTS are rejected rather than\\nsilently clamped.\",\"properties\":{\"ticks\":{\"format\":\"int64\",\"type\":\"integer\"},\"timebase_den\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"},\"timebase_num\":{\"format\":\"uint64\",\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"ticks\",\"timebase_num\",\"timebase_den\"],\"type\":\"object\"},\"ResolvedScenePlacement\":{\"properties\":{\"duration\":{\"$ref\":\"#/$defs/RationalTime\"},\"end\":{\"$ref\":\"#/$defs/RationalTime\"},\"placement_index\":{\"format\":\"uint\",\"minimum\":0,\"type\":\"integer\"},\"scene_id\":{\"type\":\"string\"},\"start\":{\"$ref\":\"#/$defs/RationalTime\"}},\"required\":[\"scene_id\",\"start\",\"end\",\"duration\",\"placement_index\"],\"type\":\"object\"},\"ResolvedTimeline\":{\"properties\":{\"placements\":{\"items\":{\"$ref\":\"#/$defs/ResolvedScenePlacement\"},\"type\":\"array\"},\"total_duration\":{\"$ref\":\"#/$defs/RationalTime\"}},\"required\":[\"placements\",\"total_duration\"],\"type\":\"object\"},\"Scene\":{\"additionalProperties\":false,\"properties\":{\"animations\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/Animation\"},\"type\":\"array\"},\"duration\":{\"$ref\":\"#/$defs/DurationSpec\"},\"id\":{\"type\":\"string\"},\"layers\":{\"items\":{\"$ref\":\"#/$defs/Layer\"},\"type\":\"array\"}},\"required\":[\"id\",\"duration\",\"layers\"],\"type\":\"object\"},\"SequenceConstraint\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"after_scene\":{\"type\":\"string\"},\"duration\":{\"$ref\":\"#/$defs/RationalTime\"},\"kind\":{\"const\":\"gap\",\"type\":\"string\"}},\"required\":[\"kind\",\"after_scene\",\"duration\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"after_scene\":{\"type\":\"string\"},\"duration\":{\"$ref\":\"#/$defs/RationalTime\"},\"kind\":{\"const\":\"transition\",\"type\":\"string\"}},\"required\":[\"kind\",\"after_scene\",\"duration\"],\"type\":\"object\"}]},\"TimeInterval\":{\"properties\":{\"end\":{\"$ref\":\"#/$defs/RationalTime\"},\"start\":{\"$ref\":\"#/$defs/RationalTime\"}},\"required\":[\"start\",\"end\"],\"type\":\"object\"},\"Track\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"},\"items\":{\"default\":[],\"items\":{\"$ref\":\"#/$defs/TrackItem\"},\"type\":\"array\"},\"kind\":{\"$ref\":\"#/$defs/TrackKind\"},\"locked\":{\"default\":false,\"type\":\"boolean\"},\"muted\":{\"default\":false,\"type\":\"boolean\"},\"z_order\":{\"format\":\"int32\",\"type\":\"integer\"}},\"required\":[\"id\",\"kind\",\"z_order\"],\"type\":\"object\"},\"TrackItem\":{\"additionalProperties\":false,\"properties\":{\"duration\":{\"$ref\":\"#/$defs/RationalTime\"},\"id\":{\"type\":\"string\"},\"source\":{\"$ref\":\"#/$defs/TrackItemSource\"},\"source_range\":{\"anyOf\":[{\"$ref\":\"#/$defs/TimeInterval\"},{\"type\":\"null\"}],\"default\":null},\"speed\":{\"$ref\":\"#/$defs/PlaybackSpeed\",\"default\":{\"denominator\":1,\"numerator\":1}},\"start\":{\"$ref\":\"#/$defs/RationalTime\"}},\"required\":[\"id\",\"source\",\"start\",\"duration\"],\"type\":\"object\"},\"TrackItemSource\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"kind\":{\"const\":\"scene\",\"type\":\"string\"},\"scene_id\":{\"type\":\"string\"}},\"required\":[\"kind\",\"scene_id\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"asset\":{\"$ref\":\"#/$defs/AssetRef\"},\"kind\":{\"const\":\"asset\",\"type\":\"string\"}},\"required\":[\"kind\",\"asset\"],\"type\":\"object\"}]},\"TrackKind\":{\"enum\":[\"overlay\",\"audio\",\"caption\"],\"type\":\"string\"},\"Transform\":{\"additionalProperties\":false,\"properties\":{\"rotation_deg\":{\"format\":\"float\",\"type\":\"number\"},\"scale_x\":{\"format\":\"float\",\"type\":\"number\"},\"scale_y\":{\"format\":\"float\",\"type\":\"number\"},\"x\":{\"format\":\"float\",\"type\":\"number\"},\"y\":{\"format\":\"float\",\"type\":\"number\"}},\"required\":[\"x\",\"y\",\"scale_x\",\"scale_y\",\"rotation_deg\"],\"type\":\"object\"}},\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"description\":\"Complete, self-contained input to the selected 2D renderer. The composition\\nand resolved timeline are immutable inputs; local time is derived from the\\nexact frame index, never from accumulated wall clock.\",\"properties\":{\"composition\":{\"$ref\":\"#/$defs/Composition\"},\"fonts\":{\"items\":{\"$ref\":\"#/$defs/FontResource\"},\"type\":\"array\"},\"fps\":{\"$ref\":\"#/$defs/Fps\"},\"frame_range\":{\"$ref\":\"#/$defs/FrameRange\"},\"height\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"},\"revision_id\":{\"type\":\"string\"},\"schema_version\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"},\"timeline\":{\"$ref\":\"#/$defs/ResolvedTimeline\"},\"width\":{\"format\":\"uint32\",\"minimum\":0,\"type\":\"integer\"}},\"required\":[\"schema_version\",\"revision_id\",\"composition\",\"timeline\",\"fps\",\"frame_range\",\"width\",\"height\",\"fonts\"],\"title\":\"RenderSpec\",\"type\":\"object\"},\"level\":\"l2\"},\"contract\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"capability_id\":\"scene2_d_render\",\"health\":\"available\",\"version\":\"0.1.0\"}},\"response\":\"capability_disclosure\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "body": {
+              "full_schema": {
+                "$defs": {
+                  "Animation": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "keyframes": {
+                        "items": {
+                          "$ref": "#/$defs/Keyframe"
+                        },
+                        "type": "array"
+                      },
+                      "property": {
+                        "$ref": "#/$defs/AnimationProperty"
+                      },
+                      "target_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "target_id",
+                      "property",
+                      "keyframes"
+                    ],
+                    "type": "object"
+                  },
+                  "AnimationProperty": {
+                    "enum": [
+                      "x",
+                      "y",
+                      "opacity",
+                      "scale_x",
+                      "scale_y",
+                      "rotation_deg"
+                    ],
+                    "type": "string"
+                  },
+                  "AssetRef": {
+                    "properties": {
+                      "asset_id": {
+                        "type": "string"
+                      },
+                      "content_hash": {
+                        "$ref": "#/$defs/ContentHash"
+                      }
+                    },
+                    "required": [
+                      "asset_id",
+                      "content_hash"
+                    ],
+                    "type": "object"
+                  },
+                  "Canvas": {
+                    "properties": {
+                      "background": {
+                        "$ref": "#/$defs/Color"
+                      },
+                      "height": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "width": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "width",
+                      "height",
+                      "background"
+                    ],
+                    "type": "object"
+                  },
+                  "Color": {
+                    "properties": {
+                      "a": {
+                        "format": "uint8",
+                        "maximum": 255,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "b": {
+                        "format": "uint8",
+                        "maximum": 255,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "g": {
+                        "format": "uint8",
+                        "maximum": 255,
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "r": {
+                        "format": "uint8",
+                        "maximum": 255,
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "r",
+                      "g",
+                      "b",
+                      "a"
+                    ],
+                    "type": "object"
+                  },
+                  "ComponentInstance": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "animation_intent": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "component_id": {
+                        "type": "string"
+                      },
+                      "data_ref": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
+                      "instance_id": {
+                        "type": "string"
+                      },
+                      "manual_override": {
+                        "additionalProperties": {
+                          "$ref": "#/$defs/ComponentManualOverride"
+                        },
+                        "type": "object"
+                      },
+                      "pack_hash": {
+                        "$ref": "#/$defs/ContentHash"
+                      },
+                      "pack_id": {
+                        "type": "string"
+                      },
+                      "pack_version": {
+                        "type": "string"
+                      },
+                      "scene_id": {
+                        "type": "string"
+                      },
+                      "slot_values": {
+                        "additionalProperties": {
+                          "$ref": "#/$defs/ComponentSlotValue"
+                        },
+                        "default": {},
+                        "type": "object"
+                      },
+                      "stable_subobject_ids": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "style_override": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "instance_id",
+                      "scene_id",
+                      "component_id",
+                      "pack_id",
+                      "pack_version",
+                      "pack_hash",
+                      "stable_subobject_ids"
+                    ],
+                    "type": "object"
+                  },
+                  "ComponentManualOverride": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "asset": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "color": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/Color"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "corner_radius": {
+                        "format": "float",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "height": {
+                        "format": "float",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "opacity": {
+                        "format": "float",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "text": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "transform": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/Transform"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "width": {
+                        "format": "float",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "ComponentOverrideProperty": {
+                    "enum": [
+                      "transform",
+                      "opacity",
+                      "text",
+                      "color",
+                      "width",
+                      "height",
+                      "corner_radius",
+                      "asset"
+                    ],
+                    "type": "string"
+                  },
+                  "ComponentSlotValue": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "text",
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "number",
+                            "type": "string"
+                          },
+                          "value": {
+                            "format": "double",
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "value"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "boolean",
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "value"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset": {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          "kind": {
+                            "const": "asset",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "asset"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "Composition": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "canvas": {
+                        "$ref": "#/$defs/Canvas"
+                      },
+                      "components": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/ComponentInstance"
+                        },
+                        "type": "array"
+                      },
+                      "cue_bindings": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/CueTimeBinding"
+                        },
+                        "type": "array"
+                      },
+                      "illustration": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/IllustrationKind"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "manual_locks": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/ManualLock"
+                        },
+                        "type": "array"
+                      },
+                      "primary_scene_track": {
+                        "$ref": "#/$defs/PrimarySceneTrack"
+                      },
+                      "scenes": {
+                        "items": {
+                          "$ref": "#/$defs/Scene"
+                        },
+                        "type": "array"
+                      },
+                      "schema_version": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "tracks": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Track"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "schema_version",
+                      "canvas",
+                      "scenes",
+                      "primary_scene_track"
+                    ],
+                    "type": "object"
+                  },
+                  "ContentHash": {
+                    "description": "Immutable SHA-256 content hash rendered as 64 lowercase hex characters.",
+                    "type": "string"
+                  },
+                  "CueTimeBinding": {
+                    "properties": {
+                      "binding_id": {
+                        "type": "string"
+                      },
+                      "cue_id": {
+                        "type": "string"
+                      },
+                      "locked_absolute": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/RationalTime"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
+                      "offset": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "scene_id": {
+                        "type": "string"
+                      },
+                      "target_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "binding_id",
+                      "scene_id",
+                      "cue_id",
+                      "target_id",
+                      "offset"
+                    ],
+                    "type": "object"
+                  },
+                  "DurationSpec": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "duration": {
+                            "$ref": "#/$defs/RationalTime"
+                          },
+                          "kind": {
+                            "const": "fixed",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "duration"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "auto",
+                            "type": "string"
+                          },
+                          "max": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/RationalTime"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          },
+                          "min": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/RationalTime"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "default": null
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "ExplicitPlacement": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "duration": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "scene_id": {
+                        "type": "string"
+                      },
+                      "start": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "track_item_id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "track_item_id",
+                      "scene_id",
+                      "start",
+                      "duration"
+                    ],
+                    "type": "object"
+                  },
+                  "FontResource": {
+                    "properties": {
+                      "family": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "sha256": {
+                        "$ref": "#/$defs/ContentHash"
+                      }
+                    },
+                    "required": [
+                      "family",
+                      "path",
+                      "sha256"
+                    ],
+                    "type": "object"
+                  },
+                  "Fps": {
+                    "description": "Rational frame rate. Frame times are never accumulated as floats.",
+                    "properties": {
+                      "den": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "num": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "num",
+                      "den"
+                    ],
+                    "type": "object"
+                  },
+                  "FrameRange": {
+                    "properties": {
+                      "end_frame_exclusive": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "first_frame": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "frame_count": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "first_frame",
+                      "end_frame_exclusive",
+                      "frame_count"
+                    ],
+                    "type": "object"
+                  },
+                  "IllustrationKind": {
+                    "enum": [
+                      "isometric_2_5d"
+                    ],
+                    "type": "string"
+                  },
+                  "Keyframe": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "time": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "value": {
+                        "format": "float",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "time",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  "Layer": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "clip_rect": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/NormalizedRect"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
+                      "content": {
+                        "$ref": "#/$defs/LayerContent"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "opacity": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "overlay_role": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/OverlayRole"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
+                      "overlay_target": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/OverlayTarget"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
+                      "parent": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "transform": {
+                        "$ref": "#/$defs/Transform",
+                        "default": {
+                          "rotation_deg": 0,
+                          "scale_x": 1,
+                          "scale_y": 1,
+                          "x": 0,
+                          "y": 0
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "opacity",
+                      "content"
+                    ],
+                    "type": "object"
+                  },
+                  "LayerContent": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "color": {
+                            "$ref": "#/$defs/Color"
+                          },
+                          "font_fallbacks": {
+                            "default": [],
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "font_family": {
+                            "type": "string"
+                          },
+                          "font_size": {
+                            "format": "float",
+                            "type": "number"
+                          },
+                          "kind": {
+                            "const": "text",
+                            "type": "string"
+                          },
+                          "line_height": {
+                            "default": null,
+                            "format": "float",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "max_width": {
+                            "default": null,
+                            "format": "float",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "text",
+                          "font_family",
+                          "font_size",
+                          "color"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "color": {
+                            "$ref": "#/$defs/Color"
+                          },
+                          "corner_radius": {
+                            "default": 0,
+                            "format": "float",
+                            "type": "number"
+                          },
+                          "height": {
+                            "format": "float",
+                            "type": "number"
+                          },
+                          "kind": {
+                            "const": "rect",
+                            "type": "string"
+                          },
+                          "width": {
+                            "format": "float",
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "width",
+                          "height",
+                          "color"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset": {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          "height": {
+                            "format": "float",
+                            "type": "number"
+                          },
+                          "kind": {
+                            "const": "image",
+                            "type": "string"
+                          },
+                          "width": {
+                            "format": "float",
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "asset",
+                          "width",
+                          "height"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "LockedProperty": {
+                    "enum": [
+                      "duration",
+                      "transform",
+                      "opacity",
+                      "text",
+                      "geometry",
+                      "component_slot",
+                      "component_data",
+                      "component_override"
+                    ],
+                    "type": "string"
+                  },
+                  "ManualLock": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "component_instance_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "layer_id": {
+                        "default": null,
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "override_property": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/ComponentOverrideProperty"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "property": {
+                        "$ref": "#/$defs/LockedProperty"
+                      },
+                      "scene_id": {
+                        "type": "string"
+                      },
+                      "slot_name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "subobject_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "scene_id",
+                      "property"
+                    ],
+                    "type": "object"
+                  },
+                  "NormalizedRect": {
+                    "additionalProperties": false,
+                    "description": "A rectangle in normalized canvas coordinates: `[x, x + width) × [y, y + height)`.",
+                    "properties": {
+                      "height": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "width": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "x": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "y": {
+                        "format": "float",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "width",
+                      "height"
+                    ],
+                    "type": "object"
+                  },
+                  "OverlayRole": {
+                    "enum": [
+                      "text",
+                      "image",
+                      "crop",
+                      "mask",
+                      "magnify",
+                      "highlight"
+                    ],
+                    "type": "string"
+                  },
+                  "OverlayTarget": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "layer",
+                            "type": "string"
+                          },
+                          "layer_id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "layer_id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset": {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          "kind": {
+                            "const": "image",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "asset"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset": {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          "frame_index": {
+                            "format": "uint64",
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "const": "video_frame",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "asset",
+                          "frame_index"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "PlacementMode": {
+                    "description": "The only writable source of primary-scene placement. In `Sequential` mode\nthe array order and constraints are authoritative; in `Free` mode the\nexplicit starts/durations are authoritative. Scene itself never stores\norder, placement mode or global placement.",
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "constraints": {
+                            "default": [],
+                            "items": {
+                              "$ref": "#/$defs/SequenceConstraint"
+                            },
+                            "type": "array"
+                          },
+                          "mode": {
+                            "const": "sequential",
+                            "type": "string"
+                          },
+                          "ordered_refs": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "ordered_refs"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "explicit_placements": {
+                            "items": {
+                              "$ref": "#/$defs/ExplicitPlacement"
+                            },
+                            "type": "array"
+                          },
+                          "mode": {
+                            "const": "free",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "explicit_placements"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "PlaybackSpeed": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "denominator": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "numerator": {
+                        "format": "uint32",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "numerator",
+                      "denominator"
+                    ],
+                    "type": "object"
+                  },
+                  "PrimarySceneTrack": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "locked": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "muted": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "placement": {
+                        "$ref": "#/$defs/PlacementMode"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "placement"
+                    ],
+                    "type": "object"
+                  },
+                  "RationalTime": {
+                    "description": "A time value in `ticks * timebase_num / timebase_den` seconds. Times in\nBase are non-negative; negative source PTS are rejected rather than\nsilently clamped.",
+                    "properties": {
+                      "ticks": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "timebase_den": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "timebase_num": {
+                        "format": "uint64",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "ticks",
+                      "timebase_num",
+                      "timebase_den"
+                    ],
+                    "type": "object"
+                  },
+                  "ResolvedScenePlacement": {
+                    "properties": {
+                      "duration": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "end": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "placement_index": {
+                        "format": "uint",
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "scene_id": {
+                        "type": "string"
+                      },
+                      "start": {
+                        "$ref": "#/$defs/RationalTime"
+                      }
+                    },
+                    "required": [
+                      "scene_id",
+                      "start",
+                      "end",
+                      "duration",
+                      "placement_index"
+                    ],
+                    "type": "object"
+                  },
+                  "ResolvedTimeline": {
+                    "properties": {
+                      "placements": {
+                        "items": {
+                          "$ref": "#/$defs/ResolvedScenePlacement"
+                        },
+                        "type": "array"
+                      },
+                      "total_duration": {
+                        "$ref": "#/$defs/RationalTime"
+                      }
+                    },
+                    "required": [
+                      "placements",
+                      "total_duration"
+                    ],
+                    "type": "object"
+                  },
+                  "Scene": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "animations": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/Animation"
+                        },
+                        "type": "array"
+                      },
+                      "duration": {
+                        "$ref": "#/$defs/DurationSpec"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "layers": {
+                        "items": {
+                          "$ref": "#/$defs/Layer"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "duration",
+                      "layers"
+                    ],
+                    "type": "object"
+                  },
+                  "SequenceConstraint": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "after_scene": {
+                            "type": "string"
+                          },
+                          "duration": {
+                            "$ref": "#/$defs/RationalTime"
+                          },
+                          "kind": {
+                            "const": "gap",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "after_scene",
+                          "duration"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "after_scene": {
+                            "type": "string"
+                          },
+                          "duration": {
+                            "$ref": "#/$defs/RationalTime"
+                          },
+                          "kind": {
+                            "const": "transition",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "after_scene",
+                          "duration"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "TimeInterval": {
+                    "properties": {
+                      "end": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "start": {
+                        "$ref": "#/$defs/RationalTime"
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "type": "object"
+                  },
+                  "Track": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "items": {
+                        "default": [],
+                        "items": {
+                          "$ref": "#/$defs/TrackItem"
+                        },
+                        "type": "array"
+                      },
+                      "kind": {
+                        "$ref": "#/$defs/TrackKind"
+                      },
+                      "locked": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "muted": {
+                        "default": false,
+                        "type": "boolean"
+                      },
+                      "z_order": {
+                        "format": "int32",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "z_order"
+                    ],
+                    "type": "object"
+                  },
+                  "TrackItem": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "duration": {
+                        "$ref": "#/$defs/RationalTime"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "$ref": "#/$defs/TrackItemSource"
+                      },
+                      "source_range": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/$defs/TimeInterval"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "default": null
+                      },
+                      "speed": {
+                        "$ref": "#/$defs/PlaybackSpeed",
+                        "default": {
+                          "denominator": 1,
+                          "numerator": 1
+                        }
+                      },
+                      "start": {
+                        "$ref": "#/$defs/RationalTime"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "source",
+                      "start",
+                      "duration"
+                    ],
+                    "type": "object"
+                  },
+                  "TrackItemSource": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "scene",
+                            "type": "string"
+                          },
+                          "scene_id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "scene_id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "asset": {
+                            "$ref": "#/$defs/AssetRef"
+                          },
+                          "kind": {
+                            "const": "asset",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "asset"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "TrackKind": {
+                    "enum": [
+                      "overlay",
+                      "audio",
+                      "caption"
+                    ],
+                    "type": "string"
+                  },
+                  "Transform": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "rotation_deg": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "scale_x": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "scale_y": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "x": {
+                        "format": "float",
+                        "type": "number"
+                      },
+                      "y": {
+                        "format": "float",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "scale_x",
+                      "scale_y",
+                      "rotation_deg"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "description": "Complete, self-contained input to the selected 2D renderer. The composition\nand resolved timeline are immutable inputs; local time is derived from the\nexact frame index, never from accumulated wall clock.",
+                "properties": {
+                  "composition": {
+                    "$ref": "#/$defs/Composition"
+                  },
+                  "fonts": {
+                    "items": {
+                      "$ref": "#/$defs/FontResource"
+                    },
+                    "type": "array"
+                  },
+                  "fps": {
+                    "$ref": "#/$defs/Fps"
+                  },
+                  "frame_range": {
+                    "$ref": "#/$defs/FrameRange"
+                  },
+                  "height": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "revision_id": {
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "timeline": {
+                    "$ref": "#/$defs/ResolvedTimeline"
+                  },
+                  "width": {
+                    "format": "uint32",
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "revision_id",
+                  "composition",
+                  "timeline",
+                  "fps",
+                  "frame_range",
+                  "width",
+                  "height",
+                  "fonts"
+                ],
+                "title": "RenderSpec",
+                "type": "object"
+              },
+              "level": "l2"
+            },
+            "contract": {
+              "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+              "capability_id": "scene2_d_render",
+              "health": "available",
+              "version": "0.1.0"
+            }
+          },
+          "response": "capability_disclosure"
+        },
+        "kind": "data"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "capability contract version changed; refetch the contract",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "validation_failed",
+          "details": {
+            "reason": "stale_version"
+          },
+          "message": "capability contract version changed; refetch the contract",
+          "retryable": false,
+          "stage": "observation"
+        },
+        "kind": "error"
+      }
+    },
+    {
+      "content": [
+        {
+          "text": "capability build hash changed; refetch the contract",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "validation_failed",
+          "details": {
+            "reason": "stale_build_hash"
+          },
+          "message": "capability build hash changed; refetch the contract",
+          "retryable": false,
+          "stage": "observation"
+        },
+        "kind": "error"
+      }
+    }
+  ],
+  "build_context_bundle": [
+    {
+      "content": [
+        {
+          "text": "invalid arguments for build_context_bundle: unknown variant `acceptance_report`, expected one of `goal`, `revision`, `policy`, `explicit_preference`, `playbook_skill`, `scenario_kit`, `knowledge`, `capability_summary`, `tool_schema`",
+          "type": "text"
+        }
+      ],
+      "isError": true,
+      "structuredContent": {
+        "error": {
+          "code": "validation_failed",
+          "message": "invalid arguments for build_context_bundle: unknown variant `acceptance_report`, expected one of `goal`, `revision`, `policy`, `explicit_preference`, `playbook_skill`, `scenario_kit`, `knowledge`, `capability_summary`, `tool_schema`",
+          "retryable": false
+        },
+        "kind": "error"
+      }
+    }
+  ],
+  "cliDisclosure": {
+    "l0": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "autov: timed out after 400 ms connecting to \\\\.\\pipe\\autov-host-353ce8e860ee103763c02a27fbddade9\n"
+    },
+    "l1": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "autov: timed out after 400 ms connecting to \\\\.\\pipe\\autov-host-353ce8e860ee103763c02a27fbddade9\n"
+    },
+    "l2": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "autov: timed out after 400 ms connecting to \\\\.\\pipe\\autov-host-353ce8e860ee103763c02a27fbddade9\n"
+    },
+    "staleBuildHash": {
+      "status": 1,
+      "stdout": "",
+      "stderr": "autov: timed out after 400 ms connecting to \\\\.\\pipe\\autov-host-353ce8e860ee103763c02a27fbddade9\n"
+    }
+  }
+}

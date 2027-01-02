@@ -1,0 +1,1818 @@
+[
+  {
+    "description": "List projects in the active workspace",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "drafts_only": {
+          "type": "boolean"
+        },
+        "states": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "actor_id"
+      ],
+      "type": "object"
+    },
+    "name": "list_projects"
+  },
+  {
+    "description": "Resume a project and inspect its current revision",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id"
+      ],
+      "type": "object"
+    },
+    "name": "resume_project"
+  },
+  {
+    "description": "Create a project from a goal",
+    "inputSchema": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "goal": {
+          "type": "object"
+        },
+        "initial_composition": {
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "name",
+        "goal"
+      ],
+      "type": "object"
+    },
+    "name": "create_project"
+  },
+  {
+    "description": "Save an actor-scoped draft with expected sequence",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "asset_refs": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "base_revision_id": {
+          "type": "string"
+        },
+        "expected_seq": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "payload": {},
+        "project_id": {
+          "type": "string"
+        },
+        "request_key": {
+          "type": "string"
+        },
+        "target": {
+          "type": "object"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id",
+        "kind",
+        "target",
+        "base_revision_id",
+        "expected_seq",
+        "payload",
+        "request_key"
+      ],
+      "type": "object"
+    },
+    "name": "save_draft"
+  },
+  {
+    "description": "Preview a command change as a proposal",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "base_revision_id": {
+          "type": "string"
+        },
+        "commands": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "input_drafts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id",
+        "base_revision_id",
+        "targets",
+        "commands"
+      ],
+      "type": "object"
+    },
+    "name": "preview_change"
+  },
+  {
+    "description": "Adopt a reviewed proposal as a new revision",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "expected_base_revision_id": {
+          "type": "string"
+        },
+        "expected_input_drafts": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "proposal_id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id",
+        "proposal_id",
+        "expected_base_revision_id",
+        "idempotency_key"
+      ],
+      "type": "object"
+    },
+    "name": "adopt_proposal"
+  },
+  {
+    "description": "Apply reviewed commands as a new revision",
+    "inputSchema": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "base_revision_id": {
+          "type": "string"
+        },
+        "commands": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "base_revision_id",
+        "idempotency_key",
+        "commands"
+      ],
+      "type": "object"
+    },
+    "name": "apply_commands"
+  },
+  {
+    "description": "List current project checks",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id"
+      ],
+      "type": "object"
+    },
+    "name": "list_checks"
+  },
+  {
+    "description": "Re-run current project checks",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id"
+      ],
+      "type": "object"
+    },
+    "name": "recheck"
+  },
+  {
+    "description": "Build a permission-scoped token-budgeted context bundle",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "candidates": {
+          "items": {
+            "properties": {
+              "authorized": {
+                "type": "boolean"
+              },
+              "content": {
+                "type": "string"
+              },
+              "hard_constraint": {
+                "type": "boolean"
+              },
+              "item_id": {
+                "type": "string"
+              },
+              "priority": {
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "source": {
+                "properties": {
+                  "content_hash": {
+                    "type": "string"
+                  },
+                  "project_id": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "source_kind": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source_kind",
+                  "source_id",
+                  "version",
+                  "reason",
+                  "content_hash"
+                ],
+                "type": "object"
+              },
+              "token_count": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "item_id",
+              "source",
+              "content",
+              "token_count",
+              "hard_constraint"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "token_budget": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tool_schema_candidates": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array"
+        }
+      },
+      "required": [
+        "project_id",
+        "revision_id",
+        "token_budget",
+        "candidates"
+      ],
+      "type": "object"
+    },
+    "name": "build_context_bundle"
+  },
+  {
+    "description": "Resolve one finite declared semantic target in a fixed revision",
+    "inputSchema": {
+      "properties": {
+        "declarations": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "query": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "resolve_semantic_target"
+  },
+  {
+    "description": "Resolve a component semantic target from trusted ComponentPack declarations pinned by a fixed revision",
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "resolve_component_semantic_target"
+  },
+  {
+    "description": "Compare reviewed semantic mappings between two versions of a component pack",
+    "inputSchema": {
+      "properties": {
+        "from_version": {
+          "type": "string"
+        },
+        "pack_id": {
+          "type": "string"
+        },
+        "to_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pack_id",
+        "from_version",
+        "to_version"
+      ],
+      "type": "object"
+    },
+    "name": "compare_component_semantic_versions"
+  },
+  {
+    "description": "Read a compact job observation without hiding blocking or unchecked state",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        },
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope",
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_job_observation"
+  },
+  {
+    "description": "Read a compact acceptance observation preserving review and blocking state",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        },
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope",
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_acceptance_observation"
+  },
+  {
+    "description": "Read a compact import observation with evidence and rights gaps",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        },
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope",
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_import_observation"
+  },
+  {
+    "description": "Read compact execution records with provider and cost gaps",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        },
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope",
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_execution_observation"
+  },
+  {
+    "description": "Read a compact proposal change impact preview without treating it as evidence",
+    "inputSchema": {
+      "properties": {
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "proposal_id": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope",
+        "proposal_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_preview_observation"
+  },
+  {
+    "description": "Read compact issue records preserving blocking errors and coverage gaps",
+    "inputSchema": {
+      "properties": {
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "type": "object"
+    },
+    "name": "get_issue_observation"
+  },
+  {
+    "description": "Read a compact artifact manifest preserving missing-artifact gaps",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        },
+        "max_evidence_refs": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "scope": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "scope",
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_artifact_observation"
+  },
+  {
+    "description": "Revalidate scope and read the raw domain report behind a compact observation",
+    "inputSchema": {
+      "properties": {
+        "revision_id": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "subject_id": {
+          "type": "string"
+        },
+        "subject_kind": {
+          "enum": [
+            "job",
+            "execution_record",
+            "issue_record",
+            "change_impact_preview",
+            "artifact_manifest",
+            "import_report",
+            "acceptance_report"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "subject_kind",
+        "subject_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_observation_detail"
+  },
+  {
+    "description": "Create a probe plan for a local media source",
+    "inputSchema": {
+      "properties": {
+        "source_path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_path"
+      ],
+      "type": "object"
+    },
+    "name": "create_probe_plan"
+  },
+  {
+    "description": "Create a production plan",
+    "inputSchema": {
+      "properties": {
+        "fonts": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "fps": {
+          "type": "object"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "revision_id": {
+          "type": "string"
+        },
+        "video_codec": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "fps",
+        "fonts"
+      ],
+      "type": "object"
+    },
+    "name": "create_production_plan"
+  },
+  {
+    "description": "Create a media operation plan",
+    "inputSchema": {
+      "properties": {
+        "request": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "request"
+      ],
+      "type": "object"
+    },
+    "name": "create_media_op_plan"
+  },
+  {
+    "description": "Create a source import plan",
+    "inputSchema": {
+      "properties": {
+        "access_right_confirmed": {
+          "type": "boolean"
+        },
+        "acquired_at_ms": {
+          "type": "integer"
+        },
+        "declarant": {
+          "type": "string"
+        },
+        "max_bytes": {
+          "type": "integer"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "use_right_confirmed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "url",
+        "purpose",
+        "access_right_confirmed",
+        "use_right_confirmed",
+        "declarant",
+        "max_bytes",
+        "acquired_at_ms"
+      ],
+      "type": "object"
+    },
+    "name": "create_import_plan"
+  },
+  {
+    "description": "Create a local source import plan",
+    "inputSchema": {
+      "properties": {
+        "access_right_confirmed": {
+          "type": "boolean"
+        },
+        "acquired_at_ms": {
+          "type": "integer"
+        },
+        "dataset": {
+          "type": "object"
+        },
+        "declarant": {
+          "type": "string"
+        },
+        "max_bytes": {
+          "type": "integer"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "source_path": {
+          "type": "string"
+        },
+        "use_right_confirmed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source_path",
+        "purpose",
+        "access_right_confirmed",
+        "use_right_confirmed",
+        "declarant",
+        "max_bytes",
+        "acquired_at_ms"
+      ],
+      "type": "object"
+    },
+    "name": "create_local_import_plan"
+  },
+  {
+    "description": "Read a plan by id",
+    "inputSchema": {
+      "properties": {
+        "plan_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_plan"
+  },
+  {
+    "description": "Read a revision by id",
+    "inputSchema": {
+      "properties": {
+        "revision_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_revision"
+  },
+  {
+    "description": "Read an approval snapshot for a plan",
+    "inputSchema": {
+      "properties": {
+        "plan_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_approval_snapshot"
+  },
+  {
+    "description": "Start an approved production job",
+    "inputSchema": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "grant_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "plan_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id",
+        "actor",
+        "idempotency_key"
+      ],
+      "type": "object"
+    },
+    "name": "start_production"
+  },
+  {
+    "description": "Start an approved operation, preparation, or production job",
+    "inputSchema": {
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "grant_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "plan_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id",
+        "actor",
+        "idempotency_key"
+      ],
+      "type": "object"
+    },
+    "name": "start_job"
+  },
+  {
+    "description": "Query a job by id",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_job"
+  },
+  {
+    "description": "List jobs for a project",
+    "inputSchema": {
+      "properties": {
+        "project_id": {
+          "type": "string"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "name": "list_project_jobs"
+  },
+  {
+    "description": "Request cancellation of a non-terminal job",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "cancel_job"
+  },
+  {
+    "description": "Read the result reference for a completed job",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_job_result"
+  },
+  {
+    "description": "Return a permission-scoped artifact reference instead of inline media",
+    "inputSchema": {
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_artifact_reference"
+  },
+  {
+    "description": "Create an acceptance report for a job",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "create_acceptance_report"
+  },
+  {
+    "description": "Read an acceptance report for a job",
+    "inputSchema": {
+      "properties": {
+        "job_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "job_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_acceptance_report"
+  },
+  {
+    "description": "Query L0/L1/L2 capability disclosure",
+    "inputSchema": {
+      "properties": {
+        "capability_id": {
+          "type": "string"
+        },
+        "expected_build_hash": {
+          "type": "string"
+        },
+        "expected_version": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability_id",
+        "level"
+      ],
+      "type": "object"
+    },
+    "name": "get_capability_disclosure"
+  },
+  {
+    "description": "List explicit user preferences for an actor",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_user_preferences"
+  },
+  {
+    "description": "Save or disable an explicit user preference (not an authorization)",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "key": {
+          "type": "string"
+        },
+        "preference_id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "preference_id",
+        "actor_id",
+        "key",
+        "value"
+      ],
+      "type": "object"
+    },
+    "name": "save_user_preference"
+  },
+  {
+    "description": "Delete an explicit user preference",
+    "inputSchema": {
+      "properties": {
+        "preference_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "preference_id"
+      ],
+      "type": "object"
+    },
+    "name": "delete_user_preference"
+  },
+  {
+    "description": "Read read-only experience statistics derived from real jobs, execution and acceptance evidence",
+    "inputSchema": {
+      "properties": {
+        "project_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "type": "object"
+    },
+    "name": "get_experience_statistics"
+  },
+  {
+    "description": "Find reviewed recipe candidates with structured gaps for available inputs and features",
+    "inputSchema": {
+      "properties": {
+        "available_features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "available_inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scenario_tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "scenario_tags",
+        "available_inputs",
+        "available_features"
+      ],
+      "type": "object"
+    },
+    "name": "find_recipe_candidates"
+  },
+  {
+    "description": "Select one ready reviewed recipe using fixed ordering and explicit actor preference",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "available_features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "available_inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scenario_tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor_id",
+        "scenario_tags",
+        "available_inputs",
+        "available_features"
+      ],
+      "type": "object"
+    },
+    "name": "select_recipe"
+  },
+  {
+    "description": "Select a ready recipe, resolve slots and preview a fixed-topology proposal only when ready",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "available_features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "available_inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "base_revision_id": {
+          "type": "string"
+        },
+        "branch_selections": {
+          "items": {
+            "properties": {
+              "asset": {
+                "properties": {
+                  "asset_id": {
+                    "type": "string"
+                  },
+                  "content_hash": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "asset_id",
+                  "content_hash"
+                ],
+                "type": "object"
+              },
+              "branch_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "branch_id",
+              "asset"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "scenario_tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "slot_assignments": {
+          "items": {
+            "properties": {
+              "component_id": {
+                "type": "string"
+              },
+              "pack_id": {
+                "type": "string"
+              },
+              "slot_name": {
+                "type": "string"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "text"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "boolean"
+                      },
+                      "value": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "asset": {
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "content_hash": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "content_hash"
+                        ],
+                        "type": "object"
+                      },
+                      "kind": {
+                        "const": "asset"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "asset"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pack_id",
+              "version",
+              "component_id",
+              "slot_name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id",
+        "base_revision_id",
+        "scenario_tags",
+        "available_inputs",
+        "available_features",
+        "slot_assignments"
+      ],
+      "type": "object"
+    },
+    "name": "plan_recipe"
+  },
+  {
+    "description": "List only missing inputs, features, components and required slots for one reviewed recipe",
+    "inputSchema": {
+      "properties": {
+        "available_features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "available_inputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "recipe_id": {
+          "type": "string"
+        },
+        "slot_assignments": {
+          "items": {
+            "properties": {
+              "component_id": {
+                "type": "string"
+              },
+              "pack_id": {
+                "type": "string"
+              },
+              "slot_name": {
+                "type": "string"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "text"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "boolean"
+                      },
+                      "value": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "asset": {
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "content_hash": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "content_hash"
+                        ],
+                        "type": "object"
+                      },
+                      "kind": {
+                        "const": "asset"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "asset"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pack_id",
+              "version",
+              "component_id",
+              "slot_name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipe_id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "name": "recipe_preparation_requirements"
+  },
+  {
+    "description": "Resolve recipe component slots with reviewed defaults and missing-slot gaps",
+    "inputSchema": {
+      "properties": {
+        "assignments": {
+          "items": {
+            "properties": {
+              "component_id": {
+                "type": "string"
+              },
+              "pack_id": {
+                "type": "string"
+              },
+              "slot_name": {
+                "type": "string"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "text"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "boolean"
+                      },
+                      "value": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "asset": {
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "content_hash": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "content_hash"
+                        ],
+                        "type": "object"
+                      },
+                      "kind": {
+                        "const": "asset"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "asset"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pack_id",
+              "version",
+              "component_id",
+              "slot_name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "recipe_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipe_id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "name": "resolve_recipe_slots"
+  },
+  {
+    "description": "Preview a fixed-topology recipe proposal through the proposal service",
+    "inputSchema": {
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "base_revision_id": {
+          "type": "string"
+        },
+        "branch_selections": {
+          "items": {
+            "properties": {
+              "asset": {
+                "properties": {
+                  "asset_id": {
+                    "type": "string"
+                  },
+                  "content_hash": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "asset_id",
+                  "content_hash"
+                ],
+                "type": "object"
+              },
+              "branch_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "branch_id",
+              "asset"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "project_id": {
+          "type": "string"
+        },
+        "recipe_id": {
+          "type": "string"
+        },
+        "recipe_version": {
+          "type": "string"
+        },
+        "slot_assignments": {
+          "items": {
+            "properties": {
+              "component_id": {
+                "type": "string"
+              },
+              "pack_id": {
+                "type": "string"
+              },
+              "slot_name": {
+                "type": "string"
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "text"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "kind": {
+                        "const": "boolean"
+                      },
+                      "value": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "properties": {
+                      "asset": {
+                        "properties": {
+                          "asset_id": {
+                            "type": "string"
+                          },
+                          "content_hash": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "asset_id",
+                          "content_hash"
+                        ],
+                        "type": "object"
+                      },
+                      "kind": {
+                        "const": "asset"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "asset"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pack_id",
+              "version",
+              "component_id",
+              "slot_name",
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "project_id",
+        "actor_id",
+        "base_revision_id",
+        "recipe_id",
+        "recipe_version"
+      ],
+      "type": "object"
+    },
+    "name": "preview_recipe_proposal"
+  }
+]

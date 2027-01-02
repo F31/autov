@@ -1,0 +1,123 @@
+{
+  "date": "2027-01-02",
+  "blocking_case": "V093-T02 (real MCP/Host partial evidence)",
+  "mcp_adapter": "target/x86_64-pc-windows-msvc/release/autov-mcp.exe (0.1.0) against real Core Host",
+  "workspace": "target/desktop-cdp-v093-ws (copy of T08 workspace: A v5, V4 job/acceptance pending review, checks, draft)",
+  "tools_list": {
+    "count": 49,
+    "all_input_schema_object": true
+  },
+  "capability_disclosure": {
+    "l0_keys": [
+      "level",
+      "purpose"
+    ],
+    "l1_keys": [
+      "input_type",
+      "level",
+      "output_type",
+      "reviewed_recipes",
+      "reviewed_recipes_truncated",
+      "summary",
+      "supports_cancel"
+    ],
+    "l2_keys": [
+      "full_schema",
+      "level"
+    ],
+    "stale_version": "capability contract version changed; refetch the contract",
+    "stale_build_hash": "capability build hash changed; refetch the contract"
+  },
+  "compact_observations": {
+    "acceptance_job-74a63f43": [
+      {
+        "max_evidence_refs": 0,
+        "domain_status": "ready_for_review",
+        "omitted_count": 2,
+        "truncated": true,
+        "evidence_refs": [],
+        "blocking_issues": [],
+        "authorization_gaps": []
+      },
+      {
+        "max_evidence_refs": 2,
+        "domain_status": "ready_for_review",
+        "omitted_count": 0,
+        "truncated": false,
+        "evidence_refs_count": 2
+      }
+    ],
+    "job_job-74a63f43": {
+      "domain_status": "succeeded",
+      "omitted_count": 1,
+      "truncated": true
+    },
+    "issue_record_rev-v4_delivery": {
+      "domain_status": "stale",
+      "omitted_count": 1,
+      "truncated": true,
+      "object_refs_include_check": "check-4d07264604d157fffc19b53f"
+    }
+  },
+  "detail_and_scope": {
+    "acceptance_ok": {
+      "kind": "acceptance_report",
+      "revision_id": "rev-fab782828b74-4",
+      "job_id": "job-74a63f43e27c5efa56fc8a38",
+      "delivery_status": "ready_for_review",
+      "review_status": "pending",
+      "technical_status": "passed",
+      "policy_status": "not_required"
+    },
+    "job_ok": {
+      "state": "succeeded",
+      "plan_id": "plan-9ee6da3da9f320b5af5a96a4"
+    },
+    "wrong_project_acceptance": "observation scope does not grant access to this subject project",
+    "wrong_project_job": "observation scope does not grant access to this subject project",
+    "wrong_workspace_job": "observation scope targets a different workspace"
+  },
+  "context_bundle": {
+    "budget_300": "hard constraints exceed token budget and must not be truncated",
+    "budget_650": {
+      "token_budget": 650,
+      "used_tokens": 534,
+      "truncated": true,
+      "omitted_authorized_items": 2,
+      "excluded_unauthorized_items": 1,
+      "hard_constraints_preserved": true,
+      "items": [
+        {
+          "item_id": "current-goal",
+          "hard": true,
+          "tokens": 75,
+          "source_kind": "goal"
+        },
+        {
+          "item_id": "current-revision",
+          "hard": true,
+          "tokens": 339,
+          "source_kind": "revision"
+        },
+        {
+          "item_id": "repo-policy-summary",
+          "hard": true,
+          "tokens": 110,
+          "source_kind": "policy"
+        },
+        {
+          "item_id": "hard-constraint-1",
+          "hard": true,
+          "tokens": 10,
+          "source_kind": "revision"
+        }
+      ]
+    }
+  },
+  "boundaries": [
+    "V093-T01 semantic query blocking run still missing.",
+    "tool_schema_candidates require a capability registry snapshot; without it the tool fails honestly (no capability registry snapshot); ProbeCapabilities is trusted-approver-only and was not called; bundle tests used empty tool_schema_candidates.",
+    "CLI capability-disclosure attempts in the script timed out on host pipe; MCP get_capability_disclosure succeeded and is the evidence used.",
+    "No CUA/IME/desktop recording or formal blocking signoff."
+  ]
+}

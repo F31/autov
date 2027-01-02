@@ -1,0 +1,107 @@
+{
+  "300": {
+    "content": [
+      {
+        "text": "hard constraints exceed token budget and must not be truncated",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "validation_failed",
+        "message": "hard constraints exceed token budget and must not be truncated",
+        "retryable": false
+      },
+      "kind": "error"
+    }
+  },
+  "650": {
+    "content": [
+      {
+        "text": "{\"content\":{\"excluded_unauthorized_items\":1,\"hard_constraints_preserved\":true,\"items\":[{\"content\":\"{\\\"title\\\":\\\"Desktop CDP Fixed\\\",\\\"description\\\":\\\"真实桌面回归：含中文、emoji 与 fps 保存。\\\",\\\"target_fps\\\":{\\\"num\\\":30,\\\"den\\\":1},\\\"target_width\\\":1920,\\\"target_height\\\":1080,\\\"target_duration\\\":{\\\"ticks\\\":5000,\\\"timebase_num\\\":1,\\\"timebase_den\\\":1000},\\\"audience\\\":\\\"开发者\\\",\\\"style\\\":\\\"简洁技术解说\\\"}\",\"hard_constraint\":true,\"item_id\":\"current-goal\",\"source\":{\"content_hash\":\"ac198f48adce40671769d76c96a567f0d9ae613c4663183a266e5590f1353560\",\"project_id\":\"project-1798846800892\",\"reason\":\"current project goal\",\"source_id\":\"project-1798846800892\",\"source_kind\":\"goal\",\"trust_tier\":null,\"version\":\"revision-5\"},\"token_count\":75},{\"content\":\"{\\\"schema_version\\\":11,\\\"canvas\\\":{\\\"width\\\":1920,\\\"height\\\":1080,\\\"background\\\":{\\\"r\\\":0,\\\"g\\\":0,\\\"b\\\":0,\\\"a\\\":255}},\\\"scenes\\\":[{\\\"id\\\":\\\"scene-1798846801818-1\\\",\\\"duration\\\":{\\\"kind\\\":\\\"fixed\\\",\\\"duration\\\":{\\\"ticks\\\":5,\\\"timebase_num\\\":1,\\\"timebase_den\\\":1}},\\\"layers\\\":[{\\\"id\\\":\\\"layer-1798846804905-3\\\",\\\"parent\\\":null,\\\"transform\\\":{\\\"x\\\":500.0,\\\"y\\\":0.0,\\\"scale_x\\\":1.0,\\\"scale_y\\\":1.0,\\\"rotation_deg\\\":0.0},\\\"opacity\\\":1.0,\\\"content\\\":{\\\"kind\\\":\\\"text\\\",\\\"text\\\":\\\"你好，映序 🎬\\\",\\\"font_family\\\":\\\"Microsoft YaHei\\\",\\\"font_fallbacks\\\":[\\\"Segoe UI Emoji\\\",\\\"Segoe UI Symbol\\\"],\\\"font_size\\\":42.0,\\\"color\\\":{\\\"r\\\":237,\\\"g\\\":240,\\\"b\\\":246,\\\"a\\\":255},\\\"max_width\\\":null,\\\"line_height\\\":null},\\\"clip_rect\\\":null,\\\"overlay_role\\\":null,\\\"overlay_target\\\":null},{\\\"id\\\":\\\"layer-1798849840726-3\\\",\\\"parent\\\":null,\\\"transform\\\":{\\\"x\\\":0.0,\\\"y\\\":0.0,\\\"scale_x\\\":1.0,\\\"scale_y\\\":1.0,\\\"rotation_deg\\\":0.0},\\\"opacity\\\":1.0,\\\"content\\\":{\\\"kind\\\":\\\"text\\\",\\\"text\\\":\\\"T08 V4 专用标记\\\",\\\"font_family\\\":\\\"Microsoft YaHei\\\",\\\"font_fallbacks\\\":[\\\"Segoe UI Emoji\\\",\\\"Segoe UI Symbol\\\"],\\\"font_size\\\":42.0,\\\"color\\\":{\\\"r\\\":237,\\\"g\\\":240,\\\"b\\\":246,\\\"a\\\":255},\\\"max_width\\\":null,\\\"line_height\\\":null},\\\"clip_rect\\\":null,\\\"overlay_role\\\":null,\\\"overlay_target\\\":null}],\\\"animations\\\":[]}],\\\"primary_scene_track\\\":{\\\"id\\\":\\\"primary-scene-track\\\",\\\"muted\\\":false,\\\"locked\\\":false,\\\"placement\\\":{\\\"mode\\\":\\\"sequential\\\",\\\"ordered_refs\\\":[\\\"scene-1798846801818-1\\\"],\\\"constraints\\\":[]}},\\\"tracks\\\":[],\\\"components\\\":[],\\\"manual_locks\\\":[],\\\"cue_bindings\\\":[]}\",\"hard_constraint\":true,\"item_id\":\"current-revision\",\"source\":{\"content_hash\":\"ae1f49564061fd6688861740012d2c7ac5b03506f69565506924b66774d9e908\",\"project_id\":\"project-1798846800892\",\"reason\":\"current head composition revision\",\"source_id\":\"rev-fab782828b74-5\",\"source_kind\":\"revision\",\"trust_tier\":null,\"version\":\"revision-5\"},\"token_count\":339},{\"content\":\"{\\\"actions\\\":[{\\\"action\\\":\\\"local_compute\\\",\\\"requires_grant\\\":false},{\\\"action\\\":\\\"local_file_write\\\",\\\"requires_grant\\\":false},{\\\"action\\\":\\\"export\\\",\\\"requires_grant\\\":true},{\\\"action\\\":\\\"overwrite\\\",\\\"requires_grant\\\":true},{\\\"action\\\":\\\"network\\\",\\\"requires_grant\\\":true},{\\\"action\\\":\\\"paid\\\",\\\"requires_grant\\\":true},{\\\"action\\\":\\\"publish\\\",\\\"requires_grant\\\":true},{\\\"action\\\":\\\"model_call\\\",\\\"requires_grant\\\":true},{\\\"action\\\":\\\"irreversible\\\",\\\"requires_grant\\\":true}],\\\"policy_epoch\\\":1}\",\"hard_constraint\":true,\"item_id\":\"repo-policy-summary\",\"source\":{\"content_hash\":\"e71f50f81b0081fe9d5b877833a8ac98c46f9b1e509c9a49a91a5d79876c8b2b\",\"project_id\":\"project-1798846800892\",\"reason\":\"current workspace policy epoch and action defaults\",\"source_id\":\"workspace-policy\",\"source_kind\":\"policy\",\"trust_tier\":null,\"version\":\"epoch-1\"},\"token_count\":110},{\"content\":\"pending review must not be dropped by truncation\",\"hard_constraint\":true,\"item_id\":\"hard-constraint-1\",\"source\":{\"content_hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"project_id\":\"project-1798846800892\",\"reason\":\"pending review must be kept\",\"source_id\":\"rev-fab782828b74-4\",\"source_kind\":\"revision\",\"trust_tier\":null,\"version\":\"v4\"},\"token_count\":10}],\"omitted_authorized_items\":2,\"project_id\":\"project-1798846800892\",\"revision_id\":\"rev-fab782828b74-5\",\"schema_version\":1,\"token_budget\":650,\"truncated\":true,\"used_tokens\":534},\"response\":\"context_bundle\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "excluded_unauthorized_items": 1,
+          "hard_constraints_preserved": true,
+          "items": [
+            {
+              "content": "{\"title\":\"Desktop CDP Fixed\",\"description\":\"真实桌面回归：含中文、emoji 与 fps 保存。\",\"target_fps\":{\"num\":30,\"den\":1},\"target_width\":1920,\"target_height\":1080,\"target_duration\":{\"ticks\":5000,\"timebase_num\":1,\"timebase_den\":1000},\"audience\":\"开发者\",\"style\":\"简洁技术解说\"}",
+              "hard_constraint": true,
+              "item_id": "current-goal",
+              "source": {
+                "content_hash": "ac198f48adce40671769d76c96a567f0d9ae613c4663183a266e5590f1353560",
+                "project_id": "project-1798846800892",
+                "reason": "current project goal",
+                "source_id": "project-1798846800892",
+                "source_kind": "goal",
+                "trust_tier": null,
+                "version": "revision-5"
+              },
+              "token_count": 75
+            },
+            {
+              "content": "{\"schema_version\":11,\"canvas\":{\"width\":1920,\"height\":1080,\"background\":{\"r\":0,\"g\":0,\"b\":0,\"a\":255}},\"scenes\":[{\"id\":\"scene-1798846801818-1\",\"duration\":{\"kind\":\"fixed\",\"duration\":{\"ticks\":5,\"timebase_num\":1,\"timebase_den\":1}},\"layers\":[{\"id\":\"layer-1798846804905-3\",\"parent\":null,\"transform\":{\"x\":500.0,\"y\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"rotation_deg\":0.0},\"opacity\":1.0,\"content\":{\"kind\":\"text\",\"text\":\"你好，映序 🎬\",\"font_family\":\"Microsoft YaHei\",\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_size\":42.0,\"color\":{\"r\":237,\"g\":240,\"b\":246,\"a\":255},\"max_width\":null,\"line_height\":null},\"clip_rect\":null,\"overlay_role\":null,\"overlay_target\":null},{\"id\":\"layer-1798849840726-3\",\"parent\":null,\"transform\":{\"x\":0.0,\"y\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"rotation_deg\":0.0},\"opacity\":1.0,\"content\":{\"kind\":\"text\",\"text\":\"T08 V4 专用标记\",\"font_family\":\"Microsoft YaHei\",\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_size\":42.0,\"color\":{\"r\":237,\"g\":240,\"b\":246,\"a\":255},\"max_width\":null,\"line_height\":null},\"clip_rect\":null,\"overlay_role\":null,\"overlay_target\":null}],\"animations\":[]}],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"muted\":false,\"locked\":false,\"placement\":{\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"],\"constraints\":[]}},\"tracks\":[],\"components\":[],\"manual_locks\":[],\"cue_bindings\":[]}",
+              "hard_constraint": true,
+              "item_id": "current-revision",
+              "source": {
+                "content_hash": "ae1f49564061fd6688861740012d2c7ac5b03506f69565506924b66774d9e908",
+                "project_id": "project-1798846800892",
+                "reason": "current head composition revision",
+                "source_id": "rev-fab782828b74-5",
+                "source_kind": "revision",
+                "trust_tier": null,
+                "version": "revision-5"
+              },
+              "token_count": 339
+            },
+            {
+              "content": "{\"actions\":[{\"action\":\"local_compute\",\"requires_grant\":false},{\"action\":\"local_file_write\",\"requires_grant\":false},{\"action\":\"export\",\"requires_grant\":true},{\"action\":\"overwrite\",\"requires_grant\":true},{\"action\":\"network\",\"requires_grant\":true},{\"action\":\"paid\",\"requires_grant\":true},{\"action\":\"publish\",\"requires_grant\":true},{\"action\":\"model_call\",\"requires_grant\":true},{\"action\":\"irreversible\",\"requires_grant\":true}],\"policy_epoch\":1}",
+              "hard_constraint": true,
+              "item_id": "repo-policy-summary",
+              "source": {
+                "content_hash": "e71f50f81b0081fe9d5b877833a8ac98c46f9b1e509c9a49a91a5d79876c8b2b",
+                "project_id": "project-1798846800892",
+                "reason": "current workspace policy epoch and action defaults",
+                "source_id": "workspace-policy",
+                "source_kind": "policy",
+                "trust_tier": null,
+                "version": "epoch-1"
+              },
+              "token_count": 110
+            },
+            {
+              "content": "pending review must not be dropped by truncation",
+              "hard_constraint": true,
+              "item_id": "hard-constraint-1",
+              "source": {
+                "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "project_id": "project-1798846800892",
+                "reason": "pending review must be kept",
+                "source_id": "rev-fab782828b74-4",
+                "source_kind": "revision",
+                "trust_tier": null,
+                "version": "v4"
+              },
+              "token_count": 10
+            }
+          ],
+          "omitted_authorized_items": 2,
+          "project_id": "project-1798846800892",
+          "revision_id": "rev-fab782828b74-5",
+          "schema_version": 1,
+          "token_budget": 650,
+          "truncated": true,
+          "used_tokens": 534
+        },
+        "response": "context_bundle"
+      },
+      "kind": "data"
+    }
+  }
+}

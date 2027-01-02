@@ -1,0 +1,194 @@
+{
+  "detail_acceptance_ok": {
+    "content": [
+      {
+        "text": "{\"content\":{\"detail\":{\"kind\":\"acceptance_report\",\"report\":{\"acceptance_id\":\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"created_at_ms\":1798849926876,\"delivery_status\":\"ready_for_review\",\"evidence_refs\":[\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\",\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\"],\"goal\":{\"audience\":\"开发者\",\"description\":\"真实桌面回归：含中文、emoji 与 fps 保存。\",\"style\":\"简洁技术解说\",\"target_duration\":{\"ticks\":5000,\"timebase_den\":1000,\"timebase_num\":1},\"target_fps\":{\"den\":1,\"num\":30},\"target_height\":1080,\"target_width\":1920,\"title\":\"Desktop CDP Fixed\"},\"job_id\":\"job-74a63f43e27c5efa56fc8a38\",\"losses\":[],\"plan_hash\":\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\",\"plan_id\":\"plan-9ee6da3da9f320b5af5a96a4\",\"policy_status\":\"not_required\",\"project_id\":\"project-1798846800892\",\"required_outputs\":[{\"artifact_kind\":\"rendered_video\",\"artifacts\":[{\"artifact_id\":\"artifact-538da80d992a8966ae15b3c7\",\"content_hash\":\"3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7\"}],\"media_type\":\"video/mp4\",\"node_id\":\"n2-encode\",\"satisfied\":true}],\"review\":null,\"review_status\":\"pending\",\"revision_id\":\"rev-fab782828b74-4\",\"technical_status\":\"passed\",\"updated_at_ms\":1798849926876,\"warnings\":[]}},\"scope\":{\"actor\":\"local-user\",\"project_id\":\"project-1798846800892\",\"workspace_id\":\"default\"},\"subject_id\":\"acceptance-job-74a63f43e27c5efa56fc8a38\",\"subject_kind\":\"acceptance_report\"},\"response\":\"observation_detail\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "detail": {
+            "kind": "acceptance_report",
+            "report": {
+              "acceptance_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+              "created_at_ms": 1798849926876,
+              "delivery_status": "ready_for_review",
+              "evidence_refs": [
+                "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7",
+                "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8"
+              ],
+              "goal": {
+                "audience": "开发者",
+                "description": "真实桌面回归：含中文、emoji 与 fps 保存。",
+                "style": "简洁技术解说",
+                "target_duration": {
+                  "ticks": 5000,
+                  "timebase_den": 1000,
+                  "timebase_num": 1
+                },
+                "target_fps": {
+                  "den": 1,
+                  "num": 30
+                },
+                "target_height": 1080,
+                "target_width": 1920,
+                "title": "Desktop CDP Fixed"
+              },
+              "job_id": "job-74a63f43e27c5efa56fc8a38",
+              "losses": [],
+              "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+              "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+              "policy_status": "not_required",
+              "project_id": "project-1798846800892",
+              "required_outputs": [
+                {
+                  "artifact_kind": "rendered_video",
+                  "artifacts": [
+                    {
+                      "artifact_id": "artifact-538da80d992a8966ae15b3c7",
+                      "content_hash": "3c0ca12fdaff78e769c97dfb1f060211ffcd7a8de9e4ddf11a4553115f15b1d7"
+                    }
+                  ],
+                  "media_type": "video/mp4",
+                  "node_id": "n2-encode",
+                  "satisfied": true
+                }
+              ],
+              "review": null,
+              "review_status": "pending",
+              "revision_id": "rev-fab782828b74-4",
+              "technical_status": "passed",
+              "updated_at_ms": 1798849926876,
+              "warnings": []
+            }
+          },
+          "scope": {
+            "actor": "local-user",
+            "project_id": "project-1798846800892",
+            "workspace_id": "default"
+          },
+          "subject_id": "acceptance-job-74a63f43e27c5efa56fc8a38",
+          "subject_kind": "acceptance_report"
+        },
+        "response": "observation_detail"
+      },
+      "kind": "data"
+    }
+  },
+  "detail_acceptance_wrong_project": {
+    "content": [
+      {
+        "text": "observation scope does not grant access to this subject project",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "authorization_required",
+        "message": "observation scope does not grant access to this subject project",
+        "retryable": false
+      },
+      "kind": "error"
+    }
+  },
+  "detail_job_ok": {
+    "content": [
+      {
+        "text": "{\"content\":{\"detail\":{\"job\":{\"aggregate_version\":6,\"cancel_requested\":false,\"created_at_ms\":1798849890818,\"job_id\":\"job-74a63f43e27c5efa56fc8a38\",\"kind\":\"production\",\"plan_hash\":\"9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8\",\"plan_id\":\"plan-9ee6da3da9f320b5af5a96a4\",\"progress\":{\"completed_nodes\":2,\"indeterminate\":false,\"phase\":null,\"total_nodes\":2},\"state\":\"succeeded\",\"terminal_reason\":\"completed\",\"updated_at_ms\":1798849901004},\"kind\":\"job\"},\"scope\":{\"actor\":\"local-user\",\"project_id\":\"project-1798846800892\",\"workspace_id\":\"default\"},\"subject_id\":\"job-74a63f43e27c5efa56fc8a38\",\"subject_kind\":\"job\"},\"response\":\"observation_detail\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "detail": {
+            "job": {
+              "aggregate_version": 6,
+              "cancel_requested": false,
+              "created_at_ms": 1798849890818,
+              "job_id": "job-74a63f43e27c5efa56fc8a38",
+              "kind": "production",
+              "plan_hash": "9ee6da3da9f320b5af5a96a444e4f20f08516a1c5cc50077bb4929c211cc3fb8",
+              "plan_id": "plan-9ee6da3da9f320b5af5a96a4",
+              "progress": {
+                "completed_nodes": 2,
+                "indeterminate": false,
+                "phase": null,
+                "total_nodes": 2
+              },
+              "state": "succeeded",
+              "terminal_reason": "completed",
+              "updated_at_ms": 1798849901004
+            },
+            "kind": "job"
+          },
+          "scope": {
+            "actor": "local-user",
+            "project_id": "project-1798846800892",
+            "workspace_id": "default"
+          },
+          "subject_id": "job-74a63f43e27c5efa56fc8a38",
+          "subject_kind": "job"
+        },
+        "response": "observation_detail"
+      },
+      "kind": "data"
+    }
+  },
+  "detail_job_wrong_project": {
+    "content": [
+      {
+        "text": "observation scope does not grant access to this subject project",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "authorization_required",
+        "message": "observation scope does not grant access to this subject project",
+        "retryable": false
+      },
+      "kind": "error"
+    }
+  },
+  "detail_job_wrong_workspace": {
+    "content": [
+      {
+        "text": "observation scope targets a different workspace",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "workspace_mismatch",
+        "message": "observation scope targets a different workspace",
+        "retryable": false
+      },
+      "kind": "error"
+    }
+  },
+  "context_bundle": {
+    "content": [
+      {
+        "text": "invalid arguments for build_context_bundle: unknown variant `get_job`, expected one of `scene2_d_render`, `media_probe`, `media_compose`, `media_ops`, `source_fetch`, `content_import`",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "validation_failed",
+        "message": "invalid arguments for build_context_bundle: unknown variant `get_job`, expected one of `scene2_d_render`, `media_probe`, `media_compose`, `media_ops`, `source_fetch`, `content_import`",
+        "retryable": false
+      },
+      "kind": "error"
+    }
+  }
+}

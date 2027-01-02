@@ -1,0 +1,100 @@
+{
+  "response": "capability_registry",
+  "content": {
+    "schema_version": 1,
+    "captured_at_ms": 1798852463691,
+    "device_class": "windows-x86_64-24cpu",
+    "declared_snapshot_hash": "df05ad50c53f3c5bdacfc4086838b8efbb1d8eb2eae6d4e2e317618986e46298",
+    "entries": [
+      {
+        "capability_id": "scene2_d_render",
+        "provider_id": "autov-providers-skia",
+        "provider_version": "0.1.0",
+        "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+        "health": "available",
+        "features": [
+          "cancel",
+          "frame_sequence"
+        ],
+        "video_encoders": null,
+        "device_class": "windows-x86_64-24cpu",
+        "probe_at_ms": 1798852463691,
+        "valid_until_ms": 1798852763691
+      },
+      {
+        "capability_id": "media_probe",
+        "provider_id": "autov-providers-ffmpeg",
+        "provider_version": "0.1.0",
+        "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+        "health": "available",
+        "features": [
+          "stream_probe"
+        ],
+        "video_encoders": null,
+        "device_class": "windows-x86_64-24cpu",
+        "probe_at_ms": 1798852463691,
+        "valid_until_ms": 1798852763691
+      },
+      {
+        "capability_id": "media_compose",
+        "provider_id": "autov-providers-ffmpeg",
+        "provider_version": "0.1.0",
+        "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+        "health": "available",
+        "features": [
+          "cancel",
+          "frame_encode"
+        ],
+        "video_encoders": null,
+        "device_class": "windows-x86_64-24cpu",
+        "probe_at_ms": 1798852463691,
+        "valid_until_ms": 1798852763691
+      },
+      {
+        "capability_id": "media_ops",
+        "provider_id": "autov-providers-ffmpeg",
+        "provider_version": "0.1.0",
+        "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+        "health": "available",
+        "features": [
+          "cancel",
+          "media_ops"
+        ],
+        "video_encoders": null,
+        "device_class": "windows-x86_64-24cpu",
+        "probe_at_ms": 1798852463691,
+        "valid_until_ms": 1798852763691
+      },
+      {
+        "capability_id": "source_fetch",
+        "provider_id": "autov-providers-source-fetch",
+        "provider_version": "0.1.0",
+        "build_hash": "f67ec4419bc8be5ce6a425beee06f7b4cfd9c2b7c9d4380b04f8e007a5f6b3e5",
+        "health": "available",
+        "features": [
+          "cancel",
+          "network"
+        ],
+        "video_encoders": null,
+        "device_class": "windows-x86_64-24cpu",
+        "probe_at_ms": 1798852463691,
+        "valid_until_ms": 1798852763691
+      },
+      {
+        "capability_id": "content_import",
+        "provider_id": "autov-providers-local-import",
+        "provider_version": "0.1.0",
+        "build_hash": "94c93f70a318e463a2bda605662bf7450b0ae55dcf651fb30c620aa21a5adbbe",
+        "health": "available",
+        "features": [
+          "cancel",
+          "local_file"
+        ],
+        "video_encoders": null,
+        "device_class": "windows-x86_64-24cpu",
+        "probe_at_ms": 1798852463691,
+        "valid_until_ms": 1798852763691
+      }
+    ]
+  }
+}
