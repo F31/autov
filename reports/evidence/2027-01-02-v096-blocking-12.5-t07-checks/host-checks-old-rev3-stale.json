@@ -1,0 +1,77 @@
+{
+  "response": "checks",
+  "content": {
+    "snapshot_id": "check-23e4276060a21c7f980d1a6f",
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "revision_id": "rev-fab782828b74-3",
+    "head_revision_id": "rev-fab782828b74-4",
+    "stale": true,
+    "stale_reason": "revision is not current head; recheck required",
+    "rule_set_version": "v096-check-v1",
+    "input_digest": "76a4ac6a671f6163379484f71ef3589d4836092230bfcde58d2ee9a992b96661",
+    "generated_at_ms": 1798849297897,
+    "scopes": [
+      {
+        "scope": "composition",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "assets",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "policy",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "jobs",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "delivery",
+        "coverage": "not_generated",
+        "reason": "no acceptance report for this revision",
+        "issue_count": 0
+      },
+      {
+        "scope": "drafts",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "analysis",
+        "coverage": "not_applicable",
+        "reason": "no analysis records in this workspace",
+        "issue_count": 0
+      }
+    ],
+    "issues": [],
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "blocking": 0
+    },
+    "draft_issues": [],
+    "draft_counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "blocking": 0
+    },
+    "complete": false,
+    "passed": false
+  }
+}

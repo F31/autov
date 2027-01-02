@@ -1,0 +1,96 @@
+{
+  "response": "checks",
+  "content": {
+    "snapshot_id": "check-03d012eea3369a71814f6b0f",
+    "workspace_id": "default",
+    "project_id": "project-1798846800892",
+    "revision_id": "rev-fab782828b74-5",
+    "head_revision_id": "rev-fab782828b74-6",
+    "stale": true,
+    "stale_reason": "revision is not current head; recheck required",
+    "rule_set_version": "v096-check-v1",
+    "input_digest": "7b216b4f185884b65a7ac8e43bb927636a637c64697607a095e25dddcb9a0356",
+    "generated_at_ms": 1798849358892,
+    "scopes": [
+      {
+        "scope": "composition",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "assets",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 0
+      },
+      {
+        "scope": "policy",
+        "coverage": "not_applicable",
+        "reason": "no production plan for this revision",
+        "issue_count": 0
+      },
+      {
+        "scope": "jobs",
+        "coverage": "not_generated",
+        "reason": "no job for this revision's production plans",
+        "issue_count": 0
+      },
+      {
+        "scope": "delivery",
+        "coverage": "not_generated",
+        "reason": "no acceptance report for this revision",
+        "issue_count": 0
+      },
+      {
+        "scope": "drafts",
+        "coverage": "stale",
+        "reason": "revision is not current head; recheck required",
+        "issue_count": 1
+      },
+      {
+        "scope": "analysis",
+        "coverage": "not_applicable",
+        "reason": "no analysis records in this workspace",
+        "issue_count": 0
+      }
+    ],
+    "issues": [],
+    "counts": {
+      "error": 0,
+      "warning": 0,
+      "info": 0,
+      "total": 0,
+      "blocking": 0
+    },
+    "draft_issues": [
+      {
+        "issue_id": "issue-d37db7c4beab31cd4d8f9686",
+        "rule_id": "draft.base_stale",
+        "rule_version": "v096-check-v1",
+        "scope": "drafts",
+        "phase": "editing",
+        "severity": "warning",
+        "target": {
+          "kind": "draft",
+          "target": {
+            "draft_id": "draft-65445430acc7fcf3c8f0e119"
+          }
+        },
+        "message": "draft targets revision rev-fab782828b74-5 but project head is rev-fab782828b74-6",
+        "evidence_refs": [],
+        "suggestion": "重新读取并预演后再采用该草稿",
+        "missing_evidence": false
+      }
+    ],
+    "draft_counts": {
+      "error": 0,
+      "warning": 1,
+      "info": 0,
+      "total": 1,
+      "blocking": 0
+    },
+    "complete": false,
+    "passed": false
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V096-T07 (partial real-desktop coverage)",
+  "desktop": "packaged Tauri/WebView2 autov-desktop.exe (dist/autov-0.1.0-x86_64-pc-windows-msvc, manifest commit 7952d02e; HEAD 1ed7f7f0 is docs-only after that commit)",
+  "access": "non-CUA WebView2 CDP on the real packaged desktop window; real clicks/inputs through the WebView DOM, real host_request bridge and real Core Host; no CUA approval was requested or bypassed",
+  "project_a": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "revision_start": "rev-fab782828b74-3",
+    "revision_end": "rev-fab782828b74-6",
+    "revision_number_end": 6,
+    "state_end": "active"
+  },
+  "snapshot_and_coverage": {
+    "rule_set_version": "v096-check-v1",
+    "v3_snapshot": {
+      "snapshot_id": "check-873b7fbabf212768e3f9ca25",
+      "revision_id": "rev-fab782828b74-3",
+      "head_revision_id": "rev-fab782828b74-3",
+      "stale": false,
+      "input_digest": "3eaed41fb708ebe10eced0109ab83acbe48c480d4713a92b5317d1bc4c8e3e9b",
+      "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+      "issues": [],
+      "scopes": {
+        "composition": "executed",
+        "assets": "executed",
+        "policy": "executed",
+        "jobs": "executed",
+        "delivery": "not_generated (no acceptance report for this revision)",
+        "drafts": "executed",
+        "analysis": "not_applicable (no analysis records in this workspace)"
+      },
+      "complete": false,
+      "passed": false
+    },
+    "ui_v3": {
+      "top_button": "视频检查 · 0",
+      "drawer": "覆盖不完整 / 检查当前版本 / 错误 0 警告 0 提示 0 阻断 0 / 当前版本未发现问题 / 部分检查范围尚未执行，详见技术详情",
+      "tech_detail": "规则集 v096-check-v1 · 输入 3eaed41fb708 · 覆盖不完整；合成/资产/策略/任务/草稿已执行 0 问题，交付尚未生成 0 问题，分析不适用 0 问题",
+      "recheck_clicked": true,
+      "recheck_result": "覆盖不完整，0 问题；与 Host 快照一致",
+      "screenshots": ["checks-open-coverage-incomplete.png", "checks-recheck-v3.png"]
+    }
+  },
+  "edit_to_v4_and_fresh_check": {
+    "edit": "real animation inspector add text layer T07 改稿 -> candidate -> adopt",
+    "revision_after": "rev-fab782828b74-4",
+    "host_snapshot": {
+      "snapshot_id": "check-13894fa74675badbca10061f",
+      "revision_id": "rev-fab782828b74-4",
+      "head_revision_id": "rev-fab782828b74-4",
+      "stale": false,
+      "input_digest": "24e45126eb60139728083a1d2c5ffc2ade6ce045502f03b996423dff5806212d",
+      "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+      "scopes": {
+        "composition": "executed",
+        "assets": "executed",
+        "policy": "not_applicable (no production plan for this revision)",
+        "jobs": "not_generated (no job for this revision's production plans)",
+        "delivery": "not_generated (no acceptance report for this revision)",
+        "drafts": "executed",
+        "analysis": "not_applicable (no analysis records in this workspace)"
+      },
+      "complete": false,
+      "passed": false
+    },
+    "desktop_observation": "opening the checks drawer after the edit showed the freshly computed current-head snapshot (覆盖不完整 / 0 问题 / 输入 24e45126eb60), not a stale badge; recheck kept the same result",
+    "screenshots": ["checks-after-v4-edit.png", "checks-recheck-v4.png"]
+  },
+  "old_revision_stale": {
+    "query": "checks list --project <A> --revision rev-fab782828b74-3 while head was rev-fab782828b74-4",
+    "result": {
+      "snapshot_id": "check-23e4276060a21c7f980d1a6f",
+      "revision_id": "rev-fab782828b74-3",
+      "head_revision_id": "rev-fab782828b74-4",
+      "stale": true,
+      "stale_reason": "revision is not current head; recheck required",
+      "executed_scope_coverage": "stale",
+      "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 }
+    },
+    "second_query": "checks list --revision rev-fab782828b74-5 while head was rev-fab782828b74-6 also returned stale=true with executed scopes coverage=stale and stale_reason 'revision is not current head; recheck required'",
+    "ui_note": "the workbench always requests the current head snapshot when loading/rechecking, so the desktop UI showed a fresh recomputation rather than a stale snapshot in this flow"
+  },
+  "draft_warning_injection_v4_to_v5": {
+    "draft": {
+      "draft_id": "draft-65445430acc7fcf3c8f0e119",
+      "kind": "script",
+      "target": { "kind": "project_root" },
+      "seq_1_base": "rev-fab782828b74-4",
+      "payload_1": "T07 旧稿",
+      "saved_by": "real draft textarea input + 350ms debounce autosave (panel showed 已保存 / 草稿已存本机·未采用)"
+    },
+    "edit": "real animation inspector add text layer T07 二次改稿 -> candidate -> adopt",
+    "head_after": "rev-fab782828b74-5",
+    "ui_with_warning": {
+      "main_counts": "错误 0 / 警告 0 / 提示 0 / 阻断 0",
+      "top_button": "视频检查 · 0 (main counts exclude draft precheck issues)",
+      "separate_section": "草稿预检问题：1 条",
+      "issue": {
+        "severity_and_count": "警告 1 项",
+        "title": "草稿基线已过期",
+        "rule_id": "draft.base_stale",
+        "tag": "草稿预检",
+        "target": "草稿",
+        "message": "draft targets revision rev-fab782828b74-4 but project head is rev-fab782828b74-5",
+        "suggestion": "重新读取并预演后再采用该草稿",
+        "actions": ["定位", "复查此项"]
+      },
+      "screenshot": "draft-stale-warning.png"
+    },
+    "locate_draft_target": {
+      "clicked": "定位",
+      "feedback": "该检查目标无法映射到当前编辑器选区",
+      "meaning": "draft target is not selectable in the editor; the locate action correctly refuses instead of jumping to a wrong object",
+      "screenshot": "draft-locate-unsupported.png"
+    },
+    "fix_and_recheck": {
+      "fix": "real desktop draft textarea now at head v5 set to 'T07 旧稿（已在 v5 重存）'; debounce autosave saved draft-65445430... as seq 2 with base_revision_id rev-fab782828b74-5",
+      "ui_after": "草稿面板 1 份草稿 / 序号 2 / 已保存；打开检查面板并再次点击 检查当前版本 后显示 错误 0 警告 0 提示 0 阻断 0 / 当前版本未发现问题，且无草稿预检问题",
+      "host_snapshot": {
+        "snapshot_id": "check-518171ad030ea982ae08583e",
+        "revision_id": "rev-fab782828b74-5",
+        "head_revision_id": "rev-fab782828b74-5",
+        "stale": false,
+        "input_digest": "85683f085aa94e3e93e03b31a8e20329d4fba91cb7169b07362a623a0291fc69",
+        "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+        "draft_counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+        "issues": [],
+        "draft_issues": [],
+        "complete": false,
+        "passed": false
+      },
+      "screenshot": "draft-rebased-v5-recheck.png"
+    }
+  },
+  "host_snapshot_with_draft_warning_v5_to_v6": {
+    "edit": "real animation inspector add text layer T07 三次改稿 -> candidate -> adopt -> rev-fab782828b74-6",
+    "draft_at_that_point": { "draft_id": "draft-65445430acc7fcf3c8f0e119", "base_revision_id": "rev-fab782828b74-5", "draft_seq": 2 },
+    "host_snapshot": {
+      "snapshot_id": "check-868931c597bd9a843cf8aaa3",
+      "revision_id": "rev-fab782828b74-6",
+      "head_revision_id": "rev-fab782828b74-6",
+      "stale": false,
+      "input_digest": "1348b53404b74045cb65e36a56740986dcbf85b61475722f2bebd8c0ce0bf193",
+      "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+      "draft_counts": { "error": 0, "warning": 1, "info": 0, "total": 1, "blocking": 0 },
+      "issues": [],
+      "draft_issues": [
+        {
+          "issue_id": "issue-d37db7c4beab31cd4d8f9686",
+          "rule_id": "draft.base_stale",
+          "scope": "drafts",
+          "severity": "warning",
+          "target": { "kind": "draft", "target": { "draft_id": "draft-65445430acc7fcf3c8f0e119" } },
+          "message": "draft targets revision rev-fab782828b74-5 but project head is rev-fab782828b74-6",
+          "suggestion": "重新读取并预演后再采用该草稿"
+        }
+      ],
+      "complete": false,
+      "passed": false
+    }
+  },
+  "v6_rebase_fix_final": {
+    "fix": "real desktop draft textarea at head v6 set to 'T07 旧稿（已在 v6 重存）'; debounce autosave saved draft as seq 3 base rev-fab782828b74-6",
+    "ui_after": "检查面板 错误 0 警告 0 提示 0 阻断 0 / 当前版本未发现问题；再次点击 检查当前版本 仍为 0",
+    "host_snapshot": {
+      "snapshot_id": "check-4f71a4e571acc94fc909a690",
+      "revision_id": "rev-fab782828b74-6",
+      "head_revision_id": "rev-fab782828b74-6",
+      "stale": false,
+      "input_digest": "1348b53404b74045cb65e36a56740986dcbf85b61475722f2bebd8c0ce0bf193",
+      "counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+      "draft_counts": { "error": 0, "warning": 0, "info": 0, "total": 0, "blocking": 0 },
+      "issues": [],
+      "draft_issues": [],
+      "complete": false,
+      "passed": false
+    },
+    "draft_final": {
+      "draft_id": "draft-65445430acc7fcf3c8f0e119",
+      "base_revision_id": "rev-fab782828b74-6",
+      "draft_seq": 3,
+      "payload_text": "T07 旧稿（已在 v6 重存）"
+    },
+    "screenshot": "v6-rebased-recheck.png"
+  },
+  "no_false_completion_or_auto_accept": {
+    "all_snapshots": "complete=false and passed=false even when counts were 0; UI repeatedly showed 覆盖不完整 / 部分检查范围尚未执行",
+    "missing_scopes": "delivery not_generated (no acceptance report for this revision); jobs not_generated for new revision; policy/analysis not_applicable where stated by Host",
+    "delivery_and_acceptance": "CLI delivery list returned acceptance_reports [] at start and after fixes; checks never created an acceptance report",
+    "screenshot": "checks-open-coverage-incomplete.png"
+  },
+  "not_covered_by_this_real_desktop_run": [
+    "Could not inject missing/revoked assets or a layer-targeted issue: the workbench has no asset import UI (assets controller only lists/searches/attaches/detaches), MCP rejects CreateLocalImportPlan as trusted-approver-only, and autov-approve import-file requires an interactive TTY confirmation (not bypassed).",
+    "Therefore no positive locate-to-layer case and no revoked-asset production block were exercised in this real desktop run; only the draft-target locate refusal was exercised.",
+    "The '复查此项' (revalidate issue detail) action on the draft issue was not clicked; only panel open + 检查当前版本 recheck were used.",
+    "No CUA click/input trajectory, real Chinese IME, continuous desktop recording, or formal blocking signoff."
+  ],
+  "evidence": [
+    "t07-checks-evidence.json",
+    "checks-open-coverage-incomplete.png",
+    "checks-recheck-v3.png",
+    "checks-after-v4-edit.png",
+    "checks-recheck-v4.png",
+    "draft-stale-warning.png",
+    "draft-locate-unsupported.png",
+    "draft-rebased-v5-recheck.png",
+    "v6-edit.png",
+    "v6-rebased-recheck.png",
+    "host-checks-v3-start.json",
+    "host-delivery-start.json",
+    "host-project-start.json",
+    "host-checks-old-rev3-stale.json",
+    "host-checks-head-v4.json",
+    "host-checks-v5-after-draft-rebase.json",
+    "host-drafts-v5-after-rebase.json",
+    "host-delivery-v5.json",
+    "host-checks-v6-with-draft-warning.json",
+    "host-checks-old-v5-stale.json",
+    "host-drafts-v6-before-rebase.json",
+    "host-checks-v6-after-fix.json",
+    "host-drafts-v6-after-fix.json",
+    "host-delivery-v6-after-fix.json",
+    "host-project-final.json"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "response": "editing_drafts",
+  "content": [
+    {
+      "draft_id": "draft-65445430acc7fcf3c8f0e119",
+      "workspace_id": "default",
+      "project_id": "project-1798846800892",
+      "actor_id": "local-user",
+      "kind": "script",
+      "target": {
+        "kind": "project_root"
+      },
+      "base_revision_id": "rev-fab782828b74-6",
+      "draft_seq": 3,
+      "schema_version": 1,
+      "payload": {
+        "text": "T07 旧稿（已在 v6 重存）"
+      },
+      "asset_refs": [],
+      "updated_at_ms": 1798849367471
+    }
+  ]
+}
