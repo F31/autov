@@ -1,0 +1,2931 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "case": "V093-T01 real MCP/CLI semantic target evidence",
+  "workspace": "E:\\projects\\autov\\target\\desktop-cdp-v093-ws",
+  "projectId": "project-1798846800892",
+  "rev5": "rev-fab782828b74-5",
+  "rev4": "rev-fab782828b74-4",
+  "sceneId": "scene-1798846801818-1",
+  "layerA": "layer-1798846804905-3",
+  "layerB": "layer-1798849840726-3",
+  "oldV5Plan": "plan-dd275afc0c8c5a2a0c22e3af",
+  "cases": {
+    "unique_single": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "title"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#slot:title",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "{\"content\":{\"kind\":\"unique\",\"source\":\"test:v093-t01#slot:title\",\"target\":{\"kind\":\"layer\",\"layer_id\":\"layer-1798846804905-3\"}},\"response\":\"semantic_target\"}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "data": {
+            "content": {
+              "kind": "unique",
+              "source": "test:v093-t01#slot:title",
+              "target": {
+                "kind": "layer",
+                "layer_id": "layer-1798846804905-3"
+              }
+            },
+            "response": "semantic_target"
+          },
+          "kind": "data"
+        }
+      },
+      "parsed": {
+        "content": {
+          "kind": "unique",
+          "source": "test:v093-t01#slot:title",
+          "target": {
+            "kind": "layer",
+            "layer_id": "layer-1798846804905-3"
+          }
+        },
+        "response": "semantic_target"
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-unique_single.json"
+        ],
+        "status": 0,
+        "stdout": "{\n  \"response\": \"semantic_target\",\n  \"content\": {\n    \"kind\": \"unique\",\n    \"target\": {\n      \"kind\": \"layer\",\n      \"layer_id\": \"layer-1798846804905-3\"\n    },\n    \"source\": \"test:v093-t01#slot:title\"\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "semantic_target",
+        "content": {
+          "kind": "unique",
+          "target": {
+            "kind": "layer",
+            "layer_id": "layer-1798846804905-3"
+          },
+          "source": "test:v093-t01#slot:title"
+        }
+      }
+    },
+    "empty_declarations": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "missing"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": []
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target does not resolve in the requested revision, scope and contract version",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "not_found",
+            "details": {
+              "reason": "not_found"
+            },
+            "message": "semantic target does not resolve in the requested revision, scope and contract version",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-empty_declarations.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"not_found\",\n    \"message\": \"semantic target does not resolve in the requested revision, scope and contract version\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"not_found\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "not_found",
+          "message": "semantic target does not resolve in the requested revision, scope and contract version",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "not_found"
+          }
+        }
+      }
+    },
+    "ambiguous_single": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "group",
+            "name": "pair"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "group",
+              "name": "pair"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#group:pair:a",
+            "locked": false
+          },
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "group",
+              "name": "pair"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798849840726-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#group:pair:b",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target is ambiguous; select an explicit stable ID",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "validation_failed",
+            "details": {
+              "count": 2,
+              "reason": "ambiguous"
+            },
+            "message": "semantic target is ambiguous; select an explicit stable ID",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-ambiguous_single.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"semantic target is ambiguous; select an explicit stable ID\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"count\": 2,\n      \"reason\": \"ambiguous\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "validation_failed",
+          "message": "semantic target is ambiguous; select an explicit stable ID",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "count": 2,
+            "reason": "ambiguous"
+          }
+        }
+      }
+    },
+    "locked_target": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "locked"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "locked"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#slot:locked",
+            "locked": true
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target is locked",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "validation_failed",
+            "details": {
+              "reason": "target_locked"
+            },
+            "message": "semantic target is locked",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-locked_target.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"semantic target is locked\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"target_locked\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "validation_failed",
+          "message": "semantic target is locked",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "target_locked"
+          }
+        }
+      }
+    },
+    "stale_declaration_revision": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-4",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "title"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#slot:title:rev4",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target does not resolve in the requested revision, scope and contract version",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "not_found",
+            "details": {
+              "reason": "not_found"
+            },
+            "message": "semantic target does not resolve in the requested revision, scope and contract version",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-stale_declaration_revision.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"not_found\",\n    \"message\": \"semantic target does not resolve in the requested revision, scope and contract version\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"not_found\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "not_found",
+          "message": "semantic target does not resolve in the requested revision, scope and contract version",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "not_found"
+          }
+        }
+      }
+    },
+    "stale_query_revision": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-4",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "title"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#slot:title:rev5",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target does not resolve in the requested revision, scope and contract version",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "not_found",
+            "details": {
+              "reason": "not_found"
+            },
+            "message": "semantic target does not resolve in the requested revision, scope and contract version",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-stale_query_revision.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"not_found\",\n    \"message\": \"semantic target does not resolve in the requested revision, scope and contract version\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"not_found\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "not_found",
+          "message": "semantic target does not resolve in the requested revision, scope and contract version",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "not_found"
+          }
+        }
+      }
+    },
+    "scope_version_mismatch": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "component_pack",
+            "pack_id": "pack-unknown",
+            "version": "1.0.0",
+            "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": []
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic query scope and contract version do not match",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "validation_failed",
+            "details": {
+              "reason": "scope_version_mismatch"
+            },
+            "message": "semantic query scope and contract version do not match",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-scope_version_mismatch.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"semantic query scope and contract version do not match\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"scope_version_mismatch\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "validation_failed",
+          "message": "semantic query scope and contract version do not match",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "scope_version_mismatch"
+          }
+        }
+      }
+    },
+    "target_outside_scope": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "title"
+            },
+            "target": {
+              "kind": "scene",
+              "scene_id": "scene-other"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#slot:title:outside",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target scene does not match the query scope",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "validation_failed",
+            "details": {
+              "reason": "target_outside_scope"
+            },
+            "message": "semantic target scene does not match the query scope",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-target_outside_scope.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"semantic target scene does not match the query scope\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"target_outside_scope\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "validation_failed",
+          "message": "semantic target scene does not match the query scope",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "target_outside_scope"
+          }
+        }
+      }
+    },
+    "target_not_in_composition": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "title"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-not-in-composition"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#slot:title:missing",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "layer target is not in the scoped scene",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "not_found",
+            "details": {
+              "reason": "target_not_in_composition"
+            },
+            "message": "layer target is not in the scoped scene",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-target_not_in_composition.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"not_found\",\n    \"message\": \"layer target is not in the scoped scene\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"target_not_in_composition\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "not_found",
+          "message": "layer target is not in the scoped scene",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "target_not_in_composition"
+          }
+        }
+      }
+    },
+    "explicit_multiple": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "role",
+            "name": "card-parts"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "multiple",
+            "max_matches": 2
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "role",
+              "name": "card-parts"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#role:card-parts:a",
+            "locked": false
+          },
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "role",
+              "name": "card-parts"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798849840726-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#role:card-parts:b",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "{\"content\":{\"kind\":\"multiple\",\"matches\":[{\"source\":\"test:v093-t01#role:card-parts:a\",\"target\":{\"kind\":\"layer\",\"layer_id\":\"layer-1798846804905-3\"}},{\"source\":\"test:v093-t01#role:card-parts:b\",\"target\":{\"kind\":\"layer\",\"layer_id\":\"layer-1798849840726-3\"}}]},\"response\":\"semantic_target\"}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "data": {
+            "content": {
+              "kind": "multiple",
+              "matches": [
+                {
+                  "source": "test:v093-t01#role:card-parts:a",
+                  "target": {
+                    "kind": "layer",
+                    "layer_id": "layer-1798846804905-3"
+                  }
+                },
+                {
+                  "source": "test:v093-t01#role:card-parts:b",
+                  "target": {
+                    "kind": "layer",
+                    "layer_id": "layer-1798849840726-3"
+                  }
+                }
+              ]
+            },
+            "response": "semantic_target"
+          },
+          "kind": "data"
+        }
+      },
+      "parsed": {
+        "content": {
+          "kind": "multiple",
+          "matches": [
+            {
+              "source": "test:v093-t01#role:card-parts:a",
+              "target": {
+                "kind": "layer",
+                "layer_id": "layer-1798846804905-3"
+              }
+            },
+            {
+              "source": "test:v093-t01#role:card-parts:b",
+              "target": {
+                "kind": "layer",
+                "layer_id": "layer-1798849840726-3"
+              }
+            }
+          ]
+        },
+        "response": "semantic_target"
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-explicit_multiple.json"
+        ],
+        "status": 0,
+        "stdout": "{\n  \"response\": \"semantic_target\",\n  \"content\": {\n    \"kind\": \"multiple\",\n    \"matches\": [\n      {\n        \"target\": {\n          \"kind\": \"layer\",\n          \"layer_id\": \"layer-1798846804905-3\"\n        },\n        \"source\": \"test:v093-t01#role:card-parts:a\"\n      },\n      {\n        \"target\": {\n          \"kind\": \"layer\",\n          \"layer_id\": \"layer-1798849840726-3\"\n        },\n        \"source\": \"test:v093-t01#role:card-parts:b\"\n      }\n    ]\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "semantic_target",
+        "content": {
+          "kind": "multiple",
+          "matches": [
+            {
+              "target": {
+                "kind": "layer",
+                "layer_id": "layer-1798846804905-3"
+              },
+              "source": "test:v093-t01#role:card-parts:a"
+            },
+            {
+              "target": {
+                "kind": "layer",
+                "layer_id": "layer-1798849840726-3"
+              },
+              "source": "test:v093-t01#role:card-parts:b"
+            }
+          ]
+        }
+      }
+    },
+    "selection_limit": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "role",
+            "name": "card-parts"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "multiple",
+            "max_matches": 1
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "role",
+              "name": "card-parts"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798846804905-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#role:card-parts:a",
+            "locked": false
+          },
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "role",
+              "name": "card-parts"
+            },
+            "target": {
+              "kind": "layer",
+              "layer_id": "layer-1798849840726-3"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#role:card-parts:b",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic target selection exceeds the contract limit",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "validation_failed",
+            "details": {
+              "count": 2,
+              "max_matches": 1,
+              "reason": "selection_limit"
+            },
+            "message": "semantic target selection exceeds the contract limit",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-selection_limit.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"semantic target selection exceeds the contract limit\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"count\": 2,\n      \"max_matches\": 1,\n      \"reason\": \"selection_limit\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "validation_failed",
+          "message": "semantic target selection exceeds the contract limit",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "count": 2,
+            "max_matches": 1,
+            "reason": "selection_limit"
+          }
+        }
+      }
+    },
+    "invalid_selection_limit": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "multiple",
+            "max_matches": 0
+          }
+        },
+        "declarations": []
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "multiple semantic selection must allow at least one match",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "validation_failed",
+            "details": {
+              "reason": "invalid_selection_limit"
+            },
+            "message": "multiple semantic selection must allow at least one match",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-invalid_selection_limit.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"validation_failed\",\n    \"message\": \"multiple semantic selection must allow at least one match\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"invalid_selection_limit\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "validation_failed",
+          "message": "multiple semantic selection must allow at least one match",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "invalid_selection_limit"
+          }
+        }
+      }
+    },
+    "cue_target_unavailable": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "role",
+            "name": "captions"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            },
+            "key": {
+              "kind": "role",
+              "name": "captions"
+            },
+            "target": {
+              "kind": "cue",
+              "cue_id": "cue-1"
+            },
+            "contract_version": {
+              "kind": "revision"
+            },
+            "source": "test:v093-t01#role:captions",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "cue semantic targets require the Cue model",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "unsupported_capability",
+            "details": {
+              "reason": "cue_target_unavailable"
+            },
+            "message": "cue semantic targets require the Cue model",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-cue_target_unavailable.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"unsupported_capability\",\n    \"message\": \"cue semantic targets require the Cue model\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"cue_target_unavailable\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "unsupported_capability",
+          "message": "cue semantic targets require the Cue model",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "cue_target_unavailable"
+          }
+        }
+      }
+    },
+    "model_target_unavailable": {
+      "request": {
+        "query": {
+          "revision_id": "rev-fab782828b74-5",
+          "scope": {
+            "kind": "model",
+            "asset_id": "asset-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "model_asset",
+            "asset_id": "asset-1",
+            "version": "1.0.0",
+            "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": [
+          {
+            "revision_id": "rev-fab782828b74-5",
+            "scope": {
+              "kind": "model",
+              "asset_id": "asset-1"
+            },
+            "key": {
+              "kind": "slot",
+              "name": "title"
+            },
+            "target": {
+              "kind": "model_part",
+              "asset_id": "asset-1",
+              "part_id": "mesh"
+            },
+            "contract_version": {
+              "kind": "model_asset",
+              "asset_id": "asset-1",
+              "version": "1.0.0",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "source": "test:v093-t01#slot:title:model",
+            "locked": false
+          }
+        ]
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "model semantic targets require a model entity in the Base IR",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "unsupported_capability",
+            "details": {
+              "reason": "model_target_unavailable"
+            },
+            "message": "model semantic targets require a model entity in the Base IR",
+            "retryable": false,
+            "stage": "semantic.target"
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-model_target_unavailable.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"unsupported_capability\",\n    \"message\": \"model semantic targets require a model entity in the Base IR\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"model_target_unavailable\"\n    }\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "unsupported_capability",
+          "message": "model semantic targets require a model entity in the Base IR",
+          "retryable": false,
+          "stage": "semantic.target",
+          "details": {
+            "reason": "model_target_unavailable"
+          }
+        }
+      }
+    },
+    "missing_revision": {
+      "request": {
+        "query": {
+          "revision_id": "rev-missing",
+          "scope": {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          },
+          "key": {
+            "kind": "slot",
+            "name": "title"
+          },
+          "contract_version": {
+            "kind": "revision"
+          },
+          "selection": {
+            "kind": "single"
+          }
+        },
+        "declarations": []
+      },
+      "mcp": {
+        "content": [
+          {
+            "text": "semantic query revision rev-missing was not found",
+            "type": "text"
+          }
+        ],
+        "isError": true,
+        "structuredContent": {
+          "error": {
+            "code": "not_found",
+            "message": "semantic query revision rev-missing was not found",
+            "retryable": false
+          },
+          "kind": "error"
+        }
+      },
+      "cli": {
+        "args": [
+          "semantic-resolve",
+          "--file",
+          "target\\v093-t01-semantic\\request-missing_revision.json"
+        ],
+        "status": 1,
+        "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"not_found\",\n    \"message\": \"semantic query revision rev-missing was not found\",\n    \"retryable\": false\n  }\n}\n",
+        "stderr": "",
+        "error": null
+      },
+      "cliParsed": {
+        "response": "error",
+        "content": {
+          "code": "not_found",
+          "message": "semantic query revision rev-missing was not found",
+          "retryable": false
+        }
+      }
+    }
+  },
+  "headBefore": {
+    "label": "before semantic tests",
+    "head": "rev-fab782828b74-5",
+    "head_number": 5,
+    "aggregate_version": 5,
+    "state": "active",
+    "writable": true
+  },
+  "oldPlanBefore": {
+    "content": [
+      {
+        "text": "{\"content\":{\"canonical_plan_hash\":\"dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516\",\"contract\":{\"adapter_hashes\":{},\"approved_data_destinations\":[],\"body\":{\"acceptance_rule_set\":[\"m0.basic\"],\"conversion_losses\":[],\"goal_id\":null,\"kind\":\"production\",\"revision_id\":\"rev-fab782828b74-5\",\"target_profile\":{\"container\":\"mp4\",\"fps\":{\"den\":1,\"num\":30},\"height\":1080,\"video_codec\":\"libopenh264\",\"width\":1920}},\"compiler_version\":\"autov-core-0.1.0\",\"cost_upper_bound\":0,\"effects\":[\"local_compute\",\"local_file_write\"],\"expiry_ms\":null,\"fallback_allowlist\":[],\"graph\":{\"edges\":[{\"from\":\"n1-render\",\"from_port\":\"frames\",\"to\":\"n2-encode\",\"to_port\":\"frames\"}],\"nodes\":[{\"capability\":\"scene2_d_render\",\"node_id\":\"n1-render\",\"output_contract\":{\"artifact_kind\":\"other\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"image/png\",\"width\":1920},\"parameters\":{\"kind\":\"render_scene2_d\",\"spec\":{\"composition\":{\"canvas\":{\"background\":{\"a\":255,\"b\":0,\"g\":0,\"r\":0},\"height\":1080,\"width\":1920},\"components\":[],\"cue_bindings\":[],\"manual_locks\":[],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"locked\":false,\"muted\":false,\"placement\":{\"constraints\":[],\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"]}},\"scenes\":[{\"animations\":[],\"duration\":{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"kind\":\"fixed\"},\"id\":\"scene-1798846801818-1\",\"layers\":[{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"你好，映序 🎬\"},\"id\":\"layer-1798846804905-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":500.0,\"y\":0.0}},{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"T08 V4 专用标记\"},\"id\":\"layer-1798849840726-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}]}],\"schema_version\":11,\"tracks\":[]},\"fonts\":[{\"family\":\"Microsoft YaHei\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\msyh.ttc\",\"sha256\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\"},{\"family\":\"Segoe UI Emoji\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguiemj.ttf\",\"sha256\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\"},{\"family\":\"Segoe UI Symbol\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguisym.ttf\",\"sha256\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"}],\"fps\":{\"den\":1,\"num\":30},\"frame_range\":{\"end_frame_exclusive\":150,\"first_frame\":0,\"frame_count\":150},\"height\":1080,\"revision_id\":\"rev-fab782828b74-5\",\"schema_version\":1,\"timeline\":{\"placements\":[{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"end\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"placement_index\":0,\"scene_id\":\"scene-1798846801818-1\",\"start\":{\"ticks\":0,\"timebase_den\":1,\"timebase_num\":1}}],\"total_duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1}},\"width\":1920}}},{\"capability\":\"media_compose\",\"node_id\":\"n2-encode\",\"output_contract\":{\"artifact_kind\":\"rendered_video\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"video/mp4\",\"width\":1920},\"parameters\":{\"kind\":\"media_compose\",\"spec\":{\"first_frame\":0,\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"mux_timing\":null,\"output_media_type\":\"video/mp4\",\"video_codec\":\"libopenh264\",\"video_encoder_selection\":{\"encoder\":\"libopenh264\",\"fallback_used\":false,\"reason\":\"software_baseline\",\"requested\":null},\"width\":1920}}}]},\"input_asset_hashes\":{\"font:Microsoft YaHei\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\",\"font:Segoe UI Emoji\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\",\"font:Segoe UI Symbol\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"},\"node_bindings\":{\"n1-render\":{\"capability\":\"scene2_d_render\",\"provider_id\":\"autov-providers-skia\",\"provider_version\":\"0.1.0\"},\"n2-encode\":{\"capability\":\"media_compose\",\"provider_id\":\"autov-providers-ffmpeg\",\"provider_version\":\"0.1.0\"}},\"provider_builds\":{\"autov-providers-ffmpeg\":{\"build_hash\":\"417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f\",\"provider_id\":\"autov-providers-ffmpeg\",\"version\":\"0.1.0\"},\"autov-providers-skia\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"provider_id\":\"autov-providers-skia\",\"version\":\"0.1.0\"}},\"purpose\":\"production\",\"relevant_capability_snapshot_hash\":\"23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb\",\"resource_limits\":{\"cpu_cores\":1,\"disk_mb\":4096,\"max_workers\":1,\"memory_mb\":2048},\"rule_version\":\"m0-fixed-topology-v1\",\"schema_version\":1,\"scope\":{\"project_id\":\"project-1798846800892\",\"scope\":\"project\",\"workspace_id\":\"default\"}},\"plan_id\":\"plan-dd275afc0c8c5a2a0c22e3af\"},\"response\":\"plan\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "canonical_plan_hash": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+          "contract": {
+            "adapter_hashes": {},
+            "approved_data_destinations": [],
+            "body": {
+              "acceptance_rule_set": [
+                "m0.basic"
+              ],
+              "conversion_losses": [],
+              "goal_id": null,
+              "kind": "production",
+              "revision_id": "rev-fab782828b74-5",
+              "target_profile": {
+                "container": "mp4",
+                "fps": {
+                  "den": 1,
+                  "num": 30
+                },
+                "height": 1080,
+                "video_codec": "libopenh264",
+                "width": 1920
+              }
+            },
+            "compiler_version": "autov-core-0.1.0",
+            "cost_upper_bound": 0,
+            "effects": [
+              "local_compute",
+              "local_file_write"
+            ],
+            "expiry_ms": null,
+            "fallback_allowlist": [],
+            "graph": {
+              "edges": [
+                {
+                  "from": "n1-render",
+                  "from_port": "frames",
+                  "to": "n2-encode",
+                  "to_port": "frames"
+                }
+              ],
+              "nodes": [
+                {
+                  "capability": "scene2_d_render",
+                  "node_id": "n1-render",
+                  "output_contract": {
+                    "artifact_kind": "other",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "image/png",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "render_scene2_d",
+                    "spec": {
+                      "composition": {
+                        "canvas": {
+                          "background": {
+                            "a": 255,
+                            "b": 0,
+                            "g": 0,
+                            "r": 0
+                          },
+                          "height": 1080,
+                          "width": 1920
+                        },
+                        "components": [],
+                        "cue_bindings": [],
+                        "manual_locks": [],
+                        "primary_scene_track": {
+                          "id": "primary-scene-track",
+                          "locked": false,
+                          "muted": false,
+                          "placement": {
+                            "constraints": [],
+                            "mode": "sequential",
+                            "ordered_refs": [
+                              "scene-1798846801818-1"
+                            ]
+                          }
+                        },
+                        "scenes": [
+                          {
+                            "animations": [],
+                            "duration": {
+                              "duration": {
+                                "ticks": 5,
+                                "timebase_den": 1,
+                                "timebase_num": 1
+                              },
+                              "kind": "fixed"
+                            },
+                            "id": "scene-1798846801818-1",
+                            "layers": [
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "你好，映序 🎬"
+                                },
+                                "id": "layer-1798846804905-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 500,
+                                  "y": 0
+                                }
+                              },
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "T08 V4 专用标记"
+                                },
+                                "id": "layer-1798849840726-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "schema_version": 11,
+                        "tracks": []
+                      },
+                      "fonts": [
+                        {
+                          "family": "Microsoft YaHei",
+                          "path": "C:\\Windows\\Fonts\\msyh.ttc",
+                          "sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f"
+                        },
+                        {
+                          "family": "Segoe UI Emoji",
+                          "path": "C:\\Windows\\Fonts\\seguiemj.ttf",
+                          "sha256": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c"
+                        },
+                        {
+                          "family": "Segoe UI Symbol",
+                          "path": "C:\\Windows\\Fonts\\seguisym.ttf",
+                          "sha256": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+                        }
+                      ],
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_range": {
+                        "end_frame_exclusive": 150,
+                        "first_frame": 0,
+                        "frame_count": 150
+                      },
+                      "height": 1080,
+                      "revision_id": "rev-fab782828b74-5",
+                      "schema_version": 1,
+                      "timeline": {
+                        "placements": [
+                          {
+                            "duration": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "end": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "placement_index": 0,
+                            "scene_id": "scene-1798846801818-1",
+                            "start": {
+                              "ticks": 0,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            }
+                          }
+                        ],
+                        "total_duration": {
+                          "ticks": 5,
+                          "timebase_den": 1,
+                          "timebase_num": 1
+                        }
+                      },
+                      "width": 1920
+                    }
+                  }
+                },
+                {
+                  "capability": "media_compose",
+                  "node_id": "n2-encode",
+                  "output_contract": {
+                    "artifact_kind": "rendered_video",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "video/mp4",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "media_compose",
+                    "spec": {
+                      "first_frame": 0,
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_count": 150,
+                      "height": 1080,
+                      "mux_timing": null,
+                      "output_media_type": "video/mp4",
+                      "video_codec": "libopenh264",
+                      "video_encoder_selection": {
+                        "encoder": "libopenh264",
+                        "fallback_used": false,
+                        "reason": "software_baseline",
+                        "requested": null
+                      },
+                      "width": 1920
+                    }
+                  }
+                }
+              ]
+            },
+            "input_asset_hashes": {
+              "font:Microsoft YaHei": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+              "font:Segoe UI Emoji": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c",
+              "font:Segoe UI Symbol": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+            },
+            "node_bindings": {
+              "n1-render": {
+                "capability": "scene2_d_render",
+                "provider_id": "autov-providers-skia",
+                "provider_version": "0.1.0"
+              },
+              "n2-encode": {
+                "capability": "media_compose",
+                "provider_id": "autov-providers-ffmpeg",
+                "provider_version": "0.1.0"
+              }
+            },
+            "provider_builds": {
+              "autov-providers-ffmpeg": {
+                "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+                "provider_id": "autov-providers-ffmpeg",
+                "version": "0.1.0"
+              },
+              "autov-providers-skia": {
+                "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+                "provider_id": "autov-providers-skia",
+                "version": "0.1.0"
+              }
+            },
+            "purpose": "production",
+            "relevant_capability_snapshot_hash": "23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb",
+            "resource_limits": {
+              "cpu_cores": 1,
+              "disk_mb": 4096,
+              "max_workers": 1,
+              "memory_mb": 2048
+            },
+            "rule_version": "m0-fixed-topology-v1",
+            "schema_version": 1,
+            "scope": {
+              "project_id": "project-1798846800892",
+              "scope": "project",
+              "workspace_id": "default"
+            }
+          },
+          "plan_id": "plan-dd275afc0c8c5a2a0c22e3af"
+        },
+        "response": "plan"
+      },
+      "kind": "data"
+    }
+  },
+  "oldPlanPin": {
+    "plan_id": "plan-dd275afc0c8c5a2a0c22e3af",
+    "canonical_plan_hash": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+    "revision_id": "rev-fab782828b74-5",
+    "forbidden_semantic_keys": []
+  },
+  "componentMissing": {
+    "content": [
+      {
+        "text": "component instance is not in the fixed Composition",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "not_found",
+        "details": {
+          "reason": "target_not_in_composition"
+        },
+        "message": "component instance is not in the fixed Composition",
+        "retryable": false,
+        "stage": "semantic.target"
+      },
+      "kind": "error"
+    }
+  },
+  "compareMissing": {
+    "content": [
+      {
+        "text": "component pack pack-missing@1.0.0 is not registered",
+        "type": "text"
+      }
+    ],
+    "isError": true,
+    "structuredContent": {
+      "error": {
+        "code": "not_found",
+        "message": "component pack pack-missing@1.0.0 is not registered",
+        "retryable": false,
+        "stage": "semantic.version"
+      },
+      "kind": "error"
+    }
+  },
+  "preview": {
+    "arguments": {
+      "workspace_id": "default",
+      "project_id": "project-1798846800892",
+      "actor_id": "local-user",
+      "base_revision_id": "rev-fab782828b74-5",
+      "targets": [
+        {
+          "kind": "scene",
+          "scene_id": "scene-1798846801818-1"
+        }
+      ],
+      "input_drafts": [],
+      "commands": [
+        {
+          "command": "set_layer_opacity",
+          "scene_id": "scene-1798846801818-1",
+          "layer_id": "layer-1798846804905-3",
+          "opacity": 0.85
+        },
+        {
+          "command": "set_layer_opacity",
+          "scene_id": "scene-1798846801818-1",
+          "layer_id": "layer-1798849840726-3",
+          "opacity": 0.75
+        }
+      ]
+    },
+    "mcp": {
+      "content": [
+        {
+          "text": "{\"content\":{\"affected_scene_ids\":[\"scene-1798846801818-1\"],\"base_revision_id\":\"rev-fab782828b74-5\",\"changed_objects\":[{\"id\":\"layer-1798846804905-3\",\"kind\":\"opacity\"},{\"id\":\"layer-1798849840726-3\",\"kind\":\"opacity\"}],\"command_digest\":\"c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412\",\"disposition\":\"pending\",\"input_drafts\":[],\"missing_requirements\":[],\"proposal_id\":\"proposal-2e80ef89f980886187290e37\",\"recipe\":null,\"targets\":[{\"kind\":\"scene\",\"scene_id\":\"scene-1798846801818-1\"}],\"warnings\":[]},\"response\":\"proposal_preview\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "affected_scene_ids": [
+              "scene-1798846801818-1"
+            ],
+            "base_revision_id": "rev-fab782828b74-5",
+            "changed_objects": [
+              {
+                "id": "layer-1798846804905-3",
+                "kind": "opacity"
+              },
+              {
+                "id": "layer-1798849840726-3",
+                "kind": "opacity"
+              }
+            ],
+            "command_digest": "c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412",
+            "disposition": "pending",
+            "input_drafts": [],
+            "missing_requirements": [],
+            "proposal_id": "proposal-2e80ef89f980886187290e37",
+            "recipe": null,
+            "targets": [
+              {
+                "kind": "scene",
+                "scene_id": "scene-1798846801818-1"
+              }
+            ],
+            "warnings": []
+          },
+          "response": "proposal_preview"
+        },
+        "kind": "data"
+      }
+    },
+    "parsed": {
+      "content": {
+        "affected_scene_ids": [
+          "scene-1798846801818-1"
+        ],
+        "base_revision_id": "rev-fab782828b74-5",
+        "changed_objects": [
+          {
+            "id": "layer-1798846804905-3",
+            "kind": "opacity"
+          },
+          {
+            "id": "layer-1798849840726-3",
+            "kind": "opacity"
+          }
+        ],
+        "command_digest": "c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412",
+        "disposition": "pending",
+        "input_drafts": [],
+        "missing_requirements": [],
+        "proposal_id": "proposal-2e80ef89f980886187290e37",
+        "recipe": null,
+        "targets": [
+          {
+            "kind": "scene",
+            "scene_id": "scene-1798846801818-1"
+          }
+        ],
+        "warnings": []
+      },
+      "response": "proposal_preview"
+    }
+  },
+  "headAfterPreview": {
+    "label": "after preview before adoption",
+    "head": "rev-fab782828b74-5",
+    "head_number": 5,
+    "aggregate_version": 5,
+    "state": "active",
+    "writable": true
+  },
+  "adopt": {
+    "arguments": {
+      "workspace_id": "default",
+      "project_id": "project-1798846800892",
+      "actor_id": "local-user",
+      "proposal_id": "proposal-2e80ef89f980886187290e37",
+      "expected_base_revision_id": "rev-fab782828b74-5",
+      "expected_input_drafts": [],
+      "idempotency_key": "v093-t01-semantic-multiple-adopt"
+    },
+    "mcp": {
+      "content": [
+        {
+          "text": "{\"content\":{\"changed_objects\":[{\"id\":\"layer-1798846804905-3\",\"kind\":\"opacity\"},{\"id\":\"layer-1798849840726-3\",\"kind\":\"opacity\"}],\"consumed_drafts\":[],\"proposal\":{\"actor_id\":\"local-user\",\"adopted_changed_objects\":[{\"id\":\"layer-1798846804905-3\",\"kind\":\"opacity\"},{\"id\":\"layer-1798849840726-3\",\"kind\":\"opacity\"}],\"adopted_revision_id\":\"rev-fab782828b74-6\",\"adopted_unchanged\":false,\"affected_scene_ids\":[\"scene-1798846801818-1\"],\"base_revision_id\":\"rev-fab782828b74-5\",\"changed_objects\":[{\"id\":\"layer-1798846804905-3\",\"kind\":\"opacity\"},{\"id\":\"layer-1798849840726-3\",\"kind\":\"opacity\"}],\"command_digest\":\"c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412\",\"commands\":[{\"command\":\"set_layer_opacity\",\"layer_id\":\"layer-1798846804905-3\",\"opacity\":0.8500000238418579,\"scene_id\":\"scene-1798846801818-1\"},{\"command\":\"set_layer_opacity\",\"layer_id\":\"layer-1798849840726-3\",\"opacity\":0.75,\"scene_id\":\"scene-1798846801818-1\"}],\"consumed_drafts\":[],\"created_at_ms\":1798855666224,\"disposition\":\"adopted\",\"input_drafts\":[],\"missing_requirements\":[],\"project_id\":\"project-1798846800892\",\"proposal_id\":\"proposal-2e80ef89f980886187290e37\",\"recipe\":null,\"targets\":[{\"kind\":\"scene\",\"scene_id\":\"scene-1798846801818-1\"}],\"updated_at_ms\":1798855666234,\"warnings\":[],\"workspace_id\":\"default\"},\"revision\":{\"actor\":\"local-user\",\"adopted_artifacts\":[],\"command_digest\":\"c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412\",\"composition\":{\"canvas\":{\"background\":{\"a\":255,\"b\":0,\"g\":0,\"r\":0},\"height\":1080,\"width\":1920},\"components\":[],\"cue_bindings\":[],\"manual_locks\":[],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"locked\":false,\"muted\":false,\"placement\":{\"constraints\":[],\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"]}},\"scenes\":[{\"animations\":[],\"duration\":{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"kind\":\"fixed\"},\"id\":\"scene-1798846801818-1\",\"layers\":[{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"你好，映序 🎬\"},\"id\":\"layer-1798846804905-3\",\"opacity\":0.8500000238418579,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":500.0,\"y\":0.0}},{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"T08 V4 专用标记\"},\"id\":\"layer-1798849840726-3\",\"opacity\":0.75,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}]}],\"schema_version\":11,\"tracks\":[]},\"created_at_ms\":1798855666234,\"idempotency_key\":\"v093-t01-semantic-multiple-adopt\",\"parent_revision_id\":\"rev-fab782828b74-5\",\"project_id\":\"project-1798846800892\",\"revision_id\":\"rev-fab782828b74-6\",\"revision_number\":6},\"unchanged\":false},\"response\":\"proposal_adopted\"}",
+          "type": "text"
+        }
+      ],
+      "isError": false,
+      "structuredContent": {
+        "data": {
+          "content": {
+            "changed_objects": [
+              {
+                "id": "layer-1798846804905-3",
+                "kind": "opacity"
+              },
+              {
+                "id": "layer-1798849840726-3",
+                "kind": "opacity"
+              }
+            ],
+            "consumed_drafts": [],
+            "proposal": {
+              "actor_id": "local-user",
+              "adopted_changed_objects": [
+                {
+                  "id": "layer-1798846804905-3",
+                  "kind": "opacity"
+                },
+                {
+                  "id": "layer-1798849840726-3",
+                  "kind": "opacity"
+                }
+              ],
+              "adopted_revision_id": "rev-fab782828b74-6",
+              "adopted_unchanged": false,
+              "affected_scene_ids": [
+                "scene-1798846801818-1"
+              ],
+              "base_revision_id": "rev-fab782828b74-5",
+              "changed_objects": [
+                {
+                  "id": "layer-1798846804905-3",
+                  "kind": "opacity"
+                },
+                {
+                  "id": "layer-1798849840726-3",
+                  "kind": "opacity"
+                }
+              ],
+              "command_digest": "c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412",
+              "commands": [
+                {
+                  "command": "set_layer_opacity",
+                  "layer_id": "layer-1798846804905-3",
+                  "opacity": 0.8500000238418579,
+                  "scene_id": "scene-1798846801818-1"
+                },
+                {
+                  "command": "set_layer_opacity",
+                  "layer_id": "layer-1798849840726-3",
+                  "opacity": 0.75,
+                  "scene_id": "scene-1798846801818-1"
+                }
+              ],
+              "consumed_drafts": [],
+              "created_at_ms": 1798855666224,
+              "disposition": "adopted",
+              "input_drafts": [],
+              "missing_requirements": [],
+              "project_id": "project-1798846800892",
+              "proposal_id": "proposal-2e80ef89f980886187290e37",
+              "recipe": null,
+              "targets": [
+                {
+                  "kind": "scene",
+                  "scene_id": "scene-1798846801818-1"
+                }
+              ],
+              "updated_at_ms": 1798855666234,
+              "warnings": [],
+              "workspace_id": "default"
+            },
+            "revision": {
+              "actor": "local-user",
+              "adopted_artifacts": [],
+              "command_digest": "c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412",
+              "composition": {
+                "canvas": {
+                  "background": {
+                    "a": 255,
+                    "b": 0,
+                    "g": 0,
+                    "r": 0
+                  },
+                  "height": 1080,
+                  "width": 1920
+                },
+                "components": [],
+                "cue_bindings": [],
+                "manual_locks": [],
+                "primary_scene_track": {
+                  "id": "primary-scene-track",
+                  "locked": false,
+                  "muted": false,
+                  "placement": {
+                    "constraints": [],
+                    "mode": "sequential",
+                    "ordered_refs": [
+                      "scene-1798846801818-1"
+                    ]
+                  }
+                },
+                "scenes": [
+                  {
+                    "animations": [],
+                    "duration": {
+                      "duration": {
+                        "ticks": 5,
+                        "timebase_den": 1,
+                        "timebase_num": 1
+                      },
+                      "kind": "fixed"
+                    },
+                    "id": "scene-1798846801818-1",
+                    "layers": [
+                      {
+                        "clip_rect": null,
+                        "content": {
+                          "color": {
+                            "a": 255,
+                            "b": 246,
+                            "g": 240,
+                            "r": 237
+                          },
+                          "font_fallbacks": [
+                            "Segoe UI Emoji",
+                            "Segoe UI Symbol"
+                          ],
+                          "font_family": "Microsoft YaHei",
+                          "font_size": 42,
+                          "kind": "text",
+                          "line_height": null,
+                          "max_width": null,
+                          "text": "你好，映序 🎬"
+                        },
+                        "id": "layer-1798846804905-3",
+                        "opacity": 0.8500000238418579,
+                        "overlay_role": null,
+                        "overlay_target": null,
+                        "parent": null,
+                        "transform": {
+                          "rotation_deg": 0,
+                          "scale_x": 1,
+                          "scale_y": 1,
+                          "x": 500,
+                          "y": 0
+                        }
+                      },
+                      {
+                        "clip_rect": null,
+                        "content": {
+                          "color": {
+                            "a": 255,
+                            "b": 246,
+                            "g": 240,
+                            "r": 237
+                          },
+                          "font_fallbacks": [
+                            "Segoe UI Emoji",
+                            "Segoe UI Symbol"
+                          ],
+                          "font_family": "Microsoft YaHei",
+                          "font_size": 42,
+                          "kind": "text",
+                          "line_height": null,
+                          "max_width": null,
+                          "text": "T08 V4 专用标记"
+                        },
+                        "id": "layer-1798849840726-3",
+                        "opacity": 0.75,
+                        "overlay_role": null,
+                        "overlay_target": null,
+                        "parent": null,
+                        "transform": {
+                          "rotation_deg": 0,
+                          "scale_x": 1,
+                          "scale_y": 1,
+                          "x": 0,
+                          "y": 0
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "schema_version": 11,
+                "tracks": []
+              },
+              "created_at_ms": 1798855666234,
+              "idempotency_key": "v093-t01-semantic-multiple-adopt",
+              "parent_revision_id": "rev-fab782828b74-5",
+              "project_id": "project-1798846800892",
+              "revision_id": "rev-fab782828b74-6",
+              "revision_number": 6
+            },
+            "unchanged": false
+          },
+          "response": "proposal_adopted"
+        },
+        "kind": "data"
+      }
+    },
+    "parsed": {
+      "content": {
+        "changed_objects": [
+          {
+            "id": "layer-1798846804905-3",
+            "kind": "opacity"
+          },
+          {
+            "id": "layer-1798849840726-3",
+            "kind": "opacity"
+          }
+        ],
+        "consumed_drafts": [],
+        "proposal": {
+          "actor_id": "local-user",
+          "adopted_changed_objects": [
+            {
+              "id": "layer-1798846804905-3",
+              "kind": "opacity"
+            },
+            {
+              "id": "layer-1798849840726-3",
+              "kind": "opacity"
+            }
+          ],
+          "adopted_revision_id": "rev-fab782828b74-6",
+          "adopted_unchanged": false,
+          "affected_scene_ids": [
+            "scene-1798846801818-1"
+          ],
+          "base_revision_id": "rev-fab782828b74-5",
+          "changed_objects": [
+            {
+              "id": "layer-1798846804905-3",
+              "kind": "opacity"
+            },
+            {
+              "id": "layer-1798849840726-3",
+              "kind": "opacity"
+            }
+          ],
+          "command_digest": "c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412",
+          "commands": [
+            {
+              "command": "set_layer_opacity",
+              "layer_id": "layer-1798846804905-3",
+              "opacity": 0.8500000238418579,
+              "scene_id": "scene-1798846801818-1"
+            },
+            {
+              "command": "set_layer_opacity",
+              "layer_id": "layer-1798849840726-3",
+              "opacity": 0.75,
+              "scene_id": "scene-1798846801818-1"
+            }
+          ],
+          "consumed_drafts": [],
+          "created_at_ms": 1798855666224,
+          "disposition": "adopted",
+          "input_drafts": [],
+          "missing_requirements": [],
+          "project_id": "project-1798846800892",
+          "proposal_id": "proposal-2e80ef89f980886187290e37",
+          "recipe": null,
+          "targets": [
+            {
+              "kind": "scene",
+              "scene_id": "scene-1798846801818-1"
+            }
+          ],
+          "updated_at_ms": 1798855666234,
+          "warnings": [],
+          "workspace_id": "default"
+        },
+        "revision": {
+          "actor": "local-user",
+          "adopted_artifacts": [],
+          "command_digest": "c773c20af690ca8e42af09c4444bc40d1824b2ef75de3bad7b19d36a11346412",
+          "composition": {
+            "canvas": {
+              "background": {
+                "a": 255,
+                "b": 0,
+                "g": 0,
+                "r": 0
+              },
+              "height": 1080,
+              "width": 1920
+            },
+            "components": [],
+            "cue_bindings": [],
+            "manual_locks": [],
+            "primary_scene_track": {
+              "id": "primary-scene-track",
+              "locked": false,
+              "muted": false,
+              "placement": {
+                "constraints": [],
+                "mode": "sequential",
+                "ordered_refs": [
+                  "scene-1798846801818-1"
+                ]
+              }
+            },
+            "scenes": [
+              {
+                "animations": [],
+                "duration": {
+                  "duration": {
+                    "ticks": 5,
+                    "timebase_den": 1,
+                    "timebase_num": 1
+                  },
+                  "kind": "fixed"
+                },
+                "id": "scene-1798846801818-1",
+                "layers": [
+                  {
+                    "clip_rect": null,
+                    "content": {
+                      "color": {
+                        "a": 255,
+                        "b": 246,
+                        "g": 240,
+                        "r": 237
+                      },
+                      "font_fallbacks": [
+                        "Segoe UI Emoji",
+                        "Segoe UI Symbol"
+                      ],
+                      "font_family": "Microsoft YaHei",
+                      "font_size": 42,
+                      "kind": "text",
+                      "line_height": null,
+                      "max_width": null,
+                      "text": "你好，映序 🎬"
+                    },
+                    "id": "layer-1798846804905-3",
+                    "opacity": 0.8500000238418579,
+                    "overlay_role": null,
+                    "overlay_target": null,
+                    "parent": null,
+                    "transform": {
+                      "rotation_deg": 0,
+                      "scale_x": 1,
+                      "scale_y": 1,
+                      "x": 500,
+                      "y": 0
+                    }
+                  },
+                  {
+                    "clip_rect": null,
+                    "content": {
+                      "color": {
+                        "a": 255,
+                        "b": 246,
+                        "g": 240,
+                        "r": 237
+                      },
+                      "font_fallbacks": [
+                        "Segoe UI Emoji",
+                        "Segoe UI Symbol"
+                      ],
+                      "font_family": "Microsoft YaHei",
+                      "font_size": 42,
+                      "kind": "text",
+                      "line_height": null,
+                      "max_width": null,
+                      "text": "T08 V4 专用标记"
+                    },
+                    "id": "layer-1798849840726-3",
+                    "opacity": 0.75,
+                    "overlay_role": null,
+                    "overlay_target": null,
+                    "parent": null,
+                    "transform": {
+                      "rotation_deg": 0,
+                      "scale_x": 1,
+                      "scale_y": 1,
+                      "x": 0,
+                      "y": 0
+                    }
+                  }
+                ]
+              }
+            ],
+            "schema_version": 11,
+            "tracks": []
+          },
+          "created_at_ms": 1798855666234,
+          "idempotency_key": "v093-t01-semantic-multiple-adopt",
+          "parent_revision_id": "rev-fab782828b74-5",
+          "project_id": "project-1798846800892",
+          "revision_id": "rev-fab782828b74-6",
+          "revision_number": 6
+        },
+        "unchanged": false
+      },
+      "response": "proposal_adopted"
+    },
+    "layer_opacities": {
+      "layer-1798846804905-3": 0.8500000238418579,
+      "layer-1798849840726-3": 0.75
+    }
+  },
+  "headAfterAdopt": {
+    "label": "after adoption",
+    "head": "rev-fab782828b74-6",
+    "head_number": 6,
+    "aggregate_version": 6,
+    "state": "active",
+    "writable": true
+  },
+  "oldPlanAfter": {
+    "content": [
+      {
+        "text": "{\"content\":{\"canonical_plan_hash\":\"dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516\",\"contract\":{\"adapter_hashes\":{},\"approved_data_destinations\":[],\"body\":{\"acceptance_rule_set\":[\"m0.basic\"],\"conversion_losses\":[],\"goal_id\":null,\"kind\":\"production\",\"revision_id\":\"rev-fab782828b74-5\",\"target_profile\":{\"container\":\"mp4\",\"fps\":{\"den\":1,\"num\":30},\"height\":1080,\"video_codec\":\"libopenh264\",\"width\":1920}},\"compiler_version\":\"autov-core-0.1.0\",\"cost_upper_bound\":0,\"effects\":[\"local_compute\",\"local_file_write\"],\"expiry_ms\":null,\"fallback_allowlist\":[],\"graph\":{\"edges\":[{\"from\":\"n1-render\",\"from_port\":\"frames\",\"to\":\"n2-encode\",\"to_port\":\"frames\"}],\"nodes\":[{\"capability\":\"scene2_d_render\",\"node_id\":\"n1-render\",\"output_contract\":{\"artifact_kind\":\"other\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"image/png\",\"width\":1920},\"parameters\":{\"kind\":\"render_scene2_d\",\"spec\":{\"composition\":{\"canvas\":{\"background\":{\"a\":255,\"b\":0,\"g\":0,\"r\":0},\"height\":1080,\"width\":1920},\"components\":[],\"cue_bindings\":[],\"manual_locks\":[],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"locked\":false,\"muted\":false,\"placement\":{\"constraints\":[],\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"]}},\"scenes\":[{\"animations\":[],\"duration\":{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"kind\":\"fixed\"},\"id\":\"scene-1798846801818-1\",\"layers\":[{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"你好，映序 🎬\"},\"id\":\"layer-1798846804905-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":500.0,\"y\":0.0}},{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"T08 V4 专用标记\"},\"id\":\"layer-1798849840726-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}]}],\"schema_version\":11,\"tracks\":[]},\"fonts\":[{\"family\":\"Microsoft YaHei\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\msyh.ttc\",\"sha256\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\"},{\"family\":\"Segoe UI Emoji\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguiemj.ttf\",\"sha256\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\"},{\"family\":\"Segoe UI Symbol\",\"path\":\"C:\\\\Windows\\\\Fonts\\\\seguisym.ttf\",\"sha256\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"}],\"fps\":{\"den\":1,\"num\":30},\"frame_range\":{\"end_frame_exclusive\":150,\"first_frame\":0,\"frame_count\":150},\"height\":1080,\"revision_id\":\"rev-fab782828b74-5\",\"schema_version\":1,\"timeline\":{\"placements\":[{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"end\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"placement_index\":0,\"scene_id\":\"scene-1798846801818-1\",\"start\":{\"ticks\":0,\"timebase_den\":1,\"timebase_num\":1}}],\"total_duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1}},\"width\":1920}}},{\"capability\":\"media_compose\",\"node_id\":\"n2-encode\",\"output_contract\":{\"artifact_kind\":\"rendered_video\",\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"media_type\":\"video/mp4\",\"width\":1920},\"parameters\":{\"kind\":\"media_compose\",\"spec\":{\"first_frame\":0,\"fps\":{\"den\":1,\"num\":30},\"frame_count\":150,\"height\":1080,\"mux_timing\":null,\"output_media_type\":\"video/mp4\",\"video_codec\":\"libopenh264\",\"video_encoder_selection\":{\"encoder\":\"libopenh264\",\"fallback_used\":false,\"reason\":\"software_baseline\",\"requested\":null},\"width\":1920}}}]},\"input_asset_hashes\":{\"font:Microsoft YaHei\":\"d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f\",\"font:Segoe UI Emoji\":\"451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c\",\"font:Segoe UI Symbol\":\"a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37\"},\"node_bindings\":{\"n1-render\":{\"capability\":\"scene2_d_render\",\"provider_id\":\"autov-providers-skia\",\"provider_version\":\"0.1.0\"},\"n2-encode\":{\"capability\":\"media_compose\",\"provider_id\":\"autov-providers-ffmpeg\",\"provider_version\":\"0.1.0\"}},\"provider_builds\":{\"autov-providers-ffmpeg\":{\"build_hash\":\"417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f\",\"provider_id\":\"autov-providers-ffmpeg\",\"version\":\"0.1.0\"},\"autov-providers-skia\":{\"build_hash\":\"40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210\",\"provider_id\":\"autov-providers-skia\",\"version\":\"0.1.0\"}},\"purpose\":\"production\",\"relevant_capability_snapshot_hash\":\"23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb\",\"resource_limits\":{\"cpu_cores\":1,\"disk_mb\":4096,\"max_workers\":1,\"memory_mb\":2048},\"rule_version\":\"m0-fixed-topology-v1\",\"schema_version\":1,\"scope\":{\"project_id\":\"project-1798846800892\",\"scope\":\"project\",\"workspace_id\":\"default\"}},\"plan_id\":\"plan-dd275afc0c8c5a2a0c22e3af\"},\"response\":\"plan\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "canonical_plan_hash": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+          "contract": {
+            "adapter_hashes": {},
+            "approved_data_destinations": [],
+            "body": {
+              "acceptance_rule_set": [
+                "m0.basic"
+              ],
+              "conversion_losses": [],
+              "goal_id": null,
+              "kind": "production",
+              "revision_id": "rev-fab782828b74-5",
+              "target_profile": {
+                "container": "mp4",
+                "fps": {
+                  "den": 1,
+                  "num": 30
+                },
+                "height": 1080,
+                "video_codec": "libopenh264",
+                "width": 1920
+              }
+            },
+            "compiler_version": "autov-core-0.1.0",
+            "cost_upper_bound": 0,
+            "effects": [
+              "local_compute",
+              "local_file_write"
+            ],
+            "expiry_ms": null,
+            "fallback_allowlist": [],
+            "graph": {
+              "edges": [
+                {
+                  "from": "n1-render",
+                  "from_port": "frames",
+                  "to": "n2-encode",
+                  "to_port": "frames"
+                }
+              ],
+              "nodes": [
+                {
+                  "capability": "scene2_d_render",
+                  "node_id": "n1-render",
+                  "output_contract": {
+                    "artifact_kind": "other",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "image/png",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "render_scene2_d",
+                    "spec": {
+                      "composition": {
+                        "canvas": {
+                          "background": {
+                            "a": 255,
+                            "b": 0,
+                            "g": 0,
+                            "r": 0
+                          },
+                          "height": 1080,
+                          "width": 1920
+                        },
+                        "components": [],
+                        "cue_bindings": [],
+                        "manual_locks": [],
+                        "primary_scene_track": {
+                          "id": "primary-scene-track",
+                          "locked": false,
+                          "muted": false,
+                          "placement": {
+                            "constraints": [],
+                            "mode": "sequential",
+                            "ordered_refs": [
+                              "scene-1798846801818-1"
+                            ]
+                          }
+                        },
+                        "scenes": [
+                          {
+                            "animations": [],
+                            "duration": {
+                              "duration": {
+                                "ticks": 5,
+                                "timebase_den": 1,
+                                "timebase_num": 1
+                              },
+                              "kind": "fixed"
+                            },
+                            "id": "scene-1798846801818-1",
+                            "layers": [
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "你好，映序 🎬"
+                                },
+                                "id": "layer-1798846804905-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 500,
+                                  "y": 0
+                                }
+                              },
+                              {
+                                "clip_rect": null,
+                                "content": {
+                                  "color": {
+                                    "a": 255,
+                                    "b": 246,
+                                    "g": 240,
+                                    "r": 237
+                                  },
+                                  "font_fallbacks": [
+                                    "Segoe UI Emoji",
+                                    "Segoe UI Symbol"
+                                  ],
+                                  "font_family": "Microsoft YaHei",
+                                  "font_size": 42,
+                                  "kind": "text",
+                                  "line_height": null,
+                                  "max_width": null,
+                                  "text": "T08 V4 专用标记"
+                                },
+                                "id": "layer-1798849840726-3",
+                                "opacity": 1,
+                                "overlay_role": null,
+                                "overlay_target": null,
+                                "parent": null,
+                                "transform": {
+                                  "rotation_deg": 0,
+                                  "scale_x": 1,
+                                  "scale_y": 1,
+                                  "x": 0,
+                                  "y": 0
+                                }
+                              }
+                            ]
+                          }
+                        ],
+                        "schema_version": 11,
+                        "tracks": []
+                      },
+                      "fonts": [
+                        {
+                          "family": "Microsoft YaHei",
+                          "path": "C:\\Windows\\Fonts\\msyh.ttc",
+                          "sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f"
+                        },
+                        {
+                          "family": "Segoe UI Emoji",
+                          "path": "C:\\Windows\\Fonts\\seguiemj.ttf",
+                          "sha256": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c"
+                        },
+                        {
+                          "family": "Segoe UI Symbol",
+                          "path": "C:\\Windows\\Fonts\\seguisym.ttf",
+                          "sha256": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+                        }
+                      ],
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_range": {
+                        "end_frame_exclusive": 150,
+                        "first_frame": 0,
+                        "frame_count": 150
+                      },
+                      "height": 1080,
+                      "revision_id": "rev-fab782828b74-5",
+                      "schema_version": 1,
+                      "timeline": {
+                        "placements": [
+                          {
+                            "duration": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "end": {
+                              "ticks": 5,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            },
+                            "placement_index": 0,
+                            "scene_id": "scene-1798846801818-1",
+                            "start": {
+                              "ticks": 0,
+                              "timebase_den": 1,
+                              "timebase_num": 1
+                            }
+                          }
+                        ],
+                        "total_duration": {
+                          "ticks": 5,
+                          "timebase_den": 1,
+                          "timebase_num": 1
+                        }
+                      },
+                      "width": 1920
+                    }
+                  }
+                },
+                {
+                  "capability": "media_compose",
+                  "node_id": "n2-encode",
+                  "output_contract": {
+                    "artifact_kind": "rendered_video",
+                    "fps": {
+                      "den": 1,
+                      "num": 30
+                    },
+                    "frame_count": 150,
+                    "height": 1080,
+                    "media_type": "video/mp4",
+                    "width": 1920
+                  },
+                  "parameters": {
+                    "kind": "media_compose",
+                    "spec": {
+                      "first_frame": 0,
+                      "fps": {
+                        "den": 1,
+                        "num": 30
+                      },
+                      "frame_count": 150,
+                      "height": 1080,
+                      "mux_timing": null,
+                      "output_media_type": "video/mp4",
+                      "video_codec": "libopenh264",
+                      "video_encoder_selection": {
+                        "encoder": "libopenh264",
+                        "fallback_used": false,
+                        "reason": "software_baseline",
+                        "requested": null
+                      },
+                      "width": 1920
+                    }
+                  }
+                }
+              ]
+            },
+            "input_asset_hashes": {
+              "font:Microsoft YaHei": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+              "font:Segoe UI Emoji": "451df9bb5546055af625ff86aa72695df43e8e170b4c6c1316fe44e9c7a22f7c",
+              "font:Segoe UI Symbol": "a4a35dcc62cd30e1a6c97b695ecef83e59d2b149e3af834f6a49f11851d56b37"
+            },
+            "node_bindings": {
+              "n1-render": {
+                "capability": "scene2_d_render",
+                "provider_id": "autov-providers-skia",
+                "provider_version": "0.1.0"
+              },
+              "n2-encode": {
+                "capability": "media_compose",
+                "provider_id": "autov-providers-ffmpeg",
+                "provider_version": "0.1.0"
+              }
+            },
+            "provider_builds": {
+              "autov-providers-ffmpeg": {
+                "build_hash": "417d5c9cf68f6e5ae4526157767735dc5f9dde02316137c514e1a20b2ce80b8f",
+                "provider_id": "autov-providers-ffmpeg",
+                "version": "0.1.0"
+              },
+              "autov-providers-skia": {
+                "build_hash": "40253bc8f0b4f6cbab80ad96320d0c8c24cc57bf4aa4b7cf1335e3cafb8b5210",
+                "provider_id": "autov-providers-skia",
+                "version": "0.1.0"
+              }
+            },
+            "purpose": "production",
+            "relevant_capability_snapshot_hash": "23b406ff62b3b65c5c08ba936e7a8e444a7e994cf44072e5132eff3f32e900eb",
+            "resource_limits": {
+              "cpu_cores": 1,
+              "disk_mb": 4096,
+              "max_workers": 1,
+              "memory_mb": 2048
+            },
+            "rule_version": "m0-fixed-topology-v1",
+            "schema_version": 1,
+            "scope": {
+              "project_id": "project-1798846800892",
+              "scope": "project",
+              "workspace_id": "default"
+            }
+          },
+          "plan_id": "plan-dd275afc0c8c5a2a0c22e3af"
+        },
+        "response": "plan"
+      },
+      "kind": "data"
+    }
+  },
+  "oldPlanPinAfter": {
+    "plan_id": "plan-dd275afc0c8c5a2a0c22e3af",
+    "canonical_plan_hash": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+    "revision_id": "rev-fab782828b74-5"
+  },
+  "rev5After": {
+    "content": [
+      {
+        "text": "{\"content\":{\"actor\":\"local-user\",\"adopted_artifacts\":[],\"command_digest\":\"16da82173c8a4d11b3a633be4b39fe6cb37a2e4626eb2f6e6dffbfcb404297e3\",\"composition\":{\"canvas\":{\"background\":{\"a\":255,\"b\":0,\"g\":0,\"r\":0},\"height\":1080,\"width\":1920},\"components\":[],\"cue_bindings\":[],\"manual_locks\":[],\"primary_scene_track\":{\"id\":\"primary-scene-track\",\"locked\":false,\"muted\":false,\"placement\":{\"constraints\":[],\"mode\":\"sequential\",\"ordered_refs\":[\"scene-1798846801818-1\"]}},\"scenes\":[{\"animations\":[],\"duration\":{\"duration\":{\"ticks\":5,\"timebase_den\":1,\"timebase_num\":1},\"kind\":\"fixed\"},\"id\":\"scene-1798846801818-1\",\"layers\":[{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"你好，映序 🎬\"},\"id\":\"layer-1798846804905-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":500.0,\"y\":0.0}},{\"clip_rect\":null,\"content\":{\"color\":{\"a\":255,\"b\":246,\"g\":240,\"r\":237},\"font_fallbacks\":[\"Segoe UI Emoji\",\"Segoe UI Symbol\"],\"font_family\":\"Microsoft YaHei\",\"font_size\":42.0,\"kind\":\"text\",\"line_height\":null,\"max_width\":null,\"text\":\"T08 V4 专用标记\"},\"id\":\"layer-1798849840726-3\",\"opacity\":1.0,\"overlay_role\":null,\"overlay_target\":null,\"parent\":null,\"transform\":{\"rotation_deg\":0.0,\"scale_x\":1.0,\"scale_y\":1.0,\"x\":0.0,\"y\":0.0}}]}],\"schema_version\":11,\"tracks\":[]},\"created_at_ms\":1798849847756,\"idempotency_key\":\"workbench-adopt-1798849847751-6\",\"parent_revision_id\":\"rev-fab782828b74-4\",\"project_id\":\"project-1798846800892\",\"revision_id\":\"rev-fab782828b74-5\",\"revision_number\":5},\"response\":\"revision\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "actor": "local-user",
+          "adopted_artifacts": [],
+          "command_digest": "16da82173c8a4d11b3a633be4b39fe6cb37a2e4626eb2f6e6dffbfcb404297e3",
+          "composition": {
+            "canvas": {
+              "background": {
+                "a": 255,
+                "b": 0,
+                "g": 0,
+                "r": 0
+              },
+              "height": 1080,
+              "width": 1920
+            },
+            "components": [],
+            "cue_bindings": [],
+            "manual_locks": [],
+            "primary_scene_track": {
+              "id": "primary-scene-track",
+              "locked": false,
+              "muted": false,
+              "placement": {
+                "constraints": [],
+                "mode": "sequential",
+                "ordered_refs": [
+                  "scene-1798846801818-1"
+                ]
+              }
+            },
+            "scenes": [
+              {
+                "animations": [],
+                "duration": {
+                  "duration": {
+                    "ticks": 5,
+                    "timebase_den": 1,
+                    "timebase_num": 1
+                  },
+                  "kind": "fixed"
+                },
+                "id": "scene-1798846801818-1",
+                "layers": [
+                  {
+                    "clip_rect": null,
+                    "content": {
+                      "color": {
+                        "a": 255,
+                        "b": 246,
+                        "g": 240,
+                        "r": 237
+                      },
+                      "font_fallbacks": [
+                        "Segoe UI Emoji",
+                        "Segoe UI Symbol"
+                      ],
+                      "font_family": "Microsoft YaHei",
+                      "font_size": 42,
+                      "kind": "text",
+                      "line_height": null,
+                      "max_width": null,
+                      "text": "你好，映序 🎬"
+                    },
+                    "id": "layer-1798846804905-3",
+                    "opacity": 1,
+                    "overlay_role": null,
+                    "overlay_target": null,
+                    "parent": null,
+                    "transform": {
+                      "rotation_deg": 0,
+                      "scale_x": 1,
+                      "scale_y": 1,
+                      "x": 500,
+                      "y": 0
+                    }
+                  },
+                  {
+                    "clip_rect": null,
+                    "content": {
+                      "color": {
+                        "a": 255,
+                        "b": 246,
+                        "g": 240,
+                        "r": 237
+                      },
+                      "font_fallbacks": [
+                        "Segoe UI Emoji",
+                        "Segoe UI Symbol"
+                      ],
+                      "font_family": "Microsoft YaHei",
+                      "font_size": 42,
+                      "kind": "text",
+                      "line_height": null,
+                      "max_width": null,
+                      "text": "T08 V4 专用标记"
+                    },
+                    "id": "layer-1798849840726-3",
+                    "opacity": 1,
+                    "overlay_role": null,
+                    "overlay_target": null,
+                    "parent": null,
+                    "transform": {
+                      "rotation_deg": 0,
+                      "scale_x": 1,
+                      "scale_y": 1,
+                      "x": 0,
+                      "y": 0
+                    }
+                  }
+                ]
+              }
+            ],
+            "schema_version": 11,
+            "tracks": []
+          },
+          "created_at_ms": 1798849847756,
+          "idempotency_key": "workbench-adopt-1798849847751-6",
+          "parent_revision_id": "rev-fab782828b74-4",
+          "project_id": "project-1798846800892",
+          "revision_id": "rev-fab782828b74-5",
+          "revision_number": 5
+        },
+        "response": "revision"
+      },
+      "kind": "data"
+    },
+    "opacities": {
+      "layer-1798846804905-3": 1,
+      "layer-1798849840726-3": 1
+    }
+  },
+  "oldRevisionQueryAfterAdopt": {
+    "content": [
+      {
+        "text": "{\"content\":{\"kind\":\"unique\",\"source\":\"test:v093-t01#slot:title\",\"target\":{\"kind\":\"layer\",\"layer_id\":\"layer-1798846804905-3\"}},\"response\":\"semantic_target\"}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": {
+      "data": {
+        "content": {
+          "kind": "unique",
+          "source": "test:v093-t01#slot:title",
+          "target": {
+            "kind": "layer",
+            "layer_id": "layer-1798846804905-3"
+          }
+        },
+        "response": "semantic_target"
+      },
+      "kind": "data"
+    }
+  },
+  "mcpClosedBeforeCli": true,
+  "componentMissingCli": {
+    "args": [
+      "semantic-resolve-component",
+      "--file",
+      "target\\v093-t01-semantic\\request-component-missing.json"
+    ],
+    "status": 1,
+    "stdout": "{\n  \"response\": \"error\",\n  \"content\": {\n    \"code\": \"not_found\",\n    \"message\": \"component instance is not in the fixed Composition\",\n    \"retryable\": false,\n    \"stage\": \"semantic.target\",\n    \"details\": {\n      \"reason\": \"target_not_in_composition\"\n    }\n  }\n}\n",
+    "stderr": "",
+    "error": null
+  },
+  "componentMissingCliParsed": {
+    "response": "error",
+    "content": {
+      "code": "not_found",
+      "message": "component instance is not in the fixed Composition",
+      "retryable": false,
+      "stage": "semantic.target",
+      "details": {
+        "reason": "target_not_in_composition"
+      }
+    }
+  },
+  "cliFinalProject": {
+    "args": [
+      "project",
+      "get",
+      "project-1798846800892"
+    ],
+    "status": 0,
+    "stdout": "{\n  \"response\": \"project\",\n  \"content\": {\n    \"project_id\": \"project-1798846800892\",\n    \"workspace_id\": \"default\",\n    \"name\": \"Desktop CDP Fixed\",\n    \"goal\": {\n      \"title\": \"Desktop CDP Fixed\",\n      \"description\": \"真实桌面回归：含中文、emoji 与 fps 保存。\",\n      \"target_fps\": {\n        \"num\": 30,\n        \"den\": 1\n      },\n      \"target_width\": 1920,\n      \"target_height\": 1080,\n      \"target_duration\": {\n        \"ticks\": 5000,\n        \"timebase_num\": 1,\n        \"timebase_den\": 1000\n      },\n      \"audience\": \"开发者\",\n      \"style\": \"简洁技术解说\"\n    },\n    \"head_revision_id\": \"rev-fab782828b74-6\",\n    \"head_revision_number\": 6,\n    \"aggregate_version\": 6,\n    \"state\": \"active\",\n    \"metadata_version\": 2,\n    \"recycled_from_state\": null,\n    \"created_at_ms\": 1798846800892,\n    \"updated_at_ms\": 1798855666234\n  }\n}\n",
+    "stderr": "",
+    "error": null,
+    "head": "rev-fab782828b74-6",
+    "head_number": 6
+  },
+  "summary": {
+    "unique_layer": {
+      "kind": "layer",
+      "layer_id": "layer-1798846804905-3"
+    },
+    "rejected_cases": [
+      {
+        "name": "empty_declarations",
+        "code": "not_found",
+        "message": "semantic target does not resolve in the requested revision, scope and contract version"
+      },
+      {
+        "name": "ambiguous_single",
+        "code": "validation_failed",
+        "message": "semantic target is ambiguous; select an explicit stable ID"
+      },
+      {
+        "name": "locked_target",
+        "code": "validation_failed",
+        "message": "semantic target is locked"
+      },
+      {
+        "name": "stale_declaration_revision",
+        "code": "not_found",
+        "message": "semantic target does not resolve in the requested revision, scope and contract version"
+      },
+      {
+        "name": "stale_query_revision",
+        "code": "not_found",
+        "message": "semantic target does not resolve in the requested revision, scope and contract version"
+      },
+      {
+        "name": "scope_version_mismatch",
+        "code": "validation_failed",
+        "message": "semantic query scope and contract version do not match"
+      },
+      {
+        "name": "target_outside_scope",
+        "code": "validation_failed",
+        "message": "semantic target scene does not match the query scope"
+      },
+      {
+        "name": "target_not_in_composition",
+        "code": "not_found",
+        "message": "layer target is not in the scoped scene"
+      },
+      {
+        "name": "selection_limit",
+        "code": "validation_failed",
+        "message": "semantic target selection exceeds the contract limit"
+      },
+      {
+        "name": "invalid_selection_limit",
+        "code": "validation_failed",
+        "message": "multiple semantic selection must allow at least one match"
+      },
+      {
+        "name": "cue_target_unavailable",
+        "code": "unsupported_capability",
+        "message": "cue semantic targets require the Cue model"
+      },
+      {
+        "name": "model_target_unavailable",
+        "code": "unsupported_capability",
+        "message": "model semantic targets require a model entity in the Base IR"
+      },
+      {
+        "name": "missing_revision",
+        "code": "not_found",
+        "message": "semantic query revision rev-missing was not found"
+      }
+    ],
+    "multiple_targets": [
+      "layer-1798846804905-3",
+      "layer-1798849840726-3"
+    ],
+    "preview_proposal_id": "proposal-2e80ef89f980886187290e37",
+    "preview_changed_objects": [
+      {
+        "id": "layer-1798846804905-3",
+        "kind": "opacity"
+      },
+      {
+        "id": "layer-1798849840726-3",
+        "kind": "opacity"
+      }
+    ],
+    "adoption_revision_id": "rev-fab782828b74-6",
+    "head_before": "rev-fab782828b74-5",
+    "head_after_preview": "rev-fab782828b74-5",
+    "head_after_adopt": "rev-fab782828b74-6",
+    "old_plan_revision_after_adopt": "rev-fab782828b74-5",
+    "old_plan_hash_unchanged": true
+  },
+  "errors": [],
+  "stderr": ""
+}

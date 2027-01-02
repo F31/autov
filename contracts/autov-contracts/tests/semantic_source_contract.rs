@@ -211,7 +211,7 @@ fn component_manifest_projects_slot_group_and_role_declarations() {
     )
     .expect("group resolves");
     match multiple {
-        SemanticTargetResolution::Multiple(targets) => assert_eq!(targets.len(), 2),
+        SemanticTargetResolution::Multiple { matches: targets } => assert_eq!(targets.len(), 2),
         other => panic!("expected multiple group targets, got {other:?}"),
     }
 
@@ -369,7 +369,7 @@ fn model_manifest_projects_parts_anchors_and_versions() {
     )
     .expect("model group resolves");
     match multiple {
-        SemanticTargetResolution::Multiple(targets) => assert_eq!(targets.len(), 2),
+        SemanticTargetResolution::Multiple { matches: targets } => assert_eq!(targets.len(), 2),
         other => panic!("expected multiple model targets, got {other:?}"),
     }
 }

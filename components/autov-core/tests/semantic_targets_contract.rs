@@ -78,7 +78,9 @@ fn layer_declaration(scene: &str, target: &str) -> SemanticTargetDeclaration {
         key: SemanticTargetKey::Slot {
             name: "title".to_owned(),
         },
-        target: StableTargetRef::Layer(LayerId::new(target).expect("layer id")),
+        target: StableTargetRef::Layer {
+            layer_id: LayerId::new(target).expect("layer id"),
+        },
         contract_version: SemanticContractVersion::Revision,
         source: "pack:card@1#slot:title".to_owned(),
         locked: false,
@@ -214,7 +216,9 @@ fn missing_layer_or_scene_target_is_rejected() {
 fn scene_target_must_match_the_query_scope() {
     let composition = composition();
     let mut declaration = layer_declaration("scene-1", "layer-17");
-    declaration.target = StableTargetRef::Scene(SceneId::new("scene-1").expect("scene"));
+    declaration.target = StableTargetRef::Scene {
+        scene_id: SceneId::new("scene-1").expect("scene"),
+    };
     let result = resolve_semantic_target_in_composition(
         &composition,
         &slot_query("scene-1"),
@@ -227,7 +231,9 @@ fn scene_target_must_match_the_query_scope() {
         &composition,
         &slot_query("scene-1"),
         &[SemanticTargetDeclaration {
-            target: StableTargetRef::Scene(SceneId::new("scene-other").expect("scene")),
+            target: StableTargetRef::Scene {
+                scene_id: SceneId::new("scene-other").expect("scene"),
+            },
             ..declaration
         }],
     )
@@ -246,7 +252,9 @@ fn scene_target_must_match_the_query_scope() {
 fn primary_track_target_is_validated() {
     let composition = composition();
     let mut declaration = layer_declaration("scene-1", "layer-17");
-    declaration.target = StableTargetRef::Track(composition.primary_scene_track.id.clone());
+    declaration.target = StableTargetRef::Track {
+        track_id: composition.primary_scene_track.id.clone(),
+    };
     let result = resolve_semantic_target_in_composition(
         &composition,
         &slot_query("scene-1"),
@@ -333,7 +341,9 @@ fn component_semantic_targets_resolve_against_the_fixed_instance_pack() {
 fn model_and_cue_targets_remain_explicitly_unavailable() {
     let composition = composition();
     let mut cue_declaration = layer_declaration("scene-1", "layer-17");
-    cue_declaration.target = StableTargetRef::Cue(CueId::new("cue-1").expect("cue"));
+    cue_declaration.target = StableTargetRef::Cue {
+        cue_id: CueId::new("cue-1").expect("cue"),
+    };
     let error = resolve_semantic_target_in_composition(
         &composition,
         &slot_query("scene-1"),

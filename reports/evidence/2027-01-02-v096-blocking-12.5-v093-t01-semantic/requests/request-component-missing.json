@@ -1,0 +1,22 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "component",
+      "instance_id": "component-missing"
+    },
+    "key": {
+      "kind": "slot",
+      "name": "title"
+    },
+    "contract_version": {
+      "kind": "component_pack",
+      "pack_id": "pack-missing",
+      "version": "1.0.0",
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "selection": {
+      "kind": "single"
+    }
+  }
+}

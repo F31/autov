@@ -1,0 +1,61 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "scene",
+      "scene_id": "scene-1798846801818-1"
+    },
+    "key": {
+      "kind": "group",
+      "name": "pair"
+    },
+    "contract_version": {
+      "kind": "revision"
+    },
+    "selection": {
+      "kind": "single"
+    }
+  },
+  "declarations": [
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "scene",
+        "scene_id": "scene-1798846801818-1"
+      },
+      "key": {
+        "kind": "group",
+        "name": "pair"
+      },
+      "target": {
+        "kind": "layer",
+        "layer_id": "layer-1798846804905-3"
+      },
+      "contract_version": {
+        "kind": "revision"
+      },
+      "source": "test:v093-t01#group:pair:a",
+      "locked": false
+    },
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "scene",
+        "scene_id": "scene-1798846801818-1"
+      },
+      "key": {
+        "kind": "group",
+        "name": "pair"
+      },
+      "target": {
+        "kind": "layer",
+        "layer_id": "layer-1798849840726-3"
+      },
+      "contract_version": {
+        "kind": "revision"
+      },
+      "source": "test:v093-t01#group:pair:b",
+      "locked": false
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "scene",
+      "scene_id": "scene-1798846801818-1"
+    },
+    "key": {
+      "kind": "slot",
+      "name": "title"
+    },
+    "contract_version": {
+      "kind": "revision"
+    },
+    "selection": {
+      "kind": "multiple",
+      "max_matches": 0
+    }
+  },
+  "declarations": []
+}

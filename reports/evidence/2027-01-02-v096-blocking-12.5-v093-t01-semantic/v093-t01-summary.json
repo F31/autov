@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "date": "2027-01-02",
+  "blocking_case": "V093-T01 (real MCP/CLI partial evidence and JSON contract fix)",
+  "status": "partial; V093-T01 and 12.5 remain unchecked",
+  "workspace": "target/desktop-cdp-v093-ws (copy of T08 workspace)",
+  "project": {
+    "project_id": "project-1798846800892",
+    "name": "Desktop CDP Fixed",
+    "baseline_revision_id": "rev-fab782828b74-5",
+    "baseline_head_number": 5,
+    "scene_id": "scene-1798846801818-1",
+    "layers": [
+      "layer-1798846804905-3",
+      "layer-1798849840726-3"
+    ]
+  },
+  "binaries": {
+    "mcp": "target/x86_64-pc-windows-msvc/release/autov-mcp.exe (0.1.0, rebuilt from working tree with the fix)",
+    "cli": "target/x86_64-pc-windows-msvc/release/autov.exe (rebuilt from working tree with the fix)",
+    "host": "target/x86_64-pc-windows-msvc/release/autov-core-host.exe (rebuilt from working tree with the fix)"
+  },
+  "bug_found_and_fixed": {
+    "observed_before_fix": {
+      "tool": "resolve_semantic_target",
+      "isError": true,
+      "code": "validation_failed",
+      "message": "invalid arguments for resolve_semantic_target: invalid type: map, expected a string",
+      "file": "mcp-before-fix-invalid-target.json"
+    },
+    "cause": "Internally tagged serde enums cannot represent scalar newtype variants (StableTargetRef Scene/Layer/Track/Cue); SemanticTargetResolution::Multiple(Vec) was the same class of issue.",
+    "fix": [
+      "StableTargetRef Scene/Layer/Track/Cue are now named-field variants, serialized as kind plus scene_id/layer_id/track_id/cue_id",
+      "SemanticTargetResolution::Multiple is now Multiple { matches: Vec<SemanticTargetMatch> }, serialized as kind=multiple plus matches"
+    ],
+    "tests_added": [
+      "contracts/autov-contracts/tests/semantic_contract.rs: stable_target_refs_round_trip_as_named_tagged_json",
+      "contracts/autov-contracts/tests/semantic_contract.rs: semantic_resolutions_round_trip_as_tagged_json"
+    ],
+    "persistence": "Semantic declarations and resolutions are ephemeral contract data; no tag database and no migration."
+  },
+  "real_mcp_resolve_semantic_target": {
+    "call_count": 15,
+    "successes": [
+      {
+        "case": "unique_single",
+        "result": {"kind": "unique", "target": {"kind": "layer", "layer_id": "layer-1798846804905-3"}, "source": "test:v093-t01#slot:title"}
+      },
+      {
+        "case": "explicit_multiple",
+        "selection": {"kind": "multiple", "max_matches": 2},
+        "result": {"kind": "multiple", "matches": [{"target": {"kind": "layer", "layer_id": "layer-1798846804905-3"}, "source": "test:v093-t01#role:card-parts:a"}, {"target": {"kind": "layer", "layer_id": "layer-1798849840726-3"}, "source": "test:v093-t01#role:card-parts:b"}]}
+      }
+    ],
+    "rejected_cases": [
+      {"case": "empty_declarations", "code": "not_found", "reason": "not_found"},
+      {"case": "ambiguous_single", "code": "validation_failed", "reason": "ambiguous", "count": 2},
+      {"case": "locked_target", "code": "validation_failed", "reason": "target_locked"},
+      {"case": "stale_declaration_revision", "code": "not_found", "reason": "not_found"},
+      {"case": "stale_query_revision", "code": "not_found", "reason": "not_found"},
+      {"case": "scope_version_mismatch", "code": "validation_failed", "reason": "scope_version_mismatch"},
+      {"case": "target_outside_scope", "code": "validation_failed", "reason": "target_outside_scope"},
+      {"case": "target_not_in_composition", "code": "not_found", "reason": "target_not_in_composition"},
+      {"case": "selection_limit", "code": "validation_failed", "reason": "selection_limit", "count": 2, "max_matches": 1},
+      {"case": "invalid_selection_limit", "code": "validation_failed", "reason": "invalid_selection_limit"},
+      {"case": "cue_target_unavailable", "code": "unsupported_capability", "reason": "cue_target_unavailable"},
+      {"case": "model_target_unavailable", "code": "unsupported_capability", "reason": "model_target_unavailable"},
+      {"case": "missing_revision", "code": "not_found", "reason": "not_found from Host revision lookup"}
+    ],
+    "cli_semantic_resolve_files": 15,
+    "cli_matched_mcp": true
+  },
+  "preview_and_adoption": {
+    "proposal_id": "proposal-2e80ef89f980886187290e37",
+    "base_revision_id": "rev-fab782828b74-5",
+    "command_kind": "two explicit set_layer_opacity commands derived from resolved stable IDs",
+    "preview_changed_objects": [
+      {"id": "layer-1798846804905-3", "kind": "opacity"},
+      {"id": "layer-1798849840726-3", "kind": "opacity"}
+    ],
+    "head_after_preview": "rev-fab782828b74-5",
+    "adopt_idempotency_key": "v093-t01-semantic-multiple-adopt",
+    "adopted_revision_id": "rev-fab782828b74-6",
+    "head_after_adopt": "rev-fab782828b74-6",
+    "opacities_in_new_revision": {
+      "layer-1798846804905-3": 0.8500000238418579,
+      "layer-1798849840726-3": 0.75
+    },
+    "cli_project_get_head_after_adopt": "rev-fab782828b74-6"
+  },
+  "old_plan_and_revision_pinned": {
+    "plan_id": "plan-dd275afc0c8c5a2a0c22e3af",
+    "plan_canonical_hash_before": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+    "plan_canonical_hash_after": "dd275afc0c8c5a2a0c22e3af3741afb462e54e430fc8004809e370a657c96516",
+    "plan_revision_id_after_adopt": "rev-fab782828b74-5",
+    "plan_forbidden_semantic_keys": [],
+    "old_revision_v5_opacities_after_adopt": {
+      "layer-1798846804905-3": 1.0,
+      "layer-1798849840726-3": 1.0
+    },
+    "old_revision_v5_semantic_query_after_adopt": "still unique layer-1798846804905-3"
+  },
+  "component_and_model_boundaries": {
+    "registered_component_instances_in_workspace": 0,
+    "resolve_component_semantic_target_missing_instance": {"code": "not_found", "reason": "target_not_in_composition"},
+    "compare_component_semantic_versions_missing_pack": {"code": "not_found", "message": "component pack pack-missing@1.0.0 is not registered"},
+    "model_scope": {"code": "unsupported_capability", "reason": "model_target_unavailable"},
+    "not_covered_this_round": "real registered component-pack versions and real Model entity evolution reports"
+  },
+  "regression": {
+    "command": "cargo test --workspace --no-fail-fast -- --test-threads=1",
+    "env": "AUTOV_FFMPEG/AUTOV_FFPROBE set to FFmpeg 8.1.3; CARGO_BUILD_JOBS=1",
+    "result_sets": 109,
+    "passed": 707,
+    "failed": 0,
+    "ignored": 2,
+    "semantic_contract_passed": 10,
+    "semantic_source_contract_passed": 5,
+    "semantic_targets_contract_passed": 6,
+    "semantic_host_component_tests_passed": 6,
+    "cargo_fmt_check": "passed"
+  },
+  "evidence_files": [
+    "v093-t01-semantic-results.json",
+    "requests/ (16 request files)",
+    "v093-07-semantic-tests.mjs",
+    "mcp-before-fix-invalid-target.json"
+  ]
+}

@@ -40,7 +40,7 @@ pub fn resolve_semantic_target_in_composition(
                 &query.contract_version,
             )?;
         }
-        SemanticTargetResolution::Multiple(targets) => {
+        SemanticTargetResolution::Multiple { matches: targets } => {
             for target in targets {
                 validate_target(
                     composition,
@@ -260,7 +260,9 @@ fn validate_target(
 ) -> CoreResult<()> {
     match scope {
         SemanticTargetScope::Scene { scene_id } => match target {
-            StableTargetRef::Scene(target_scene_id) => {
+            StableTargetRef::Scene {
+                scene_id: target_scene_id,
+            } => {
                 if target_scene_id != scene_id {
                     return Err(rejected(
                         ErrorCode::ValidationFailed,
@@ -275,7 +277,7 @@ fn validate_target(
                 }
                 Ok(())
             }
-            StableTargetRef::Layer(layer_id) => {
+            StableTargetRef::Layer { layer_id } => {
                 let Some(scene) = composition.scene(scene_id) else {
                     return Err(not_in_composition(
                         "scene scope is not in the fixed Composition",
@@ -289,7 +291,7 @@ fn validate_target(
                     ))
                 }
             }
-            StableTargetRef::Track(track_id) => {
+            StableTargetRef::Track { track_id } => {
                 if &composition.primary_scene_track.id == track_id
                     || composition.tracks.iter().any(|track| &track.id == track_id)
                 {
@@ -300,7 +302,7 @@ fn validate_target(
                     ))
                 }
             }
-            StableTargetRef::Cue(_) => Err(unsupported(
+            StableTargetRef::Cue { .. } => Err(unsupported(
                 "cue semantic targets require the Cue model",
                 "cue_target_unavailable",
             )),

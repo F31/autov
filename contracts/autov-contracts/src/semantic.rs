@@ -131,10 +131,18 @@ impl SemanticTargetSelection {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum StableTargetRef {
-    Scene(SceneId),
-    Layer(LayerId),
-    Track(TrackId),
-    Cue(CueId),
+    Scene {
+        scene_id: SceneId,
+    },
+    Layer {
+        layer_id: LayerId,
+    },
+    Track {
+        track_id: TrackId,
+    },
+    Cue {
+        cue_id: CueId,
+    },
     ComponentSubobject {
         instance_id: ComponentInstanceId,
         subobject_id: String,
@@ -155,7 +163,7 @@ impl StableTargetRef {
             Self::ComponentSubobject { subobject_id, .. } => Some(subobject_id),
             Self::ModelPart { part_id, .. } => Some(part_id),
             Self::ModelAnchor { anchor_id, .. } => Some(anchor_id),
-            Self::Scene(_) | Self::Layer(_) | Self::Track(_) | Self::Cue(_) => None,
+            Self::Scene { .. } | Self::Layer { .. } | Self::Track { .. } | Self::Cue { .. } => None,
         };
         if let Some(local_id) = local_id {
             validate_identifier(local_id).map_err(|_| {
@@ -320,10 +328,10 @@ impl SemanticTargetDeclaration {
         match (&self.scope, &self.target, &self.contract_version) {
             (
                 SemanticTargetScope::Scene { .. },
-                StableTargetRef::Scene(_)
-                | StableTargetRef::Layer(_)
-                | StableTargetRef::Track(_)
-                | StableTargetRef::Cue(_),
+                StableTargetRef::Scene { .. }
+                | StableTargetRef::Layer { .. }
+                | StableTargetRef::Track { .. }
+                | StableTargetRef::Cue { .. },
                 SemanticContractVersion::Revision,
             ) => {}
             (
@@ -373,7 +381,7 @@ pub struct SemanticTargetMatch {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SemanticTargetResolution {
     Unique(SemanticTargetMatch),
-    Multiple(Vec<SemanticTargetMatch>),
+    Multiple { matches: Vec<SemanticTargetMatch> },
 }
 
 /// Resolves one query purely from supplied declarations.
@@ -460,7 +468,7 @@ pub fn resolve_semantic_target(
             })?,
         ));
     }
-    Ok(SemanticTargetResolution::Multiple(matches))
+    Ok(SemanticTargetResolution::Multiple { matches })
 }
 
 fn rejected(code: ErrorCode, message: &str, reason: &str) -> CoreError {

@@ -1,0 +1,20 @@
+{
+  "query": {
+    "revision_id": "rev-missing",
+    "scope": {
+      "kind": "scene",
+      "scene_id": "scene-1798846801818-1"
+    },
+    "key": {
+      "kind": "slot",
+      "name": "title"
+    },
+    "contract_version": {
+      "kind": "revision"
+    },
+    "selection": {
+      "kind": "single"
+    }
+  },
+  "declarations": []
+}

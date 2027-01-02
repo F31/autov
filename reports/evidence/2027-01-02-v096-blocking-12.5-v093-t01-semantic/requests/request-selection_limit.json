@@ -1,0 +1,62 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "scene",
+      "scene_id": "scene-1798846801818-1"
+    },
+    "key": {
+      "kind": "role",
+      "name": "card-parts"
+    },
+    "contract_version": {
+      "kind": "revision"
+    },
+    "selection": {
+      "kind": "multiple",
+      "max_matches": 1
+    }
+  },
+  "declarations": [
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "scene",
+        "scene_id": "scene-1798846801818-1"
+      },
+      "key": {
+        "kind": "role",
+        "name": "card-parts"
+      },
+      "target": {
+        "kind": "layer",
+        "layer_id": "layer-1798846804905-3"
+      },
+      "contract_version": {
+        "kind": "revision"
+      },
+      "source": "test:v093-t01#role:card-parts:a",
+      "locked": false
+    },
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "scene",
+        "scene_id": "scene-1798846801818-1"
+      },
+      "key": {
+        "kind": "role",
+        "name": "card-parts"
+      },
+      "target": {
+        "kind": "layer",
+        "layer_id": "layer-1798849840726-3"
+      },
+      "contract_version": {
+        "kind": "revision"
+      },
+      "source": "test:v093-t01#role:card-parts:b",
+      "locked": false
+    }
+  ]
+}

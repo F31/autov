@@ -1,0 +1,48 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "model",
+      "asset_id": "asset-1"
+    },
+    "key": {
+      "kind": "slot",
+      "name": "title"
+    },
+    "contract_version": {
+      "kind": "model_asset",
+      "asset_id": "asset-1",
+      "version": "1.0.0",
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "selection": {
+      "kind": "single"
+    }
+  },
+  "declarations": [
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "model",
+        "asset_id": "asset-1"
+      },
+      "key": {
+        "kind": "slot",
+        "name": "title"
+      },
+      "target": {
+        "kind": "model_part",
+        "asset_id": "asset-1",
+        "part_id": "mesh"
+      },
+      "contract_version": {
+        "kind": "model_asset",
+        "asset_id": "asset-1",
+        "version": "1.0.0",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "source": "test:v093-t01#slot:title:model",
+      "locked": false
+    }
+  ]
+}

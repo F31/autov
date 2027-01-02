@@ -5883,7 +5883,9 @@ fn resolve_semantic_target_host_api_returns_unique_declared_scene_layer(
         key: autov_contracts::semantic::SemanticTargetKey::Slot {
             name: "title".to_owned(),
         },
-        target: autov_contracts::semantic::StableTargetRef::Layer(layer_id.clone()),
+        target: autov_contracts::semantic::StableTargetRef::Layer {
+            layer_id: layer_id.clone(),
+        },
         contract_version: autov_contracts::semantic::SemanticContractVersion::Revision,
         source: "pack:card@1#slot:title".to_owned(),
         locked: false,
@@ -5907,7 +5909,7 @@ fn resolve_semantic_target_host_api_returns_unique_declared_scene_layer(
             autov_contracts::semantic::SemanticTargetResolution::Unique(matched),
         ) => assert_eq!(
             matched.target,
-            autov_contracts::semantic::StableTargetRef::Layer(layer_id)
+            autov_contracts::semantic::StableTargetRef::Layer { layer_id }
         ),
         other => panic!("resolve semantic target Host API failed: {other:?}"),
     }
@@ -8689,7 +8691,7 @@ fn trusted_component_semantics_isolate_revision_versions_and_support_multiple(
         role_key(),
         autov_contracts::semantic::SemanticTargetSelection::Multiple { max_matches: 2 },
     )) {
-        autov_contracts::semantic::SemanticTargetResolution::Multiple(matches) => {
+        autov_contracts::semantic::SemanticTargetResolution::Multiple { matches } => {
             assert_eq!(matches.len(), 2);
             assert!(matches.iter().any(|matched| {
                 matched.target
@@ -9031,7 +9033,7 @@ fn resolved_semantic_multiple_targets_are_previewed_as_explicit_ids_and_compile_
         },
     )) {
         HostResponse::SemanticTarget(
-            autov_contracts::semantic::SemanticTargetResolution::Multiple(matches),
+            autov_contracts::semantic::SemanticTargetResolution::Multiple { matches },
         ) => matches,
         other => panic!("explicit multiple semantic selection failed: {other:?}"),
     };

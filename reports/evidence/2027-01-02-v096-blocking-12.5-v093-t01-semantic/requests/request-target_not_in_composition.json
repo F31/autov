@@ -1,0 +1,41 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "scene",
+      "scene_id": "scene-1798846801818-1"
+    },
+    "key": {
+      "kind": "slot",
+      "name": "title"
+    },
+    "contract_version": {
+      "kind": "revision"
+    },
+    "selection": {
+      "kind": "single"
+    }
+  },
+  "declarations": [
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "scene",
+        "scene_id": "scene-1798846801818-1"
+      },
+      "key": {
+        "kind": "slot",
+        "name": "title"
+      },
+      "target": {
+        "kind": "layer",
+        "layer_id": "layer-not-in-composition"
+      },
+      "contract_version": {
+        "kind": "revision"
+      },
+      "source": "test:v093-t01#slot:title:missing",
+      "locked": false
+    }
+  ]
+}

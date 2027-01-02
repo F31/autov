@@ -1,0 +1,17 @@
+{
+  "content": [
+    {
+      "text": "invalid arguments for resolve_semantic_target: invalid type: map, expected a string",
+      "type": "text"
+    }
+  ],
+  "isError": true,
+  "structuredContent": {
+    "error": {
+      "code": "validation_failed",
+      "message": "invalid arguments for resolve_semantic_target: invalid type: map, expected a string",
+      "retryable": false
+    },
+    "kind": "error"
+  }
+}

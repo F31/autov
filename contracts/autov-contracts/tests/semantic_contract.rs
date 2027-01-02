@@ -67,7 +67,9 @@ fn role(name: &str) -> SemanticTargetKey {
 #[test]
 fn unique_slot_resolves_to_a_specific_stable_layer() {
     let key = slot("title");
-    let target = StableTargetRef::Layer(layer("layer_17"));
+    let target = StableTargetRef::Layer {
+        layer_id: layer("layer_17"),
+    };
     let result = resolve_semantic_target(
         &revision_query(key.clone(), SemanticTargetSelection::Single),
         &[declaration(key, target.clone())],
@@ -86,8 +88,18 @@ fn unique_slot_resolves_to_a_specific_stable_layer() {
 fn ambiguous_single_selection_is_rejected_with_structured_reason() {
     let key = slot("title");
     let declarations = [
-        declaration(key.clone(), StableTargetRef::Layer(layer("layer_a"))),
-        declaration(key.clone(), StableTargetRef::Layer(layer("layer_b"))),
+        declaration(
+            key.clone(),
+            StableTargetRef::Layer {
+                layer_id: layer("layer_a"),
+            },
+        ),
+        declaration(
+            key.clone(),
+            StableTargetRef::Layer {
+                layer_id: layer("layer_b"),
+            },
+        ),
     ];
     let error = resolve_semantic_target(
         &revision_query(key, SemanticTargetSelection::Single),
@@ -108,8 +120,18 @@ fn ambiguous_single_selection_is_rejected_with_structured_reason() {
 fn explicit_multiple_selection_returns_normalized_sorted_ids_and_enforces_limit() {
     let key = group("gpu_group");
     let declarations = [
-        declaration(key.clone(), StableTargetRef::Layer(layer("layer_b"))),
-        declaration(key.clone(), StableTargetRef::Layer(layer("layer_a"))),
+        declaration(
+            key.clone(),
+            StableTargetRef::Layer {
+                layer_id: layer("layer_b"),
+            },
+        ),
+        declaration(
+            key.clone(),
+            StableTargetRef::Layer {
+                layer_id: layer("layer_a"),
+            },
+        ),
     ];
     let result = resolve_semantic_target(
         &revision_query(
@@ -119,7 +141,7 @@ fn explicit_multiple_selection_returns_normalized_sorted_ids_and_enforces_limit(
         &declarations,
     )
     .expect("explicit multiple selection");
-    let SemanticTargetResolution::Multiple(matches) = result else {
+    let SemanticTargetResolution::Multiple { matches } = result else {
         panic!("expected multiple matches");
     };
     assert_eq!(matches.len(), 2);
@@ -129,8 +151,12 @@ fn explicit_multiple_selection_returns_normalized_sorted_ids_and_enforces_limit(
             .map(|item| item.target.clone())
             .collect::<Vec<_>>(),
         vec![
-            StableTargetRef::Layer(layer("layer_a")),
-            StableTargetRef::Layer(layer("layer_b")),
+            StableTargetRef::Layer {
+                layer_id: layer("layer_a"),
+            },
+            StableTargetRef::Layer {
+                layer_id: layer("layer_b"),
+            },
         ]
     );
 
@@ -159,7 +185,12 @@ fn missing_locked_and_invalid_selections_are_rejected() {
     .expect_err("missing target must fail");
     assert_eq!(missing.code, ErrorCode::NotFound);
 
-    let mut locked = declaration(key.clone(), StableTargetRef::Layer(layer("layer_17")));
+    let mut locked = declaration(
+        key.clone(),
+        StableTargetRef::Layer {
+            layer_id: layer("layer_17"),
+        },
+    );
     locked.locked = true;
     let error = resolve_semantic_target(
         &revision_query(key, SemanticTargetSelection::Single),
@@ -337,7 +368,9 @@ fn scope_and_target_mismatches_are_rejected() {
             instance_id: instance,
         },
         key: slot("title"),
-        target: StableTargetRef::Track(TrackId::new("track-1").expect("track")),
+        target: StableTargetRef::Track {
+            track_id: TrackId::new("track-1").expect("track"),
+        },
         contract_version: SemanticContractVersion::ComponentPack {
             pack_id: PackId::new("pack-1").expect("pack"),
             version: "1".to_owned(),
@@ -361,7 +394,9 @@ fn scope_and_target_mismatches_are_rejected() {
 #[test]
 fn cue_target_is_an_explicit_scene_scope_stable_reference() {
     let key = role("captions");
-    let target = StableTargetRef::Cue(CueId::new("cue-1").expect("cue"));
+    let target = StableTargetRef::Cue {
+        cue_id: CueId::new("cue-1").expect("cue"),
+    };
     let result = resolve_semantic_target(
         &revision_query(key.clone(), SemanticTargetSelection::Single),
         &[declaration(key, target.clone())],
@@ -374,4 +409,127 @@ fn cue_target_is_an_explicit_scene_scope_stable_reference() {
             ..
         }) if resolved == target
     ));
+}
+
+#[test]
+fn stable_target_refs_round_trip_as_named_tagged_json() {
+    let instance = ComponentInstanceId::new("component-1").expect("instance");
+    let asset = AssetId::new("asset-1").expect("asset");
+    let cases = [
+        (
+            StableTargetRef::Scene { scene_id: scene() },
+            serde_json::json!({"kind": "scene", "scene_id": "scene-1"}),
+        ),
+        (
+            StableTargetRef::Layer {
+                layer_id: layer("layer-17"),
+            },
+            serde_json::json!({"kind": "layer", "layer_id": "layer-17"}),
+        ),
+        (
+            StableTargetRef::Track {
+                track_id: TrackId::new("track-1").expect("track"),
+            },
+            serde_json::json!({"kind": "track", "track_id": "track-1"}),
+        ),
+        (
+            StableTargetRef::Cue {
+                cue_id: CueId::new("cue-1").expect("cue"),
+            },
+            serde_json::json!({"kind": "cue", "cue_id": "cue-1"}),
+        ),
+        (
+            StableTargetRef::ComponentSubobject {
+                instance_id: instance.clone(),
+                subobject_id: "title_layer".to_owned(),
+            },
+            serde_json::json!({
+                "kind": "component_subobject",
+                "instance_id": "component-1",
+                "subobject_id": "title_layer"
+            }),
+        ),
+        (
+            StableTargetRef::ModelPart {
+                asset_id: asset.clone(),
+                part_id: "mesh".to_owned(),
+            },
+            serde_json::json!({
+                "kind": "model_part",
+                "asset_id": "asset-1",
+                "part_id": "mesh"
+            }),
+        ),
+        (
+            StableTargetRef::ModelAnchor {
+                asset_id: asset,
+                anchor_id: "top".to_owned(),
+            },
+            serde_json::json!({
+                "kind": "model_anchor",
+                "asset_id": "asset-1",
+                "anchor_id": "top"
+            }),
+        ),
+    ];
+    for (target, expected) in cases {
+        let encoded = serde_json::to_value(&target).expect("serialize stable target");
+        assert_eq!(encoded, expected);
+        let decoded: StableTargetRef =
+            serde_json::from_value(encoded).expect("deserialize stable target");
+        assert_eq!(decoded, target);
+    }
+}
+
+#[test]
+fn semantic_resolutions_round_trip_as_tagged_json() {
+    let matched = autov_contracts::semantic::SemanticTargetMatch {
+        target: StableTargetRef::Layer {
+            layer_id: layer("layer-17"),
+        },
+        source: "fixture:unique".to_owned(),
+    };
+    let second = autov_contracts::semantic::SemanticTargetMatch {
+        target: StableTargetRef::Layer {
+            layer_id: layer("layer-18"),
+        },
+        source: "fixture:second".to_owned(),
+    };
+    let unique = SemanticTargetResolution::Unique(matched.clone());
+    let encoded_unique = serde_json::to_value(&unique).expect("serialize unique resolution");
+    assert_eq!(
+        encoded_unique,
+        serde_json::json!({
+            "kind": "unique",
+            "target": {"kind": "layer", "layer_id": "layer-17"},
+            "source": "fixture:unique"
+        })
+    );
+    let decoded_unique: SemanticTargetResolution =
+        serde_json::from_value(encoded_unique).expect("deserialize unique resolution");
+    assert_eq!(decoded_unique, unique);
+
+    let multiple = SemanticTargetResolution::Multiple {
+        matches: vec![matched, second],
+    };
+    let encoded_multiple = serde_json::to_value(&multiple).expect("serialize multiple resolution");
+    assert_eq!(
+        encoded_multiple,
+        serde_json::json!({
+            "kind": "multiple",
+            "matches": [
+                {
+                    "target": {"kind": "layer", "layer_id": "layer-17"},
+                    "source": "fixture:unique"
+                },
+                {
+                    "target": {"kind": "layer", "layer_id": "layer-18"},
+                    "source": "fixture:second"
+                }
+            ]
+        })
+    );
+    let decoded_multiple: SemanticTargetResolution =
+        serde_json::from_value(encoded_multiple).expect("deserialize multiple resolution");
+    assert_eq!(decoded_multiple, multiple);
 }

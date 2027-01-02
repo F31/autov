@@ -1,0 +1,41 @@
+{
+  "query": {
+    "revision_id": "rev-fab782828b74-5",
+    "scope": {
+      "kind": "scene",
+      "scene_id": "scene-1798846801818-1"
+    },
+    "key": {
+      "kind": "role",
+      "name": "captions"
+    },
+    "contract_version": {
+      "kind": "revision"
+    },
+    "selection": {
+      "kind": "single"
+    }
+  },
+  "declarations": [
+    {
+      "revision_id": "rev-fab782828b74-5",
+      "scope": {
+        "kind": "scene",
+        "scene_id": "scene-1798846801818-1"
+      },
+      "key": {
+        "kind": "role",
+        "name": "captions"
+      },
+      "target": {
+        "kind": "cue",
+        "cue_id": "cue-1"
+      },
+      "contract_version": {
+        "kind": "revision"
+      },
+      "source": "test:v093-t01#role:captions",
+      "locked": false
+    }
+  ]
+}
